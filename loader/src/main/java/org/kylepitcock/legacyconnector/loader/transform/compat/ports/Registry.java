@@ -17,6 +17,7 @@ public final class Registry {
         all.addAll(AbyssalCraftFixes.all());
         all.addAll(HardcoreEnderExpansionFixes.all());
         all.addAll(LotrFixes.all());
+        all.addAll(AlfheimFixes.all());
         return all;
     }
 }
