@@ -196,6 +196,39 @@ class SideOnlyStripperTest implements Opcodes {
         assertEquals(Set.of("getSubItems", "registerIcons"), names(node));
     }
 
+    private static org.objectweb.asm.tree.MethodNode clientOnly(String name, String desc) {
+        var m = new org.objectweb.asm.tree.MethodNode(ACC_PUBLIC, name, desc, null, null);
+        var a = new org.objectweb.asm.tree.AnnotationNode("Lcpw/mods/fml/relauncher/SideOnly;");
+        a.visitEnum("value", "Lcpw/mods/fml/relauncher/Side;", "CLIENT");
+        m.visibleAnnotations = new java.util.ArrayList<>(java.util.List.of(a));
+        return m;
+    }
+
+    @Test
+    void keeps1710SubtypeListingHelpersWithoutClientTypes() {
+        // Simply Jetpacks: ItemPack.getSubItems (kept on the server) calls PackBase.addSubItems, client-only as well
+        ClassNode node = new ClassNode(); node.name = "t/PackBase"; node.superName = "java/lang/Object";
+        var helper = clientOnly("addSubItems", "(Lt/ItemPack;ILjava/util/List;)V");
+        helper.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETFIELD, "t/PackBase", "showInCreativeTab", "Z"));
+        helper.instructions.add(new org.objectweb.asm.tree.InsnNode(RETURN));
+        node.methods.add(helper);
+        var drawing = clientOnly("addSubItemsIcon", "(Lnet/minecraft/client/renderer/Tessellator;)V");
+        node.methods.add(drawing);
+        var usesClient = clientOnly("listSubBlocks", "()V");
+        usesClient.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKESTATIC, "net/minecraft/client/Minecraft", "getMinecraft", "()Lnet/minecraft/client/Minecraft;", false));
+        usesClient.instructions.add(new org.objectweb.asm.tree.InsnNode(RETURN));
+        node.methods.add(usesClient);
+        node.methods.add(clientOnly("getIcon", "()V"));
+        var field = new org.objectweb.asm.tree.FieldNode(ACC_PUBLIC, "showInCreativeTab", "Z", null, null);
+        var fa = new org.objectweb.asm.tree.AnnotationNode("Lcpw/mods/fml/relauncher/SideOnly;");
+        fa.visitEnum("value", "Lcpw/mods/fml/relauncher/Side;", "CLIENT");
+        field.visibleAnnotations = new java.util.ArrayList<>(java.util.List.of(fa));
+        node.fields.add(field);
+        SideOnlyStripper.apply(node, "", "SERVER");
+        assertEquals(Set.of("addSubItems"), names(node));
+        assertEquals(java.util.List.of("showInCreativeTab"), node.fields.stream().map(f -> f.name).toList(), "fields the kept helper reads stay");
+    }
+
     @Test
     void otherSideIsLeftAlone() {
         ClassNode node = new ClassNode();

@@ -41,6 +41,34 @@ public final class SideOnlyStripper {
         };
     }
 
+    /**
+     * Helpers a mod's listing method calls in another of its classes (Simply Jetpacks: {@code ItemPack.getSubItems} asks each
+     * {@code PackBase.addSubItems}). They are client-only too, but the listing kept above calls them on the server; stripped, it throws
+     * NoSuchMethodError and the server registers fewer subtypes than its clients. Kept when nothing in them names a client class.
+     */
+    private static boolean listingHelper(MethodNode m) {
+        String n = m.name.toLowerCase(java.util.Locale.ROOT);
+        return (n.contains("subitems") || n.contains("subblocks") || n.contains("subtypes")) && !namesClientClass(m);
+    }
+
+    /** True when the method's descriptor or code names a type of a {@code client} package (the game's, Forge's, FML's or the mod's own). */
+    private static boolean namesClientClass(MethodNode m) {
+        if (m.desc.contains("/client/") || m.signature != null && m.signature.contains("/client/")) return true;
+        if (m.instructions == null) return false;
+        for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+            String ref = null;
+            if (insn instanceof MethodInsnNode c) ref = c.owner + c.desc;
+            else if (insn instanceof org.objectweb.asm.tree.FieldInsnNode f) ref = f.owner + f.desc;
+            else if (insn instanceof org.objectweb.asm.tree.TypeInsnNode t) ref = t.desc;
+            else if (insn instanceof InvokeDynamicInsnNode) return true;
+            else if (insn instanceof LdcInsnNode l && l.cst instanceof org.objectweb.asm.Type t) ref = t.getDescriptor();
+            else if (insn instanceof org.objectweb.asm.tree.MultiANewArrayInsnNode a) ref = a.desc;
+            if (ref != null && ref.contains("/client/")) return true;
+        }
+        if (m.tryCatchBlocks != null) for (var t : m.tryCatchBlocks) if (t.type != null && t.type.contains("/client/")) return true;
+        return false;
+    }
+
     /** Block.registerBlockIcons / Item.registerIcons (srg and mapped names): where a block or item fills its icon arrays. */
     private static boolean registersIcons(MethodNode m) {
         return switch (m.name) {
@@ -114,7 +142,7 @@ public final class SideOnlyStripper {
             Set<String> keepMethods = new HashSet<>();
             Set<String> keepFields = new HashSet<>(listingFields(node));
             for (MethodNode m : node.methods) {
-                if (registersIcons(m) && onlyTouchesCommonTypes(node, m, shimPrefix)) {
+                if (registersIcons(m) && onlyTouchesCommonTypes(node, m, shimPrefix) || !listsSubtypes(m) && listingHelper(m)) {
                     keepMethods.add(m.name + m.desc);
                     keepFields.addAll(ownFieldsUsed(node, m));
                 }
