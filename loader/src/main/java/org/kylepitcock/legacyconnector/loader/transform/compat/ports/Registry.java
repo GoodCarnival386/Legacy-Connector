@@ -13,6 +13,7 @@ public final class Registry {
         all.addAll(ThermalFoundationFixes.all());
         all.addAll(CoFHCoreFixes.all());
         all.addAll(RedstoneArsenalFixes.all());
+        all.addAll(NaturaFixes.all());
         return all;
     }
 }
