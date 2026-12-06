@@ -21,6 +21,10 @@ public final class Registry {
         all.addAll(SimplyJetpacksFixes.all());
         all.addAll(ArtificeFixes.all());
         all.addAll(BetterStorageFixes.all());
+        all.addAll(AbyssalCraftFixes.all());
+        all.addAll(HardcoreEnderExpansionFixes.all());
+        all.addAll(LotrFixes.all());
+        all.addAll(AlfheimFixes.all());
         return all;
     }
 }

@@ -28,6 +28,12 @@ public final class PortHooks {
         return x.isItemEqual(y) && ItemStack.areItemStackTagsEqual(x, y);
     }
 
+    /** What a used-up fuel or ingredient leaves in its slot: its container item (a lava bucket's empty bucket), or null. */
+    public static ItemStack containerLeft(ItemStack used) {
+        if (used == null || used.getItem() == null || !used.getItem().hasContainerItem(used)) return null;
+        return used.getItem().getContainerItem(used);
+    }
+
     /** Gives a stack to the player, dropping what does not fit. */
     public static void give(EntityPlayer player, ItemStack stack) {
         if (stack == null || ItemStack.mcc$get$stackSize(stack) <= 0 || player == null) return;
@@ -55,6 +61,21 @@ public final class PortHooks {
         if (p == null) return;
         // count 0: the deltas are the particle's velocity, as World.spawnParticle took them
         level.sendParticles(p, x, y, z, 0, vx, vy, vz, 1.0);
+    }
+
+    /**
+     * {@code inventory.addItemStackToInventory(stack)} that drops on the server what does not fit (a mod handed a stack to a full inventory and
+     * deleted the rest). Always true, as the stack is handled.
+     */
+    public static boolean addOrDrop(legacyconnector.v1_7_10.net.minecraft.entity.player.InventoryPlayer inventory, ItemStack stack) {
+        if (stack == null || inventory == null) return true;
+        boolean added = inventory.addItemStackToInventory(stack);
+        EntityPlayer player = inventory.player;
+        if ((!added || ItemStack.mcc$get$stackSize(stack) > 0) && player != null) {
+            World w = legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$worldObj(player);
+            if (w != null && !w.isRemote) player.dropPlayerItemWithRandomChoice(stack, false);
+        }
+        return true;
     }
 
     /** {@code value} limited to [-limit, limit]. */
