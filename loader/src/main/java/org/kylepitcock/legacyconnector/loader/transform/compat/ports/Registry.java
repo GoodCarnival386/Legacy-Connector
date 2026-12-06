@@ -15,6 +15,7 @@ public final class Registry {
         all.addAll(RedstoneArsenalFixes.all());
         all.addAll(NaturaFixes.all());
         all.addAll(AbyssalCraftFixes.all());
+        all.addAll(HardcoreEnderExpansionFixes.all());
         return all;
     }
 }
