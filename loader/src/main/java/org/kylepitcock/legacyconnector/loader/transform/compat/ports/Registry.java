@@ -15,6 +15,7 @@ public final class Registry {
         all.addAll(RedstoneArsenalFixes.all());
         all.addAll(NaturaFixes.all());
         all.addAll(MaricultureFixes.all());
+        all.addAll(MinechemFixes.all());
         return all;
     }
 }
