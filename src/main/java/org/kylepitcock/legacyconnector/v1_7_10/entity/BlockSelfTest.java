@@ -412,6 +412,18 @@ public final class BlockSelfTest {
             player.closeContainer();
         } catch (RuntimeException | LinkageError ex) {
             problems.put(name, stage + " threw " + describe(ex));
+        } finally {
+            // every item clicks the same face: a block an item placed there would cover it, and the next block items' placement checks
+            // would run against that block's tile entity (1.7.10 asks the new block for its collision box before checking that the
+            // spot is free: ChromatiCraft's lamp cast the spawner reprogrammer's tile). A player cannot click a covered face.
+            BlockPos above = ground.above();
+            if (!level.getBlockState(above).isAir()) {
+                try {
+                    level.removeBlock(above, false);
+                } catch (RuntimeException | LinkageError ignored) {
+                    level.setBlock(above, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
+                }
+            }
         }
     }
 }

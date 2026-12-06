@@ -77,7 +77,10 @@ final class ReactorCraftFixes {
                     call("setTemperature", "(I)V"));
             if (r == null) return false;
             before(m, r[0], aload(7), new org.objectweb.asm.tree.VarInsnNode(Opcodes.DLOAD, 18), hook(HOOKS, "heatMove", "(Ljava/lang/Object;D)D"),
-                    new org.objectweb.asm.tree.VarInsnNode(Opcodes.DSTORE, 18));
+                    new org.objectweb.asm.tree.VarInsnNode(Opcodes.DSTORE, 18),
+                    // the removed code stored the moved temperature in local 20 (an int); the method's later stack map frames still
+                    // declare it, so it keeps an int, or the class fails verification and every heat pipe and steam line loses its tile entity
+                    insn(Opcodes.ICONST_0), new org.objectweb.asm.tree.VarInsnNode(Opcodes.ISTORE, 20));
             remove(m, r);
             return true;
         }));
