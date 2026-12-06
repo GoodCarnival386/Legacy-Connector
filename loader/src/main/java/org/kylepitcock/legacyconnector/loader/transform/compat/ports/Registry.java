@@ -15,6 +15,7 @@ public final class Registry {
         all.addAll(RedstoneArsenalFixes.all());
         all.addAll(NaturaFixes.all());
         all.addAll(RedstoneArmoryFixes.all());
+        all.addAll(OpenModularTurretsFixes.all());
         return all;
     }
 }
