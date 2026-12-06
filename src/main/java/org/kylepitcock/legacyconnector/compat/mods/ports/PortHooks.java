@@ -28,6 +28,12 @@ public final class PortHooks {
         return x.isItemEqual(y) && ItemStack.areItemStackTagsEqual(x, y);
     }
 
+    /** What a used-up fuel or ingredient leaves in its slot: its container item (a lava bucket's empty bucket), or null. */
+    public static ItemStack containerLeft(ItemStack used) {
+        if (used == null || used.getItem() == null || !used.getItem().hasContainerItem(used)) return null;
+        return used.getItem().getContainerItem(used);
+    }
+
     /** Gives a stack to the player, dropping what does not fit. */
     public static void give(EntityPlayer player, ItemStack stack) {
         if (stack == null || ItemStack.mcc$get$stackSize(stack) <= 0 || player == null) return;
