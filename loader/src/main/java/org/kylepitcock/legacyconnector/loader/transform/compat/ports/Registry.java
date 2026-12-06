@@ -17,6 +17,7 @@ public final class Registry {
         all.addAll(RedstoneArmoryFixes.all());
         all.addAll(OpenModularTurretsFixes.all());
         all.addAll(RivalRebelsFixes.all());
+        all.addAll(DragonAPIFixes.all());
         return all;
     }
 }
