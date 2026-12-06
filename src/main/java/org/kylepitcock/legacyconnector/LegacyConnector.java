@@ -230,6 +230,8 @@ public final class LegacyConnector {
             if (type == net.minecraft.server.packs.PackType.SERVER_DATA) org.kylepitcock.legacyconnector.v1_6_4.bridge.VanillaReplacements.generate(out);
         });
         GeneratedPack.addRecipeContributor(org.kylepitcock.legacyconnector.v1_7_10.bridge.Achievements1710::contribute);
+        // library bridges under compat/ (generated pack parts, capabilities, client hooks)
+        org.kylepitcock.legacyconnector.compat.LibraryCompat.init(modBus);
         org.kylepitcock.legacyconnector.v1_7_10.bridge.Achievements1710.register();
         org.kylepitcock.legacyconnector.core.worldgen.LegacyStructureIndex.register();
         GeneratedPack.addRecipeContributor((type, out) -> {

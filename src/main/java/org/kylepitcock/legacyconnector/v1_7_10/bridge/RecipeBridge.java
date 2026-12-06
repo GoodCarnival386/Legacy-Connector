@@ -464,6 +464,42 @@ public final class RecipeBridge {
         return o;
     }
 
+    /**
+     * Shaped crafting JSON ({@code minecraft:crafting_shaped}) for a legacy pattern (rows, then symbol/ingredient pairs), for bridges whose
+     * machine recipes embed a crafting grid (Forestry's carpenter); null when an ingredient cannot be expressed.
+     */
+    public static synchronized JsonObject shapedJson(ItemStack output, Object[] params) {
+        List<String> pattern = new ArrayList<>();
+        Map<Character, Object> key = new LinkedHashMap<>();
+        int i = 0;
+        if (params.length > 0 && params[0] instanceof String[] rows) {
+            pattern.addAll(List.of(rows));
+            i = 1;
+        } else {
+            while (i < params.length && params[i] instanceof String row) {
+                pattern.add(row);
+                i++;
+            }
+        }
+        for (; i + 1 < params.length; i += 2) if (params[i] instanceof Character c) key.put(c, params[i + 1]);
+        if (output == null || pattern.isEmpty()) return null;
+        try {
+            return shaped(new Shaped("", null, output.copy(), pattern, key, -1));
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** Ingredient JSON for a legacy ingredient (stack, item, block, ore name or list), or null; for other bridges' generated recipes. */
+    public static synchronized JsonElement ingredientJson(Object o) {
+        return ingredient(o);
+    }
+
+    /** Item stack JSON (id, count, components) for a legacy stack; throws for an empty or untranslated stack. */
+    public static JsonElement resultJson(ItemStack output) {
+        return result(output);
+    }
+
     private static JsonObject shaped(Shaped s) {
         JsonObject o = new JsonObject();
         o.addProperty("type", "minecraft:crafting_shaped");

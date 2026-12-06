@@ -391,7 +391,25 @@ public final class ItemBridge {
 
     // ------------------------------------------------------------------ mod registration
 
+    /**
+     * A legacy item standing for a modern item a bridge created natively (a Forestry backpack made by Forestry itself): its stacks are
+     * that modern item's, and a later registerItem of it only adds the mod's name for it.
+     */
+    public static synchronized Item wrapModern(String legacyName, net.minecraft.world.item.Item modern) {
+        Item item = new Item(new VanillaInfo(legacyName, -1, modern));
+        initVanilla(item, item.mcc$vanilla);
+        index(legacyName, nextId++, item);
+        return item;
+    }
+
     public static synchronized void register(Item item, String name, String modId) {
+        if (item.mcc$vanilla != null && item.mcc$vanilla.modern() != null && NAMES.containsKey(item)) {
+            // a bridge's wrapper of a native modern item: only the mod's own name is new
+            LegacyModContainer1710 active = LegacyModContainer1710.active();
+            String domain = modId != null ? modId : active != null ? active.getModId() : "minecraft";
+            BY_NAME.putIfAbsent(domain + ":" + name, item);
+            return;
+        }
         if (NAMES.containsKey(item)) {
             LOG.warn("Legacy item {} registered twice (as {})", item, name);
             return;

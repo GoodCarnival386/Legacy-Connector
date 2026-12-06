@@ -47,6 +47,7 @@ It is meant for the mods that **only exist on these old versions** and never got
   - Waila to Jade
   - NEI and JEI 1.12 to JEI
   - Patchouli books to Patchouli
+  - Forestry 4 addons to Forestry Community Edition
   - CoFH RF / Redstone Flux to NeoForge energy
 
   Each bridge can be switched off ([Bridges](docs/wiki/Bridges.md)). TerraBlender (legacy biomes become a TerraBlender region) and Pehkui (entity size) are embedded; a separately installed newer copy wins.
@@ -114,7 +115,7 @@ Settings are in `config/legacyconnector.properties`. The file is written with de
 | Key | Default | Effect |
 | --- | --- | --- |
 | `mods.skip` | empty | Legacy mod ids to leave out entirely |
-| `bridges.<name>.enabled` | `true` | `false` loads the legacy library (`baubles`, `waila`, `nei`, `cofhEnergy`, `patchouli`) instead of its modern replacement |
+| `bridges.<name>.enabled` | `true` | `false` loads the legacy library (`baubles`, `waila`, `nei`, `cofhEnergy`, `patchouli`, `forestry`) instead of its modern replacement |
 | `versions.minecraft125`, `experimental.forge1201` | `true` | Turn 1.2.5 or Forge 1.20.1 support off |
 | `deepLayer.enabled` | `true` | Spread legacy ores down to the modern world bottom (same total per chunk as the original mod) |
 | `legacyBiomeFrequency` | `1.0` | How much overworld land legacy biomes take (`0` = none in new chunks) |

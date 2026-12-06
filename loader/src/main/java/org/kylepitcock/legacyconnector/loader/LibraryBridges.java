@@ -33,7 +33,7 @@ public final class LibraryBridges {
      */
     public record Bridge(String legacyModId, String apiRoot, String modernModId, String configKey) {}
 
-    public static final List<Bridge> KNOWN = List.of(
+    public static final List<Bridge> KNOWN = java.util.stream.Stream.concat(java.util.stream.Stream.of(
             new Bridge("Baubles", "baubles/api/", "curios", "baubles"),
             // Mods also call Baubles' PlayerHandler / InventoryBaubles directly (Botania's Flight Tiara and Travel Belt).
             new Bridge("Baubles", "baubles/common/", "curios", "baubles"),
@@ -61,7 +61,9 @@ public final class LibraryBridges {
             new Bridge(null, "com/gtnewhorizon/gtnhmixins/", null, "gtnhmixins"),
             // Interfaces and annotations that engine mods (Angelica, Hodgepodge) export for other mods to implement; the engine mods are never loaded.
             new Bridge(null, "com/gtnewhorizons/angelica/api/", null, "angelica"),
-            new Bridge(null, "com/mitchej123/hodgepodge/textures/", null, "hodgepodge"));
+            new Bridge(null, "com/mitchej123/hodgepodge/textures/", null, "hodgepodge")),
+            // bridges whose runtime is compat code (mod-specific names stay under compat/)
+            org.kylepitcock.legacyconnector.loader.compat.CompatBridges.KNOWN.stream()).toList();
 
     /** One row of {@code engine-mods.tsv}: a mod that only makes sense on its own engine (see {@link #engineMods()}). */
     public record EngineMod(String id, Set<String> versions, List<String> names, String replacement, String reason) {}

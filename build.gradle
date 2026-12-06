@@ -199,6 +199,7 @@ dependencies {
     compileOnly "maven.modrinth:jade:${jade_version}"
     compileOnly "mezz.jei:jei-1.21.1-neoforge-api:${jei_version}"
     compileOnly "vazkii.patchouli:Patchouli:${patchouli_version}:api" // Patchouli bridge (1.12.2 books and API); blamejared maven
+    compileOnly("maven.modrinth:forestry-community-edition:${forestry_version}") { transitive = false } // Forestry bridge (1.7.10 forestry.api on Forestry CE)
     compileOnly("com.simibubi.create:create-1.21.1:${create_version}") { transitive = false }
     compileOnly "dev.latvian.mods:rhino-neoforge:2006.2.4-build.17" // optional KubeJS 7 Rhino Context API; not bundled at runtime
 

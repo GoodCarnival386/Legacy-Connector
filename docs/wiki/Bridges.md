@@ -13,6 +13,7 @@ installed (the same idea as Connector Extras bridging Trinkets to Curios):
 | NotEnoughItems (`codechicken.nei`) | [JEI](https://www.curseforge.com/minecraft/mc-mods/jei) | NEI is skipped; mods' `NEI*Config` plugins run; each legacy recipe handler becomes a JEI category drawn by the handler itself ([details](#nei--jei-recipe-categories)); NEI-hidden items are hidden in JEI. NEI always came with CodeChickenLib, so without a 1.7.10 CodeChickenLib jar its API (`codechicken.lib`: `GuiDraw`, `Rectangle4i`, ...) is bridged too (a modern CodeChickenLib in the pack does not count); NEI's GUI hooks (`INEIGuiHandler`, `INEIGuiAdapter`, `API.registerNEIGuiHandler`) are accepted and ignored, as JEI lays out its own panel. |
 | JEI 4 (`mezz.jei.api`, 1.12.2 only) | [JEI](https://www.curseforge.com/minecraft/mc-mods/jei) | A JEI 1.12.2 jar is skipped; `@JEIPlugin` plugins run on the modern JEI and each legacy category becomes a modern one drawn by the category itself ([details](#jei-112--jei-recipe-categories)). |
 | Waila / HWYLA (`mcp.mobius.waila`) | [Jade](https://www.curseforge.com/minecraft/mc-mods/jade) | Waila is skipped; legacy head/body/tail/stack providers show their lines in Jade and NBT providers sync server data to the client ([per version](#waila-and-nei-per-legacy-version)). |
+| Forestry 4.x (`forestry.api`, 1.7.10) | [Forestry Community Edition](https://modrinth.com/mod/forestry-community-edition) 3.0.0-alpha9 | Forestry 4 is skipped; addons such as Gendustry and Magic Bees run as Forestry CE addons ([details](#forestry-4--forestry-ce)). |
 | Patchouli 1.12 (`vazkii.patchouli.api`, 1.12.2 only) | [Patchouli](https://modrinth.com/mod/patchouli) | The legacy Patchouli is skipped; legacy mods' books are shown by the modern one ([details](#patchouli-books)). |
 | CoFH RF API (`cofh.api.energy` 1.6.4/1.7.10, shaded by most tech mods; Redstone Flux `cofh.redstoneflux` 1.12.2, a separate mod) | NeoForge Energy capability (built in) | Always on: RF tiles and items expose `IEnergyStorage` (1 RF = 1 FE), so modern cables and machines connect. The API is re-implemented in the shim of each version, so the Redstone Flux library jar is not loaded either (`bridges.cofhEnergy.enabled=false` loads it). See [Energy per version](#energy-per-version). |
 | GTNH Mixins API (`com.gtnewhorizon.gtnhmixins`: `IEarlyMixinLoader`, `ILateMixinLoader`, `LateMixin`, the `IMixins`/`ITransformers` catalogues and their builders; 90+ GTNH mods implement it) | none (the library is an engine mod, never loaded) | Always on (`bridges.gtnhmixins.enabled=false` leaves the references unresolved): the API lives in the 1.7.10 shim so the mods link and load; the layer does not apply their 1.7.10 mixins, so the catalogues only report which classes apply. |
@@ -25,7 +26,7 @@ Mods that only make sense on 1.7.10's engine or launcher (performance/bug-fix pa
 ID extenders, LWJGL 3 ports) are not loaded; client mods (JourneyMap, Inventory Tweaks, ...) are;
 `legacyconnector-report.txt` says why.
 
-New bridges are declared in `loader/.../LibraryBridges.java` and implemented under the shim namespace.
+New bridges are declared in `loader/.../LibraryBridges.java` (bridges whose runtime is compat code, such as Forestry, in `loader/.../compat/CompatBridges.java`) and implemented under the shim namespace.
 
 ## Library decision order
 
@@ -75,6 +76,7 @@ above); *engine bridges* map a legacy system onto the 1.21 one it corresponds to
 | NEI → JEI | `codechicken.nei` | JEI categories and hidden items |
 | JEI 1.12 → JEI | `mezz.jei.api` (1.12.2) | JEI categories, catalysts, click areas, hidden items |
 | Waila → Jade | `mcp.mobius.waila.api` | Jade tooltips |
+| Forestry 4 → Forestry CE | `forestry.api` (1.7.10) | species, effects, flowers, mutations, housings, machine recipes, fuels, backpacks ([details](#forestry-4--forestry-ce)) |
 | Patchouli 1.12 → Patchouli | `vazkii.patchouli.api` | books, multiblocks, custom components ([details](#patchouli-books)) |
 | CoFH RF → NeoForge Energy | `cofh.api.energy` | `IEnergyStorage` (1 RF = 1 FE) |
 | Blocks and tile entities | `Block`, `TileEntity`, metadata | registered blocks and block entities, one per legacy block plus one per block subtype that has an item ([flattening](#block-subtypes-flattening)) |
@@ -85,7 +87,7 @@ above); *engine bridges* map a legacy system onto the 1.21 one it corresponds to
 | Villagers | `VillagerRegistry` ids, skins, trade handlers, village creation handlers | `minecraft:villager_<id>` professions (a vanilla villager with another job, so Jade names its mod "Minecraft"; named after the mod's skin file, e.g. "Wizard"), trades, clothes layer; some new unemployed villagers take a legacy profession; legacy village buildings are elements of the vanilla village house pools with their 1.7.10 share (see [World generation](World-Generation.md)) |
 | GUIs and containers | `GuiHandler`, `Container` | menus and screens |
 | Networking | FML `SimpleNetworkWrapper` / channels | NeoForge payloads |
-| Commands | `ICommand`, server command manager | Brigadier |
+| Commands | `ICommand`, server command manager | Brigadier; arguments suggest what the command's `addTabCompletionOptions` (1.12.2: `getTabCompletions`) returns |
 | Dimension physics | `WorldProvider` gravity, fall damage and sound attenuation (Galacticraft's `IGalacticraftWorldProvider`) | gravity attribute, fall damage multiplier, client sound volume per dimension |
 | Chest loot | `ChestGenHooks.addItem` for dungeon, mineshaft, pyramid, stronghold, village and bonus chests | an extra pool on the matching vanilla chest loot table; chests that legacy structures fill from one of these categories get the matching modern loot table instead, so the pack's loot (and modern mods' loot modifiers) applies |
 | Fishing loot | `FishingHooks` fish, junk and treasure entries (MineFactoryReloaded's junk) | a global loot modifier swaps a catch of the same category for a mod entry with its 1.7.10 weight share |
@@ -112,6 +114,27 @@ above); *engine bridges* map a legacy system onto the 1.21 one it corresponds to
 | Mods built for a different version of another mod | only return-type drift is relinked (Binnie's mods against Forestry 4.2.16 still fail) |
 | 1.12.2 | alpha: most of the API mods use is implemented on both sides; see the status table and issue #64 |
 | 1.20.1, 1.16.5, 1.2.5 bridges | planned, in that order |
+
+## Forestry 4 → Forestry CE
+
+1.7.10 Forestry addons (Gendustry, Magic Bees, ...) are written against Forestry 4.x's `forestry.api`. With Forestry Community Edition
+(3.0.0-alpha9) installed, the legacy Forestry jar is skipped and that API is re-implemented in the 1.7.10 shim (generated signatures from
+`tools/gen_forestry_api_1710.py`, neutral bases from `tools/gen_forestry_bases_1710.py`) on top of the modern Forestry (runtime
+`compat/forestry`). Every legacy manager class installs the bridge when first touched. `bridges.forestry.enabled=false` turns it off.
+
+| Legacy | Becomes |
+|---|---|
+| Bee species (`IAlleleBeeSpecies`, branches) | Forestry CE bee species and genus data (`data/<mod>/bee_species`, `taxon`), generated; colours, products, specialties, climate, genome, lang. Species of a namespace a modern mod also uses (Magic Bees Modern) get a `legacy_` prefix |
+| Mutations (`IBeeMutation`, conditions) | `forestry:bee_mutation` recipes with Forestry CE's conditions (temperature, humidity, biome tag, day/night, dates, block below); legacy custom conditions still apply for legacy callers |
+| Effects, jubilance, flower types | Forestry CE registrations from the bridge's plugin (`LegacyForestryPlugin`); they run the legacy mod's own `doEffect`/`doFX`, `isJubilant` and flower rules |
+| Bee items, genomes, housings | modern bee items; legacy genomes and `IBee`s are views of modern individuals; a legacy `IBeeHousing` runs Forestry CE's beekeeping logic (`createBeekeepingLogic`), modifiers and listeners both ways, errors as Forestry 4-named error states |
+| Machine recipes (carpenter, centrifuge, squeezer and container, fermenter, moistener, still, fabricator and smelting) | Forestry CE recipes in the generated recipe pack (`data/legacyconnector/recipe/legacy_forestry/...`), Forestry 4 numbers (squeezer remnant percent becomes 0-1) |
+| `FuelManager` | Forestry CE fuel data maps (fermenter, moistener, rainmaker, peat engine, biogas engine); bio generator fuels have no counterpart |
+| Backpacks (`addBackpack`) | real Forestry CE backpacks (T1 normal, T2 woven, APIARIST naturalist) under the defining mod's namespace, tinted with the legacy colours |
+| Apiarist armour (`IArmorApiarist`, helper) | Forestry CE's bee protection capability on legacy armour; the helper counts modern apiarist armour too |
+| Tabs `tabApiculture`, ... | Forestry CE's creative tabs |
+
+Trees, butterflies, circuits and farms are not bridged (their managers stay null, as on a Forestry 4 install without those plugins).
 
 ## Patchouli books
 

@@ -21,8 +21,8 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Legacy {@code ICommand}s become Brigadier literals with one greedy string argument that is split on spaces,
- * which is exactly the {@code String[] args} the legacy command expects. Players who join afterwards receive
- * the updated command tree automatically.
+ * which is exactly the {@code String[] args} the legacy command expects; the argument suggests what the command's own
+ * {@code addTabCompletionOptions} returns. Players who join afterwards receive the updated command tree automatically.
  */
 public final class CommandBridge1710 {
     private CommandBridge1710() {}
@@ -69,7 +69,45 @@ public final class CommandBridge1710 {
                 .requires(src -> canUse(src, command))
                 .executes(ctx -> run(ctx, command, new String[0]))
                 .then(Commands.argument("args", StringArgumentType.greedyString())
+                        .suggests((ctx, builder) -> suggest(ctx, builder, command))
                         .executes(ctx -> run(ctx, command, StringArgumentType.getString(ctx, "args").trim().split(" +"))));
+    }
+
+    /**
+     * Tab completion: the command's own {@code addTabCompletionOptions}, asked with the words typed so far (the last one possibly empty, as
+     * 1.7.10's chat sent it), and offered as Brigadier suggestions for the word under the cursor. 1.7.10 completed only on Tab; Brigadier asks
+     * while typing, so a failing or slow command just offers nothing.
+     */
+    private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggest(CommandContext<CommandSourceStack> ctx,
+            com.mojang.brigadier.suggestion.SuggestionsBuilder builder, ICommand command) {
+        String remaining = builder.getRemaining();
+        String[] args = remaining.split(" ", -1);
+        var sub = builder.createOffset(builder.getStart() + remaining.lastIndexOf(' ') + 1);
+        String last = args[args.length - 1].toLowerCase(java.util.Locale.ROOT);
+        try {
+            ICommandSender sender = sender(ctx.getSource());
+            var lock = org.kylepitcock.legacyconnector.core.LegacyModLocks.of(command);
+            List<?> completions;
+            lock.lock();
+            try {
+                completions = command.addTabCompletionOptions(sender, args);
+            } finally {
+                lock.unlock();
+            }
+            if (completions != null) {
+                Set<String> seen = new java.util.HashSet<>();
+                for (Object o : completions) {
+                    if (o == null) continue;
+                    String c = String.valueOf(o);
+                    // most commands filter by the typed prefix themselves (getListOfStringsMatchingLastWord); some return every option
+                    if (c.toLowerCase(java.util.Locale.ROOT).startsWith(last) && seen.add(c)) sub.suggest(c);
+                }
+            }
+        } catch (RuntimeException | LinkageError e) {
+            if (REPORTED.add("tab:" + command.getCommandName()))
+                LoggerFactory.getLogger("LegacyConnector/Commands").debug("Tab completion of legacy command /{} failed", command.getCommandName(), e);
+        }
+        return sub.buildFuture();
     }
 
     /** Players whose command tree is resent on the next tick, and players being resent right now (no second retry). */
