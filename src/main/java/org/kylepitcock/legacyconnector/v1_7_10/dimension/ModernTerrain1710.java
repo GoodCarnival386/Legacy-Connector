@@ -57,6 +57,9 @@ public final class ModernTerrain1710 {
     private static final double MAX_BIOME_DIFF = 10.0;
     /** Largest calibrated shift of the surface: mods that raised the whole algorithm (a sea at y=191) still qualify. */
     private static final double MAX_OFFSET = 160.0;
+    /** A shift larger than this must show in at least {@link #OFFSET_BIOMES} biomes: otherwise the heights come from elsewhere (a map). */
+    private static final double SMALL_OFFSET = 12.0;
+    private static final int OFFSET_BIOMES = 4;
 
     private static final ClassValue<Boolean> OWN_SURFACE = new ClassValue<>() {
         @Override
@@ -97,9 +100,12 @@ public final class ModernTerrain1710 {
     private int fluidMeta;
     private int seaLevel = 63;
     private boolean bedrock = true;
-    private boolean vanillaCaves;
-    private boolean vanillaRavines;
-    private final List<MapGenBase> lockedCarvers = new ArrayList<>();
+    /** Air in the arrays: null as vanilla's provider leaves it, or {@code Blocks.air} when the mod's arrays hold it anywhere (its carvers may expect a block). */
+    private volatile Block air;
+    /** The provider's own map generators that failed on the modern terrain: skipped from then on (logged once each). */
+    private final Set<Object> brokenGenerators = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** The provider's carvers in the order its provideChunk runs them (vanilla caves and ravines run on per-thread copies). */
+    private final List<MapGenBase> carvers = new ArrayList<>();
     private final List<MapGenStructure> structures = new ArrayList<>();
     final AtomicLong chunks = new AtomicLong();
     /** Chunks of this dimension whose legacy population ran on modern terrain. */
@@ -170,22 +176,32 @@ public final class ModernTerrain1710 {
 
     /** The provider's map generators, as its provideChunk ran them: vanilla carvers per thread, others under the lock. */
     private void collectMapGens() {
-        for (Class<?> c = provider.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+        Map<String, MapGenBase> byName = new java.util.LinkedHashMap<>();
+        List<Class<?>> chain = new ArrayList<>();
+        for (Class<?> c = provider.getClass(); c != null && c != Object.class; c = c.getSuperclass()) chain.add(0, c);
+        for (Class<?> c : chain) { // declaration order, superclass first: the fallback order
             for (Field f : c.getDeclaredFields()) {
                 if (Modifier.isStatic(f.getModifiers()) || !MapGenBase.class.isAssignableFrom(f.getType())) continue;
-                Object value;
                 try {
                     f.setAccessible(true);
-                    value = f.get(provider);
+                    if (f.get(provider) instanceof MapGenBase g) byName.put(f.getName(), g);
                 } catch (ReflectiveOperationException | RuntimeException e) {
-                    continue;
+                    // not readable: not run
                 }
-                if (value == null) continue;
-                if (value.getClass() == MapGenCaves.class) vanillaCaves = true;
-                else if (value.getClass() == MapGenRavine.class) vanillaRavines = true;
-                else if (value instanceof MapGenStructure s) structures.add(s);
-                else if (value instanceof MapGenBase g) lockedCarvers.add(g);
             }
+        }
+        List<String> order = new ArrayList<>();
+        try {
+            order.addAll(TerrainBytecodeScan.fieldReadOrder(provider.getClass(), TERRAIN_METHODS, "MapGen"));
+        } catch (RuntimeException | LinkageError e) {
+            // declaration order
+        }
+        List<MapGenBase> ordered = new ArrayList<>();
+        for (String name : order) if (byName.containsKey(name)) ordered.add(byName.remove(name));
+        ordered.addAll(byName.values());
+        for (MapGenBase g : ordered) {
+            if (g instanceof MapGenStructure s) structures.add(s);
+            else carvers.add(g);
         }
     }
 
@@ -246,6 +262,7 @@ public final class ModernTerrain1710 {
         Map<String, Block> blockOf = new HashMap<>();
         Map<Integer, Integer> seaTops = new HashMap<>();
         Map<BiomeGenBase, double[]> perBiome = new IdentityHashMap<>(); // sum legacy, sum modern, n
+        long nulls = 0, airBlocks = 0;
         int columns = 0, voidCols = 0, ceilingCols = 0, bedrockCols = 0, emptyCols = 0, lowDry = 0, liquidCols = 0, failed = 0;
         double sumL = 0, sumL2 = 0, sumM = 0, sumM2 = 0;
         byte[] mats = new byte[65536];
@@ -259,6 +276,10 @@ public final class ModernTerrain1710 {
             }
             Block[] blocks = (Block[]) legacy[0];
             byte[] meta = (byte[]) legacy[1];
+            for (Block b : blocks) {
+                if (b == null) nulls++;
+                else if (b == Blocks.air) airBlocks++;
+            }
             BiomeGenBase[] biomes = blockBiomes(cx, cz);
             shaper.fill(cx, cz, 63, true, mats);
             for (int x = 0; x < 16; x++) {
@@ -319,6 +340,8 @@ public final class ModernTerrain1710 {
             fillerMeta = Integer.parseInt(best.substring(best.indexOf(':') + 1));
         }
         bedrock = bedrockCols * 2 > columns;
+        // a carver written for arrays that hold Blocks.air may dereference every entry it reads; one written for null also takes Blocks.air
+        air = airBlocks > 0 ? Blocks.air : null;
         if (liquidCols * 100 >= columns) {
             String f = top(fluids);
             fluid = blockOf.get(f);
@@ -343,6 +366,8 @@ public final class ModernTerrain1710 {
         if (weight == 0) return "fails: no biome covered enough sampled columns; " + setup;
         offset /= weight;
         offset = Math.max(-MAX_OFFSET, Math.min(MAX_OFFSET, offset));
+        int covered = 0;
+        for (double[] acc : perBiome.values()) if (acc[2] >= 64) covered++;
         double diff = 0;
         int biomesCompared = 0;
         for (double[] acc : perBiome.values()) {
@@ -359,6 +384,8 @@ public final class ModernTerrain1710 {
         shaper.setOffsetBlocks(offset);
         if (diff > MAX_BIOME_DIFF) return "fails: per-biome surface heights differ by " + String.format(java.util.Locale.ROOT, "%.1f", diff)
                 + " blocks (heights come from more than the biomes' root height and variation): " + numbers;
+        if (Math.abs(offset) > SMALL_OFFSET && covered < OFFSET_BIOMES) return "fails: a surface shift of " + String.format(java.util.Locale.ROOT, "%+.1f", offset)
+                + " blocks backed by only " + covered + " sampled biome(s) (a raised algorithm shows in at least " + OFFSET_BIOMES + "): " + numbers;
         if (sdM > 0.5 && (sdL / sdM > 2.5 || sdL / sdM < 0.4)) return "fails: the relief differs: " + numbers;
         return "agrees: " + numbers;
     }
@@ -431,11 +458,50 @@ public final class ModernTerrain1710 {
 
     /** The modern terrain of one chunk as legacy arrays ({blocks, meta}): terrain, surface, carvers, structure starts. */
     Object[] generate(int cx, int cz) {
+        try {
+            return generate0(cx, cz);
+        } catch (AirConvention retry) {
+            return generate0(cx, cz); // once more, with Blocks.air in the empty entries
+        }
+    }
+
+    /** A mod carver failed reading an empty entry as null: the dimension switches to Blocks.air for air (once). */
+    private static final class AirConvention extends RuntimeException {
+        AirConvention() {
+            super(null, null, false, false);
+        }
+    }
+
+    /** Vanilla carvers and surface passes write null for air: with the Blocks.air convention, those entries hold Blocks.air like the rest. */
+    private void normalizeAir(Block[] blocks) {
+        Block a = air;
+        if (a == null) return;
+        for (int i = 0; i < blocks.length; i++) if (blocks[i] == null) blocks[i] = a;
+    }
+
+    /** One of the provider's own map generators on the modern arrays; a failure disables it (or switches the air convention first). */
+    private void runOwn(MapGenBase g, World world, int cx, int cz, Block[] blocks) {
+        if (brokenGenerators.contains(g)) return;
+        try {
+            g.generate(provider, world, cx, cz, blocks);
+        } catch (RuntimeException | LinkageError e) {
+            if (air == null && e instanceof NullPointerException) {
+                air = Blocks.air;
+                LOG.info("Modern terrain of dimension {}: {} reads air as a block; empty entries hold Blocks.air from now on", dimension, g.getClass().getName());
+                throw new AirConvention();
+            }
+            if (brokenGenerators.add(g)) LOG.warn("Modern terrain of dimension {}: {} fails on the modern terrain and is skipped there", dimension, g.getClass().getName(), e);
+        }
+    }
+
+    private Object[] generate0(int cx, int cz) {
         byte[] mats = new byte[65536];
         shaper.fill(cx, cz, seaLevel, fluid != null, mats);
         Block[] blocks = new Block[65536];
         byte[] meta = new byte[65536];
         byte fm = (byte) fillerMeta, wm = (byte) fluidMeta;
+        Block air = this.air;
+        if (air != null) java.util.Arrays.fill(blocks, air);
         for (int i = 0; i < mats.length; i++) {
             if (mats[i] == ModernTerrainShaper.SOLID) {
                 blocks[i] = filler;
@@ -479,23 +545,36 @@ public final class ModernTerrain1710 {
                 }
             }
         }
+        if (own) normalizeAir(blocks);
         if (world != null) {
-            if (vanillaCaves) CAVES.get().generate(provider, world, cx, cz, blocks);
-            if (vanillaRavines) {
-                Ravine ravine = RAVINES.get();
-                ravine.biomes = biomes;
-                try {
-                    ravine.generate(provider, world, cx, cz, blocks);
-                } finally {
-                    ravine.biomes = null;
+            for (MapGenBase g : carvers) {
+                if (g.getClass() == MapGenCaves.class) {
+                    CAVES.get().generate(provider, world, cx, cz, blocks);
+                    normalizeAir(blocks);
+                } else if (g.getClass() == MapGenRavine.class) {
+                    Ravine ravine = RAVINES.get();
+                    ravine.biomes = biomes;
+                    try {
+                        ravine.generate(provider, world, cx, cz, blocks);
+                    } finally {
+                        ravine.biomes = null;
+                    }
+                    normalizeAir(blocks);
+                } else {
+                    synchronized (LegacyGeneration.LOCK) {
+                        synchronized (provider) {
+                            synchronized (biomeLock()) {
+                                runOwn(g, world, cx, cz, blocks);
+                            }
+                        }
+                    }
                 }
             }
-            if (!lockedCarvers.isEmpty() || !structures.isEmpty()) {
+            if (!structures.isEmpty()) {
                 synchronized (LegacyGeneration.LOCK) {
                     synchronized (provider) {
                         synchronized (biomeLock()) {
-                            for (MapGenBase g : lockedCarvers) g.generate(provider, world, cx, cz, blocks);
-                            for (MapGenStructure s : structures) s.generate(provider, world, cx, cz, blocks);
+                            for (MapGenStructure s : structures) runOwn(s, world, cx, cz, blocks);
                         }
                     }
                 }
@@ -545,7 +624,7 @@ public final class ModernTerrain1710 {
                     }
                     depth = layer;
                     if (y >= sea - 1) {
-                        blocks[i] = top;
+                        blocks[i] = top == null ? air : top;
                         meta[i] = tm;
                     } else if (y < sea - 7 - layer) {
                         top = null;

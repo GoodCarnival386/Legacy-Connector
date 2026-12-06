@@ -89,6 +89,34 @@ public final class TerrainBytecodeScan {
         return new Markers(m[0], m[1], m[2], m[3], m[4], List.copyOf(mapGens));
     }
 
+    /**
+     * The fields whose type descriptor contains {@code typePart} in the order the methods named {@code methods} first read them
+     * (subclass first, then its superclasses): the order a chunk provider runs its map generators in. Empty when unreadable.
+     */
+    public static List<String> fieldReadOrder(Class<?> cls, Set<String> methods, String typePart) {
+        List<String> order = new ArrayList<>();
+        for (Class<?> c = cls; c != null && c != Object.class; c = c.getSuperclass()) {
+            byte[] bytes = bytes(c);
+            if (bytes == null) break;
+            new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {
+                @Override
+                public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                    if (!methods.contains(name)) return null;
+                    return new MethodVisitor(Opcodes.ASM9) {
+                        @Override
+                        public void visitFieldInsn(int opcode, String owner, String fieldName, String fieldDescriptor) {
+                            if ((opcode == Opcodes.GETFIELD || opcode == Opcodes.GETSTATIC) && fieldDescriptor.contains(typePart) && !order.contains(fieldName)) {
+                                order.add(fieldName);
+                            }
+                        }
+                    };
+                }
+            }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            if (!order.isEmpty()) break; // the most derived provideChunk is the one that runs
+        }
+        return order;
+    }
+
     private static byte[] bytes(Class<?> c) {
         String resource = c.getName().replace('.', '/') + ".class";
         ClassLoader loader = c.getClassLoader();
