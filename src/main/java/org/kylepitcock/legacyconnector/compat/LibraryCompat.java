@@ -17,12 +17,19 @@ public final class LibraryCompat {
     private LibraryCompat() {}
 
     public static void init(IEventBus modBus) {
-        // The Forestry classes below link against modern Forestry's API: load them only when Forestry is installed (ModList is ready
-        // at mod construction), or the layer itself fails to construct in every pack without Forestry.
-        if (ForestryBridge.active()) Forestry.init(modBus);
+        // Forestry 4.x API on Forestry CE: species, genera, lang, fuels and backpack models; mutations and machine recipes in the recipe pack.
+        // Its classes link against Forestry CE's API, so they are only touched when Forestry CE is installed (NoClassDefFoundError otherwise).
+        if (forestryInstalled()) Forestry.init(modBus);
     }
 
-    /** Forestry 4.x API on Forestry CE: species, genera, lang, fuels and backpack models; mutations and machine recipes in the recipe pack. */
+    private static boolean forestryInstalled() {
+        try {
+            return net.neoforged.fml.ModList.get() != null && net.neoforged.fml.ModList.get().isLoaded("forestry");
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
     private static final class Forestry {
         static void init(IEventBus modBus) {
             GeneratedPack.addContributor(SpeciesData.DATA);

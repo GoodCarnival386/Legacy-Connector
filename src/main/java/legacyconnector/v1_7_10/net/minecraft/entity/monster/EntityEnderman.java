@@ -9,6 +9,15 @@ public class EntityEnderman extends EntityMob {
     public static final java.util.UUID attackingSpeedBoostModifierUUID = java.util.UUID.fromString("020E0DFB-87AE-4653-9556-831010E291A0");
     /** 1.4.7-1.7.10: indexed by block id (4096 slots; the 1.6.4 and older arrays had 256, mods index it with Block ids). */
     public static final boolean[] carriableBlocks = new boolean[4096];
+    /**
+     * Forge 1.7.10's carriable set (a Forge-added field, so mods find it by this name at runtime: BetterStorage's Frienderman swaps it by
+     * reflection while it picks a block up). {@link #setCarriable} and {@link #getCarriable} go through whatever map the field holds.
+     */
+    private static java.util.IdentityHashMap<Block, Boolean> carriable;
+
+    static {
+        carriable();
+    }
 
     /** View of a modern vanilla mob (mods test and cast vanilla mobs against this class). */
     public EntityEnderman(net.minecraft.world.entity.LivingEntity modern) {
@@ -37,13 +46,37 @@ public class EntityEnderman extends EntityMob {
 
     /** Which blocks endermen may pick up; mods add their own. */
     public static void setCarriable(Block block, boolean value) {
+        if (block == null) return;
+        carriable().put(block, value);
         int id = Block.getIdFromBlock(block);
         if (id >= 0 && id < carriableBlocks.length) carriableBlocks[id] = value;
     }
 
     public static boolean getCarriable(Block block) {
-        int id = Block.getIdFromBlock(block);
-        return id >= 0 && id < carriableBlocks.length && carriableBlocks[id];
+        if (block == null) return false;
+        Boolean b = carriable().get(block);
+        return b != null && b;
+    }
+
+    /** The current map, created with vanilla's carriable blocks on first use (Forge filled it in EntityEnderman's static initializer). */
+    private static synchronized java.util.IdentityHashMap<Block, Boolean> carriable() {
+        if (carriable == null) {
+            carriable = new java.util.IdentityHashMap<>();
+            Block[] vanilla = {legacyconnector.v1_7_10.net.minecraft.init.Blocks.grass, legacyconnector.v1_7_10.net.minecraft.init.Blocks.dirt,
+                    legacyconnector.v1_7_10.net.minecraft.init.Blocks.sand, legacyconnector.v1_7_10.net.minecraft.init.Blocks.gravel,
+                    legacyconnector.v1_7_10.net.minecraft.init.Blocks.yellow_flower, legacyconnector.v1_7_10.net.minecraft.init.Blocks.red_flower,
+                    legacyconnector.v1_7_10.net.minecraft.init.Blocks.brown_mushroom, legacyconnector.v1_7_10.net.minecraft.init.Blocks.red_mushroom,
+                    legacyconnector.v1_7_10.net.minecraft.init.Blocks.tnt, legacyconnector.v1_7_10.net.minecraft.init.Blocks.cactus,
+                    legacyconnector.v1_7_10.net.minecraft.init.Blocks.clay, legacyconnector.v1_7_10.net.minecraft.init.Blocks.pumpkin,
+                    legacyconnector.v1_7_10.net.minecraft.init.Blocks.melon_block, legacyconnector.v1_7_10.net.minecraft.init.Blocks.mycelium};
+            for (Block b : vanilla) {
+                if (b == null) continue;
+                carriable.put(b, true);
+                int id = Block.getIdFromBlock(b);
+                if (id >= 0 && id < carriableBlocks.length) carriableBlocks[id] = true;
+            }
+        }
+        return carriable;
     }
 
     @Override

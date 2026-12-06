@@ -95,6 +95,13 @@ public final class SilentFailureChecks {
                     if (!inTag.contains(modern.getItem())) out.add(name + " lacks its own subtype " + BuiltInRegistries.ITEM.getKey(modern.getItem()) + " (damage " + damage + ")");
                 }
             }
+            // logWood also lists every legacy block that says it is wood (isWood), registered or not (RecipeBridge.generateTags)
+            if (name.equals("logWood")) {
+                for (String id : org.kylepitcock.legacyconnector.v1_7_10.bridge.OreDictBridge.woodLogItems()) {
+                    var rl = net.minecraft.resources.ResourceLocation.tryParse(id);
+                    if (rl != null) BuiltInRegistries.ITEM.getOptional(rl).ifPresent(expected::add);
+                }
+            }
             // only items of the mods whose legacy registration is checked: modern mods and 1.20.1 in-place mods legitimately share the same tags
             java.util.Set<String> checkedNamespaces = new java.util.HashSet<>();
             for (net.minecraft.world.item.Item item : expected) checkedNamespaces.add(BuiltInRegistries.ITEM.getKey(item).getNamespace());
@@ -150,8 +157,10 @@ public final class SilentFailureChecks {
         var level = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer().overworld();
         var pig = EntityType.PIG.create(level);
         if (pig == null) return List.of("could not create a pig");
-        pig.moveTo(0.5, 100, 0.5, 0, 0);
-        level.addFreshEntity(pig);
+        // in the spawn chunks: those stay loaded (0, 0 is not loaded in a world whose spawn is elsewhere, and the pig would never be added)
+        var spawn = level.getSharedSpawnPos();
+        pig.moveTo(spawn.getX() + 0.5, level.getMaxBuildHeight() - 10, spawn.getZ() + 0.5, 0, 0);
+        if (!level.addFreshEntity(pig)) return List.of("could not add the pig");
         try {
             var view = org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(pig);
             var world = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level);

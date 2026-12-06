@@ -107,6 +107,12 @@ public final class RecipeBridge {
     }
 
     public static synchronized IRecipe addShaped(ItemStack output, Object[] params, boolean mirrored) {
+        if (output == null) {
+            // a result that is not there (an item of a library the layer replaced and has no counterpart for): 1.7.10 threw at
+            // registration and took the rest of the mod's loading phase with it; the layer skips the recipe
+            LOG.warn("Ignoring legacy shaped recipe {}: its result is an item that does not exist", java.util.Arrays.toString(params));
+            return null;
+        }
         List<String> pattern = new ArrayList<>();
         Map<Character, Object> key = new LinkedHashMap<>();
         int i = 0;
