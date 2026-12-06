@@ -15,6 +15,9 @@ import org.objectweb.asm.tree.VarInsnNode;
 final class RotaryCraftFixes {
     private static final String P = "Reika/RotaryCraft/";
     private static final String HOOKS = "RotaryCraftHooks";
+    /** LC's interface for a legacy recipe's extra remaining items ({@code v1_7_10/adapter/LegacyRecipeRemainder}). */
+    private static final String REMAINDER = "org/kylepitcock/legacyconnector/v1_7_10/adapter/LegacyRecipeRemainder";
+    private static final String REMAINDER_METHOD = "mcc$remainingItems";
 
     private RotaryCraftFixes() {}
 
@@ -74,6 +77,27 @@ final class RotaryCraftFixes {
             after(m, r[2], aload(1), new FieldInsnNode(Opcodes.GETFIELD, living.owner, living.name, living.desc),
                     hook(HOOKS, "foodItem", "(" + a.mcDesc("net/minecraft/item/ItemStack") + "Ljava/lang/Object;)" + a.mcDesc("net/minecraft/item/ItemStack")));
             grow(m, 2, 0);
+            return true;
+        }));
+        all.add(PortFix.of(P + "Auxiliary/ReservoirComboRecipe", "Combining two reservoirs leaves the second one, empty, in the grid as the recipe's remainder, also in automated crafting (it was tagged on the result and handed back from ItemCraftedEvent)", (c, a) -> {
+            String grid = a.mcDesc("net/minecraft/inventory/InventoryCrafting");
+            String stack = a.mcDesc("net/minecraft/item/ItemStack");
+            MethodNode result = a.method("getCraftingResult", "(" + grid + ")" + stack);
+            AbstractInsnNode[] tag = one(result, ldc("reservoir_combine"), op(Opcodes.ICONST_1), call("setBoolean", "(Ljava/lang/String;Z)V"));
+            boolean basic = c.fields.stream().anyMatch(f -> f.name.equals("basicItem") && f.desc.equals(stack));
+            if (tag == null || !basic || a.method(REMAINDER_METHOD) != null || c.interfaces.contains(REMAINDER)) return false;
+            // no tag on the result, so the ItemCraftedEvent handler no longer gives a second reservoir back or leaves the tag behind
+            remove(result, tag[0], tag[1]);
+            replace(result, tag[2], insn(Opcodes.POP));
+            c.interfaces.add(REMAINDER);
+            MethodNode left = new MethodNode(Opcodes.ACC_PUBLIC, REMAINDER_METHOD, "(" + grid + ")[" + stack, null, null);
+            left.instructions.add(aload(0));
+            left.instructions.add(aload(1));
+            left.instructions.add(hook(HOOKS, "reservoirRemainder", "(Ljava/lang/Object;" + grid + ")[" + stack));
+            left.instructions.add(insn(Opcodes.ARETURN));
+            left.maxStack = 2;
+            left.maxLocals = 2;
+            c.methods.add(left);
             return true;
         }));
         return all;

@@ -105,6 +105,20 @@ public final class OreDictBridge {
         return ResourceLocation.fromNamespaceAndPath("legacyconnector", "oredict/" + snake(oreName));
     }
 
+    /**
+     * The group tag a prefix-rule tag belongs to by the common tag convention ({@code c:ores} for {@code c:ores/copper}), or null.
+     * Mods list their material tags in the group, so {@code #c:ores} reaches every ore.
+     */
+    public static ResourceLocation parentTag(ResourceLocation tag) {
+        String s = tag.toString();
+        for (String prefix : PREFIXES.values()) {
+            if (s.length() > prefix.length() && s.startsWith(prefix) && s.indexOf('/', prefix.length()) < 0) {
+                return ResourceLocation.parse(prefix.substring(0, prefix.length() - 1));
+            }
+        }
+        return null;
+    }
+
     static String snake(String camel) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < camel.length(); i++) {

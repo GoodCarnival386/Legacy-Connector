@@ -647,15 +647,37 @@ public final class RecipeBridge {
         for (String name : TAG_NAMES) tags.computeIfAbsent(name, k -> new LinkedHashSet<>());
         Set<String> wood = BlockTagMirror.woodBlocks();
         if (!wood.isEmpty()) tags.computeIfAbsent("logWood", k -> new LinkedHashSet<>()).addAll(BlockTagMirror.itemsOf(wood));
+        // the group tags (c:ores, c:gems, ...) list each material tag written here, as the common tag convention asks
+        Map<ResourceLocation, Set<String>> itemGroups = new LinkedHashMap<>();
+        Map<ResourceLocation, Set<String>> blockGroups = new LinkedHashMap<>();
+        Map<ResourceLocation, Set<String>> blockTags = new LinkedHashMap<>();
         for (var e : tags.entrySet()) {
             var tag = OreDictBridge.tagFor(e.getKey());
-            putTag(out, "item", tag, e.getValue());
             if (BlockTagMirror.mirrored(tag)) {
                 Set<String> blocks = BlockTagMirror.blocksOf(e.getValue());
                 if (tag.toString().equals("minecraft:logs")) blocks.addAll(wood);
-                if (!blocks.isEmpty()) putTag(out, "block", tag, blocks);
+                if (!blocks.isEmpty()) blockTags.putIfAbsent(tag, blocks);
             }
+            var parent = OreDictBridge.parentTag(tag);
+            if (parent == null) continue;
+            if (!e.getValue().isEmpty()) itemGroups.computeIfAbsent(parent, k -> new LinkedHashSet<>()).add("#" + tag);
+            if (blockTags.containsKey(tag)) blockGroups.computeIfAbsent(parent, k -> new LinkedHashSet<>()).add("#" + tag);
         }
+        for (var e : tags.entrySet()) {
+            var tag = OreDictBridge.tagFor(e.getKey());
+            putTag(out, "item", tag, withGroup(e.getValue(), itemGroups.remove(tag)));
+            Set<String> blocks = blockTags.remove(tag);
+            if (blocks != null) putTag(out, "block", tag, withGroup(blocks, blockGroups.remove(tag)));
+        }
+        itemGroups.forEach((tag, ids) -> putTag(out, "item", tag, ids));
+        blockGroups.forEach((tag, ids) -> putTag(out, "block", tag, ids));
+    }
+
+    private static Set<String> withGroup(Set<String> ids, Set<String> group) {
+        if (group == null) return ids;
+        Set<String> all = new LinkedHashSet<>(ids);
+        all.addAll(group);
+        return all;
     }
 
     private static void putTag(Map<String, Supplier<byte[]>> out, String kind, ResourceLocation tag, Set<String> ids) {

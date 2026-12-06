@@ -18,10 +18,12 @@ import legacyconnector.v1_7_10.net.minecraft.item.Item;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 import legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound;
 import legacyconnector.v1_7_10.net.minecraft.potion.Potion;
+import legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB;
 import legacyconnector.v1_7_10.net.minecraft.util.DamageSource;
 import legacyconnector.v1_7_10.net.minecraft.util.EntityDamageSourceIndirect;
 import legacyconnector.v1_7_10.net.minecraft.util.IChatComponent;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
+import legacyconnector.v1_7_10.net.minecraftforge.oredict.OreDictionary;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ColorParticleOption;
@@ -41,6 +43,11 @@ public final class ShadowWorldHooks {
     private static final int FREEZE_COLOR = 7842303;
     private static volatile EntityDataAccessor<List<ParticleOptions>> effectParticles;
     private static volatile boolean particlesLooked;
+    /** The {@link PortFx} key of the mod's client effects. */
+    static final String FX_KEY = "shadowworld";
+    private static final String EFFECT_HANDLER = "jajo_11.ShadowWorld.Handlers.EffectHandler";
+    private static volatile java.lang.reflect.Method spawnFx;
+    private static volatile boolean spawnFxLooked;
 
     private ShadowWorldHooks() {}
 
@@ -268,5 +275,104 @@ public final class ShadowWorldHooks {
     /** Frozen creatures: half the ice box (its pixel size as the mod computes it) so the box is centred on the creature. */
     public static float iceHalf(float width) {
         return -((int) (width * 2.0F * 17.5F)) / 32.0F;
+    }
+
+    /**
+     * Flying Pig under a rider: it flies forward only while the rider holds forward (1.7.10 added a constant push and took the absolute
+     * input, so it always flew forward). With no forward input it keeps the level-flight vertical damping and sinks slowly; strafing is
+     * left to the caller. Otherwise 1.7.10's formula: pitch sets the climb, the climb speed adds to the push. Returns the forward input.
+     */
+    public static float pigRidden(Object pig, EntityLivingBase rider) {
+        if (!(pig instanceof Entity p) || rider == null) return 0.0F;
+        double motionY = Entity.mcc$get$motionY(p);
+        float forward = EntityLivingBase.mcc$get$moveForward(rider);
+        if (!(forward > 0.0F)) {
+            Entity.mcc$set$motionY(p, motionY * 0.5890000000043603 - 0.01F);
+            return 0.0F;
+        }
+        float push = forward * 5.0F;
+        float pitch = Entity.mcc$get$rotationPitch(rider);
+        double climb = pitch > 20.0F || pitch < -20.0F ? pitch * -0.00154505806 * push : motionY * 0.5890000000043603;
+        push = (float) (push + Math.abs(climb) * 100000.0);
+        Entity.mcc$set$motionY(p, climb - 0.01F);
+        return (float) (push + 0.52583);
+    }
+
+    /**
+     * Chair: the box searched for the chair's seat entity. Clicking the back (a block with a zero box) searched an empty box, so it never
+     * seated anyone; it gets the seat's cell. A click on the seat keeps the seat's own box.
+     */
+    public static AxisAlignedBB chairSeatBox(Block self, World world, int x, int y, int z) {
+        AxisAlignedBB box = self.getCollisionBoundingBoxFromPool(world, x, y, z);
+        if (box != null && box.maxX > box.minX && box.maxY > box.minY && box.maxZ > box.minZ) return box;
+        return AxisAlignedBB.getBoundingBox(x, y, z, x + 1, y + 1, z + 1);
+    }
+
+    /**
+     * The mod's own client particle ({@code EffectHandler.spawnParticle}) asked for by server code (the Shadow Wolf King's howl, a renamed
+     * Soul): sent to the players nearby through {@link PortFx}. On the client it is spawned at once, as before. {@code context} is the
+     * calling entity or world.
+     */
+    public static Object shadowFx(String name, double x, double y, double z, double vx, double vy, double vz, Object context) {
+        World world = context instanceof World w ? w : context instanceof Entity e ? e.mcc$world() : null;
+        if (world == null || name == null) return null;
+        if (world.isRemote) {
+            clientFx(name, x, y, z, vx, vy, vz);
+        } else if (world.mcc$liveLevel() instanceof net.minecraft.server.level.ServerLevel level) {
+            PortFx.send(level, FX_KEY, name, x, y, z, vx, vy, vz);
+        }
+        return null;
+    }
+
+    /** Client thread: the mod's EffectHandler spawns the particle (its own distance and particle-setting rules apply). */
+    static void clientFx(String name, double x, double y, double z, double vx, double vy, double vz) {
+        java.lang.reflect.Method m = effectHandler();
+        if (m == null) return;
+        try {
+            m.invoke(null, name, x, y, z, vx, vy, vz);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            if (e.getCause() instanceof RuntimeException r) throw r;
+            if (e.getCause() instanceof Error r) throw r;
+            throw new IllegalStateException(e.getCause());
+        }
+    }
+
+    private static java.lang.reflect.Method effectHandler() {
+        if (!spawnFxLooked) {
+            synchronized (ShadowWorldHooks.class) {
+                if (!spawnFxLooked) {
+                    for (ClassLoader loader : new ClassLoader[] {ShadowWorldHooks.class.getClassLoader(), Thread.currentThread().getContextClassLoader()}) {
+                        if (loader == null) continue;
+                        try {
+                            Class<?> cls = Class.forName(EFFECT_HANDLER, true, loader);
+                            for (java.lang.reflect.Method m : cls.getDeclaredMethods()) {
+                                Class<?>[] p = m.getParameterTypes();
+                                if (m.getName().equals("spawnParticle") && java.lang.reflect.Modifier.isStatic(m.getModifiers()) && p.length == 7
+                                        && p[0] == String.class && p[1] == double.class && p[6] == double.class) {
+                                    m.setAccessible(true);
+                                    spawnFx = m;
+                                }
+                            }
+                            if (spawnFx != null) break;
+                        } catch (ClassNotFoundException | LinkageError e) {
+                            // not on this loader
+                        }
+                    }
+                    spawnFxLooked = true;
+                }
+            }
+        }
+        return spawnFx;
+    }
+
+    /**
+     * Material tags: the ores, gems, the Gamandium ingot and the storage blocks go into the ore dictionary (1.7.10 never registered them),
+     * which gives them their {@code c:} item and block tags. Called at the start of the mod's init, after preInit made them.
+     */
+    public static void ore(String name, Object content) {
+        if (content instanceof Block b) OreDictionary.registerOre(name, b);
+        else if (content instanceof Item i) OreDictionary.registerOre(name, i);
     }
 }

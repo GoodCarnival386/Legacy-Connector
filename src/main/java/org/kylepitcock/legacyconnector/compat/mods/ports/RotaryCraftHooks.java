@@ -2,6 +2,7 @@ package org.kylepitcock.legacyconnector.compat.mods.ports;
 
 import java.util.List;
 import legacyconnector.v1_7_10.net.minecraft.entity.Entity;
+import legacyconnector.v1_7_10.net.minecraft.inventory.InventoryCrafting;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 import legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound;
 
@@ -27,5 +28,21 @@ public final class RotaryCraftHooks {
     public static ItemStack foodItem(ItemStack food, Object living) {
         if (food != null || !(living instanceof Entity e) || !(e.mcc$entity() instanceof net.minecraft.world.entity.animal.Sheep)) return food;
         return ItemStack.mcc$wrap(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.MUTTON));
+    }
+
+    /**
+     * Reservoir combining: the second reservoir stays in the grid, empty (the recipe's crafting remainder). 1.7.10 tagged the result and
+     * handed it back from an ItemCraftedEvent, which automated crafting never posts. {@code basicItem} is the recipe's empty reservoir.
+     */
+    public static ItemStack[] reservoirRemainder(Object recipe, InventoryCrafting grid) {
+        ItemStack[] out = new ItemStack[grid.getSizeInventory()];
+        int filled = 0, last = -1;
+        for (int i = 0; i < out.length; i++) {
+            if (grid.getStackInSlot(i) == null) continue;
+            filled++;
+            last = i;
+        }
+        if (filled == 2 && Reflect.get(recipe, "basicItem") instanceof ItemStack empty) out[last] = empty.copy();
+        return out;
     }
 }
