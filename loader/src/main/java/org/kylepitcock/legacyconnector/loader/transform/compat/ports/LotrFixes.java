@@ -245,6 +245,14 @@ final class LotrFixes {
                     head(m, hook(HOOKS, "commandTableItemStart", "()V"));
                     if (beforeReturns(m, () -> new AbstractInsnNode[] {hook(HOOKS, "commandTableItemEnd", "()V")}) != 1) return false;
                     return true;
+                }),
+                PortFix.of(P + "item/LOTRWeaponStats", "LOTR melee weapons use 1.21's attack cooldown: speed 1.6 x the LOTR speed factor, reach from the reach factor, damage 1 less as 1.9 did to swords (compat.lotr.modernCombat; LOTR's own cooldown and reach do not run under Legacy Connector)", (c, a) -> {
+                    MethodNode m = a.method("<clinit>");
+                    if (m == null || a.method("isMeleeWeapon") == null || a.method("getMeleeSpeed") == null || a.method("getMeleeReachFactor") == null) return false;
+                    if (beforeReturns(m, () -> new AbstractInsnNode[] {new LdcInsnNode(org.objectweb.asm.Type.getObjectType(c.name)),
+                            hook("LotrCombat", "install", "(Ljava/lang/Class;)V")}) != 1) return false;
+                    grow(m, 1, 0);
+                    return true;
                 }));
     }
 

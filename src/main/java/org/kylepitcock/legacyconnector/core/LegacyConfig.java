@@ -276,6 +276,14 @@ public final class LegacyConfig {
         return fallback;
     }
 
+    /**
+     * {@code compat.<name>}: a switch of one mod's compatibility code (code under a {@code compat/} package reads its own key, so the mod's
+     * name stays out of the core). Documented in docs/wiki/Configuration.md.
+     */
+    public static boolean compat(String name, boolean fallback) {
+        return bool("compat." + name, fallback);
+    }
+
     /** {@code bridges.<name>.enabled}: whether a library bridge (see {@code LibraryBridges} in the loader) is switched on; default true. */
     public static boolean bridgeEnabled(String name) {
         return bool("bridges." + name + ".enabled", true);

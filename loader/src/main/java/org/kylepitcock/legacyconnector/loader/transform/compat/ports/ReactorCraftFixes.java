@@ -70,6 +70,70 @@ final class ReactorCraftFixes {
             replace(m, r[3], hook(HOOKS, "lampAge", "(JJ)J"));
             return true;
         }));
+        all.add(PortFix.of(P + "TileEntities/TileEntityHeatPipe", "A heat pipe adds heat to a RotaryCraft heat part's own temperature (it set the part to ambient + the moved heat; BUGS.md #2563)", (c, a) -> {
+            MethodNode m = a.method("balanceHeat");
+            AbstractInsnNode[] r = one(m, load(Opcodes.ALOAD, 0), op(Opcodes.POP), load(Opcodes.DLOAD, 18), load(Opcodes.ALOAD, 7), call("getTemperatureForHeat"),
+                    op(Opcodes.ISTORE), load(Opcodes.ALOAD, 7), op(Opcodes.ILOAD), load(Opcodes.ALOAD, 7), call("getAmbientTemperature", "()I"), op(Opcodes.IADD),
+                    call("setTemperature", "(I)V"));
+            if (r == null) return false;
+            before(m, r[0], aload(7), new org.objectweb.asm.tree.VarInsnNode(Opcodes.DLOAD, 18), hook(HOOKS, "heatMove", "(Ljava/lang/Object;D)D"),
+                    new org.objectweb.asm.tree.VarInsnNode(Opcodes.DSTORE, 18));
+            remove(m, r);
+            return true;
+        }));
+        all.add(PortFix.of(P + "TileEntities/HTGR/TileEntityPebbleBed", "A pebble bed reactor's size is counted fresh from the beds linked within 3 blocks (the merged arrangement was never split when beds were removed; BUGS.md #2559)", (c, a) -> {
+            MethodNode m = a.method("getReactorSize", "()I");
+            if (m == null || one(m, call("getSize", "()I")) == null) return false;
+            delegate(m, HOOKS, "pebbleSize", "(Ljava/lang/Object;)I");
+            return true;
+        }));
+        all.add(PortFix.of(P + "Auxiliary/ReactorControlLayout", "The CPU's control rod layout reads rods live from the world (the client copy held none, SCRAM and retract-all crashed on removed rods; BUGS.md #3108, #1430)", (c, a) -> {
+            String world = a.mcDesc("net/minecraft/world/World");
+            String rodDesc = "(Ljava/lang/Object;Ljava/lang/Object;" + world + ")Ljava/lang/Object;";
+            MethodNode rel = a.method("getControlRodAtRelativePosition"), abs = a.method("getControlRodAtAbsolutePosition");
+            MethodNode scram = a.method("SCRAM", "()V"), count = a.method("countLoweredRods", "()I"), all2 = a.method("getAllRods");
+            AbstractInsnNode[] relGet = one(rel, callOn("TileEntityCache", "get"));
+            AbstractInsnNode[] absGet = one(abs, callOn("TileEntityCache", "get"));
+            AbstractInsnNode[] scramGet = one(scram, callOn("TileEntityCache", "get"));
+            AbstractInsnNode[] drop = one(scram, call("drop", "(Z)V"));
+            AbstractInsnNode[] countGet = one(count, callOn("TileEntityCache", "get"));
+            AbstractInsnNode[] active = one(count, call("isActive", "()Z"));
+            AbstractInsnNode[] values = one(all2, callOn("TileEntityCache", "values"));
+            if (relGet == null || absGet == null || scramGet == null || drop == null || countGet == null || active == null || values == null) return false;
+            for (MethodNode m : new MethodNode[] {rel, abs}) {
+                AbstractInsnNode get = m == rel ? relGet[0] : absGet[0];
+                if (!m.desc.startsWith("(" + world)) return false;
+                before(m, get, aload(1));
+                replace(m, get, hook(HOOKS, "liveRod", rodDesc));
+                grow(m, 1, 0);
+            }
+            for (MethodNode m : new MethodNode[] {scram, count}) {
+                AbstractInsnNode get = m == scram ? scramGet[0] : countGet[0];
+                before(m, get, insn(Opcodes.ACONST_NULL));
+                replace(m, get, hook(HOOKS, "liveRod", rodDesc));
+                grow(m, 1, 0);
+            }
+            replace(scram, drop[0], hook(HOOKS, "dropRod", "(Ljava/lang/Object;Z)V"));
+            replace(count, active[0], hook(HOOKS, "rodActive", "(Ljava/lang/Object;)Z"));
+            replace(all2, values[0], hook(HOOKS, "liveRods", "(Ljava/lang/Object;)Ljava/util/Collection;"));
+            return true;
+        }));
+        all.add(PortFix.of(P + "Auxiliary/RadiationEffects", "Radiation effects are applied on the server only (contact dosing also rolled random effects on the client; BUGS.md #2157)", (c, a) -> {
+            MethodNode m = a.method("applyEffects");
+            if (m == null || (m.access & Opcodes.ACC_STATIC) != 0 || !m.desc.endsWith(")Z") || org.objectweb.asm.Type.getArgumentTypes(m.desc).length != 2
+                    || a.method("mcc$applyEffects") != null) return false;
+            MethodNode wrapper = new MethodNode(m.access, m.name, m.desc, m.signature, m.exceptions == null ? null : m.exceptions.toArray(new String[0]));
+            m.name = "mcc$applyEffects";
+            wrapper.instructions.add(aload(0));
+            wrapper.instructions.add(aload(1));
+            wrapper.instructions.add(aload(2));
+            wrapper.instructions.add(hook(HOOKS, "applyEffects", "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z"));
+            wrapper.instructions.add(insn(Opcodes.IRETURN));
+            wrapper.maxStack = 3;
+            wrapper.maxLocals = 3;
+            c.methods.add(wrapper);
+            return true;
+        }));
         return all;
     }
 }

@@ -51,6 +51,52 @@ public final class Reflect {
         }
     }
 
+    /**
+     * Calls the method {@code name(types)} of {@code self} (an instance method, looked up in the class hierarchy, private ones included)
+     * or, when {@code self} is a {@link Class}, the static method of that class.
+     */
+    public static Object invoke(Object self, String name, Class<?>[] types, Object... args) {
+        Class<?> start = self instanceof Class<?> c ? c : self.getClass();
+        StringBuilder key = new StringBuilder(start.getName()).append('#').append(name).append('(');
+        for (Class<?> t : types) key.append(t.getName()).append(',');
+        java.lang.reflect.Method m = METHODS.computeIfAbsent(key.toString(), k -> {
+            for (Class<?> c = start; c != null; c = c.getSuperclass()) {
+                try {
+                    java.lang.reflect.Method found = c.getDeclaredMethod(name, types);
+                    found.setAccessible(true);
+                    return found;
+                } catch (NoSuchMethodException e) {
+                    // look in the superclass
+                }
+            }
+            try {
+                java.lang.reflect.Method found = start.getMethod(name, types); // an interface default or an inherited public method
+                found.setAccessible(true);
+                return found;
+            } catch (NoSuchMethodException e) {
+                throw new IllegalStateException("no method " + name + " in " + start.getName());
+            }
+        });
+        try {
+            return m.invoke(self instanceof Class<?> ? null : self, args);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            if (e.getCause() instanceof RuntimeException r) throw r;
+            if (e.getCause() instanceof Error r) throw r;
+            throw new IllegalStateException(e.getCause());
+        }
+    }
+
+    /** A class of the mod that defined {@code peer}, by name (through the mod's own class loader), or null when it is absent. */
+    public static Class<?> modClass(Object peer, String name) {
+        try {
+            return Class.forName(name, false, (peer instanceof Class<?> c ? c : peer.getClass()).getClassLoader());
+        } catch (ClassNotFoundException | LinkageError e) {
+            return null;
+        }
+    }
+
     public static Object get(Object self, String name) {
         try {
             return field(self.getClass(), name).get(self);

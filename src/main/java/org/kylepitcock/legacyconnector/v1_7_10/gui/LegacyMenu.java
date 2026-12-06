@@ -105,7 +105,12 @@ public class LegacyMenu extends AbstractContainerMenu {
 
     @Override
     public boolean canTakeItemForPickAll(net.minecraft.world.item.ItemStack stack, net.minecraft.world.inventory.Slot slot) {
-        return !(slot instanceof LegacySlot legacySlot && legacySlot.isAm2SpellBook()) && super.canTakeItemForPickAll(stack, slot);
+        if (slot instanceof LegacySlot legacySlot) {
+            if (legacySlot.isAm2SpellBook()) return false;
+            // 1.7.10's double-click collect asked the container (func_94530_a, "can merge slot"): a ghost-item grid opts out there
+            if (!stack.isEmpty() && !legacy.func_94530_a(ItemStack.mcc$wrap(stack), legacySlot.legacy())) return false;
+        }
+        return super.canTakeItemForPickAll(stack, slot);
     }
 
     /** The modern click algorithm, for {@code Container.slotClick} to fall back to. */

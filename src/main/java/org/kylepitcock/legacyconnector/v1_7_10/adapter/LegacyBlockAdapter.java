@@ -678,6 +678,7 @@ public class LegacyBlockAdapter extends net.minecraft.world.level.block.Block {
 
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+        org.kylepitcock.legacyconnector.v1_7_10.bridge.BreakingTool.record(player);
         legacy.onBlockHarvested(world(level), pos.getX(), pos.getY(), pos.getZ(), meta(state), player(player));
         return super.playerWillDestroy(level, pos, state, player);
     }

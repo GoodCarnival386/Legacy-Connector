@@ -83,6 +83,29 @@ final class DragonAPIFixes {
             m.maxLocals = 0;
             return true;
         }));
+        all.add(PortFix.of(P + "Libraries/ReikaEntityHelper", "Machine hits never throw away armour that cannot take damage (maximum damage 0 or the Unbreakable tag counted as broken; BUGS.md #2996)", (c, a) -> {
+            MethodNode m = a.method("damageArmorItem");
+            AbstractInsnNode[] r = one(m, op(Opcodes.ALOAD), call("getItemDamage", "()I"), op(Opcodes.ALOAD), call("getMaxDamage", "()I"), op(Opcodes.IF_ICMPGT));
+            if (r == null) return false;
+            replace(m, r[1], hook(HOOKS, "armorDamage", "(" + a.mcDesc("net/minecraft/item/ItemStack") + ")I"));
+            return true;
+        }));
+        all.add(PortFix.of(P + "Auxiliary/Trackers/RetroGenController", "A retrogen cache file is rewritten only when chunks were added, in one write (every world save rewrote every file and froze large servers; BUGS.md #3277)", (c, a) -> {
+            String world = a.mcDesc("net/minecraft/world/World");
+            MethodNode m = a.method("updateFile", "(" + world + "L" + c.name + "$GeneratorEntry;)V");
+            if (m == null || one(m, call("writeLinesToFile")) == null || a.method("getFile") == null || a.method("getOrCreateCache") == null) return false;
+            delegate(m, HOOKS, "retrogenSave", "(Ljava/lang/Object;" + world + "Ljava/lang/Object;)V");
+            return true;
+        }));
+        for (String owner : new String[] {"Reika/RotaryCraft/Base/BlockBasicMultiTE", "Reika/ReactorCraft/Blocks/BlockReactorTile", "Reika/ChromatiCraft/Base/BlockChromaTile"}) {
+            all.add(PortFix.of(owner, "WAILA/Jade bodies leave out the tank lines Jade already shows from the fluid capability (dragonfixes disableWailaPlugins; compat.reika.wailaTankLines=true keeps them)", (c, a) -> {
+                MethodNode m = a.method("getWailaBody");
+                AbstractInsnNode[] r = one(m, type(Opcodes.INSTANCEOF, "net/minecraftforge/fluids/IFluidHandler"));
+                if (r == null) return false;
+                after(m, r[0], hook(HOOKS, "wailaTankLines", "(Z)Z"));
+                return true;
+            }));
+        }
         return all;
     }
 }
