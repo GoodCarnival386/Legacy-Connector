@@ -201,4 +201,39 @@ public final class MaricultureHooks {
         if (target == Blocks.cobblestone) world.setBlock(tx, y - 1, tz, Blocks.mossy_cobblestone);
         else if (target == Blocks.stonebrick && world.getBlockMetadata(tx, y - 1, tz) == 0) world.setBlockMetadataWithNotify(tx, y - 1, tz, 1, 2);
     }
+
+    /**
+     * BlockCoral.onNeighborBlockChange: a plant keeps to its own support rules, kelp (meta 0 and 1) to the kelp rules and coral to the coral
+     * rules. 1.7.10 picked the rule by the meta of the block below, so coral on a meta-0 block (gravel, a kelp stalk) was held by the kelp
+     * rules. Takes both rules' verdicts for the block below.
+     */
+    public static boolean coralSupport(boolean kelpRule, boolean coralRule, World world, int x, int y, int z) {
+        return world.getBlockMetadata(x, y, z) <= 1 ? kelpRule : coralRule;
+    }
+
+    private static final java.util.concurrent.ConcurrentHashMap<Class<?>, java.util.Optional<java.lang.reflect.Method>> CORAL_RULE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * WorldGenReef.generate: a reef coral is placed only where coral can stand (1.7.10 put some on gravel or dirt, where it popped off on the
+     * next block update once each plant keeps to its own rules). Returns what {@code World.setBlock} returns.
+     */
+    public static boolean reefCoral(World world, int x, int y, int z, Block coral, int meta, int flags) {
+        if (world == null || coral == null) return false;
+        java.lang.reflect.Method rule = CORAL_RULE.computeIfAbsent(coral.getClass(), cls -> {
+            try {
+                return java.util.Optional.of(cls.getMethod("canSustainCoral", Block.class, int.class));
+            } catch (NoSuchMethodException e) {
+                return java.util.Optional.empty();
+            }
+        }).orElse(null);
+        if (rule != null) {
+            try {
+                if (!Boolean.TRUE.equals(rule.invoke(null, world.getBlock(x, y - 1, z), world.getBlockMetadata(x, y - 1, z)))) return false;
+            } catch (ReflectiveOperationException e) {
+                // place as 1.7.10 did
+            }
+        }
+        return world.setBlock(x, y, z, coral, meta, flags);
+    }
 }

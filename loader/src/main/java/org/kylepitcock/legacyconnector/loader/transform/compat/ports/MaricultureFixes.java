@@ -297,6 +297,32 @@ final class MaricultureFixes {
                             hook(HOOKS, "kelpMoss", "(Ljava/util/Random;I" + a.mcDesc(WORLD) + "III)V"), insn(Opcodes.RETURN));
                     return true;
                 }),
+                PortFix.of(P + "world/BlockCoral", "Each coral plant keeps to its own support rules: kelp to the kelp rules, coral to the coral rules (the rule was picked by the meta of the block below, so coral on gravel or a kelp stalk was held by the kelp rules)", (c, a) -> {
+                    MethodNode m = a.method("onNeighborBlockChange");
+                    AbstractInsnNode[] r = one(m, op(Opcodes.ALOAD), op(Opcodes.ILOAD), i -> i.getOpcode() == Opcodes.INVOKESTATIC && i instanceof MethodInsnNode mi
+                            && mi.owner.equals(c.name) && mi.name.equals("canSustainPlant"), op(Opcodes.IFNE));
+                    MethodInsnNode plant = r == null ? null : (MethodInsnNode) r[2];
+                    String below = plant == null ? null : plant.desc.substring(0, plant.desc.indexOf(')') + 1);
+                    if (plant == null || !m.desc.startsWith("(" + a.mcDesc(WORLD) + "III") || !below.equals("(" + a.mcDesc("net/minecraft/block/Block") + "I)")
+                            || a.method("canSustainKelp", below + "Z") == null || a.method("canSustainCoral", below + "Z") == null) return false;
+                    int block = ((VarInsnNode) r[0]).var;
+                    int meta = ((VarInsnNode) r[1]).var;
+                    replace(m, plant, new MethodInsnNode(Opcodes.INVOKESTATIC, c.name, "canSustainKelp", below + "Z", false),
+                            aload(block), iload(meta), new MethodInsnNode(Opcodes.INVOKESTATIC, c.name, "canSustainCoral", below + "Z", false),
+                            aload(1), iload(2), iload(3), iload(4), hook(HOOKS, "coralSupport", "(ZZ" + a.mcDesc(WORLD) + "III)Z"));
+                    m.maxStack = Math.max(m.maxStack, 6);
+                    return true;
+                }),
+                PortFix.of(P + "world/decorate/WorldGenReef", "Reef coral is placed only where coral can stand (some went on gravel or dirt and popped off on the next update)", (c, a) -> {
+                    MethodNode m = a.method("generate");
+                    String set = "(III" + a.mcDesc("net/minecraft/block/Block") + "II)Z";
+                    AbstractInsnNode[] r = one(m, field(Opcodes.GETSTATIC, "plantStatic"), op(Opcodes.ALOAD), intConst(8), call("nextInt"), op(Opcodes.ICONST_2),
+                            op(Opcodes.IADD), op(Opcodes.ICONST_2), i -> i instanceof MethodInsnNode mi && mi.getOpcode() == Opcodes.INVOKEVIRTUAL
+                                    && mi.name.equals("setBlock") && mi.desc.equals(set) && mi.owner.endsWith("/" + WORLD));
+                    if (r == null) return false;
+                    replace(m, r[7], hook(HOOKS, "reefCoral", "(" + a.mcDesc(WORLD) + "III" + a.mcDesc("net/minecraft/block/Block") + "II)Z"));
+                    return true;
+                }),
                 PortFix.of(P + "world/EntityRockhopper", "Healing a tamed rockhopper with fish food uses one fish (it used none)", (c, a) -> {
                     MethodNode m = a.method("interact");
                     AbstractInsnNode[] r = one(m, op(Opcodes.ALOAD), ldc(5.0F), call("heal"));

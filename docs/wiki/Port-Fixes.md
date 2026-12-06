@@ -233,7 +233,7 @@ Note: the Alfheim patches were verified with ASJCore and Botania in the jar set.
 - **n.a.** — Seabed depth / transposed noise / cave floors (LC does not post ReplaceBiomeBlocks for the vanilla overworld)
 - **patched** — Gas marker at 0,0
 - **handled by LC** — Gas pocket +8 offset (LegacyWorldGenFeature allows the 1.7.10 +8 decoration area)
-- **skipped** — Coral/kelp support rules by meta below, reef coral on gravel (changing the support rule alone would pop 1.7.10-placed reef coral without the matching worldgen change)
+- **patched** — Coral/kelp support rules picked by the meta of the block below (each plant keeps to its own rules now) and reef coral placed on gravel (the reef places coral only where coral can stand, so nothing it generates pops)
 - **patched** — Kelp growth top/middle and needing water
 - **patched** — Breaking a kelp top left a top
 - **patched** — Moss spreading
@@ -251,18 +251,18 @@ Note: the Alfheim patches were verified with ASJCore and Botania in the jar set.
 - **patched** — Fusion energy check `<` (runs when cost == stored)
 - **patched** — Fission output 63 + 2 = 65 (stops at 62)
 - **patched** — Fusion/fission proxies saved the absolute position as an offset (fixed on read, so old 1.7.10 saves load too)
-- **skipped** — Synthesis ghost grid replace / craftMaximum count (container click and shift-click logic would need rewriting)
+- **patched** — Synthesis ghost grid added to a cell holding a different item (now replaced) and craftMaximum stopped at about half (shift-click crafts one at a time while the result fits)
 - **patched** — Synthesis arm animated while it could NOT afford the recipe
-- **skipped** — Windmill / synthesis arm / GUI tab / polytool orbit / slideshow speed per frame (cosmetic; needs partial-tick interpolation in several renderers)
+- **patched** — Windmill / synthesis arm / GUI tab / polytool orbit / slideshow speed per frame (windmill and arm per game tick with the partial tick, at the 60 fps speed; tabs, orbit and slideshows by elapsed time at the 60 fps speed)
 - **patched** — Polytool infusion slot deleted on GUI close (item returned)
-- **skipped** — Decomposer "No Recipe" shown for a tank portion (status display only)
+- **patched** — Decomposer "No Recipe" shown for a tank portion (reports Active)
 - **patched** — Decomposer buffer lost on break
-- **skipped** — Decomposer fluid dump button client-only (needs a new server packet)
-- **skipped** — Decomposer tank fluid untinted (GUI rendering, cosmetic)
-- **skipped** — Chemical buckets never burned (needs a bucket-to-tube lookup through the chemical registry)
+- **patched** — Decomposer fluid dump button client-only (MineChem's own dump packet looked the decomposer up in the overworld; it now uses the sender's world, checks reach and resyncs the tank)
+- **patched** — Decomposer tank fluid untinted (drawn in the fluid's colour)
+- **patched** — Chemical buckets never burned (a bucket is looked up as its tube, then burns 8 times as long)
 - **patched** — Dungeon chests held 10-80 blueprints (1 per entry)
 - **patched** — Journal search was case-sensitive
-- **skipped** — Delirium overlay (off in 1.7.10 too: its handler is on the FML bus, which never gets RenderGameOverlayEvent; enabling it needs re-registering on the Forge bus plus an alpha clamp)
+- **patched** — Delirium overlay never drew (handler also registered on the Forge bus, drawn once under the HUD, alpha clamped to 220)
 
 ## Natura
 
