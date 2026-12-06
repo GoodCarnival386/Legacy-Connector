@@ -49,6 +49,8 @@ public class LegacyChunkGenerator extends ChunkGenerator {
     private final String worldType;
     private volatile IChunkProvider legacy;
     private boolean failed;
+    /** Set while the mod's generator is being constructed (a constructor reading currentChunkProvider must not recurse). */
+    private boolean creating;
 
     public LegacyChunkGenerator(int dimension, BiomeSource biomeSource) {
         this(dimension, biomeSource, "");
@@ -77,6 +79,20 @@ public class LegacyChunkGenerator extends ChunkGenerator {
         return generator instanceof LegacyChunkGenerator || generator instanceof LegacyEndChunkGenerator;
     }
 
+    /**
+     * The legacy chunk provider of the world's level when a legacy mod's generator makes its terrain (created now if needed), else null.
+     * {@code ChunkProviderServer.currentChunkProvider} answers with it.
+     */
+    public static IChunkProvider legacyProviderOf(legacyconnector.v1_7_10.net.minecraft.world.World world) {
+        if (world == null || !(world.mcc$levelObject() instanceof net.minecraft.server.level.ServerLevel level)) return null;
+        return level.getChunkSource().getGenerator() instanceof LegacyChunkGenerator generator ? generator.legacy() : null;
+    }
+
+    /** Whether the world's level is a server level whose terrain a legacy chunk provider makes. */
+    public static boolean legacyGenerated(legacyconnector.v1_7_10.net.minecraft.world.World world) {
+        return world != null && world.mcc$levelObject() instanceof net.minecraft.server.level.ServerLevel level && isLegacy(level);
+    }
+
     /** The legacy world type of a world preset whose overworld this generates ("" for a mod dimension). */
     public String mcc$worldType() {
         return worldType;
@@ -89,23 +105,26 @@ public class LegacyChunkGenerator extends ChunkGenerator {
 
     /** The mod's chunk provider (created once, from the provider of the dimension's level). */
     private synchronized IChunkProvider legacy() {
-        if (legacy == null && !failed) {
+        if (legacy == null && !failed && !creating) {
             var provider = LegacyDimensions.provider(dimension);
             if (provider != null) {
+                creating = true;
                 try {
                     legacy = provider.createChunkGenerator();
                     if (legacy == null) {
                         LOG.warn("The world provider of dimension {} has no chunk generator", dimension);
                         failed = true;
                     } else if (provider.worldObj != null && provider.worldObj.getChunkProvider()
-                            instanceof legacyconnector.v1_7_10.net.minecraft.world.gen.ChunkProviderServer server && server.currentChunkProvider == null) {
+                            instanceof legacyconnector.v1_7_10.net.minecraft.world.gen.ChunkProviderServer server && server.mcc$generatorIfSet() == null) {
                         // 1.7.10's ChunkProviderServer holds the generator: mods read WorldServer.theChunkProviderServer.currentChunkProvider
                         // and cast it to theirs (The Betweenlands' DecorationHelper: null here, every chunk's decoration threw).
-                        server.currentChunkProvider = legacy;
+                        legacyconnector.v1_7_10.net.minecraft.world.gen.ChunkProviderServer.mcc$set$currentChunkProvider(server, legacy);
                     }
                 } catch (RuntimeException | LinkageError e) {
                     LOG.error("The chunk generator of dimension {} could not be created", dimension, e);
                     failed = true;
+                } finally {
+                    creating = false;
                 }
             }
         }
