@@ -43,7 +43,7 @@ public final class Client1122 {
                         RenderErrors1122.report("loading the custom-loader models", e);
                     }
                     try {
-                        MinecraftForge.EVENT_BUS.post(new TextureStitchEvent.Pre(TextureMap.mcc$blocks()));
+                        postStitchPre();
                     } catch (RuntimeException | LinkageError e) {
                         RenderErrors1122.report("posting TextureStitchEvent.Pre", e);
                     }
@@ -84,6 +84,8 @@ public final class Client1122 {
                 MinecraftForge.EVENT_BUS.post(new TextureStitchEvent.Post(TextureMap.mcc$blocks()));
             } catch (RuntimeException | LinkageError ex) {
                 RenderErrors1122.report("posting TextureStitchEvent.Post", ex);
+            } finally {
+                AfterFirstAtlas1122.complete();
             }
         });
         modBus.addListener(Client1122::onRegisterRenderers);
@@ -141,6 +143,9 @@ public final class Client1122 {
         // plain model locations mods asked ModelLoaderRegistry for are baked as standalone models
         modBus.addListener((net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional e) -> {
             if (!present()) return;
+            for (var model : org.kylepitcock.legacyconnector.v1_12_2.Assets1122.collidingItemModels().values()) {
+                e.register(net.minecraft.client.resources.model.ModelResourceLocation.standalone(model));
+            }
             for (var location : legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoaderRegistry.mcc$requested()) {
                 e.register(net.minecraft.client.resources.model.ModelResourceLocation.standalone(location.mcc$modern()));
             }
@@ -194,6 +199,12 @@ public final class Client1122 {
         } catch (RuntimeException | LinkageError e) {
             RenderErrors1122.report("baking custom-loader models", e);
         }
+        for (var binding : org.kylepitcock.legacyconnector.v1_12_2.Assets1122.collidingItemModels().entrySet()) {
+            var source = net.minecraft.client.resources.model.ModelResourceLocation.standalone(binding.getValue());
+            var destination = new net.minecraft.client.resources.model.ModelResourceLocation(binding.getKey(), "inventory");
+            var baked = event.getModels().get(source);
+            if (baked != null) event.getModels().put(destination, baked);
+        }
         BakedRegistry1122 registry = new BakedRegistry1122(event.getModels());
         try {
             MinecraftForge.EVENT_BUS.post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.ModelBakeEvent(
@@ -214,6 +225,11 @@ public final class Client1122 {
         } catch (RuntimeException | LinkageError e) {
             RenderErrors1122.report("wrapping the models of custom render types", e);
         }
+        try {
+            DynamicItemMeshes1122.wrap(event.getModels());
+        } catch (RuntimeException | LinkageError e) {
+            RenderErrors1122.report("installing dynamic item meshes", e);
+        }
         if (registry.replaced > 0) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Models").info("1.12.2 mods replaced {} baked model(s)", registry.replaced);
     }
 
@@ -228,7 +244,7 @@ public final class Client1122 {
         GeneratedPack.whileBuilding(() -> {
             synchronized (STITCH_PRE) {
                 try {
-                    MinecraftForge.EVENT_BUS.post(new TextureStitchEvent.Pre(TextureMap.mcc$blocks()));
+                    postStitchPre();
                 } catch (RuntimeException | LinkageError e) {
                     RenderErrors1122.report("posting the early TextureStitchEvent.Pre", e);
                 }
@@ -241,6 +257,11 @@ public final class Client1122 {
      * Pre handler share its state (Tinkers' Construct iterates the base textures its model loaders add to), so only one runs at a time.
      */
     private static final Object STITCH_PRE = new Object();
+
+    private static void postStitchPre() {
+        TextureMap atlas = TextureMap.mcc$blocks();
+        atlas.mcc$stitchPre(() -> MinecraftForge.EVENT_BUS.post(new TextureStitchEvent.Pre(atlas)));
+    }
 
     /** Whether any 1.12.2 mod is loaded (otherwise none of this runs). */
     static boolean present() {

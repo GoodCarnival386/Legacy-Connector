@@ -32,6 +32,7 @@ public final class LegacyRemapper extends Remapper {
             // JDK 9+: only the serialization constructors are left; mods built enum constants through newConstructorAccessor (Constructor.newInstance rejects enums)
             Map.entry("sun/reflect/ReflectionFactory", "org/kylepitcock/legacyconnector/compat/jdk/ReflectionFactory"),
             Map.entry("sun/reflect/ConstructorAccessor", "org/kylepitcock/legacyconnector/compat/jdk/ConstructorAccessor"),
+            Map.entry("sun/reflect/FieldAccessor", "org/kylepitcock/legacyconnector/compat/jdk/FieldAccessor"),
             Map.entry("java/lang/Compiler", "org/kylepitcock/legacyconnector/compat/jdk/Compiler"),
             // Not exported since Java 9; mods constructed it instead of asking ImageIO.
             Map.entry("com/sun/imageio/plugins/png/PNGImageReader", "org/kylepitcock/legacyconnector/compat/jdk/PNGImageReader"),
@@ -41,6 +42,8 @@ public final class LegacyRemapper extends Remapper {
             Map.entry("org/objectweb/asm/commons/RemappingFieldAdapter", "org/objectweb/asm/commons/FieldRemapper"),
             Map.entry("org/objectweb/asm/commons/RemappingAnnotationAdapter", "org/objectweb/asm/commons/AnnotationRemapper"),
             Map.entry("org/objectweb/asm/commons/RemappingSignatureAdapter", "org/objectweb/asm/commons/SignatureRemapper"),
+            // JOML renamed its float matrix stack; legacy jars can bundle the old class but the host supplies JOML.
+            Map.entry("org/joml/MatrixStackf", "org/kylepitcock/legacyconnector/compat/joml/MatrixStackf"),
             // Guava 17-21 -> 32: Objects.ToStringHelper moved to MoreObjects.
             Map.entry("com/google/common/base/Objects$ToStringHelper", "com/google/common/base/MoreObjects$ToStringHelper"),
             // commons-lang 2 was bundled with 1.7.10; only commons-lang3 ships today.
@@ -73,6 +76,7 @@ public final class LegacyRemapper extends Remapper {
 
     private final ShimIndex shim;
     private final SynthDemand demand;
+    private java.util.Set<String> localClasses = java.util.Set.of();
     private boolean recording = true;
 
     /** {@code shim} null disables synthesis (every legacy class is assumed to be hand-written). */
@@ -84,6 +88,11 @@ public final class LegacyRemapper extends Remapper {
         this.notch = version.numericIds() ? NotchNames.get(version.id()) : null;
         ForwardMembers table = version.forward() == null ? null : ForwardMembers.forVersion(version);
         this.members = table == null || table.isEmpty() ? null : table;
+    }
+
+    /** Names owned by this legacy jar set take precedence over an optional shim with the same binary name. */
+    public void localClasses(java.util.Collection<String> classes) {
+        this.localClasses = java.util.Set.copyOf(classes);
     }
 
     /** Member renames of a forward version (1.6.4 to 1.7.10 names), null for the others. */
@@ -438,7 +447,17 @@ public final class LegacyRemapper extends Remapper {
         for (Map.Entry<String, String> e : JDK_PACKAGE_RELOCATION_LIST) {
             if (internalName.startsWith(e.getKey())) return e.getValue() + internalName.substring(e.getKey().length());
         }
+        // Optional legacy APIs outside Minecraft/Forge can still have a connector-owned side-by-side shim
+        // (for example, Patchouli's 1.12 API). Keep those classes version-isolated and link legacy callers to
+        // the shim instead of an absent or incompatible class in the modern dependency.
+        if (!localClasses.contains(internalName) && shim != null && shim.contains(version.shimPrefix() + internalName)) {
+            return version.shimPrefix() + internalName;
+        }
         if (LegacyVersion.isRelocatedRoot(internalName) || relocatedForVersion(internalName)) return relocate(internalName);
+        if (version == LegacyVersion.V1_12_2) {
+            String sideBySide = org.kylepitcock.legacyconnector.loader.SideBySide.current().mapClass(version, internalName);
+            if (sideBySide != null) return sideBySide;
+        }
         String moved = crossVersion.map(version, internalName);
         if (moved != null) return moved;
         // String literals keep keyword segments: "class.insecta" (Forestry) is an id, not a package.
@@ -452,6 +471,21 @@ public final class LegacyRemapper extends Remapper {
 
     public void bareLocals(java.util.Set<String> names) {
         this.bareLocals = names;
+    }
+
+    /** Map a Scala package owner without treating the package itself as a required class. */
+    String mapScalaPackage(String internalName) {
+        if (localClasses.contains(internalName) || localClasses.contains(internalName + "$")
+                || !org.kylepitcock.legacyconnector.loader.synth.LegacyHierarchyData.forVersion(version).isPackageOnly(internalName)) {
+            return map(internalName);
+        }
+        boolean wasRecording = recording;
+        recording = false;
+        try {
+            return map(internalName);
+        } finally {
+            recording = wasRecording;
+        }
     }
 
     /** The ModLoader emulation classes a reobfuscated 1.4.x jar references by their bare names (see {@code legacyconnector/v1_6_4/net/minecraft/src}). */

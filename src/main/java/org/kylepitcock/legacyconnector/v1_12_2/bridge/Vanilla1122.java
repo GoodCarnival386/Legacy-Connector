@@ -56,14 +56,14 @@ public final class Vanilla1122 {
 
     /** 1.12 registry paths that are not the lower-case field name (and the reverse, for lookups by name). */
     private static final Map<String, String> LEGACY_PATHS = Map.of("POTIONITEM", "potion", "EMPTY_MAP", "map",
-            "OAK_DOOR", "wooden_door", "OAK_FENCE", "fence", "OAK_FENCE_GATE", "fence_gate");
+            "OAK_DOOR", "wooden_door", "OAK_FENCE", "fence", "OAK_FENCE_GATE", "fence_gate", "SLIME_BLOCK", "slime");
     private static final Map<String, String> LEGACY_FIELDS = new HashMap<>();
 
     static {
         // more 1.13 flattening renames (legacy field -> modern id of the first variant)
         String[] more = {"DOUBLE_PLANT", "sunflower", "STONE_SLAB2", "red_sandstone_slab", "DOUBLE_STONE_SLAB2", "red_sandstone_slab",
                 "PURPUR_DOUBLE_SLAB", "purpur_slab", "RED_NETHER_BRICK", "red_nether_bricks", "MAGMA", "magma_block", "PORTAL", "nether_portal",
-                "STONE_STAIRS", "cobblestone_stairs", "NETHER_BRICK", "nether_bricks", "SLIME", "slime_block", "STANDING_BANNER", "white_banner",
+                "STONE_STAIRS", "cobblestone_stairs", "NETHER_BRICK", "nether_bricks", "SLIME_BLOCK", "slime_block", "STANDING_BANNER", "white_banner",
                 "WALL_BANNER", "white_wall_banner", "SILVER_GLAZED_TERRACOTTA", "light_gray_glazed_terracotta", "QUARTZ_BLOCK", "quartz_block",
                 "RED_MUSHROOM_BLOCK", "red_mushroom_block", "BROWN_MUSHROOM_BLOCK", "brown_mushroom_block", "WEB", "cobweb",
                 "END_PORTAL", "end_portal", "LIT_PUMPKIN", "jack_o_lantern", "UNLIT_REDSTONE_TORCH", "redstone_torch", "PISTON_HEAD", "piston_head",
@@ -126,6 +126,9 @@ public final class Vanilla1122 {
         Item registered = ITEM_REVERSE.get(modern);
         if (registered != null) return registered;
         ensureLoaded();
+        // Loading vanilla constants may have installed the canonical wrapper reentrantly.
+        registered = ITEM_REVERSE.get(modern);
+        if (registered != null) return registered;
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(modern);
         Item i = wrap(modern);
         i.setRegistryName(id.getNamespace(), id.getPath());
@@ -152,12 +155,23 @@ public final class Vanilla1122 {
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(modern);
         Item stand = STAND_INS.get(modern);
         Item i = stand != null ? stand : wrap(modern);
+        // Wrapping a seed can initialize Items, which may have installed its canonical object reentrantly.
+        if (isVanillaSeed(modern) && (existing = ITEM_REVERSE.get(modern)) != null) return existing;
         if (i.getRegistryName() == null) i.setRegistryName(id.getNamespace(), id.getPath()); // a stand-in is named already
         i.mcc$modern = modern;
         i.mcc$vanillaModern = modern;
         ITEM_REVERSE.put(modern, i);
         Registries1122.ITEMS.registerVanilla(i);
         return i;
+    }
+
+    /** Bind a legacy API-compatible item wrapper to its native replacement for both stack directions. */
+    public static synchronized void aliasItem(Item legacy, net.minecraft.world.item.Item modern) {
+        if (legacy == null || modern == null) return;
+        legacy.mcc$modern = modern;
+        legacy.mcc$vanillaModern = modern;
+        STAND_INS.put(modern, legacy);
+        ITEM_REVERSE.put(modern, legacy);
     }
 
     public static synchronized Item item(String field) {
@@ -167,7 +181,11 @@ public final class Vanilla1122 {
         // a stand-in made earlier for this modern item (a stack converted before the name was looked up) is the wrapper: one object per item
         Item stand = modern == null ? null : STAND_INS.get(modern);
         Item i = stand != null ? stand : wrap(modern);
+        Item existing = isVanillaSeed(modern) || modern != null && modern == net.minecraft.world.item.Items.ENCHANTED_BOOK
+                ? ITEM_REVERSE.get(modern) : null;
+        if (existing != null) return existing;
         if (i.getRegistryName() == null) i.setRegistryName("minecraft", legacy);
+        if (hasVanillaItemSubtypes(legacy)) i.setHasSubtypes(true);
         if (modern != null) {
             i.mcc$modern = modern;
             ITEM_REVERSE.putIfAbsent(modern, i);
@@ -177,8 +195,38 @@ public final class Vanilla1122 {
         return i;
     }
 
+    private static boolean isVanillaSeed(net.minecraft.world.item.Item modern) {
+        return modern != null && (modern == net.minecraft.world.item.Items.CARROT || modern == net.minecraft.world.item.Items.POTATO
+                || modern == net.minecraft.world.item.Items.WHEAT_SEEDS || modern == net.minecraft.world.item.Items.PUMPKIN_SEEDS
+                || modern == net.minecraft.world.item.Items.MELON_SEEDS || modern == net.minecraft.world.item.Items.BEETROOT_SEEDS
+                || modern == net.minecraft.world.item.Items.NETHER_WART);
+    }
+
+    /** Vanilla 1.12 seeds and edible seeds were not ItemBlocks, although their modern equivalents are BlockItems. */
+    private static Item vanillaSeed(net.minecraft.world.item.Item modern) {
+        if (!isVanillaSeed(modern)) return null;
+        ensureLoaded();
+        var farmland = legacyconnector.v1_12_2.net.minecraft.init.Blocks.FARMLAND;
+        if (modern == net.minecraft.world.item.Items.CARROT)
+            return new legacyconnector.v1_12_2.net.minecraft.item.ItemSeedFood(3, 0.6F, legacyconnector.v1_12_2.net.minecraft.init.Blocks.CARROTS, farmland);
+        if (modern == net.minecraft.world.item.Items.POTATO)
+            return new legacyconnector.v1_12_2.net.minecraft.item.ItemSeedFood(1, 0.3F, legacyconnector.v1_12_2.net.minecraft.init.Blocks.POTATOES, farmland);
+        Block crop = modern == net.minecraft.world.item.Items.WHEAT_SEEDS ? legacyconnector.v1_12_2.net.minecraft.init.Blocks.WHEAT
+                : modern == net.minecraft.world.item.Items.PUMPKIN_SEEDS ? legacyconnector.v1_12_2.net.minecraft.init.Blocks.PUMPKIN_STEM
+                : modern == net.minecraft.world.item.Items.MELON_SEEDS ? legacyconnector.v1_12_2.net.minecraft.init.Blocks.MELON_STEM
+                : modern == net.minecraft.world.item.Items.BEETROOT_SEEDS ? legacyconnector.v1_12_2.net.minecraft.init.Blocks.BEETROOTS
+                : legacyconnector.v1_12_2.net.minecraft.init.Blocks.NETHER_WART;
+        Block soil = modern == net.minecraft.world.item.Items.NETHER_WART ? legacyconnector.v1_12_2.net.minecraft.init.Blocks.SOUL_SAND : farmland;
+        return new legacyconnector.v1_12_2.net.minecraft.item.ItemSeeds(crop, soil);
+    }
+
     /** Block items become {@code ItemBlock}s over the legacy block (mods cast them: Thermal Expansion's tapper). */
     private static Item wrap(net.minecraft.world.item.Item modern) {
+        // Legacy mods cast the vanilla book before calling its enchantment helpers.
+        if (modern != null && modern == net.minecraft.world.item.Items.ENCHANTED_BOOK)
+            return new legacyconnector.v1_12_2.net.minecraft.item.ItemEnchantedBook();
+        Item seed = vanillaSeed(modern);
+        if (seed != null) return seed;
         if (modern instanceof net.minecraft.world.item.BlockItem blockItem) {
             ensureLoaded(); // the Blocks constants first, so the item shares their legacy block
             Block block = blockForModern(blockItem.getBlock());
@@ -241,7 +289,7 @@ public final class Vanilla1122 {
 
     /**
      * An unregistered legacy block standing for a modern block 1.12.2 never had (a barrel, a modern mod's block), mapping back to it: legacy code
-     * reads a solid block there instead of air. Never enters the legacy registries.
+     * reads a solid block there instead of air. A named registry lookup may expose the same wrapper.
      */
     public static synchronized Block standInBlock(net.minecraft.world.level.block.Block modern) {
         Block existing = STAND_IN_BLOCKS.get(modern);
@@ -259,7 +307,8 @@ public final class Vanilla1122 {
         String[] words = field.toLowerCase(java.util.Locale.ROOT).split("_");
         String id = joinSound(words, 1, words[0]);
         if (id == null) id = renamedSound(words);
-        var name = new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("minecraft", id == null ? field.toLowerCase(java.util.Locale.ROOT).replace('_', '.') : id);
+        String oldId = VanillaSoundIds1122.IDS.get(field);
+        var name = new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("minecraft", oldId == null ? field.toLowerCase(java.util.Locale.ROOT).replace('_', '.') : oldId);
         var sound = new legacyconnector.v1_12_2.net.minecraft.util.SoundEvent(name);
         sound.setRegistryName(name);
         if (id != null) sound.mcc$modern = org.kylepitcock.legacyconnector.core.host.HostRegistries.get(BuiltInRegistries.SOUND_EVENT, ResourceLocation.withDefaultNamespace(id));
@@ -787,6 +836,56 @@ public final class Vanilla1122 {
             return state.getPropertyKeys().contains(META) ? state.getValue(META) : 0;
         }
 
+        // Preserve the published wrapper and metadata state while answering the old vanilla ore API.
+        private boolean legacyOre() {
+            var id = getRegistryName();
+            if (id == null || !"minecraft".equals(id.getNamespace())) return false;
+            return switch (id.getPath()) {
+                case "coal_ore", "iron_ore", "gold_ore", "diamond_ore", "lapis_ore", "emerald_ore", "quartz_ore", "nether_quartz_ore" -> true;
+                default -> false;
+            };
+        }
+
+        private boolean redstoneOre() {
+            var id = getRegistryName();
+            return id != null && "minecraft".equals(id.getNamespace())
+                    && ("redstone_ore".equals(id.getPath()) || "lit_redstone_ore".equals(id.getPath()));
+        }
+
+        @Override public Item getItemDropped(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, java.util.Random random, int fortune) {
+            if (redstoneOre()) return legacyconnector.v1_12_2.net.minecraft.init.Items.REDSTONE;
+            return legacyOre() ? legacyconnector.v1_12_2.net.minecraft.block.BlockOre.mcc$oreItem(this) : super.getItemDropped(state, random, fortune);
+        }
+        @Override public int quantityDropped(java.util.Random random) {
+            if (redstoneOre()) return 4 + random.nextInt(2);
+            return legacyOre() ? legacyconnector.v1_12_2.net.minecraft.block.BlockOre.mcc$oreQuantity(this, random) : super.quantityDropped(random);
+        }
+        @Override public int quantityDroppedWithBonus(int fortune, java.util.Random random) {
+            if (redstoneOre()) return quantityDropped(random) + random.nextInt(fortune + 1);
+            if (legacyOre()) return legacyconnector.v1_12_2.net.minecraft.block.BlockOre.mcc$vanillaGemOre(this)
+                    ? legacyconnector.v1_12_2.net.minecraft.block.BlockOre.mcc$gemOreQuantityWithBonus(this, fortune, random) : quantityDropped(random);
+            return super.quantityDroppedWithBonus(fortune, random);
+        }
+        @Override public int damageDropped(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+            return legacyOre() && mcc$named(this, "lapis_ore") ? 4 : super.damageDropped(state);
+        }
+        @Override public int getExpDrop(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, int fortune) {
+            if (redstoneOre()) {
+                java.util.Random random = world instanceof legacyconnector.v1_12_2.net.minecraft.world.World w ? w.rand : new java.util.Random();
+                return 1 + random.nextInt(5);
+            }
+            if (legacyOre()) {
+                java.util.Random random = world instanceof legacyconnector.v1_12_2.net.minecraft.world.World w ? w.rand : new java.util.Random();
+                return legacyconnector.v1_12_2.net.minecraft.block.BlockOre.mcc$vanillaOreExp(this, random);
+            }
+            return super.getExpDrop(state, world, pos, fortune);
+        }
+
+        @Override protected legacyconnector.v1_12_2.net.minecraft.item.ItemStack getSilkTouchDrop(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+            if (redstoneOre()) return new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Blocks.REDSTONE_ORE);
+            return super.getSilkTouchDrop(state);
+        }
+
         /** The default state of the modern block this one stands for (vanilla states map to it), or null. */
         private net.minecraft.world.level.block.state.BlockState modernState() {
             return mcc$modern instanceof net.minecraft.world.level.block.Block b ? b.defaultBlockState() : null;
@@ -914,10 +1013,27 @@ public final class Vanilla1122 {
         }
     }
 
+    /** Item registrations whose 1.12 constructors set the subtype flag, independent of modern flattening. */
+    private static boolean hasVanillaItemSubtypes(String path) {
+        return switch (path) {
+            case "stone", "dirt", "planks", "sapling", "sand", "log", "log2", "leaves", "leaves2", "sponge",
+                    "sandstone", "tallgrass", "wool", "yellow_flower", "red_flower", "stone_slab", "purpur_slab",
+                    "monster_egg", "stonebrick", "wooden_slab", "cobblestone_wall", "quartz_block", "stained_hardened_clay",
+                    "carpet", "double_plant", "stained_glass", "stained_glass_pane", "prismarine", "red_sandstone",
+                    "stone_slab2", "concrete", "concrete_powder", "coal", "golden_apple", "fish", "cooked_fish", "dye",
+                    "bed", "skull", "banner" -> true;
+            default -> false;
+        };
+    }
+
     /** A vanilla block item as a legacy object. */
     public static final class VanillaItemBlock extends legacyconnector.v1_12_2.net.minecraft.item.ItemBlock {
         VanillaItemBlock(Block block) {
             super(block);
+            var id = block.getRegistryName();
+            if (id != null && "minecraft".equals(id.getNamespace()) && hasVanillaItemSubtypes(id.getPath())) {
+                setHasSubtypes(true);
+            }
         }
 
         /**

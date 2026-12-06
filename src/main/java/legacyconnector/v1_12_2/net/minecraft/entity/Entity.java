@@ -496,6 +496,24 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         else e.mcc$local_prevRotationPitch = v;
     }
 
+    /**
+     * 1.12 updates this field during the world's entity tick, when it moves the entity between chunk sections. Modern levels
+     * track entities separately, so a native-backed view answers from level membership and a non-loading chunk-presence check.
+     * This reflects movement immediately rather than waiting for the old tick's section update.
+     */
+    public static boolean mcc$get$addedToChunk(Entity e) {
+        var nativeEntity = e.mcc$entity;
+        if (nativeEntity == null) return e.addedToChunk;
+        var pos = nativeEntity.chunkPosition();
+        return nativeEntity.isAddedToLevel() && !nativeEntity.isRemoved()
+                && nativeEntity.level().getChunkSource().hasChunk(pos.x, pos.z);
+    }
+
+    /** Detached legacy entities keep their directly assigned field until a native entity owns their lifecycle. */
+    public static void mcc$set$addedToChunk(Entity e, boolean value) {
+        e.addedToChunk = value;
+    }
+
     public static boolean mcc$get$onGround(Entity e) {
         var m = e.mcc$entity;
         return m != null ? m.onGround() : e.mcc$local_onGround;
@@ -907,17 +925,85 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     protected void writeEntityToNBT(NBTTagCompound tag) {
     }
 
+    private static final ThreadLocal<java.util.ArrayDeque<EntityNbtContext>> MCC_NBT_CONTEXT = new ThreadLocal<>();
+
+    /** A nested legacy API call on this thread, not an ordinary modern entity save/load. */
+    private static final class EntityNbtContext {
+        final Entity owner;
+        final NBTTagCompound readTag;
+        final net.minecraft.nbt.CompoundTag nativeTag;
+        final net.minecraft.nbt.Tag previousName;
+        boolean writeCallback;
+        EntityNbtContext(Entity owner, NBTTagCompound readTag, net.minecraft.nbt.CompoundTag nativeTag) {
+            this.owner = owner;
+            this.readTag = readTag;
+            this.nativeTag = nativeTag;
+            var oldName = readTag == null ? nativeTag.get("CustomName") : null;
+            this.previousName = oldName == null ? null : oldName.copy();
+        }
+    }
+
+    private EntityNbtContext mcc$nbtContext(boolean reading, NBTTagCompound tag) {
+        var stack = MCC_NBT_CONTEXT.get();
+        if (stack == null) return null;
+        for (var context : stack) {
+            if (context.owner == this) return (context.readTag != null) == reading && context.nativeTag == tag.mcc$modern() ? context : null;
+        }
+        return null;
+    }
+
+    private static java.util.ArrayDeque<EntityNbtContext> mcc$nbtStack() {
+        var stack = MCC_NBT_CONTEXT.get();
+        if (stack == null) {
+            stack = new java.util.ArrayDeque<>();
+            MCC_NBT_CONTEXT.set(stack);
+        }
+        return stack;
+    }
+
+    private static void mcc$popNbtContext(java.util.ArrayDeque<EntityNbtContext> stack) {
+        stack.pop();
+        if (stack.isEmpty()) MCC_NBT_CONTEXT.remove();
+    }
+
     public final void mcc$readEntityFromNBT(NBTTagCompound tag) {
-        readEntityFromNBT(tag);
+        // The native host calls back synchronously during load; give the legacy entity the original tag.
+        var context = mcc$nbtContext(true, tag);
+        readEntityFromNBT(context == null ? tag : context.readTag);
     }
 
     public final void mcc$writeEntityToNBT(NBTTagCompound tag) {
+        var context = mcc$nbtContext(false, tag);
+        if (context != null && !context.writeCallback) {
+            context.writeCallback = true;
+            mcc$writeLegacyName(tag, context);
+        }
         writeEntityToNBT(tag);
+    }
+
+    private void mcc$writeLegacyName(NBTTagCompound tag, EntityNbtContext context) {
+        var name = mcc$entity.getCustomName();
+        if (name == null) return;
+        var plain = name.getString();
+        if (!plain.isEmpty()) tag.setString("CustomName", plain);
+        else if (context.previousName == null) tag.mcc$modern().remove("CustomName");
+        else tag.mcc$modern().put("CustomName", context.previousName.copy());
     }
 
     /** The whole entity as NBT (the modern save of the entity, plus the legacy data of a view). */
     public NBTTagCompound writeToNBT(NBTTagCompound tag) {
-        if (mcc$entity != null) mcc$entity.saveWithoutId(tag.mcc$modern());
+        if (mcc$entity != null) {
+            var stack = mcc$nbtStack();
+            var context = new EntityNbtContext(this, null, tag.mcc$modern());
+            stack.push(context);
+            try {
+                mcc$entity.saveWithoutId(tag.mcc$modern());
+            } finally {
+                mcc$popNbtContext(stack);
+            }
+            // Hosted callbacks already received the 1.12 name before they wrote their own NBT.
+            if (!context.writeCallback) mcc$writeLegacyName(tag, context);
+        }
         if (!mcc$hosted()) {
             writeEntityToNBT(tag);
             mcc$writeCaps(tag);
@@ -926,7 +1012,24 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     public void readFromNBT(NBTTagCompound tag) {
-        if (mcc$entity != null) mcc$entity.load(tag.mcc$modern());
+        if (mcc$entity != null) {
+            var modernTag = tag.mcc$modern().copy();
+            boolean emptyName = tag.hasKey("CustomName", 8) && tag.getString("CustomName").isEmpty();
+            if (emptyName) {
+                modernTag.remove("CustomName");
+                mcc$entity.setCustomName(null);
+            } else if (tag.hasKey("CustomName", 8)) {
+                // A JSON-looking legacy name is still literal text. Never modify the caller's tag.
+                modernTag.putString("CustomName", new com.google.gson.JsonPrimitive(tag.getString("CustomName")).toString());
+            }
+            var stack = mcc$nbtStack();
+            stack.push(new EntityNbtContext(this, tag, modernTag));
+            try {
+                mcc$entity.load(modernTag);
+            } finally {
+                mcc$popNbtContext(stack);
+            }
+        }
         if (!mcc$hosted()) {
             readEntityFromNBT(tag);
             mcc$readCaps(tag);
@@ -1068,6 +1171,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     // ------------------------------------------------------------------ capabilities
 
     private java.util.Map<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, ICapabilityProvider> mcc$caps;
+    private static final java.util.concurrent.atomic.AtomicBoolean MCC_CAP_SIDE_REPORTED = new java.util.concurrent.atomic.AtomicBoolean();
+    private static final java.util.concurrent.atomic.AtomicBoolean MCC_PLAYER_CAP_SIDE_REPORTED = new java.util.concurrent.atomic.AtomicBoolean();
 
     /** Posts AttachCapabilitiesEvent for this entity (once). */
     public final void mcc$attachCapabilities() {
@@ -1075,12 +1180,28 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         mcc$caps = new java.util.LinkedHashMap<>();
         var bus = legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS;
         if (!bus.mcc$hasListeners(legacyconnector.v1_12_2.net.minecraftforge.event.AttachCapabilitiesEvent.class)) return;
+        if (mcc$entity != null && mcc$entity.level() != null) {
+            var actualSide = legacyconnector.v1_12_2.net.minecraftforge.fml.common.FMLCommonHandler.instance().getEffectiveSide();
+            var reported = mcc$entity instanceof net.minecraft.world.entity.player.Player ? MCC_PLAYER_CAP_SIDE_REPORTED : MCC_CAP_SIDE_REPORTED;
+            if (actualSide.isClient() != mcc$entity.level().isClientSide() && reported.compareAndSet(false, true)) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn(
+                        "Capability attachment side mismatch: {} on thread {} reports {} for {} world",
+                        getClass().getName(), Thread.currentThread().getName(), actualSide,
+                        mcc$entity.level().isClientSide() ? "client" : "server", new Throwable("Attachment origin"));
+            }
+        }
+        legacyconnector.v1_12_2.net.minecraftforge.fml.relauncher.Side side = mcc$entity == null || mcc$entity.level() == null ? null
+                : mcc$entity.level().isClientSide() ? legacyconnector.v1_12_2.net.minecraftforge.fml.relauncher.Side.CLIENT
+                : legacyconnector.v1_12_2.net.minecraftforge.fml.relauncher.Side.SERVER;
+        var previousSide = legacyconnector.v1_12_2.net.minecraftforge.fml.common.FMLCommonHandler.mcc$enterEffectiveSide(side);
         try {
             var event = new legacyconnector.v1_12_2.net.minecraftforge.event.AttachCapabilitiesEvent<>(Entity.class, this);
             bus.post(event);
             mcc$caps.putAll(event.getCapabilities());
         } catch (RuntimeException | LinkageError e) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Attaching capabilities to {} failed: {}", getClass().getName(), e.toString());
+        } finally {
+            legacyconnector.v1_12_2.net.minecraftforge.fml.common.FMLCommonHandler.mcc$restoreEffectiveSide(previousSide);
         }
     }
 
@@ -1741,7 +1862,28 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     public boolean isEntityInsideOpaqueBlock() {
+        World world = mcc$get$world(this);
+        if (world != null && world.mcc$access() instanceof net.minecraft.server.level.WorldGenRegion) {
+            // 1.12 sampled the eight corners around the entity's eye through its World. Calling the
+            // native host's isInWall here instead reads the real ServerLevel and waits for the chunk
+            // whose generation is currently running on this thread.
+            return mcc$sampleOpaque(mcc$get$noClip(this), mcc$get$posX(this), mcc$get$posY(this), mcc$get$posZ(this),
+                    mcc$get$width(this), getEyeHeight(), pos -> world.getBlockState(pos).causesSuffocation());
+        }
         return mcc$entity != null && mcc$entity.isInWall();
+    }
+
+    /** 1.12's eye-level corner samples, supplied with the caller's world-specific block lookup. */
+    static boolean mcc$sampleOpaque(boolean noClip, double x, double y, double z, float width, float eyeHeight,
+                                    java.util.function.Predicate<legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos> suffocates) {
+        if (noClip) return false;
+        for (int i = 0; i < 8; i++) {
+            int by = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.floor(y + (((i >> 0) % 2) - 0.5F) * 0.1F + eyeHeight);
+            int bx = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.floor(x + (((i >> 1) % 2) - 0.5F) * width * 0.8F);
+            int bz = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.floor(z + (((i >> 2) % 2) - 0.5F) * width * 0.8F);
+            if (suffocates.test(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(bx, by, bz))) return true;
+        }
+        return false;
     }
 
     public boolean isPushedByWater() {
@@ -2265,7 +2407,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         float f = net.minecraft.util.Mth.wrapDegrees(mcc$get$rotationYaw(this));
         return switch (mirror) {
             case LEFT_RIGHT -> -f;
-            case FRONT_BACK -> 360.0F - f;
+            case FRONT_BACK -> 180.0F - f;
             default -> f;
         };
     }

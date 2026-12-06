@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.kylepitcock.legacyconnector.loader.LegacyJar;
+import org.kylepitcock.legacyconnector.loader.LegacyVersion;
+import org.kylepitcock.legacyconnector.loader.mapping.McpMappings;
 import org.kylepitcock.legacyconnector.loader.shim.ClassInfo;
 import org.kylepitcock.legacyconnector.loader.shim.ShimIndex;
 import org.objectweb.asm.AnnotationVisitor;
@@ -22,6 +24,7 @@ import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
+import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.FieldNode;
@@ -111,6 +114,22 @@ class LegacyMixinConfigsTest implements Opcodes {
     }
 
     @Test
+    void launchWrapperInitConfigRunsInTheHostModPhase() {
+        ClassNode target = plain("mod/Machine");
+        ClassNode mx = mixin("mod/mixin/MachineMixin", "java/lang/Object", target.name);
+        for (String phase : List.of("@env(INIT)", "@env(PREINIT)", "@env(DEFAULT)", "CUSTOM")) {
+            JsonObject cfg = GSON.fromJson(config("mod.mixin", List.of("MachineMixin"), null, null), JsonObject.class);
+            cfg.addProperty("target", phase);
+            LegacyJar jar = new LegacyJar(Path.of("phases.jar"));
+            Map<String, byte[]> resources = files("early.json", cfg.toString());
+            LegacyMixinConfigs.apply(jar, resources, Map.of(mx.name, mx, target.name, target), hierarchy(target));
+            JsonObject output = GSON.fromJson(new String(resources.get(jar.mixinConfigResources.getFirst()), StandardCharsets.UTF_8), JsonObject.class);
+            if (phase.equals("@env(INIT)") || phase.equals("@env(PREINIT)")) assertFalse(output.has("target"));
+            else assertEquals(phase, output.get("target").getAsString());
+        }
+    }
+
+    @Test
     void mixinOnAClassOfTheJarKeepsItsConfigRewritten() {
         ClassNode target = plain("mod/Machine");
         ClassNode mx = mixin("mod/mixin/MachineMixin", "java/lang/Object", "mod/Machine");
@@ -129,6 +148,43 @@ class LegacyMixinConfigsTest implements Opcodes {
         assertEquals(1, out.getAsJsonArray("mixins").size());
         assertEquals(1, notes.size());
         assertTrue(notes.get(0).contains("1 of 1"), notes.get(0));
+    }
+
+    @Test
+    void relocatesLegacyObjectTypesInMixinSelectors() {
+        ClassNode mx = mixin("mod/mixin/StateMixin", "java/lang/Object", "net/minecraftforge/fml/common/LoadController");
+        var handler = mx.visitMethod(ACC_PRIVATE, "hook", "()V", null, null);
+        var inject = handler.visitAnnotation(INJECT, true);
+        var methods = inject.visitArray("method");
+        methods.visit(null, "dispatch([Lnet/minecraftforge/fml/common/LoaderState$ModState;)V");
+        var points = inject.visitArray("at");
+        var at = points.visitAnnotation(null, "Lorg/spongepowered/asm/mixin/injection/At;");
+        at.visit("target", "Lnet/minecraftforge/fml/common/Loader;getConfigDir()Ljava/io/File;");
+        LegacyVersion version = LegacyVersion.V1_12_2;
+        LegacyMixinConfigs.relocateSelectors(mx, new LegacyRemapper(version, McpMappings.forVersion(version), null, null));
+
+        var annotation = mx.methods.get(0).visibleAnnotations.get(0);
+        assertEquals(List.of("dispatch([Llegacyconnector/v1_12_2/net/minecraftforge/fml/common/LoaderState$ModState;)V"), annotation.values.get(1));
+        var point = (AnnotationNode) ((List<?>) annotation.values.get(3)).get(0);
+        assertEquals("Llegacyconnector/v1_12_2/net/minecraftforge/fml/common/Loader;getConfigDir()Ljava/io/File;", point.values.get(1));
+    }
+
+    @Test
+    void configsWithTheSameBasenameKeepBothRegistrations() {
+        ClassNode target = plain("mod/Machine");
+        ClassNode mx = mixin("mod/mixin/MachineMixin", "java/lang/Object", target.name);
+        LegacyJar jar = new LegacyJar(Path.of("example.jar"));
+        Map<String, byte[]> resources = files("common/machine.json", config("mod.mixin", List.of("MachineMixin"), null, null));
+        resources.putAll(files("client/machine.json", config("mod.mixin", null, List.of("MachineMixin"), null)));
+
+        LegacyMixinConfigs.apply(jar, resources, Map.of(mx.name, mx, target.name, target), hierarchy(target));
+
+        assertEquals(2, jar.mixinConfigResources.size());
+        assertEquals(2, resources.size());
+        JsonObject common = GSON.fromJson(new String(resources.get(jar.mixinConfigResources.get(0)), StandardCharsets.UTF_8), JsonObject.class);
+        JsonObject client = GSON.fromJson(new String(resources.get(jar.mixinConfigResources.get(1)), StandardCharsets.UTF_8), JsonObject.class);
+        assertTrue(common.has("mixins"));
+        assertTrue(client.has("client"));
     }
 
     @Test
@@ -210,6 +266,26 @@ class LegacyMixinConfigsTest implements Opcodes {
         JsonObject out = GSON.fromJson(new String(other.get(jar.mixinConfigResources.get(0)), StandardCharsets.UTF_8), JsonObject.class);
         assertEquals(1, out.getAsJsonArray("mixins").size());
         assertEquals("Ok", out.getAsJsonArray("mixins").get(0).getAsString());
+    }
+
+    @Test
+    void onlyLocalCapturingInjectionsOnShimTargetsMaySkipAnIncompatibleLayout() {
+        var h = hierarchy();
+        for (String target : List.of(SHIM_ENTITY, "mod/OriginalTarget")) {
+            var mx = mixin("mod/mixin/Capturing", "java/lang/Object", target);
+            for (String mode : List.of("NO_CAPTURE", "PRINT", "CAPTURE_FAILSOFT", "CAPTURE_FAILHARD", "CAPTURE_FAILEXCEPTION")) {
+                var a = inject(mx, mode, "onUpdate").visibleAnnotations.get(0);
+                a.visitEnum("locals", "Lorg/spongepowered/asm/mixin/injection/callback/LocalCapture;", mode);
+                a.visit("require", 1);
+            }
+            assertEquals(target.equals(SHIM_ENTITY) ? 3 : 0, LegacyMixinConfigs.softenShimLocalCapture(mx, h));
+            for (var method : mx.methods) {
+                var values = method.visibleAnnotations.get(0).values;
+                boolean optional = target.equals(SHIM_ENTITY) && method.name.startsWith("CAPTURE_");
+                assertEquals(optional ? "CAPTURE_FAILSOFT" : method.name, ((String[]) values.get(3))[1]);
+                assertEquals(optional ? 0 : 1, values.get(5));
+            }
+        }
     }
 
     @Test

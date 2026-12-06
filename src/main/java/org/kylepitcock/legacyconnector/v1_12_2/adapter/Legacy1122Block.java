@@ -178,21 +178,7 @@ public class Legacy1122Block extends net.minecraft.world.level.block.Block imple
      * the modern game already does); synthesized vanilla classes only pass calls up, so they are looked through.
      */
     public static boolean overrides(Object obj, String name, Class<?>... params) {
-        for (Class<?> c = obj.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
-            if (c == Block.class || c == legacyconnector.v1_12_2.net.minecraft.item.Item.class || c == legacyconnector.v1_12_2.net.minecraft.item.ItemBlock.class) {
-                return false;
-            }
-            if (c.getName().startsWith("legacyconnector_synth.")) continue;
-            try {
-                c.getDeclaredMethod(name, params);
-                return true;
-            } catch (NoSuchMethodException ignored) {
-            } catch (LinkageError e) {
-                LegacyCall.expectedFailure("overrides", obj, e, null);
-                // a declared method names a class that does not exist: look further up
-            }
-        }
-        return false;
+        return LegacyOverrideLookup1122.overrides(obj.getClass(), name, params);
     }
 
     private static final java.util.Map<Class<?>, Boolean> OWN_RAYS = new java.util.concurrent.ConcurrentHashMap<>();
@@ -776,7 +762,9 @@ public class Legacy1122Block extends net.minecraft.world.level.block.Block imple
     private final java.util.concurrent.ConcurrentHashMap<Long, Sampled> sampledClient = new java.util.concurrent.ConcurrentHashMap<>();
     private final java.util.concurrent.ConcurrentHashMap<Long, Sampled> sampledServer = new java.util.concurrent.ConcurrentHashMap<>();
 
-    private record Sampled(long tick, BlockState state, net.minecraft.world.phys.shapes.VoxelShape shape) {}
+    // Blocks are registry singletons shared by every level. Identical position/state/tick values in two
+    // dimensions need not have the same tile-dependent ray shape. A weak reference avoids retaining a closed world.
+    private record Sampled(java.lang.ref.WeakReference<Level> level, long tick, BlockState state, net.minecraft.world.phys.shapes.VoxelShape shape) {}
 
     /**
      * The shape a block that is selected by its own collisionRayTrace has: rays along the three axes from both sides, a 16 x 16 grid each, give the
@@ -787,7 +775,7 @@ public class Legacy1122Block extends net.minecraft.world.level.block.Block imple
         long now = level.getGameTime();
         Long key = pos.asLong();
         Sampled old = cache.get(key);
-        if (old != null && old.state == state && now - old.tick < 10 && now >= old.tick) return old.shape;
+        if (old != null && old.level.get() == level && old.state == state && now - old.tick < 10 && now >= old.tick) return old.shape;
         boolean[] guard = IN_LEGACY_SHAPE.get();
         guard[0] = true;
         net.minecraft.world.phys.shapes.VoxelShape shape = null;
@@ -866,7 +854,7 @@ public class Legacy1122Block extends net.minecraft.world.level.block.Block imple
             guard[0] = false;
         }
         if (cache.size() > 512) cache.clear();
-        if (shape != null) cache.put(key, new Sampled(now, state, shape));
+        if (shape != null) cache.put(key, new Sampled(new java.lang.ref.WeakReference<>(level), now, state, shape));
         return shape;
     }
 

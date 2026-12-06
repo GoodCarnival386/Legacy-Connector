@@ -41,7 +41,15 @@ public final class JsonBake1122 {
             json.addProperty("parent", location.toString());
             if (textures != null && !textures.isEmpty()) {
                 com.google.gson.JsonObject t = new com.google.gson.JsonObject();
-                textures.forEach(t::addProperty);
+                textures.forEach((key, value) -> {
+                    // Legacy ResourceLocation lowercases resource IDs. Retexture values reach the
+                    // modern JSON parser as raw strings, so apply that same conversion here while
+                    // preserving case-sensitive #texture-variable references and empty values.
+                    if (value != null && !value.isEmpty() && !value.startsWith("#")) {
+                        value = new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(value).toString();
+                    }
+                    t.addProperty(key, value);
+                });
                 json.add("textures", t);
             }
             BlockModel model = BlockModel.fromStream(new java.io.StringReader(json.toString()));
@@ -106,7 +114,10 @@ public final class JsonBake1122 {
                         if (method.getReturnType() == boolean.class) return false;
                         return null;
                     });
-            var baked = model.bake(baker, sprites, rotation);
+            var baked = model.getRootModel() == net.minecraft.client.resources.model.ModelBakery.GENERATION_MARKER
+                    ? new net.minecraft.client.renderer.block.model.ItemModelGenerator().generateBlockModel(sprites, model)
+                            .bake(baker, model, sprites, rotation, false)
+                    : model.bake(baker, sprites, rotation);
             return baked == null ? null : Models1122.legacy(baked);
         } catch (RuntimeException | LinkageError e) {
             RenderErrors1122.report("baking the json model " + location + " with a mod's textures", e);

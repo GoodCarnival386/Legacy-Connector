@@ -162,6 +162,19 @@ public final class LegacyRenderTypes extends RenderType {
                     .setWriteMaskState(COLOR_WRITE)
                     .createCompositeState(false)));
 
+    /** Legacy GL_GREATER 0.1 depth mask, alpha-tested after texture and vertex/global color modulation. */
+    private static final Function<ResourceLocation, RenderType> GUI_DEPTH_MASK = Util.memoize(texture -> create(
+            "legacyconnector_gui_depth_mask", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, false, false,
+            CompositeState.builder()
+                    .setShaderState(new ShaderStateShard(LegacyDepthMaskShader::get))
+                    .setTextureState(new TextureStateShard(texture, false, false))
+                    .setCullState(NO_CULL)
+                    .createCompositeState(false)));
+
+    static RenderType guiDepthMask(ResourceLocation texture) {
+        return GUI_DEPTH_MASK.apply(texture);
+    }
+
     /** Unlit textured geometry in screens with GL lighting off (alpha blended): no entity shading, no world fog. */
     private static final Function<ResourceLocation, RenderType> GUI_UNLIT = Util.memoize(texture -> create(
             "legacyconnector_gui_unlit", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 1536, false, false,
@@ -171,6 +184,27 @@ public final class LegacyRenderTypes extends RenderType {
                     .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                     .setCullState(NO_CULL)
                     .createCompositeState(false)));
+
+    /** Unlit screen quads keep their original blend mode with legacy depth disabled. */
+    private static final Function<ResourceLocation, RenderType> GUI_UNLIT_NO_DEPTH_BLEND = Util.memoize(texture -> guiUnlitNoDepthType(texture, true));
+    private static final Function<ResourceLocation, RenderType> GUI_UNLIT_NO_DEPTH_SOLID = Util.memoize(texture -> guiUnlitNoDepthType(texture, false));
+
+    private static RenderType guiUnlitNoDepthType(ResourceLocation texture, boolean blend) {
+        // POSITION_TEX_COLOR discards alpha below 0.1, the same cutoff as the former entity cutout shader.
+        return batchingClass(create("legacyconnector_gui_unlit_no_depth", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS,
+                1536, false, false, CompositeState.builder()
+                        .setShaderState(new ShaderStateShard(net.minecraft.client.renderer.GameRenderer::getPositionTexColorShader))
+                        .setTextureState(new TextureStateShard(texture, false, false))
+                        .setTransparencyState(blend ? TRANSLUCENT_TRANSPARENCY : NO_TRANSPARENCY)
+                        .setCullState(NO_CULL)
+                        .setDepthTestState(LEGACY_NO_DEPTH)
+                        .setWriteMaskState(COLOR_WRITE)
+                        .createCompositeState(false)), "WATER_MASK");
+    }
+
+    public static RenderType guiUnlitNoDepth(ResourceLocation texture, boolean blend) {
+        return (blend ? GUI_UNLIT_NO_DEPTH_BLEND : GUI_UNLIT_NO_DEPTH_SOLID).apply(texture);
+    }
 
     private static RenderType legacyLines(boolean depthTest) {
         return legacyLines(depthTest, java.util.OptionalDouble.empty());

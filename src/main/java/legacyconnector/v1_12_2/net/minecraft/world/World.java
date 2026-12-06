@@ -34,6 +34,7 @@ import org.kylepitcock.legacyconnector.v1_12_2.bridge.StatesBridge1122;
  * level: no neighbour updates, sounds or entity searches). Coordinates are absolute, so legacy code sees the modern height range.
  */
 public class World implements IBlockAccess {
+    private static final int LOADED_ENTITY_CAPACITY_LIMIT = 16_384;
     private final LevelAccessor access;
     private final Level level;
 
@@ -99,6 +100,7 @@ public class World implements IBlockAccess {
     private int lastLightningBolt;
     private legacyconnector.v1_12_2.net.minecraft.world.gen.ChunkProviderServer mcc$chunkProvider;
     private legacyconnector.v1_12_2.net.minecraft.world.storage.WorldInfo mcc$ownInfo;
+    private volatile int mcc$loadedEntityCapacityHint;
 
     protected World(Level level) {
         this((LevelAccessor) level);
@@ -219,6 +221,12 @@ public class World implements IBlockAccess {
         SHIFT.get()[1] = on ? 1 : 0;
     }
 
+    /** Chunk views must use the world's translated reads and ore partition during a generator pass. */
+    public static boolean mcc$oreViewActive() {
+        int[] s = SHIFT.get();
+        return s[0] != 0 || s[1] != 0;
+    }
+
     private static boolean shifted() {
         return SHIFT.get()[0] != 0;
     }
@@ -231,13 +239,16 @@ public class World implements IBlockAccess {
         int[] s = SHIFT.get();
         if (s[0] == 0 && s[1] == 0) return false;
         if (!(acc() instanceof net.minecraft.server.level.WorldGenRegion region)) return false;
-        BlockState current = region.getBlockState(p);
+        return mcc$refuseOrePartition(region.getBlockState(p), state, s[0] != 0);
+    }
+
+    static boolean mcc$refuseOrePartition(BlockState current, BlockState state, boolean shiftedPass) {
         boolean ore = state != null && !state.isAir() && current.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)
                 && !state.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD);
         // a bedrock ore (bedrock replaced by a solid block) belongs to the floor only the shifted pass reaches (#380)
         if (state != null && !state.isAir() && current.is(net.minecraft.world.level.block.Blocks.BEDROCK)
                 && !state.is(net.minecraft.world.level.block.Blocks.BEDROCK)) ore = true;
-        return s[0] != 0 ? !ore : ore;
+        return shiftedPass ? !ore : ore;
     }
 
     /** A vanilla ore a legacy generator put into deepslate becomes its deepslate variant (as the 1.7.10 layer does). */
@@ -512,7 +523,16 @@ public class World implements IBlockAccess {
     }
 
     /** The modern state at a position as legacy code may read it (air where it is not available). */
+    /** Reads the native state at a legacy coordinate, including any active generation shift. */
+    public BlockState mcc$stateAtLegacy(BlockPos pos) {
+        return mcc$state(modern(pos));
+    }
+
     public BlockState mcc$state(net.minecraft.core.BlockPos p) {
+        return mcc$stateInternal(p);
+    }
+
+    private BlockState mcc$stateInternal(net.minecraft.core.BlockPos p) {
         var outside = OUTSIDE_WRITES.get();
         if (outside != null) {
             BlockState written = outside.get(p.asLong());
@@ -564,8 +584,17 @@ public class World implements IBlockAccess {
 
     @Override
     public IBlockState getBlockState(BlockPos pos) {
+        return mcc$readState(pos, false);
+    }
+
+    /** Internal chunk-view access; does not call mod overrides that can route back to the chunk. */
+    public final IBlockState mcc$chunkReadState(BlockPos pos) {
+        return mcc$readState(pos, true);
+    }
+
+    private IBlockState mcc$readState(BlockPos pos, boolean internal) {
         if (pos.getY() < 0 && !org.kylepitcock.legacyconnector.core.LegacyConfig.deepWorld1122()) return org.kylepitcock.legacyconnector.v1_12_2.bridge.Vanilla1122.airState();
-        BlockState read = mcc$state(modern(pos));
+        BlockState read = internal ? mcc$stateInternal(modern(pos)) : mcc$state(modern(pos));
         if (read.is(net.minecraft.world.level.block.Blocks.DEEPSLATE) && shifted()) read = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
         IBlockState state = StatesBridge1122.toLegacy(read);
         if (state == null) state = org.kylepitcock.legacyconnector.v1_12_2.bridge.Vanilla1122.airState();
@@ -580,9 +609,18 @@ public class World implements IBlockAccess {
     public static final ThreadLocal<Boolean> mcc$inChunkLoad = new ThreadLocal<>();
 
     public boolean setBlockState(BlockPos pos, IBlockState state, int flags) {
+        return mcc$writeState(pos, state, flags, false);
+    }
+
+    /** Internal chunk-view write, bypassing virtual legacy entry points. */
+    public final boolean mcc$chunkWriteState(BlockPos pos, IBlockState state, int flags) {
+        return mcc$writeState(pos, state, flags, true);
+    }
+
+    private boolean mcc$writeState(BlockPos pos, IBlockState state, int flags, boolean internal) {
         if (mcc$inChunkLoad.get() != null) flags = (flags & ~1) | 16; // no neighbour updates, no shape updates (both read the neighbouring chunks)
         var p = modern(pos);
-        if (isOutsideBuildHeight(pos)) return false;
+        if (internal ? mcc$outsideBuildHeight(pos) : isOutsideBuildHeight(pos)) return false;
         if (outsideRegion(p)) {
             deferOutsideRegion(p, state);
             return false;
@@ -758,6 +796,19 @@ public class World implements IBlockAccess {
     }
 
     public boolean isOutsideBuildHeight(BlockPos pos) {
+        return mcc$outsideBuildHeight(pos);
+    }
+
+    /** Bound a legacy feature's directional air scan without changing normal out-of-world reads. */
+    public static boolean mcc$boundedAirScan(boolean air, World world, BlockPos pos, int direction) {
+        if (!air || world == null || pos == null) return air;
+        LevelAccessor view = world.acc();
+        if (view == null) return true;
+        long y = (long) pos.getY() + SHIFT.get()[0];
+        return direction < 0 ? y >= view.getMinBuildHeight() : y < view.getMaxBuildHeight();
+    }
+
+    private boolean mcc$outsideBuildHeight(BlockPos pos) {
         // 1.12's world started at y=0: the modern overworld goes down to -64, but mods index chunk section arrays with y>>4 (AbyssalCraft's explosions threw on -2)
         // (legacy.deepWorld1122, on by default: machines such as quarries reach the deepslate layers; off keeps 1.12's floor at y=0)
         return (pos.getY() < 0 && !org.kylepitcock.legacyconnector.core.LegacyConfig.deepWorld1122()) || (acc() == null ? pos.getY() >= 256 : acc().isOutsideBuildHeight(pos.getY() + SHIFT.get()[0]));
@@ -1615,18 +1666,38 @@ public class World implements IBlockAccess {
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
+    private List collectLegacyEntities(Class type, Entity except, net.minecraft.world.entity.Entity modernExcept, AxisAlignedBB bb,
+            com.google.common.base.Predicate filter) {
+        List<Object> out = new ArrayList<>();
+        Level live = mcc$liveLevel();
+        if (live == null || bb == null) return out;
+        if (live instanceof ServerLevel sl && !sl.getServer().isSameThread()) return out;
+
+        // Keep a snapshot in the result list, but leave Level's own filtered result empty.
+        live.getEntities(modernExcept, bb.mcc$modern(), e -> {
+            if (visibleToLegacy(e)) out.add(e);
+            return false;
+        });
+
+        int write = 0;
+        for (int read = 0; read < out.size(); read++) {
+            Entity legacy = EntityBridge1122.wrap((net.minecraft.world.entity.Entity) out.get(read));
+            if (legacy != null && legacy != except && type.isInstance(legacy) && (filter == null || filter.apply(legacy))) {
+                out.set(write++, legacy);
+            }
+        }
+        while (out.size() > write) out.remove(out.size() - 1);
+        return out;
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
     public List getEntitiesWithinAABB(Class type, AxisAlignedBB bb) {
         return getEntitiesWithinAABB(type, bb, null);
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     public List getEntitiesWithinAABB(Class type, AxisAlignedBB bb, com.google.common.base.Predicate filter) {
-        List out = new ArrayList<>();
-        for (var e : modernEntities(null, bb)) {
-            Entity legacy = EntityBridge1122.wrap(e);
-            if (legacy != null && type.isInstance(legacy) && (filter == null || filter.apply(legacy))) out.add(legacy);
-        }
-        return out;
+        return collectLegacyEntities(type, null, null, bb, filter);
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -1636,12 +1707,7 @@ public class World implements IBlockAccess {
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     public List getEntitiesInAABBexcluding(Entity except, AxisAlignedBB bb, com.google.common.base.Predicate filter) {
-        List out = new ArrayList<>();
-        for (var e : modernEntities(modernOf(except), bb)) {
-            Entity legacy = EntityBridge1122.wrap(e);
-            if (legacy != null && legacy != except && (filter == null || filter.apply(legacy))) out.add(legacy);
-        }
-        return out;
+        return collectLegacyEntities(Entity.class, except, modernOf(except), bb, filter);
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -1872,7 +1938,19 @@ public class World implements IBlockAccess {
         for (IWorldEventListener l : mcc$listeners()) l.playEvent(player, type, pos, data);
         Level live = mcc$liveLevel();
         if (live == null) return;
-        live.levelEvent(player == null ? null : player.mcc$player(), type, modern(pos), eventData(type, data));
+        net.minecraft.world.entity.player.Player except = player == null ? null : player.mcc$player();
+        if (type == 1010) {
+            // 1.12's record event carried the disc's item id (0 stops); the modern one carries the jukebox song's registry id and stops with 1011.
+            // Passed through, the item id named an unrelated song (id 0, the first song, is "11").
+            if (data == 0) {
+                live.levelEvent(except, 1011, modern(pos), 0);
+                return;
+            }
+            int song = org.kylepitcock.legacyconnector.v1_12_2.bridge.Records1122.songId(live, data);
+            if (song >= 0) live.levelEvent(except, 1010, modern(pos), song);
+            return;
+        }
+        live.levelEvent(except, type, modern(pos), eventData(type, data));
     }
 
     public void playBroadcastSound(int id, BlockPos pos, int data) {

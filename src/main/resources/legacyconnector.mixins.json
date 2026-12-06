@@ -5,6 +5,9 @@
   "compatibilityLevel": "JAVA_21",
   "plugin": "org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin",
   "mixins": [
+    "InventoryAdvancementHook1122Mixin",
+    "LootPoolProvenanceMixin",
+    "MobRestrictionAccess",
     "Varint21FrameDecoderMixin",
     "Varint21LengthFieldPrependerMixin",
     "EntityGravityMixin",
@@ -21,6 +24,7 @@
     "MappedRegistryLazyViewMixin",
     "ItemStackOversizedResultMixin",
     "RecipeManagerContextMixin",
+    "FireCatchHook1122Mixin",
     "TreeGrowerLegacyMixin",
     "BetaAnimalAiStepMixin",
     "BetaSpawnSchedulingMixin",
@@ -129,6 +133,9 @@
     "CollisionContextOfNullMixin"
   ],
   "client": [
+    "KeyboardCharacterPostMixin",
+    "MinecraftEarlyPackProgressMixin",
+    "ItemColorsAccess",
     "InventoryScreenLegacyLayoutMixin",
     "BetaEntityShadowMixin",
     "Am2CameraPositionMixin",
@@ -162,13 +169,16 @@
     "MultiPlayerGameModeMixin",
     "OptionsScreenLegacySettingsMixin",
     "ClientLanguageLegacyKeysMixin",
+    "LegacyGlStringsMixin",
     "CustomHeadLayerLegacyArmorMixin",
-    "BlockExpressionModelMixin"
+    "BlockExpressionModelMixin",
+    "SoundEngineWrappedSoundMixin"
   ],
   "legacyconnector_guarded": [
     "ConfigValueUnloadedMixin",
     "CreativeTabDuplicateMixin",
-    "ItemSupportsEnchantmentHookMixin"
+    "ItemSupportsEnchantmentHookMixin",
+    "BlockExplosionResistanceHook1122Mixin"
   ],
   "injectors": {
     "defaultRequire": 1

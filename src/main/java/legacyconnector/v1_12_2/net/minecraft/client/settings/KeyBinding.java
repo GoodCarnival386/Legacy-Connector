@@ -69,13 +69,17 @@ public class KeyBinding implements Comparable<KeyBinding> {
     }
 
     private static int legacyCode(com.mojang.blaze3d.platform.InputConstants.Key key) {
-        if (key.getType() == com.mojang.blaze3d.platform.InputConstants.Type.MOUSE) return key.getValue() - 100;
+        if (key.getType() == com.mojang.blaze3d.platform.InputConstants.Type.MOUSE) return org.kylepitcock.legacyconnector.core.input.MouseButtons.valid(key.getValue()) ? key.getValue() - 100 : 0;
         if (key.getType() == com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM) return org.kylepitcock.legacyconnector.v1_7_10.client.KeyCodes.fromGlfw(key.getValue());
         return 0;
     }
 
     private static com.mojang.blaze3d.platform.InputConstants.Key modernKey(int legacy) {
-        if (legacy < 0) return com.mojang.blaze3d.platform.InputConstants.Type.MOUSE.getOrCreate(legacy + 100);
+        if (legacy < 0) {
+            int button = org.kylepitcock.legacyconnector.core.input.MouseButtons.fromLegacyBinding(legacy);
+            return button < 0 ? com.mojang.blaze3d.platform.InputConstants.UNKNOWN
+                    : com.mojang.blaze3d.platform.InputConstants.Type.MOUSE.getOrCreate(button);
+        }
         int glfw = org.kylepitcock.legacyconnector.v1_7_10.client.KeyCodes.toGlfw(legacy);
         return glfw <= 0 ? com.mojang.blaze3d.platform.InputConstants.UNKNOWN : com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(glfw);
     }
@@ -310,6 +314,15 @@ public class KeyBinding implements Comparable<KeyBinding> {
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             return 0;
         }
+    }
+
+    /** Instance targets for 1.12 accessor mixins; the state remains on the native key mapping. */
+    public int mcc$get$pressTime() { return mcc$get$pressTime(this); }
+
+    public void mcc$set$pressTime(int value) { mcc$set$pressTime(this, value); }
+
+    public void mcc$set$pressed(boolean pressed) {
+        ((net.minecraft.client.KeyMapping) mcc$modern()).setDown(pressed);
     }
 
     public static void mcc$set$pressTime(KeyBinding k, int v) {

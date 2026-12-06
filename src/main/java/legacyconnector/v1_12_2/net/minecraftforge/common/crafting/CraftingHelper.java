@@ -37,7 +37,12 @@ public class CraftingHelper {
         int i = 0;
         if (recipe.length > 0 && recipe[0] instanceof Boolean b) {
             primer.mirrored = b;
-            i = 1;
+            // Forge also accepts the complete shape and key array as the Boolean's next argument.
+            // Keep the flag from the outer varargs and parse that inner array from its first element.
+            // String[] can also be the usual rows argument followed by mappings in the outer array.
+            if (recipe.length > 1 && recipe[1] instanceof Object[] nested
+                    && !(recipe[1] instanceof String[] && recipe.length > 2)) recipe = nested;
+            else i = 1;
         }
         java.util.ArrayList<String> rows = new java.util.ArrayList<>();
         if (i < recipe.length && recipe[i] instanceof String[] arr) {
@@ -69,7 +74,12 @@ public class CraftingHelper {
 
     public static ItemStack getItemStackBasic(com.google.gson.JsonObject json, JsonContext context) {
         String itemName = legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getString(json, "item");
-        Item item = Item.REGISTRY.getObject(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(itemName));
+        // Forge resolves names relative to the owning recipe's mod and uses the non-defaulted
+        // registry. Item.REGISTRY returns AIR for an unknown key, silently producing an empty
+        // recipe result and concealing a missing or misqualified item.
+        if (context != null) itemName = context.appendModId(itemName);
+        Item item = legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS
+                .getValue(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(itemName));
         if (item == null) throw new com.google.gson.JsonSyntaxException("Unknown item '" + itemName + "'");
         int data = legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getInt(json, "data", 0);
         int count = legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getInt(json, "count", 1);

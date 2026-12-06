@@ -58,6 +58,7 @@ public final class ScreenEvents1122 {
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onCharTyped);
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onButtonForPolling);
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onFrameEnd);
+        NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onCharTypedPost);
         InputEvents1122.register();
     }
 
@@ -76,13 +77,13 @@ public final class ScreenEvents1122 {
         GuiScreen view = legacyOf(screen);
         if (view == null) return false;
         boolean outer = org.kylepitcock.legacyconnector.v1_12_2.client.InputEvent1122.mouseDispatching;
-        int ob = InputEvent1122.eventButton, ow = InputEvent1122.eventDWheel, ox = InputEvent1122.guiX, oy = InputEvent1122.guiY;
+        int ob = InputEvent1122.eventButton, ow = legacyconnector.v1_12_2.org.lwjgl.input.Mouse.mcc$getEventWheel(), ox = InputEvent1122.guiX, oy = InputEvent1122.guiY;
         int opx = InputEvent1122.eventX, opy = InputEvent1122.eventY;
         boolean os = InputEvent1122.eventButtonState;
         InputEvent1122.mouseDispatching = true;
         InputEvent1122.eventButton = button;
         InputEvent1122.eventButtonState = pressed;
-        InputEvent1122.eventDWheel = wheel;
+        legacyconnector.v1_12_2.org.lwjgl.input.Mouse.mcc$setEventWheel(wheel);
         InputEvent1122.guiX = (int) mouseX;
         InputEvent1122.guiY = (int) mouseY;
         try {
@@ -100,7 +101,7 @@ public final class ScreenEvents1122 {
             InputEvent1122.mouseDispatching = outer;
             InputEvent1122.eventButton = ob;
             InputEvent1122.eventButtonState = os;
-            InputEvent1122.eventDWheel = ow;
+            legacyconnector.v1_12_2.org.lwjgl.input.Mouse.mcc$setEventWheel(ow);
             InputEvent1122.guiX = ox;
             InputEvent1122.guiY = oy;
             InputEvent1122.eventX = opx;
@@ -185,6 +186,15 @@ public final class ScreenEvents1122 {
     /** LWJGL 2 delivered the typed character with the key; GLFW sends it separately (as a key event without a key code). */
     private static void onCharTyped(ScreenEvent.CharacterTyped.Pre e) {
         if (Character.charCount(e.getCodePoint()) == 1 && keyInput(e.getScreen(), -1, (char) e.getCodePoint(), true, true)) e.setCanceled(true);
+    }
+
+    private static void onCharTypedPost(ScreenEvent.CharacterTyped.Post e) {
+        characterHandled(e.getScreen(), e.getCodePoint());
+    }
+
+    /** Called after a screen consumed a typed character; NeoForge only posts its Post event for unhandled input. */
+    public static void characterHandled(Screen screen, char character) {
+        keyInput(screen, -1, character, true, false);
     }
 
     static boolean wants(Class<? extends Event> type) {
