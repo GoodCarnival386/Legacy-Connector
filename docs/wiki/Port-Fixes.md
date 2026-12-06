@@ -365,7 +365,7 @@ Note: the Alfheim patches were verified with ASJCore and Botania in the jar set.
 
 ## RotaryCraft
 
-- **skipped** — reservoir combine remainder (players get it back from ItemCraftedEvent as in 1.7.10; automated crafting would need a recipe-specific remainder)
+- **patched** — reservoir combine: the second reservoir stays in the grid, empty, as the recipe's remainder (automated crafting too); the result is no longer tagged, so the ItemCraftedEvent hand-back and the leftover tag are gone (LC's `LegacyRecipeRemainder`, used by `LegacyCraftingRecipe`)
 - **patched** — /findmachines list not cleared between worlds
 - **patched** — engine placer showed "Damage: 0.0%"
 - **patched** — vacuum gave away fractional XP points (whole points only)
@@ -380,9 +380,9 @@ Note: the Alfheim patches were verified with ASJCore and Botania in the jar set.
 - **patched** — desk breaking lost the 18-slot drawer
 - **patched** — golem head yaw read from the render scale
 - **patched** — pedestal lightning chance used integer division
-- **skipped** — Cookie Pet slime jump never fired (movement redesign; user's call for the port)
-- **skipped** — Flying Pig ridden always flew forward (steering redesign; user's call for the port)
-- **skipped** — c: material tags (an addition, not a bug in the mod's code)
+- **handled by LC** — Cookie Pet slime jump never fired (LC never runs the default JumpHelper that overwrote `isJumping`: the pet's write goes to the shim's jump hand-off, which makes the modern jump control jump on the next AI step, so it hops)
+- **patched** — Flying Pig ridden always flew forward: it pushes forward only while the rider holds forward; otherwise it strafes and sinks slowly (user's call for the port)
+- **patched** — c: material tags: the ores, gems, Gamandium ingot and storage blocks go into the ore dictionary at init, so LC's ore dictionary tags give `c:ores/*`, `c:gems/*`, `c:ingots/gamandium` and `c:storage_blocks/*` (block tags for ores and storage blocks), listed in their `c:ores`/`c:gems`/... group tags
 - **handled by LC** — Shadow Jungle / Jungle Hills missing (LC runs the original GenLayerBiomesShadow)
 - **patched** — jungle tree vines overwrote solid blocks and stopped at air (Shadow and Cookie tree generators)
 - **patched** — silk-touch dupes on Lapis, cobble, plank, brick and angel double slabs and the Jar
@@ -404,17 +404,17 @@ Note: the Alfheim patches were verified with ASJCore and Botania in the jar set.
 - **patched** — Cookie Pig bites not saved
 - **patched** — crossbow bolt hit with DamageSource.generic; burning bolt set nothing alight
 - **patched** — Cookie Pet owner could not feed it; summoned pet starved at size 1
-- **skipped** — Shadow Wolf King howl particles (mod's own client FX from server code; LC has no server channel for a mod's particle classes)
+- **patched** — Shadow Wolf King howl particles: each summoned wolf rises out of a column of Shadow particles (the client-only branch runs on the server and sends the mod's own particles to nearby players through LC's `PortFx` channel, played by the mod's EffectHandler)
 - **patched** — Travelling Dwarf name from the weapon roll
 - **patched** — dwarf partner food search did not stop at the first food
 - **patched** — jellyfish heading over half a circle
 - **patched** — Fire and Water stones placed at (int) of the hit position
 - **n.a.** — Earth stone position (it only explodes; no block placed)
-- **skipped** — chair back never seats (seat logic spread over the collision box and meta; a rework, not a small patch)
+- **patched** — chair back never seats: clicking the back seats the player like the seat (the seat's cell is searched), facing the chair (meta 8-11 read as the seat's 0-3)
 - **patched** — Shadow Bucket with a full inventory dropped an empty bucket and lost the fluid
 - **patched** — Shadow hoes could not till vanilla dirt or grass
 - **patched** — Named Soul spawn at (int) of the player's position
-- **skipped** — Named Soul Shadow particles (same as the Wolf King: mod client FX from server code)
+- **patched** — Named Soul Shadow particles: sent to nearby players through `PortFx`, as for the Wolf King
 - **patched** — diary duplicated on every death
 - **patched** — respawn over a quicksilver sea never reached the quicksilver (no brick, boat or note)
 - **patched** — Shadow and Cookie sapling bone meal never used up

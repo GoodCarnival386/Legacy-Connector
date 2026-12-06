@@ -5,15 +5,22 @@ import static org.kylepitcock.legacyconnector.loader.transform.compat.ports.Asm.
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
+import java.util.HashSet;
+import java.util.Set;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.FrameNode;
 import org.objectweb.asm.tree.IincInsnNode;
 import org.objectweb.asm.tree.IntInsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.LabelNode;
+import org.objectweb.asm.tree.LookupSwitchInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.TableSwitchInsnNode;
+import org.objectweb.asm.tree.TryCatchBlockNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
 /** MOD-SPECIFIC FIXES: Shadow World (jajo_11, 1.7.10). */
@@ -43,6 +50,54 @@ final class ShadowWorldFixes {
         List<AbstractInsnNode[]> casts = find(m, entityField("posX", "posY", "posZ"), op(Opcodes.D2I));
         for (AbstractInsnNode[] r : casts) before(m, r[1], floor());
         return casts.size();
+    }
+
+    /** The mod's own client particle call ({@code EffectHandler.spawnParticle}), its result discarded. */
+    private static AbstractInsnNode[] effectCall(MethodNode m) {
+        return one(m, callOn("Handlers/EffectHandler", "spawnParticle"), op(Opcodes.POP));
+    }
+
+    private static final String FX_DESC = "(Ljava/lang/String;DDDDDDLjava/lang/Object;)Ljava/lang/Object;";
+
+    /** Every label a branch, switch or exception handler of {@code m} goes to, leaving out the instructions in {@code skip}. */
+    private static Set<LabelNode> targets(MethodNode m, Set<AbstractInsnNode> skip) {
+        Set<LabelNode> out = new HashSet<>();
+        for (AbstractInsnNode i : m.instructions) {
+            if (skip.contains(i)) continue;
+            if (i instanceof JumpInsnNode j) out.add(j.label);
+            if (i instanceof TableSwitchInsnNode t) {
+                out.add(t.dflt);
+                out.addAll(t.labels);
+            }
+            if (i instanceof LookupSwitchInsnNode l) {
+                out.add(l.dflt);
+                out.addAll(l.labels);
+            }
+        }
+        for (TryCatchBlockNode t : m.tryCatchBlocks) {
+            out.add(t.start);
+            out.add(t.end);
+            out.add(t.handler);
+        }
+        return out;
+    }
+
+    /**
+     * Removes the code from {@code first} to {@code last} (both included): its instructions and frames. Labels stay (line numbers and
+     * local variables name them). False, changing nothing, when code outside the range branches into it.
+     */
+    private static boolean cut(MethodNode m, AbstractInsnNode first, AbstractInsnNode last) {
+        List<AbstractInsnNode> range = new ArrayList<>();
+        for (AbstractInsnNode i = first; ; i = i.getNext()) {
+            if (i == null) return false;
+            range.add(i);
+            if (i == last) break;
+        }
+        Set<AbstractInsnNode> inside = new HashSet<>(range);
+        Set<LabelNode> entered = targets(m, inside);
+        for (AbstractInsnNode i : range) if (i instanceof LabelNode l && entered.contains(l)) return false;
+        for (AbstractInsnNode i : range) if (real(i) || i instanceof FrameNode) m.instructions.remove(i);
+        return true;
     }
 
     static List<PortFix> all() {
@@ -473,6 +528,104 @@ final class ShadowWorldFixes {
             }
             if (label == null) return false;
             ((JumpInsnNode) empty[1]).label = (LabelNode) label;
+            return true;
+        }));
+        all.add(PortFix.of(P + "Entity/EntityFlyingPig", "A ridden Flying Pig flies forward only while its rider holds forward, and sinks slowly otherwise (it always flew forward, backward input too)", (c, a) -> {
+            MethodNode m = a.method("moveEntityWithHeading", "(FF)V");
+            AbstractInsnNode[] start = one(m, op(Opcodes.ALOAD), entityField("moveForward"), ldc(5.0F), op(Opcodes.FMUL), load(Opcodes.FSTORE, 2));
+            AbstractInsnNode[] end = one(m, load(Opcodes.FLOAD, 2), op(Opcodes.F2D), ldc(0.52583), op(Opcodes.DADD), op(Opcodes.D2F), load(Opcodes.FSTORE, 2));
+            if (start == null || end == null || m.instructions.indexOf(start[0]) >= m.instructions.indexOf(end[5])) return false;
+            // the whole ridden push: abs of the input, pitch climb, climb added to the push, constant push
+            int found = 0;
+            for (AbstractInsnNode i = start[0]; i != end[5]; i = i.getNext()) {
+                if (ldc(-1.0F).test(i) || ldc(-0.00154505806).test(i) || ldc(0.5890000000043603).test(i) || ldc(100000.0).test(i) || ldc(-100000.0).test(i)) found++;
+            }
+            if (found != 5) return false;
+            int rider = ((VarInsnNode) start[0]).var;
+            AbstractInsnNode after = next(end[5]);
+            if (after == null || !cut(m, start[0], end[5])) return false;
+            before(m, after, aload(0), aload(rider), hook(HOOKS, "pigRidden", "(Ljava/lang/Object;" + a.mcDesc("net/minecraft/entity/EntityLivingBase") + ")F"),
+                    new VarInsnNode(Opcodes.FSTORE, 2));
+            m.maxStack = Math.max(m.maxStack, 2);
+            return true;
+        }));
+        all.add(PortFix.of(P + "Entity/EntityShadowWolfKing", "Each wolf the Shadow Wolf King's howl summons rises out of a column of Shadow particles (spawned in a client-only branch of server code, they never showed)", (c, a) -> {
+            MethodNode m = null;
+            AbstractInsnNode[] fx = null;
+            for (MethodNode mm : c.methods) {
+                AbstractInsnNode[] found = effectCall(mm);
+                if (found == null) continue;
+                if (fx != null) return false;
+                m = mm;
+                fx = found;
+            }
+            if (fx == null) return false;
+            // the branch around it: if (worldObj.isRemote), inside the server-only summoning code
+            AbstractInsnNode remote = null;
+            for (AbstractInsnNode i = prev(fx[0]); i != null; i = prev(i)) {
+                if (field(Opcodes.GETFIELD, "isRemote").test(i)) {
+                    remote = i;
+                    break;
+                }
+            }
+            if (remote == null || !(next(remote) instanceof JumpInsnNode branch) || branch.getOpcode() != Opcodes.IFEQ
+                    || m.instructions.indexOf(branch.label) <= m.instructions.indexOf(fx[1])) return false;
+            replace(m, remote, insn(Opcodes.POP), insn(Opcodes.ICONST_1));
+            before(m, fx[0], aload(0));
+            replace(m, fx[0], hook(HOOKS, "shadowFx", FX_DESC));
+            grow(m, 1, 0);
+            return true;
+        }));
+        all.add(PortFix.of(P + "Item/ShadowSeeds", "A renamed Soul's Shadow particles reach the players nearby (they were spawned from the server thread into the client world)", (c, a) -> {
+            MethodNode m = a.method("onItemUse");
+            AbstractInsnNode[] fx = effectCall(m);
+            if (fx == null) return false;
+            Type[] args = Type.getArgumentTypes(m.desc);
+            if (args.length < 3 || !args[2].getDescriptor().equals(a.mcDesc("net/minecraft/world/World"))) return false;
+            before(m, fx[0], aload(3));
+            replace(m, fx[0], hook(HOOKS, "shadowFx", FX_DESC));
+            grow(m, 1, 0);
+            return true;
+        }));
+        all.add(PortFix.of(P + "Block/Chair", "Clicking a chair's back seats the player like the seat, facing the chair (it searched the back's empty box, and its direction came from meta 8-11)", (c, a) -> {
+            String world = a.mcDesc("net/minecraft/world/World");
+            MethodNode m = a.method("onBlockActivated");
+            AbstractInsnNode[] meta = one(m, call("getBlockMetadata"), op(Opcodes.ISTORE));
+            AbstractInsnNode[] top = one(m, op(Opcodes.ILOAD), call("isTopOfChair"), op(Opcodes.IFEQ), op(Opcodes.IINC));
+            AbstractInsnNode[] box = one(m, call("getCollisionBoundingBoxFromPool", "(" + world + "III)" + a.mcDesc("net/minecraft/util/AxisAlignedBB")));
+            if (meta == null || top == null || box == null) return false;
+            int var = ((VarInsnNode) meta[1]).var;
+            MethodInsnNode boxCall = (MethodInsnNode) box[0];
+            if (((VarInsnNode) top[0]).var != var || ((IincInsnNode) top[3]).incr != -1 || !boxCall.owner.equals(c.name)) return false;
+            AbstractInsnNode merge = next(((JumpInsnNode) top[2]).label);
+            if (merge == null || merge != next(top[3])) return false;
+            // the back's meta is the seat's + 8: the direction cases read the seat's
+            before(m, merge, iload(var), new IntInsnNode(Opcodes.BIPUSH, 7), insn(Opcodes.IAND), new VarInsnNode(Opcodes.ISTORE, var));
+            replace(m, boxCall, hook(HOOKS, "chairSeatBox", "(" + a.mcDesc("net/minecraft/block/Block") + world + "III)" + a.mcDesc("net/minecraft/util/AxisAlignedBB")));
+            m.maxStack = Math.max(m.maxStack, 2);
+            return true;
+        }));
+        all.add(PortFix.of(P + "ShadowWorld", "Shadow World's ores, gems, Gamandium ingot and storage blocks are in the ore dictionary, so they get c: material tags", (c, a) -> {
+            MethodNode m = a.method("load");
+            if (m == null || (m.access & Opcodes.ACC_STATIC) != 0) return false;
+            String block = a.mcDesc("net/minecraft/block/Block"), item = a.mcDesc("net/minecraft/item/Item");
+            String[][] ores = {
+                    {"oreAzurite", "AzuriteOre", block}, {"oreBloodstone", "BloodStoneOre", block}, {"oreUmarite", "UmariteOre", block},
+                    {"oreGamandium", "GamandiumOre", block}, {"oreMeteorite", "MeteoriteOre", block},
+                    {"gemAzurite", "Azurite", item}, {"gemBloodstone", "BloodStone", item}, {"gemUmarite", "Umarite", item},
+                    {"ingotGamandium", "Gamandium", item},
+                    {"blockAzurite", "AzuriteBlock", block}, {"blockBloodstone", "BloodStoneBlock", block}, {"blockUmarite", "UmariteBlock", block},
+                    {"blockGamandium", "GamandiumBlock", block}};
+            List<AbstractInsnNode> code = new ArrayList<>();
+            for (String[] ore : ores) {
+                boolean has = c.fields.stream().anyMatch(f -> f.name.equals(ore[1]) && f.desc.equals(ore[2]) && (f.access & Opcodes.ACC_STATIC) != 0);
+                if (!has) return false;
+                code.add(cst(ore[0]));
+                code.add(new FieldInsnNode(Opcodes.GETSTATIC, c.name, ore[1], ore[2]));
+                code.add(hook(HOOKS, "ore", "(Ljava/lang/String;Ljava/lang/Object;)V"));
+            }
+            head(m, code.toArray(new AbstractInsnNode[0]));
+            m.maxStack = Math.max(m.maxStack, 2);
             return true;
         }));
         return all;

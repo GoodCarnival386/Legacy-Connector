@@ -93,6 +93,25 @@ public final class LegacyCraftingRecipe implements CraftingRecipe {
         }
     }
 
+    /** The container items, plus what a recipe that declares more leaves ({@link LegacyRecipeRemainder}). */
+    @Override
+    public NonNullList<ItemStack> getRemainingItems(CraftingInput input) {
+        NonNullList<ItemStack> left = CraftingRecipe.super.getRemainingItems(input);
+        if (!(legacy() instanceof LegacyRecipeRemainder r)) return left;
+        try {
+            var extra = r.mcc$remainingItems(view(input));
+            if (extra == null) return left;
+            for (int i = 0; i < Math.min(extra.length, left.size()); i++) {
+                if (extra[i] == null) continue;
+                ItemStack modern = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$toModern(extra[i]);
+                if (!modern.isEmpty()) left.set(i, modern.copy());
+            }
+        } catch (RuntimeException | LinkageError e) {
+            failed(e);
+        }
+        return left;
+    }
+
     @Override
     public boolean canCraftInDimensions(int width, int height) {
         return true;
