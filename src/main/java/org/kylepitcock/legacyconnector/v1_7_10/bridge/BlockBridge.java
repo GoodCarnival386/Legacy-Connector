@@ -193,6 +193,23 @@ public final class BlockBridge {
             BY_ID.put(info.legacyId(), replacement);
             IDS.put(replacement, info.legacyId());
         }
+        // the world keeps the vanilla block; reading it back answers the replacement, as 1.7.10's id table did after the swap
+        // (LOTR's structures compare world.getBlock(...) with Blocks.fence, which now holds its LOTRBlockFenceVanilla)
+        MODERN_WRAPPERS.replaceAll((modern, legacy) -> legacy == original ? replacement : legacy);
+        PER_STATE_BLOCKS.replaceAll((state, legacy) -> legacy == original ? replacement : legacy);
+        java.util.Set<net.minecraft.world.level.block.Block> moderns = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+        for (int meta = 0; meta < 16; meta++) {
+            try {
+                moderns.add(stateOfVanilla(info, meta).getBlock());
+            } catch (RuntimeException ignored) {
+                // a metadata the block never had
+            }
+        }
+        if (!org.kylepitcock.legacyconnector.core.perf.Perf.BLOCK_LOOKUP_CACHE) return;
+        for (var modern : moderns) {
+            var slot = (org.kylepitcock.legacyconnector.core.perf.LegacySlot) modern;
+            if (slot.legacyconnector$slot1710() == original) slot.legacyconnector$setSlot1710(replacement);
+        }
     }
 
     /** Called from the wrapper constructor: copies modern properties into the legacy fields. */
