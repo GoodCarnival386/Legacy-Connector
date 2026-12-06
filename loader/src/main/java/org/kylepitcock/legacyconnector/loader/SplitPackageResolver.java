@@ -81,7 +81,43 @@ final class SplitPackageResolver {
         } catch (RuntimeException e) {
             // best effort: the static list still applies
         }
+        out.addAll(legacyClassPathPackages());
         return hostPackages = out;
+    }
+
+    /**
+     * Packages of the game's libraries that FML puts into the GAME layer itself (not a layer above this one): the jars of
+     * {@code legacyClassPath} / {@code legacyClassPath.file} (Minecraft's libraries such as JNA and OSHI, in dev and in a production
+     * launch). Solaris bundles {@code com.sun.jna}: its copy beside the game's JNA module fails module resolution ("Modules solaris and
+     * com.sun.jna export package com.sun.jna.ptr").
+     */
+    private static Set<String> legacyClassPathPackages() {
+        Set<String> out = new HashSet<>();
+        List<String> entries = new ArrayList<>();
+        try {
+            String inline = System.getProperty("legacyClassPath");
+            if (inline != null) for (String s : inline.split(java.io.File.pathSeparator)) if (!s.isBlank()) entries.add(s.trim());
+            String file = System.getProperty("legacyClassPath.file");
+            if (file != null && Files.isRegularFile(Path.of(file))) {
+                for (String s : Files.readAllLines(Path.of(file))) if (!s.isBlank()) entries.add(s.trim());
+            }
+        } catch (IOException | RuntimeException e) {
+            return out;
+        }
+        for (String e : entries) {
+            if (!e.endsWith(".jar")) continue;
+            Path p = Path.of(e);
+            if (!Files.isRegularFile(p)) continue;
+            String name = p.getFileName().toString();
+            // the game and its loader: their packages are never bundled by a legacy mod, and reading them costs the most
+            if (name.startsWith("neoforge-") || name.startsWith("minecraft-") || name.startsWith("client-") || name.startsWith("server-")) continue;
+            try {
+                out.addAll(classPackages(p));
+            } catch (IOException | RuntimeException ignored) {
+                // an unreadable library cannot be a second exporter either
+            }
+        }
+        return out;
     }
 
     /** Visible for tests: the decision for a package given the host's packages. */

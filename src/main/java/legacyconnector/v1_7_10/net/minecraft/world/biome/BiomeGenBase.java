@@ -15,6 +15,11 @@ import legacyconnector.v1_7_10.net.minecraft.world.World;
  * logic are available to the mods that query them.
  */
 public class BiomeGenBase {
+    /** field_150605_ac / field_150606_ad: vanilla's shared biome noises (same seeds as 1.7.10), read by mod biomes' genTerrainBlocks. */
+    protected static final legacyconnector.v1_7_10.net.minecraft.world.gen.NoiseGeneratorPerlin temperatureNoise =
+            new legacyconnector.v1_7_10.net.minecraft.world.gen.NoiseGeneratorPerlin(new Random(1234L), 1);
+    protected static final legacyconnector.v1_7_10.net.minecraft.world.gen.NoiseGeneratorPerlin plantNoise =
+            new legacyconnector.v1_7_10.net.minecraft.world.gen.NoiseGeneratorPerlin(new Random(2345L), 1);
     private static final BiomeGenBase[] biomeList = new BiomeGenBase[256];
     public static final Set<BiomeGenBase> explorationBiomesList = new HashSet<>();
     public static final Height height_Default = new Height(0.1F, 0.2F);

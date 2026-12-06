@@ -230,6 +230,43 @@ class SideOnlyStripperTest implements Opcodes {
     }
 
     @Test
+    void clientOnlyMethodCalledFromCommonCodeStaysWhenItNamesNoClientType() {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(V21, ACC_PUBLIC, OWNER, null, "java/lang/Object", null);
+        // safe(): client-only, only java types; called from common(). renders(): client-only, names a client class; also called.
+        // unused(): client-only, safe, but nobody calls it: removed as before.
+        MethodVisitor safe = method(cw, "safe", true);
+        safe.visitInsn(ACONST_NULL);
+        safe.visitInsn(ARETURN);
+        safe.visitMaxs(1, 0);
+        safe.visitEnd();
+        MethodVisitor renders = method(cw, "renders", true);
+        renders.visitMethodInsn(INVOKESTATIC, "net/minecraft/client/Minecraft", "func_71410_x", "()Lnet/minecraft/client/Minecraft;", false);
+        renders.visitInsn(POP);
+        renders.visitInsn(ACONST_NULL);
+        renders.visitInsn(ARETURN);
+        renders.visitMaxs(1, 0);
+        renders.visitEnd();
+        MethodVisitor unused = method(cw, "unused", true);
+        unused.visitInsn(ACONST_NULL);
+        unused.visitInsn(ARETURN);
+        unused.visitMaxs(1, 0);
+        unused.visitEnd();
+        MethodVisitor common = method(cw, "common", false);
+        common.visitMethodInsn(INVOKESTATIC, OWNER, "safe", "()Ljava/lang/Runnable;", false);
+        common.visitInsn(POP);
+        common.visitMethodInsn(INVOKESTATIC, OWNER, "renders", "()Ljava/lang/Runnable;", false);
+        common.visitInsn(ARETURN);
+        common.visitMaxs(1, 0);
+        common.visitEnd();
+        cw.visitEnd();
+        ClassNode node = new ClassNode();
+        new ClassReader(cw.toByteArray()).accept(node, 0);
+        assertEquals(2, SideOnlyStripper.apply(node, "", "SERVER"));
+        assertEquals(Set.of("safe", "common"), names(node));
+    }
+
+    @Test
     void otherSideIsLeftAlone() {
         ClassNode node = new ClassNode();
         new ClassReader(sample()).accept(node, 0);
