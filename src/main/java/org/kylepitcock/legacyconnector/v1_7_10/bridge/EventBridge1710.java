@@ -536,6 +536,17 @@ public final class EventBridge1710 {
         gameBus.addListener((LevelEvent.Load e) -> worldEvent(e.getLevel(), WorldEvent.Load::new));
         gameBus.addListener((LevelEvent.Unload e) -> worldEvent(e.getLevel(), WorldEvent.Unload::new));
         gameBus.addListener((LevelEvent.Save e) -> worldEvent(e.getLevel(), WorldEvent.Save::new));
+        gameBus.addListener((LevelEvent.CreateSpawnPosition e) -> {
+            if (!wants(forge(), WorldEvent.CreateSpawnPosition.class)) return;
+            World world = World.mcc$wrap(e.getLevel());
+            legacyconnector.v1_7_10.net.minecraft.world.WorldSettings settings;
+            try {
+                settings = new legacyconnector.v1_7_10.net.minecraft.world.WorldSettings(world.getWorldInfo());
+            } catch (RuntimeException ex) {
+                settings = new legacyconnector.v1_7_10.net.minecraft.world.WorldSettings();
+            }
+            if (forge().post(new WorldEvent.CreateSpawnPosition(world, settings))) e.setCanceled(true);
+        });
 
         // ---- Forge bus: entities
         gameBus.addListener((EntityJoinLevelEvent e) -> {
