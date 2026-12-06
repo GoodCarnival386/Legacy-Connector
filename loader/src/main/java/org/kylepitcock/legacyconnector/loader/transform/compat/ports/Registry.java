@@ -20,6 +20,7 @@ public final class Registry {
         all.addAll(QCraftFixes.all());
         all.addAll(SimplyJetpacksFixes.all());
         all.addAll(ArtificeFixes.all());
+        all.addAll(BetterStorageFixes.all());
         return all;
     }
 }
