@@ -521,7 +521,10 @@ public final class ForestryRecipes {
             for (IForestryRecipe r : e.getValue()) {
                 try {
                     JsonObject json = toJson(e.getKey(), r);
-                    out.put("data/legacyconnector/recipe/legacy_forestry/" + e.getKey() + "/" + n++ + ".json", bytes(json));
+                    String path = "legacy_forestry/" + e.getKey() + "/" + n++;
+                    // Forestry CE's recipe codecs read their own id from the file (as its data generator writes it)
+                    json.addProperty("id", "legacyconnector:" + path);
+                    out.put("data/legacyconnector/recipe/" + path + ".json", bytes(json));
                     written++;
                 } catch (RuntimeException ex) {
                     failed++;

@@ -254,7 +254,10 @@ public final class SpeciesData {
                 }
             }
             o.add("conditions", conds);
-            out.put("data/" + result.getNamespace() + "/recipe/bee_mutation/legacy_" + (n++) + ".json", bytes(o));
+            String path = "bee_mutation/legacy_" + (n++);
+            // Forestry CE's recipe codecs read their own id from the file (as its data generator writes it)
+            o.addProperty("id", result.getNamespace() + ":" + path);
+            out.put("data/" + result.getNamespace() + "/recipe/" + path + ".json", bytes(o));
         }
         if (dropped > 0) AlleleRegistry.LOG.info("{} legacy mutation conditions have no modern data form; they still apply to legacy callers", dropped);
     }

@@ -348,7 +348,8 @@ public final class ItemBridge {
 
     /** The item a vanilla item leaves behind when used up in crafting or fluid handling (bucket for the full buckets), null for none. */
     public static Item vanillaContainerItem(VanillaInfo info) {
-        net.minecraft.world.item.Item modern = info.modern() instanceof net.minecraft.world.item.Item m ? m : vanillaItem(info.legacyName(), 0);
+        net.minecraft.world.item.Item modern = fixedModern(info, 0);
+        if (modern == null) modern = vanillaItem(info.legacyName(), 0);
         if (modern == null || modern == Items.AIR) return null;
         net.minecraft.world.item.Item remainder = modern.getCraftingRemainingItem();
         if (remainder == null || remainder == Items.AIR) return null;
@@ -356,8 +357,9 @@ public final class ItemBridge {
     }
 
     public static void initVanilla(Item item, VanillaInfo info) {
-        net.minecraft.world.item.Item modern = info.modern() instanceof net.minecraft.world.item.Item m ? m : vanillaItem(info.legacyName(), 0);
-        boolean subtypes = false;
+        net.minecraft.world.item.Item modern = fixedModern(info, 0);
+        if (modern == null) modern = vanillaItem(info.legacyName(), 0);
+        boolean subtypes = info.modern() instanceof net.minecraft.world.item.Item[] split && split.length > 1;
         if (info.modern() == null && info.legacyId() >= 0) {
             net.minecraft.world.item.Item first = vanillaItem(info.legacyName(), 0);
             for (int meta = 1; meta < 16 && !subtypes; meta++) {
@@ -400,6 +402,38 @@ public final class ItemBridge {
         initVanilla(item, item.mcc$vanilla);
         index(legacyName, nextId++, item);
         return item;
+    }
+
+    /** Modern items of subtype wrappers ({@link #wrapModernSubtypes}) to their wrapper and legacy meta. */
+    private static final Map<net.minecraft.world.item.Item, Object[]> SUBTYPE_REVERSE = new IdentityHashMap<>();
+
+    /**
+     * A legacy item with subtypes standing for several modern items, one per legacy meta ({@code modernByMeta[meta]}, null entries
+     * and out-of-range metas fall back to meta 0): a bridge's replacement for a legacy library's metadata item (Forestry 4's
+     * {@code craftingMaterial} is Forestry CE's pulsating mesh, silk wisp, woven silk, ...). Modern stacks read back as the wrapper
+     * with their meta.
+     */
+    public static synchronized Item wrapModernSubtypes(String legacyName, net.minecraft.world.item.Item[] modernByMeta) {
+        if (java.util.Arrays.stream(modernByMeta).allMatch(java.util.Objects::isNull)) throw new IllegalArgumentException("no modern item: " + legacyName);
+        Item item = new Item(new VanillaInfo(legacyName, -1, modernByMeta.clone()));
+        initVanilla(item, item.mcc$vanilla);
+        index(legacyName, nextId++, item);
+        for (int meta = 0; meta < modernByMeta.length; meta++) {
+            if (modernByMeta[meta] != null) SUBTYPE_REVERSE.putIfAbsent(modernByMeta[meta], new Object[] {item, meta});
+        }
+        LEGACY_OF_MODERN.clear();
+        cacheGeneration++;
+        return item;
+    }
+
+    /** The modern item a wrapper stands for at {@code meta}, or null when it has none fixed (vanilla flattening decides). */
+    private static net.minecraft.world.item.Item fixedModern(VanillaInfo info, int meta) {
+        if (info.modern() instanceof net.minecraft.world.item.Item m) return m;
+        if (info.modern() instanceof net.minecraft.world.item.Item[] split) {
+            if (meta >= 0 && meta < split.length && split[meta] != null) return split[meta];
+            for (net.minecraft.world.item.Item m : split) if (m != null) return m;
+        }
+        return null;
     }
 
     public static synchronized void register(Item item, String name, String modId) {
@@ -803,8 +837,8 @@ public final class ItemBridge {
         }
         if (item.mcc$vanilla != null) {
             VanillaInfo info = item.mcc$vanilla;
-            net.minecraft.world.item.Item modern = info.modern() instanceof net.minecraft.world.item.Item m ? m
-                    : vanillaItem(info.legacyName(), item.getHasSubtypes() ? meta : 0);
+            net.minecraft.world.item.Item fixed = fixedModern(info, meta);
+            net.minecraft.world.item.Item modern = fixed != null ? fixed : vanillaItem(info.legacyName(), item.getHasSubtypes() ? meta : 0);
             var stack = new net.minecraft.world.item.ItemStack(modern, count);
             if (modern instanceof net.minecraft.world.item.MapItem) {
                 // a filled map's legacy damage is its map id
@@ -928,6 +962,8 @@ public final class ItemBridge {
 
     /** modern vanilla item -> {legacy wrapper, meta}; built from every vanilla legacy name at metadata 0-15. */
     private static Object[] vanillaReverse(net.minecraft.world.item.Item modern) {
+        Object[] subtype = SUBTYPE_REVERSE.get(modern);
+        if (subtype != null) return subtype;
         if (VANILLA_REVERSE.isEmpty()) {
             ensureVanilla();
             BlockBridge.byId(0); // vanilla block wrappers exist

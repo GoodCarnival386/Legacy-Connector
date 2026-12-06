@@ -178,6 +178,8 @@ above); *engine bridges* map a legacy system onto the 1.21 one it corresponds to
 | Backpacks (`addBackpack`) | real Forestry CE backpacks (T1 normal, T2 woven, APIARIST naturalist) under the defining mod's namespace, tinted with the legacy colours |
 | Apiarist armour (`IArmorApiarist`, helper) | Forestry CE's bee protection capability on legacy armour; the helper counts modern apiarist armour too |
 | Tabs `tabApiculture`, ... | Forestry CE's creative tabs |
+| Forestry 4 item names (`findItem("Forestry", ...)`, `Forestry:sturdyMachine` in recipes) | the Forestry CE items; a name with subtypes (`beeCombs`, `craftingMaterial`, `pollen`, ...) is one legacy item whose metas are the CE items in Forestry 4's order; subtypes CE dropped (pulsating dust, charged/omega drops) read as the first CE item of the name |
+| Forestry 4 internals addons extend (`IApiary`, `IApiaryInventory`, `ApiaryBeeListener`, `BeeGenome.getSpecies`, `ItemInventory`, `ContainerItemInventory`, `GuiForestry`) | exact-class re-implementations in the shim (Magic Bees' magic apiary and effect ring); item inventories keep Forestry 4's NBT layout, `GuiForestry` draws only the background (no ledgers) |
 
 Trees, butterflies, circuits and farms are not bridged (their managers stay null, as on a Forestry 4 install without those plugins).
 ## CraftTweaker 4 scripts and LootTweaker
