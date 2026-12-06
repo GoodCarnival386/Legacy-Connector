@@ -6345,6 +6345,15 @@
    "notes": "Loads in server self test 2026-11-24 without errors (no blocks, items or entities of its own)."
   },
   {
+   "name": "CoFH Core",
+   "version": "1.7.10R3.1.4",
+   "mc": "1.7.10",
+   "source": "client",
+   "date": "2026-12-06",
+   "status": "loads",
+   "notes": "Loads in CoFH/Thermal server self test without errors (no blocks, items or entities of its own)."
+  },
+  {
    "name": "CoFH Loot",
    "version": "2.0.0.b7",
    "mc": "1.6.4",
@@ -9977,6 +9986,15 @@
    "date": "2026-11-24",
    "status": "loads",
    "notes": "Loads in server self test 2026-11-24 without errors (no blocks, items or entities of its own)."
+  },
+  {
+   "name": "EnderCore",
+   "version": "1.7.10-0.2.0.40_beta",
+   "mc": "1.7.10",
+   "source": "client",
+   "date": "2026-12-06",
+   "status": "loads",
+   "notes": "Loads in CoFH/Thermal server self test without errors (no blocks, items or entities of its own)."
   },
   {
    "name": "EnderIO",
@@ -26250,6 +26268,15 @@
    "notes": "Automated check 0.4.14+int125.7037761: translates offline and everything it uses exists (14 classes). But 26 features it uses are empty placeholders, so large parts probably do nothing. The game was not started: this only shows the jar translates, not that it works."
   },
   {
+   "name": "Redstone Armory @VERSION@",
+   "version": "",
+   "mc": "1.7.10",
+   "source": "client",
+   "date": "2026-12-06",
+   "status": "works",
+   "notes": "Self-tested in CoFH/Thermal server self test: 34 items, 4 blocks, 0 entity types; every block placed and used, every item used, every entity spawned without errors. 4 blocks did not stay placed."
+  },
+  {
    "name": "Redstone Arsenal",
    "version": "1.7.10R1.1.2",
    "mc": "1.7.10",
@@ -26275,6 +26302,15 @@
    "date": "2026-11-23",
    "status": "fails",
    "notes": "Automated check 0.5.2-rating: needs code from another mod or API that is not available or does not match: cofh.redstonearsenal.common.entity.ThrownFluxWrench.handleInsidePortal."
+  },
+  {
+   "name": "Redstone Arsenal",
+   "version": "1.7.10R1.1.2",
+   "mc": "1.7.10",
+   "source": "client",
+   "date": "2026-12-06",
+   "status": "works",
+   "notes": "Self-tested in CoFH/Thermal server self test: 22 items, 1 blocks, 0 entity types; every block placed and used, every item used, every entity spawned without errors."
   },
   {
    "name": "Redstone Flux",
@@ -27934,6 +27970,15 @@
    "notes": "Self-tested in pre-1.7 second pass server self test (dep164b): 23 items, 0 blocks, 0 entity types; every block placed and used, every item used, every entity spawned without errors."
   },
   {
+   "name": "Simply Jetpacks",
+   "version": "1.5.3",
+   "mc": "1.7.10",
+   "source": "client",
+   "date": "2026-12-06",
+   "status": "works",
+   "notes": "Self-tested in CoFH/Thermal server self test: 27 items, 0 blocks, 0 entity types; every block placed and used, every item used, every entity spawned without errors."
+  },
+  {
    "name": "Simply Jetpacks 2",
    "version": "2.2.14.67",
    "mc": "1.12.2",
@@ -28595,15 +28640,6 @@
    "nativeUrl": "https://modrinth.com/mod/sgjourney"
   },
   {
-   "name": "StarMiner",
-   "version": "0.9.7",
-   "mc": "1.6.4",
-   "source": "probe",
-   "date": "2026-11-24",
-   "status": "loads",
-   "notes": "Automated check: translates offline and everything it uses exists (124 classes). 4 minor feature(s) it uses are empty placeholders. The game was not started: this only shows the jar translates, not that it works."
-  },
-  {
    "name": "Starlight",
    "version": "1.1.2+forge.1cda73c",
    "mc": "1.20.1",
@@ -28611,6 +28647,15 @@
    "date": "2026-11-24",
    "status": "crashes",
    "notes": "NeoForge 21.1.267: isolated world creation failed in the legacy lighting scheduler because ChunkMap.releaseLightTicket(ChunkPos) no longer exists. Native ScalableLux 0.1.0.1 is a separate alternative that passed world creation, block light updates, and save in the combined client."
+  },
+  {
+   "name": "StarMiner",
+   "version": "0.9.7",
+   "mc": "1.6.4",
+   "source": "probe",
+   "date": "2026-11-24",
+   "status": "loads",
+   "notes": "Automated check: translates offline and everything it uses exists (124 classes). 4 minor feature(s) it uses are empty placeholders. The game was not started: this only shows the jar translates, not that it works."
   },
   {
    "name": "Starminer Mod",
@@ -30388,6 +30433,15 @@
    "notes": "Self-tested in server self test 2026-11-24: 48 items, 5 blocks, 1 entity types; every block placed and used, every item used, every entity spawned without errors. Runtime problems: 1 (nbt_failure=1)."
   },
   {
+   "name": "Thermal Dynamics",
+   "version": "1.7.10R1.2.1",
+   "mc": "1.7.10",
+   "source": "client",
+   "date": "2026-12-06",
+   "status": "works",
+   "notes": "Self-tested in CoFH/Thermal server self test: 47 items, 5 blocks, 1 entity types; every block placed and used, every item used, every entity spawned without errors. Runtime problems: 1 (nbt_failure=1)."
+  },
+  {
    "name": "Thermal Expansion",
    "version": "4.1.5",
    "mc": "1.7.10",
@@ -30501,6 +30555,15 @@
    "notes": "Self-tested in server self test 2026-11-24: 114 items, 8 blocks, 2 entity types; every block placed and used, every item used, every entity spawned without errors. Runtime problems: 1 (nbt_failure=1)."
   },
   {
+   "name": "Thermal Expansion",
+   "version": "1.7.10R4.1.5",
+   "mc": "1.7.10",
+   "source": "client",
+   "date": "2026-12-06",
+   "status": "works",
+   "notes": "Self-tested in CoFH/Thermal server self test: 151 items, 19 blocks, 1 entity types; every block placed and used, every item used, every entity spawned without errors. Runtime problems: 1 (nbt_failure=1)."
+  },
+  {
    "name": "Thermal Extra",
    "version": "3.2.7-1.20.1",
    "mc": "1.20.1",
@@ -30544,6 +30607,15 @@
    "date": "2026-11-24",
    "status": "works",
    "notes": "Self-tested in server self test 2026-11-24: 503 items, 17 blocks, 6 entity types; every block placed and used, every item used, every entity spawned without errors."
+  },
+  {
+   "name": "Thermal Foundation",
+   "version": "1.7.10R1.2.6",
+   "mc": "1.7.10",
+   "source": "client",
+   "date": "2026-12-06",
+   "status": "works",
+   "notes": "Self-tested in CoFH/Thermal server self test: 248 items, 13 blocks, 6 entity types; every block placed and used, every item used, every entity spawned without errors."
   },
   {
    "name": "Thermal Innovation",
