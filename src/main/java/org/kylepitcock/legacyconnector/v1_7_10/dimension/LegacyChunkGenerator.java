@@ -285,9 +285,80 @@ public class LegacyChunkGenerator extends ChunkGenerator {
         return 64;
     }
 
+    /**
+     * The terrain column the legacy provider makes at a position: a populator's read past its generation region ({@code
+     * GenerationFarReads}) generated that chunk in 1.7.10, and populators walk such columns down to the ground (ChromatiCraft's glow
+     * caves: an all-air column was a loop of four billion reads that held up the world). Taken from {@code provideChunk} of the chunk,
+     * kept for the last {@value #PREDICTED_CHUNKS} chunks; an empty column when the provider fails or is generating itself.
+     */
     @Override
     public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor level, RandomState random) {
-        return new NoiseColumn(level.getMinBuildHeight(), new BlockState[0]);
+        int min = level.getMinBuildHeight();
+        Terrain predicted = predicted(x >> 4, z >> 4);
+        if (predicted == null) return new NoiseColumn(min, new BlockState[0]);
+        Block[] blocks = predicted.blocks();
+        byte[] meta = predicted.meta();
+        int height = predicted.height();
+        int top = Math.min(Math.min(height, 256), level.getMaxBuildHeight());
+        BlockState air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        BlockState[] states = new BlockState[Math.max(0, top - min)];
+        int column = ((x & 15) * 16 + (z & 15)) * height;
+        for (int y = min; y < top; y++) {
+            Block block = y < 0 ? null : blocks[column | y];
+            states[y - min] = block == null ? air : BlockBridge.toModern(block, meta[column | y] & 15);
+        }
+        return new NoiseColumn(min, states);
+    }
+
+    private static final int PREDICTED_CHUNKS = 16;
+    /** A copy of a provided chunk's arrays (providers may reuse their buffers between calls). */
+    private record Terrain(Block[] blocks, byte[] meta, int height) {}
+
+    private final java.util.Map<Long, Terrain> predictedChunks = new java.util.LinkedHashMap<>(32, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(java.util.Map.Entry<Long, Terrain> eldest) {
+            return size() > PREDICTED_CHUNKS;
+        }
+    };
+    /** Set while this thread predicts a chunk: a provider that reads around itself while it generates gets empty columns. */
+    private static final ThreadLocal<int[]> PREDICTING = ThreadLocal.withInitial(() -> new int[1]);
+
+    private Terrain predicted(int cx, int cz) {
+        long key = net.minecraft.world.level.ChunkPos.asLong(cx, cz);
+        synchronized (predictedChunks) {
+            Terrain known = predictedChunks.get(key);
+            if (known != null) return known;
+        }
+        int[] depth = PREDICTING.get();
+        if (depth[0] > 0) return null;
+        IChunkProvider provider = legacy();
+        if (provider == null) return null;
+        Chunk generated;
+        depth[0]++;
+        try {
+            synchronized (LegacyGeneration.LOCK) {
+                synchronized (provider) {
+                    synchronized (biomeLock(provider)) {
+                        Chunk.mcc$beginDetached();
+                        try {
+                            generated = provider.provideChunk(cx, cz);
+                        } finally {
+                            Chunk.mcc$endDetached();
+                        }
+                    }
+                }
+            }
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        } finally {
+            depth[0]--;
+        }
+        if (generated == null || !generated.mcc$hasArrays()) return null;
+        Terrain terrain = new Terrain(generated.mcc$blocks().clone(), generated.mcc$meta().clone(), generated.mcc$arrayHeight());
+        synchronized (predictedChunks) {
+            predictedChunks.put(key, terrain);
+        }
+        return terrain;
     }
 
     @Override
