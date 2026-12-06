@@ -49,7 +49,7 @@ public final class MineTweakerHost1710 {
      * CraftTweaker's side, in its own class: this host is also used without CraftTweaker installed (the MineTweaker shim is linked
      * whenever a 1.7.10 mod names it), and a class implementing CraftTweaker's {@code IAction} must then never be loaded.
      */
-    private static final class Native {
+    static final class Native {
         /** Adapts a MineTweaker 3 action to CraftTweaker's. */
         record NativeAction(IUndoableAction original) implements com.blamejared.crafttweaker.api.action.base.IAction {
             @Override public void apply() { original.apply(); }
