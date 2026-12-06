@@ -49,6 +49,17 @@ public final class AbsentDependencyStubber {
         boolean changed = false;
         AbstractInsnNode insn = m.instructions.getFirst();
         while (insn != null) {
+            if (insn.getOpcode() == Opcodes.INSTANCEOF && !((TypeInsnNode) insn).desc.startsWith("[") && absent(hierarchy, ((TypeInsnNode) insn).desc) != null
+                    && hierarchy.requiredLibrary(((TypeInsnNode) insn).desc) == null) {
+                // Nothing is an instance of a class that exists nowhere: an optional-integration test ("is this tile one of the other
+                // mod's?") is false instead of throwing (RotaryCraft asked whether a tile was ChromatiCraft's NBTTile; BUGS.md #3272).
+                AbstractInsnNode next = insn.getNext();
+                m.instructions.insertBefore(insn, new InsnNode(Opcodes.POP));
+                m.instructions.insertBefore(insn, new InsnNode(Opcodes.ICONST_0));
+                m.instructions.remove(insn);
+                insn = next;
+                continue;
+            }
             String missing = insn.getOpcode() >= 0 && !untypedFieldUse(m, insn, hierarchy) ? missingIn(insn, hierarchy) : null;
             if (missing == null) missing = unverifiableReturn(m, insn, hierarchy);
             if (missing == null) {

@@ -127,10 +127,13 @@ Note: the Alfheim patches were verified with ASJCore and Botania in the jar set.
 - **patched** — AbstractSearch.FoundPath.getPath NPE (dragonfixes)
 - **patched** — ControlledConfig per-user config keys (dragonfixes)
 - **patched** — getMaximumRecursiveDepth measured by StackOverflowError (fixed 1000; dragonfixes)
-- **skipped** — WAILA fluid plugin toggles (a config switch, not a bug; LC's Waila→Jade bridge runs the bodies as 1.7.10 did)
+- **patched** — WAILA fluid plugin toggles (dragonfixes `disableWailaPlugins`): the tank lines of RotaryCraft, ReactorCraft and ChromatiCraft machine bodies are left out, as Jade already shows those tanks from the fluid capability LC exposes; `compat.reika.wailaTankLines=true` brings them back
 - **n.a.** — DryingBed (HBM) and BedrockBreaker (Factorization) integrations (moot, as in BUGS.md)
 - **n.a.** — BUGS.md "Cannot key a null itemstack" / ReikaNBTHelper NPE / matchStacks(null, EMPTY) (port-only ItemStack.EMPTY semantics; LC keeps legacy null stacks)
-- **skipped** — BUGS.md #3290 PlaceBlockEvent with null player, #2996 unbreakable armour destroyed, #3277 retrogen cache writes, #3365 per-sub-ID lighting (known by issue title only; no root cause located in the bytecode)
+- **handled by LC** — BUGS.md #3290 PlaceBlockEvent with a null player (the event came from DragonAPI's coremod BlockPlace patch, which never runs under LC; LC posts it from NeoForge's place event, for players only)
+- **patched** — BUGS.md #2996 machine hits destroyed armour that cannot take damage (ReikaEntityHelper.damageArmorItem: maximum damage 0 or the Unbreakable tag counts as undamaged)
+- **patched** — BUGS.md #3277 retrogen cache files rewritten on every world save (RetroGenController.updateFile: written only when chunks were added, in one write to a temporary file that replaces the old one)
+- **n.a.** — BUGS.md #3365 per-sub-ID lighting (DragonAPI's coremod SetBlockLight patch passed the block metadata as the update flags, so sub-IDs 8 and up skipped the light update; coremod transformers never run under LC, and the modern level relights every change)
 - **n.a.** — BUGS.md metadata past 15, client/server split crashes, dimension id 60 (port structure; LC keeps 1.7.10 metadata and hosts dimensions by key)
 
 ## GeoChests
@@ -178,7 +181,7 @@ Note: the Alfheim patches were verified with ASJCore and Botania in the jar set.
 - **n.a.** — Phantom block entities from structure beds (the port's BuildPlan.commit)
 - **patched** — Vanilla leather armour keeps the Near Harad heat off (the material is read through getBaseItemForRepair, which is leather for CLOTH)
 - **patched** — Allies react to a kill within 8 blocks (the squared distance was compared with 8)
-- **skipped** — Combat fitted to 1.21 (a design change of the port, not a 1.7.10 bug; under LC, LOTR keeps its 1.7.10 combat, and its sword block halves damage through the generic legacy block fix)
+- **patched** — Combat fitted to 1.21 (optional, `compat.lotr.modernCombat`, on by default): LOTR melee weapons get 1.21's attack cooldown at 1.6 × the LOTR speed factor, interaction range +3 × (reach factor − 1) and 1 less damage, as 1.9 did to swords. LOTR's own cooldown and reach (its server net handler and entity renderer) never run under LC, so without it every LOTR weapon swung with no cooldown. Knockback, NPC damage and the sword block stay as LOTR runs them; no sweep, shield-disabling or trident-style spear throw (those were port-side item rewrites)
 - **patched** — A perched bird's stolen item stays at its beak
 - **patched** — Gondor smithies no longer change block metadata near 0, 0 (building coordinates were passed as world coordinates)
 - **patched** — Isengard wall ladders (dz was measured from centreX)
@@ -331,7 +334,12 @@ Note: the Alfheim patches were verified with ASJCore and Botania in the jar set.
 - **patched** — magnetic pipe arc started at the aim offset near the world origin
 - **patched** — creative full tritium lamps asked for "tritium" (now "rc tritium")
 - **patched** — never-lit tritium lamps aged from world time 0
-- **skipped** — BUGS.md #3314, #3108, #1430, #2563, #2559, #2157, #1358 (known by issue title only; no root cause located offline)
+- **skipped** — BUGS.md #3314 HP turbine power unusable (the hand port did not fix it either: no cause in the code, behaviour ported as in 1.7.10; the reporter's workaround of turning the core a full turn points at multiblock formation order; needs an in-game reproduction)
+- **patched** — BUGS.md #3108, #1430 CPU screen showed no control rods / SCRAM and retract-all crashed (ReactorControlLayout reads rods live from the world; the client copy of the rod cache was rebuilt with server-side lookups and held nulls, the server copy kept removed rods)
+- **patched** — BUGS.md #2563 heat pipes voided heat into boilers and machines (TileEntityHeatPipe.balanceHeat adds the moved heat to the target's own temperature and the pipe loses only what moved; it set the target to ambient + the moved heat)
+- **patched** — BUGS.md #2559 pebble bed reactor size wrong after changes (getReactorSize counts the beds linked within 3 blocks by flood fill, at most 1024, shared for 2 s as in the hand port; the merged arrangement cache was never split when beds were removed)
+- **patched** — BUGS.md #2157 radiation contact crash (contact dosing, RadiationEffects.applyEffects, runs on the server only, as in the hand port; V33a already strips buffs from a player tick, which LC runs)
+- **handled by LC** — BUGS.md #1358 GUI open crash (in vanilla NetHandlerPlayServer, Forge#1354; LC opens legacy screens through its own menus, not that code)
 
 ## Redstone Armory
 
@@ -368,7 +376,17 @@ Note: the Alfheim patches were verified with ASJCore and Botania in the jar set.
 - **patched** — belt/chain stray click cleared all item data (only the stored hub)
 - **handled by LC** — ALLOWBAN/FORCEPLACE placement bans (the override only matches Bukkit-hybrid "BlockPlaceEvent" classes; Forge/LC place events never match)
 - **patched** — meat grinder gave nothing for sheep (mutton)
-- **skipped** — BUGS.md #3456, #3449, #3408, #3406, #3407, #3268, #3272, #3280, #3291, #3289, #3318, #3089 (known by issue title only; no root cause located offline)
+- **patched** — BUGS.md #3456 worktable crashed uncrafting a gearbox without a bearing tag (falls back to the gearbox's own type)
+- **patched** — BUGS.md #3449 pulse jet furnace refused other mods' liquid oxygen (accepts "oxygen", "liquidoxygen", "liquid oxygen", "lox", as the handbook promises)
+- **patched** — BUGS.md #3408 double-click in the crafting pattern screen took ghost items (ContainerCraftingPattern refuses merging from its grid; LC's menus now ask legacy containers' func_94530_a for double-click collecting, as 1.7.10 did)
+- **patched** — BUGS.md #3406 autocrafter made items without all ingredients, #3407 voided intermediates (every ingredient is counted again after intermediates; intermediates are only reserved and stay in their slots when the cycle fails)
+- **patched** — BUGS.md #3268 autocrafter mode button showed the old mode (incrementMode syncs the tile)
+- **patched** — BUGS.md #3272 crash without ChromatiCraft (MachineRegistry tested tiles with `instanceof` ChromatiCraft's NBTTile; LC's absent-dependency stubber turned that into a NoClassDefFoundError too, and now makes an `instanceof` of a class that exists nowhere false, for every mod)
+- **patched** — BUGS.md #3280 running gearboxes never heated (a gearbox that generates heat does not cool in the same tick)
+- **patched** — BUGS.md #3291 shapeless blast furnace recipes (cadmium-indium-silver) accepted in no slot (any of the nine slots)
+- **patched** — BUGS.md #3289 steel machine broken with a pickaxe's last durability dropped nothing (RotaryAux.canHarvestSteelMachine sees the tool as it was when the break started; LC records it in playerWillDestroy, since the game breaks the tool before removedByPlayer)
+- **skipped** — BUGS.md #3318 (no hand-port fix and no cause in the report; a reply points at #733, steam spreading)
+- **skipped** — BUGS.md #3089 (no hand-port fix; Reika: steam amounts cost no computation, issue left at Needs Info)
 - **n.a.** — BUGS.md bedrock breaker blasted bedrock (Factorization; moot)
 
 ## Shadow World

@@ -78,6 +78,18 @@ public final class PortHooks {
         return true;
     }
 
+    /**
+     * {@code inventory.getCurrentItem()} for a check made while a block is removed: when the hand is empty because the break just used up the
+     * tool, the tool as it was when the break started (same player, same tick; {@code BreakingTool}).
+     */
+    public static ItemStack heldOrBreaking(legacyconnector.v1_7_10.net.minecraft.entity.player.InventoryPlayer inventory) {
+        if (inventory == null) return null;
+        ItemStack held = inventory.getCurrentItem();
+        if (held != null || inventory.player == null) return held;
+        net.minecraft.world.item.ItemStack before = org.kylepitcock.legacyconnector.v1_7_10.bridge.BreakingTool.of(inventory.player.mcc$player());
+        return before.isEmpty() ? null : ItemStack.mcc$wrap(before.copy());
+    }
+
     /** {@code value} limited to [-limit, limit]. */
     public static double clampAbs(double value, double limit) {
         return Math.max(-limit, Math.min(limit, value));
