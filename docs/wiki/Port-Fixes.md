@@ -11,7 +11,7 @@ Some 1.7.10 mods were also ported to NeoForge 1.21.1 by hand. Each of those port
 - **n.a.**: the bug was in the hand port only, or in worldgen that Legacy Connector does not use.
 - **skipped**: not fixed, with the reason.
 
-Totals: 230 patched, 30 handled by LC, 43 n.a., 45 skipped. Checked offline (all jars link, 0 verifier findings); not yet tested in-game.
+Totals: 289 patched, 33 handled by LC, 47 n.a., 3 skipped (ReactorCraft BUGS.md #3314, RotaryCraft #3318 and #3089: no cause found in the code or the reports). Checked offline (all jars link, 0 verifier findings); not yet tested in-game.
 
 ## Legacy Connector fixes that came out of this
 
@@ -25,6 +25,10 @@ Totals: 230 patched, 30 handled by LC, 43 n.a., 45 skipped. Checked offline (all
 - Shim BlockFire gives mod fire subclasses vanilla fire behaviour (first tick when lit, collision, drops, support check). Before, such fire never went out.
 - Shim BlockGrass runs 1.7.10's grass tick and bone-meal walk for mods that call Blocks.grass.updateTick/fertilize at a non-grass position, and for subclasses. Before, it did nothing there.
 - Height checks hard-coded to 0..256 on a y coordinate use the world's build range, and copies of IntCache hand out new arrays for multi-threaded world generation. These are LC passes that already existed; their notes print during the checks.
+- Recipe remainders for legacy IRecipe classes: a recipe can name its leftover items (`LegacyRecipeRemainder`), so automated crafting keeps them (RotaryCraft reservoir combine)
+- `instanceof` of a class from an absent optional dependency is false instead of a NoClassDefFoundError (`AbsentDependencyStubber`; RotaryCraft without ChromatiCraft, BUGS.md #3272)
+- LC's menus ask a legacy container's `func_94530_a` before double-click collecting, as 1.7.10 did
+- A tool that breaks on the last use is still the held tool while the block's drops are decided (`BreakingTool`)
 
 ## Follow-ups (not done)
 
@@ -33,8 +37,7 @@ Totals: 230 patched, 30 handled by LC, 43 n.a., 45 skipped. Checked offline (all
 - BlockFalling.playSoundWhenFallen is never called for legacy falling blocks
 - World.getActualHeight() returns 256 in the overworld (mods treating it as the build top stop short of 320)
 - LC hosting of legacy IEntityMultiPart parts as NeoForge PartEntity, for dragon-like bosses such as AbyssalCraft's (not done; the dragon patch works around it)
-- ASJCore/ASJPatcher quirks (/rtp, /chunkmap, portalHook, respawnInNether/End) need their own pass on that jar
-- a mod's own client particle classes (e.g. Shadow World's EffectHandler FX) spawned from server code have no LC channel, so they never show (Wolf King howl, Named Soul).
+- A mod's own client particle classes spawned from server code still have no generic LC channel; Shadow World's Wolf King and Named Soul particles go through the port-fix `PortFx` packet, other mods' do not show.
 - DataWatcher slot 7 (potion colour) is registered as 0 by the shim and never updated, so any 1.7.10 mod reading it sees 0 (Shadow World got a mod-side hook; a generic fill from the entity's effects would cover other mods).
 
 ## AbyssalCraft
