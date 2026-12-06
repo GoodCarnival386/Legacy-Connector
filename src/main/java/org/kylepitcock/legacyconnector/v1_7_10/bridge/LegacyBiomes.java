@@ -311,6 +311,9 @@ public final class LegacyBiomes {
                     for (var entry : entries) {
                         ResourceLocation typeId = SpawnClasses.modernId(entry.entityClass);
                         if (typeId == null || entry.itemWeight <= 0) continue;
+                        // vanilla turns a MISC type in a spawn list into a pig (SpawnerData's constructor): a mob the class hierarchy could not
+                        // place (ChromatiCraft's ball lightning is a bare EntityLiving) takes the category its mod listed it under, as in 1.7.10
+                        LegacyEntitySpawns.adoptMiscCategory(SpawnClasses.modernType(entry.entityClass), types[i].mcc$modern());
                         JsonObject o = new JsonObject();
                         o.addProperty("type", typeId.toString());
                         o.addProperty("weight", entry.itemWeight);

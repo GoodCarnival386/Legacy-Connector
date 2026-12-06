@@ -166,6 +166,11 @@ public final class LegacyEntitySpawns {
      * hierarchy), and the natural spawner only runs the categories it knows: a mob registered as MISC would never
      * spawn. The kind the mod passed to addSpawn is authoritative.
      */
+    /** {@link #adoptCategory} for a type the class hierarchy left as MISC (a MISC type in a biome's spawn list becomes a pig). */
+    static void adoptMiscCategory(net.minecraft.world.entity.EntityType<?> type, net.minecraft.world.entity.MobCategory wanted) {
+        if (type != null && type.getCategory() == net.minecraft.world.entity.MobCategory.MISC && LegacyHosts.info(type) != null) adoptCategory(type, wanted);
+    }
+
     private static void adoptCategory(net.minecraft.world.entity.EntityType<?> type, net.minecraft.world.entity.MobCategory wanted) {
         if (type == null || wanted == null || type.getCategory() == wanted) return;
         try {
