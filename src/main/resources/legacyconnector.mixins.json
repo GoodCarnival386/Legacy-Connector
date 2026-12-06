@@ -17,6 +17,7 @@
     "RegistryLegacyNamesMixin",
     "StateHolderPropertyEqualsMixin",
     "TranslatableArgumentsMixin",
+    "TranslatablePrintfMixin",
     "MappedRegistryLazyViewMixin",
     "ItemStackOversizedResultMixin",
     "RecipeManagerContextMixin",

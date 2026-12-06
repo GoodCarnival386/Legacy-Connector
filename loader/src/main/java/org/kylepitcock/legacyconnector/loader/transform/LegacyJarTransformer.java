@@ -585,6 +585,8 @@ public final class LegacyJarTransformer {
         int bridgeMethods = 0;
         int livingCasts = 0;
         for (ClassNode node : nodes.values()) {
+            // first: the fixes match the mod's own instructions, and what they insert is linked like the rest
+            result.notes.addAll(org.kylepitcock.legacyconnector.loader.transform.compat.PortFixes.apply(node, version));
             result.compatRedirects += JavaCompatRedirects.apply(node);
             if (jar.sourceVersion == LegacyVersion.V1_2_5) result.compatRedirects += SingleWorldRemote.apply(node);
             result.compatRedirects += ForwardRedirects.apply(node, version);

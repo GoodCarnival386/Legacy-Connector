@@ -57,8 +57,9 @@ public class StatCollector {
 
     public static String translateToLocalFormatted(String key, Object... args) {
         String pattern = translateToLocal(key);
+        // a number of the wrong kind for its conversion (%d of a double) printed "Format error" in 1.7.10; it is coerced instead
         try {
-            return String.format(pattern, args);
+            return org.kylepitcock.legacyconnector.core.LegacyPrintf.format(pattern, args);
         } catch (RuntimeException e) {
             return "Format error: " + pattern;
         }
