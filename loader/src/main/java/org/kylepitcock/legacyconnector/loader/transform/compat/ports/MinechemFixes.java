@@ -166,7 +166,143 @@ final class MinechemFixes {
                         return true;
                     }
                     return false;
+                }),
+                PortFix.of(P + "container/ContainerWithFakeSlots", "A synthesis ghost cell holding a different item is replaced by the clicked item (the count was added to whatever it held)", (c, a) -> {
+                    String desc = "(" + a.mcDesc(STACK) + a.mcDesc("net/minecraft/inventory/Slot") + "I)V";
+                    MethodNode m = a.method("addStackToSlot", desc);
+                    if (m == null || (m.access & Opcodes.ACC_STATIC) != 0 || one(m, call("getStackInSlot")) == null || one(m, call("getInventoryStackLimit")) == null) return false;
+                    delegate(m, HOOKS, "ghostAdd", "(Ljava/lang/Object;" + a.mcDesc(STACK) + a.mcDesc("net/minecraft/inventory/Slot") + "I)V");
+                    return true;
+                }),
+                PortFix.of(P + "tileentity/synthesis/SynthesisContainer", "Shift-clicking the synthesis output crafts as many as fit in the inventory (it stopped at about half and lost what did not fit)", (c, a) -> {
+                    MethodNode m = a.method("craftMaxmimum", "()V");
+                    if (m == null || !a.hasField("synthesis") || one(m, call("getOutput", "(I)Ljava/util/List;")) == null || one(m, call("mergeItemStack")) == null) return false;
+                    delegate(m, HOOKS, "synthesisCraftMax", "(Ljava/lang/Object;)V");
+                    return true;
+                }),
+                PortFix.of(P + "tileentity/decomposer/DecomposerModel", "The decomposer windmill turns per tick at the 60 fps speed, interpolated between ticks (its speed followed the frame rate)", (c, a) ->
+                        tickStep(a.method("updateWindillRotation"), "windmillAngle", 0.2F, 0.6F)),
+                PortFix.of(P + "tileentity/synthesis/SynthesisModel", "The synthesis arm moves per tick at the 60 fps speed, interpolated between ticks (its speed followed the frame rate)", (c, a) ->
+                        tickStep(a.method("updateArm", "()V"), "animationTimer", 0.5F, 1.5F)),
+                PortFix.of(P + "gui/GuiTab", "GUI tabs slide 8 px per sixtieth of a second (8 px a frame before, so their speed followed the frame rate)", (c, a) -> {
+                    MethodNode m = a.method("update", "()V");
+                    List<AbstractInsnNode[]> steps = find(m, i -> i instanceof FieldInsnNode f && f.getOpcode() == Opcodes.GETFIELD
+                            && (f.name.equals("currentWidth") || f.name.equals("currentHeight")), intConst(8), i -> i.getOpcode() == Opcodes.IADD || i.getOpcode() == Opcodes.ISUB);
+                    if (steps.size() != 4 || find(m, intConst(8)).size() != 4) return false;
+                    for (AbstractInsnNode[] r : steps) replace(m, r[1], aload(0), hook(HOOKS, "tabStep", "(Ljava/lang/Object;)I"));
+                    head(m, aload(0), hook(HOOKS, "tabBegin", "(Ljava/lang/Object;)V"));
+                    grow(m, 1, 0);
+                    return true;
+                }),
+                PortFix.of(P + "item/element/ElementGuiHelper", "The polytool screen's elements orbit at 0.6 rad a second (0.01 rad a frame before)", (c, a) -> {
+                    MethodNode m = a.method("draw");
+                    AbstractInsnNode[] r = one(m, op(Opcodes.DUP), field(Opcodes.GETFIELD, "radians"), ldc(0.01), op(Opcodes.DADD), field(Opcodes.PUTFIELD, "radians"));
+                    if (r == null) return false;
+                    replace(m, r[2], aload(0), cst(0.6), hook(HOOKS, "secondStep", "(Ljava/lang/Object;D)D"));
+                    grow(m, 2, 0);
+                    return true;
+                }),
+                PortFix.of(P + "tileentity/microscope/MicroscopeGui", "The microscope's recipe slideshow turns a page every 160/60 s (every 160 frames before)", (c, a) -> {
+                    MethodNode m = a.method("drawDecomposerRecipeSelectMatrix");
+                    AbstractInsnNode[] wrap = one(m, field(Opcodes.GETFIELD, "slideShowTimer"), intConst(160), op(Opcodes.IF_ICMPNE));
+                    if (wrap == null || !slideStep(m)) return false;
+                    replace(m, wrap[2], new JumpInsnNode(Opcodes.IF_ICMPLT, ((JumpInsnNode) wrap[2]).label));
+                    return true;
+                }),
+                PortFix.of(P + "item/chemistjournal/ChemistJournalGui", "The journal's recipe slideshow turns a page every 160/60 s (every 160 frames before)", (c, a) -> {
+                    MethodNode m = a.method("showDecomposerRecipeSelect");
+                    if (one(m, field(Opcodes.GETFIELD, "slideShowTimer"), intConst(160), op(Opcodes.IF_ICMPLT)) == null) return false;
+                    return slideStep(m);
+                }),
+                PortFix.of(P + "gui/GuiFluidTank", "The decomposer tank shows the fluid in its colour (every fluid was drawn untinted)", (c, a) -> {
+                    MethodNode m = a.method("draw");
+                    AbstractInsnNode[] r = one(m, op(Opcodes.ALOAD), call("getFluid"), call("getStillIcon"), op(Opcodes.ASTORE));
+                    List<AbstractInsnNode[]> tank = find(m, field(Opcodes.GETSTATIC, "TANK"));
+                    if (r == null || tank.size() != 3 || m.desc.indexOf(a.mcDesc("net/minecraftforge/fluids/FluidStack")) < 0) return false;
+                    after(m, r[3], aload(((org.objectweb.asm.tree.VarInsnNode) r[0]).var), hook(HOOKS, "fluidTint", "(" + a.mcDesc("net/minecraftforge/fluids/FluidStack") + ")V"));
+                    for (AbstractInsnNode[] t : tank) before(m, t[0], hook(HOOKS, "whiteTint", "()V"));
+                    grow(m, 1, 0);
+                    return true;
+                }),
+                PortFix.of(P + "tileentity/decomposer/DecomposerTileEntity", "The decomposer reports Active, not No Recipe, while decomposing a portion of its tank", (c, a) -> {
+                    MethodNode m = a.method("getStateString", "()Ljava/lang/String;");
+                    AbstractInsnNode[] r = one(m, op(Opcodes.ALOAD), field(Opcodes.GETFIELD, "activeStack"), i -> i.getOpcode() == Opcodes.INVOKESTATIC
+                            && ((MethodInsnNode) i).name.equals("get") && ((MethodInsnNode) i).owner.endsWith("/DecomposerRecipe"), op(Opcodes.IFNONNULL));
+                    if (r == null || !a.hasField("cheatTankStack")) return false;
+                    FieldInsnNode active = (FieldInsnNode) r[1];
+                    after(m, r[2], aload(0), aload(0), new FieldInsnNode(Opcodes.GETFIELD, active.owner, active.name, active.desc),
+                            hook(HOOKS, "stateRecipe", "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"));
+                    grow(m, 2, 0);
+                    return true;
+                }),
+                PortFix.of(P + "network/message/DecomposerDumpFluidMessage", "The decomposer's dump button empties the tank on the server in every dimension and resyncs it (the overworld was searched, so elsewhere only the client's copy emptied)", (c, a) -> {
+                    MethodNode m = null;
+                    for (MethodNode x : c.methods) if (x.name.equals("onMessage") && x.desc.startsWith("(L" + c.name + ";")) m = x;
+                    if (m == null || one(m, call("dumpFluid")) == null || one(m, call("getMinecraftServerInstance")) == null) return false;
+                    delegate(m, HOOKS, "decomposerDump", "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;");
+                    return true;
+                }),
+                PortFix.of(P + "utils/MinechemFuelHandler", "Chemical buckets burn as long as their 8 tubes (the bucket was never found among the tube fuels)", (c, a) -> {
+                    MethodNode m = a.method("getBurnTime");
+                    AbstractInsnNode[] r = one(m, type(Opcodes.NEW, "/MapKey"), op(Opcodes.DUP), load(Opcodes.ALOAD, 1), i -> i instanceof MethodInsnNode mi
+                            && mi.name.equals("<init>") && mi.desc.equals("(" + a.mcDesc(STACK) + ")V"));
+                    if (r == null || a.method("isBucket") == null) return false;
+                    after(m, r[2], hook(HOOKS, "fuelStack", "(" + a.mcDesc(STACK) + ")" + a.mcDesc(STACK)));
+                    return true;
+                }),
+                PortFix.of(P + "proxy/ClientProxy", "The Delirium overlay handler is registered on the Forge bus, where RenderGameOverlayEvent fires (only on the FML bus before, so it never drew)", (c, a) -> {
+                    MethodNode m = a.method("registerTickHandlers", "()V");
+                    MethodNode hooks = a.method("registerHooks", "()V");
+                    List<AbstractInsnNode> body = code(m);
+                    List<AbstractInsnNode[]> bus = find(hooks, i -> i.getOpcode() == Opcodes.GETSTATIC && ((FieldInsnNode) i).name.equals("EVENT_BUS")
+                            && ((FieldInsnNode) i).owner.endsWith("/net/minecraftforge/common/MinecraftForge"));
+                    List<AbstractInsnNode[]> register = find(hooks, i -> i.getOpcode() == Opcodes.INVOKEVIRTUAL && ((MethodInsnNode) i).name.equals("register")
+                            && ((MethodInsnNode) i).desc.equals("(Ljava/lang/Object;)V"));
+                    if (m == null || body.size() != 3 || body.get(1).getOpcode() != Opcodes.INVOKESPECIAL || body.get(2).getOpcode() != Opcodes.RETURN
+                            || bus.isEmpty() || register.isEmpty()) return false;
+                    FieldInsnNode b = (FieldInsnNode) bus.get(0)[0];
+                    MethodInsnNode reg = (MethodInsnNode) register.get(0)[0];
+                    before(m, body.get(2), new FieldInsnNode(Opcodes.GETSTATIC, b.owner, b.name, b.desc), new FieldInsnNode(Opcodes.GETSTATIC, "minechem/Minechem", "INSTANCE", "Lminechem/Minechem;"),
+                            new MethodInsnNode(Opcodes.INVOKEVIRTUAL, reg.owner, reg.name, reg.desc, false));
+                    grow(m, 2, 0);
+                    return true;
+                }),
+                PortFix.of(P + "Minechem", "The Delirium overlay is drawn once per frame under the HUD (the handler ran for every HUD element)", (c, a) -> {
+                    MethodNode m = a.method("onPreRender");
+                    List<AbstractInsnNode> body = code(m);
+                    if (m == null || body.size() != 2 || !(body.get(0) instanceof MethodInsnNode call) || !call.name.equals("renderEffects")
+                            || !call.owner.equals("minechem/render/EffectsRenderer") || !a.hasField("INSTANCE")) return false;
+                    replace(m, call, aload(0), aload(1), hook(HOOKS, "deliriumOverlay", "(Ljava/lang/Object;Ljava/lang/Object;)V"));
+                    grow(m, 2, 0);
+                    return true;
+                }),
+                PortFix.of(P + "render/EffectsRenderer", "The Delirium overlay's alpha is clamped to 220 (220 * m - 150 wrapped in the top byte: nearly transparent)", (c, a) -> {
+                    MethodNode m = a.method("RenderDelirium");
+                    AbstractInsnNode[] r = one(m, ldc(150.0F), op(Opcodes.FSUB), op(Opcodes.F2I), intConst(24), op(Opcodes.ISHL));
+                    if (r == null) return false;
+                    after(m, r[2], hook(HOOKS, "deliriumAlpha", "(I)I"));
+                    return true;
                 }));
+    }
+
+    private static final String STACK = "net/minecraft/item/ItemStack";
+
+    /** {@code this.<field> += perFrame} -> {@code this.<field> += MinechemHooks.tickStep(this, perTick)}. */
+    private static boolean tickStep(MethodNode m, String field, float perFrame, float perTick) {
+        AbstractInsnNode[] r = one(m, op(Opcodes.DUP), field(Opcodes.GETFIELD, field), ldc(perFrame), op(Opcodes.FADD), field(Opcodes.PUTFIELD, field));
+        if (r == null) return false;
+        replace(m, r[2], aload(0), cst(perTick), hook(HOOKS, "tickStep", "(Ljava/lang/Object;F)F"));
+        grow(m, 1, 0);
+        return true;
+    }
+
+    /** {@code this.slideShowTimer++} -> {@code this.slideShowTimer += MinechemHooks.slideStep(this)}. */
+    private static boolean slideStep(MethodNode m) {
+        AbstractInsnNode[] r = one(m, op(Opcodes.DUP), field(Opcodes.GETFIELD, "slideShowTimer"), op(Opcodes.ICONST_1), op(Opcodes.IADD), field(Opcodes.PUTFIELD, "slideShowTimer"));
+        if (r == null) return false;
+        replace(m, r[2], aload(0), hook(HOOKS, "slideStep", "(Ljava/lang/Object;)I"));
+        grow(m, 1, 0);
+        return true;
     }
 
     private static boolean isOneOf(String s, String... names) {
