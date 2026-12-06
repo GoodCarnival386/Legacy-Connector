@@ -93,6 +93,11 @@ public final class OreDictBridge {
     private OreDictBridge() {}
 
     /** Tag for an ore dictionary name; unknown conventions get a private {@code legacyconnector:oredict/...} tag. */
+    /** Item ids the generated logWood tag adds for legacy blocks that say they are wood (RecipeBridge.generateTags), beyond the registrations. */
+    public static java.util.Set<String> woodLogItems() {
+        return BlockTagMirror.itemsOf(BlockTagMirror.woodBlocks());
+    }
+
     public static ResourceLocation tagFor(String oreName) {
         String special = SPECIAL.get(oreName);
         if (special != null) return ResourceLocation.parse(special);

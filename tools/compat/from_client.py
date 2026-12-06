@@ -39,6 +39,8 @@ for line in report.read_text(encoding="utf-8", errors="replace").splitlines():
     if m and jar_ok:
         v = re.match(r"^(.*?)\s+(\d[^ ]*(?: .*)?)$", m.group(3))
         name, version = (v.group(1), v.group(2)) if v else (m.group(3), "")
+        # Minecraft formatting codes in a mod's display name ("§aGeochests"; a Latin-1 mcmod.info read as UTF-8 leaves U+FFFD for the §)
+        name = re.sub("[§�][0-9a-fk-or]", "", name, flags=re.IGNORECASE)
         mods[m.group(2)] = (m.group(1), name.strip() or m.group(1), version.strip())
 
 text = log.read_text(encoding="utf-8", errors="replace")
