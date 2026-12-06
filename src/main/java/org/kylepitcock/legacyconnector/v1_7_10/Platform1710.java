@@ -68,7 +68,11 @@ public final class Platform1710 implements LegacyPlatform {
         mod.platformData = container;
         LegacyModContainer1710.setActive(container);
         try {
-            if (scalaModule != null) {
+            // @Mod(modLanguageAdapter): the adapter constructs the mod and sets its proxies (Kotlin objects), as FML's FMLModContainer did
+            legacyconnector.v1_7_10.cpw.mods.fml.common.ILanguageAdapter adapter = languageAdapter(mod, loader);
+            if (adapter != null) {
+                mod.instance = adapter.getNewInstance(container, mod.mainClass, loader, null);
+            } else if (scalaModule != null) {
                 mod.instance = scalaModule.getField("MODULE$").get(null);
             } else {
                 var ctor = mod.mainClass.getDeclaredConstructor();
@@ -76,7 +80,9 @@ public final class Platform1710 implements LegacyPlatform {
                 mod.instance = ctor.newInstance();
             }
             injectInstanceAndMetadata(mod, container);
-            injectProxies(mod, loader);
+            injectProxies(mod, loader, adapter);
+            if (adapter != null) adapter.setInternalProxies(container, FMLEnvironment.dist.isClient()
+                    ? legacyconnector.v1_7_10.cpw.mods.fml.relauncher.Side.CLIENT : legacyconnector.v1_7_10.cpw.mods.fml.relauncher.Side.SERVER, loader);
             // 1.6.4's @NetworkMod: the channels and handlers it declares are registered as FML did when the mod loaded
             if ("1.6.4".equals(mod.version) || "1.5.2".equals(mod.version) || "1.4.7".equals(mod.version)) org.kylepitcock.legacyconnector.v1_6_4.bridge.NetworkModHook.apply(mod);
         } finally {
@@ -195,7 +201,28 @@ public final class Platform1710 implements LegacyPlatform {
     }
 
     /** @SidedProxy may sit on any class of the mod; FML found them through its annotation scan, as we do. */
-    private static void injectProxies(LegacyModRecord mod, ClassLoader loader) throws Exception {
+    /** The mod's {@code @Mod(modLanguageAdapter)} class, constructed; null when it names none (or it cannot be made: the mod is then built as a Java mod). */
+    private static legacyconnector.v1_7_10.cpw.mods.fml.common.ILanguageAdapter languageAdapter(LegacyModRecord mod, ClassLoader loader) {
+        Mod annotation = mod.mainClass.getAnnotation(Mod.class);
+        if (annotation == null) {
+            try {
+                annotation = Class.forName(mod.mainClassName, false, loader).getAnnotation(Mod.class);
+            } catch (ClassNotFoundException | LinkageError e) {
+                return null;
+            }
+        }
+        if (annotation == null || annotation.modLanguageAdapter().isEmpty()) return null;
+        try {
+            var ctor = Class.forName(annotation.modLanguageAdapter(), true, loader).getDeclaredConstructor();
+            ctor.setAccessible(true);
+            return (legacyconnector.v1_7_10.cpw.mods.fml.common.ILanguageAdapter) ctor.newInstance();
+        } catch (ReflectiveOperationException | LinkageError | ClassCastException e) {
+            LOG.error("{}: language adapter {} could not be created: {}", mod.legacyId, annotation.modLanguageAdapter(), e.toString());
+            return null;
+        }
+    }
+
+    private static void injectProxies(LegacyModRecord mod, ClassLoader loader, legacyconnector.v1_7_10.cpw.mods.fml.common.ILanguageAdapter adapter) throws Exception {
         List<ModFileScanData.AnnotationData> found = new ArrayList<>();
         var scan = mod.container.getModInfo().getOwningFile().getFile().getScanResult();
         if (scan != null) {
@@ -233,6 +260,10 @@ public final class Platform1710 implements LegacyPlatform {
                 proxy = c.newInstance();
             } catch (ClassNotFoundException e) {
                 LOG.error("{}: proxy class {} not found", mod.legacyId, cls);
+                continue;
+            }
+            if (adapter != null) {
+                adapter.setProxy(f, owner, proxy);
                 continue;
             }
             f.setAccessible(true);
