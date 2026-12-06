@@ -128,6 +128,19 @@ public class LegacyChunkGenerator extends ChunkGenerator {
             return chunk;
         }
         int cx = chunk.getPos().x, cz = chunk.getPos().z;
+        if (!additive) {
+            ModernTerrain1710 modern = modernTerrain().terrain();
+            if (modern != null) {
+                try {
+                    Object[] arrays = modern.generate(cx, cz);
+                    copyInto(chunk, (Block[]) arrays[0], (byte[]) arrays[1], 256, false);
+                    return chunk;
+                } catch (RuntimeException | LinkageError e) {
+                    // the mod's own terrain for this chunk rather than a hole
+                    if (modern.failures.incrementAndGet() <= 3) LOG.error("Modern terrain of dimension {} failed at chunk {},{}; the mod's terrain stands in", dimension, cx, cz, e);
+                }
+            }
+        }
         Chunk generated;
         try {
             synchronized (LegacyGeneration.LOCK) {
@@ -151,10 +164,14 @@ public class LegacyChunkGenerator extends ChunkGenerator {
                     : "provideChunk returned a chunk that has no block arrays (built from " + generated.getClass().getName() + "): empty chunks");
             return chunk;
         }
-        Block[] blocks = generated.mcc$blocks();
-        byte[] meta = generated.mcc$meta();
+        copyInto(chunk, generated.mcc$blocks(), generated.mcc$meta(), generated.mcc$arrayHeight(), additive);
+        return chunk;
+    }
+
+    /** Legacy block and metadata arrays (index {@code (x * 16 + z) * height + y}) into the modern chunk. */
+    private static void copyInto(ChunkAccess chunk, Block[] blocks, byte[] meta, int height, boolean additive) {
+        int cx = chunk.getPos().x, cz = chunk.getPos().z;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        int height = generated.mcc$arrayHeight();
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
                 int column = (x * 16 + z) * height;
@@ -169,7 +186,39 @@ public class LegacyChunkGenerator extends ChunkGenerator {
                 }
             }
         }
-        return chunk;
+    }
+
+    private volatile ModernTerrain1710.Decision modern;
+    private final Object decideLock = new Object();
+
+    /**
+     * Whether this mod dimension generates modern terrain ({@code worldgen.modernDimensionTerrain}, {@link ModernTerrain1710}):
+     * decided once, on first use or at server start, and logged.
+     */
+    public ModernTerrain1710.Decision modernTerrain() {
+        ModernTerrain1710.Decision d = modern;
+        if (d != null) return d;
+        synchronized (decideLock) {
+            if (modern == null) {
+                if (!worldType.isEmpty() || dimension == 0 || dimension == 1) {
+                    modern = new ModernTerrain1710.Decision(null, "off (not a mod dimension)");
+                } else {
+                    IChunkProvider provider = legacy();
+                    modern = ModernTerrain1710.decide(dimension, provider, LegacyDimensions.provider(dimension));
+                }
+            }
+            return modern;
+        }
+    }
+
+    /** The modern terrain once decided on (never triggers the decision: callers may hold the legacy generation lock). */
+    private ModernTerrain1710 decidedModern() {
+        ModernTerrain1710.Decision d = modern;
+        return d == null ? null : d.terrain();
+    }
+
+    public int legacyDimension() {
+        return dimension;
     }
 
     private volatile boolean diagnosed;
@@ -198,6 +247,8 @@ public class LegacyChunkGenerator extends ChunkGenerator {
                         synchronized (provider) {
                             synchronized (biomeLock(provider)) {
                                 provider.populate(provider, chunk.getPos().x, chunk.getPos().z);
+                                ModernTerrain1710 modern = decidedModern();
+                                if (modern != null) modern.populated.incrementAndGet();
                                 intercepted = intercept(chunk.getPos().x, chunk.getPos().z, provider);
                             }
                         }
@@ -272,7 +323,8 @@ public class LegacyChunkGenerator extends ChunkGenerator {
 
     @Override
     public int getSeaLevel() {
-        return 63;
+        ModernTerrain1710 m = decidedModern();
+        return m != null ? m.seaLevel() : 63;
     }
 
     @Override
@@ -282,16 +334,18 @@ public class LegacyChunkGenerator extends ChunkGenerator {
 
     @Override
     public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor level, RandomState random) {
-        return 64;
+        ModernTerrain1710 m = decidedModern();
+        return m != null ? m.baseHeight(x, z, type) : 64;
     }
 
     @Override
     public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor level, RandomState random) {
-        return new NoiseColumn(level.getMinBuildHeight(), new BlockState[0]);
+        ModernTerrain1710 m = decidedModern();
+        return m != null ? new NoiseColumn(0, m.baseColumn(x, z)) : new NoiseColumn(level.getMinBuildHeight(), new BlockState[0]);
     }
 
     @Override
     public void addDebugScreenInfo(List<String> info, RandomState random, BlockPos pos) {
-        info.add("Legacy dimension " + dimension);
+        info.add("Legacy dimension " + dimension + (decidedModern() != null ? " (modern terrain)" : ""));
     }
 }
