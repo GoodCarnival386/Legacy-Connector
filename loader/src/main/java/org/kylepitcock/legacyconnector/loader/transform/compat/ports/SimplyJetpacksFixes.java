@@ -76,6 +76,17 @@ final class SimplyJetpacksFixes {
                             new VarInsnNode(Opcodes.ILOAD, ((VarInsnNode) r[0]).var), hook(HOOKS, "lastFlyState", "(ZLjava/lang/Object;Z)Z"));
                     grow(m, 2, 0);
                     return true;
+                }),
+                PortFix.of(P + "item/meta/PackBase", "A Flux Pack or JetPlate charger also charges the item in the offhand (it charged the held item and armor, the slots 1.7.10 had)", (c, a) -> {
+                    MethodNode m = a.method("chargeInventory");
+                    String living = a.mcDesc("net/minecraft/entity/EntityLivingBase");
+                    String stack = a.mcDesc("net/minecraft/item/ItemStack");
+                    AbstractInsnNode[] r = one(m, op(Opcodes.ILOAD), op(Opcodes.ICONST_4), op(Opcodes.IF_ICMPGT), load(Opcodes.ALOAD, 1), op(Opcodes.ILOAD),
+                            call("getEquipmentInSlot", "(I)" + stack));
+                    if (r == null || !m.desc.startsWith("(" + living) || ((VarInsnNode) r[0]).var != ((VarInsnNode) r[4]).var) return false;
+                    replace(m, r[1], insn(Opcodes.ICONST_5));
+                    replace(m, r[5], hook(HOOKS, "chargeSlot", "(" + living + "I)" + stack));
+                    return true;
                 }));
     }
 }

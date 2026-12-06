@@ -2,6 +2,7 @@ package org.kylepitcock.legacyconnector.compat.mods.ports;
 
 import legacyconnector.v1_7_10.net.minecraft.entity.Entity;
 import legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving;
+import legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
 
@@ -45,6 +46,16 @@ public final class SimplyJetpacksHooks {
     public static double voidY(Object user) {
         if (user instanceof Entity e && e.mcc$entity != null) return e.mcc$entity.level().getMinBuildHeight() - 5.0;
         return -5.0;
+    }
+
+    /**
+     * PackBase.chargeInventory: equipment slot {@code slot} of the wearer for the charger loop, which now runs to 5: 0-4 are 1.7.10's held
+     * item and armor, 5 the offhand 1.21 added (the charger's rule is "held items").
+     */
+    public static ItemStack chargeSlot(EntityLivingBase user, int slot) {
+        if (user == null) return null;
+        if (slot < 5) return user.getEquipmentInSlot(slot);
+        return user.mcc$entity instanceof net.minecraft.world.entity.LivingEntity living ? ItemStack.mcc$wrap(living.getOffhandItem()) : null;
     }
 
     /** The world's build top (for the mob jetpack cut-off, 1.7.10's {@code getActualHeight()}, 256 in the overworld). */

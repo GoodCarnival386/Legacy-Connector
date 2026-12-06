@@ -138,16 +138,16 @@ Note: the Alfheim patches were verified with ASJCore and Botania in the jar set.
 - **patched** — Entity type list never cleared (types and NBT drifted apart)
 - **patched** — Light 50 on the geobed (generic LC fix: LegacyBlockAdapter clamps block light to 15, as the 1.7.10 engine did)
 - **patched** — Swap Down exclude ranges ignored the downward shift
-- **skipped** — Two-block blocks split by the cube edge (needs pair detection in the swap algorithm)
-- **skipped** — Nested chest direction (chain-swap ordering inside the swap algorithm)
+- **patched** — Two-block blocks split by the cube edge (a door, tall plant or bed whose other half is outside the cube or in an excluded range is stored as air; its outer half pops off, so nothing is doubled)
+- **patched** — Nested chest direction (swapChainIn sets the child's previous direction before the parent stores it)
 - **handled by LC** — Cells outside world height (the modern level ignores writes outside its build range)
-- **skipped** — Hanging entities that cannot survive (not verified; LC's hanging entities may already drop through their modern survival check)
+- **patched** — Hanging entities that cannot survive where they land drop as items at once (the legacy onValidSurface check; before, they floated until their next 100-tick survival check)
 - **patched** — UUID collisions (fresh UUID when the live copy exists; the modern level drops duplicates)
-- **skipped** — Creative break dropped every chest (creative-only nuisance; "holds something" means the whole stored cube)
-- **skipped** — Geobed respawn ignored later normal beds (no mod code runs on normal bed use; needs a new sleep listener)
-- **skipped** — Item icon off-centre (client item renderer, cosmetic)
+- **patched** — Creative break dropped every chest (now only a chest holding a stored block, mob or name drops)
+- **patched** — Geobed respawn ignored later normal beds (sleeping in a geobed sets the native forced respawn point beside it; the mod's own respawn teleport runs only for a player without a respawn point, i.e. data from before the fix)
+- **patched** — Item icon off-centre (the chest model is drawn half a block back in the inventory and on the ground, where the item space is centred on the origin)
 - **n.a.** — Chest name italic (renamed items were italic in 1.7.10 too)
-- **skipped** — Client sync sent all tags (bandwidth only)
+- **patched** — Client sync sent all tags (the description packet leaves out the stored block entities and mobs; the client keeps the stored blocks, items and options)
 - **handled by LC** — Ore replaceables (shim Block.isReplaceableOreGen covers stone/deepslate ore replaceables)
 
 ## Hardcore Ender Expansion
@@ -163,7 +163,7 @@ Note: the Alfheim patches were verified with ASJCore and Botania in the jar set.
 - **patched** — Goo lakes use Math.max
 - **patched** — Charms: Agility (summed speed - 1), Digestive Recover (value x bars), Life Steal (threshold subtracted, rest carried), Damage Redirection (redirected share)
 - **patched** — Dragon egg never teleports outside the build height or world border (such spots count as solid)
-- **skipped** — A falling dragon egg landing in a torch or slab (1.7.10's setBlock overwrites the landing block, so under LC the egg is not lost; the torch or slab is replaced without a drop, as in 1.7.10)
+- **patched** — A falling dragon egg landing in a torch or slab (the block it lands in is broken with its drops before the egg takes its place, unless the egg can simply replace it)
 - **n.a.** — Temple egg tracking range and interval (the port's own registration mistake; LC registers the mod's 256/1)
 - **patched** — Corrupted energy is released in its own chunk (chunk x/z times 16; only into air, never over terrain)
 - **patched** — Extraction table shift-click starts at slot 3
@@ -428,7 +428,7 @@ Note: the Alfheim patches were verified with ASJCore and Botania in the jar set.
 - **patched** — Emergency hover fired below y -5 (now 5 below the world's floor)
 - **patched** — Mob jetpack cut-off at getActualHeight()+10 (now the world's build top + 10)
 - **n.a.** — Potato height (no height check in the 1.7.10 potato)
-- **skipped** — Flux Pack charger charges the offhand (1.7.10 had no offhand; a new feature)
+- **patched** — Flux Pack charger charges the offhand (the charger loop also takes the offhand, 1.21's extra held slot; JetPlates share the code)
 - **patched** — Every non-player counted as holding fly (armor stands sprayed exhaust; now only mobs)
 - **patched** — Movement keys not resent after respawn/dimension change
 
@@ -447,7 +447,9 @@ Note: the Alfheim patches were verified with ASJCore and Botania in the jar set.
 - **patched** — viaduct rider saved without a position flew to 0,0,0
 - **patched** — filter saved without flags became an empty whitelist
 - **handled by LC** — `step` saved as int, read as byte (`getByte` reads any number)
-- **skipped** — static `toTick`, crossover loop guard, level clamp (no reproducible defect under LC)
+- **patched** — static `ItemGrid.toTick` shared by every grid in every world (each grid now runs only its own servos' sends)
+- **patched** — crossover link search had no loop guard (a closed loop of long-range ducts hung the server; it now gives up after 100000 steps)
+- **patched** — filter/servo levels missing from a save took the raw default (a basic servo sent 64 a trip; now clamped to the tier, as a new one)
 
 ## Thermal Foundation
 
