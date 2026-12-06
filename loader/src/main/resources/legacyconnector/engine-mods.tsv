@@ -58,7 +58,7 @@ laggoggles	1.12.2	LagGoggles	Spark	1.12.2 profiler; use Spark
 optifine	1.7.10,1.6.4,1.5.2,1.4.7,1.12.2,1.2.5,b1.7.3,1.20.1	OptiFine|OptiFine HD	Sodium + Iris (shaders)	OptiFine patches the renderer of its own Minecraft version; use a modern renderer (Sodium or Embeddium, Iris for shaders)
 mcpatcher	1.7.10,1.6.4,1.5.2,1.4.7,1.2.5	MCPatcher|mod_MCPatcher	built into the layer (connected textures)	MCPatcher patches the old renderer; the layer converts connected textures and custom colours itself
 rightpropermcpatcher	1.7.10	Right Proper MCPatcher	built into the layer (connected textures)	1.7.10 MCPatcher port patching the old renderer; the layer converts connected textures itself
-dragonfixes	1.7.10	DragonFixes	built into the layer (port fixes)	1.7.10 mixin fixes for DragonAPI, ChromatiCraft, RotaryCraft and ReactorCraft; its mixins never apply on 1.21.1 and the layer patches those classes itself
+dragonfixes	1.7.10	DragonFixes		1.7.10 mixin fixes for DragonAPI, ChromatiCraft, RotaryCraft and ReactorCraft (GTNH Mixins); its mixins cannot apply on 1.21.1. The layer's own port fixes cover the DragonAPI, RotaryCraft and ReactorCraft ones
 entityculling	1.7.10,1.12.2,1.20.1	EntityCulling|Entity Culling Unofficial|Entity Culling	Entity Culling (native 1.21.1)	entity culling renderer optimisation; the game renders through a modern renderer on 1.21.1
 leafculling	1.7.10	Leaf Culling	Sodium / Embeddium	1.7.10 leaf rendering optimisation; not applicable to 1.21.1
 particleculling	1.12.2	Particle Culling	Sodium / Embeddium	1.12.2 particle rendering optimisation; not applicable to 1.21.1
