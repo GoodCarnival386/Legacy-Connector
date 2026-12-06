@@ -73,12 +73,12 @@ public final class LegacyConfig {
             # Modern terrain for legacy mod dimensions: the terrain is built from the game's modern noise, driven by each legacy biome's
             # heights and surface blocks, with heights blended smoothly across biome borders and chunks generated in parallel. The
             # mod's biome layout, decoration, structures and world generators stay as they are. Existing chunks keep their old terrain.
-            # off: every dimension keeps its mod's own terrain. eligible: dimensions whose generator follows the standard height-noise
-            # algorithm (checked at startup; the log line "modern terrain" gives each dimension's verdict). all: every mod dimension, also
-            # map-driven or hand-shaped ones, which then lose their shape.
-            worldgen.modernDimensionTerrain = off
-            # Per-dimension overrides, comma separated legacy dimension ids: "7" or "7=on" turns it on when eligible, "7=force" also when
-            # not, "7=off" keeps the mod's terrain.
+            # false: every dimension keeps its mod's own terrain. true: every mod dimension gets modern terrain, also map-driven or
+            # hand-shaped ones, which then lose their own shape (the log line "modern terrain" gives each dimension's verdict and whether
+            # its generator follows the standard height-noise algorithm).
+            worldgen.modernDimensionTerrain = false
+            # Per-dimension overrides, comma separated legacy dimension ids: "7=off" keeps that dimension's own terrain while the switch
+            # is true; with the switch false, "7" or "7=on" turns it on when the dimension's generator qualifies, "7=force" also when not.
             worldgen.modernDimensionTerrain.dimensions =
 
             # Library bridges replace an outdated legacy library by its modern equivalent when that mod is installed.
@@ -416,10 +416,15 @@ public final class LegacyConfig {
         return bool("dimensions.replacedEnd", true);
     }
 
-    /** {@code worldgen.modernDimensionTerrain}: off (default), eligible or all (see {@code ModernTerrain1710}). */
+    /**
+     * {@code worldgen.modernDimensionTerrain}: true/false (default false). For {@code ModernTerrain1710} false is "off" and true is
+     * "all" (every mod dimension). The values of the first version are still read: "off" and "all" as such, "eligible" as only the
+     * dimensions whose generator qualifies.
+     */
     public static String modernDimensionTerrain() {
-        String v = string("worldgen.modernDimensionTerrain", "off").trim().toLowerCase(Locale.ROOT);
-        return v.equals("eligible") || v.equals("all") ? v : "off";
+        String v = string("worldgen.modernDimensionTerrain", "false").trim().toLowerCase(Locale.ROOT);
+        if (v.equals("true") || v.equals("on") || v.equals("yes") || v.equals("all")) return "all";
+        return v.equals("eligible") ? "eligible" : "off";
     }
 
     /**

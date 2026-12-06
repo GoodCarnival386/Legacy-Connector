@@ -26,10 +26,11 @@ mods link to their own, and `Loader.isModLoaded` does not report a mod of the ot
 
 ## Modern terrain for mod dimensions
 
-Off by default. With `worldgen.modernDimensionTerrain = eligible` (or a dimension listed in
-`worldgen.modernDimensionTerrain.dimensions`, see [Configuration](Configuration.md)), a 1.7.10 mod dimension whose generator
-is built on vanilla's height-noise algorithm gets its terrain from the game's modern noise instead of the mod's
-`provideChunk`. The mod's biome layout (`LegacyBiomeSource`), its `populate` (biome decorators, structures it builds), its
+Off by default. With `worldgen.modernDimensionTerrain = true`, every 1.7.10 mod dimension gets its terrain from the game's
+modern noise instead of the mod's `provideChunk`; `<id>=off` in `worldgen.modernDimensionTerrain.dimensions` keeps one
+dimension's own terrain (see [Configuration](Configuration.md)). It suits a dimension whose generator is built on vanilla's
+height-noise algorithm; a map-driven or hand-shaped one loses its own shape. With the switch `false`, `<id>` or `<id>=on` in
+that list turns it on for a dimension whose generator qualifies, `<id>=force` for any. The mod's biome layout (`LegacyBiomeSource`), its `populate` (biome decorators, structures it builds), its
 structure generators, the IWorldGenerators of all mods and the dimension's sky and physics stay as they are. Only the
 shape of the land changes:
 
@@ -80,8 +81,8 @@ the biomes' `baseHeight`/`heightVariation` and the probe.
 
 ### Results in a 1.7.10 pack
 
-Every dimension the 1.7.10 jars of one 36-jar pack register, with `worldgen.modernDimensionTerrain = eligible`
-(server self test, 2026-12-06; mods without a loadable set in that pack checked from their bytecode only):
+Every dimension the 1.7.10 jars of one 36-jar pack register, with the verdict of the eligibility check (whether the generator
+qualifies; the server test ran with only qualifying dimensions on, Middle-earth forced; server self test, 2026-12-06; mods without a loadable set in that pack checked from their bytecode only):
 
 | Mod | Dimension (id) | Chunk provider | Verdict | Why |
 | --- | --- | --- | --- | --- |
