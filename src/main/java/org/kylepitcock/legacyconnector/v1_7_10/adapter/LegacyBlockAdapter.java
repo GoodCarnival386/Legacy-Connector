@@ -998,7 +998,7 @@ public class LegacyBlockAdapter extends net.minecraft.world.level.block.Block {
                 double minX = legacy.getBlockBoundsMinX(), minY = legacy.getBlockBoundsMinY(), minZ = legacy.getBlockBoundsMinZ();
                 double maxX = legacy.getBlockBoundsMaxX(), maxY = legacy.getBlockBoundsMaxY(), maxZ = legacy.getBlockBoundsMaxZ();
                 if (maxX <= minX || maxY <= minY || maxZ <= minZ) return null;
-                return Shapes.box(Math.max(0, minX), Math.max(0, minY), Math.max(0, minZ), Math.min(1, maxX), Math.min(1, maxY), Math.min(1, maxZ));
+                return clampedBox(minX, minY, minZ, maxX, maxY, maxZ, 1);
             } catch (RuntimeException | LinkageError e) {
                 shapeFailure(e);
                 return null;
@@ -1037,9 +1037,20 @@ public class LegacyBlockAdapter extends net.minecraft.world.level.block.Block {
         double x1 = legacy.getBlockBoundsMinX(), y1 = legacy.getBlockBoundsMinY(), z1 = legacy.getBlockBoundsMinZ();
         double x2 = legacy.getBlockBoundsMaxX(), y2 = legacy.getBlockBoundsMaxY(), z2 = legacy.getBlockBoundsMaxZ();
         if (x1 <= 0 && y1 <= 0 && z1 <= 0 && x2 >= 1 && y2 >= 1 && z2 >= 1) return Shapes.block();
-        if (x2 <= x1 || y2 <= y1 || z2 <= z1) return Shapes.empty();
         // taller than the block is allowed (fences stand 1.5 high): Botania's altar is 1.25 high and watches for items resting on its top
-        return Shapes.box(Math.max(0, x1), Math.max(0, y1), Math.max(0, z1), Math.min(1, x2), Math.min(1.5, y2), Math.min(1, z2));
+        return clampedBox(x1, y1, z1, x2, y2, z2, 1.5);
+    }
+
+    /** Legacy bounds clamped to the block cell ({@code maxY} high); bounds wholly outside it (or inverted, NaN) leave nothing, where {@link Shapes#box} would throw. */
+    private static VoxelShape clampedBox(double x1, double y1, double z1, double x2, double y2, double z2, double maxY) {
+        x1 = Math.max(0, x1);
+        y1 = Math.max(0, y1);
+        z1 = Math.max(0, z1);
+        x2 = Math.min(1, x2);
+        y2 = Math.min(maxY, y2);
+        z2 = Math.min(1, z2);
+        if (!(x2 > x1 && y2 > y1 && z2 > z1)) return Shapes.empty();
+        return Shapes.box(x1, y1, z1, x2, y2, z2);
     }
 
     @Override
