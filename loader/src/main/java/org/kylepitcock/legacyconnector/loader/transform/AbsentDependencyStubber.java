@@ -34,10 +34,23 @@ public final class AbsentDependencyStubber {
     public static int apply(ClassNode node, Hierarchy hierarchy, LinkReport report) {
         int stubbed = 0;
         for (MethodNode m : node.methods) {
-            if (m.instructions.size() == 0 || guarded(m)) continue;
+            if (m.instructions.size() == 0 || guarded(m) || patternOnly(m)) continue;
             if (stubMethod(m, hierarchy, report, node.name)) stubbed++;
         }
         return stubbed;
+    }
+
+    /** Annotations of methods whose code is data: a library reads the instructions from the class file as a pattern and never runs them. */
+    private static final java.util.Set<String> PATTERN_ANNOTATIONS = java.util.Set.of(
+            // KASMLib's HookReplacer (ASJCore, Alfheim): startFROM ... startTO ... stop() markers around the code to find and its replacement;
+            // a stub would drop the stop() marker and the library's container parser throws, failing the whole coremod plugin
+            "Lcom/KAIIIAK/classManipulators/HookReplacer;");
+
+    private static boolean patternOnly(MethodNode m) {
+        for (var list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+            if (list != null) for (var a : list) if (PATTERN_ANNOTATIONS.contains(a.desc)) return true;
+        }
+        return false;
     }
 
     /**
