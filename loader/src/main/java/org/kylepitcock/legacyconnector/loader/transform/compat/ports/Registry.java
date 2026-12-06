@@ -19,6 +19,7 @@ public final class Registry {
         all.addAll(GeoChestsFixes.all());
         all.addAll(QCraftFixes.all());
         all.addAll(SimplyJetpacksFixes.all());
+        all.addAll(ArtificeFixes.all());
         return all;
     }
 }
