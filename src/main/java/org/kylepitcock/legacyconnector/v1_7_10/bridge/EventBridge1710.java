@@ -581,6 +581,12 @@ public final class EventBridge1710 {
         });
         // Forge's ISpecialArmor: worn pieces that absorb damage by their own rules (ProjectE's matter armour: 80% less damage, none from
         // lava, drowning or mobs) take their share before the modern armour maths runs on what is left.
+        // 1.7.10 sword blocking: a player blocking with a legacy item (EnumAction.block) takes (1 + damage) / 2 of any damage armour can stop,
+        // from every side, after LivingHurtEvent and before armour; modern would turn the item into a shield that stops frontal hits whole
+        gameBus.addListener((LivingIncomingDamageEvent e) -> legacyBlock(e));
+        gameBus.addListener((net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent e) -> {
+            if (legacyBlocking(e.getEntity())) e.setBlocked(false);
+        });
         gameBus.addListener((LivingIncomingDamageEvent e) -> specialArmor(e));
         gameBus.addListener((net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post e) -> wearLegacyArmor(e));
         gameBus.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> {
@@ -1325,6 +1331,21 @@ public final class EventBridge1710 {
     }
 
     /** Applies the {@code ISpecialArmor} pieces a living entity wears to incoming damage (1.7.10 slots: 0 boots .. 3 helmet). */
+    /** A player using a legacy item whose use action is {@code block} (a 1.7.10 sword held up). */
+    private static boolean legacyBlocking(net.minecraft.world.entity.LivingEntity living) {
+        if (!(living instanceof net.minecraft.world.entity.player.Player player) || !player.isUsingItem()) return false;
+        var stack = player.getUseItem();
+        return !stack.isEmpty() && (stack.getItem() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyItemAdapter
+                || stack.getItem() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockItemAdapter)
+                && stack.getUseAnimation() == net.minecraft.world.item.UseAnim.BLOCK;
+    }
+
+    private static void legacyBlock(LivingIncomingDamageEvent e) {
+        if (e.isCanceled() || e.getAmount() <= 0.0F || !legacyBlocking(e.getEntity())) return;
+        if (legacySource(e.getSource()).isUnblockable()) return;
+        e.setAmount((1.0F + e.getAmount()) * 0.5F);
+    }
+
     private static void specialArmor(LivingIncomingDamageEvent e) {
         if (e.isCanceled() || e.getAmount() <= 0.0F || specialArmorFailures > 20) return;
         var living = e.getEntity();

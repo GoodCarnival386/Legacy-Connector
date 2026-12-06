@@ -141,12 +141,29 @@ public final class PotionBridge {
 
         @Override
         public boolean applyEffectTick(LivingEntity entity, int amplifier) {
+            if (removedEarlier(entity)) return true;
             try {
                 if (EntityBridge.wrap(entity) instanceof EntityLivingBase living) potion.performEffect(living, amplifier);
             } catch (RuntimeException e) {
                 LOG.debug("Legacy potion {} failed", potion, e);
             }
             return true;
+        }
+
+        /** Removed entities, with the game time of the tick they were first seen removed. */
+        private static final java.util.Map<LivingEntity, Long> REMOVED = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+        /**
+         * 1.7.10 stopped updating an entity once it was dead ({@code isDead}, set by {@code setDead} at the end of the death animation or
+         * by a mod removing it), so its potions stopped too; only the tick it died in still ran them. A dead player on the modern death
+         * screen keeps ticking its effects (AbyssalCraft's plague raised a zombie from the corpse every few ticks).
+         */
+        private static boolean removedEarlier(LivingEntity entity) {
+            // only the dead: a player is removed for a moment while it changes dimension
+            if (!entity.isRemoved() || !entity.isDeadOrDying()) return false;
+            long now = entity.level().getGameTime();
+            Long first = REMOVED.putIfAbsent(entity, now);
+            return first != null && first != now;
         }
 
         @Override

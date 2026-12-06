@@ -14,6 +14,7 @@ public final class Registry {
         all.addAll(CoFHCoreFixes.all());
         all.addAll(RedstoneArsenalFixes.all());
         all.addAll(NaturaFixes.all());
+        all.addAll(AbyssalCraftFixes.all());
         return all;
     }
 }

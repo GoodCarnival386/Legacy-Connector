@@ -57,6 +57,21 @@ public final class PortHooks {
         level.sendParticles(p, x, y, z, 0, vx, vy, vz, 1.0);
     }
 
+    /**
+     * {@code inventory.addItemStackToInventory(stack)} that drops on the server what does not fit (a mod handed a stack to a full inventory and
+     * deleted the rest). Always true, as the stack is handled.
+     */
+    public static boolean addOrDrop(legacyconnector.v1_7_10.net.minecraft.entity.player.InventoryPlayer inventory, ItemStack stack) {
+        if (stack == null || inventory == null) return true;
+        boolean added = inventory.addItemStackToInventory(stack);
+        EntityPlayer player = inventory.player;
+        if ((!added || ItemStack.mcc$get$stackSize(stack) > 0) && player != null) {
+            World w = legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$worldObj(player);
+            if (w != null && !w.isRemote) player.dropPlayerItemWithRandomChoice(stack, false);
+        }
+        return true;
+    }
+
     /** {@code value} limited to [-limit, limit]. */
     public static double clampAbs(double value, double limit) {
         return Math.max(-limit, Math.min(limit, value));
