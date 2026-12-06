@@ -91,13 +91,13 @@ Totals: 230 patched, 30 handled by LC, 43 n.a., 45 skipped. Checked offline (all
 - **handled by LC** — Wood burn times (FuelBridge asks the mod's fuel handlers)
 - **handled by LC** — Effect icons (LegacyEffectIcons)
 - **handled by LC** — Lightning fire (ElementalDamageAdapter replaced a whole vanilla method, which LC does not replay, so vanilla lightning keeps its fire)
-- **skipped** — God-ring blocks (a hook into vanilla exhaustion and fishing; fixing it means reworking the hook logic, not patching it)
-- **skipped** — Aura ring mana (a hook into mana dispatch; same reason)
-- **skipped** — /rtp off-thread scan (in ASJCore/ASJPatcher, a separate jar outside Group B)
-- **skipped** — /chunkmap teleport permission (in ASJCore/ASJPatcher)
-- **skipped** — /chunkmap slime seed (in ASJCore/ASJPatcher)
-- **skipped** — portalHook Escape (in ASJCore/ASJPatcher)
-- **skipped** — respawnInNether/End (in ASJCore/ASJPatcher)
+- **patched** — God-ring blocks: a Terra Truncator whose Sif power Ragnarok blocks still fells trees with Botania's range 32; only the Sif ring's 64 goes (it felled nothing). The Odin (exhaustion) and Njord (fishing luck, boat) parts are n.a.: those hooks target vanilla `EntityPlayer.addExhaustion`, `EnchantmentHelper.func_151386_g` and `EntityBoat`, which LC's coremod replay has no place for, so the rings' bonuses there never apply and a block cannot remove more than them
+- **patched** — Aura ring mana: Botania's Bands of Aura (made mana items by `ItemAuraRingExtender`) and Alfheim's aura rings pay nothing to `ManaItemHandler.requestMana*`; Botania 1.7.10 asks only `canExportManaToItem` there (`isNoExport` is for the HUD), so tools drew their endless mana for free. Dispatching the ring's mana into mana items is unchanged
+- **patched** — /rtp off-thread scan: the column search runs on the server thread; a column whose chunk is not loaded is loaded through a chunk future first (ASJCore `CommandRtp`)
+- **patched** — /chunkmap teleport permission: a teleport click needs permission level 2 and a spot inside the world border, and the y = -1 lookup reads the world only for such a player (ASJCore `MessageTpRequest`)
+- **patched** — /chunkmap slime seed: the map packet carries the server's world seed, and the map screen builds 1.7.10's slime random from it (ASJCore `MessageChunkMap`, `GuiChunkMap`). LC fix with it: the shim's `Chunk.getRandomWithSeed` computed in long arithmetic where 1.7.10 overflows int, so slime chunks were wrong more than about 20 chunks from 0, 0
+- **n.a.** — portalHook Escape: ASJCore's hooklib `@Hook`s for it target vanilla `Minecraft.displayGuiScreen` and `EntityPlayerSP.onLivingUpdate`; under LC those are the modern game's classes and the coremod replay (`CoremodSites`) has no place for these sites, so the hook never runs and Escape is never swallowed
+- **n.a.** — respawnInNether/End: the hooks replace vanilla `WorldProviderHell/WorldProviderEnd.canRespawnHere`; under LC the Nether and End are the modern dimensions, the replay has no place for these sites and LC never asks `canRespawnHere`, so players never respawn on the Nether roof or over the End void
 Note: the Alfheim patches were verified with ASJCore and Botania in the jar set. Without them LC replaces the patched methods with stubs that throw, and only 3 of the 8 notes print.
 
 ## Artifice

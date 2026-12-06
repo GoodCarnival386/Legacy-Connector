@@ -25,6 +25,7 @@ public final class Registry {
         all.addAll(HardcoreEnderExpansionFixes.all());
         all.addAll(LotrFixes.all());
         all.addAll(AlfheimFixes.all());
+        all.addAll(AsjCoreFixes.all());
         all.addAll(RedstoneArmoryFixes.all());
         all.addAll(OpenModularTurretsFixes.all());
         all.addAll(RivalRebelsFixes.all());

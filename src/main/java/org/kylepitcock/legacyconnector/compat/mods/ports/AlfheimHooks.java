@@ -25,4 +25,20 @@ public final class AlfheimHooks {
         int period = Math.max(1, delay * slowdown);
         return ticks % period;
     }
+
+    /** GodAttributesHooks.breakOtherBlock: the Sif ring (its stack, or null) counts only while Ragnarok does not block Sif. */
+    public static Object unlessBlocked(Object sifRing, boolean blocked) {
+        return blocked ? null : sifRing;
+    }
+
+    private static final StackWalker STACK = StackWalker.getInstance();
+
+    /**
+     * canExportManaToItem of the aura rings (Botania's, made a mana item by ItemAuraRingExtender, and Alfheim's): they hold endless mana
+     * (getMana 1 or 10, addMana does nothing), so 1.7.10's {@code ManaItemHandler.requestMana*}, which asks only this (isNoExport is just for
+     * the HUD), paid tools from them for free. A request now gets nothing; dispatching the ring's mana into mana items stays as it was.
+     */
+    public static boolean auraRingExports(Object ring, Object ringStack, Object other) {
+        return STACK.walk(frames -> frames.limit(8).noneMatch(f -> f.getMethodName().startsWith("requestMana")));
+    }
 }

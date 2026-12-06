@@ -640,9 +640,10 @@ public class Chunk {
         return new ChunkCoordIntPair(xPosition, zPosition);
     }
 
+    /** 1.7.10's slime chunk random, int overflow included (the products are int arithmetic there, as in the modern slime chunk check). */
     public Random getRandomWithSeed(long seed) {
-        return new Random(worldObj.getSeed() + (long) xPosition * xPosition * 4987142 + xPosition * 5947611L
-                + (long) zPosition * zPosition * 4392871L + zPosition * 389711L ^ seed);
+        int x = xPosition, z = zPosition;
+        return new Random(worldObj.getSeed() + (long) (x * x * 4987142) + (long) (x * 5947611) + (long) (z * z) * 4392871L + (long) (z * 389711) ^ seed);
     }
 
     public boolean getAreLevelsEmpty(int minY, int maxY) {

@@ -5,6 +5,7 @@ import static org.kylepitcock.legacyconnector.loader.transform.compat.ports.Asm.
 import java.util.ArrayList;
 import java.util.List;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
@@ -120,6 +121,43 @@ final class AlfheimFixes {
                     for (AbstractInsnNode i : code(in)) if (i.getOpcode() == Opcodes.ISTORE) stores.add(((VarInsnNode) i).var);
                     if (!stores.contains(x + 1)) return false;
                     ((VarInsnNode) r[4]).var = x + 1;
+                    return true;
+                }),
+                PortFix.of(P + "core/asm/hook/fixes/GodAttributesHooks", "A Terra Truncator whose Sif power Ragnarok blocks still fells trees with Botania's range 32 (only the Sif ring's 64 goes; it felled nothing)", (c, a) -> {
+                    MethodNode in = null;
+                    for (MethodNode m : c.methods) {
+                        if (m.name.equals("breakOtherBlock") && m.desc.startsWith("(Lvazkii/botania/common/item/equipment/tool/terrasteel/ItemTerraAxe;")) {
+                            if (in != null) return false;
+                            in = m;
+                        }
+                    }
+                    if (in == null) return false;
+                    AbstractInsnNode[] gate = one(in, field(Opcodes.GETSTATIC, "INSTANCE"), call("getBlockedPowers"), op(Opcodes.ICONST_1), op(Opcodes.BALOAD), op(Opcodes.IFNE));
+                    AbstractInsnNode[] ring = one(in, field(Opcodes.GETSTATIC, "Companion"), op(Opcodes.ALOAD), call("getSifRing"), op(Opcodes.IFNULL), intConst(64), op(Opcodes.GOTO), intConst(32));
+                    if (gate == null || ring == null || find(in, call("addBlockSwapper")).size() != 1 || find(in, call("shouldBreak")).size() != 1) return false;
+                    FieldInsnNode handler = (FieldInsnNode) gate[0];
+                    MethodInsnNode powers = (MethodInsnNode) gate[1];
+                    // the felling itself no longer depends on Sif; the Sif ring counts only while Sif is not blocked
+                    replace(in, gate[3], insn(Opcodes.POP), insn(Opcodes.ICONST_0));
+                    remove(in, gate[2]);
+                    after(in, ring[2], new FieldInsnNode(Opcodes.GETSTATIC, handler.owner, handler.name, handler.desc),
+                            new MethodInsnNode(powers.getOpcode(), powers.owner, powers.name, powers.desc, powers.itf), insn(Opcodes.ICONST_1), insn(Opcodes.BALOAD),
+                            hook(HOOKS, "unlessBlocked", "(Ljava/lang/Object;Z)Ljava/lang/Object;"));
+                    grow(in, 3, 0);
+                    return true;
+                }),
+                PortFix.of(P + "core/asm/hook/extender/ItemAuraRingExtender", "Botania's Bands of Aura never pay mana a tool asks for (they hold endless mana, so tools ran for free from them)", (c, a) -> {
+                    MethodNode m = a.method("canExportManaToItem");
+                    if (m == null || (m.access & Opcodes.ACC_STATIC) == 0 || Type.getArgumentTypes(m.desc).length != 3 || !m.desc.endsWith(")Z")) return false;
+                    if (code(m).size() > 6 || find(m, op(Opcodes.ICONST_1), op(Opcodes.IRETURN)).size() != 1) return false;
+                    delegate(m, HOOKS, "auraRingExports", "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z");
+                    return true;
+                }),
+                PortFix.of(P + "item/equipment/bauble/ItemAuraRingAlfheim", "Alfheim's aura rings never pay mana a tool asks for (they hold endless mana, so tools ran for free from them)", (c, a) -> {
+                    MethodNode m = a.method("canExportManaToItem");
+                    if (m == null || (m.access & Opcodes.ACC_STATIC) != 0 || Type.getArgumentTypes(m.desc).length != 2 || !m.desc.endsWith(")Z")) return false;
+                    if (code(m).size() != 2 || find(m, op(Opcodes.ICONST_1), op(Opcodes.IRETURN)).size() != 1) return false;
+                    delegate(m, HOOKS, "auraRingExports", "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z");
                     return true;
                 }));
     }
