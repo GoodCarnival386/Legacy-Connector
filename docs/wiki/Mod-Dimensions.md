@@ -26,11 +26,11 @@ mods link to their own, and `Loader.isModLoaded` does not report a mod of the ot
 
 ## Modern terrain for mod dimensions
 
-Off by default. With `worldgen.modernDimensionTerrain = true`, every 1.7.10 mod dimension gets its terrain from the game's
-modern noise instead of the mod's `provideChunk`; `<id>=off` in `worldgen.modernDimensionTerrain.dimensions` keeps one
-dimension's own terrain (see [Configuration](Configuration.md)). It suits a dimension whose generator is built on vanilla's
-height-noise algorithm; a map-driven or hand-shaped one loses its own shape. With the switch `false`, `<id>` or `<id>=on` in
-that list turns it on for a dimension whose generator qualifies, `<id>=force` for any. The mod's biome layout (`LegacyBiomeSource`), its `populate` (biome decorators, structures it builds), its
+On by default for the dimensions it suits (`worldgen.modernDimensionTerrain = eligible`): a 1.7.10 mod dimension whose
+generator is built on vanilla's height-noise algorithm gets its terrain from the game's modern noise instead of the mod's
+`provideChunk`; map-driven or hand-shaped ones keep their own. `true` applies it to every mod dimension (those lose their own
+shape), `false` to none; `<id>=off`, `<id>=on` and `<id>=force` in `worldgen.modernDimensionTerrain.dimensions` decide one
+dimension (see [Configuration](Configuration.md)). The mod's biome layout (`LegacyBiomeSource`), its `populate` (biome decorators, structures it builds), its
 structure generators, the IWorldGenerators of all mods and the dimension's sky and physics stay as they are. Only the
 shape of the land changes:
 
