@@ -13,6 +13,14 @@ instance of the class the legacy game passed there (`ChunkProviderHell`/`ChunkGe
 `...Generate`/`...Overworld` or `...Flat` in the overworld; a do-nothing stand-in, `GeneratorProviders1710`/`1122`), because many mods
 split the dimensions with `instanceof` and let the overworld be the default branch.
 
+The world's own generator, `WorldServer.theChunkProviderServer.currentChunkProvider` (1.7.10), is the mod's chunk provider in a legacy
+mod dimension. In every other server world it is created on first read: an instance of the same vanilla class, backed by the level's
+modern `ChunkGenerator` (`ModernTerrain1710`). Mods use it to regenerate or inspect a chunk's original terrain. Its `provideChunk`
+runs biomes, noise and surface on a detached proto chunk and returns a detached legacy array chunk, so it never writes to the world
+and the terrain matches the world's, except for carvers and features. Its `populate` runs the level's biome decoration on a loaded
+chunk (server thread only) without the legacy world generators: as in 1.7.10, those come from `GameRegistry.generateWorld`, which
+callers run separately.
+
 ### Where legacy biomes generate
 
 In a default world, legacy biomes enter the overworld the way a modern biome mod adds its biomes: as climate parameter points

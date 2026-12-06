@@ -34,6 +34,7 @@ public class LegacyGeneratorDeepFeature extends Feature<LegacyGeneratorDeepFeatu
 
     @Override
     public boolean place(FeaturePlaceContext<Config> ctx) {
+        if (org.kylepitcock.legacyconnector.core.worldgen.LegacyWorldGenFeature.legacyGeneratorsOff()) return false;
         ResourceLocation id = ctx.config().generator();
         LegacyGenerators.Generator g = LegacyGenerators.byId(id);
         if (g == null || g.deepRunner() == null) {
