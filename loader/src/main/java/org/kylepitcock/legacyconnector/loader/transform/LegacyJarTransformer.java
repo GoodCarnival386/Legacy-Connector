@@ -683,6 +683,8 @@ public final class LegacyJarTransformer {
             result.notes.addAll(org.kylepitcock.legacyconnector.loader.transform.compat.PortFixes.apply(node, version));
             if (LegacyAsmVisitorApi.upgrade(node)) result.compatRedirects++;
             result.compatRedirects += JavaCompatRedirects.apply(node);
+            int superWrappers = SuperWrappers.apply(node);
+            if (superWrappers > 0) result.notes.add(superWrappers + " SuperWrapper placeholder(s) in " + node.name.replace('/', '.') + " call the target class's own method");
             if (jar.sourceVersion == LegacyVersion.V1_2_5) result.compatRedirects += SingleWorldRemote.apply(node);
             result.compatRedirects += ForwardRedirects.apply(node, version);
             InterfaceFlags.apply(node, hierarchy);
