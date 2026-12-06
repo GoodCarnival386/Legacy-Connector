@@ -19,6 +19,7 @@ public final class Registry {
         all.addAll(RivalRebelsFixes.all());
         all.addAll(DragonAPIFixes.all());
         all.addAll(RotaryCraftFixes.all());
+        all.addAll(ReactorCraftFixes.all());
         return all;
     }
 }
