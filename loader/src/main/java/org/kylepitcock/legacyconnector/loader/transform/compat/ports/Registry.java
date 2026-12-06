@@ -16,6 +16,7 @@ public final class Registry {
         all.addAll(NaturaFixes.all());
         all.addAll(MaricultureFixes.all());
         all.addAll(MinechemFixes.all());
+        all.addAll(GeoChestsFixes.all());
         return all;
     }
 }

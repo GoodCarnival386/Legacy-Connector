@@ -206,7 +206,9 @@ public class LegacyBlockAdapter extends net.minecraft.world.level.block.Block {
         if (hardness < 0) p.strength(-1.0F, 3600000.0F);
         else p.strength(hardness, resistance);
         p.sound(sound(legacy.stepSound));
-        int light = legacy.getLightValue();
+        // 1.7.10 clamped a block's light to 15 when the light engine read it (mods declared values such as 50); the modern state keeps
+        // the value as given
+        int light = Math.min(15, legacy.getLightValue());
         if (light > 0) p.lightLevel(s -> light);
         if (!legacy.isOpaqueCube()) {
             p.noOcclusion();
