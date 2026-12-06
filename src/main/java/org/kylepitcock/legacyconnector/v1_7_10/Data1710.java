@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 import legacyconnector.v1_7_10.net.minecraft.block.Block;
+import legacyconnector.v1_7_10.net.minecraft.block.material.Material;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.packs.PackType;
 import org.kylepitcock.legacyconnector.core.pack.GeneratedPack;
@@ -66,6 +67,11 @@ public final class Data1710 implements GeneratedPack.Contributor {
 
     /** The mineable and tool tier tags of one modern block of a legacy block, from the legacy harvest rule of {@code meta}. */
     private static void tagBlock(Block b, String id, String deepId, int meta, Map<String, Set<String>> tags) {
+        try {
+            materialTags(b.getMaterial(), id, deepId, tags);
+        } catch (RuntimeException | LinkageError e) {
+            // a mod material the shim cannot build: no material tool tags
+        }
         {
             String tool = b.getHarvestTool(meta);
             int level = b.getHarvestLevel(meta);
@@ -91,6 +97,25 @@ public final class Data1710 implements GeneratedPack.Contributor {
                 set.add(id);
                 if (deepId != null) set.add(deepId);
             }
+        }
+    }
+
+    /**
+     * The tools 1.7.10 sped up by the block's material, whatever harvest tool the block declared: {@code ItemAxe.func_150893_a} on wood,
+     * plants and vine, {@code ItemPickaxe} on rock, iron and anvil, {@code ItemSword} (1.5x) on plants, vine, coral, leaves and gourd.
+     * A wood block that never called {@code setHarvestLevel("axe")} was still mined fast with an axe; without the tag a modern axe
+     * mines it at hand speed. Only speed: none of these tags makes a tool required.
+     */
+    private static void materialTags(legacyconnector.v1_7_10.net.minecraft.block.material.Material m, String id, String deepId, Map<String, Set<String>> tags) {
+        if (m == null) return;
+        String mineable = m == Material.wood || m == Material.plants || m == Material.vine ? "minecraft:mineable/axe"
+                : m == Material.rock || m == Material.iron || m == Material.anvil ? "minecraft:mineable/pickaxe" : null;
+        boolean sword = m == Material.plants || m == Material.vine || m == Material.coral || m == Material.leaves || m == Material.gourd;
+        for (String tag : new String[] {mineable, sword ? net.minecraft.tags.BlockTags.SWORD_EFFICIENT.location().toString() : null}) {
+            if (tag == null) continue;
+            Set<String> set = tags.computeIfAbsent(tag, k -> new LinkedHashSet<>());
+            set.add(id);
+            if (deepId != null) set.add(deepId);
         }
     }
 

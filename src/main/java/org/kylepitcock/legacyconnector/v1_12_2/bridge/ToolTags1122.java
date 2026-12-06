@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 import legacyconnector.v1_12_2.net.minecraft.block.Block;
+import legacyconnector.v1_12_2.net.minecraft.block.material.Material;
 import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
 import net.minecraft.core.registries.BuiltInRegistries;
 
@@ -63,6 +64,7 @@ public final class ToolTags1122 {
             if (tool == null) tool = t;
             if (tool.equals(t)) level = Math.min(level, Math.max(0, b.getHarvestLevel(state)));
         }
+        materialTags(b.getMaterialLegacy(), id, tags);
         // 1.12 asked the material: modern shears and hoes ask the leaves tag (mineable/hoe includes it)
         if (b.getMaterialLegacy() == legacyconnector.v1_12_2.net.minecraft.block.material.Material.LEAVES) {
             tags.computeIfAbsent("minecraft:leaves", k -> new LinkedHashSet<>()).add(id);
@@ -82,6 +84,20 @@ public final class ToolTags1122 {
         };
         if (mineable != null) tags.computeIfAbsent(mineable, k -> new LinkedHashSet<>()).add(id);
         if (mineable != null && level >= 1) tags.computeIfAbsent(TIERS[Math.min(level, 3)], k -> new LinkedHashSet<>()).add(id);
+    }
+
+    /**
+     * The tools 1.12 sped up by the block's material, whatever harvest tool the block declared: {@code ItemAxe.EFFECTIVE_ON} materials wood,
+     * plants and vine, {@code ItemPickaxe} rock, iron and anvil, {@code ItemSword} (1.5x) plants, vine, coral, leaves and gourd. A wood block
+     * that never called {@code setHarvestLevel("axe")} was still mined fast with an axe. Only speed: none of these tags makes a tool required.
+     */
+    private static void materialTags(legacyconnector.v1_12_2.net.minecraft.block.material.Material m, String id, Map<String, Set<String>> tags) {
+        if (m == null) return;
+        String mineable = m == Material.WOOD || m == Material.PLANTS || m == Material.VINE ? "minecraft:mineable/axe"
+                : m == Material.ROCK || m == Material.IRON || m == Material.ANVIL ? "minecraft:mineable/pickaxe" : null;
+        if (mineable != null) tags.computeIfAbsent(mineable, k -> new LinkedHashSet<>()).add(id);
+        if (m == Material.PLANTS || m == Material.VINE || m == Material.CORAL || m == Material.LEAVES || m == Material.GOURD)
+            tags.computeIfAbsent(net.minecraft.tags.BlockTags.SWORD_EFFICIENT.location().toString(), k -> new LinkedHashSet<>()).add(id);
     }
 
     /**

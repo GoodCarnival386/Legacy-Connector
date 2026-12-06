@@ -304,6 +304,20 @@ blocks), so with one block every subtype came out as metadata 0 (EvilCraft even 
 1.12.2 is not flattened yet: there an `ItemBlock` is one modern item (no per-subtype items), so the flattening would first
 need per-subtype block items.
 
+## Mining tags
+
+Modern tools decide speed and drops from block tags, so the layer writes them from the legacy harvest rules
+(`v1_7_10/Data1710`, `v1_12_2/bridge/ToolTags1122`):
+
+- The declared tool and level (`setHarvestLevel`, or an override of `getHarvestTool`/`getHarvestLevel`) give
+  `mineable/<tool>` and `needs_<tier>_tool`. A block that declares no tool but whose material needs one (rock, iron, anvil)
+  is a level-0 pickaxe block, as in Forge.
+- The material also sped up tools on its own, whatever tool the block declared: the axe on wood, plants and vine, the
+  pickaxe on rock, iron and anvil, the sword (1.5x) on plants, vine, coral, leaves and gourd (1.7.10 `func_150893_a`,
+  1.12 `EFFECTIVE_ON`). Those blocks join `mineable/axe`, `mineable/pickaxe` and `sword_efficient`, so a wood block that
+  never called `setHarvestLevel("axe")` is still mined fast by an axe. These tags only set speed: drops still need the
+  declared tool only where the material requires one.
+
 ## Translations
 
 1.7.10 had two tables: the server's `StringTranslate` (what `StatCollector` reads) and the client's `Locale` (`I18n`, which
