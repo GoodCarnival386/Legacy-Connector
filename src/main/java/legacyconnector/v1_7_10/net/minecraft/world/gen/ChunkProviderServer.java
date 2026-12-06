@@ -72,7 +72,7 @@ public class ChunkProviderServer implements IChunkProvider {
             if (p.mcc$generator == null) {
                 p.mcc$generator = legacy != null ? legacy
                         : org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator.legacyGenerated(p.mcc$world) ? null
-                        : org.kylepitcock.legacyconnector.v1_7_10.bridge.ModernTerrain1710.providerFor(p.mcc$world);
+                        : org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaChunkProvider1710.providerFor(p.mcc$world);
             }
         }
         return p.mcc$generator;

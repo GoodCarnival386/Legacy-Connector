@@ -41,13 +41,13 @@ import org.kylepitcock.legacyconnector.core.worldgen.LegacyWorldGenFeature;
  * decorates a loaded chunk of the world with the level's features, without the legacy world generators: in 1.7.10 those ran from
  * {@code GameRegistry.generateWorld}, which the caller runs separately.
  */
-public final class ModernTerrain1710 {
+public final class VanillaChunkProvider1710 {
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/ModernTerrain");
     private static final java.util.concurrent.atomic.AtomicInteger FAILURES = new java.util.concurrent.atomic.AtomicInteger();
 
     private final World world;
 
-    ModernTerrain1710(World world) {
+    VanillaChunkProvider1710(World world) {
         this.world = world;
     }
 
@@ -57,7 +57,7 @@ public final class ModernTerrain1710 {
      */
     public static IChunkProvider providerFor(World world) {
         if (world == null || !(world.mcc$levelObject() instanceof ServerLevel)) return null;
-        return GeneratorProviders1710.backed(world, new ModernTerrain1710(world));
+        return GeneratorProviders1710.backed(world, new VanillaChunkProvider1710(world));
     }
 
     /** A detached copy of the chunk as the level's generator makes it (biomes, noise, surface), or the empty chunk when that fails. */

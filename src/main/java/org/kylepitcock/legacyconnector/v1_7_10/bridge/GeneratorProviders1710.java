@@ -50,10 +50,10 @@ final class GeneratorProviders1710 {
 
     /**
      * The generator of a server world of a modern-generated dimension ({@code ChunkProviderServer.currentChunkProvider}): an instance of
-     * the class 1.7.10 had there, answering with the level's own terrain ({@link ModernTerrain1710}); a plain provider in a dimension
+     * the class 1.7.10 had there, answering with the level's own terrain ({@link VanillaChunkProvider1710}); a plain provider in a dimension
      * 1.7.10 had no generator class of.
      */
-    static IChunkProvider backed(World world, ModernTerrain1710 terrain) {
+    static IChunkProvider backed(World world, VanillaChunkProvider1710 terrain) {
         try {
             if (world.mcc$levelObject() instanceof net.minecraft.server.level.ServerLevel level) {
                 var key = level.dimension();
@@ -69,7 +69,7 @@ final class GeneratorProviders1710 {
         return new Plain(terrain);
     }
 
-    private static IChunkProvider withTerrain(IChunkProvider provider, ModernTerrain1710 terrain) {
+    private static IChunkProvider withTerrain(IChunkProvider provider, VanillaChunkProvider1710 terrain) {
         if (provider instanceof Hell p) p.terrain = terrain;
         else if (provider instanceof End p) p.terrain = terrain;
         else if (provider instanceof Overworld p) p.terrain = terrain;
@@ -78,7 +78,7 @@ final class GeneratorProviders1710 {
     }
 
     /** The level's terrain as a chunk provider of no vanilla class (a modern mod's dimension). */
-    private record Plain(ModernTerrain1710 terrain) implements IChunkProvider {
+    private record Plain(VanillaChunkProvider1710 terrain) implements IChunkProvider {
         @Override
         public boolean chunkExists(int x, int z) {
             return true;
@@ -115,7 +115,7 @@ final class GeneratorProviders1710 {
 
     static final class Hell extends ChunkProviderHell {
         /** The level's terrain this generator answers with (null: the shared stand-in, which generates nothing). */
-        ModernTerrain1710 terrain;
+        VanillaChunkProvider1710 terrain;
 
         private Hell() {
             super(null, 0L);
@@ -163,7 +163,7 @@ final class GeneratorProviders1710 {
 
     static final class End extends ChunkProviderEnd {
         /** The level's terrain this generator answers with (null: the shared stand-in, which generates nothing). */
-        ModernTerrain1710 terrain;
+        VanillaChunkProvider1710 terrain;
 
         private End() {
             super(null, 0L);
@@ -206,7 +206,7 @@ final class GeneratorProviders1710 {
 
     static final class Overworld extends ChunkProviderGenerate {
         /** The level's terrain this generator answers with (null: the shared stand-in, which generates nothing). */
-        ModernTerrain1710 terrain;
+        VanillaChunkProvider1710 terrain;
 
         private Overworld() {
             super(null, 0L, false);
@@ -230,7 +230,7 @@ final class GeneratorProviders1710 {
 
     static final class Flat extends ChunkProviderFlat {
         /** The level's terrain this generator answers with (null: the shared stand-in, which generates nothing). */
-        ModernTerrain1710 terrain;
+        VanillaChunkProvider1710 terrain;
 
         private Flat() {
             super(null, 0L, false, null);
