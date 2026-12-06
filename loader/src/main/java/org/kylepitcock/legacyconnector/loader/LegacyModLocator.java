@@ -568,6 +568,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             // Legacy coremods' class transformers, loaded on the first cache miss (only then is anything translated).
             List<LegacyJar> loading = legacy.stream()
                     .filter(j -> skipReason(j) == null && LibraryBridges.replacing(j, bridges) == null && LibraryBridges.obsoleteReason(j) == null).toList();
+            transformer.accessTransformers(org.kylepitcock.legacyconnector.loader.transform.LegacyAccessTransformers.of(loading));
             // The runtime wires the Forge 1.20.1 facades (events, capabilities, networking) for translated
             // mods and translated Forge 1.20.1 mods nested in their Jar-in-Jar archives.
             Set<String> forge1201Mods = new java.util.LinkedHashSet<>();
@@ -1660,7 +1661,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     if (jar.mixinConfigs != null) {
                         w.write("  " + LegacyModReportNotes.mixinStatus(jar.version, jar.mixinConfigs) + "\n");
                     }
-                    if (jar.accessTransformer != null) w.write("  NOTE: legacy access transformer " + jar.accessTransformer + " ignored (shim members are public).\n");
+                    if (jar.accessTransformer != null) w.write("  NOTE: legacy access transformer " + jar.accessTransformer + " applied to the other mods' classes it names (shim members are public).\n");
                     for (String n : jar.notes) w.write("  note: " + n + "\n");
                     String outcome = e.getValue();
                     w.write(outcome.startsWith("  ") ? outcome : "  " + outcome + "\n");

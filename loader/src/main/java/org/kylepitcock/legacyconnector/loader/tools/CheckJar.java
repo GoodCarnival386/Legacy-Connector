@@ -199,6 +199,7 @@ public final class CheckJar {
             }
         }
         transformer.presentMods(jars.stream().flatMap(j -> j.mods.stream()).map(m -> m.legacyId).toList());
+        transformer.accessTransformers(org.kylepitcock.legacyconnector.loader.transform.LegacyAccessTransformers.of(jars));
         // -Pcoremods=true: the set's coremod class transformers run over every class of every jar, as in the game (a coremod that adds a field or an interface to
         // another mod's class: the jar that uses the member links only with it)
         String coremodFlag = LoaderFlags.CHECK_COREMODS.get();

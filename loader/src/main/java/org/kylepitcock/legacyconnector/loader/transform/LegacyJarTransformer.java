@@ -124,14 +124,32 @@ public final class LegacyJarTransformer {
         return this;
     }
 
+    private LegacyAccessTransformers accessTransformers;
+
+    /** The set's legacy access transformers (FMLAT), applied to every jar's classes before the coremods, as FML did. */
+    public LegacyJarTransformer accessTransformers(LegacyAccessTransformers accessTransformers) {
+        this.accessTransformers = accessTransformers == null || accessTransformers.isEmpty() ? null : accessTransformers;
+        return this;
+    }
+
     private Contents readPatched(LegacyJar jar) throws IOException {
         Contents c = read(jar);
+        if (accessTransformers != null && jar.version != LegacyVersion.V1_20_1) {
+            int[] opened = {0};
+            c.classes.replaceAll((name, bytes) -> {
+                byte[] result = accessTransformers.apply(name, bytes);
+                if (result != bytes) opened[0]++;
+                return result;
+            });
+            if (opened[0] > 0) c.notes.add("A legacy access transformer of the set widens " + opened[0] + " class(es) of this jar");
+        }
         if (jar.version == LegacyVersion.V1_12_2
                 && org.kylepitcock.legacyconnector.loader.transform.compat.LateMixinBootstrap1122.adapt(jar, c.classes, c.other)) {
             c.notes.add("The early mixin calls its bootstrap completion callback on mod construction; NeoForge registers the late config");
         }
         if (patcher != null) {
-            c.classes.replaceAll((name, bytes) -> patcher.patch(jar, name, bytes));
+            // multi-release copies (META-INF/versions/N/...) never reached LaunchWrapper's coremods, and the translated jar is not multi-release
+            c.classes.replaceAll((name, bytes) -> name.startsWith("META-INF/") ? bytes : patcher.patch(jar, name, bytes));
             // what coremods added to Minecraft's classes (interfaces and their accessors) becomes mixins on the shim classes, translated with the jar
             CoremodAdditionMixins.addTo(jar, c.classes, shim);
         }
