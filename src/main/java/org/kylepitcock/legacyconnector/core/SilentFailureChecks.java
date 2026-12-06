@@ -150,8 +150,10 @@ public final class SilentFailureChecks {
         var level = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer().overworld();
         var pig = EntityType.PIG.create(level);
         if (pig == null) return List.of("could not create a pig");
-        pig.moveTo(0.5, 100, 0.5, 0, 0);
-        level.addFreshEntity(pig);
+        // in the spawn chunks: those stay loaded (0, 0 is not loaded in a world whose spawn is elsewhere, and the pig would never be added)
+        var spawn = level.getSharedSpawnPos();
+        pig.moveTo(spawn.getX() + 0.5, level.getMaxBuildHeight() - 10, spawn.getZ() + 0.5, 0, 0);
+        if (!level.addFreshEntity(pig)) return List.of("could not add the pig");
         try {
             var view = org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(pig);
             var world = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level);
