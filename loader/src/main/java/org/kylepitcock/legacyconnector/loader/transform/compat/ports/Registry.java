@@ -17,6 +17,7 @@ public final class Registry {
         all.addAll(MaricultureFixes.all());
         all.addAll(MinechemFixes.all());
         all.addAll(GeoChestsFixes.all());
+        all.addAll(QCraftFixes.all());
         return all;
     }
 }
