@@ -861,7 +861,8 @@ public final class LegacyCoreModTransformers {
         try {
             String text = new String(bytes, java.nio.charset.StandardCharsets.ISO_8859_1);
             // also the (URLClassLoader) casts of dependency loaders (Galacticraft's plugin adds its libraries to the class path)
-            if (!text.contains("com/google/common/base/Objects") && !text.contains("java/net/URLClassLoader")) return bytes;
+            // any Guava/Netty use: Guava 17's CharMatcher constants (ASJCore's PreConfiguration reads JAVA_LETTER_OR_DIGIT) became factory methods too
+            if (!text.contains("com/google/common/") && !text.contains("io/netty/") && !text.contains("java/net/URLClassLoader")) return bytes;
             org.objectweb.asm.tree.ClassNode node = new org.objectweb.asm.tree.ClassNode();
             new ClassReader(bytes).accept(node, 0);
             if (JavaCompatRedirects.apply(node) == 0) return bytes;
