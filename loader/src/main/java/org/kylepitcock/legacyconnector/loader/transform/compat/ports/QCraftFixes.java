@@ -147,7 +147,58 @@ final class QCraftFixes {
                     if (r == null) return false;
                     replace(m, r[0], hook(HOOKS, "containsBytes", "(Ljava/util/Set;Ljava/lang/Object;)Z"));
                     return true;
+                }),
+                PortFix.of(P + "BlockQuantumPortal", "A deployed quantum portal no longer breaks itself on neighbour changes (it ran the Nether portal's glass-frame check, which a quantum frame never passes; the computer deploys and removes it)", (c, a) -> {
+                    String world = a.mcDesc("net/minecraft/world/World");
+                    String block = a.mcDesc("net/minecraft/block/Block");
+                    MethodNode m = a.method("onNeighborBlockChange", "(" + world + "III" + block + ")V");
+                    if (m == null || find(m, call("setBlockToAir")).size() < 3 || find(m, field(Opcodes.GETSTATIC, "glass")).isEmpty()) return false;
+                    m.instructions.clear();
+                    m.instructions.add(insn(Opcodes.RETURN));
+                    m.tryCatchBlocks.clear();
+                    if (m.localVariables != null) m.localVariables.clear();
+                    m.maxStack = 0;
+                    return true;
+                }),
+                PortFix.of("dan200/QCraft", "Energizing a quantum teleporter needs the portal-creation permission (anybody could; a computer that is not a teleporter still energizes for everyone)", (c, a) -> {
+                    String player = a.mcDesc("net/minecraft/entity/player/EntityPlayer");
+                    MethodNode m = serverPacketHandler(c, player);
+                    AbstractInsnNode[] r = one(m, call("tryEnergize"), op(Opcodes.POP));
+                    if (r == null) return false;
+                    before(m, r[0], aload(1));
+                    replace(m, r[0], hook(HOOKS, "energize", "(Ljava/lang/Object;" + player + ")Ljava/lang/Object;"));
+                    grow(m, 1, 0);
+                    return true;
+                }),
+                PortFix.of("dan200/QCraft", "Quantum computer packets are checked: well-formed, a loaded computer within 8 blocks of the player, and a remote trip confirmed only after the server asked (any coordinates, distance and confirmation were taken)", (c, a) -> {
+                    String player = a.mcDesc("net/minecraft/entity/player/EntityPlayer");
+                    MethodNode handler = serverPacketHandler(c, player);
+                    MethodNode query = null;
+                    for (MethodNode m : c.methods) {
+                        if (m.name.equals("requestQueryGoToServer") && (m.access & Opcodes.ACC_STATIC) != 0 && m.desc.startsWith("(" + player + "L")) query = m;
+                    }
+                    if (handler == null || query == null || !handler.name.equals("handleServerPacket") || find(handler, field(Opcodes.GETFIELD, "dataInt")).isEmpty()) return false;
+                    head(query, aload(0), aload(1), hook(HOOKS, "queryAsked", "(" + player + "Ljava/lang/Object;)V"));
+                    grow(query, 2, 0);
+                    return Wrap.method(c, handler, HOOKS, "serverPacket", "(Ljava/lang/Class;Ljava/lang/Object;" + player + ")V", true);
+                }),
+                PortFix.of("dan200/QCraft", "A server key is trusted with /qcraft verify only when the luggage's signature checks out (it was trusted first, and a bad signature found only afterwards)", (c, a) -> {
+                    String player = a.mcDesc("net/minecraft/entity/player/EntityPlayer");
+                    MethodNode m = a.method("verifyIncomingLuggage", "(" + player + player + "[BZ)" + "L" + c.name + "$LuggageVerificationResult;");
+                    if (m == null || (m.access & Opcodes.ACC_STATIC) == 0 || find(m, call("verifyData")).isEmpty() || find(m, call("getVerifiedPublicKeys")).isEmpty()) return false;
+                    return Wrap.method(c, m, HOOKS, "verifyLuggage", "(Ljava/lang/Class;" + player + player + "[BZ)Ljava/lang/Object;", true);
                 }));
+    }
+
+    /** QCraft.handleServerPacket(QCraftPacket, EntityPlayer), or the original it wraps once the packet check is in front of it. */
+    private static MethodNode serverPacketHandler(ClassNode c, String player) {
+        for (MethodNode m : c.methods) {
+            if (m.name.equals("handleServerPacket" + Wrap.SUFFIX) && m.desc.endsWith(player + ")V")) return m;
+        }
+        for (MethodNode m : c.methods) {
+            if (m.name.equals("handleServerPacket") && (m.access & Opcodes.ACC_STATIC) != 0 && m.desc.endsWith(player + ")V")) return m;
+        }
+        return null;
     }
 
     /** Turns a static field of {@code c} that only instance methods use into an instance field (the static initialiser's default write goes). */

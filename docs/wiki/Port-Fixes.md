@@ -279,10 +279,14 @@ Note: the Alfheim patches were verified with ASJCore and Botania in the jar set.
 - **handled by LC** — heatscar drops (LC dispatches `dropItem` to the flamestring drop)
 - **handled by LC** — hard-coded 0..256 heights (generic build-range rewrite)
 - **n.a.** — leaves dropping void block entities, willow leaf persistence, chunk-border trees/clouds (port-only worldgen)
-- **skipped** — workbench distance check (the container has no position)
-- **skipped** — Nether furnace facing (same math as vanilla in 2.2.0.1; not reproduced)
-- **skipped** — cows/sheep tempted by every barleyFood meta (needs meta-aware tempt AI)
-- **skipped** — sapling soil, ghostwood generation, saguaro fruit, redwood grove, blaze rails (behaviour rewrites, not narrow patches)
+- **patched** — workbench screen usable at any distance and after the workbench was gone (the GUI handler gives the server's screen its workbench's position; it closes like vanilla's: workbench gone or more than 8 blocks away)
+- **n.a.** — Nether furnace facing (not a 1.7.10 bug: `NetherrackFurnaceLogic.setDirection` uses vanilla's furnace math, and LC hands the mod the modern yaw unchanged, so the furnace faces the placer as it did in 1.7.10)
+- **patched** — cows/sheep tempted by every barleyFood meta (a tempt task for barley, meta 0, only)
+- **patched** — darkwood/fusewood saplings planted on soul sand or tainted soil never grew (a sapling's tree accepts them; worldgen keeps the 1.7.10 soil rule)
+- **patched** — ghostwood never generated (Nether ground search instead of the sakura grass/dirt search) and ghostwood saplings never grew (Nether soil accepted)
+- **patched** — saguaro fruit over air fell off at the next neighbour update (a fruit stays while its trunk does)
+- **patched** — redwood grove: a lone sapling or bone meal grew a redwood, and a ripe grove cleared its saplings before the tree could grow (now 40 redwood saplings in the 7x7, all in the 9x9 used up, as the grove code meant)
+- **patched** — blaze rails: the powered rail's push off a wall ran along the wrong axis; the blaze activator rail never activated carts (applies to carts on LC's legacy rail physics, which is what rides mod rails)
 
 ## OpenModularTurrets
 
@@ -315,12 +319,12 @@ Note: the Alfheim patches were verified with ASJCore and Botania in the jar set.
 - **n.a.** — "Shapes settle" after area teleport (port-side)
 - **patched** — tooManyPossiblePortals was static (per computer now)
 - **patched** — Empty server list crashed the server picker
-- **skipped** — Portal blocks broke themselves on neighbour changes (the port moved deploy/undeploy to the computer; a redesign, not a narrow patch)
+- **patched** — Portal blocks broke themselves on neighbour changes (they ran the Nether portal's glass-frame check; the block's neighbour check is gone, the computer already deploys and removes the portal)
 - **patched** — Ore sparkle y bound (bottom face never sparkled)
-- **skipped** — Signature checked before trusting a key with force-verify (reordering the verification flow is a security redesign)
+- **patched** — Signature checked before trusting a key with force-verify (a hook in front of `verifyIncomingLuggage` fails a bad signature as a signature violation before the key is added)
 - **patched** — Travelling player told the link was verified (the admin got the message twice)
-- **skipped** — Packet validation: coordinates, distance, permissions, pending query (security hardening, not a 1.7.10 behaviour bug with a narrow patch)
-- **skipped** — Energizing needs portal permission (permission design change)
+- **patched** — Packet validation: well-formed packets, a loaded computer within 8 blocks, and a remote trip confirmed only after the server asked (same computer, within a minute, once); the mod's own permission checks stay
+- **patched** — Energizing a teleporter needs the portal-creation permission (other computers energize for everyone, as before)
 - **patched** — Unverified luggage set compared byte[] by identity
 - **patched** — Mining speed of a quantum block (uses the shown block's tool and harvest rules; blank blocks still break instantly)
 
