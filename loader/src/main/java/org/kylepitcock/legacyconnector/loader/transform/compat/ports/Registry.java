@@ -25,6 +25,13 @@ public final class Registry {
         all.addAll(HardcoreEnderExpansionFixes.all());
         all.addAll(LotrFixes.all());
         all.addAll(AlfheimFixes.all());
+        all.addAll(RedstoneArmoryFixes.all());
+        all.addAll(OpenModularTurretsFixes.all());
+        all.addAll(RivalRebelsFixes.all());
+        all.addAll(DragonAPIFixes.all());
+        all.addAll(RotaryCraftFixes.all());
+        all.addAll(ReactorCraftFixes.all());
+        all.addAll(ShadowWorldFixes.all());
         return all;
     }
 }
