@@ -78,6 +78,23 @@ public final class HardcoreEnderExpansionHooks {
         return world.getBlock(x, y, z).getMaterial();
     }
 
+    /**
+     * EntityBlockFallingDragonEgg.onUpdate, before the egg is set where it landed: a block there that the egg cannot simply replace (a
+     * torch, a slab, a rail) is broken with its drops, as a player breaking it would get them. 1.7.10 overwrote it without a drop.
+     */
+    public static void eggLanding(Object pos, World world) {
+        if (pos == null || world == null || world.isRemote) return;
+        if (!(world.mcc$liveLevel() instanceof net.minecraft.server.level.ServerLevel level)) return;
+        int x = (Integer) Reflect.get(pos, "x"), y = (Integer) Reflect.get(pos, "y"), z = (Integer) Reflect.get(pos, "z");
+        var at = new net.minecraft.core.BlockPos(x, y, z);
+        if (!level.isInWorldBounds(at)) return;
+        var state = level.getBlockState(at);
+        if (state.isAir() || state.canBeReplaced() || state.is(net.minecraft.world.level.block.Blocks.DRAGON_EGG)
+                || state.is(net.minecraft.world.level.block.Blocks.MOVING_PISTON) || state.getDestroySpeed(level, at) < 0.0F) return;
+        if (world.getBlock(x, y, z) == legacyconnector.v1_7_10.net.minecraft.init.Blocks.dragon_egg) return;
+        level.destroyBlock(at, true);
+    }
+
     /** EnergyChunkData.onUpdate: the released corrupted energy goes only into air (the spot is now in the chunk itself, not near the origin). */
     public static boolean energyRelease(Object pos, World world, Block block, int meta) {
         int x = (Integer) Reflect.get(pos, "x"), y = (Integer) Reflect.get(pos, "y"), z = (Integer) Reflect.get(pos, "z");

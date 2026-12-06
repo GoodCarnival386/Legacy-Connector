@@ -294,6 +294,21 @@ final class HardcoreEnderExpansionFixes {
                             hook(HOOKS, "brewingSlotValid", "(ZI" + stack + p.desc + ")Z")});
                     grow(valid, 3, 0);
                     return true;
+                }),
+                PortFix.of(P + "entity/block/EntityBlockFallingDragonEgg", "A falling dragon egg that lands in a torch, slab or other solid-placed block pops that block as an item before taking its place (it was overwritten without a drop)", (c, a) -> {
+                    MethodNode m = a.method("onUpdate", "()V");
+                    String world = a.mcDesc("net/minecraft/world/World");
+                    String block = a.mcDesc("net/minecraft/block/Block");
+                    // this.worldObj: still a field read here (the virtual-field pass turns it into mcc$get$worldObj later, the copy too)
+                    java.util.function.Predicate<AbstractInsnNode> getWorld = i -> i instanceof FieldInsnNode f && f.getOpcode() == Opcodes.GETFIELD
+                            && f.name.equals("worldObj") && f.desc.equals(world) || i instanceof MethodInsnNode mi && mi.name.equals("mcc$get$worldObj") && mi.desc.endsWith(")" + world);
+                    AbstractInsnNode[] r = one(m, op(Opcodes.ALOAD), load(Opcodes.ALOAD, 0), getWorld, load(Opcodes.ALOAD, 0), call("getBlock", "()" + block),
+                            i -> i instanceof MethodInsnNode mi && mi.owner.equals(POS) && mi.name.equals("setBlock") && mi.desc.equals("(" + world + block + ")Z"));
+                    if (r == null) return false;
+                    before(m, r[0], aload(((VarInsnNode) r[0]).var), aload(0), r[2].clone(java.util.Map.of()),
+                            hook(HOOKS, "eggLanding", "(Ljava/lang/Object;" + world + ")V"));
+                    grow(m, 2, 0);
+                    return true;
                 }));
     }
 }

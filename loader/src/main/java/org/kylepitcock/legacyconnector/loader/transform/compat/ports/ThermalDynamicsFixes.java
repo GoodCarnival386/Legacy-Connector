@@ -6,7 +6,9 @@ import java.util.List;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.VarInsnNode;
 import org.objectweb.asm.tree.TypeInsnNode;
 
 /** MOD-SPECIFIC FIXES: Thermal Dynamics 1.2.x (1.7.10). */
@@ -81,6 +83,71 @@ final class ThermalDynamicsFixes {
                     if (r == null) return false;
                     replace(m, r[1], aload(0), hook(HOOKS, "filterFlags", "(" + a.mcDesc("net/minecraft/nbt/NBTTagCompound")
                             + "Ljava/lang/String;Ljava/lang/Object;)B"));
+                    grow(m, 1, 0);
+                    return true;
+                }),
+                PortFix.of(P + "duct/attachments/filter/FilterLogic", "A filter or servo saved without its levels gets its tier's limits (a basic servo took the raw default of 64 items a trip, over its tier's 4)", (c, a) -> {
+                    MethodNode m = a.method("readFromNBT");
+                    AbstractInsnNode[] r = one(m, load(Opcodes.ALOAD, 0), field(Opcodes.GETFIELD, "levels"), op(Opcodes.ILOAD), field(Opcodes.GETSTATIC, "defaultLevels"),
+                            op(Opcodes.ILOAD), op(Opcodes.IALOAD), op(Opcodes.IASTORE));
+                    AbstractInsnNode[] min = one(m, field(Opcodes.GETSTATIC, "minLevels"), load(Opcodes.ALOAD, 0), field(Opcodes.GETFIELD, "type"), op(Opcodes.AALOAD));
+                    AbstractInsnNode[] max = one(m, field(Opcodes.GETSTATIC, "maxLevels"), load(Opcodes.ALOAD, 0), field(Opcodes.GETFIELD, "type"), op(Opcodes.AALOAD));
+                    if (r == null || min == null || max == null) return false;
+                    int i = ((VarInsnNode) r[2]).var;
+                    if (((VarInsnNode) r[4]).var != i) return false;
+                    FieldInsnNode mins = (FieldInsnNode) min[0], maxs = (FieldInsnNode) max[0], type = (FieldInsnNode) min[2];
+                    // levels[i] = max(minLevels[type][i], min(maxLevels[type][i], defaultLevels[i])), as initLevels sets a new one
+                    after(m, r[5],
+                            new FieldInsnNode(Opcodes.GETSTATIC, maxs.owner, maxs.name, maxs.desc), aload(0), new FieldInsnNode(Opcodes.GETFIELD, type.owner, type.name, type.desc),
+                            insn(Opcodes.AALOAD), iload(i), insn(Opcodes.IALOAD), new MethodInsnNode(Opcodes.INVOKESTATIC, "java/lang/Math", "min", "(II)I", false),
+                            new FieldInsnNode(Opcodes.GETSTATIC, mins.owner, mins.name, mins.desc), aload(0), new FieldInsnNode(Opcodes.GETFIELD, type.owner, type.name, type.desc),
+                            insn(Opcodes.AALOAD), iload(i), insn(Opcodes.IALOAD), new MethodInsnNode(Opcodes.INVOKESTATIC, "java/lang/Math", "max", "(II)I", false));
+                    grow(m, 3, 0);
+                    return true;
+                }),
+                PortFix.of(P + "duct/item/ItemGrid", "Each item duct grid runs only its own servos' sends (the list was static, shared by every grid in every world)", (c, a) -> {
+                    MethodNode clinit = a.method("<clinit>");
+                    MethodNode tick = a.method("tickGrid", "()V");
+                    if (clinit == null || tick == null) return false;
+                    List<AbstractInsnNode[]> uses = find(tick, i -> i.getOpcode() == Opcodes.GETSTATIC && i instanceof FieldInsnNode f && f.owner.equals(c.name)
+                            && f.name.equals("toTick") && f.desc.equals("Ljava/util/ArrayList;"));
+                    if (uses.isEmpty()) return false;
+                    for (MethodNode other : c.methods) {
+                        if (other == tick || other == clinit) continue;
+                        if (!find(other, field("toTick")).isEmpty()) return false; // another use this fix does not know
+                    }
+                    // the servos queue on the same per-grid lists once this class is patched (ServoItem fix, ThermalDynamicsHooks.servoToTick)
+                    head(clinit, hook(HOOKS, "itemGridPatched", "()V"));
+                    for (AbstractInsnNode[] u : uses) replace(tick, u[0], aload(0), hook(HOOKS, "gridToTick", "(Ljava/lang/Object;)Ljava/util/ArrayList;"));
+                    grow(tick, 1, 0);
+                    return true;
+                }),
+                PortFix.of(P + "duct/attachments/servo/ServoItem", "A servo queues its send on its own duct grid (it went on the static list shared by every grid)", (c, a) -> {
+                    MethodNode m = a.method("tick", "(I)V");
+                    AbstractInsnNode[] r = one(m, i -> i.getOpcode() == Opcodes.GETSTATIC && i instanceof FieldInsnNode f && f.owner.equals(P + "duct/item/ItemGrid")
+                            && f.name.equals("toTick"), load(Opcodes.ALOAD, 0), call("add", "(Ljava/lang/Object;)Z"), op(Opcodes.POP));
+                    if (r == null) return false;
+                    replace(m, r[0], aload(0), hook(HOOKS, "servoToTick", "(Ljava/lang/Object;)Ljava/util/ArrayList;"));
+                    grow(m, 1, 0);
+                    return true;
+                }),
+                PortFix.of(P + "duct/entity/TileTransportDuctCrossover", "Linking a viaduct crossover gives up after 100000 long-range ducts (a closed loop of them searched forever and hung the server)", (c, a) -> {
+                    MethodNode m = a.method("openGui");
+                    AbstractInsnNode[] loop = one(m, op(Opcodes.ILOAD), op(Opcodes.ICONST_M1), op(Opcodes.IF_ICMPEQ), op(Opcodes.IINC));
+                    if (loop == null) return false;
+                    int dir = ((VarInsnNode) loop[0]).var;
+                    int steps = ((org.objectweb.asm.tree.IincInsnNode) loop[3]).var;
+                    if (((org.objectweb.asm.tree.IincInsnNode) loop[3]).incr != 1) return false;
+                    List<AbstractInsnNode> order = code(m);
+                    AbstractInsnNode[] next = null;
+                    for (AbstractInsnNode[] n : find(m, op(Opcodes.ALOAD), load(Opcodes.ILOAD, dir), call("nextDirection", "(B)B"), op(Opcodes.ISTORE))) {
+                        if (order.indexOf(n[0]) > order.indexOf(loop[3]) && ((VarInsnNode) n[3]).var == dir) {
+                            if (next != null) return false;
+                            next = n;
+                        }
+                    }
+                    if (next == null) return false;
+                    after(m, next[2], iload(steps), hook(HOOKS, "crossoverStep", "(BI)B"));
                     grow(m, 1, 0);
                     return true;
                 }));
