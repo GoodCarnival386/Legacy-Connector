@@ -378,7 +378,7 @@ public final class CoremodSites {
 
     /**
      * World.getCollidingBoundingBoxes: a hook that takes the whole method over and answers the boxes an entity collides with in a region (instead of
-     * the blocks' and entities' own boxes). Values: world, entity (or null), the region.
+     * the blocks' and entities' own boxes). Values: world, entity, the region (a query without an entity keeps the game's answer).
      */
     public static final Site COLLISION_BOXES = site("boxes an entity collides with",
             new Class<?>[] {WORLD, ENTITY, legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB.class},
@@ -967,10 +967,12 @@ public final class CoremodSites {
      */
     public static java.util.List<net.minecraft.world.phys.shapes.VoxelShape> collisionShapes(net.minecraft.world.level.Level level,
             net.minecraft.world.entity.Entity entity, net.minecraft.world.phys.AABB region) {
-        if (!COLLISION_BOXES.active() || IN_COLLISION_HOOK.get() != null) return null;
+        // 1.7.10's getCollidingBoundingBoxes always had an entity (entity-less block queries, a spawn position check, went through
+        // func_147461_a, which the hooks never replaced): a query without one keeps the game's answer
+        if (entity == null || !COLLISION_BOXES.active() || IN_COLLISION_HOOK.get() != null) return null;
         IN_COLLISION_HOOK.set(Boolean.TRUE);
         try {
-            Object[] answer = COLLISION_BOXES.answer(legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), entity == null ? null : EntityBridge.wrap(entity),
+            Object[] answer = COLLISION_BOXES.answer(legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), EntityBridge.wrap(entity),
                     legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB.mcc$of(region));
             if (answer == null || !(answer[0] instanceof List<?> boxes)) return null;
             List<net.minecraft.world.phys.shapes.VoxelShape> out = new ArrayList<>(boxes.size());
