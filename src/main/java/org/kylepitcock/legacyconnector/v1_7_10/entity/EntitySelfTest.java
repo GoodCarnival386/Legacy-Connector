@@ -37,20 +37,44 @@ public final class EntitySelfTest {
     public static void register() {
         if (!Flags.ENTITY_SELF_TEST.on()) return;
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> start(e.getServer()));
-        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> tick());
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
+            if (SelfTestClock.ran()) tick();
+        });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> {
             if (ticks >= 0 && SPAWNED.contains(e.getEntity())) DEATH.put(e.getEntity(), e.getSource().getMsgId());
         });
-        // Every type is spawned, the mods' primed explosives too (LOTR's orc bombs, AbyssalCraft's ODBs): legacy explosions break blocks whatever
-        // mobGriefing says, and one run left a crater into the deepslate and 10,000 dropped blocks whose collisions stalled the server for minutes.
-        // The blast still happens (damage, knockback, the mods' own effects); only the test area's blocks stay.
+        // The self tests spawn every entity type and place and activate every block, the mods' explosives too (LOTR's orc bombs, AbyssalCraft's
+        // ODBs): legacy explosions break blocks whatever mobGriefing says. Runs left craters into the deepslate under the test areas and 10,000 to
+        // 20,000 dropped blocks whose collisions stalled the server for minutes. As with mobGriefing (pinned off above), the blast still happens
+        // (damage, knockback, the mods' own effects) but leaves the blocks; what exploded where is counted for the report.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ExplosionEvent.Detonate e) -> {
-            if (area != null && e.getLevel() == area.level() && area.contains(e.getExplosion().center())) e.getAffectedBlocks().clear();
+            if (!e.getAffectedBlocks().isEmpty()) {
+                var source = e.getExplosion().getDirectSourceEntity();
+                var c = e.getExplosion().center();
+                String key = (source == null ? "no entity" : EntityType.getKey(source.getType()).toString()) + " in " + e.getLevel().dimension().location()
+                        + " near chunk " + ((int) Math.floor(c.x) >> 4) + "," + ((int) Math.floor(c.z) >> 4);
+                synchronized (EXPLOSIONS) {
+                    EXPLOSIONS.merge(key, 1, Integer::sum);
+                }
+            }
+            e.getAffectedBlocks().clear();
+        });
+        // Mods' bosses act on the world far from where the test spawns them: Alfheim's Flugel clears its arena around its summoning
+        // point every tick and spawns the blocks as items itself (no gamerule stops that); spawned bare, the point is 0,0,0, under spawn.
+        // While the test runs, new item entities outside its area and outside the block test grid above spawn are kept out and counted.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> {
+            Area a = area;
+            if (ticks < 0 || ticks >= 100 || a == null || e.loadedFromDisk() || !(e.getEntity() instanceof net.minecraft.world.entity.item.ItemEntity)
+                    || e.getLevel() != a.level() || a.box().contains(e.getEntity().position())
+                    || e.getEntity().getY() >= e.getLevel().getMaxBuildHeight() - 100) return;
+            e.setCanceled(true);
+            KEPT_OUT.incrementAndGet();
         });
         // Other dev fixtures may stop the server early: report what there is.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> {
             if (ticks >= 0 && ticks < 100) {
                 ticks = 99;
+                SelfTestClock.end(e.getServer(), "entity");
                 tick();
             }
         });
@@ -64,6 +88,10 @@ public final class EntitySelfTest {
     }
 
     private static volatile Area area;
+
+    /** Explosions that would have broken blocks during the run, by source and place. */
+    private static final Map<String, Integer> EXPLOSIONS = new TreeMap<>();
+    private static final java.util.concurrent.atomic.AtomicInteger KEPT_OUT = new java.util.concurrent.atomic.AtomicInteger();
 
     private static final java.util.Set<Long> FORCED = new java.util.HashSet<>();
     private static int TYPES;
@@ -85,6 +113,11 @@ public final class EntitySelfTest {
         rules.getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(false, server);
         rules.getRule(net.minecraft.world.level.GameRules.RULE_WEATHER_CYCLE).set(false, server);
         rules.getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(false, server);
+        // Loot of the mobs that die and drops of the blocks mods' own explosions break (they skip ExplosionEvent): thousands of item
+        // entities piled up and their collisions stalled the server for minutes. Nothing in the self tests counts drops.
+        rules.getRule(net.minecraft.world.level.GameRules.RULE_DOMOBLOOT).set(false, server);
+        rules.getRule(net.minecraft.world.level.GameRules.RULE_DOBLOCKDROPS).set(false, server);
+        rules.getRule(net.minecraft.world.level.GameRules.RULE_DOENTITYDROPS).set(false, server);
         level.setDayTime(18000L);
         int i = 0;
         java.util.Map<String, EntityType<?>> types = new java.util.LinkedHashMap<>();
@@ -140,6 +173,7 @@ public final class EntitySelfTest {
             }
         }
         ticks = 0;
+        SelfTestClock.begin(server, "entity", 100);
         LOG.info("Spawned {} legacy entities for the self test", SPAWNED.size());
     }
 
@@ -199,6 +233,10 @@ public final class EntitySelfTest {
             var drops = a.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, a.box());
             drops.forEach(Entity::discard);
             if (!drops.isEmpty()) LOG.info("Cleared {} dropped item(s) in the entity test area", drops.size());
+        }
+        synchronized (EXPLOSIONS) {
+            if (!EXPLOSIONS.isEmpty()) LOG.info("Explosions during the self test (blocks kept): {}", EXPLOSIONS);
+            if (KEPT_OUT.get() > 0) LOG.info("Kept {} item entit(ies) spawned outside the test areas out of the world (a boss's arena clearing)", KEPT_OUT.get());
         }
         LOG.info("ENTITY SELF TEST: {} alive, {} removed, {} failed, {} not spawned of {} types{}", alive, gone, failed,
                 TYPES - SPAWNED.size(), TYPES, sb);

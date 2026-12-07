@@ -50,12 +50,15 @@ public final class BlockSelfTest {
     public static void register() {
         if (!Flags.ENTITY_SELF_TEST.on()) return;
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> start(e.getServer()));
-        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> tick(e.getServer()));
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
+            if (SelfTestClock.ran()) tick(e.getServer());
+        });
         // Other dev fixtures stop the server early (the fixture mod after its own test): report what there is.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> {
             if (ticks >= 0 && ticks < 60) {
                 stopping = true;
                 ticks = 59;
+                SelfTestClock.end(e.getServer(), "block");
                 tick(e.getServer());
             }
         });
@@ -127,6 +130,7 @@ public final class BlockSelfTest {
         startFluids(level, baseX, baseZ + 84, y0 + 20);
         biomeArrayTest(level, spawn);
         ticks = 0;
+        SelfTestClock.begin(server, "block", 60);
         LOG.info("Placed {} legacy blocks for the self test ({} outside the loaded area)", placed, skipped);
     }
 
