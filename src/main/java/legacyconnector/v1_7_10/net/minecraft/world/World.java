@@ -1005,12 +1005,6 @@ public class World implements IBlockAccess {
             }
             return region.getMinBuildHeight();
         }
-        // 1.7.10 loaded (and generated) the chunk of a height query; the modern level answers the bottom of the world for a chunk it has not
-        // loaded, so LOTR's map teleport (and every "top block at x, z" placement far away) put the player at y=0. Load it on the server
-        // thread, as block reads inside a teleporter do; elsewhere (other threads, a stopping server) the old answer stays.
-        if (level instanceof ServerLevel sl && !sl.getChunkSource().hasChunk(x >> 4, z >> 4) && sl.getServer().isSameThread() && sl.getServer().isRunning()) {
-            sl.getChunk(x >> 4, z >> 4);
-        }
         return level.getHeight(type, x, z);
     }
 
