@@ -21,9 +21,15 @@ public final class LegacyText {
     private LegacyText() {
     }
 
-    /** The text without DragonAPI font keys; the same string (no copy) when it has none. */
+    /**
+     * The text without DragonAPI font keys and control characters other than the line break; the same string (no copy) when it has
+     * none. 1.7.10's font drew a char below U+0020 as nothing, with no width (its {@code glyph_sizes} entries are empty), so text a mod
+     * read from its own files showed none of them: Enchiridion's book pages mark headings with SOH/STX and end lines with CR. The modern
+     * font draws a box for each. Line breaks stay: wrapping splits at them ({@link #stripLine} drops them too, for one drawn line).
+     */
     public static String strip(String text) {
         if (text == null) return null;
+        text = dropControls(text, false);
         int i = text.indexOf(FONT_KEY);
         if (i < 0) return text;
         StringBuilder out = new StringBuilder(text.length());
@@ -35,6 +41,29 @@ public final class LegacyText {
             i = text.indexOf(FONT_KEY, from);
         }
         out.append(text, from, text.length());
+        return out.toString();
+    }
+
+    /** {@link #strip} for one drawn or measured line: line breaks, which 1.7.10 drew as nothing too, go as well. */
+    public static String stripLine(String text) {
+        return text == null ? null : strip(dropControls(text, true));
+    }
+
+    /** True for the chars 1.7.10's font gave no glyph and no width: C0 controls, the line break only when {@code lineBreak}. */
+    public static boolean isControl(char c, boolean lineBreak) {
+        return c < 0x20 && (lineBreak || c != '\n');
+    }
+
+    private static String dropControls(String text, boolean lineBreak) {
+        int n = text.length(), i = 0;
+        while (i < n && !isControl(text.charAt(i), lineBreak)) i++;
+        if (i == n) return text;
+        StringBuilder out = new StringBuilder(n);
+        out.append(text, 0, i);
+        for (; i < n; i++) {
+            char c = text.charAt(i);
+            if (!isControl(c, lineBreak)) out.append(c);
+        }
         return out.toString();
     }
 
