@@ -302,7 +302,10 @@ once started, `1.12.2 advancements loaded by the server: X of N`.
 (`Achievements1710`): each page is a tab (a generated root named after the page; achievements of no page, or hung off vanilla ones, are in a
 "Legacy achievements" tab), parents are kept, the icon is the achievement's item, title and description are the achievement's translation keys.
 The criterion is `impossible` and is awarded from `EntityPlayer.addStat` when legacy code earns the achievement (and at login for those already
-recorded), so the advancements screen shows what the legacy record says. The legacy toast stays; the advancements do not toast or announce.
+recorded), so the advancements screen shows what the legacy record says. Earning one shows the vanilla advancement toast and chat line, with
+1.7.10's wording: the toast says "Achievement get!" (`AdvancementToastAchievementMixin`) and chat says "%s has just earned the achievement %s"
+(`AdvancementAnnouncementAchievementMixin`, with a fallback text for clients without the layer). The tab roots unlock silently. Vanilla
+achievements earned by legacy code add nothing: the game's own advancements stand for them.
 
 ## Possible book bridges
 

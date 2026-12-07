@@ -534,14 +534,12 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         var list = data.getList(ACHIEVEMENTS_TAG, 8);
         list.add(net.minecraft.nbt.StringTag.valueOf(achievement.statId));
         data.put(ACHIEVEMENTS_TAG, list);
-        String name = achievement.getStatName().getFormattedText();
         if (mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) {
-            org.kylepitcock.legacyconnector.v1_7_10.bridge.Achievements1710.award(sp, achievement);
-            if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient() && sp.getServer() != null && sp.getServer().isSingleplayer()
-                    || net.neoforged.fml.loading.FMLEnvironment.dist.isClient() && org.kylepitcock.legacyconnector.v1_7_10.client.LegacyToasts.isLocal(sp.getUUID())) {
-                org.kylepitcock.legacyconnector.v1_7_10.client.LegacyToasts.achievement(name);
-            } else {
-                sp.sendSystemMessage(net.minecraft.network.chat.Component.literal("Achievement get! " + name));
+            // the generated advancement announces it (vanilla toast and chat line); vanilla's own achievements are the game's
+            // advancements already. Only an achievement without an advancement keeps 1.7.10's line, in chat.
+            if (!org.kylepitcock.legacyconnector.v1_7_10.bridge.Achievements1710.award(sp, achievement)
+                    && !org.kylepitcock.legacyconnector.v1_7_10.bridge.Achievements1710.isVanilla(achievement)) {
+                sp.sendSystemMessage(net.minecraft.network.chat.Component.literal("Achievement get! " + achievement.getStatName().getFormattedText()));
             }
         }
     }
