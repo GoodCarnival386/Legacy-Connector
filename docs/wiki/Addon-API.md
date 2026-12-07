@@ -124,7 +124,7 @@ Use REGISTERED only when the legacy mod must see your data before its own loadCo
 | `LegacyPhase` | `NOT_STARTED`, `DISCOVERED`, `REGISTERED`, `LOAD_COMPLETE` |
 | `LegacyAddon` | the entry point (see above): `priority`, `requiredLegacyMods`, `onLegacyModsDiscovered`, `onLegacyRegistered`, `onLegacyLoadComplete`, `onLegacyModFailed`, `registerCapabilities` |
 | `LegacyAccess` | reflection on legacy objects: `invokeStatic`, `invoke`, `newInstance`, `getStatic`, `getField`, `setField`, `setStatic`, `isInstance`, `hasMethod` |
-| `LegacyItems` | `toLegacy(ItemStack, version)`, `fromLegacy(Object)` |
+| `LegacyItems` | `toLegacy(ItemStack, version)`, `fromLegacy(Object)`, `oreName(TagKey<Item>)` (the ore dictionary name of a common tag: `c:nuggets/copper` -> `nuggetCopper`) |
 | `LegacyBlocks` | `legacyBlock`, `legacyMeta`, `legacyState` (1.12.2), `fromLegacy`, `fromLegacyState`, `legacyTile(BlockEntity)`, `legacyTile(Level, BlockPos)`, `tileVersion`, `versionOf` |
 | `LegacyWorlds` | `toLegacy(Level, version)` |
 | `LegacyContentHooks` | `itemKey(id or stack, version)` -> `LegacyItemKey(version, legacyName, damage, legacyItem)`, `legacyStack(id, count, version)`, `legacyBlockStack(id, count, version)`, `modernItemId(legacyStack)`, `numericBlockId` / `numericItemId` / `legacyBlockById` / `legacyItemById` (numeric-id versions and Beta 1.7.3) |

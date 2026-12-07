@@ -135,7 +135,7 @@ public final class OreDictBridge {
     }
 
     /** Reverse of {@link #tagFor} for tags that follow a known convention. */
-    static String oreNameFor(ResourceLocation tag) {
+    public static String oreNameFor(ResourceLocation tag) {
         for (var e : SPECIAL.entrySet()) if (e.getValue().equals(tag.toString())) return e.getKey();
         String s = tag.toString();
         for (var e : PREFIXES.entrySet()) {
