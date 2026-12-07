@@ -665,8 +665,25 @@ public class World implements IBlockAccess {
         return lvl() instanceof ServerLevel sl ? mcc$chunkReady(sl, p.getX() >> 4, p.getZ() >> 4) : lvl().hasChunkAt(p);
     }
 
-    /** Set while a legacy teleporter places an arriving entity: block reads load the chunks they touch, as they did in 1.7.10. */
+    /**
+     * Set while legacy code runs for one explicit action on the server thread (a teleporter placing an arriving entity, a command, a
+     * packet a player sent): block and height reads load the chunks they touch, as every read did in 1.7.10. Such an action happens once,
+     * not every tick, and it may need the real ground far away: LOTR's map travel reads the surface height before it moves the player,
+     * and stood it at sea level or y=0 otherwise. Per-tick legacy code (tile entities, entities, events) keeps reading without waiting.
+     */
     public static final ThreadLocal<Boolean> MCC_LOAD_ON_READ = new ThreadLocal<>();
+
+    /** Runs {@code action} with {@link #MCC_LOAD_ON_READ} set (restored afterwards: actions nest). */
+    public static void mcc$loadingReads(Runnable action) {
+        Boolean before = MCC_LOAD_ON_READ.get();
+        MCC_LOAD_ON_READ.set(Boolean.TRUE);
+        try {
+            action.run();
+        } finally {
+            if (before == null) MCC_LOAD_ON_READ.remove();
+            else MCC_LOAD_ON_READ.set(before);
+        }
+    }
 
     /**
      * A block of a server level read from another thread (a world generator holding an entity of the real world, such as
@@ -1073,11 +1090,12 @@ public class World implements IBlockAccess {
             }
             return region.getMinBuildHeight();
         }
-        // a server chunk that is not ready: its height is read without waiting for it (sea level), as for blocks (unloaded()), except in a
-        // teleporter's placeInPortal, where 1.7.10 loaded the chunk and the arriving player needs the real ground
-        if (level instanceof ServerLevel sl && !mcc$chunkReady(sl, x >> 4, z >> 4)
-                && !(MCC_LOAD_ON_READ.get() == Boolean.TRUE && sl.getServer().isSameThread())) {
-            return sl.getSeaLevel();
+        // a server chunk that is not ready: its height is read without waiting for it (sea level), as for blocks (unloaded()), except inside
+        // one explicit action (MCC_LOAD_ON_READ: a teleporter, a command, a player's packet), where 1.7.10 loaded the chunk and the player
+        // needs the real ground. The modern level answers the bottom of the world for a chunk it has not loaded, so load it first.
+        if (level instanceof ServerLevel sl && !mcc$chunkReady(sl, x >> 4, z >> 4)) {
+            if (!(MCC_LOAD_ON_READ.get() == Boolean.TRUE && sl.getServer().isSameThread() && sl.getServer().isRunning())) return sl.getSeaLevel();
+            sl.getChunk(x >> 4, z >> 4);
         }
         return level.getHeight(type, x, z);
     }

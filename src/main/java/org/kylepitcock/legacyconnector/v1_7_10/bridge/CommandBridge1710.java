@@ -156,7 +156,8 @@ public final class CommandBridge1710 {
             var lock = org.kylepitcock.legacyconnector.core.LegacyModLocks.of(command);
             lock.lock();
             try {
-                command.processCommand(sender, args);
+                // a command is one explicit action: its reads load chunks as in 1.7.10 (a /tp-like command reads the far surface)
+                legacyconnector.v1_7_10.net.minecraft.world.World.mcc$loadingReads(() -> command.processCommand(sender, args));
             } finally {
                 lock.unlock();
             }

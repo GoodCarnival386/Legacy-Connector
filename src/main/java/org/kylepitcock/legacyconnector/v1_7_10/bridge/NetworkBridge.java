@@ -117,7 +117,13 @@ public final class NetworkBridge {
                         ? new MessageContext(Side.SERVER, new NetHandlerPlayServer((EntityPlayerMP) EntityBridge.wrap(context.player())))
                         : new MessageContext(Side.CLIENT, null);
                 if (TRACE && traced++ < 400) LOG.info("Legacy message {} on channel {} arrived {} (player {})", type.getName(), name, toServer ? "at the server" : "at the client", context.player().getName().getString());
-                IMessage reply = handler.onMessage(message, ctx);
+                // a player's packet is one explicit action: the server-side handler's reads load chunks as in 1.7.10 (LOTR's map travel
+                // reads the destination's surface height before it moves the player)
+                IMessage[] reply0 = new IMessage[1];
+                var h = handler;
+                if (toServer) legacyconnector.v1_7_10.net.minecraft.world.World.mcc$loadingReads(() -> reply0[0] = h.onMessage(message, ctx));
+                else reply0[0] = handler.onMessage(message, ctx);
+                IMessage reply = reply0[0];
                 if (reply != null) context.reply(encode(reply));
             } catch (Exception e) {
                 LOG.error("Legacy message {} on channel {} failed", type.getName(), name, e);
