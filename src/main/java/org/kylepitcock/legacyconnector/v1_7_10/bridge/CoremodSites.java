@@ -975,7 +975,11 @@ public final class CoremodSites {
             if (answer == null || !(answer[0] instanceof List<?> boxes)) return null;
             List<net.minecraft.world.phys.shapes.VoxelShape> out = new ArrayList<>(boxes.size());
             for (Object box : boxes) {
-                if (box instanceof legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB b) out.add(net.minecraft.world.phys.shapes.Shapes.create(b.mcc$modern()));
+                // 1.7.10 lists could hold flat or inverted boxes (no volume); the modern callers take every shape's bounds, which an empty shape has none of
+                if (box instanceof legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB b) {
+                    var shape = net.minecraft.world.phys.shapes.Shapes.create(b.mcc$modern());
+                    if (!shape.isEmpty()) out.add(shape);
+                }
             }
             return out;
         } finally {

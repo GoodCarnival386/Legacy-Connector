@@ -13,7 +13,7 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-137 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+138 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
 ### Debug (25)
 
@@ -45,7 +45,7 @@ How they behave:
 | `legacyconnector.traceHandlers` | string | `unset` | runtime | Part of a legacy event handler name: logs the first 60 runs of matching handlers. |
 | `legacyconnector.traceMessages` | flag | `false` | runtime | Logs the first 400 legacy network messages as they arrive. |
 
-### Test (56)
+### Test (57)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -98,6 +98,7 @@ How they behave:
 | `legacyconnector.shotServer` | string | empty | runtime | host:port of a remote server the screenshot test joins. |
 | `legacyconnector.shotTour` | int | `6` | runtime | Number of stops of the terrain tour. |
 | `legacyconnector.shotWorldType` | string | empty | runtime | World type of the screenshot test world (empty = default). |
+| `legacyconnector.testWindow` | string | `hidden` | runtime | Test clients (screenshot test, client self test): hidden = the window is hidden and never grabs the mouse; visible = a normal window. |
 | `legacyconnector.tileRoundTrip` | string | empty | runtime | place: tile entities with an inventory get a stack and are listed; check: a second run over the same world verifies them. |
 | `legacyconnector.worldGenSelfTest` | flag | `false` | runtime | Beta 1.7.3 world generation self test diagnostics. |
 | `legacytest.autostop` | flag | `false` | runtime | Marks an unattended test run (the fixture mod stops the server; implies the real-level guard). |
