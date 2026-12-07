@@ -826,6 +826,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 keep.add(synthJar);
                 pipeline.addPath(synthJar, ModFileDiscoveryAttributes.DEFAULT, IncompatibleFileReporting.ERROR);
             }
+            // embedded stand-in mods (a modern mod id provided on top of a hosted legacy mod), unless the real mod is installed
+            for (Path standIn : StandIns.select(cacheDir, legacy, nativeModArchives)) {
+                keep.add(standIn);
+                pipeline.addPath(standIn, ModFileDiscoveryAttributes.DEFAULT, IncompatibleFileReporting.ERROR);
+            }
 
             SplitPackageResolver.Outcome split;
             boolean splitSubmitted = false;

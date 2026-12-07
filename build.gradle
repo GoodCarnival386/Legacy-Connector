@@ -131,6 +131,8 @@ neoForge {
             }
             // -PserverDevScript=<dir>: evaluates dir/*.js once on the server thread (core/ServerDevScript)
             if (project.hasProperty('serverDevScript')) systemProperty 'legacyconnector.serverDevScript', project.property('serverDevScript')
+            // embedded stand-in mods in a development run: the folder syncStandIns fills (build/standins)
+            if (project.hasProperty('standinsDir')) systemProperty 'legacyconnector.standinsDir', project.file(project.property('standinsDir')).absolutePath
             // -PserverScript=<dir>: long-lived script console, runs the *.js files dropped into the directory (core/ServerScript); -PserverScriptMod=<legacy mod id>
             if (project.hasProperty('serverScript')) systemProperty 'legacyconnector.serverScript', project.property('serverScript')
             if (project.hasProperty('serverScriptMod')) systemProperty 'legacyconnector.serverScriptMod', project.property('serverScriptMod')
@@ -722,6 +724,38 @@ tasks.matching { it.name.startsWith('run') || (it.name.startsWith('prepare') && 
 // legacy mod as built for an old Minecraft. A distinct classifier keeps it from being mistaken for the distributable.
 tasks.named('jar') { archiveClassifier = 'runtime-only' }
 
+// Stand-in mods embedded in the distributable jar (loader StandIns): modern mods that provide a modern mod id on top of a hosted
+// legacy mod. Each is a standalone build under examples/, compiled against this build's own API jar; index.txt lines are
+// "<jar> <provided mod id> <legacy mod id>". -PnoStandIns leaves them out.
+def standIns = []
+def standInsDir = layout.buildDirectory.dir('standins')
+standIns.each { si ->
+    tasks.register("buildStandIn_${si.provides}", GradleBuild) {
+        group = 'build'
+        description = "Builds the ${si.provides} stand-in (${si.dir}) against this build's API jar."
+        dependsOn 'apiJar'
+        dir = file(si.dir)
+        setTasks(['jar'])
+        buildName = "standin-${si.provides}"
+        startParameter.projectProperties = [legacyApiJar: project.tasks.named('apiJar').get().archiveFile.get().asFile.absolutePath]
+    }
+}
+def syncStandIns = tasks.register('syncStandIns') {
+    dependsOn standIns.collect { "buildStandIn_${it.provides}" }
+    outputs.dir standInsDir
+    doLast {
+        def out = standInsDir.get().asFile
+        project.delete(out)
+        out.mkdirs()
+        standIns.each { si ->
+            def built = fileTree("${si.dir}/build/libs") { include '*.jar'; exclude '*-sources.jar' }.files.max { it.lastModified() }
+            if (built == null) throw new GradleException("stand-in ${si.dir} built no jar")
+            java.nio.file.Files.copy(built.toPath(), new File(out, si.jar).toPath())
+        }
+        new File(out, 'index.txt').text = standIns.collect { "${it.jar} ${it.provides} ${it.legacy}" }.join('\n') + '\n'
+    }
+}
+
 tasks.register('bundleJar', Jar) {
     group = 'build'
     description = 'Builds the single distributable jar (loader service + embedded runtime mod).'
@@ -741,6 +775,10 @@ tasks.register('bundleJar', Jar) {
     from(runtimeJar) {
         into 'META-INF/legacyconnector'
         rename { 'legacyconnector-runtime.jar' }
+    }
+    if (!project.hasProperty('noStandIns')) {
+        dependsOn syncStandIns
+        from(standInsDir) { into 'META-INF/legacyconnector/standins' }
     }
     manifest {
         attributes(
