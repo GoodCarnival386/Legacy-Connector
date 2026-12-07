@@ -136,12 +136,15 @@ public final class LegacyBiomes {
                         String n = entries.nextElement().getName();
                         if (!n.endsWith(".class") || !n.contains("Biome") || n.contains("$")) continue;
                         String cn = n.substring(0, n.length() - 6).replace('/', '.');
-                        try {
-                            Class<?> c = Class.forName(cn, false, record.mainClass.getClassLoader());
-                            if (BiomeGenBase.class.isAssignableFrom(c) && c != BiomeGenBase.class) Class.forName(cn, true, record.mainClass.getClassLoader());
-                        } catch (Throwable t) {
-                            LOG.debug("Biome class {} of {} did not initialize: {}", cn, record.legacyId, t.toString());
-                        }
+                        // with the mod active, as during its own init, when it would have run these initializers itself
+                        org.kylepitcock.legacyconnector.v1_7_10.LegacyModContainer1710.runAs(record, () -> {
+                            try {
+                                Class<?> c = Class.forName(cn, false, record.mainClass.getClassLoader());
+                                if (BiomeGenBase.class.isAssignableFrom(c) && c != BiomeGenBase.class) Class.forName(cn, true, record.mainClass.getClassLoader());
+                            } catch (Throwable t) {
+                                LOG.debug("Biome class {} of {} did not initialize: {}", cn, record.legacyId, t.toString());
+                            }
+                        });
                     }
                 }
             } catch (Exception | LinkageError e) {
