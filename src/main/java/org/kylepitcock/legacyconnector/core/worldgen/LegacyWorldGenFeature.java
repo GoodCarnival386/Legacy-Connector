@@ -59,6 +59,7 @@ public class LegacyWorldGenFeature extends Feature<NoneFeatureConfiguration> {
 
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
+        org.kylepitcock.legacyconnector.core.SafeLog.repair(); // a thread whose log4j state broke (see SafeLog)
         if (DECORATORS.isEmpty() || legacyGeneratorsOff()) return false;
         WorldGenLevel level = ctx.level();
         int chunkX = ctx.origin().getX() >> 4;
@@ -69,9 +70,9 @@ public class LegacyWorldGenFeature extends Feature<NoneFeatureConfiguration> {
             } catch (RuntimeException | LinkageError e) {
                 int n = FAILURES.incrementAndGet();
                 if (n <= 3) {
-                    LoggerFactory.getLogger("LegacyConnector/WorldGen").error("Legacy world generator failed in chunk {},{}", chunkX, chunkZ, e);
+                    org.kylepitcock.legacyconnector.core.SafeLog.error(LoggerFactory.getLogger("LegacyConnector/WorldGen"), "Legacy world generator failed in chunk {},{}", chunkX, chunkZ, e);
                 } else if (n % 200 == 0) {
-                    LoggerFactory.getLogger("LegacyConnector/WorldGen").error("Legacy world generators failed {} times so far (last: {})", n, e.toString());
+                    org.kylepitcock.legacyconnector.core.SafeLog.error(LoggerFactory.getLogger("LegacyConnector/WorldGen"), "Legacy world generators failed {} times so far (last: {})", n, e.toString());
                 }
             }
         }

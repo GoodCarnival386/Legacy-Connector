@@ -20,7 +20,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Development check ({@code -Dlegacyconnector.entitySelfTest=true}): spawns one of every legacy entity type near spawn,
+ * Development check ({@code -Dlegacyconnector.entitySelfTest=true}): spawns one of every legacy entity type in a void level,
  * round-trips it through save/load, and after 100 ticks reports which are alive, gone or failed.
  */
 public final class EntitySelfTest {
@@ -104,8 +104,15 @@ public final class EntitySelfTest {
     }
 
     private static void start(MinecraftServer server) {
-        ServerLevel level = server.overworld();
-        BlockPos spawn = level.getSharedSpawnPos();
+        // The entities spawn in a void level on a walled stone floor, not in the real world: mods' explosives and bosses read and clear
+        // blocks far around them (a Shadow World asteroid's impact, Alfheim's Flugel arena), which made the server generate every chunk
+        // they touched, with all the pack's decoration, one at a time on the server thread. Void chunks cost nothing. The overworld is
+        // the fallback when the void level cannot be made.
+        ServerLevel overworld = server.overworld();
+        ServerLevel made = org.kylepitcock.legacyconnector.v1_7_10.dimension.RuntimeDimensions.createVoid(server, "selftest_void");
+        ServerLevel level = made != null ? made : overworld;
+        boolean voidLevel = made != null;
+        BlockPos spawn = voidLevel ? new BlockPos(0, 64, 0) : overworld.getSharedSpawnPos();
         // Comparable runs: the count of survivors varied by 8% between identical runs because of the world clock (undead burn in daylight,
         // which comes and goes with the time the test happens to start), mob griefing and weather. Pin night, stop the clock, weather and
         // griefing; the AI still runs, so an entity that dies from its own code still counts as removed.
@@ -118,7 +125,7 @@ public final class EntitySelfTest {
         rules.getRule(net.minecraft.world.level.GameRules.RULE_DOMOBLOOT).set(false, server);
         rules.getRule(net.minecraft.world.level.GameRules.RULE_DOBLOCKDROPS).set(false, server);
         rules.getRule(net.minecraft.world.level.GameRules.RULE_DOENTITYDROPS).set(false, server);
-        level.setDayTime(18000L);
+        overworld.setDayTime(18000L); // other levels take their time from the overworld
         int i = 0;
         java.util.Map<String, EntityType<?>> types = new java.util.LinkedHashMap<>();
         for (LegacyHosts.Info info : LegacyHosts.all()) types.put(info.id().toString(), info.type());
@@ -127,6 +134,9 @@ public final class EntitySelfTest {
         int rows = (TYPES + 15) / 16;
         area = new Area(level, new net.minecraft.world.phys.AABB(spawn.getX() + 1000 - 24 - 64, level.getMinBuildHeight(), spawn.getZ() - 24 - 64,
                 spawn.getX() + 1000 - 24 + 48 + 64, level.getMaxBuildHeight(), spawn.getZ() - 24 + rows * 3 + 64));
+        // x 1000 also in the void level: a boss spawned without its altar acts around 0,0,0 (Alfheim's Flugel clears its arena there)
+        if (voidLevel) floor(level, spawn.getX() + 1000 - 24 - 16, spawn.getZ() - 24 - 16, spawn.getX() + 1000 - 24 + 48 + 16,
+                spawn.getZ() - 24 + rows * 3 + 16, spawn.getY() - 1);
         for (var entry : types.entrySet()) {
             String name = entry.getKey();
             EntityType<?> type = entry.getValue();
@@ -138,7 +148,7 @@ public final class EntitySelfTest {
                 // forced for the test: an unticketed chunk unloads whenever the server lags, and its entities counted as removed
                 if (FORCED.add(net.minecraft.world.level.ChunkPos.asLong(x >> 4, z >> 4))) level.setChunkForced(x >> 4, z >> 4, true);
                 level.getChunk(x >> 4, z >> 4);
-                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+                int y = voidLevel ? spawn.getY() : level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
                 Entity e = type.create(level);
                 if (e == null) {
                     RESULT.put(name, "create returned null");
@@ -175,6 +185,30 @@ public final class EntitySelfTest {
         ticks = 0;
         SelfTestClock.begin(server, "entity", 100);
         LOG.info("Spawned {} legacy entities for the self test", SPAWNED.size());
+    }
+
+    /**
+     * The stone floor (at {@code y}) the entities stand on in the void level, walled with barriers three high so walking mobs stay on it
+     * (a mob that walked off would fall out of the world and count as removed). Its chunks stay forced for the test.
+     */
+    private static void floor(ServerLevel level, int x0, int z0, int x1, int z1, int y) {
+        for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
+            for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
+                if (FORCED.add(net.minecraft.world.level.ChunkPos.asLong(cx, cz))) level.setChunkForced(cx, cz, true);
+                level.getChunk(cx, cz);
+            }
+        }
+        var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        var barrier = net.minecraft.world.level.block.Blocks.BARRIER.defaultBlockState();
+        var pos = new BlockPos.MutableBlockPos();
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0; z <= z1; z++) {
+                level.setBlock(pos.set(x, y, z), stone, 2 | 16);
+                if (x == x0 || x == x1 || z == z0 || z == z1) {
+                    for (int h = 1; h <= 3; h++) level.setBlock(pos.set(x, y + h, z), barrier, 2 | 16);
+                }
+            }
+        }
     }
 
     /** Root cause plus the first frame outside Minecraft and the JDK (where the legacy code failed). */

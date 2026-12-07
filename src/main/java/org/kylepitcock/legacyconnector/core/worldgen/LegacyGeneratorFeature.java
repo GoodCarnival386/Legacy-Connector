@@ -35,6 +35,7 @@ public class LegacyGeneratorFeature extends Feature<LegacyGeneratorFeature.Confi
 
     @Override
     public boolean place(FeaturePlaceContext<Config> ctx) {
+        org.kylepitcock.legacyconnector.core.SafeLog.repair(); // a thread whose log4j state broke (see SafeLog)
         if (org.kylepitcock.legacyconnector.core.worldgen.LegacyWorldGenFeature.legacyGeneratorsOff()) return false;
         ResourceLocation id = ctx.config().generator();
         LegacyGenerators.Generator g = LegacyGenerators.byId(id);
@@ -53,9 +54,9 @@ public class LegacyGeneratorFeature extends Feature<LegacyGeneratorFeature.Confi
             if (observed != null) observed.undone = true; // a failed run is not recorded
             int n = FAILURES.incrementAndGet();
             if (n <= 3) {
-                LOG.error("Legacy world generator {} ({}) failed in chunk {},{}", id, g.generator().getClass().getName(), chunkX, chunkZ, e);
+                org.kylepitcock.legacyconnector.core.SafeLog.error(LOG, "Legacy world generator {} ({}) failed in chunk {},{}", id, g.generator().getClass().getName(), chunkX, chunkZ, e);
             } else if (n % 200 == 0) {
-                LOG.error("Legacy world generators failed {} times so far (last: {}: {})", n, id, e.toString());
+                org.kylepitcock.legacyconnector.core.SafeLog.error(LOG, "Legacy world generators failed {} times so far (last: {}: {})", n, id, e.toString());
             }
             return false;
         } finally {

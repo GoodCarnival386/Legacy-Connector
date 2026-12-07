@@ -813,6 +813,9 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             }
             progress.close();
             pool.close();
+            // every jar is translated: the coremod changes (a before and an after tree of each class a coremod touched, about 15k
+            // ClassNodes and 230 MB in a 35-mod pack) are not read again and must not stay for the game's life
+            org.kylepitcock.legacyconnector.loader.transform.CoremodAdditionMixins.clear();
             if (shared != null) LOG.info("Legacy Connector: {}", shared.summary());
 
             // One generated jar per legacy version with every API class/member the shim lacks, for all mods at once

@@ -217,6 +217,11 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   needs the same line.)
 - **Entity self test determinism:** the test pins the world to night with the daylight/weather cycles and mob griefing off (undead no longer burn
   in sunlight, whose timing made `entOk` vary between identical runs); the AI still runs, so an entity that dies from its own code counts as removed.
+- **Entity self test in a void level:** the entities spawn in `legacyconnector:selftest_void` (made at runtime: overworld dimension type, void
+  biome, no terrain, features or structures) on a stone floor walled with barriers, at x 1000. Mods' explosives and bosses read and clear
+  blocks far around them (a Shadow World asteroid's impact, Alfheim's Flügel arena around 0,0,0); in the real world that made the server
+  generate each chunk they touched, with the whole pack's decoration, one at a time on the main thread. The overworld is the fallback when
+  the level cannot be made.
 
 ## Re-rating stale rows (`tools/compat/rerate.py`)
 

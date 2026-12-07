@@ -34,6 +34,7 @@ public class LegacyGeneratorDeepFeature extends Feature<LegacyGeneratorDeepFeatu
 
     @Override
     public boolean place(FeaturePlaceContext<Config> ctx) {
+        org.kylepitcock.legacyconnector.core.SafeLog.repair(); // a thread whose log4j state broke (see SafeLog)
         if (org.kylepitcock.legacyconnector.core.worldgen.LegacyWorldGenFeature.legacyGeneratorsOff()) return false;
         ResourceLocation id = ctx.config().generator();
         LegacyGenerators.Generator g = LegacyGenerators.byId(id);
@@ -49,7 +50,7 @@ public class LegacyGeneratorDeepFeature extends Feature<LegacyGeneratorDeepFeatu
         } catch (RuntimeException | LinkageError e) {
             int n = FAILURES.incrementAndGet();
             if (n <= 3 || n % 200 == 0) {
-                LOG.error("Legacy world generator {} ({}) failed in its shifted pass ({} failures so far)", id, g.generator().getClass().getName(), n, e);
+                org.kylepitcock.legacyconnector.core.SafeLog.error(LOG, "Legacy world generator {} ({}) failed in its shifted pass ({} failures so far)", id, g.generator().getClass().getName(), n, e);
             }
             return false;
         }

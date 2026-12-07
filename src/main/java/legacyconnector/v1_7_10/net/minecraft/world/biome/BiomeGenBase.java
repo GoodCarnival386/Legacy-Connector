@@ -200,13 +200,16 @@ public class BiomeGenBase {
         if (owner == null || id < 0 || id >= biomeList.length) return id;
         BiomeGenBase taken = biomeList[id];
         if (taken == null || taken.mcc$owner == null || taken.mcc$owner.equals(owner)) return id;
+        // from the top down: mods' configs default to low ids (ASJCore's Helheim to 40), and a biome built later checks that its
+        // configured id still holds its own biome, so a moved biome must not take an id another mod has yet to fill
         int free = -1;
-        for (int i = 40; i < biomeList.length && free < 0; i++) {
+        for (int i = biomeList.length - 1; i >= 40 && free < 0; i--) {
             if (i >= 128 && i <= 167) continue; // vanilla's mutated variants
             if (biomeList[i] == null && !RESERVED_IDS.contains(i)) free = i;
         }
         if (free < 0) return id;
         RESERVED_IDS.add(free);
+        MOVED.put(cls.getName() + "@" + id, free);
         org.slf4j.LoggerFactory.getLogger("LegacyConnector/Biomes").warn("Biome id {} of {} ({}) is already used by {} ({}); it gets the free id {} instead",
                 id, owner, cls.getSimpleName(), taken.mcc$owner, taken.getClass().getSimpleName(), free);
         return free;
@@ -214,6 +217,22 @@ public class BiomeGenBase {
 
     /** Ids handed out by {@link #mcc$resolveIdConflict} (the slot is filled at the end of the constructor). */
     private static final Set<Integer> RESERVED_IDS = new HashSet<>();
+
+    /** Biomes {@link #mcc$resolveIdConflict} moved: "class@configured id" to the id they got. */
+    private static final java.util.Map<String, Integer> MOVED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * The id a biome of {@code cls} that its mod configured for {@code configured} holds now: the configured id, or the free id it got
+     * when another mod's biome already held that one. For id registries of library mods that record the config value next to the class
+     * and later check the slot (DragonAPI's collision tracker), so they see where the biome really is.
+     */
+    public static int mcc$idNow(int configured, Class<?> cls) {
+        if (cls == null || configured < 0 || configured >= biomeList.length) return configured;
+        BiomeGenBase at = biomeList[configured];
+        if (at != null && at.getClass() == cls) return configured;
+        Integer moved = MOVED.get(cls.getName() + "@" + configured);
+        return moved != null ? moved : configured;
+    }
 
     /**
      * 1.7.10's constructor gave every biome the vanilla creature lists (biomes and mods then clear or extend them). Mods read them:

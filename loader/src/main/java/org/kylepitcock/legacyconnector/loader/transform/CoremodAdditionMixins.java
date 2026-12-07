@@ -39,7 +39,7 @@ import org.objectweb.asm.tree.TypeInsnNode;
  * {@code mixin}). Limits: static members and constructors are not added (no local example: tools/dev/agent-tasks/coremod-structural-additions.md); a class whose
  * additions include an interface that no jar with mods owns is left alone.
  */
-final class CoremodAdditionMixins {
+public final class CoremodAdditionMixins {
     static final String PACKAGE = "mcc_coremod/";
     static final String STATE = "org/kylepitcock/legacyconnector/v1_7_10/bridge/CoremodState";
     private static final String MIXIN_DESC = "Lorg/spongepowered/asm/mixin/Mixin;";
@@ -50,6 +50,11 @@ final class CoremodAdditionMixins {
 
     static void record(String mc, List<CoremodHookScan.Change> changes) {
         CHANGES.put(mc, List.copyOf(changes));
+    }
+
+    /** Drops the recorded changes once every jar of the start is translated (they hold two ClassNodes per changed class). */
+    public static void clear() {
+        CHANGES.clear();
     }
 
     private static String packageOf(LegacyJar jar) {
