@@ -92,8 +92,10 @@ Things to know when reading a profile:
 - The game runs the feature step of all chunks (`applyBiomeDecoration`: legacy populate, IWorldGenerators, the deep layer) on one
   task queue at a time (vanilla's "worldgen" mailbox; C2ME spreads it). The cost of legacy features is the overworld's generation
   rate, whatever the worker count.
-- Every server-side call into a mod's chunk manager or chunk provider holds `LegacyGeneration.LOCK` (mods keep layer state in
-  statics). Biome lookups take it once per 8x8 quarts (`LegacyBiomeSource`); the server thread reads looked-up biomes without it.
+- Every server-side call into a mod's chunk manager or chunk provider holds that mod's generation monitor (`LegacyGeneration.monitor`,
+  one per mod jar: mods keep layer state in statics shared by all their dimensions). Different mods' dimensions generate in parallel;
+  they all queued on one global monitor before. Biome lookups take it once per 8x8 quarts (`LegacyBiomeSource`); the server thread
+  reads looked-up biomes without it.
 - Mod dimensions leave out the game's stronghold rings: their placement searched biomes around 128 ring positions per
   dimension, under that lock, in every mod dimension at once when the server started.
 

@@ -211,7 +211,7 @@ public final class ModernTerrain1710 {
     Object[] legacyChunk(int cx, int cz) {
         Chunk generated;
         try {
-            synchronized (LegacyGeneration.LOCK) {
+            synchronized (LegacyGeneration.monitor(provider)) {
                 synchronized (provider) {
                     synchronized (biomeLock()) {
                         Chunk.mcc$beginDetached();
@@ -414,7 +414,7 @@ public final class ModernTerrain1710 {
         WorldChunkManager manager = worldProvider.worldChunkMgr;
         if (manager == null) return;
         try {
-            synchronized (LegacyGeneration.LOCK) {
+            synchronized (LegacyGeneration.monitor(manager)) {
                 synchronized (manager) {
                     BiomeGenBase[] biomes = manager.getBiomesForGeneration(null, qx, qz, w, h);
                     for (int i = 0; i < w * h && biomes != null && i < biomes.length; i++) {
@@ -439,7 +439,7 @@ public final class ModernTerrain1710 {
         WorldChunkManager manager = worldProvider.worldChunkMgr;
         if (manager == null) return out;
         try {
-            synchronized (LegacyGeneration.LOCK) {
+            synchronized (LegacyGeneration.monitor(manager)) {
                 synchronized (manager) {
                     BiomeGenBase[] biomes = manager.loadBlockGeneratorData(null, cx * 16, cz * 16, 16, 16);
                     if (biomes != null) System.arraycopy(biomes, 0, out, 0, Math.min(256, biomes.length));
@@ -528,7 +528,7 @@ public final class ModernTerrain1710 {
         }
         if (own && world != null) {
             // biomes with their own surface pass (layered mesas, mod biomes): their genTerrainBlocks, under the lock as in provideChunk
-            synchronized (LegacyGeneration.LOCK) {
+            synchronized (LegacyGeneration.monitor(provider)) {
                 synchronized (provider) {
                     for (int x = 0; x < 16; x++) {
                         for (int z = 0; z < 16; z++) {
@@ -561,7 +561,7 @@ public final class ModernTerrain1710 {
                     }
                     normalizeAir(blocks);
                 } else {
-                    synchronized (LegacyGeneration.LOCK) {
+                    synchronized (LegacyGeneration.monitor(provider)) {
                         synchronized (provider) {
                             synchronized (biomeLock()) {
                                 runOwn(g, world, cx, cz, blocks);
@@ -571,7 +571,7 @@ public final class ModernTerrain1710 {
                 }
             }
             if (!structures.isEmpty()) {
-                synchronized (LegacyGeneration.LOCK) {
+                synchronized (LegacyGeneration.monitor(provider)) {
                     synchronized (provider) {
                         synchronized (biomeLock()) {
                             for (MapGenStructure s : structures) runOwn(s, world, cx, cz, blocks);

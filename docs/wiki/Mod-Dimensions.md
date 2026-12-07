@@ -9,7 +9,9 @@ terrain comes from `provideChunk` (block/metadata arrays; opt-in, from the game'
 provider's own `WorldChunkManager` layers (`LegacyBiomeSource`), and `World.provider` is an instance of the mod's provider class.
 The chunk manager builds its layers through `getModdedBiomeGenerators`, which posts Forge's `WorldTypeEvent.InitBiomeGens` on the
 terrain bus as Forge did, so a mod that swaps in its own layers for its world type there gets its biomes (CandyCraft's candy
-biomes in its dimension). Biome lookups need the legacy generation lock (mods keep layer state in statics); `LegacyBiomeSource`
+biomes in its dimension). Each legacy biome the layers answer is mapped by its instance: a mod biome becomes its own modern biome
+even when its legacy id collides with a vanilla id or was moved to a free one (a lookup by id gave such dimensions vanilla biomes).
+Biome lookups need the mod's generation monitor (mods keep layer state in statics); `LegacyBiomeSource`
 looks up 8x8 quarts per hold of the lock and keeps them in a lock-free table, and the server thread reads that table first, so a
 mob asking for its biome does not wait for a worker populating a chunk. Mod dimensions leave out the game's stronghold rings
 (1.7.10 had none there; their placement sampled about a hundred thousand legacy biomes per dimension at every server start).
@@ -39,7 +41,7 @@ as `witchery_legacy`), so a name never takes a modern mod's own dimension key. T
 registered (else the mod whose jar holds the provider class); `modid` matches its declared id or its NeoForge id, case ignored. A
 dimension without a name is `legacyconnector:dim/<id>`.
 
-The default, `default`, stands for the built-in names below (each mod's default dimension id, read from its jar or its registration
+The default, `default`, stands for the built-in names below, kept as data in `src/main/resources/legacyconnector/dimension-names.txt` (each mod's default dimension id, read from its jar or its registration
 in a pack log). Entries after it add names or replace a built-in one for the same mod and id
 (`dimensions.names = default, lotr:100:arda`); `none` names nothing. A mod whose config moved a dimension to another id keeps the plain key
 for it unless the pack adds an entry for the new id.

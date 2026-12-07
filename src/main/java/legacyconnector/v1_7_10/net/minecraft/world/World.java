@@ -1478,6 +1478,26 @@ public class World implements IBlockAccess {
         }
     };
 
+    /**
+     * The biome a provider with DragonAPI's {@code CustomBiomeDistributionWorld} answers for a block (it has no chunk manager), or null
+     * when the provider is not one or fails. The mod dimension's biome source asks this too.
+     */
+    public static legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase mcc$customBiome(Object provider, World world, int x, int z) {
+        if (provider == null) return null;
+        var custom = CUSTOM_BIOME_ID.get(provider.getClass());
+        if (custom == null) return null;
+        try {
+            return legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.getBiome((Integer) custom.invoke(provider, world, x, z));
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** Whether a provider answers its biomes itself ({@link #mcc$customBiome}). */
+    public static boolean mcc$hasCustomBiomes(Object provider) {
+        return provider != null && CUSTOM_BIOME_ID.get(provider.getClass()) != null;
+    }
+
     public legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase getBiomeGenForCoords(int x, int z) {
         var customProvider = mcc$get$provider(this);
         if (customProvider != null) {
@@ -1503,7 +1523,7 @@ public class World implements IBlockAccess {
                 if (biome != null) return biome;
             }
             // the server's lookups share the generation monitor; a client world's managers must not wait for the server's workers
-            synchronized (isRemote ? provided : org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyGeneration.LOCK) {
+            synchronized (isRemote ? provided : org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyGeneration.monitor(provided)) {
                 synchronized (provided) {
                     biome = provided.getBiomeGenAt(x, z);
                 }

@@ -162,7 +162,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
         }
         Chunk generated;
         try {
-            synchronized (LegacyGeneration.LOCK) {
+            synchronized (LegacyGeneration.monitor(provider)) {
                 synchronized (provider) {
                     synchronized (biomeLock(provider)) {
                         Chunk.mcc$beginDetached();
@@ -262,7 +262,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
             boolean intercepted = false;
             if (provider != null) {
                 try {
-                    synchronized (LegacyGeneration.LOCK) {
+                    synchronized (LegacyGeneration.monitor(provider)) {
                         synchronized (provider) {
                             synchronized (biomeLock(provider)) {
                                 provider.populate(provider, chunk.getPos().x, chunk.getPos().z);
@@ -316,7 +316,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
         return skip;
     }
 
-    /** The chunk manager's own monitor, held inside {@link LegacyGeneration#LOCK} (mods synchronize on it too). */
+    /** The chunk manager's own monitor, held inside {@link LegacyGeneration#monitor} (mods synchronize on it too). */
     private Object biomeLock(IChunkProvider provider) {
         var wp = LegacyDimensions.provider(dimension);
         return wp != null && wp.worldChunkMgr != null ? wp.worldChunkMgr : provider;
@@ -426,7 +426,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
         Chunk generated;
         depth[0]++;
         try {
-            synchronized (LegacyGeneration.LOCK) {
+            synchronized (LegacyGeneration.monitor(provider)) {
                 synchronized (provider) {
                     synchronized (biomeLock(provider)) {
                         Chunk.mcc$beginDetached();

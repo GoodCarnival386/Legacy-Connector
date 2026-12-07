@@ -91,6 +91,11 @@ public final class LegacyEntitySpawns {
     }
 
     /** The modern biome a legacy biome generates as, or null. */
+    /** Whether a legacy biome id is one of 1.7.10's own biomes (0-39 and its mutated variants; 128-167 has gaps mods fill). */
+    public static boolean isVanillaBiomeId(int id) {
+        return VANILLA.containsKey(id);
+    }
+
     public static ResourceLocation modernBiome(BiomeGenBase biome) {
         if (biome == null) return null;
         if (biome.mcc$isModBiome()) return biome.mcc$modernId();

@@ -15,12 +15,13 @@ if (typeof DB === "undefined") {
     var d = ids.next();
     var key = LD.levelKey(d), level = server.getLevel(key);
     var provider = LD.provider(d);
-    if (provider == null || provider.worldChunkMgr == null) { out.push(key.location() + " no provider/manager"); continue; }
+    if (provider == null) { out.push(key.location() + " no provider"); continue; }
     var legacy = {}, mapped = {};
     try {
       for (var x = -2000; x < 2000; x += 97) {
         for (var z = -2000; z < 2000; z += 97) {
-          var b = provider.worldChunkMgr.getBiomeGenAt(x, z);
+          var b = provider.worldChunkMgr != null ? provider.worldChunkMgr.getBiomeGenAt(x, z)
+              : Java.type("legacyconnector.v1_7_10.net.minecraft.world.World").mcc$customBiome(provider, Java.type("legacyconnector.v1_7_10.net.minecraft.world.World").mcc$wrap(level), x, z);
           var n = b == null ? "null" : b.getClass().getSimpleName() + "#" + b.biomeID + "/" + b.mcc$modernId() + (b.mcc$isUnlisted() ? "[unlisted]" : "");
           legacy[n] = (legacy[n] || 0) + 1;
           if (level != null) {
@@ -34,7 +35,7 @@ if (typeof DB === "undefined") {
       continue;
     }
     function top(o) { return Object.keys(o).sort(function (a, b) { return o[b] - o[a]; }).slice(0, 8).map(function (k) { return k + "=" + o[k]; }).join(" "); }
-    out.push(key.location() + " " + provider.worldChunkMgr.getClass().getName() + ": " + top(legacy) + " -> " + top(mapped));
+    out.push(key.location() + " " + (provider.worldChunkMgr == null ? provider.getClass().getName() + " (no chunk manager)" : provider.worldChunkMgr.getClass().getName()) + ": " + top(legacy) + " -> " + top(mapped));
   }
   log.info("DIMBIOMES\n" + out.join("\n"));
   server.halt(false);

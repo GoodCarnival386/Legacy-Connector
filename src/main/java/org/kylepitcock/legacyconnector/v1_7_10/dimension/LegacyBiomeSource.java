@@ -90,7 +90,7 @@ public class LegacyBiomeSource extends BiomeSource {
     private record Tile(long key, Holder<Biome>[] biomes, BiomeGenBase[] legacy) {}
 
     /**
-     * Biomes already looked up, read without a lock. The legacy layers must run under {@link LegacyGeneration#LOCK} (they keep static
+     * Biomes already looked up, read without a lock. The legacy layers must run under {@link LegacyGeneration#monitor} (they keep static
      * state), and every chunk asks for 1024 quarts, the game's structure placement for many more: one lock per lookup made the
      * generation workers of all mod dimensions queue on it (212 s of summed monitor waits in a 22-dimension pack's start).
      */
@@ -128,14 +128,14 @@ public class LegacyBiomeSource extends BiomeSource {
             var provider = LegacyDimensions.provider(dimension);
             if (provider != null) manager = m = provider.worldChunkMgr;
         }
-        if (m == null) return null;
+        if (m == null) return customTile(tx, tz, key);
         Map<Integer, Holder<Biome>> map = byLegacyId();
         Holder<Biome> fallback = fallback();
         Holder<Biome>[] out = new Holder[TILE * TILE];
         BiomeGenBase[] legacy = new BiomeGenBase[TILE * TILE];
         int qx0 = tx << TILE_SHIFT, qz0 = tz << TILE_SHIFT;
         try {
-            synchronized (LegacyGeneration.LOCK) { // legacy layers keep per-call state, often static
+            synchronized (LegacyGeneration.monitor(m)) { // legacy layers keep per-call state, often static
                 synchronized (m) {
                     for (int dz = 0; dz < TILE; dz++) {
                         for (int dx = 0; dx < TILE; dx++) {
@@ -158,6 +158,37 @@ public class LegacyBiomeSource extends BiomeSource {
         return new Tile(key, out, legacy);
     }
 
+    /**
+     * A tile of a provider without a chunk manager that answers its biomes itself (DragonAPI's {@code CustomBiomeDistributionWorld}:
+     * ChromatiCraft's dimension, whose biomes stood in as plains). Null when the provider is not one.
+     */
+    @SuppressWarnings("unchecked")
+    private Tile customTile(int tx, int tz, long key) {
+        var provider = LegacyDimensions.provider(dimension);
+        if (!legacyconnector.v1_7_10.net.minecraft.world.World.mcc$hasCustomBiomes(provider)) return null;
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        var level = server == null ? null : server.getLevel(LegacyDimensions.levelKey(dimension));
+        if (level == null) return null;
+        var world = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level);
+        Map<Integer, Holder<Biome>> map = byLegacyId();
+        Holder<Biome> fallback = fallback();
+        Holder<Biome>[] out = new Holder[TILE * TILE];
+        BiomeGenBase[] legacy = new BiomeGenBase[TILE * TILE];
+        int qx0 = tx << TILE_SHIFT, qz0 = tz << TILE_SHIFT;
+        synchronized (LegacyGeneration.monitor(provider)) {
+            for (int dz = 0; dz < TILE; dz++) {
+                for (int dx = 0; dx < TILE; dx++) {
+                    BiomeGenBase biome = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$customBiome(provider, world,
+                            ((qx0 + dx) << 2) + 2, ((qz0 + dz) << 2) + 2);
+                    Holder<Biome> h = holderOf(biome, map);
+                    out[(dz << TILE_SHIFT) | dx] = h == null ? fallback : h;
+                    legacy[(dz << TILE_SHIFT) | dx] = biome;
+                }
+            }
+        }
+        return new Tile(key, out, legacy);
+    }
+
     /** The modern biome of each legacy biome instance a chunk manager answered (read and filled without a lock: a racy fill only repeats the lookup). */
     private final Map<BiomeGenBase, Holder<Biome>> byInstance = java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
 
@@ -170,7 +201,7 @@ public class LegacyBiomeSource extends BiomeSource {
         if (biome == null) return null;
         Holder<Biome> h = byInstance.get(biome);
         if (h != null) return h;
-        h = byKey.get(biome.mcc$modernId()); // a mod biome (also one in a vanilla id's slot); vanilla ones have no such key
+        if (biome.mcc$isModBiome()) h = byKey.get(biome.mcc$modernId()); // a vanilla biome a mod touched keeps the vanilla biome
         if (h == null) {
             ResourceLocation id = LegacyEntitySpawns.modernBiome(biome);
             h = id == null ? null : byKey.get(id);

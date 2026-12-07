@@ -14,7 +14,7 @@ import org.slf4j.LoggerFactory;
  * {@code legacyconnector:dim_<id>}. An entry {@code modid:id:name} gives the dimension {@code id}, when mod {@code modid} registers it, the
  * level {@code <mod namespace>:<name>} instead ({@code mymod:7:deep_realm} makes {@code mymod:deep_realm}). The mod namespace is the
  * NeoForge id of that legacy mod (its registry namespace, or the separate id it gets when a modern mod already uses the name), so a name
- * never takes the key of a modern mod's own dimension. {@code default} in the list stands for the built-in entries below (mods' default
+ * never takes the key of a modern mod's own dimension. {@code default} in the list stands for the built-in entries ({@code legacyconnector/dimension-names.txt} (mods' default
  * dimension ids, checked against their jars); {@code none} turns names off. An entry for the same mod and id replaces a default one.
  *
  * <p>The old {@code legacyconnector:dim_<id>} key stays an alias: commands, saved players and the folder of an existing world keep working
@@ -23,8 +23,22 @@ import org.slf4j.LoggerFactory;
 public final class DimensionNames {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Dimensions");
 
-    /** Built-in names ({@code default}): kept with the other per-mod data under compat. */
-    static final List<String> DEFAULTS = org.kylepitcock.legacyconnector.compat.dimensions.DefaultDimensionNames.ENTRIES;
+    /** Built-in names ({@code default}): data, read from {@code legacyconnector/dimension-names.txt} (one entry per line, # comments). */
+    static final List<String> DEFAULTS = readDefaults();
+
+    private static List<String> readDefaults() {
+        List<String> out = new ArrayList<>();
+        try (var in = DimensionNames.class.getResourceAsStream("/legacyconnector/dimension-names.txt")) {
+            if (in == null) return List.of();
+            for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) {
+                String t = line.strip();
+                if (!t.isEmpty() && !t.startsWith("#")) out.add(t);
+            }
+        } catch (java.io.IOException e) {
+            LOG.warn("Could not read the built-in dimension names", e);
+        }
+        return List.copyOf(out);
+    }
 
     record Entry(String mod, int id, String name) {}
 
