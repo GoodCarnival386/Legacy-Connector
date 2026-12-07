@@ -594,6 +594,7 @@ public final class LegacyCoreModTransformers {
                 if (n == 1) LOG.debug("Legacy Connector: class transformer {} failure detail", t.name, cause);
             }
         }
+        if (current != bytes && transformers.stream().anyMatch(t -> !t.afterDeobf && "1.7.10".equals(t.mc))) current = deobfNotch(internalName, current);
         if (evidence.size() != evidenceStart) {
             String finalRawHash = sha256(current);
             for (int i = evidenceStart; i < evidence.size(); i++) {
@@ -971,6 +972,52 @@ public final class LegacyCoreModTransformers {
             node.accept(writer);
             return writer.toByteArray();
         } catch (RuntimeException e) {
+            return bytes;
+        }
+    }
+
+    /**
+     * FML's deobfuscation transformer (sorting index 1000) renamed every class it loaded, mod classes included: a coremod running before it that
+     * believes it is in production writes Minecraft's 1.7.10 obfuscated names into another mod's class (a hook that
+     * builds {@code new add(Ladb;II)V} and calls {@code rg.a(String)Lrf;}). Those become the MCP class and SRG member names here, as FML made them.
+     * Only default-package names the 1.7.10 table knows are touched (the class itself excepted), so code already in MCP names is unchanged.
+     */
+    private static byte[] deobfNotch(String internalName, byte[] bytes) {
+        org.kylepitcock.legacyconnector.loader.mapping.NotchNames notch = org.kylepitcock.legacyconnector.loader.mapping.NotchNames.get("1.7.10");
+        if (notch.isEmpty()) return bytes;
+        try {
+            boolean[] changed = {false};
+            Remapper remapper = new Remapper() {
+                private boolean isNotch(String owner) {
+                    return owner != null && owner.indexOf('/') < 0 && !owner.equals(internalName) && notch.mcpClass(owner) != null;
+                }
+
+                @Override
+                public String map(String name) {
+                    if (!isNotch(name)) return name;
+                    changed[0] = true;
+                    return notch.mcpClass(name);
+                }
+
+                @Override
+                public String mapMethodName(String owner, String name, String desc) {
+                    if (!isNotch(owner) || name.startsWith("<")) return name;
+                    String srg = notch.method(owner, name, desc, null);
+                    return srg == null ? name : srg;
+                }
+
+                @Override
+                public String mapFieldName(String owner, String name, String desc) {
+                    if (!isNotch(owner)) return name;
+                    String srg = notch.field(owner, name, null);
+                    return srg == null ? name : srg;
+                }
+            };
+            ClassWriter writer = new ClassWriter(0);
+            new ClassReader(bytes).accept(new ClassRemapper(writer, remapper), 0);
+            return changed[0] ? writer.toByteArray() : bytes;
+        } catch (RuntimeException e) {
+            LOG.debug("Legacy Connector: obfuscated names left in {}: {}", internalName, e.toString());
             return bytes;
         }
     }
