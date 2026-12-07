@@ -689,8 +689,43 @@ public class World implements IBlockAccess {
         return org.kylepitcock.legacyconnector.v1_7_10.bridge.GenerationFarReads.state(region, mcc$readPos(x, y, z));
     }
 
+    /**
+     * A block read of a generator inside the chunks it may touch (the generation region's centre and its neighbours): the state, read
+     * with one thread-local lookup for the deep pass instead of the general path's eight (own state, region binding, deep shift, read
+     * position, ore split); {@code null} when the general path must answer (another level, a far read, an own-state read). Legacy
+     * populators read thousands of blocks per chunk (Artifice's cave check, Gany's Surface's surface scan): these lookups were a fifth of
+     * the generation workers' time. {@code legacy[0]}: the legacy answer the deep pass gives without reading (1 air above its top, 2
+     * stone above its band), else 0.
+     */
+    private BlockState mcc$nearGenState(int x, int y, int z, int[] legacy) {
+        if (!(lvl() instanceof net.minecraft.server.level.WorldGenRegion region) || MCC_OWN_ACTIVE.get() != 0) return null;
+        var center = region.getCenter();
+        int cx = x >> 4, cz = z >> 4;
+        if (Math.abs(cx - center.x) > 1 || Math.abs(cz - center.z) > 1 || !region.hasChunk(cx, cz)) return null;
+        int[] deep = DEEP_PASSES.get() == 0 ? null : DEEP_SHIFT.get();
+        int modernY = y;
+        legacy[0] = 0;
+        if (deep != null) {
+            if (mcc$aboveLegacyTop(y)) { legacy[0] = 1; return Blocks.AIR.defaultBlockState(); }
+            if (y + deep[0] >= deep[1]) { legacy[0] = 2; return Blocks.STONE.defaultBlockState(); }
+            modernY = y + deep[0];
+        }
+        BlockState state = region.getChunk(cx, cz).getBlockState(new BlockPos(x, modernY, z));
+        // ore generators replace stone; the deep layer is deepslate (as the general path)
+        if (state.is(Blocks.DEEPSLATE) && (deep != null || y < 0 && mcc$oreVeinBelowZero(y))) return Blocks.STONE.defaultBlockState();
+        return state;
+    }
+
     @Override
     public Block getBlock(int x, int y, int z) {
+        int[] legacy = new int[1];
+        BlockState near = mcc$nearGenState(x, y, z, legacy);
+        if (near != null) {
+            if (legacy[0] == 1) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.air;
+            if (legacy[0] == 2) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone;
+            if (mcc$bedrockFloor(x, y, z, near)) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.bedrock;
+            return BlockBridge.legacyBlock(near);
+        }
         BlockState own = ownState(x, y, z);
         if (own != null) return BlockBridge.legacyBlock(own);
         BlockState far = mcc$farGenState(x, y, z);
@@ -722,18 +757,24 @@ public class World implements IBlockAccess {
      */
     private static final ThreadLocal<Object[]> MCC_OWN_STATE = new ThreadLocal<>();
 
+    /** Threads inside {@link #mcc$enterOwnState} right now: while none is, block reads skip the thread-local lookup. */
+    private static final java.util.concurrent.atomic.AtomicInteger MCC_OWN_ACTIVE = new java.util.concurrent.atomic.AtomicInteger();
+
     public static Object[] mcc$enterOwnState(BlockPos pos, BlockState state) {
+        MCC_OWN_ACTIVE.incrementAndGet();
         Object[] previous = MCC_OWN_STATE.get();
         MCC_OWN_STATE.set(new Object[] {pos.immutable(), state});
         return previous;
     }
 
     public static void mcc$leaveOwnState(Object[] previous) {
+        MCC_OWN_ACTIVE.decrementAndGet();
         if (previous == null) MCC_OWN_STATE.remove();
         else MCC_OWN_STATE.set(previous);
     }
 
     private static BlockState ownState(int x, int y, int z) {
+        if (MCC_OWN_ACTIVE.get() == 0) return null;
         Object[] own = MCC_OWN_STATE.get();
         if (own == null) return null;
         BlockPos p = (BlockPos) own[0];
@@ -742,6 +783,9 @@ public class World implements IBlockAccess {
 
     @Override
     public int getBlockMetadata(int x, int y, int z) {
+        int[] legacy = new int[1];
+        BlockState near = mcc$nearGenState(x, y, z, legacy);
+        if (near != null) return legacy[0] != 0 ? 0 : BlockBridge.legacyMeta(near);
         BlockState own = ownState(x, y, z);
         if (own != null) return BlockBridge.legacyMeta(own);
         BlockState far = mcc$farGenState(x, y, z);

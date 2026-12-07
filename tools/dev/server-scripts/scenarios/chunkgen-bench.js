@@ -11,7 +11,8 @@
 // MSPT is the server thread's own time per tick (MinecraftServer tick times): a worker that makes the server thread wait shows as long ticks.
 // System properties: bench.dims (comma separated level ids; default: overworld and every legacy mod dimension; "none" for no gen phase),
 // bench.radius (ticket radius, default 6: 13x13 chunks), bench.timeout (seconds per level, default 240), bench.offset (block distance of
-// each phase from 0,0, default 20000), bench.walk (seconds, default 0), bench.walkSpeed (blocks per second, default 10), bench.walkDims
+// each phase from 0,0, default 20000), bench.hop (ticks between 1000-block teleports during the walk, 0 = none: hops= meanHopSecs=
+// maxHopSecs= on the CHUNKWALK line), bench.walk (seconds, default 0), bench.walkSpeed (blocks per second, default 10), bench.walkDims
 // (default minecraft:overworld).
 if (typeof B === "undefined") {
   B = {};
@@ -24,6 +25,7 @@ if (typeof B === "undefined") {
   B.offset = parseInt(Sys.getProperty("bench.offset", "20000"));
   B.walk = parseInt(Sys.getProperty("bench.walk", "0"));
   B.walkSpeed = parseFloat(Sys.getProperty("bench.walkSpeed", "10"));
+  B.hop = parseInt(Sys.getProperty("bench.hop", "0"));
   B.phases = [];
   var byName = function (n) { return server.getLevel(RK.create(Reg.DIMENSION, RL.parse(n.trim()))); };
   var want = Sys.getProperty("bench.dims", "");
@@ -100,6 +102,15 @@ function benchStats(c) {
       }
       return;
     }
+    // hop (bench.hop ticks, stress): every that many ticks the player teleports 1000 blocks on, into fresh land, as /tp hopping does
+    if (B.hop > 0 && c.ticks > 0 && c.ticks % B.hop == 0) {
+      var h0 = Java.type("java.lang.System").nanoTime();
+      c.z0 += 1000;
+      c.player.teleportTo(c.level, c.x, c.y, c.z0, -90.0, 0.0);
+      var hs = (Java.type("java.lang.System").nanoTime() - h0) / 1e9;
+      c.hops++; c.hopSum += hs; if (hs > c.hopMax) c.hopMax = hs;
+    }
+    c.ticks++;
     // walk: move the player along +x, flying at a fixed height, never onto a chunk that is not loaded yet (a client cannot either)
     var want = c.x + B.walkSpeed / 20.0;
     if (cs.getChunkNow((Math.floor(want) >> 4) + 2, Math.floor(c.z0) >> 4) != null) c.x = want; else c.waited++;
@@ -112,7 +123,8 @@ function benchStats(c) {
     if (secs > B.walk) {
       var line2 = "CHUNKWALK " + c.level.dimension().location() + " secs=" + secs.toFixed(1) + " teleportSecs=" + c.teleportSecs.toFixed(1)
           + " blocks=" + Math.round(x - c.x0) + " waitedTicks=" + c.waited + " " + benchStats(c)
-          + " missingNear=" + (c.missSum / Math.max(1, c.missN)).toFixed(1) + "/" + c.missMax;
+          + " missingNear=" + (c.missSum / Math.max(1, c.missN)).toFixed(1) + "/" + c.missMax
+          + (B.hop > 0 ? " hops=" + c.hops + " meanHopSecs=" + (c.hopSum / Math.max(1, c.hops)).toFixed(2) + " maxHopSecs=" + c.hopMax.toFixed(2) : "");
       log.info(line2);
       B.results.push(line2);
       try { c.player.connection.disconnect(Java.type("net.minecraft.network.chat.Component").literal("bench done")); } catch (e) { log.info("CHUNKWALK disconnect: " + e); }
@@ -150,7 +162,7 @@ function benchStats(c) {
     var t1 = Java.type("java.lang.System").nanoTime();
     level.getChunkSource().move(sp);
     B.cur = { kind: "walk", level: level, player: sp, x0: bx + 0.5, x: bx + 0.5, z0: bz + 0.5, y: y, start: t1, mspt: [], missSum: 0, missN: 0, missMax: 0,
-      waited: 0, teleportSecs: (t1 - t0) / 1e9 };
+      waited: 0, teleportSecs: (t1 - t0) / 1e9, ticks: 0, hops: 0, hopSum: 0, hopMax: 0 };
     log.info("CHUNKWALK begin " + level.dimension().location() + " at " + bx + "," + bz + " speed " + B.walkSpeed);
   }
 })();

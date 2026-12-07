@@ -7,16 +7,19 @@
 #   run dir: a game directory with mods/ (e.g. run-wg); its world is deleted first, the translation cache is kept
 #   dims: comma separated level ids, "" for the overworld and every legacy mod dimension, "none" for no generation phase
 # WALK=<seconds> adds a phase where a player flies over fresh land (WALK_SPEED blocks/s, default 10; WALK_DIMS levels, default the
-# overworld) and reports the server's tick times meanwhile. TIMEOUT=<seconds per level> (default 240).
+# overworld) and reports the server's tick times meanwhile; HOP=<ticks> teleports it 1000 blocks on every that many ticks (stress).
+# TIMEOUT=<seconds per level> (default 240).
 # JFR=<file.jfr> records the run with Java Flight Recorder (java tools/dev/perf/JfrLayer.java <file>; JfrWindow.java for one phase).
 set -e
 cd "$(dirname "$0")/../.."
-export JAVA_HOME="${JAVA_HOME:-C:/Program Files/Java/jdk-21}"
+if [ -z "$JAVA_HOME" ] || ! "$JAVA_HOME/bin/java" -version 2>&1 | grep -q '"21'; then
+  for j in C:/scoop/apps/zulu21-jdk/current "C:/Program Files/Java/jdk-21" /usr/lib/jvm/java-21-openjdk*; do [ -x "$j/bin/java" ] && { export JAVA_HOME="$j"; break; }; done
+fi
 dir="$1"; dims="$2"; radius="${3:-6}"; shift 3 2>/dev/null || shift $#
 [ -z "$dir" ] && { sed -n 2,10p "$0"; exit 1; }
 rm -rf "$dir/world"
 mkdir -p build/devtools "$dir/logs"
-props="bench.radius=$radius;bench.timeout=${TIMEOUT:-240};bench.walk=${WALK:-0};bench.walkSpeed=${WALK_SPEED:-10};bench.walkDims=${WALK_DIMS:-minecraft:overworld}"
+props="bench.radius=$radius;bench.timeout=${TIMEOUT:-240};bench.walk=${WALK:-0};bench.walkSpeed=${WALK_SPEED:-10};bench.walkDims=${WALK_DIMS:-minecraft:overworld};bench.hop=${HOP:-0}"
 [ -n "$dims" ] && props="$props;bench.dims=$dims"
 script="build/devtools/chunkgen-bench.js"
 cat tools/dev/server-scripts/lib.js tools/dev/server-scripts/scenarios/chunkgen-bench.js > "$script"

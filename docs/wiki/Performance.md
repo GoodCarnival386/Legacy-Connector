@@ -99,7 +99,41 @@ Things to know when reading a profile:
 - Mod dimensions leave out the game's stronghold rings: their placement searched biomes around 128 ring positions per
   dimension, under that lock, in every mod dimension at once when the server started.
 
-Results: see the table below (2026-12-07).
+### Threading model (plain NeoForge and C2ME)
+
+1.7.10 ran all generation on the server thread; modern generation runs on workers: noise on the background pool, the feature step on
+one queue per level in vanilla, on many workers with C2ME. Legacy code is not thread-safe, so the layer decides per kind of state who
+may run at the same time. It behaves the same with and without C2ME (one log line, `Legacy generation: ...`, says which feature step
+ran and notes ScalableLux, whose lighting runs no legacy code):
+
+| State | Shared by | Isolation |
+| --- | --- | --- |
+| A mod's chunk provider and chunk manager (noise arrays, layer caches, LOTR's `IntCache` copy, static randoms) | all dimensions of that mod | `LegacyGeneration.monitor(owner)`: one monitor per mod jar, held for every terrain, biome and populate call into that mod. Different mods' dimensions run in parallel |
+| A mod's IWorldGenerators (fields, caches: CustomOreGen's buffers, CoFH's feature lists) | all chunks and levels | `LegacyModLocks`: one lock per mod, held per generator call; the same lock serializes that mod's packet handlers and commands on the server thread. A worker never waits forever behind a server thread that holds it while it waits (it runs unlocked after 4 x 50 ms) |
+| A biome's decorator (`BiomeDecorator`: current world and chunk fields) | every dimension the biome generates in | `decorateChunk` is synchronized on the decorator: another thread waits instead of "Already decorating!!" |
+| The vanilla `IntCache` | everything | none needed: the shim hands out fresh arrays |
+| The World a generator sees | per thread | a generation region is bound to the World view per thread (`World.REGION`), block reads go through that region (the near chunks) or `GenerationFarReads` (farther chunks: the proto chunk at >= NOISE, else a shared base-column table), never through the real level |
+| Looked-up biomes of a mod dimension | all threads | `LegacyBiomeSource`'s lock-free tile table; the server thread only ever reads it |
+
+The server thread never waits on generation: legacy chunk reads there (`getChunkFromChunkCoords`, `provideChunk`, `blockExists`,
+`activeChunkSet`, biome lookups) answer from loaded chunks or the empty chunk, never from a chunk a worker is still generating, and a
+cold chunk load is bounded (50 ms per read, 100 ms per tick; a teleporter placing an entity still waits, as in 1.7.10). With C2ME
+the feature step of different chunks runs in parallel; the per-mod locks keep one mod's generators on one chunk at a time, so a pack's
+throughput grows with the number of mods that generate, not with one mod's cost.
+
+Results (2026-12-07, a 40-mod 1.7.10 pack with LOTR, CandyCraft, Alfheim, AbyssalCraft, ChromatiCraft, Thaumcraft, CoFH/Artifice,
+Gany's Surface; headless server, other servers running on the machine, so a rough guide):
+
+| Measurement | Before | After, no C2ME | After, C2ME |
+| --- | --- | --- | --- |
+| Server start (`Done`) | 54-57 s | 31 s | 12 s |
+| Overworld flight, 10 b/s, 90 s: ticks / worst tick | 31 ticks in 96 s / 25.1 s | 1800 ticks in 90 s / 2.0 s | |
+| Fast flight 30 b/s + 1000-block teleport every 10 s: worst tick while flying | | 3.96 s | 0.26 s |
+| Same: teleport (synchronous chunk load) mean / max | 5.9 s (single teleport) | 4.1 / 6.3 s | 3.2 / 4.2 s |
+| Mod dimension generation, worst tick | | about 50 ms | |
+
+A teleport into fresh land still holds the server thread while NeoForge loads the destination chunk (`Entity.setPosRaw`), as 1.7.10
+did; the legacy layer no longer makes the server thread wait for anything else a worker is generating.
 
 ## Server tick switches
 
