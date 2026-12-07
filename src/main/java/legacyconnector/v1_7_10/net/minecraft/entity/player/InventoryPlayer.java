@@ -67,6 +67,8 @@ public class InventoryPlayer implements IInventory {
 
     public int getInventorySlotContainItem(Item item) {
         for (int i = 0; i < 36; i++) {
+            // an empty slot is null in 1.7.10; wrapping a stack just shrunk to 0 would give its live count-0 view
+            if (mcc$inv.items.get(i).isEmpty()) continue;
             ItemStack s = ItemStack.mcc$wrap(mcc$inv.items.get(i));
             if (s != null && s.getItem() == item) return i;
         }
@@ -76,7 +78,9 @@ public class InventoryPlayer implements IInventory {
     public boolean consumeInventoryItem(Item item) {
         int slot = getInventorySlotContainItem(item);
         if (slot < 0) return false;
+        // 1.7.10: if (--stackSize <= 0) mainInventory[slot] = null
         mcc$inv.items.get(slot).shrink(1);
+        if (mcc$inv.items.get(slot).isEmpty()) mcc$inv.items.set(slot, net.minecraft.world.item.ItemStack.EMPTY);
         return true;
     }
 
@@ -221,6 +225,7 @@ public class InventoryPlayer implements IInventory {
     /** The slot of the first stack of the item with exactly that damage value (metadata), or -1. */
     public int getInventorySlotContainItemAndDamage(Item item, int meta) {
         for (int i = 0; i < 36; i++) {
+            if (mcc$inv.items.get(i).isEmpty()) continue;
             ItemStack s = ItemStack.mcc$wrap(mcc$inv.items.get(i));
             if (s != null && s.getItem() == item && s.getItemDamage() == meta) return i;
         }
