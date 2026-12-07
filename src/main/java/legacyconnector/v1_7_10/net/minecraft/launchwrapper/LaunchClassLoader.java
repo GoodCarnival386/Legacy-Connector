@@ -19,6 +19,11 @@ public class LaunchClassLoader extends URLClassLoader {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/LaunchWrapper");
     private final ClassLoader game;
     private final List<IClassTransformer> transformers = new ArrayList<>();
+    /**
+     * LaunchWrapper's private cache of the classes it defined, which libraries fill by reflection after defining a class into this loader
+     * themselves (CodeChickenCore's DelegatedTransformer: its plugin failed with NoSuchFieldException without it); findClass answers from it.
+     */
+    private final java.util.Map<String, Class<?>> cachedClasses = new java.util.concurrent.ConcurrentHashMap<>();
 
     public LaunchClassLoader(URL[] sources) {
         this(LaunchClassLoader.class.getClassLoader());
@@ -36,6 +41,8 @@ public class LaunchClassLoader extends URLClassLoader {
 
     @Override
     public Class<?> findClass(String name) throws ClassNotFoundException {
+        Class<?> cached = cachedClasses.get(name);
+        if (cached != null) return cached;
         try {
             return Class.forName(name, false, game);
         } catch (ClassNotFoundException e) {

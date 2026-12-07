@@ -26,6 +26,7 @@ import org.objectweb.asm.Opcodes;
 final class UsageCompletion1710 {
     private static final Map<Class<?>, List<List<List<String>>>> GRAMMARS = new ConcurrentHashMap<>();
     private static final String PLAYER = "\u0000player";
+    private static final List<String> SELECTORS = List.of("@p", "@a", "@r", "@s");
 
     /** Words of prose around a command name ("use /thaum or /tc instead"), never subcommands. */
     private static final Set<String> PROSE = Set.of("or", "and", "to", "instead", "for", "the", "a", "an", "of", "with", "in", "is", "as", "command");
@@ -47,8 +48,13 @@ final class UsageCompletion1710 {
             }
             if (!matches) continue;
             for (String option : line.get(pos)) {
-                if (option.equals(PLAYER)) out.addAll(playerNames());
-                else out.add(option);
+                if (option.equals(PLAYER)) {
+                    out.addAll(playerNames());
+                    // a player slot takes a selector too (PlayerSelector reads the legacy and the modern ones)
+                    if (args[pos].startsWith("@")) out.addAll(SELECTORS);
+                } else {
+                    out.add(option);
+                }
             }
         }
         return new ArrayList<>(out);
