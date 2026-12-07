@@ -33,9 +33,9 @@ public final class LotrCombat {
     /** The player's base attack speed: the modifier makes the total 1.6 x the factor. */
     private static final double PLAYER_ATTACK_SPEED = 4.0D;
 
-    private record Stats(boolean melee, float speed, float reach) {}
+    private record Stats(boolean melee, float speed, float reach, boolean fitted) {}
 
-    private static final Stats NONE = new Stats(false, 1F, 1F);
+    private static final Stats NONE = new Stats(false, 1F, 1F, false);
     private static final Map<Item, Stats> STATS = new ConcurrentHashMap<>();
     private static volatile Class<?> weaponStats;
 
@@ -65,7 +65,7 @@ public final class LotrCombat {
         for (ItemAttributeModifiers.Entry e : event.getModifiers()) {
             if (e.attribute().equals(Attributes.ATTACK_DAMAGE) && e.modifier().id().equals(Item.BASE_ATTACK_DAMAGE_ID)) damage = e.modifier().amount();
         }
-        if (!Double.isNaN(damage)) {
+        if (!Double.isNaN(damage) && !s.fitted) {
             event.replaceModifier(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, Math.max(0, damage - 1), AttributeModifier.Operation.ADD_VALUE),
                     EquipmentSlotGroup.MAINHAND);
         }
@@ -87,6 +87,9 @@ public final class LotrCombat {
         if (!Boolean.TRUE.equals(Reflect.invoke(stats, "isMeleeWeapon", arg, legacy))) return NONE;
         float speed = ((Number) Reflect.invoke(stats, "getMeleeSpeed", arg, legacy)).floatValue();
         float reach = ((Number) Reflect.invoke(stats, "getMeleeReachFactor", arg, legacy)).floatValue();
-        return new Stats(true, speed > 0 ? speed : 1F, reach > 0 ? reach : 1F);
+        // a LOTR sword already lost the 1 damage at registration (items.modernCombat, ItemBridge): it is not taken twice
+        boolean fitted = legacy.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemSword
+                && !Double.isNaN(org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge.legacyAttackSpeed(legacy.getItem()));
+        return new Stats(true, speed > 0 ? speed : 1F, reach > 0 ? reach : 1F, fitted);
     }
 }
