@@ -41,6 +41,12 @@ public final class EntitySelfTest {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> {
             if (ticks >= 0 && SPAWNED.contains(e.getEntity())) DEATH.put(e.getEntity(), e.getSource().getMsgId());
         });
+        // Every type is spawned, the mods' primed explosives too (LOTR's orc bombs, AbyssalCraft's ODBs): legacy explosions break blocks whatever
+        // mobGriefing says, and one run left a crater into the deepslate and 10,000 dropped blocks whose collisions stalled the server for minutes.
+        // The blast still happens (damage, knockback, the mods' own effects); only the test area's blocks stay.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ExplosionEvent.Detonate e) -> {
+            if (area != null && e.getLevel() == area.level() && area.contains(e.getExplosion().center())) e.getAffectedBlocks().clear();
+        });
         // Other dev fixtures may stop the server early: report what there is.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> {
             if (ticks >= 0 && ticks < 100) {
@@ -49,6 +55,15 @@ public final class EntitySelfTest {
             }
         });
     }
+
+    /** Where the test spawns its entities, with a margin for what they throw or carry. */
+    private record Area(ServerLevel level, net.minecraft.world.phys.AABB box) {
+        boolean contains(net.minecraft.world.phys.Vec3 pos) {
+            return box.contains(pos);
+        }
+    }
+
+    private static volatile Area area;
 
     private static final java.util.Set<Long> FORCED = new java.util.HashSet<>();
     private static int TYPES;
@@ -76,6 +91,9 @@ public final class EntitySelfTest {
         for (LegacyHosts.Info info : LegacyHosts.all()) types.put(info.id().toString(), info.type());
         for (var info : org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.all()) types.put(info.id().toString(), info.type());
         TYPES = types.size();
+        int rows = (TYPES + 15) / 16;
+        area = new Area(level, new net.minecraft.world.phys.AABB(spawn.getX() + 1000 - 24 - 64, level.getMinBuildHeight(), spawn.getZ() - 24 - 64,
+                spawn.getX() + 1000 - 24 + 48 + 64, level.getMaxBuildHeight(), spawn.getZ() - 24 + rows * 3 + 64));
         for (var entry : types.entrySet()) {
             String name = entry.getKey();
             EntityType<?> type = entry.getValue();
@@ -175,6 +193,13 @@ public final class EntitySelfTest {
             }
         }
         FORCED.clear();
+        // what the entities dropped (loot, thrown items): the later tests share the server tick
+        Area a = area;
+        if (a != null) {
+            var drops = a.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, a.box());
+            drops.forEach(Entity::discard);
+            if (!drops.isEmpty()) LOG.info("Cleared {} dropped item(s) in the entity test area", drops.size());
+        }
         LOG.info("ENTITY SELF TEST: {} alive, {} removed, {} failed, {} not spawned of {} types{}", alive, gone, failed,
                 TYPES - SPAWNED.size(), TYPES, sb);
     }
