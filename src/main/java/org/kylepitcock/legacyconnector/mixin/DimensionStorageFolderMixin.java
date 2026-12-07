@@ -19,6 +19,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(DimensionType.class)
 public abstract class DimensionStorageFolderMixin {
+    @org.spongepowered.asm.mixin.Unique
+    private static final java.util.Set<String> LEGACYCONNECTOR$LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     @Inject(method = "getStorageFolder", at = @At("RETURN"), cancellable = true, require = 0)
     private static void legacyconnector$oldFolder(ResourceKey<Level> key, Path levelFolder, CallbackInfoReturnable<Path> cir) {
         Path folder = cir.getReturnValue();
@@ -26,7 +29,9 @@ public abstract class DimensionStorageFolderMixin {
         for (ResourceLocation other : LegacyDimensions.otherKeys(key.location())) {
             Path old = levelFolder.resolve("dimensions").resolve(other.getNamespace()).resolve(other.getPath());
             if (Files.isDirectory(old)) {
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Dimensions").info("Dimension {} uses the folder of its older key {}", key.location(), other);
+                if (LEGACYCONNECTOR$LOGGED.add(key.location() + " " + old)) { // the game asks for the folder several times per level
+                    org.slf4j.LoggerFactory.getLogger("LegacyConnector/Dimensions").info("Dimension {} uses the folder of its older key {}", key.location(), other);
+                }
                 cir.setReturnValue(old);
                 return;
             }

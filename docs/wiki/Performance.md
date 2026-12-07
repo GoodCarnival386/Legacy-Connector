@@ -126,11 +126,12 @@ Gany's Surface; headless server, other servers running on the machine, so a roug
 
 | Measurement | Before | After, no C2ME | After, C2ME |
 | --- | --- | --- | --- |
-| Server start (`Done`) | 54-57 s | 31 s | 12 s |
+| Server start, translation cache rebuilt (`Done`) | 54-57 s | 31 s | |
+| Server start, cache kept | | 11.5 s | 9.6 s |
 | Overworld flight, 10 b/s, 90 s: ticks / worst tick | 31 ticks in 96 s / 25.1 s | 1800 ticks in 90 s / 2.0 s | |
-| Fast flight 30 b/s + 1000-block teleport every 10 s: worst tick while flying | | 3.96 s | 0.26 s |
-| Same: teleport (synchronous chunk load) mean / max | 5.9 s (single teleport) | 4.1 / 6.3 s | 3.2 / 4.2 s |
-| Mod dimension generation, worst tick | | about 50 ms | |
+| Fast flight 30 b/s + 1000-block teleport every 10 s, 45 s: ticks / worst tick while flying | | 809 / 254 ms | 801 / 270 ms |
+| Same: teleport (synchronous chunk load) mean / max | 5.9 s (one teleport) | 2.7 / 3.3 s | 3.6 / 4.3 s |
+| Mod dimension generation (13x13 chunks each), worst tick | | about 50 ms | |
 
 A teleport into fresh land still holds the server thread while NeoForge loads the destination chunk (`Entity.setPosRaw`), as 1.7.10
 did; the legacy layer no longer makes the server thread wait for anything else a worker is generating.
