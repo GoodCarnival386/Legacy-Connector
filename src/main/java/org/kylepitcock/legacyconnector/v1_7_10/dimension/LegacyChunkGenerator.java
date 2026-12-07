@@ -130,18 +130,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
         int cx = chunk.getPos().x, cz = chunk.getPos().z;
         Chunk generated;
         try {
-            synchronized (LegacyGeneration.LOCK) {
-                synchronized (provider) {
-                    synchronized (biomeLock(provider)) {
-                        Chunk.mcc$beginDetached();
-                        try {
-                            generated = provider.provideChunk(cx, cz);
-                        } finally {
-                            Chunk.mcc$endDetached();
-                        }
-                    }
-                }
-            }
+            generated = provide(provider, cx, cz);
         } catch (RuntimeException | LinkageError e) {
             LOG.error("Dimension {} failed to generate chunk {},{}", dimension, cx, cz, e);
             return chunk;
@@ -170,6 +159,76 @@ public class LegacyChunkGenerator extends ChunkGenerator {
             }
         }
         return chunk;
+    }
+
+    /** The legacy {@code provideChunk} of one chunk, under the generation locks, detached from the world. */
+    private Chunk provide(IChunkProvider provider, int cx, int cz) {
+        synchronized (LegacyGeneration.LOCK) {
+            synchronized (provider) {
+                synchronized (biomeLock(provider)) {
+                    Chunk.mcc$beginDetached();
+                    try {
+                        return provider.provideChunk(cx, cz);
+                    } finally {
+                        Chunk.mcc$endDetached();
+                    }
+                }
+            }
+        }
+    }
+
+    /** Recently predicted chunks' columns (see {@link #getBaseColumn}), by chunk. */
+    private final java.util.Map<Long, BlockState[][]> predicted = new java.util.LinkedHashMap<>(16, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(java.util.Map.Entry<Long, BlockState[][]> eldest) {
+            return size() > 16;
+        }
+    };
+
+    private static final ThreadLocal<Boolean> PREDICTING = new ThreadLocal<>();
+
+    /**
+     * The terrain of one column before any populator ran: the legacy {@code provideChunk} of its chunk. 1.7.10 generated a chunk the moment a
+     * populator read it; populators that walk until they meet terrain (Alfheim's Niflheim bridges walk east until solid ground) never stop on air.
+     */
+    private BlockState[] predictColumn(int x, int z) {
+        IChunkProvider provider = legacy();
+        if (provider == null || PREDICTING.get() != null) return null;
+        long key = net.minecraft.world.level.ChunkPos.asLong(x >> 4, z >> 4);
+        BlockState[][] columns;
+        synchronized (predicted) {
+            columns = predicted.get(key);
+        }
+        if (columns == null) {
+            Chunk generated;
+            PREDICTING.set(Boolean.TRUE);
+            try {
+                generated = provide(provider, x >> 4, z >> 4);
+            } catch (RuntimeException | LinkageError e) {
+                generated = null;
+            } finally {
+                PREDICTING.remove();
+            }
+            columns = new BlockState[256][];
+            if (generated != null && generated.mcc$hasArrays()) {
+                Block[] blocks = generated.mcc$blocks();
+                byte[] meta = generated.mcc$meta();
+                int height = Math.min(256, generated.mcc$arrayHeight());
+                for (int i = 0; i < 256; i++) {
+                    BlockState[] column = new BlockState[height];
+                    int base = i * generated.mcc$arrayHeight();
+                    for (int y = 0; y < height; y++) {
+                        Block block = blocks[base | y];
+                        column[y] = block == null ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState() : BlockBridge.toModern(block, meta[base | y] & 15);
+                    }
+                    columns[i] = column;
+                }
+            }
+            synchronized (predicted) {
+                predicted.put(key, columns);
+            }
+        }
+        return columns[(x & 15) * 16 + (z & 15)];
     }
 
     private volatile boolean diagnosed;
@@ -287,7 +346,8 @@ public class LegacyChunkGenerator extends ChunkGenerator {
 
     @Override
     public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor level, RandomState random) {
-        return new NoiseColumn(level.getMinBuildHeight(), new BlockState[0]);
+        BlockState[] column = predictColumn(x, z);
+        return new NoiseColumn(0, column == null ? new BlockState[0] : column);
     }
 
     @Override
