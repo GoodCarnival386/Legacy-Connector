@@ -157,7 +157,9 @@ public class ItemBlock extends Item {
 
     @Override
     public void getSubItems(Item item, CreativeTabs tab, List list) {
-        if (blockInstance != null) blockInstance.getSubBlocks(item, tab, list);
+        if (blockInstance != null && !org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge.listForeignSubBlocks(this, blockInstance, item, tab, list)) {
+            blockInstance.getSubBlocks(item, tab, list);
+        }
         // an ItemBlock subclass that lists its own stacks through the Forge item hook (RedPower's ItemMicro: wires, tubes, covers, from its placers); only ever adds
         java.util.ArrayList<ItemStack> own = new java.util.ArrayList<>();
         addCreativeItems(own);

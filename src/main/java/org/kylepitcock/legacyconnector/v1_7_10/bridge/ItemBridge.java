@@ -566,6 +566,67 @@ public final class ItemBridge {
     private static boolean discoveryFailed;
     private static boolean deferring;
     private static boolean retrying;
+    /** Set while a subtype listing skipped a block of a mod whose init has not run yet: the listing is asked again later. */
+    private static boolean discoveryPartial;
+    /** Mods (modern ids) whose init has run, and whether every legacy mod has finished postInit. */
+    private static final java.util.Set<String> INIT_DONE = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static volatile boolean allInitDone;
+    private static final Map<Class<?>, java.util.Optional<org.kylepitcock.legacyconnector.core.LegacyModRecord>> OWNERS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static void markInitDone(String modernId) {
+        INIT_DONE.add(modernId);
+    }
+
+    public static void markAllInitDone() {
+        allInitDone = true;
+    }
+
+    /**
+     * A block listed while ANOTHER item's subtypes are being discovered (Thermal Dynamics' covers list every block's subtypes): in 1.7.10 that
+     * listing ran when the creative tabs were filled, after every mod's init; here it runs at the end of the listing mod's init. A block of a
+     * mod whose init has not run yet is skipped, since its getSubBlocks would initialize that mod's classes out of their order (ChromatiCraft's
+     * progression classes failed for the whole session), and the listing is asked again once every mod has loaded. A foreign block whose
+     * listing reads its icons gets them registered first; one that still fails is left out of the listing instead of ending it.
+     *
+     * @return false when this is not such a listing (the caller lists the block itself)
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static boolean listForeignSubBlocks(ItemBlock ib, Block block, Item item, legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs tab, List list) {
+        Item listing = discovering;
+        if (listing == null || listing == ib || block == null) return false;
+        if (!allInitDone) {
+            var owner = ownerOf(block.getClass());
+            if (owner != null && !INIT_DONE.contains(owner.modernId) && owner != ownerOf(listing.getClass())) {
+                discoveryPartial = true;
+                return true;
+            }
+        }
+        int size = list.size();
+        try {
+            block.getSubBlocks(item, tab, list);
+        } catch (RuntimeException | LinkageError first) {
+            while (list.size() > size) list.remove(list.size() - 1);
+            if (first instanceof LinkageError) return true;
+            registerIconsForDiscovery(ib);
+            try {
+                block.getSubBlocks(item, tab, list);
+            } catch (RuntimeException | LinkageError e) {
+                while (list.size() > size) list.remove(list.size() - 1);
+                LOG.debug("{} left out of the subtype listing of {}: {}", block, listing, e.toString());
+            }
+        }
+        return true;
+    }
+
+    /** The legacy mod a class belongs to: the one whose main class shares at least its first two package segments. */
+    private static org.kylepitcock.legacyconnector.core.LegacyModRecord ownerOf(Class<?> type) {
+        return OWNERS.computeIfAbsent(type, k -> {
+            var o = BlockBridge.ownerOf(k);
+            if (o == null || o.mainClassName == null) return java.util.Optional.empty();
+            String[] a = o.mainClassName.split("\\."), b = k.getName().split("\\.");
+            return a.length > 2 && b.length > 2 && a[0].equals(b[0]) && a[1].equals(b[1]) ? java.util.Optional.of(o) : java.util.Optional.empty();
+        }).orElse(null);
+    }
 
     /** While set, subtype discovery waits for {@link #retryFailedDiscovery()} (the end of the registering mod's init). */
     public static synchronized void setDeferDiscovery(boolean on) {
@@ -590,12 +651,21 @@ public final class ItemBridge {
         int before = BuiltInRegistries.ITEM.size();
         retrying = true;
         try {
-            for (Runnable r : todo) {
+            for (int i = 0; i < todo.size(); i++) {
+                Runnable r = todo.get(i);
+                discoveryFailed = false;
                 try {
                     r.run();
                 } catch (RuntimeException | LinkageError e) {
                     LOG.warn("Subtype discovery failed again", e);
                 }
+                // still incomplete at the end of its mod's init (content its postInit creates, a block of a mod not yet initialized):
+                // asked once more when every mod has loaded
+                if (discoveryFailed && owner != null) {
+                    RETRY.add(r);
+                    RETRY_OWNER.add(null);
+                }
+                discoveryFailed = false;
             }
         } finally {
             retrying = false;
@@ -757,6 +827,7 @@ public final class ItemBridge {
         } else if (item.getHasSubtypes()) {
             List<Object> list = new ArrayList<>();
             discovering = item;
+            discoveryPartial = false;
             try {
                 try {
                     item.getSubItems(item, item.getCreativeTab(), list);
@@ -788,6 +859,10 @@ public final class ItemBridge {
                 discoveryFailed = true;
             } finally {
                 discovering = null;
+            }
+            if (discoveryPartial) {
+                discoveryPartial = false;
+                discoveryFailed = true;
             }
             for (Object o : list) if (o instanceof ItemStack s && s.getItem() == item) metas.add(s.getItemDamage() & 0x7FFF);
             addUnlistedSubtypes(item, metas);

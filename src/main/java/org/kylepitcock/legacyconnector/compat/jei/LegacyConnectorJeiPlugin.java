@@ -68,8 +68,9 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
 
     @Override
     public void registerCategories(IRecipeCategoryRegistration registration) {
-        NeiBridge.loadConfigs();
         categories.clear();
+        if (NeiBridge.emiNative()) return; // the EMI plugin shows the NEI handlers (compat.emi.LegacyConnectorEmiPlugin)
+        NeiBridge.loadConfigs();
         IGuiHelper gui = registration.getJeiHelpers().getGuiHelper();
         for (TemplateRecipeHandler handler : NeiBridge.templateHandlers()) {
             List<NeiBridge.Recipe> recipes = NeiBridge.recipes(handler);
@@ -116,6 +117,7 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
             }
         }
         // legacy workbenches (automatic, advanced) craft the crafting-table recipes: their uses list them, as a crafting table's do
+        if (NeiBridge.emiNative()) return;
         try {
             for (net.minecraft.world.item.ItemStack station : org.kylepitcock.legacyconnector.v1_7_10.bridge.CraftingStations.find(
                     legacyconnector.v1_7_10.codechicken.nei.ItemList.items)) {
@@ -179,6 +181,7 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
 
     @Override
     public void onRuntimeAvailable(IJeiRuntime runtime) {
+        if (NeiBridge.emiNative()) return;
         List<net.minecraft.world.item.ItemStack> hidden = NeiBridge.hiddenItems();
         if (!hidden.isEmpty()) runtime.getIngredientManager().removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, hidden);
     }

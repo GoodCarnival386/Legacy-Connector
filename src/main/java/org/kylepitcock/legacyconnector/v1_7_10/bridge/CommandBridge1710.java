@@ -91,6 +91,8 @@ public final class CommandBridge1710 {
             lock.lock();
             try {
                 completions = command.addTabCompletionOptions(sender, args);
+                // the command offers none (many 1.7.10 commands): complete from the usage lines of its own help text
+                if (completions == null || completions.isEmpty()) completions = UsageCompletion1710.complete(command, sender, args);
             } finally {
                 lock.unlock();
             }

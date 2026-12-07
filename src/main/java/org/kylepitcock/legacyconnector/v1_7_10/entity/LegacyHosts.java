@@ -272,7 +272,16 @@ public final class LegacyHosts {
         LegacyHost previous = BINDING.get();
         BINDING.set(host);
         try {
-            Constructor<?> c = cls.getDeclaredConstructor(World.class);
+            Constructor<?> c;
+            try {
+                c = cls.getDeclaredConstructor(World.class);
+            } catch (NoSuchMethodException none) {
+                // weather effects (lightning bolts: Hardcore Ender Expansion's) were never made by EntityList and only have
+                // (World, x, y, z); the host's position is set after construction, as for any spawn packet
+                c = cls.getDeclaredConstructor(World.class, double.class, double.class, double.class);
+                c.setAccessible(true);
+                return (Entity) c.newInstance(World.mcc$wrap(level), 0D, 0D, 0D);
+            }
             c.setAccessible(true);
             return (Entity) c.newInstance(World.mcc$wrap(level));
         } catch (InvocationTargetException e) {

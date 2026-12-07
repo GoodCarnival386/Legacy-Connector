@@ -98,6 +98,16 @@ public final class NeiBridge {
 
     private NeiBridge() {}
 
+    /**
+     * Whether the NEI handlers go to EMI through the layer's own EMI plugin: EMI is installed and the JEI there, if any, is Too Many Recipe
+     * Viewers' JEI emulation on top of EMI (EMI has no per-item lookup, so through JEI's API the handlers that only answer "recipes of this
+     * item" would show nothing). With the real JEI, the JEI plugin serves JEI and, through EMI's own JEI support, EMI.
+     */
+    public static boolean emiNative() {
+        var mods = ModList.get();
+        return mods != null && mods.isLoaded("emi") && (!mods.isLoaded("jei") || mods.isLoaded("toomanyrecipeviewers"));
+    }
+
     public static synchronized void registerCraftingHandler(ICraftingHandler handler) {
         if (handler != null) CRAFTING.putIfAbsent(handler.getClass(), handler);
     }
@@ -267,7 +277,41 @@ public final class NeiBridge {
      * the transfer rectangles of its machine GUI, which is where handlers that extend the shaped handler (Traincraft's workbench,
      * assembly table, open hearth furnace) keep theirs. "fuel" lists burn times, not recipes.
      */
+    /**
+     * Scopes opened around the load-time listing of {@link #recipes}: JEI asks once, while the game loads, for recipes NEI asked for on
+     * every lookup, so a handler that shows only what the player has unlocked would list nothing. A compat scope can lift such a gate for
+     * the listing (live lookups keep it).
+     */
+    private static final List<java.util.function.Supplier<AutoCloseable>> LISTING_SCOPES = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    public static void addListingScope(java.util.function.Supplier<AutoCloseable> scope) {
+        LISTING_SCOPES.add(scope);
+    }
+
     public static List<Recipe> recipes(TemplateRecipeHandler handler) {
+        List<AutoCloseable> open = new ArrayList<>();
+        for (var scope : LISTING_SCOPES) {
+            try {
+                AutoCloseable c = scope.get();
+                if (c != null) open.add(c);
+            } catch (RuntimeException | LinkageError e) {
+                LOG.debug("NEI listing scope failed to open", e);
+            }
+        }
+        try {
+            return listRecipes(handler);
+        } finally {
+            for (int i = open.size() - 1; i >= 0; i--) {
+                try {
+                    open.get(i).close();
+                } catch (Exception e) {
+                    LOG.debug("NEI listing scope failed to close", e);
+                }
+            }
+        }
+    }
+
+    private static List<Recipe> listRecipes(TemplateRecipeHandler handler) {
         List<Recipe> out = new ArrayList<>();
         java.util.LinkedHashMap<String, Object[]> ids = new java.util.LinkedHashMap<>();
         String overlay = handler.getOverlayIdentifier();

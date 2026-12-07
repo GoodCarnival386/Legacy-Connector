@@ -204,6 +204,20 @@ public final class TileEntityBridge {
                 be = a.newBlockEntity(pos, state);
                 if (be != null) live.setBlockEntity(be);
             }
+        } else if (be == null && world.mcc$level() instanceof net.minecraft.server.level.WorldGenRegion region && region.hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) {
+            // the same during generation: a populator that places a block and asks for its tile entity right away (ChromatiCraft's pylons
+            // colour theirs); the generation chunk would only warn "accessed before it was created" and answer null
+            var state = region.getBlockState(pos);
+            if (state.getBlock() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyEntityBlockAdapter a && state.hasBlockEntity()) {
+                be = a.newBlockEntity(pos, state);
+                if (be != null) region.getChunk(pos).setBlockEntity(be);
+            } else {
+                // a write the in-place structure guard refused (inside a modern structure): a detached tile entity, never placed
+                var refused = org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.refusedAt(region, pos);
+                if (refused != null && refused.getBlock() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyEntityBlockAdapter a && refused.hasBlockEntity()) {
+                    be = a.newBlockEntity(pos.immutable(), refused);
+                }
+            }
         }
         if (be == null) return stateView(world, pos);
         if (be instanceof LegacyBlockEntity l) {

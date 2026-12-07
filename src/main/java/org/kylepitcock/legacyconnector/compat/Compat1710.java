@@ -10,5 +10,6 @@ public final class Compat1710 {
         FoundryTinkers1710.register();
         org.kylepitcock.legacyconnector.compat.betterquesting.QuestBookBridge.register();
         org.kylepitcock.legacyconnector.compat.hqm.HqmBridge.register();
+        org.kylepitcock.legacyconnector.compat.thaumcraft.Tc4NeiAllResearch.register();
     }
 }

@@ -159,8 +159,22 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
             textures.bindTexture(textures.getResourceLocation(view.getItemSpriteNumber()));
             pose.translate(0, 0, 8.5F / 16F);
             int passes = item.requiresMultipleRenderPasses() ? item.getRenderPasses(view.getItemDamage()) : 1;
+            // a held item's icon came from the holder in 1.7.10 (EntityPlayer.getItemIcon): getIcon(stack, pass, player, usingItem,
+            // useRemaining) - a mod bow's pulling icons, with the arrow on them, were chosen there
+            var holder = HeldItemHolder.current() instanceof net.minecraft.world.entity.player.Player pl ? pl : null;
+            legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer legacyHolder = null;
+            ItemStack usingItem = null;
+            int useRemaining = 0;
+            if (holder != null) {
+                legacyHolder = (legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer) org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(holder);
+                if (holder.isUsingItem()) {
+                    usingItem = ItemStack.mcc$wrap(holder.getUseItem());
+                    useRemaining = holder.getUseItemRemainingTicks();
+                }
+            }
             for (int pass = 0; pass < passes; pass++) {
-                var icon = item.requiresMultipleRenderPasses() ? item.getIcon(view, pass) : view.getIconIndex();
+                var icon = legacyHolder != null ? item.getIcon(view, pass, legacyHolder, usingItem, useRemaining)
+                        : item.requiresMultipleRenderPasses() ? item.getIcon(view, pass) : view.getIconIndex();
                 if (icon == null) continue;
                 int color = item.getColorFromItemStack(view, pass);
                 legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glColor4f((color >> 16 & 255) / 255F, (color >> 8 & 255) / 255F, (color & 255) / 255F, 1F);

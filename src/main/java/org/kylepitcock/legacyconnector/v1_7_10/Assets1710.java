@@ -758,6 +758,15 @@ public final class Assets1710 implements GeneratedPack.Contributor {
             } catch (LinkageError e) {
                 return false;
             }
+            // the holder's icon (a mod bow's pulling icons): drawn per frame with the holder by LegacyItemRenderer
+            try {
+                c.getDeclaredMethod("getIcon", legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class, int.class,
+                        legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class, legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class, int.class);
+                return true;
+            } catch (NoSuchMethodException ignored) {
+            } catch (LinkageError e) {
+                return false;
+            }
         }
         return false;
     }

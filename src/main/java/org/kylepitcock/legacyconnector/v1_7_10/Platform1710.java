@@ -360,6 +360,7 @@ public final class Platform1710 implements LegacyPlatform {
             // initializes the mod's classes, and in 1.7.10 nothing called it before init had set them up in their own order
             // (ChromatiCraft's ResearchLevel must initialize before ChromaResearchManager, which init guarantees). Stacks built
             // meanwhile keep their legacy item and meta and resolve to the variant once it exists.
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge.markInitDone(mod.modernId);
             org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge.retryFailedDiscovery(mod.modernId);
         }
     }
@@ -388,6 +389,7 @@ public final class Platform1710 implements LegacyPlatform {
         legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$setState(legacyconnector.v1_7_10.cpw.mods.fml.common.LoaderState.AVAILABLE);
         List<LegacyBlockAdapter> adapters = new ArrayList<>();
         for (var b : BlockBridge.modBlocks()) if (b.mcc$modern instanceof LegacyBlockAdapter a) adapters.add(a);
+        org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge.markAllInitDone();
         org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge.retryFailedDiscovery();
         // every subtype item exists now: the subtypes' blocks, which the host block entity type below must accept
         adapters.addAll(org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockFlattening1710.register());

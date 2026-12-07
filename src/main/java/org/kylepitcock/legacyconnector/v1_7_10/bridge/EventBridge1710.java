@@ -1067,15 +1067,18 @@ public final class EventBridge1710 {
         gameBus.addListener((net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent e) -> {
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.MouseEvent.class)) return;
             if (!mouseEventsInGame()) return;
-            var event = new legacyconnector.v1_7_10.net.minecraftforge.client.event.MouseEvent((int) e.getMouseX(), (int) e.getMouseY(), 0, 0,
+            // LWJGL 2 coordinates (origin bottom left), as Mouse.getX/getY: mods compare them with displayHeight - y (DragonAPI's popup button)
+            var event = new legacyconnector.v1_7_10.net.minecraftforge.client.event.MouseEvent(legacyconnector.v1_7_10.org.lwjgl.input.Mouse.getX(),
+                    legacyconnector.v1_7_10.org.lwjgl.input.Mouse.getY(), 0, 0,
                     (int) Math.signum(e.getScrollDeltaY()) * 120, -1, false);
             if (forge().post(event)) e.setCanceled(true);
         });
         gameBus.addListener((net.neoforged.neoforge.client.event.InputEvent.MouseButton.Pre e) -> {
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.MouseEvent.class)) return;
             if (!mouseEventsInGame()) return;
-            var mouse = net.minecraft.client.Minecraft.getInstance().mouseHandler;
-            var event = new legacyconnector.v1_7_10.net.minecraftforge.client.event.MouseEvent((int) mouse.xpos(), (int) mouse.ypos(), 0, 0, 0,
+            // LWJGL 2 coordinates (origin bottom left), as Mouse.getX/getY
+            var event = new legacyconnector.v1_7_10.net.minecraftforge.client.event.MouseEvent(legacyconnector.v1_7_10.org.lwjgl.input.Mouse.getX(),
+                    legacyconnector.v1_7_10.org.lwjgl.input.Mouse.getY(), 0, 0, 0,
                     e.getButton(), e.getAction() != 0);
             legacyconnector.v1_7_10.org.lwjgl.input.Mouse.mcc$setEvent(e.getButton(), e.getAction() != 0);
             try {

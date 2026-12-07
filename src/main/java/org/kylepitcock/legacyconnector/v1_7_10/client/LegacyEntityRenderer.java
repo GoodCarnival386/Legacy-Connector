@@ -93,7 +93,10 @@ public class LegacyEntityRenderer extends EntityRenderer<Entity> {
             double yFeet = Mth.lerp(partialTicks, entity.yOld, entity.getY()) - cam.y;
             double y = yFeet + yShift;
             double z = Mth.lerp(partialTicks, entity.zOld, entity.getZ()) - cam.z;
-            int overlay = entity instanceof LivingEntity l ? LivingEntityRenderer.getOverlayCoords(l, 0.0F) : OverlayTexture.NO_OVERLAY;
+            // 1.7.10 flashed red only in RendererLivingEntity (the model again where it had written depth); a living entity drawn by its
+            // own Render (ChromatiCraft's Ball Lightning, an additive glow sprite) never flashed: the overlay tinted its whole sprite red
+            int overlay = entity instanceof LivingEntity l && renderer instanceof legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RendererLivingEntity
+                    ? LivingEntityRenderer.getOverlayCoords(l, 0.0F) : OverlayTexture.NO_OVERLAY;
             RenderContext.beginWorld(pose, buffers, light, overlay);
             pose.pushPose();
             try {
