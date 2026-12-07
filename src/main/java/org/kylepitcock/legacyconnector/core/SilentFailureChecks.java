@@ -95,6 +95,11 @@ public final class SilentFailureChecks {
                     if (!inTag.contains(modern.getItem())) out.add(name + " lacks its own subtype " + BuiltInRegistries.ITEM.getKey(modern.getItem()) + " (damage " + damage + ")");
                 }
             }
+            // blocks that answer isWood join logWood without a registration (RecipeBridge.generateTags)
+            if (name.equals("logWood")) {
+                for (String id : org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockTagMirror.woodItems())
+                    BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.ResourceLocation.parse(id)).ifPresent(expected::add);
+            }
             // only items of the mods whose legacy registration is checked: modern mods and 1.20.1 in-place mods legitimately share the same tags
             java.util.Set<String> checkedNamespaces = new java.util.HashSet<>();
             for (net.minecraft.world.item.Item item : expected) checkedNamespaces.add(BuiltInRegistries.ITEM.getKey(item).getNamespace());
