@@ -171,6 +171,9 @@ public class FontRenderer implements IResourceManagerReloadListener {
             byte[] sizes = org.kylepitcock.legacyconnector.v1_7_10.client.LegacyFontPages.glyphSizes();
             if (sizes != null) System.arraycopy(sizes, 0, glyphWidth, 0, Math.min(sizes.length, glyphWidth.length));
         }
+        // 1.7.10's glyph_sizes.bin had no glyph for the control characters (drawn as nothing, no width); the sizes measured from the
+        // modern unicode font give their "control picture" boxes a width, and Enchiridion's book pages are full of SOH, STX and CR
+        java.util.Arrays.fill(glyphWidth, 0, 32, (byte) 0);
     }
 
     private float renderCharAtPos(int index, char c, boolean italic) {
