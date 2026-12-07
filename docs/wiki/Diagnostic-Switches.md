@@ -13,7 +13,7 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-138 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+140 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
 ### Debug (25)
 
@@ -45,7 +45,7 @@ How they behave:
 | `legacyconnector.traceHandlers` | string | `unset` | runtime | Part of a legacy event handler name: logs the first 60 runs of matching handlers. |
 | `legacyconnector.traceMessages` | flag | `false` | runtime | Logs the first 400 legacy network messages as they arrive. |
 
-### Test (57)
+### Test (58)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -98,6 +98,7 @@ How they behave:
 | `legacyconnector.shotServer` | string | empty | runtime | host:port of a remote server the screenshot test joins. |
 | `legacyconnector.shotTour` | int | `6` | runtime | Number of stops of the terrain tour. |
 | `legacyconnector.shotWorldType` | string | empty | runtime | World type of the screenshot test world (empty = default). |
+| `legacyconnector.standinsDir` | path | `unset` | loader | Development runs: folder the stand-in mod jars are read from (there is no distributable jar to embed them). |
 | `legacyconnector.testWindow` | string | `hidden` | runtime | Test clients (screenshot test, client self test): hidden = the window is hidden and never grabs the mouse; visible = a normal window. |
 | `legacyconnector.tileRoundTrip` | string | empty | runtime | place: tile entities with an inventory get a stack and are listed; check: a second run over the same world verifies them. |
 | `legacyconnector.worldGenSelfTest` | flag | `false` | runtime | Beta 1.7.3 world generation self test diagnostics. |
@@ -118,7 +119,7 @@ How they behave:
 | `legacyconnector.sharedCache` | path | `unset` | loader | Directory of a translation cache shared by several game directories or worktrees (read through on a local miss, published to after a translation); env LEGACYCONNECTOR_SHARED_CACHE is the fallback. |
 | `legacyconnector.translationThreads` | int | `0` | loader | Threads translating jars at once (0 = automatic). |
 
-### Compat (14)
+### Compat (15)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -134,6 +135,7 @@ How they behave:
 | `legacyconnector.mc125` | string | `unset` | loader | true or false: 1.2.5 hosting on or off, wins over the config key. |
 | `legacyconnector.modernStructures` | toggle | `true` | runtime | false: legacy structure generators keep their 1.7.10 placement instead of becoming modern structure types. |
 | `legacyconnector.sideBySideLibraries` | string | `unset` | loader | true or false: side-by-side library versions on or off, wins over the config key. |
+| `legacyconnector.standins` | toggle | `true` | loader | Toggle: the stand-in mods embedded in the distributable jar (false turns them all off). |
 | `legacyconnector.structureVillageDistance` | int | `0` | runtime | Chunks (0 to 16) kept between a legacy structure start and a village placement chunk; 0 = off. |
 | `legacyconnector.vanilla<mc>` | path | `unset` | loader | Vanilla client jar of a legacy version (key written with the version without dots, for example vanilla1122); default: config coremods.vanillaJar or the launcher's copy. |
 

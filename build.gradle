@@ -150,6 +150,7 @@ neoForge {
             client()
             gameDirectory = project.file('run-clienttest')
             systemProperty 'legacyconnector.clientSelfTest', 'true'
+            if (project.hasProperty('testWindow')) systemProperty 'legacyconnector.testWindow', project.property('testWindow')
         }
 
         // Graphical test: creates a world, builds showcases of legacy blocks/items and writes screenshots to
@@ -159,6 +160,7 @@ neoForge {
             gameDirectory = project.file(project.findProperty('shotDir') ?: 'run-screenshots') // -PshotDir=run-atm10: a copy of a real pack
             if (project.hasProperty('shotDir')) jvmArguments.addAll('-Xmx12G')
             systemProperty 'legacyconnector.screenshotTest', 'true'
+            if (project.hasProperty('testWindow')) systemProperty 'legacyconnector.testWindow', project.property('testWindow')
             if (project.hasProperty('standinsDir')) systemProperty 'legacyconnector.standinsDir', project.file(project.property('standinsDir')).absolutePath
             // -Pmappings125: host the 1.2.5 jars of mods/1.2.5 (needs the join table in the loader, see docs/wiki/Legacy-1.2.5.md)
             ['shotWorldType', 'shotMods', 'shotBlocksPerMod', 'shotItemsPerMod', 'shotTour', 'shotSeed', 'shotScenario', 'shotLoadWorld', 'shotRenderDistance', 'shotBlocks', 'shotItems', 'shotEntities', 'shotMetas', 'shotCommands', 'debugIcons', 'debugAssets', 'debugAsm'].each { p ->
@@ -189,6 +191,25 @@ neoForge {
         "${mod_id}" {
             sourceSet(sourceSets.main)
         }
+    }
+}
+
+// Unattended test clients stay off the developer's desktop (TestWindow): FML's early loading window is created before any mod
+// code runs, so these runs turn it off in their game directory's config/fml.toml (-PtestWindow=visible keeps it).
+tasks.matching { it.name in ['runClientTest', 'runScreenshotTest'] }.configureEach { t ->
+    t.doFirst {
+        if (project.findProperty('testWindow') == 'visible') return
+        def dir = project.file(t.name == 'runClientTest' ? 'run-clienttest' : (project.findProperty('shotDir') ?: 'run-screenshots'))
+        def toml = new File(dir, 'config/fml.toml')
+        toml.parentFile.mkdirs()
+        def text = toml.exists() ? toml.getText('UTF-8') : ''
+        if (text =~ /(?m)^\s*earlyWindowControl\s*=/) text = text.replaceAll(/(?m)^(\s*earlyWindowControl\s*=\s*).*$/, '$1false')
+        else text = text + (text.isEmpty() || text.endsWith('\n') ? '' : '\n') + 'earlyWindowControl = false\n'
+        toml.setText(text, 'UTF-8')
+        // a fresh game directory opens the first-launch accessibility screen (and its narrator) instead of the title screen
+        def options = new File(dir, 'options.txt')
+        def opts = options.exists() ? options.getText('UTF-8') : ''
+        if (!(opts =~ /(?m)^onboardAccessibility:/)) options.setText(opts + (opts.isEmpty() || opts.endsWith('\n') ? '' : '\n') + 'onboardAccessibility:false\n', 'UTF-8')
     }
 }
 

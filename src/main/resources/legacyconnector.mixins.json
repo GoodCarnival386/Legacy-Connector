@@ -135,6 +135,7 @@
   ],
   "client": [
     "MouseHandlerTestWindowMixin",
+    "WindowTestHiddenMixin",
     "AdvancementToastAchievementMixin",
     "KeyboardCharacterPostMixin",
     "MinecraftEarlyPackProgressMixin",
