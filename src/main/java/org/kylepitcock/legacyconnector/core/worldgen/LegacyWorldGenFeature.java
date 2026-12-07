@@ -30,13 +30,36 @@ public class LegacyWorldGenFeature extends Feature<NoneFeatureConfiguration> {
         super(codec);
     }
 
+    /** Set while a legacy generator's populate decorates a chunk (ModernTerrain1710): the legacy world generators stay out. */
+    private static final ThreadLocal<Boolean> GENERATORS_OFF = new ThreadLocal<>();
+
+    /**
+     * Runs a decoration without the legacy world generators (this feature, the per-generator features and their deep passes). 1.7.10's
+     * {@code IChunkProvider.populate} placed the dimension's own features only; the generators ran from {@code GameRegistry.generateWorld},
+     * which a mod regenerating a chunk calls separately.
+     */
+    public static void withoutLegacyGenerators(Runnable decoration) {
+        Boolean previous = GENERATORS_OFF.get();
+        GENERATORS_OFF.set(Boolean.TRUE);
+        try {
+            decoration.run();
+        } finally {
+            if (previous == null) GENERATORS_OFF.remove();
+        }
+    }
+
+    /** Whether the legacy world generators are left out of the decoration running on this thread. */
+    public static boolean legacyGeneratorsOff() {
+        return GENERATORS_OFF.get() != null;
+    }
+
     public static void addDecorator(Decorator decorator) {
         DECORATORS.add(decorator);
     }
 
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
-        if (DECORATORS.isEmpty()) return false;
+        if (DECORATORS.isEmpty() || legacyGeneratorsOff()) return false;
         WorldGenLevel level = ctx.level();
         int chunkX = ctx.origin().getX() >> 4;
         int chunkZ = ctx.origin().getZ() >> 4;

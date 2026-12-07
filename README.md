@@ -135,6 +135,7 @@ Settings are in `config/legacyconnector.properties`. The file is written with de
 | `versions.minecraft125`, `experimental.forge1201` | `true` | Turn 1.2.5 or Forge 1.20.1 support off |
 | `deepLayer.enabled` | `true` | Spread legacy ores down to the modern world bottom (same total per chunk as the original mod) |
 | `legacyBiomeFrequency` | `1.0` | How much overworld land legacy biomes take (`0` = none in new chunks) |
+| `worldgen.modernDimensionTerrain` | `eligible` | 1.7.10 mod dimensions built on the standard height noise get modern terrain, blended smoothly across biome borders; `true`: every mod dimension (map-driven ones lose their shape), `false`: none ([details](docs/wiki/Mod-Dimensions.md#modern-terrain-for-mod-dimensions)) |
 | `villages.legacyBuildings` | `true` | Legacy village buildings join the vanilla village pools |
 | `modernizeTextures` | `true` | Swap old vanilla art inside legacy textures for the modern vanilla textures |
 

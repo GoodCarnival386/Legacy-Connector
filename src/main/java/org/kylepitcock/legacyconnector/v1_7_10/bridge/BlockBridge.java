@@ -143,16 +143,50 @@ public final class BlockBridge {
     @SuppressWarnings("unchecked")
     private static <T extends Block> Class<? extends T> runtimeClass(String legacyName, Class<T> declared) {
         String simple = RUNTIME_CLASSES.get(legacyName);
-        if (simple == null) return declared;
-        for (String prefix : org.kylepitcock.legacyconnector.compat.jdk.LegacyPrefixes.api1710("net.minecraft.block.")) {
-            try {
-                Class<?> c = Class.forName(prefix + simple, false, Block.class.getClassLoader());
-                if (declared.isAssignableFrom(c) && !java.lang.reflect.Modifier.isAbstract(c.getModifiers())) return (Class<? extends T>) c;
-            } catch (ClassNotFoundException | LinkageError ignored) {
-                // not part of this modset's API
+        // the class itself, else its nearest 1.7.10 superclass this modset has: a class no mod names is not synthesized, and a plain Block
+        // wrapper lost what the ancestor implements (nether wart as BlockBush is an IPlantable; Natura's wart bag casts it)
+        for (; simple != null; simple = BLOCK_SUPERCLASSES.get(simple)) {
+            for (String prefix : org.kylepitcock.legacyconnector.compat.jdk.LegacyPrefixes.api1710("net.minecraft.block.")) {
+                try {
+                    Class<?> c = Class.forName(prefix + simple, false, Block.class.getClassLoader());
+                    if (declared.isAssignableFrom(c) && !java.lang.reflect.Modifier.isAbstract(c.getModifiers()) && hasVanillaConstructor(c)) {
+                        return (Class<? extends T>) c;
+                    }
+                } catch (ClassNotFoundException | LinkageError ignored) {
+                    // not part of this modset's API
+                }
             }
         }
         return declared;
+    }
+
+    private static boolean hasVanillaConstructor(Class<?> c) {
+        try {
+            c.getConstructor(VanillaInfo.class);
+            return true;
+        } catch (NoSuchMethodException e) {
+            return false;
+        }
+    }
+
+    /** Simple name -> simple name of the 1.7.10 superclass, for net/minecraft/block classes (from the legacy hierarchy table). */
+    private static final Map<String, String> BLOCK_SUPERCLASSES = loadBlockSuperclasses();
+
+    private static Map<String, String> loadBlockSuperclasses() {
+        Map<String, String> out = new HashMap<>();
+        String pkg = "net/minecraft/block/";
+        try (var in = BlockBridge.class.getClassLoader().getResourceAsStream("legacyconnector/legacy/1.7.10/hierarchy.txt")) {
+            if (in == null) return out;
+            for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) {
+                String[] p = line.split(" ");
+                if (p.length < 2 || !p[0].startsWith(pkg) || !p[1].startsWith(pkg)) continue;
+                String sub = p[0].substring(pkg.length()), sup = p[1].substring(pkg.length());
+                if (sub.indexOf('/') < 0 && sup.indexOf('/') < 0 && !sup.equals("Block")) out.put(sub, sup);
+            }
+        } catch (java.io.IOException | RuntimeException e) {
+            // no table: only the exact classes are tried
+        }
+        return out;
     }
 
     @SuppressWarnings("unchecked")

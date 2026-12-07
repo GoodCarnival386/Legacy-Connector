@@ -77,18 +77,33 @@ public final class SideOnlyStripper {
         };
     }
 
-    /** True when the method calls and reads only java.*, this class and its superclass, and the shim's icon types: it runs on a server without client classes. */
+    /**
+     * True when the method names no client type other than the shim's icon types (it runs on a server without client classes). Calls into
+     * the mod's own helpers count as common: Gany's Nether builds its texture names with {@code Utils.getItemTexture}, and its sceptre caps
+     * list one subtype per icon, so dropping the registrar left the array null and the item with metadata 0 only.
+     */
     private static boolean onlyTouchesCommonTypes(ClassNode node, MethodNode m, String shimPrefix) {
         if (m.instructions == null) return false;
+        String icon = "L" + shimPrefix + "net/minecraft/util/IIcon;";
+        String register = shimPrefix + "net/minecraft/client/renderer/texture/IIconRegister";
         for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
-            String owner;
-            if (insn instanceof MethodInsnNode c) owner = c.owner;
-            else if (insn instanceof org.objectweb.asm.tree.FieldInsnNode f) owner = f.owner;
-            else if (insn instanceof InvokeDynamicInsnNode) return false;
-            else continue;
-            boolean ok = owner.startsWith("java/") || owner.startsWith("[") || owner.equals(node.name) || owner.equals(node.superName)
-                    || owner.equals(shimPrefix + "net/minecraft/util/IIcon") || owner.equals(shimPrefix + "net/minecraft/client/renderer/texture/IIconRegister");
-            if (!ok) return false;
+            String owner, desc;
+            if (insn instanceof MethodInsnNode c) {
+                owner = c.owner;
+                desc = c.desc;
+            } else if (insn instanceof org.objectweb.asm.tree.FieldInsnNode f) {
+                owner = f.owner;
+                desc = f.desc;
+            } else if (insn instanceof org.objectweb.asm.tree.TypeInsnNode t) {
+                owner = t.desc;
+                desc = "";
+            } else if (insn instanceof InvokeDynamicInsnNode) {
+                return false;
+            } else {
+                continue;
+            }
+            if (!owner.equals(register) && clientName(owner)) return false;
+            if (clientName(desc.replace("L" + register + ";", "").replace(icon, ""))) return false;
         }
         return true;
     }
@@ -147,6 +162,8 @@ public final class SideOnlyStripper {
                     keepFields.addAll(ownFieldsUsed(node, m));
                 }
             }
+            keepMethods.addAll(calledFromCommonCode(node, descriptors, side, keepMethods));
+            for (MethodNode m : node.methods) if (keepMethods.contains(m.name + m.desc)) keepFields.addAll(ownFieldsUsed(node, m));
             node.fields.removeIf(f -> !keepFields.contains(f.name + ":" + f.desc)
                     && (otherSide(f.visibleAnnotations, descriptors, side) || otherSide(f.invisibleAnnotations, descriptors, side)));
             node.methods.removeIf(m -> {
@@ -158,6 +175,59 @@ public final class SideOnlyStripper {
         }
         if (!removed.isEmpty()) LAMBDAS_REMOVED.addAndGet(removeOrphanLambdas(node, removed));
         return before - node.fields.size() - node.methods.size();
+    }
+
+    /**
+     * Other-side methods that code staying in the same class calls (to a fixed point), when neither their signature nor their body names a
+     * client type: Shadow World's Blazure scratch builds itself with its {@code @SideOnly(CLIENT)} (World, x, y, z, ax, ay, az) constructor
+     * from {@code onUpdate}, which threw NoSuchMethodError on a dedicated server (1.7.10 did the same there; singleplayer worked). Kept,
+     * such a member links on both sides and does what it does in singleplayer.
+     */
+    private static Set<String> calledFromCommonCode(ClassNode node, Set<String> descriptors, String side, Set<String> alreadyKept) {
+        Set<String> otherSide = new HashSet<>();
+        for (MethodNode m : node.methods) {
+            if (listsSubtypes(m) || alreadyKept.contains(m.name + m.desc)) continue;
+            if (otherSide(m.visibleAnnotations, descriptors, side) || otherSide(m.invisibleAnnotations, descriptors, side)) otherSide.add(m.name + m.desc);
+        }
+        Set<String> kept = new HashSet<>();
+        if (otherSide.isEmpty()) return kept;
+        List<MethodNode> work = new ArrayList<>();
+        for (MethodNode m : node.methods) if (!otherSide.contains(m.name + m.desc)) work.add(m);
+        while (!work.isEmpty()) {
+            MethodNode m = work.remove(work.size() - 1);
+            for (String ref : references(node, m)) {
+                if (!otherSide.contains(ref) || kept.contains(ref)) continue;
+                MethodNode target = find(node, ref);
+                if (target == null || isLambdaBody(target) || !noClientTypes(target)) continue;
+                kept.add(ref);
+                work.add(target);
+            }
+        }
+        return kept;
+    }
+
+    /** No client package in the signature or anything the body calls, reads, creates or casts to; no invokedynamic. */
+    private static boolean noClientTypes(MethodNode m) {
+        if (m.instructions == null || clientName(m.desc)) return false;
+        for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+            if (insn instanceof MethodInsnNode c) {
+                if (clientName(c.owner) || clientName(c.desc)) return false;
+            } else if (insn instanceof org.objectweb.asm.tree.FieldInsnNode f) {
+                if (clientName(f.owner) || clientName(f.desc)) return false;
+            } else if (insn instanceof org.objectweb.asm.tree.TypeInsnNode t) {
+                if (clientName(t.desc)) return false;
+            } else if (insn instanceof InvokeDynamicInsnNode) {
+                return false;
+            } else if (insn instanceof LdcInsnNode l && l.cst instanceof org.objectweb.asm.Type t) {
+                if (clientName(t.getDescriptor())) return false;
+            }
+        }
+        if (m.tryCatchBlocks != null) for (var tc : m.tryCatchBlocks) if (tc.type != null && clientName(tc.type)) return false;
+        return true;
+    }
+
+    private static boolean clientName(String s) {
+        return s != null && (s.contains("/client/") || s.contains("/Client/") || s.contains("/renderer/") || s.contains("ClientProxy") || s.contains("org/lwjgl/"));
     }
 
     private static boolean isLambdaBody(MethodNode m) {

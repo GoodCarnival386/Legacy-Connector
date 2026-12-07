@@ -25,6 +25,7 @@ public final class LegacyDeepWorldGenFeature extends Feature<LegacyDeepWorldGenF
 
     @Override
     public boolean place(FeaturePlaceContext<Config> ctx) {
+        if (org.kylepitcock.legacyconnector.core.worldgen.LegacyWorldGenFeature.legacyGeneratorsOff()) return false;
         try {
             return DeepLayer1710.place(ctx.level(), ctx.config().generator(), ctx.origin().getX() >> 4, ctx.origin().getZ() >> 4, ctx.origin().getY());
         } catch (RuntimeException | LinkageError e) {

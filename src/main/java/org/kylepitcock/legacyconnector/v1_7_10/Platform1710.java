@@ -408,6 +408,8 @@ public final class Platform1710 implements LegacyPlatform {
         org.kylepitcock.legacyconnector.v1_7_10.entity.BlockSelfTest.register();
         org.kylepitcock.legacyconnector.v1_7_10.entity.DimensionSelfTest.register();
         org.kylepitcock.legacyconnector.v1_7_10.entity.WorldGenSelfTest.register();
+        // after the dimension self test: its chunks count in the modern terrain self test (the verdicts are logged either way)
+        org.kylepitcock.legacyconnector.v1_7_10.dimension.ModernTerrain1710.register();
         org.kylepitcock.legacyconnector.v1_7_10.entity.VillageSelfTest.register();
         org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge.registerSaving();
         org.kylepitcock.legacyconnector.v1_7_10.bridge.VillagerBridge.register();

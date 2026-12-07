@@ -19,7 +19,7 @@ import org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter;
  * every item that places it is in the item tag, so a block that keeps unrelated subtypes in one block is not tagged whole. Blocks that answer
  * Forge's {@code isWood} with true are logs whatever the mod named them in the ore dictionary (RedPower's rubber wood is "woodRubber").
  */
-public final class BlockTagMirror {
+final class BlockTagMirror {
     private BlockTagMirror() {}
 
     static boolean mirrored(ResourceLocation tag) {
@@ -55,11 +55,6 @@ public final class BlockTagMirror {
             if (blockIds.contains(BuiltInRegistries.BLOCK.getKey(e.getKey()).toString())) out.addAll(e.getValue());
         }
         return out;
-    }
-
-    /** The item ids of the legacy blocks that say they are wood: they join {@code logWood} with the registered ones (see {@link #woodBlocks}). */
-    public static Set<String> woodItems() {
-        return itemsOf(woodBlocks());
     }
 
     /** The legacy blocks that say they are wood ({@code Block.isWood}, which tree capitators and leaf decay asked). */

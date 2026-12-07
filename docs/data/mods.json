@@ -2067,6 +2067,15 @@
    "notes": "Automated check 0.4.14-nightly: translates offline and everything it uses exists (1 classes). The game was not started: this only shows the jar translates, not that it works."
   },
   {
+   "name": "Artifice",
+   "version": "1.7.10R1.1.4",
+   "mc": "1.7.10",
+   "source": "client",
+   "date": "2026-12-06",
+   "status": "works",
+   "notes": "Self-tested in Mega Old Forward Port pack, small-mods lane (server self test): 397 items, 157 blocks, 0 entity types; every block placed and used, every item used, every entity spawned without errors. 10 blocks did not stay placed."
+  },
+  {
    "name": "Ashenwheat",
    "version": "1.7.10-1.2.4",
    "mc": "1.7.10",
@@ -3676,6 +3685,15 @@
    "notes": "Automated check 0.4.14-nightly: translates offline and everything it uses exists (67 classes). The game was not started: this only shows the jar translates, not that it works."
   },
   {
+   "name": "BetterStorage",
+   "version": "0.14.0.0",
+   "mc": "1.7.10",
+   "source": "client",
+   "date": "2026-12-06",
+   "status": "works",
+   "notes": "Self-tested in Mega Old Forward Port pack, small-mods lane (server self test): 29 items, 12 blocks, 2 entity types; every block placed and used, every item used, every entity spawned; 3 threw errors (7%)."
+  },
+  {
    "name": "BetterTabs",
    "version": "1.0.4",
    "mc": "1.12.2",
@@ -5234,6 +5252,15 @@
    "notes": "Automated check 0.4.14-nightly: translates offline and everything it uses exists (100 classes). 4 minor feature(s) it uses are empty placeholders. The game was not started: this only shows the jar translates, not that it works."
   },
   {
+   "name": "CandyCraft Beta",
+   "version": "1.3",
+   "mc": "1.7.10",
+   "source": "client",
+   "date": "2026-12-06",
+   "status": "works",
+   "notes": "Self-tested in Mega Old Forward Port pack, small-mods lane (server self test): 251 items, 114 blocks, 29 entity types; every block placed and used, every item used, every entity spawned; 2 threw errors (1%). 2 blocks did not stay placed. Runtime problems: 3 (dropped_recipe=3)."
+  },
+  {
    "name": "Capability Adapter",
    "version": "1.1.1",
    "mc": "1.12.2",
@@ -6351,7 +6378,7 @@
    "source": "client",
    "date": "2026-12-06",
    "status": "loads",
-   "notes": "Loads in CoFH/Thermal server self test without errors (no blocks, items or entities of its own)."
+   "notes": "Loads in Mega Old Forward Port pack, small-mods lane (server self test) without errors (no blocks, items or entities of its own)."
   },
   {
    "name": "CoFH Loot",
@@ -9543,6 +9570,15 @@
    "notes": "Automated check 0.4.4: needs Minecraft or Forge features the layer does not have yet: com.mojang.serialization.DataResult.getOrThrow, net.minecraft.network.chat.Style.FORMATTING_CODEC, net.minecraft.world.item.enchantment.Enchantment.getDescriptionId, net.minecraft.world.item.enchantment.Enchantment.getFullname, net.darkhax.bookshelf.api.Services (+4 more)."
   },
   {
+   "name": "Enchiridion",
+   "version": "1.1",
+   "mc": "1.7.10",
+   "source": "client",
+   "date": "2026-12-06",
+   "status": "works",
+   "notes": "Self-tested in Mega Old Forward Port pack, small-mods lane (server self test): 2 items, 0 blocks, 0 entity types; every block placed and used, every item used, every entity spawned without errors."
+  },
+  {
    "name": "End's Delight",
    "version": "2.5.1+forge.1.20.1",
    "mc": "1.20.1",
@@ -10529,6 +10565,15 @@
    "date": "2026-10-24",
    "status": "fails",
    "notes": "Fails during loadComplete: java.lang.NullPointerException: Cannot read the array length because \"<local1>\" is null"
+  },
+  {
+   "name": "Eternal Frost",
+   "version": "2.0b4",
+   "mc": "1.7.10",
+   "source": "client",
+   "date": "2026-12-06",
+   "status": "works",
+   "notes": "Self-tested in Mega Old Forward Port pack, small-mods lane (server self test): 211 items, 89 blocks, 23 entity types; every block placed and used, every item used, every entity spawned; 2 threw errors (1%). 3 blocks did not stay placed."
   },
   {
    "name": "Eternal Singularity",
@@ -12782,6 +12827,33 @@
    "notes": "Automated check 0.4.14-nightly: translates offline and everything it uses exists (30 classes). The game was not started: this only shows the jar translates, not that it works."
   },
   {
+   "name": "Gany's End",
+   "version": "1.11.3",
+   "mc": "1.7.10",
+   "source": "client",
+   "date": "2026-12-06",
+   "status": "works",
+   "notes": "Self-tested in Mega Old Forward Port pack, small-mods lane (server self test): 55 items, 30 blocks, 1 entity types; every block placed and used, every item used, every entity spawned without errors."
+  },
+  {
+   "name": "Gany's Nether",
+   "version": "1.8.3",
+   "mc": "1.7.10",
+   "source": "client",
+   "date": "2026-12-06",
+   "status": "works",
+   "notes": "Self-tested in Mega Old Forward Port pack, small-mods lane (server self test): 156 items, 47 blocks, 3 entity types; every block placed and used, every item used, every entity spawned without errors. Runtime problems: 3 (dropped_recipe=3)."
+  },
+  {
+   "name": "Gany's Surface",
+   "version": "1.12.8",
+   "mc": "1.7.10",
+   "source": "client",
+   "date": "2026-12-06",
+   "status": "works",
+   "notes": "Self-tested in Mega Old Forward Port pack, small-mods lane (server self test): 305 items, 121 blocks, 3 entity types; every block placed and used, every item used, every entity spawned without errors. 2 blocks did not stay placed. Runtime problems: 16 (dropped_recipe=16)."
+  },
+  {
    "name": "GasConduits",
    "version": "5.3.70",
    "mc": "1.12.2",
@@ -12918,6 +12990,15 @@
    "date": "2026-10-24",
    "status": "loads",
    "notes": "Loads at startup without errors (blocks, items and entities register). Gameplay not verified yet."
+  },
+  {
+   "name": "Geochests",
+   "version": "1.2.3",
+   "mc": "1.7.10",
+   "source": "client",
+   "date": "2026-12-06",
+   "status": "works",
+   "notes": "Self-tested in Mega Old Forward Port pack, small-mods lane (server self test): 10 items, 9 blocks, 0 entity types; every block placed and used, every item used, every entity spawned without errors."
   },
   {
    "name": "GeoStrata",
@@ -17950,6 +18031,15 @@
    "nativeUrl": "https://modrinth.com/mod/mantle"
   },
   {
+   "name": "Mantle",
+   "version": "1.7.10-0.3.2.jenkins191",
+   "mc": "1.7.10",
+   "source": "client",
+   "date": "2026-12-06",
+   "status": "works",
+   "notes": "Self-tested in Mega Old Forward Port pack, small-mods lane (server self test): 4 items, 0 blocks, 0 entity types; every block placed and used, every item used, every entity spawned without errors."
+  },
+  {
    "name": "MapTooltip",
    "version": "1.0",
    "mc": "1.12.2",
@@ -17966,6 +18056,24 @@
    "date": "2026-11-16",
    "status": "loads",
    "notes": "Automated check 0.4.14+int125.7037761: translates offline and everything it uses exists (2 classes). 8 minor feature(s) it uses are empty placeholders. The game was not started: this only shows the jar translates, not that it works."
+  },
+  {
+   "name": "Mariculture",
+   "version": "1.7.10-1.3.0-6",
+   "mc": "1.7.10",
+   "source": "client",
+   "date": "2026-12-06",
+   "status": "works",
+   "notes": "Self-tested in Mega Old Forward Port pack, small-mods lane (server self test): 284 items, 47 blocks, 7 entity types; every block placed and used, every item used, every entity spawned without errors. 10 blocks did not stay placed."
+  },
+  {
+   "name": "Marine Technlogy",
+   "version": "0.0.0-legacy",
+   "mc": "1.7.10",
+   "source": "client",
+   "date": "2026-12-06",
+   "status": "loads",
+   "notes": "Loads in Mega Old Forward Port pack, small-mods lane (server self test) without errors (no blocks, items or entities of its own)."
   },
   {
    "name": "Mars",
@@ -19918,6 +20026,15 @@
    "date": "2026-11-07",
    "status": "partial",
    "notes": "Real client, survival, shaders: the microscope screen opens and analyzes a gold ingot into 16 gold atoms (an element item in the output slot); the decomposer and synthesis screens open. The machines crash when they tick (Minechem calls Vector3.translate(ForgeDirection), which the Universal Electricity 3.0.0.1-dev jar of the test set does not have: a library version mismatch), so decomposing and synthesising were not tested. 2026-11-07: the chemical storage block (no icon, drawn by its tile renderer) uses a neutral texture instead of the missing-texture placeholder."
+  },
+  {
+   "name": "Minechem",
+   "version": "5.0.5.406",
+   "mc": "1.7.10",
+   "source": "client",
+   "date": "2026-12-06",
+   "status": "works",
+   "notes": "Self-tested in Mega Old Forward Port pack, small-mods lane (server self test): 875 items, 294 blocks, 0 entity types; every block placed and used, every item used, every entity spawned without errors. 9 blocks did not stay placed."
   },
   {
    "name": "MineColonies",
@@ -22416,15 +22533,6 @@
    "name": "Natura",
    "version": "2.2.0",
    "mc": "1.7.10",
-   "source": "client",
-   "date": "2026-10-28",
-   "status": "works",
-   "notes": "Self-tested in 64-mod 1.7.10 test pack (0.3.10 overnight): 223 items, 116 blocks, 5 entity types; every block placed and used, every item used, every entity spawned without errors. 27 blocks did not stay placed."
-  },
-  {
-   "name": "Natura",
-   "version": "2.2.0",
-   "mc": "1.7.10",
    "source": "corpus",
    "date": "2026-10-27",
    "status": "loads",
@@ -22465,6 +22573,15 @@
    "date": "2026-11-17",
    "status": "works",
    "notes": "Self-tested in pre-1.7 second pass server self test (fam164natura): 293 items, 116 blocks, 5 entity types; every block placed and used, every item used, every entity spawned without errors. 6 blocks did not stay placed."
+  },
+  {
+   "name": "Natura",
+   "version": "2.2.0",
+   "mc": "1.7.10",
+   "source": "client",
+   "date": "2026-12-06",
+   "status": "works",
+   "notes": "Self-tested in Mega Old Forward Port pack, small-mods lane (server self test): 317 items, 116 blocks, 5 entity types; every block placed and used, every item used, every entity spawned without errors. 2 blocks did not stay placed."
   },
   {
    "name": "Natura compat: MFR",
@@ -23836,6 +23953,15 @@
    "date": "2026-11-07",
    "status": "partial",
    "notes": "Automated client survey: 51 items, 14 blocks, 4 entity types; placed 14/14 sampled blocks; spawned 4/4 entity types; spawned entities left no visible pixels (invisible?)"
+  },
+  {
+   "name": "Open Modular Turrets",
+   "version": "2.2.11-245",
+   "mc": "1.7.10",
+   "source": "client",
+   "date": "2026-12-06",
+   "status": "works",
+   "notes": "Self-tested in Mega Old Forward Port pack, small-mods lane (server self test): 69 items, 36 blocks, 5 entity types; every block placed and used, every item used, every entity spawned without errors. 20 blocks did not stay placed."
   },
   {
    "name": "OpenBlocks",
@@ -25625,6 +25751,15 @@
    "notes": "Automated check 0.4.14-nightly: translates offline and everything it uses exists (81 classes). 1 minor feature(s) it uses are empty placeholders. The game was not started: this only shows the jar translates, not that it works."
   },
   {
+   "name": "qCraft",
+   "version": "1.7.10-1.2.2",
+   "mc": "1.7.10",
+   "source": "client",
+   "date": "2026-12-06",
+   "status": "works",
+   "notes": "Self-tested in Mega Old Forward Port pack, small-mods lane (server self test): 13 items, 8 blocks, 0 entity types; every block placed and used, every item used, every entity spawned without errors."
+  },
+  {
    "name": "Quark",
    "version": "r1.6-179",
    "mc": "1.12.2",
@@ -25724,6 +25859,15 @@
    "date": "2026-11-13",
    "status": "loads",
    "notes": "Automated check 0.4.14-nightly: translates offline and everything it uses exists (15 classes). The game was not started: this only shows the jar translates, not that it works."
+  },
+  {
+   "name": "QuiverBow b101c",
+   "version": "",
+   "mc": "1.7.10",
+   "source": "client",
+   "date": "2026-12-06",
+   "status": "works",
+   "notes": "Self-tested in Mega Old Forward Port pack, small-mods lane (server self test): 112 items, 1 blocks, 33 entity types; every block placed and used, every item used, every entity spawned; 1 threw errors (1%)."
   },
   {
    "name": "Ragex's Nuclear Tech",
@@ -26854,6 +26998,15 @@
    "notes": "Automated check 0.4.14+int125.7037761: translates offline and everything it uses exists (104 classes). The game was not started: this only shows the jar translates, not that it works."
   },
   {
+   "name": "Rival Rebels",
+   "version": "1.7.10Z1",
+   "mc": "1.7.10",
+   "source": "client",
+   "date": "2026-12-06",
+   "status": "works",
+   "notes": "Self-tested in Mega Old Forward Port pack, small-mods lane (server self test): 149 items, 77 blocks, 55 entity types; every block placed and used, every item used, every entity spawned without errors. 18 blocks did not stay placed. Runtime problems: 1 (nbt_failure=1)."
+  },
+  {
    "name": "RLArtifacts",
    "version": "1.1.2",
    "mc": "1.12.2",
@@ -27578,6 +27731,15 @@
    "notes": "Automated check 0.4.14-nightly: translates offline and everything it uses exists (114 classes). 1 minor feature(s) it uses are empty placeholders. The game was not started: this only shows the jar translates, not that it works."
   },
   {
+   "name": "Shadow World",
+   "version": "1.3.3",
+   "mc": "1.7.10",
+   "source": "client",
+   "date": "2026-12-06",
+   "status": "works",
+   "notes": "Self-tested in Mega Old Forward Port pack, small-mods lane (server self test): 381 items, 163 blocks, 48 entity types; every block placed and used, every item used, every entity spawned; 1 threw errors (0%). 9 blocks did not stay placed."
+  },
+  {
    "name": "Shadowfacts' Forgelin",
    "version": "1.8.4",
    "mc": "1.12.2",
@@ -28250,6 +28412,15 @@
    "date": "2026-11-13",
    "status": "loads",
    "notes": "Automated check 0.4.14-nightly: translates offline and everything it uses exists (111 classes). The game was not started: this only shows the jar translates, not that it works."
+  },
+  {
+   "name": "Solaris",
+   "version": "3.0",
+   "mc": "1.7.10",
+   "source": "client",
+   "date": "2026-12-06",
+   "status": "loads",
+   "notes": "Loads in Mega Old Forward Port pack, small-mods lane (server self test) without errors (no blocks, items or entities of its own)."
   },
   {
    "name": "Somnia_GuiBed",

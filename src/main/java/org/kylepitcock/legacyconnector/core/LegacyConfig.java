@@ -70,6 +70,18 @@ public final class LegacyConfig {
             # the game's outer islands and end cities stay, and the vanilla dragon fight is off. false: the game's End.
             dimensions.replacedEnd = true
 
+            # Modern terrain for legacy mod dimensions: the terrain is built from the game's modern noise, driven by each legacy biome's
+            # heights and surface blocks, with heights blended smoothly across biome borders and chunks generated in parallel. The
+            # mod's biome layout, decoration, structures and world generators stay as they are. Existing chunks keep their old terrain.
+            # false: every dimension keeps its mod's own terrain. eligible (default): dimensions whose generator follows the standard
+            # height-noise algorithm (checked at startup); map-driven or hand-shaped ones keep their own terrain. true: every mod
+            # dimension, also map-driven or hand-shaped ones, which then lose their own shape. The log line "modern terrain" gives each
+            # dimension's verdict.
+            worldgen.modernDimensionTerrain = eligible
+            # Per-dimension overrides, comma separated legacy dimension ids: "7=off" keeps that dimension's own terrain, "7" or "7=on"
+            # turns it on when the dimension's generator qualifies, "7=force" also when not.
+            worldgen.modernDimensionTerrain.dimensions =
+
             # Library bridges replace an outdated legacy library by its modern equivalent when that mod is installed.
             # Set one to false to load the legacy library itself instead (read by the loader at startup).
             bridges.baubles.enabled = true
@@ -403,6 +415,38 @@ public final class LegacyConfig {
     /** {@code dimensions.replacedEnd} (on): a mod that replaced the End's world provider generates the End (ReplacedEnd). */
     public static boolean replacedEnd() {
         return bool("dimensions.replacedEnd", true);
+    }
+
+    /**
+     * {@code worldgen.modernDimensionTerrain}: false, eligible (default) or true. For {@code ModernTerrain1710} false is "off", true
+     * is "all" (every mod dimension); "off" and "all" are read as such. Anything unrecognised is the default.
+     */
+    public static String modernDimensionTerrain() {
+        String v = string("worldgen.modernDimensionTerrain", "eligible").trim().toLowerCase(Locale.ROOT);
+        if (v.equals("true") || v.equals("on") || v.equals("yes") || v.equals("all")) return "all";
+        if (v.equals("false") || v.equals("off") || v.equals("no")) return "off";
+        return "eligible";
+    }
+
+    /**
+     * The per-dimension override of {@code worldgen.modernDimensionTerrain.dimensions} for a legacy dimension id: "on", "force",
+     * "off", or null when the dimension is not listed.
+     */
+    public static String modernDimensionTerrain(int dimension) {
+        for (String part : string("worldgen.modernDimensionTerrain.dimensions", "").split(",")) {
+            String t = part.trim();
+            if (t.isEmpty()) continue;
+            int eq = t.indexOf('=');
+            String id = (eq < 0 ? t : t.substring(0, eq)).trim();
+            String mode = eq < 0 ? "on" : t.substring(eq + 1).trim().toLowerCase(Locale.ROOT);
+            try {
+                if (Integer.parseInt(id) != dimension) continue;
+            } catch (NumberFormatException e) {
+                continue;
+            }
+            return mode.equals("force") || mode.equals("off") ? mode : "on";
+        }
+        return null;
     }
 
     /** {@code oreDictionary.rawOresAsOres} (on): raw iron, gold and copper are in the 1.12.2 ore dictionary as oreIron, oreGold, oreCopper (VanillaOres). */
