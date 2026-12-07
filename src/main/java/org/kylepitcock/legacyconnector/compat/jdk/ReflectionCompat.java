@@ -107,38 +107,10 @@ public final class ReflectionCompat {
         }
     }
 
-    /** SecureJarHandler's module reader currently returns null from list(), although the JDK contract
-     * requires a stream. Older scanning libraries use this reflective call to discover annotated classes.
-     * Enumerate the very same mounted SecureJar, including its union and filtering semantics. */
+    /** A SecureJar module reader's null {@code list()} answered with the jar's entries (see {@link ModuleReaders}). */
     private static Object restoreModuleReaderList(java.lang.reflect.Method method, Object target, Object[] args, Object result)
             throws java.lang.reflect.InvocationTargetException {
-        if (result != null || target == null || !method.getName().equals("list") || (args != null && args.length != 0)
-                || !target.getClass().getName().equals("cpw.mods.cl.JarModuleFinder$JarModuleReader")) return result;
-        try {
-            Field readerJar = target.getClass().getDeclaredField("jar");
-            Object provider = UNSAFE.getObject(target, UNSAFE.objectFieldOffset(readerJar));
-            if (provider == null) return null;
-            cpw.mods.jarhandling.SecureJar owner = null;
-            for (Field field : provider.getClass().getDeclaredFields()) {
-                if (Modifier.isStatic(field.getModifiers()) || !cpw.mods.jarhandling.SecureJar.class.isAssignableFrom(field.getType())) continue;
-                if (!openDeclaringPackage(field.getDeclaringClass()) || !field.trySetAccessible()) return null;
-                Object value = field.get(provider);
-                if (value instanceof cpw.mods.jarhandling.SecureJar jar && jar.moduleDataProvider() == provider) {
-                    if (owner != null && owner != jar) return null;
-                    owner = jar;
-                }
-            }
-            if (owner == null) return null;
-            // VirtualJar's provider has no resources: both findFile and open return Optional.empty().
-            if (owner.getClass() == cpw.mods.jarhandling.VirtualJar.class) return java.util.stream.Stream.empty();
-            java.nio.file.Path root = owner.getRootPath();
-            try (var files = java.nio.file.Files.walk(root)) {
-                return files.filter(java.nio.file.Files::isRegularFile)
-                        .map(path -> root.relativize(path).toString().replace('\\', '/')).toList().stream();
-            }
-        } catch (ReflectiveOperationException | java.io.IOException | RuntimeException e) {
-            throw new java.lang.reflect.InvocationTargetException(e);
-        }
+        return ModuleReaders.restoreList(method, target, args, result);
     }
 
     /** A reflected legacy call may still pass an id where the modern method now accepts its registry key. */

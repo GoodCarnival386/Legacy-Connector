@@ -966,6 +966,54 @@ public final class LegacyCoreModTransformers {
         }
     }
 
+    private static final String COMPAT_JDK = "org/kylepitcock/legacyconnector/compat/jdk/";
+
+    /**
+     * The JDK redirects coremod-pass code needs although the game layer does not exist yet (ReflectionCompat, the translated mods'
+     * target, reaches into game classes): {@code Method.invoke} answers a SecureJar module reader's null {@code list()}
+     * ({@link org.kylepitcock.legacyconnector.compat.jdk.ModuleReaders}: ClassGraph scans that Solaris's bootstrap runs failed the
+     * whole scan), and a Java agent transformer is scoped to legacy class loaders (InstrumentationCompat: Solaris's agent attached in this
+     * pass hooked every class of the JVM). A ByteBuddy agent installer is left alone: the system class loader runs it.
+     */
+    static byte[] coremodPassRedirects(byte[] bytes) {
+        try {
+            String text = new String(bytes, java.nio.charset.StandardCharsets.ISO_8859_1);
+            boolean reflect = text.contains("java/lang/reflect/Method");
+            boolean instrument = text.contains("java/lang/instrument/Instrumentation");
+            if (!reflect && !instrument) return bytes;
+            org.objectweb.asm.tree.ClassNode node = new org.objectweb.asm.tree.ClassNode();
+            new ClassReader(bytes).accept(node, 0);
+            if (JavaCompatRedirects.runsOutsideTheGame(node.name) || node.name.startsWith(COMPAT_JDK)) return bytes;
+            boolean changed = false;
+            for (org.objectweb.asm.tree.MethodNode m : node.methods) {
+                for (var insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                    if (!(insn instanceof org.objectweb.asm.tree.MethodInsnNode call) || call.getOpcode() == org.objectweb.asm.Opcodes.INVOKESPECIAL
+                            || call.getOpcode() == org.objectweb.asm.Opcodes.INVOKESTATIC) continue;
+                    String target = null;
+                    if (call.owner.equals("java/lang/reflect/Method") && call.name.equals("invoke")
+                            && call.desc.equals("(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;")) {
+                        target = COMPAT_JDK + "ModuleReaders";
+                    } else if (call.owner.equals("java/lang/instrument/Instrumentation")
+                            && (call.name.equals("addTransformer") || call.name.equals("removeTransformer"))) {
+                        target = COMPAT_JDK + "InstrumentationCompat";
+                    }
+                    if (target == null) continue;
+                    var replacement = new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, target, call.name,
+                            "(L" + call.owner + ";" + call.desc.substring(1), false);
+                    m.instructions.set(call, replacement);
+                    insn = replacement;
+                    changed = true;
+                }
+            }
+            if (!changed) return bytes;
+            ClassWriter writer = new ClassWriter(0);
+            node.accept(writer);
+            return writer.toByteArray();
+        } catch (RuntimeException e) {
+            return bytes;
+        }
+    }
+
     /**
      * Coremod classes run before (and outside) the jar translation: calls to Guava methods that newer Guava moved
      * (Objects.firstNonNull, used by OpenMods' transformer helpers) are redirected the way translated mods' are.
@@ -1070,6 +1118,7 @@ public final class LegacyCoreModTransformers {
         bytes = CoremodPatches.apply(bytes);
         bytes = LegacyAsmVisitorApi.upgrade(bytes);
         bytes = guavaCalls(bytes);
+        bytes = coremodPassRedirects(bytes);
         bytes = AsmNodeCompat.apply(bytes);
         bytes = AsmVisitorCompat.apply(bytes);
         Map<String, String> renames = new HashMap<>();
