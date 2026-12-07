@@ -13,7 +13,8 @@ import legacyconnector.v1_7_10.net.minecraftforge.common.BiomeManager;
  * {@link #getBiomeLayer}; Legacy Connector uses the registered mod world type's layers to place legacy biomes.
  */
 public class WorldType {
-    public static final WorldType[] worldTypes = new WorldType[16];
+    /** Forge removed final: the table grows by 16 when full (see {@link #getNextID}). */
+    public static WorldType[] worldTypes = new WorldType[16];
     public static final WorldType DEFAULT = new WorldType(0, "default", 1).setVersioned();
     public static final WorldType FLAT = new WorldType(1, "flat", 0);
     public static final WorldType LARGE_BIOMES = new WorldType(2, "largeBiomes", 0);
@@ -62,9 +63,12 @@ public class WorldType {
         return owner == null ? "legacyconnector" : owner.record().modernId;
     }
 
-    private static int getNextID() {
+    /** Forge 1.7.10: the next free id, growing the table by 16 when it is full (mods build world types at run time too: Alfheim's Niflheim one per world). */
+    public static synchronized int getNextID() {
         for (int i = 0; i < worldTypes.length; i++) if (worldTypes[i] == null) return i;
-        throw new IllegalStateException("No more world type ids available");
+        int old = worldTypes.length;
+        worldTypes = java.util.Arrays.copyOf(worldTypes, old + 16);
+        return old;
     }
 
     /** Id of the world preset generated for a mod's world type. */
