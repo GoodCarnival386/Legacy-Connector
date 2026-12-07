@@ -109,6 +109,10 @@ public enum LoaderFlags {
     MC_CORPUS("mc.corpus", Type.PATH, "unset", Category.TEST, "Directory of the real 1.2.5 archives the corpus detection test reads."),
     /** Directory of the jars of the placement regression test. */
     MC_ISSUE312("mc.issue312", Type.PATH, "unset", Category.TEST, "Directory of the jars of the placement regression test."),
+    /** Toggle: the stand-in mods embedded in the distributable jar (false turns them all off). */
+    STANDINS("legacyconnector.standins", Type.TOGGLE, "true", Category.COMPAT, "Toggle: the stand-in mods embedded in the distributable jar (false turns them all off)."),
+    /** Development runs: folder the stand-in mod jars are read from (there is no distributable jar to embed them). */
+    STANDINS_DIR("legacyconnector.standinsDir", Type.PATH, "unset", Category.TEST, "Development runs: folder the stand-in mod jars are read from (there is no distributable jar to embed them)."),
     /** Directory of the real 1.2.5 archives of the bridge corpus test. */
     MC125_CORPUS("mc125.corpus", Type.PATH, "unset", Category.TEST, "Directory of the real 1.2.5 archives of the bridge corpus test.");
 
