@@ -169,13 +169,7 @@ public final class LegacyCoreModTransformers {
             System.setProperty("java.awt.headless", "true");
             if (side != null) LoaderFlags.SIDE.set(side);
             ClassLoader parent = LegacyCoreModTransformers.class.getClassLoader();
-            URLClassLoader apiLoader = new URLClassLoader("legacyconnector-coremod-api", new URL[] {apiJar.toUri().toURL()}, parent) {
-                @Override
-                public URL getResource(String name) {
-                    URL found = super.getResource(name);
-                    return found != null || !name.endsWith(".class") ? found : ShimLoader.libraryClassFile(name.startsWith("/") ? name.substring(1) : name);
-                }
-            };
+            URLClassLoader apiLoader = new URLClassLoader("legacyconnector-coremod-api", new URL[] {apiJar.toUri().toURL()}, parent);
             Path runtimeClasses = runtimeJar != null ? runtimeJar
                     : LoaderFlags.RUNTIME_CLASSES.get() != null ? Path.of(LoaderFlags.RUNTIME_CLASSES.get()) : null;
             ClassLoader fml = runtimeClasses == null ? apiLoader : new ShimLoader(runtimeClasses, apiLoader, api);
@@ -301,7 +295,7 @@ public final class LegacyCoreModTransformers {
                             }
                         } catch (Throwable e) {
                             LOG.warn("Legacy Connector: class transformer {} of {} could not be created and is skipped: {}", name, jar.fileName(), rootChain(e));
-                            if (e instanceof StackOverflowError || e.getCause() instanceof StackOverflowError) LOG.debug("Legacy Connector: stack of the failed creation of {}", name, e);
+                            if (e instanceof StackOverflowError || e.getCause() instanceof StackOverflowError) LOG.warn("Legacy Connector: {} overflowed the stack in: {}", name, loopFrames(e instanceof StackOverflowError ? e : e.getCause()));
                         }
                     }
                     if (api == LegacyVersion.V1_12_2) {
@@ -649,6 +643,16 @@ public final class LegacyCoreModTransformers {
         }
     }
 
+    /** The distinct frames of a stack overflow, in order of first appearance (the loop that overflowed). */
+    static String loopFrames(Throwable t) {
+        java.util.LinkedHashSet<String> frames = new java.util.LinkedHashSet<>();
+        for (StackTraceElement e : t.getStackTrace()) {
+            frames.add(e.getClassName() + "." + e.getMethodName() + ":" + e.getLineNumber());
+            if (frames.size() >= 40) break;
+        }
+        return String.join(" < ", frames);
+    }
+
     /**
      * Legacy FML/Forge classes beyond the launch API, served from Legacy Connector's own shim with the relocation undone
      * ({@code legacyconnector/v1_7_10/cpw/mods/fml/common/DummyModContainer} as {@code cpw/mods/fml/common/DummyModContainer}).
@@ -742,53 +746,7 @@ public final class LegacyCoreModTransformers {
                     if (bytes.length > 0) return bytesUrl(path, bytes);
                 }
             }
-            java.net.URL found = super.getResource(name);
-            return found != null || !path.endsWith(".class") ? found : libraryClassFile(path);
-        }
-
-        /**
-         * A class file of a library the host loads in its module layer (Mixin, MixinExtras, ASM): loadable, but its file is hidden from resource
-         * lookups through the parents. Under LaunchWrapper it was a file of the class path, and coremods probe for it (GTNHLib's
-         * {@code getResource("/com/llamalad7/mixinextras/expression/Expression.class")} decides whether UniMixins is recent enough). Host
-         * Minecraft and legacy platform names are never exposed.
-         */
-        private static ClassLoader mixinLoader() {
-            try {
-                return Class.forName("org.spongepowered.asm.mixin.Mixins", false, LegacyCoreModTransformers.class.getClassLoader()).getClassLoader();
-            } catch (ClassNotFoundException | LinkageError e) {
-                return null;
-            }
-        }
-
-        static java.net.URL libraryClassFile(String path) {
-            String internal = path.substring(0, path.length() - 6);
-            if (LegacyVersion.isRelocatedRoot(internal) || internal.startsWith("net/minecraft/") || internal.startsWith("com/mojang/")
-                    || internal.startsWith("net/neoforged/") || internal.startsWith("java/")) {
-                return null;
-            }
-            String name = internal.replace('/', '.');
-            for (ClassLoader loader : new ClassLoader[] {mixinLoader(),
-                    LegacyCoreModTransformers.class.getClassLoader(), Thread.currentThread().getContextClassLoader()}) {
-                if (loader == null) continue;
-                try {
-                    Class<?> type = Class.forName(name, false, loader);
-                    try (InputStream in = type.getResourceAsStream("/" + path)) {
-                        if (in != null) return bytesUrl(path, in.readAllBytes());
-                    }
-                    var source = type.getProtectionDomain().getCodeSource();
-                    if (source != null && source.getLocation() != null) {
-                        java.net.URL url = new java.net.URL("jar:" + source.getLocation() + "!/" + path);
-                        try (InputStream in = url.openStream()) {
-                            return bytesUrl(path, in.readAllBytes());
-                        } catch (java.io.IOException ignored) {
-                            // not a plain jar (a union file system): fall through
-                        }
-                    }
-                } catch (ClassNotFoundException | LinkageError | java.io.IOException | RuntimeException ignored) {
-                    // not visible to this loader
-                }
-            }
-            return null;
+            return super.getResource(name);
         }
 
         private static java.net.URL bytesUrl(String path, byte[] bytes) {
