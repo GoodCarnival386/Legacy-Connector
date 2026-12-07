@@ -17,6 +17,9 @@ public final class CompatLibraryBridges {
             // book is converted to FTB Quests at server start (runtime compat/betterquesting). The API root names no real package: the layer
             // provides no Better Questing API, so add-ons that call it are not supported with the bridge on.
             new Bridge("betterquesting", "betterquesting/__bridged__/", "ftbquests", "betterquesting"),
+            // Hardcore Questing Mode (1.7.10, mod id HardcoreQuesting): same scheme, its config/hqm book is converted at server start
+            // (runtime compat/hqm). Toggle bridges.hqm.enabled.
+            new Bridge("HardcoreQuesting", "hardcorequesting/__bridged__/", "ftbquests", "hqm"),
             // Forestry 4.x's API (1.7.10 bee, machine and backpack addons: Gendustry, Magic Bees, ...) runs on Forestry Community Edition:
             // legacy species, effects, flowers and mutations become modern Forestry content, machine recipes modern recipes (runtime
             // compat/forestry). Forestry CE's own API is also forestry.api, so the legacy one is relocated; a legacy Forestry jar is not loaded.

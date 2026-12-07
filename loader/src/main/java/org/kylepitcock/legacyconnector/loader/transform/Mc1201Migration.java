@@ -102,6 +102,7 @@ public final class Mc1201Migration {
         migratePoseEyeHeight(node, h, c);
         swapMobBucketSuper(node);
         swapPathPackSuper(node);
+        swapProcessingRecipeSuper(node);
         swapItemPredicateSuper(node, c);
         renameBusConstant(node);
         dropEmptySubscriber(node);
@@ -357,6 +358,39 @@ public final class Mc1201Migration {
         }
         node.superName = standIn;
         counts.itemPredicateStandIns.add(standIn);
+    }
+
+    /**
+     * A class extending Create's {@code ProcessingRecipe} (an addon's own machine recipe; Create 6 renamed the 1.20.1 class to {@code StandardProcessingRecipe} and
+     * made {@code ProcessingRecipe} a generic base with no id): it extends the stand-in {@code LegacyProcessingRecipe}, which has the 1.20.1 constructor and
+     * {@code rollResults()}, instead; the superclass constructor call follows.
+     */
+    private static void swapProcessingRecipeSuper(ClassNode node) {
+        final String pkg = "com/simibubi/create/content/processing/recipe/";
+        final String mig = "org/kylepitcock/legacyconnector/v1_20_1/migrate/";
+        String standIn, ctorDesc;
+        if ((pkg + "ProcessingRecipe").equals(node.superName)) {
+            standIn = mig + "LegacyProcessingRecipe";
+            ctorDesc = "(Lcom/simibubi/create/foundation/recipe/IRecipeTypeInfo;L" + pkg + "ProcessingRecipeParams;)V";
+        } else if ((pkg + "ProcessingRecipeParams").equals(node.superName) || (pkg + "ProcessingRecipeBuilder$ProcessingRecipeParams").equals(node.superName)) {
+            standIn = mig + "LegacyProcessingRecipeParams";
+            ctorDesc = "(Lnet/minecraft/resources/ResourceLocation;)V";
+        } else if ((pkg + "StandardProcessingRecipe$Serializer").equals(node.superName) || (pkg + "ProcessingRecipeSerializer").equals(node.superName)) {
+            standIn = mig + "LegacyProcessingRecipeSerializer";
+            ctorDesc = "(L" + pkg + "StandardProcessingRecipe$Factory;)V";
+        } else {
+            return;
+        }
+        String base = node.superName;
+        for (MethodNode m : node.methods) {
+            for (AbstractInsnNode in : m.instructions.toArray()) {
+                if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(base)) {
+                    call.owner = standIn;
+                    if (call.name.equals("<init>")) call.desc = ctorDesc;   // other super calls (writeToJson...) keep the descriptor the stand-in declares
+                }
+            }
+        }
+        node.superName = standIn;
     }
 
     /**
@@ -741,10 +775,15 @@ public final class Mc1201Migration {
             case Opcodes.H_INVOKESTATIC -> Opcodes.INVOKESTATIC;
             case Opcodes.H_INVOKEINTERFACE -> Opcodes.INVOKEINTERFACE;
             case Opcodes.H_INVOKESPECIAL, Opcodes.H_INVOKEVIRTUAL -> Opcodes.INVOKEVIRTUAL;
+            case Opcodes.H_NEWINVOKESPECIAL -> Opcodes.INVOKESPECIAL;   // a constructor reference (Recipe::new)
             default -> -1;
         };
         if (op < 0) return false;
         MethodNode a = new MethodNode(Opcodes.ASM9, Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC, name, adapterDesc, null, null);
+        if (impl.getTag() == Opcodes.H_NEWINVOKESPECIAL) {
+            a.visitTypeInsn(Opcodes.NEW, impl.getOwner());
+            a.visitInsn(Opcodes.DUP);
+        }
         int slot = 0;
         for (Type ct : captured) { a.visitVarInsn(ct.getOpcode(Opcodes.ILOAD), slot); slot += ct.getSize(); }
         for (int i = 0; i < newParams.length; i++) {
