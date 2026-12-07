@@ -69,6 +69,31 @@ public final class BlockBridge {
     }
 
 
+    /** The layer's own wrappers of vanilla (and modern-only) blocks, without blocks a mod made. */
+    public static synchronized List<Block> vanillaWrappers() {
+        return vanillaEntries(false);
+    }
+
+    /**
+     * Blocks a mod put in place of a vanilla singleton without registering them ({@code Blocks.leaves = new LOTRBlockLeavesVanilla1()}
+     * set by reflection): they stand in the name and id tables but not in {@link #modBlocks()}.
+     */
+    public static synchronized List<Block> unregisteredReplacements() {
+        return vanillaEntries(true);
+    }
+
+    private static List<Block> vanillaEntries(boolean modMade) {
+        java.util.Set<Block> mods = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+        mods.addAll(MOD_BLOCKS);
+        List<Block> out = new ArrayList<>();
+        for (Block b : BY_NAME.values()) {
+            if (b.mcc$vanilla == null || mods.contains(b)) continue;
+            boolean shim = b.getClass().getName().startsWith("legacyconnector.");
+            if (shim != modMade) out.add(b);
+        }
+        return out;
+    }
+
     public static RegistryNamespaced legacyRegistry() {
         return new legacyconnector.v1_7_10.cpw.mods.fml.common.registry.FMLControlledNamespacedRegistry<Block>(name -> byName(name), o -> o instanceof Block b0 ? nameOf(b0) : null, BlockBridge::byId, o -> o instanceof Block b1 ? idOf(b1) : -1,
                 () -> all().iterator());

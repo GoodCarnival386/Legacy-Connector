@@ -778,7 +778,7 @@ public class Block {
 
     public IIcon getIcon(int side, int meta) {
         if (blockIndexInTexture >= 0 && mcc$vanilla == null) return org.kylepitcock.legacyconnector.v1_6_4.bridge.SpriteSheets147.mcc$icon(this, blockIndexInTexture);
-        if (this.blockIcon == null) {
+        if (this.blockIcon == null || this.blockIcon == mcc$autoIcon) {
             if (mcc$vanilla != null) return mcc$vanillaBlockIcon(side, meta);
         }
         return this.blockIcon;
@@ -844,6 +844,25 @@ public class Block {
 
     /** The first icons registerBlockIcons registered, whichever way it keeps them (Binnie's machines hand them to their own tables): the last resort of model generation. */
     public java.util.List<IIcon> mcc$registeredIcons = java.util.List.of();
+
+    /** The icon {@link #mcc$fillVanillaIcon} put in {@code blockIcon}; {@link #getIcon(int, int)} still answers per face and metadata. */
+    private IIcon mcc$autoIcon;
+
+    /**
+     * A vanilla wrapper's {@code blockIcon} as 1.7.10's registerBlockIcons left it (its side texture): coremods read the field
+     * directly (LOTR's patch gives BlockStone a getIcon that returns it), so it must not stay null. Runs before mods register icons.
+     */
+    public final void mcc$fillVanillaIcon() {
+        if (mcc$vanilla == null || this.blockIcon != null) return;
+        IIcon icon = getIcon(2, 0); // the wrapper's own vanilla rule (anvil_base, endframe_side...)
+        if (icon == null) icon = mcc$vanillaBlockIcon(2, 0);
+        this.blockIcon = this.mcc$autoIcon = icon;
+    }
+
+    /** {@code blockIcon} unless it is only the one {@link #mcc$fillVanillaIcon} filled in: null means "use the vanilla rule". */
+    protected final IIcon mcc$ownIcon() {
+        return this.blockIcon == mcc$autoIcon ? null : this.blockIcon;
+    }
 
     /** The icon of a vanilla block's face under its 1.7.10 name (see {@code VanillaIcons}). */
     protected final IIcon mcc$vanillaBlockIcon(int side, int meta) {

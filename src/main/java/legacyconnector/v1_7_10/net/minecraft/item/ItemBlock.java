@@ -51,6 +51,10 @@ public class ItemBlock extends Item {
         if (blockInstance != null && iconIndex >= 0 && mcc$vanilla == null && blockInstance.blockIndexInTexture >= 0 && blockInstance.mcc$vanilla == null) {
             return org.kylepitcock.legacyconnector.v1_6_4.bridge.SpriteSheets147.mcc$icon(this, iconIndex);
         }
+        // 1.7.10: the item's own icon when the block names one (getItemIconName: doors, beds, cakes; registered in the item atlas by
+        // registerIcons below), else the block's top face. Asking the block always gave LOTR's and Ganys' door items a block texture that
+        // does not exist (only the door's _lower/_upper halves do): missing textures in every slot
+        if (itemIcon != null && blockInstance != null && blockInstance.getItemIconName() != null) return itemIcon;
         return blockInstance == null ? super.getIconFromDamage(damage) : blockInstance.getIcon(1, damage);
     }
 

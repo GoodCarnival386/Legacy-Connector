@@ -43,6 +43,22 @@ public final class BlockSelfTest {
     private static final Map<String, Integer> tilesWritten = new java.util.TreeMap<>();
     private static final Map<String, String> tilesWriteThrew = new java.util.TreeMap<>();
     private static int skipped;
+    /** Metadata values of tile entity blocks that the mod itself makes no tile entity for (see {@link #unusedTileMeta}). */
+    private static int unusedMetas;
+
+    /**
+     * A tile entity block whose legacy {@code createTileEntity} gives nothing for this metadata: the mod never places that value (ReactorCraft's
+     * pipe block has machines at 2 and 3 only, BetterStorage's door and armor stand keep their container in the lower half), and 1.7.10 fails
+     * there the same way. Placing it only reports the mod's own null tile entity as a problem.
+     */
+    private static boolean unusedTileMeta(ServerLevel level, LegacyBlockAdapter adapter, int meta) {
+        try {
+            if (!(adapter.legacy() instanceof Block legacy) || !legacy.hasTileEntity(meta)) return false;
+            return legacy.createTileEntity(legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), meta) == null;
+        } catch (RuntimeException | LinkageError e) {
+            return false; // unknown: test it
+        }
+    }
     private static boolean stopping;
 
     private BlockSelfTest() {}
@@ -92,6 +108,10 @@ public final class BlockSelfTest {
                         skipped++;
                         continue;
                     }
+                    if (modernBlock instanceof LegacyBlockAdapter adapter && unusedTileMeta(level, adapter, meta)) {
+                        unusedMetas++;
+                        continue;
+                    }
                     BlockState state = modernBlock.defaultBlockState();
                     if (modernBlock instanceof LegacyBlockAdapter) {
                         state = state.setValue(LegacyBlockAdapter.META, meta);
@@ -131,7 +151,8 @@ public final class BlockSelfTest {
         biomeArrayTest(level, spawn);
         ticks = 0;
         SelfTestClock.begin(server, "block", 60);
-        LOG.info("Placed {} legacy blocks for the self test ({} outside the loaded area)", placed, skipped);
+        LOG.info("Placed {} legacy blocks for the self test ({} outside the loaded area, {} metadata values without the mod's own tile entity left out)",
+                placed, skipped, unusedMetas);
     }
 
     /**

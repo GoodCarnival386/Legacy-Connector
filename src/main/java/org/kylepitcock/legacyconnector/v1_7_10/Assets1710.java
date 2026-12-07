@@ -111,7 +111,18 @@ public final class Assets1710 implements GeneratedPack.Contributor {
         boolean client = noteLeaves;
         // Blocks a mod swapped in for a vanilla one register first, as vanilla's own ids came before every mod's in 1.7.10: other
         // blocks' registerBlockIcons read them (Blocks.stone.getIcon(0, 0).getIconName()) and must not see a null icon.
-        java.util.List<Block> ordered = new java.util.ArrayList<>(BlockBridge.modBlocks());
+        // vanilla blocks' blockIcon as their registerBlockIcons left it in 1.7.10 (coremod-added getIcon methods return the field)
+        for (Block b : BlockBridge.vanillaWrappers()) {
+            try {
+                b.mcc$fillVanillaIcon();
+            } catch (RuntimeException | LinkageError e) {
+                LOG.debug("No vanilla icon for {}", b, e);
+            }
+        }
+        // replacements a mod swapped in by reflection, never registered, still registered their icons in 1.7.10 (LOTR's vanilla
+        // leaves: ChromatiCraft and ReactorCraft read Blocks.leaves.getIcon(0, 0) from their own registerBlockIcons)
+        java.util.List<Block> ordered = new java.util.ArrayList<>(BlockBridge.unregisteredReplacements());
+        ordered.addAll(BlockBridge.modBlocks());
         ordered.sort(java.util.Comparator.comparingInt(b -> b.mcc$vanilla != null ? 0 : 1));
         for (Block b : ordered) {
             // the icons leaf blocks register are candidates for the modern leaf pattern (ModernLeaves)
@@ -817,6 +828,14 @@ public final class Assets1710 implements GeneratedPack.Contributor {
                 if (!inventoryBlockRenderer(item, meta)) model.addProperty("gui_light", "front");
                 JsonObject tex = new JsonObject();
                 tex.addProperty("particle", nameOf(icon));
+                model.add("textures", tex);
+            } else if (item instanceof ItemBlock ib && icon != null && ib.mcc$block().getItemIconName() != null) {
+                // 1.7.10's RenderItem drew an ItemBlock in 3D only from the block atlas (getSpriteNumber 0); a block that names an item icon
+                // (doors, beds) is that flat icon in slots and hands, whatever its block render type (LOTR's doors have a rendering handler)
+                model.addProperty("parent", "minecraft:item/generated");
+                JsonObject tex = new JsonObject();
+                tex.addProperty("layer0", nameOf(icon));
+                passLayers(item, meta, tex);
                 model.add("textures", tex);
             } else if (item instanceof ItemBlock ib && isbrhIn3d(ib.mcc$block())) {
                 // Drawn by the block's ISimpleBlockRenderingHandler (LegacyItemRenderer): a cube, so in hands and as a drop it is as
