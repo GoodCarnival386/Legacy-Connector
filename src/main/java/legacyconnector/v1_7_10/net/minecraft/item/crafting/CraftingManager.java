@@ -191,46 +191,127 @@ public class CraftingManager {
     /**
      * The list as 1.7.10 showed it once a server runs: vanilla's recipes first (read-only views, see {@link VanillaRecipes1710}), then what
      * legacy mods registered. Additions go to the mods' list (and so to the recipe bridge); a vanilla entry cannot be removed or replaced.
+     * It is an {@link ArrayList}, as 1.7.10's list was: mods cast {@code getRecipeList()} to it (ASJCore's {@code removeRecipe}, used by
+     * Alfheim). ArrayList keeps its own array, so every list operation is handed to {@link #view}, which reads the two lists.
      */
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private static final class WithVanilla extends java.util.AbstractList<Object> {
-        private final List<IRecipe> vanilla;
-        private final List backing;
+    private static final class WithVanilla extends ArrayList<Object> {
+        private final java.util.AbstractList<Object> view;
 
         WithVanilla(List<IRecipe> vanilla, List backing) {
-            this.vanilla = vanilla;
-            this.backing = backing;
+            super(0);
+            this.view = new java.util.AbstractList<Object>() {
+                @Override
+                public Object get(int index) {
+                    return index < vanilla.size() ? vanilla.get(index) : backing.get(index - vanilla.size());
+                }
+
+                @Override
+                public int size() {
+                    return vanilla.size() + backing.size();
+                }
+
+                @Override
+                public void add(int index, Object o) {
+                    backing.add(Math.max(0, index - vanilla.size()), o);
+                }
+
+                @Override
+                public Object remove(int index) {
+                    return index < vanilla.size() ? vanilla.get(index) : backing.remove(index - vanilla.size());
+                }
+
+                @Override
+                public Object set(int index, Object o) {
+                    return index < vanilla.size() ? vanilla.get(index) : backing.set(index - vanilla.size(), o);
+                }
+
+                /** Removing a vanilla entry does nothing, so the iterator steps past it instead of reading it again (a removal loop would spin). */
+                @Override
+                public java.util.Iterator<Object> iterator() {
+                    return new java.util.Iterator<Object>() {
+                        private int cursor;
+                        private int last = -1;
+
+                        @Override
+                        public boolean hasNext() {
+                            return cursor < size();
+                        }
+
+                        @Override
+                        public Object next() {
+                            if (cursor >= size()) throw new java.util.NoSuchElementException();
+                            last = cursor++;
+                            return get(last);
+                        }
+
+                        @Override
+                        public void remove() {
+                            if (last < 0) throw new IllegalStateException();
+                            if (last >= vanilla.size()) {
+                                backing.remove(last - vanilla.size());
+                                cursor = last;
+                            }
+                            last = -1;
+                        }
+                    };
+                }
+
+                @Override
+                public boolean removeIf(java.util.function.Predicate<? super Object> filter) {
+                    return backing.removeIf(filter);
+                }
+
+                @Override
+                public boolean removeAll(java.util.Collection<?> c) {
+                    return backing.removeAll(c);
+                }
+
+                @Override
+                public boolean retainAll(java.util.Collection<?> c) {
+                    return backing.retainAll(c);
+                }
+
+                @Override
+                public void clear() {
+                    backing.clear();
+                }
+            };
         }
 
-        @Override
-        public Object get(int index) {
-            return index < vanilla.size() ? vanilla.get(index) : backing.get(index - vanilla.size());
-        }
-
-        @Override
-        public int size() {
-            return vanilla.size() + backing.size();
-        }
-
-        @Override
-        public boolean add(Object o) {
-            return backing.add(o);
-        }
-
-        @Override
-        public void add(int index, Object o) {
-            backing.add(Math.max(0, index - vanilla.size()), o);
-        }
-
-        @Override
-        public Object remove(int index) {
-            return index < vanilla.size() ? vanilla.get(index) : backing.remove(index - vanilla.size());
-        }
-
-        @Override
-        public Object set(int index, Object o) {
-            return index < vanilla.size() ? vanilla.get(index) : backing.set(index - vanilla.size(), o);
-        }
+        @Override public Object get(int index) { return view.get(index); }
+        @Override public int size() { return view.size(); }
+        @Override public boolean isEmpty() { return view.isEmpty(); }
+        @Override public boolean add(Object o) { view.add(view.size(), o); return true; }
+        @Override public void add(int index, Object o) { view.add(index, o); }
+        @Override public Object remove(int index) { return view.remove(index); }
+        @Override public boolean remove(Object o) { return view.remove(o); }
+        @Override public Object set(int index, Object o) { return view.set(index, o); }
+        @Override public boolean contains(Object o) { return view.contains(o); }
+        @Override public int indexOf(Object o) { return view.indexOf(o); }
+        @Override public int lastIndexOf(Object o) { return view.lastIndexOf(o); }
+        @Override public java.util.Iterator<Object> iterator() { return view.iterator(); }
+        @Override public java.util.ListIterator<Object> listIterator() { return view.listIterator(); }
+        @Override public java.util.ListIterator<Object> listIterator(int index) { return view.listIterator(index); }
+        @Override public List<Object> subList(int from, int to) { return view.subList(from, to); }
+        @Override public Object[] toArray() { return view.toArray(); }
+        @Override public <T> T[] toArray(T[] a) { return view.toArray(a); }
+        @Override public boolean addAll(java.util.Collection<?> c) { return view.addAll(c); }
+        @Override public boolean addAll(int index, java.util.Collection<?> c) { return view.addAll(index, c); }
+        @Override public boolean removeAll(java.util.Collection<?> c) { return view.removeAll(c); }
+        @Override public boolean retainAll(java.util.Collection<?> c) { return view.retainAll(c); }
+        @Override public boolean removeIf(java.util.function.Predicate<? super Object> filter) { return view.removeIf(filter); }
+        @Override public void replaceAll(java.util.function.UnaryOperator<Object> op) { view.replaceAll(op); }
+        @Override public void sort(java.util.Comparator<? super Object> c) { view.sort(c); }
+        @Override public void forEach(java.util.function.Consumer<? super Object> action) { view.forEach(action); }
+        @Override public java.util.Spliterator<Object> spliterator() { return view.spliterator(); }
+        @Override public java.util.stream.Stream<Object> stream() { return view.stream(); }
+        @Override public void clear() { view.clear(); }
+        @Override public boolean containsAll(java.util.Collection<?> c) { return view.containsAll(c); }
+        @Override public boolean equals(Object o) { return o == this || view.equals(o); }
+        @Override public int hashCode() { return view.hashCode(); }
+        @Override public String toString() { return view.toString(); }
+        @Override public Object clone() { return new ArrayList<>(view); }
     }
 
     /** A copy of the list (the recipe bridge compares it with what it translated); throws if it is being edited. */
