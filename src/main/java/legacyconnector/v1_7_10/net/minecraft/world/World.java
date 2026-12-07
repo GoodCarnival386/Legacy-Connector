@@ -1005,6 +1005,12 @@ public class World implements IBlockAccess {
             }
             return region.getMinBuildHeight();
         }
+        // 1.7.10 loaded (and generated) the chunk of a height query; the modern level answers the bottom of the world for a chunk it has not
+        // loaded, so LOTR's map teleport (and every "top block at x, z" placement far away) put the player at y=0. Load it on the server
+        // thread, as block reads inside a teleporter do; elsewhere (other threads, a stopping server) the old answer stays.
+        if (level instanceof ServerLevel sl && !sl.getChunkSource().hasChunk(x >> 4, z >> 4) && sl.getServer().isSameThread() && sl.getServer().isRunning()) {
+            sl.getChunk(x >> 4, z >> 4);
+        }
         return level.getHeight(type, x, z);
     }
 
@@ -1842,15 +1848,30 @@ public class World implements IBlockAccess {
     // ------------------------------------------------------------------ time and weather
 
     public long getTotalWorldTime() {
+        var info = mcc$modInfo();
+        if (info != null) return info.getWorldTotalTime();
         return lvl().getLevelData().getGameTime();
     }
 
     public long getWorldTime() {
+        var info = mcc$modInfo();
+        if (info != null) return info.getWorldTime();
         return lvl().getLevelData().getDayTime();
     }
 
     public void setWorldTime(long time) {
-        if (mcc$levelObject() instanceof ServerLevel s) s.setDayTime(time);
+        var info = mcc$modInfo();
+        if (info != null) info.setWorldTime(time);
+        else if (mcc$levelObject() instanceof ServerLevel s) s.setDayTime(time);
+    }
+
+    /**
+     * The world info a mod put in place of this world's own ({@code worldInfo} replaced by reflection), or null. 1.7.10's world asked its info for
+     * the time: LOTR's Middle-earth info runs LOTR's own clock (48000-tick days, the Shire date counts those) and ignores setWorldTime.
+     */
+    private legacyconnector.v1_7_10.net.minecraft.world.storage.WorldInfo mcc$modInfo() {
+        var info = worldInfo;
+        return info == null || info.getClass() == legacyconnector.v1_7_10.net.minecraft.world.storage.WorldInfo.class ? null : info;
     }
 
     public boolean isDaytime() {
