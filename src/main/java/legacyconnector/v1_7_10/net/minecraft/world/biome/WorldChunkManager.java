@@ -42,8 +42,9 @@ public class WorldChunkManager {
         this(world == null ? 0L : world.getSeed(), WorldType.DEFAULT);
     }
 
+    /** Forge's hook (overridable): {@code WorldTypeEvent.InitBiomeGens} lets mods replace the layers of a world type (see TerrainGen). */
     public GenLayer[] getModdedBiomeGenerators(WorldType worldType, long seed, GenLayer[] original) {
-        return original;
+        return legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.TerrainGen.getModdedBiomeGenerators(worldType, seed, original);
     }
 
     public List<BiomeGenBase> getBiomesToSpawnIn() {

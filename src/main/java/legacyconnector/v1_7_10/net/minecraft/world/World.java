@@ -562,7 +562,7 @@ public class World implements IBlockAccess {
             int cx = p.chunkPosition().x, cz = p.chunkPosition().z;
             for (int dx = -7; dx <= 7; dx++) {
                 for (int dz = -7; dz <= 7; dz++) {
-                    if (s.getChunkSource().hasChunk(cx + dx, cz + dz)) out.add(new ChunkCoordIntPair(cx + dx, cz + dz));
+                    if (mcc$chunkReady(s, cx + dx, cz + dz)) out.add(new ChunkCoordIntPair(cx + dx, cz + dz));
                 }
             }
         }
@@ -637,7 +637,7 @@ public class World implements IBlockAccess {
      */
     private boolean unloaded(int x, int z) {
         if (lvl() instanceof net.minecraft.server.level.WorldGenRegion region) return !region.hasChunk(x >> 4, z >> 4);
-        if (!(lvl() instanceof net.minecraft.server.level.ServerLevel sl) || sl.getChunkSource().hasChunk(x >> 4, z >> 4)) return false;
+        if (!(lvl() instanceof net.minecraft.server.level.ServerLevel sl) || mcc$chunkReady(sl, x >> 4, z >> 4)) return false;
         if (MCC_LOAD_ON_READ.get() == Boolean.TRUE && sl.getServer().isSameThread()) {
             // inside a teleporter's placeInPortal: 1.7.10 loaded (and generated) the chunk a block read touched, which is how a portal search
             // finds the portal of a dimension nobody has visited yet (Thaumcraft's Outer Lands entrance, found by scanning 128 blocks around)
@@ -645,6 +645,24 @@ public class World implements IBlockAccess {
             return false;
         }
         return true;
+    }
+
+    /**
+     * A chunk of a server level that is fully loaded right now, so reading it does not wait. {@code ServerChunkCache.hasChunk} (and
+     * {@code Level.hasChunkAt}) is also true for a chunk that is still being generated or promoted, its ticket level is enough, and a
+     * read of it then waits on the server thread until generation has finished it: Gany's Surface's snow tick reads the height of
+     * every chunk of {@code activeChunkSet}, and next to a moving player the server stood still for up to 25 s per tick. Legacy code
+     * checks existence before it reads ({@code blockExists}, {@code chunkExists}, {@code activeChunkSet}), as 1.7.10 only had loaded
+     * chunks there. Safe from any thread.
+     */
+    public static boolean mcc$chunkReady(ServerLevel level, int cx, int cz) {
+        var holder = level.getChunkSource().chunkMap.getVisibleChunkIfPresent(net.minecraft.world.level.ChunkPos.asLong(cx, cz));
+        return holder != null && holder.getChunkIfPresent(net.minecraft.world.level.chunk.status.ChunkStatus.FULL) != null;
+    }
+
+    /** {@code Level.hasChunkAt}, for a server level only true for a chunk that is ready (see {@link #mcc$chunkReady}). */
+    private boolean mcc$hasChunkAt(BlockPos p) {
+        return lvl() instanceof ServerLevel sl ? mcc$chunkReady(sl, p.getX() >> 4, p.getZ() >> 4) : lvl().hasChunkAt(p);
     }
 
     /** Set while a legacy teleporter places an arriving entity: block reads load the chunks they touch, as they did in 1.7.10. */
@@ -936,10 +954,16 @@ public class World implements IBlockAccess {
     }
 
     public boolean blockExists(int x, int y, int z) {
-        return lvl().hasChunkAt(pos(x, y, z));
+        return mcc$hasChunkAt(pos(x, y, z));
     }
 
     public boolean checkChunksExist(int x1, int y1, int z1, int x2, int y2, int z2) {
+        if (lvl() instanceof ServerLevel sl) {
+            for (int cx = Math.min(x1, x2) >> 4; cx <= Math.max(x1, x2) >> 4; cx++) {
+                for (int cz = Math.min(z1, z2) >> 4; cz <= Math.max(z1, z2) >> 4; cz++) if (!mcc$chunkReady(sl, cx, cz)) return false;
+            }
+            return true;
+        }
         return lvl().hasChunksAt(x1, z1, x2, z2);
     }
 
@@ -949,7 +973,7 @@ public class World implements IBlockAccess {
 
     public boolean isBlockNormalCubeDefault(int x, int y, int z, boolean def) {
         BlockPos p = pos(x, y, z);
-        if (!lvl().hasChunkAt(p)) return def;
+        if (!mcc$hasChunkAt(p)) return def;
         return lvl().getBlockState(p).isRedstoneConductor(lvl(), p);
     }
 
@@ -961,7 +985,7 @@ public class World implements IBlockAccess {
     @Override
     public boolean isSideSolid(int x, int y, int z, ForgeDirection side, boolean defaultValue) {
         BlockPos p = pos(x, y, z);
-        if (!lvl().hasChunkAt(p)) return defaultValue;
+        if (!mcc$hasChunkAt(p)) return defaultValue;
         Direction d = side.mcc$modern();
         return d != null && lvl().getBlockState(p).isFaceSturdy(lvl(), p, d);
     }
@@ -1004,6 +1028,12 @@ public class World implements IBlockAccess {
                 if (state.blocksMotion() || !state.getFluidState().isEmpty()) return y + 1;
             }
             return region.getMinBuildHeight();
+        }
+        // a server chunk that is not ready: its height is read without waiting for it (sea level), as for blocks (unloaded()), except in a
+        // teleporter's placeInPortal, where 1.7.10 loaded the chunk and the arriving player needs the real ground
+        if (level instanceof ServerLevel sl && !mcc$chunkReady(sl, x >> 4, z >> 4)
+                && !(MCC_LOAD_ON_READ.get() == Boolean.TRUE && sl.getServer().isSameThread())) {
+            return sl.getSeaLevel();
         }
         return level.getHeight(type, x, z);
     }
@@ -1157,7 +1187,7 @@ public class World implements IBlockAccess {
         if (level instanceof net.minecraft.server.level.ServerLevel sl && !sl.getServer().isSameThread()) return;
         // Nor a chunk that is not loaded: no client sees it, and reading it waits for a load that never finishes when the
         // chunk is the one unloading (Thaumcraft's vis relays mark their neighbours from invalidate(): the shutdown save hung)
-        if (level instanceof net.minecraft.server.level.ServerLevel sl && !sl.getChunkSource().hasChunk(x >> 4, z >> 4)) return;
+        if (level instanceof net.minecraft.server.level.ServerLevel sl && !mcc$chunkReady(sl, x >> 4, z >> 4)) return;
         BlockPos p = pos(x, y, z);
         // 1.7.10 ignored positions outside the world; modern chunk holders throw (a tritium lamp marked one below the floor)
         if (level.isOutsideBuildHeight(p)) return;
@@ -1465,6 +1495,13 @@ public class World implements IBlockAccess {
         var provided = mcc$get$provider(this).worldChunkMgr;
         if (provided != null && !(provided instanceof legacyconnector.v1_7_10.net.minecraft.world.biome.WorldChunkManager.WorldView)) {
             legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase biome;
+            // the server thread first reads what generation already looked up there, without waiting for the generation lock
+            // (a worker holds it through a whole chunk's population: the server thread stalled behind it for each mob's biome check)
+            if (!isRemote && lvl() instanceof net.minecraft.server.level.ServerLevel sl && sl.getServer().isSameThread()
+                    && sl.getChunkSource().getGenerator().getBiomeSource() instanceof org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyBiomeSource source) {
+                biome = source.peekLegacy(x, z);
+                if (biome != null) return biome;
+            }
             // the server's lookups share the generation monitor; a client world's managers must not wait for the server's workers
             synchronized (isRemote ? provided : org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyGeneration.LOCK) {
                 synchronized (provided) {
@@ -1557,11 +1594,52 @@ public class World implements IBlockAccess {
             return loaded == null ? new legacyconnector.v1_7_10.net.minecraft.world.chunk.EmptyChunk(this, cx, cz)
                     : new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(this, loaded);
         }
-        var access = lvl().getChunk(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.EMPTY, false);
-        if (access == null && lvl() == mcc$liveLevel() && mcc$liveLevel() instanceof net.minecraft.server.level.ServerLevel level && level.getServer().isSameThread()) {
-            access = level.getChunk(cx, cz);
+        if (lvl() instanceof net.minecraft.server.level.ServerLevel sl) {
+            // the server thread: never wait on a chunk a generation worker is still working on (LOTR's chunk-unwatch handler read a
+            // chunk that was being generated and stood the server still for 40 s behind the workers)
+            var holder = sl.getChunkSource().chunkMap.getVisibleChunkIfPresent(net.minecraft.world.level.ChunkPos.asLong(cx, cz));
+            if (holder != null) {
+                net.minecraft.world.level.chunk.ChunkAccess now = holder.getChunkIfPresent(net.minecraft.world.level.chunk.status.ChunkStatus.FULL);
+                if (now == null) now = holder.getLatestChunk(); // a border chunk resting at an earlier status, as before
+                if (now != null) return new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(this, now);
+            }
+            if (lvl() != mcc$liveLevel()) return null;
+            var loaded = mcc$loadCold(sl, cx, cz);
+            return loaded == null ? null : new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(this, loaded);
         }
+        var access = lvl().getChunk(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.EMPTY, false);
         return access == null ? null : new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(this, access);
+    }
+
+    /** Server-thread time spent on cold chunk loads in the current tick, and that tick. */
+    private static long mcc$coldTick = -1, mcc$coldNanos;
+    /** At most this long per load, and per tick for all of them, before a cold chunk read answers "not loaded" (the empty chunk). */
+    private static final long MCC_COLD_LOAD_NANOS = 50_000_000L, MCC_COLD_TICK_NANOS = 100_000_000L;
+
+    /**
+     * A chunk nobody has loaded, read on the server thread: 1.7.10's chunk provider loaded or generated it there (Extra Utilities'
+     * teleporter scans the chunks around its destination). Bounded: it waits at most {@link #MCC_COLD_LOAD_NANOS} for the chunk (running
+     * the chunk system's main-thread tasks meanwhile, as the vanilla wait does) and {@link #MCC_COLD_TICK_NANOS} per tick in all, then
+     * answers null and leaves the load running, so a mod reading a far chunk every tick never stalls the server (watchdog). A teleporter
+     * placing an entity ({@link #MCC_LOAD_ON_READ}) still waits for its chunks, as 1.7.10 did.
+     */
+    private static net.minecraft.world.level.chunk.ChunkAccess mcc$loadCold(net.minecraft.server.level.ServerLevel sl, int cx, int cz) {
+        if (MCC_LOAD_ON_READ.get() == Boolean.TRUE) return sl.getChunk(cx, cz);
+        long tick = sl.getServer().getTickCount();
+        if (tick != mcc$coldTick) { mcc$coldTick = tick; mcc$coldNanos = 0; }
+        if (mcc$coldNanos >= MCC_COLD_TICK_NANOS) return null;
+        long start = System.nanoTime(), deadline = start + Math.min(MCC_COLD_LOAD_NANOS, MCC_COLD_TICK_NANOS - mcc$coldNanos);
+        var source = sl.getChunkSource();
+        var future = source.getChunkFuture(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, true);
+        try {
+            while (!future.isDone() && System.nanoTime() < deadline) {
+                if (!source.pollTask()) java.util.concurrent.locks.LockSupport.parkNanos(200_000L);
+            }
+        } finally {
+            mcc$coldNanos += System.nanoTime() - start;
+        }
+        var result = future.getNow(null);
+        return result == null ? null : result.orElse(null);
     }
 
     public boolean chunkExists(int cx, int cz) {
@@ -1570,7 +1648,7 @@ public class World implements IBlockAccess {
         if (lvl() instanceof net.minecraft.server.level.WorldGenRegion region) {
             return region.hasChunk(cx, cz) && region.getChunk(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.EMPTY, false) != null;
         }
-        return lvl().hasChunk(cx, cz);
+        return lvl() instanceof ServerLevel sl ? mcc$chunkReady(sl, cx, cz) : lvl().hasChunk(cx, cz);
     }
 
     /** The world's chunks as a 1.7.10 chunk provider (only chunks that are loaded or generating here are provided). */
@@ -1969,7 +2047,7 @@ public class World implements IBlockAccess {
         try {
             if (entity != null) {
                 BlockPos p = BlockPos.containing(entity.mcc$x(), entity.mcc$y(), entity.mcc$z());
-                if (lvl().hasChunkAt(p)) color = lvl().getBiome(p).value().getSkyColor();
+                if (mcc$hasChunkAt(p)) color = lvl().getBiome(p).value().getSkyColor();
             }
         } catch (RuntimeException e) {
             // no biome here: the default sky
@@ -2113,7 +2191,7 @@ public class World implements IBlockAccess {
     public boolean canBlockFreezeBody(int x, int y, int z, boolean byWater) {
         try {
             BlockPos p = pos(x, y, z);
-            if (!lvl().hasChunkAt(p)) return false;
+            if (!mcc$hasChunkAt(p)) return false;
             return lvl().getBiome(p).value().shouldFreeze(lvl(), p, byWater);
         } catch (RuntimeException e) {
             return false;
@@ -2128,7 +2206,7 @@ public class World implements IBlockAccess {
     public boolean canSnowAtBody(int x, int y, int z, boolean checkLight) {
         try {
             BlockPos p = pos(x, y, z);
-            if (!lvl().hasChunkAt(p)) return false;
+            if (!mcc$hasChunkAt(p)) return false;
             var biome = lvl().getBiome(p).value();
             if (checkLight) return biome.shouldSnow(lvl(), p);
             return !biome.warmEnoughToRain(p) && lvl().getBlockState(p).isAir()

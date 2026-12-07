@@ -70,6 +70,34 @@ mods'. Heap histograms (`/spark heapsummary`) are what attributes the rest.
   already loaded go through `Level.setBlock` (in ATM10 Sable's per-block hook made that path about 3% of the server tick).
 - The legacy `previousEquipment` copy that follows every `LivingUpdateEvent` wraps only equipment slots whose modern stack
   changed.
+- On a server level, a 1.7.10 existence check (`blockExists`, `chunkExists`, `checkChunksExist`, `activeChunkSet`, the
+  `isSideSolid`/freeze/snow guards) is true only for a chunk that is fully loaded now (`World.mcc$chunkReady`). The game's
+  `hasChunk` is also true for a chunk that is still generating, and the legacy read that followed then waited on the server thread
+  for its whole generation: Gany's Surface's snow tick, which reads the height of every active chunk, held ticks of up to 25 s next to
+  a moving player. The height of a chunk that is not ready reads as sea level, without waiting, except inside a teleporter's
+  `placeInPortal` (the arriving player needs the real ground, and 1.7.10 loaded the chunk there too).
+
+## Chunk generation
+
+`tools/dev/chunkgen-bench.sh <run dir> [levels] [radius]` measures it on a headless server (no window): for each level (default: the
+overworld and every legacy mod dimension) a fresh square of (2r+1)^2 chunks is loaded with a ticket far from spawn, and one line
+reports chunks per second, the server thread's tick times meanwhile and the biomes the square got:
+`CHUNKBENCH <level> chunks= secs= cps= ticks= meanMspt= p99Mspt= maxMspt= over50= biomes=`. `WALK=<seconds>` adds a player who is
+teleported into fresh land (`teleportSecs`: how long that held the server thread, NeoForge loads an entity's chunk synchronously) and
+then flies on at up to `WALK_SPEED` blocks per second, moving like a client only onto chunks the server has loaded:
+`CHUNKWALK ... teleportSecs= blocks= ticks= meanMspt= maxMspt=`. `JFR=<file>` records the run; `java tools/dev/perf/JfrWindow.java
+<file> <from> <to> [worker|server|all]` gives the CPU samples of one phase (times as in the log).
+
+Things to know when reading a profile:
+- The game runs the feature step of all chunks (`applyBiomeDecoration`: legacy populate, IWorldGenerators, the deep layer) on one
+  task queue at a time (vanilla's "worldgen" mailbox; C2ME spreads it). The cost of legacy features is the overworld's generation
+  rate, whatever the worker count.
+- Every server-side call into a mod's chunk manager or chunk provider holds `LegacyGeneration.LOCK` (mods keep layer state in
+  statics). Biome lookups take it once per 8x8 quarts (`LegacyBiomeSource`); the server thread reads looked-up biomes without it.
+- Mod dimensions leave out the game's stronghold rings: their placement searched biomes around 128 ring positions per
+  dimension, under that lock, in every mod dimension at once when the server started.
+
+Results: see the table below (2026-12-07).
 
 ## Server tick switches
 

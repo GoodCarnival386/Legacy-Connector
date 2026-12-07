@@ -2,11 +2,17 @@
 
 Back to [Home](Home.md); see also [World generation](World-Generation.md).
 
-A dimension a legacy mod registers with `DimensionManager.registerDimension` becomes the modern dimension
-`legacyconnector:dim_<id>`. Its chunk generator (`LegacyChunkGenerator`) runs the mod's `WorldProvider.createChunkGenerator()`:
+A dimension a legacy mod registers with `DimensionManager.registerDimension` becomes a modern dimension, keyed by its name
+(`lotr:middle_earth`, see [dimension names](#dimension-names)) or, without one, `legacyconnector:dim/<id>`. Its chunk generator (`LegacyChunkGenerator`) runs the mod's `WorldProvider.createChunkGenerator()`:
 terrain comes from `provideChunk` (block/metadata arrays; opt-in, from the game's modern noise: see
 [modern terrain](#modern-terrain-for-mod-dimensions)), trees, structures and ores from `populate`. Biomes come from the
 provider's own `WorldChunkManager` layers (`LegacyBiomeSource`), and `World.provider` is an instance of the mod's provider class.
+The chunk manager builds its layers through `getModdedBiomeGenerators`, which posts Forge's `WorldTypeEvent.InitBiomeGens` on the
+terrain bus as Forge did, so a mod that swaps in its own layers for its world type there gets its biomes (CandyCraft's candy
+biomes in its dimension). Biome lookups need the legacy generation lock (mods keep layer state in statics); `LegacyBiomeSource`
+looks up 8x8 quarts per hold of the lock and keeps them in a lock-free table, and the server thread reads that table first, so a
+mob asking for its biome does not wait for a worker populating a chunk. Mod dimensions leave out the game's stronghold rings
+(1.7.10 had none there; their placement sampled about a hundred thousand legacy biomes per dimension at every server start).
 After `populate` the mods' IWorldGenerators run, as `Chunk.populateChunk` ran them; hooks that coremods patched around that pass
 run first (`LegacyChunkGenerator.addPopulationInterceptor`, a cancelled hook skips the pass): DragonAPI's `ChunkPopulationEvent`,
 from which ChromatiCraft places its dimension structures. Those are computed whole at startup into per-chunk buffers (about
@@ -23,6 +29,51 @@ verified yet.
 A pack may mix 1.7.10 and 1.12.2 mods. A library shipped for both versions (CodeChickenLib) or an API shaded by mods of both
 keeps one copy per version: the 1.12.2 jars' copy of every package that 1.7.10 jars also define is relocated, so each version's
 mods link to their own, and `Loader.isModLoaded` does not report a mod of the other version.
+
+## Dimension names
+
+Legacy dimensions are numbers. `dimensions.names` in `config/legacyconnector.properties` gives them names: a comma separated list of
+`modid:dimensionId:name` entries, and the dimension `dimensionId`, when the mod `modid` registers it, gets the key `<mod>:<name>`.
+`<mod>` is the legacy mod's NeoForge id (its registry namespace, or the separate id it gets when a modern mod already uses the name, such
+as `witchery_legacy`), so a name never takes a modern mod's own dimension key. The mod is the one that was active when the dimension was
+registered (else the mod whose jar holds the provider class); `modid` matches its declared id or its NeoForge id, case ignored. A
+dimension without a name is `legacyconnector:dim/<id>`.
+
+The default, `default`, stands for the built-in names below (each mod's default dimension id, read from its jar or its registration
+in a pack log). Entries after it add names or replace a built-in one for the same mod and id
+(`dimensions.names = default, lotr:100:arda`); `none` names nothing. A mod whose config moved a dimension to another id keeps the plain key
+for it unless the pack adds an entry for the new id.
+
+| Mod | Dimensions |
+| --- | --- |
+| The Lord of the Rings Mod | `lotr:middle_earth` (100), `lotr:utumno` (101) |
+| CandyCraft | `candycraftmod:candy_world` (23), `candycraftmod:candy_void` (24) |
+| AbyssalCraft | `abyssalcraft:abyssal_wasteland` (50), `:dreadlands` (51), `:omothol` (52), `:dark_realm` (53) |
+| Alfheim | `alfheim:alfheim` (-105), `:niflheim` (-106), `:domains` (-104), `:helheim` (-103) |
+| Shadow World | `shadowworld:shadow` (-45), `:cookie` (-44), `:angel` (-43) |
+| ChromatiCraft | `chromaticraft:chroma_dimension` (60) |
+| Thaumcraft | `thaumcraft:outer_lands` (-42) |
+| Thaumic Tinkerer | `thaumictinkerer:bedrock` (-19) |
+| Thaumic Horizons | `thaumichorizons:pocket_plane` (69) |
+| Eternal Frost | `eternalfrost:freezer` (4) |
+| Twilight Forest | `twilightforest:twilight_forest` (7) |
+| Atum | `atum:atum` (17) |
+| Witchery | `witchery:spirit_world` (-37), `:torment` (-38), `:mirror` (-39) |
+| Extra Utilities | `extrautilities:deep_dark` (-100), `:last_millenium` (-112) |
+
+Hardcore Ender Expansion and Mariculture have no dimension of their own (HEE replaces the End, see [a replaced End](#a-replaced-end)).
+
+**Old keys keep working.** Before names, every mod dimension was `legacyconnector:dim_<id>`. That key, and `legacyconnector:dim/<id>`
+of a dimension that now has a name, stay aliases: the server answers them with the dimension's level (`MinecraftServerLevelAliasMixin`),
+so `/execute in legacyconnector:dim_100 ...`, players who logged out inside the dimension, respawn points and scripts still find it.
+A world saved under an older key keeps its chunks: when the folder of the dimension's key does not exist and the folder of another of
+its keys does (`dimensions/legacyconnector/dim_100`), the level uses that folder (`DimensionStorageFolderMixin`; also when names are
+turned off again). The level.dat entry of the old key names a dimension type that no longer exists, so the game drops it as it loads.
+`LegacyDimensions.idOf` reads every form, and the layer's code asks it instead of parsing keys.
+
+Client and server need the same setting: the client maps the key the server sends back to the legacy id (sky, fog and horizon come from
+the dimension's legacy provider). Names cover the 1.7.10 layer and the versions running on its shim (1.6.4, 1.5.2, 1.4.7, 1.2.5); 1.12.2
+dimensions stay `legacyconnector:dim_<id>`.
 
 ## Modern terrain for mod dimensions
 
@@ -143,7 +194,7 @@ Beta uses the original `DimensionBase` registrations through a separate native a
 an owner-scoped realm key, `b173_<owner>:dimension_<number>`, with its own dimension type and biome resources. The
 registration number selects the native level; the original provider's `id` is preserved even when its initialization
 assigns a different value. Vanilla Overworld and Nether registrations retain their existing levels. This does not
-change the `legacyconnector:dim_<id>` mapping used by the later-version adapters above.
+change the `legacyconnector:dim/<id>` (or named) mapping used by the later-version adapters above.
 
 `ChunkGeneratorB173` binds the original provider to the live world and creates its original `ChunkSource` once.
 Terrain comes from `getChunk`: the Beta chunk retains its 32,768-byte array while the provider fills it, with unsigned

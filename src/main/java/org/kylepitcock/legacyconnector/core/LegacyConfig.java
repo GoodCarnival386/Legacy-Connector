@@ -70,6 +70,12 @@ public final class LegacyConfig {
             # the game's outer islands and end cities stay, and the vanilla dragon fight is off. false: the game's End.
             dimensions.replacedEnd = true
 
+            # Names of legacy mod dimensions, comma separated modid:dimensionId:name entries: lotr:100:middle_earth makes LOTR's dimension 100
+            # the dimension lotr:middle_earth. Dimensions without a name are legacyconnector:dim/<id>. "default" stands for the built-in names
+            # of popular mods (their default ids); "none" names nothing. The older key legacyconnector:dim_<id> keeps working everywhere
+            # (commands, existing worlds). Client and server need the same setting.
+            dimensions.names = default
+
             # Modern terrain for legacy mod dimensions: the terrain is built from the game's modern noise, driven by each legacy biome's
             # heights and surface blocks, with heights blended smoothly across biome borders and chunks generated in parallel. The
             # mod's biome layout, decoration, structures and world generators stay as they are. Existing chunks keep their old terrain.
@@ -410,6 +416,11 @@ public final class LegacyConfig {
         java.util.Set<String> out = new java.util.HashSet<>();
         for (String s : string("events.skip", "").split(",")) if (!s.isBlank()) out.add(s.trim());
         return out;
+    }
+
+    /** {@code dimensions.names} ({@code default}): legacy dimension names, see {@link DimensionNames}. */
+    public static String dimensionNames() {
+        return string("dimensions.names", "default");
     }
 
     /** {@code dimensions.replacedEnd} (on): a mod that replaced the End's world provider generates the End (ReplacedEnd). */
