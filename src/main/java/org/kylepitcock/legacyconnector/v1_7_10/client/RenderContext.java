@@ -145,6 +145,8 @@ public final class RenderContext {
         /** Additive with the source weighted by alpha (GL_SRC_ALPHA, GL_ONE) rather than GL_ONE, GL_ONE. */
         boolean additiveAlpha;
         boolean lighting = true;
+        /** In a slot: the normal unlit quads get, halfway between the slot's two lights (see {@link #beginSlotItem}); null elsewhere. */
+        float[] slotNormal;
         int forcedLight = -1;
         /** The emulated active texture unit, relative to GL_TEXTURE0. */
         int activeUnit;
@@ -968,6 +970,42 @@ public final class RenderContext {
         if (RenderSystem.isOnRenderThread()) RenderSystem.lineWidth(width);
     }
 
+    private static java.lang.reflect.Field shaderLights;
+    private static boolean shaderLightsMissing;
+
+    /**
+     * An item renderer starts drawing in a slot: unlit quads face halfway between the two shader lights the slot uses now (flat
+     * or 3D item lighting, both set before the item is drawn and flushed). {@link #endSlotItem} ends it.
+     */
+    public static void beginSlotItem() {
+        st().slotNormal = slotLightNormal();
+    }
+
+    public static void endSlotItem() {
+        st().slotNormal = null;
+    }
+
+    private static float[] slotLightNormal() {
+        if (shaderLightsMissing) return null;
+        try {
+            if (shaderLights == null) {
+                java.lang.reflect.Field f = RenderSystem.class.getDeclaredField("shaderLightDirections");
+                f.setAccessible(true);
+                shaderLights = f;
+            }
+            org.joml.Vector3f[] lights = (org.joml.Vector3f[]) shaderLights.get(null);
+            if (lights == null || lights.length < 2 || lights[0] == null || lights[1] == null) return null;
+            org.joml.Vector3f sum = new org.joml.Vector3f(lights[0]).add(lights[1]);
+            if (sum.lengthSquared() < 1.0E-6F) return null;
+            sum.normalize();
+            return new float[] {sum.x, sum.y, sum.z};
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            shaderLightsMissing = true;
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Render").warn("No shader light directions; unlit slot items keep the world normal", e);
+            return null;
+        }
+    }
+
     public static void setLighting(boolean on) {
         st().lighting = on;
     }
@@ -1382,7 +1420,13 @@ public final class RenderContext {
             vc.setLight(s.lightmap ? (int) x[6] : LightTexture.FULL_BRIGHT); // lightmap unit off: its brightness was not applied
             // GL lighting off in the world: no directional shading (the lit entity shader dimmed Thaumcraft's aspect icons above a node,
             // #152). A normal straight up, not turned by the pose, takes the full diffuse light; the lightmap above still applies.
-            if (!s.lighting && gui(s) == null) vc.setNormal(0.0F, 1.0F, 0.0F);
+            // In a slot the item lights (flat or 3D) are not the world's: there an unlit draw faces halfway between them, which takes
+            // the full light under either. Straight up it took only the ambient light (Reika's sprite-sheet items at 40 % brightness).
+            if (!s.lighting && gui(s) == null) {
+                float[] n = s.slotNormal;
+                if (n != null) vc.setNormal(n[0], n[1], n[2]);
+                else vc.setNormal(0.0F, 1.0F, 0.0F);
+            }
             else vc.setNormal(last, nx, ny, nz);
         }
     }

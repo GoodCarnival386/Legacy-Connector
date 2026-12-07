@@ -90,6 +90,7 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
                 logOnce(renderer.getClass().getName() + "#bind", e);
             }
             Object[] data;
+            boolean flatInventory = false;
             switch (type) {
                 case INVENTORY -> {
                     if (helper(renderer, type, view, ItemRendererHelper.INVENTORY_BLOCK)) {
@@ -100,6 +101,7 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
                     } else {
                         pose.translate(0, 1, 0);
                         pose.scale(1 / 16F, -1 / 16F, 1 / 16F);
+                        flatInventory = true;
                     }
                     data = new Object[] {renderBlocks};
                 }
@@ -122,7 +124,17 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
             }
             // a renderer that is also a block handler (CodeChickenLib models keep their draw state in statics: Thermal Dynamics' ducts) is not
             // run by the render thread while a mesh thread captures its blocks: ISBRH capture locks the handler (IsbrhBlockModel.capture)
-            renderer.renderItem(type, view, data);
+            // Forge 1.7.10 (ForgeHooksClient.renderInventoryItem) drew a 2D inventory renderer with GL lighting off: lit, the sprite
+            // sheets of Reika's items took only the ambient light of the slot's flat lighting and came out darker than in 1.7.10
+            boolean lightingBefore = RenderContext.isLightingEnabled();
+            if (flatInventory) RenderContext.setLighting(false);
+            if (context == ItemDisplayContext.GUI) RenderContext.beginSlotItem();
+            try {
+                renderer.renderItem(type, view, data);
+            } finally {
+                if (flatInventory) RenderContext.setLighting(lightingBefore);
+                if (context == ItemDisplayContext.GUI) RenderContext.endSlotItem();
+            }
         } catch (RuntimeException | LinkageError e) {
             // a broken legacy renderer must not take the inventory down
             logOnce(renderer.getClass().getName(), e);
