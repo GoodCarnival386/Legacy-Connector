@@ -59,6 +59,7 @@ public final class WorldScreenshotTest {
 
     public static void register() {
         if (Flags.SCREENSHOT_TEST.get() == null) return;
+        TestWindow.register();
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Opening e) -> {
             // A fresh game directory opens the narrator/accessibility onboarding first and waits for a click: skip it.
             // So do the loading warnings (a legacy mod's missing dependency): the test goes on to the title screen.

@@ -136,6 +136,7 @@
     "CollisionContextOfNullMixin"
   ],
   "client": [
+    "MouseHandlerTestWindowMixin",
     "AdvancementToastAchievementMixin",
     "KeyboardCharacterPostMixin",
     "MinecraftEarlyPackProgressMixin",

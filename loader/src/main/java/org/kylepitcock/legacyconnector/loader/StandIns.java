@@ -35,7 +35,7 @@ final class StandIns {
     private record Entry(String file, String provides, String legacyId) {}
 
     static List<Path> select(Path cacheDir, List<LegacyJar> legacy, List<Path> nativeArchives) {
-        if ("false".equalsIgnoreCase(System.getProperty("legacyconnector.standins"))) return List.of();
+        if ("false".equalsIgnoreCase(LoaderFlags.STANDINS.get())) return List.of();
         List<Entry> entries = index();
         if (entries.isEmpty()) return List.of();
         Set<String> legacyIds = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
@@ -62,7 +62,7 @@ final class StandIns {
     }
 
     private static InputStream open(String file) throws IOException {
-        String dir = System.getProperty("legacyconnector.standinsDir");
+        String dir = LoaderFlags.STANDINS_DIR.get();
         if (dir != null && !dir.isBlank()) {
             Path p = Path.of(dir).resolve(file);
             return Files.exists(p) ? Files.newInputStream(p) : null;
