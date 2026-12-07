@@ -63,7 +63,11 @@ public final class Assets1710 implements GeneratedPack.Contributor {
         var items = new legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureMap(1, "textures/items");
         blockAtlas = blocks;
         itemAtlas = items;
-        registerAll(blocks, items, net.neoforged.fml.loading.FMLEnvironment.dist.isClient());
+        boolean client = net.neoforged.fml.loading.FMLEnvironment.dist.isClient();
+        // as 1.7.10's resource reload: the listeners registered in preInit, the stitch, then the later listeners
+        if (client) org.kylepitcock.legacyconnector.v1_7_10.client.LegacySprites.ModResources.mcc$reload(true);
+        registerAll(blocks, items, client);
+        if (client) org.kylepitcock.legacyconnector.v1_7_10.client.LegacySprites.ModResources.mcc$reload(false);
         for (Block b : BlockBridge.modBlocks()) {
             try {
                 blockModels(b, out);
@@ -92,6 +96,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
      */
     public static void firstStitch() {
         if (!net.neoforged.fml.loading.FMLEnvironment.dist.isClient() || blockAtlas != null) return;
+        org.kylepitcock.legacyconnector.v1_7_10.client.LegacySprites.ModResources.mcc$firstStitch();
         var blocks = new legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureMap(0, "textures/blocks");
         var items = new legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureMap(1, "textures/items");
         blockAtlas = blocks;

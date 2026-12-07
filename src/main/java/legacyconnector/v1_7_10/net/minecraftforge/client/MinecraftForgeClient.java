@@ -12,8 +12,11 @@ public class MinecraftForgeClient {
     /** Forge 1.4.7: loads a texture file ahead of its first use; textures are resolved when bound here. */
     public static void preloadTexture(String texture) {}
 
+    /** As Forge's map: a null renderer clears the item's (LOTR clears every item's on each resource reload, then registers anew). */
     public static void registerItemRenderer(Item item, IItemRenderer renderer) {
-        if (item != null && renderer != null) RENDERERS.put(item, renderer);
+        if (item == null) return;
+        if (renderer != null) RENDERERS.put(item, renderer);
+        else RENDERERS.remove(item);
     }
 
     public static IItemRenderer getItemRenderer(ItemStack item, IItemRenderer.ItemRenderType type) {
