@@ -35,6 +35,7 @@ public final class ClientSelfTest {
 
     public static void register() {
         if (Flags.CLIENT_SELF_TEST.get() == null) return;
+        TestWindow.register();
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Opening e) -> {
             if (done || !(e.getNewScreen() instanceof TitleScreen)) return;
             done = true;

@@ -79,6 +79,8 @@ public enum Flags implements Switch {
     SERVER_TICK_SCRIPT_FROM("legacyconnector.serverTickScriptFrom", Type.INT, "200", Category.TEST, "First server tick the tick script runs on."),
     /** Any value: runs the screenshot test (world, tour, shots) instead of the normal title screen. */
     SCREENSHOT_TEST("legacyconnector.screenshotTest", Type.STRING, "unset", Category.TEST, "Any value: runs the screenshot test (world, tour, shots) instead of the normal title screen."),
+    /** Test clients (screenshot test, client self test): hidden = the window is hidden and never grabs the mouse; visible = a normal window. */
+    TEST_WINDOW("legacyconnector.testWindow", Type.STRING, "hidden", Category.TEST, "Test clients (screenshot test, client self test): hidden = the window is hidden and never grabs the mouse; visible = a normal window."),
     /** Where the screenshot test writes its pictures. */
     SCREENSHOT_DIR("legacyconnector.screenshotDir", Type.PATH, "<game dir>/shots", Category.TEST, "Where the screenshot test writes its pictures."),
     /** Screenshot scenario name (control, title...); setting it also turns the memory log on. */
