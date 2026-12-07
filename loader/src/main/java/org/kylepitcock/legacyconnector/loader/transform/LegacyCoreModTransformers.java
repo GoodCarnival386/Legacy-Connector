@@ -204,7 +204,7 @@ public final class LegacyCoreModTransformers {
             // Forge 1.12 plugins bootstrap SpongePowered Mixin (MixinBooter and mixin-only coremods): their copy lives in the isolated loader, the game's own is not theirs to drive
             if (api == LegacyVersion.V1_12_2) lclClass.getMethod("mcc$isolate", String.class).invoke(lcl, "org.spongepowered.");
             openLegacyReflectionPackages(lcl);
-            CompatClassWriter.framesLoader(lcl);
+            CompatClassWriter.framesLoader(lcl, api);
             Class<?> launch = apiLoader.loadClass("net.minecraft.launchwrapper.Launch");
             launch.getField("classLoader").set(null, lcl);
             String fmlPkg = fmlPackage(api);
@@ -708,9 +708,107 @@ public final class LegacyCoreModTransformers {
                     || ownHierarchy != null && org.kylepitcock.legacyconnector.loader.synth.LegacyHierarchyData.forVersion(ownHierarchy).get(internal) != null;
         }
 
+        private final Map<String, byte[]> classFiles = new java.util.concurrent.ConcurrentHashMap<>();
+
+        /**
+         * A legacy Minecraft, FML or Forge class as a class file. Under LaunchWrapper these were files of the class path, and coremod libraries read them
+         * as resources for their own frame computation (hooklib's ClassMetadataReader: without them every merge of two Minecraft types fell to Object and
+         * Alfheim's hooks left Botania's TileCocoon.hatch unverifiable). The parent is not asked first: a host class could share a legacy name.
+         */
+        @Override
+        public java.net.URL getResource(String name) {
+            String path = name.startsWith("/") ? name.substring(1) : name;
+            if (path.endsWith(".class")) {
+                String internal = path.substring(0, path.length() - 6);
+                if (LegacyVersion.isRelocatedRoot(internal) && !internal.startsWith("net/minecraft/launchwrapper/")) {
+                    byte[] bytes = classFiles.computeIfAbsent(internal, k -> {
+                        try {
+                            byte[] b = classFile(k, false);
+                            return b == null ? new byte[0] : b;
+                        } catch (java.io.IOException e) {
+                            return new byte[0];
+                        }
+                    });
+                    if (bytes.length > 0) return bytesUrl(path, bytes);
+                }
+            }
+            return super.getResource(name);
+        }
+
+        private static java.net.URL bytesUrl(String path, byte[] bytes) {
+            try {
+                return new java.net.URL(null, "legacyconnector-shim:/" + path, new java.net.URLStreamHandler() {
+                    @Override
+                    protected java.net.URLConnection openConnection(java.net.URL u) {
+                        return new java.net.URLConnection(u) {
+                            @Override
+                            public void connect() {
+                            }
+
+                            @Override
+                            public InputStream getInputStream() {
+                                return new java.io.ByteArrayInputStream(bytes);
+                            }
+                        };
+                    }
+                });
+            } catch (java.net.MalformedURLException e) {
+                return null;
+            }
+        }
+
+        /** The class file served for a class name; null when there is none. {@code define}: also the empty interface for unknown Minecraft names. */
+        private byte[] classFile(String internal, boolean define) throws java.io.IOException {
+            byte[] bytes = null;
+            if (ownHierarchy != null && internal.startsWith("facade/")) {
+                bytes = read(prefixes.get(0) + internal + ".class");
+            } else if (LegacyVersion.isRelocatedRoot(internal)) {
+                for (String prefix : prefixes) {
+                    bytes = read(prefix + internal + ".class");
+                    if (bytes != null) break;
+                }
+            } else {
+                bytes = read(internal + ".class");
+            }
+            var entryData = org.kylepitcock.legacyconnector.loader.synth.LegacyHierarchyData.forVersion(hierarchy).get(internal);
+            if (entryData == null && ownHierarchy != null) entryData = org.kylepitcock.legacyconnector.loader.synth.LegacyHierarchyData.forVersion(ownHierarchy).get(internal);
+            if (bytes == null) {
+                if (entryData == null) {
+                    if (!define || !internal.startsWith("net/minecraft/")) return null;
+                    ClassWriter stub = new ClassWriter(0);
+                    stub.visit(org.objectweb.asm.Opcodes.V17, org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_INTERFACE
+                            | org.objectweb.asm.Opcodes.ACC_ABSTRACT, internal, null, "java/lang/Object", null);
+                    stub.visitEnd();
+                    return stub.toByteArray();
+                }
+                ClassWriter bare = new ClassWriter(0);
+                boolean iface = (entryData.access() & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0;
+                bare.visit(org.objectweb.asm.Opcodes.V17, entryData.access() | org.objectweb.asm.Opcodes.ACC_PUBLIC, internal, null,
+                        iface || entryData.superName() == null ? "java/lang/Object" : entryData.superName(),
+                        entryData.interfaces().toArray(new String[0]));
+                bare.visitEnd();
+                return bare.toByteArray();
+            }
+            org.objectweb.asm.tree.ClassNode node = unrelocated(bytes);
+            if (ownHierarchy != null && (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0) addFacadeMethods(node, internal);
+            ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+            node.accept(writer);
+            return writer.toByteArray();
+        }
+
         @Override
         protected Class<?> findClass(String name) throws ClassNotFoundException {
             String internal = name.replace('.', '/');
+            if (LegacyVersion.isRelocatedRoot(internal) || internal.startsWith("facade/")) {
+                byte[] out;
+                try {
+                    out = classFile(internal, true);
+                } catch (java.io.IOException ex) {
+                    throw new ClassNotFoundException(name, ex);
+                }
+                if (out == null) throw new ClassNotFoundException(name);
+                return defineClass(name, out, 0, out.length);
+            }
             byte[] bytes = null;
             try {
                 if (ownHierarchy != null && internal.startsWith("facade/")) {
