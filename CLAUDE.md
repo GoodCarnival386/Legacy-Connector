@@ -59,8 +59,9 @@ holding the hand-written shim under `src/main/java/legacyconnector/v1_7_10`, bri
   gitignored (`test-mods/`, `test-mods2/`); never commit or redistribute mod jars. Run only one server at a time and never
   compile while one runs (per worktree; parallel workers each use their own worktree and `VERIFY_PORT_BASE`); kill a stale server of your
   own by its PID. `pkill -9 -f "serverSubTestRunProgramArg[s]"` kills every worktree's servers: use it only when no other worker or session runs one.
-- Translation results are cached per jar and mod set (`run-*/.legacyconnector/cache`). After changing the loader,
-  linker, stubber or shim, delete the cache or the old translation is reused.
+- Translation results are cached per jar and mod set (`run-*/.legacyconnector/cache`). The key holds the loader build id, the runtime (the
+  embedded jar's hash, or in development runs the content of the runtime's build folders from `fml.modFolders`) and the shim index, so a
+  rebuilt loader, linker, stubber or shim re-translates by itself; deleting the cache by hand is not needed.
 - Scripted client scenarios (real window, unattended): `tools/dev/verify-client.sh [scenario ...]`, scenarios in `tools/dev/verify/scenarios/*.txt` (verbs, `expect <regex> :: <JavaScript>`, `shot`, `logabsent`); results and screenshots in `build/devtools/verify-client/`; see wiki Development, "Client scenarios".
 - Client/graphical tests must not open a window on the developer's desktop: use `tools/dev/docker-headless.sh`
   (Colima + Docker, Xvfb + Mesa). `tools/dev/session.sh start <jar fragments>` boots one long-lived headless client you
@@ -72,7 +73,7 @@ holding the hand-written shim under `src/main/java/legacyconnector/v1_7_10`, bri
   in the disposable test profile. Keep the user's Prism audio settings intact.
 - On a Windows desktop (no Docker) `tools/dev/quick-shots.sh` runs the graphical test directly in about a minute: superflat world, no terrain tour, render
   distance 4, 640x360, 12 blocks/items per mod (`EXTRA="-PshotMods=chisel -PdebugIcons=Stairs"` narrows it and logs icon lookups of block classes
-  containing that text). Mods go in `run-screenshots/mods`; move `run-screenshots/.legacyconnector/cache` aside after code changes. The shot list comes from the
+  containing that text). Mods go in `run-screenshots/mods`; the translation cache follows code changes by itself. The shot list comes from the
   mods' creative tabs, so subtypes a mod never lists (e.g. Chisel stairs `.3`-`.7`) show as missing textures in the log without being a defect.
 - **Performance mods are standard in graphical tests.** `tools/dev/quick-shots.sh` copies the jars in `run-perfmods/` (Sodium, Sodium Extra, Iris, ImmediatelyFast, FerriteCore, ModernFix, EntityCulling, MoreCulling, BadOptimizations, C2ME, Clumps, Cloth Config, and the Iris add-ons Colorwheel + Colorwheel Patcher (Create/Flywheel under shaders), EuphoriaPatcher, Iris Veil Compat (Veil shader effects under packs) and Bad Horse Fix; Iris Flywheel Compat is left out (Colorwheel declares it incompatible); taken from a real pack, gitignored) into the game's mods folder; `NOPERF=1` tests without them. Defects such as the Sodium meshing thread race (ChromatiCraft see-through blocks) and C2ME's off-thread generation only show with them.
 - Live probing (fastest loop, no restart): start a session with `SCENARIO=control tools/dev/quick-shots.sh` (add `WORLD=minecraft:normal`), then

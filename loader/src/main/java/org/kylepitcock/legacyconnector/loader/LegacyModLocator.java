@@ -1714,7 +1714,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
 
     private static Path extractRuntime(Path cacheDir) throws IOException {
         try (InputStream in = LegacyModLocator.class.getResourceAsStream(EMBEDDED_RUNTIME)) {
-            if (in == null) return null; // development: the runtime mod is on the classpath already
+            if (in == null) {
+                // development: the runtime mod is on the classpath already, loaded from its build folders
+                runtimeDigest = devRuntimeDigest();
+                return null;
+            }
             byte[] bytes = in.readAllBytes();
             runtimeDigest = SplitPackageResolver.sha256().digest(bytes);
             String hash = HexFormat.of().formatHex(runtimeDigest).substring(0, 16);
@@ -1722,6 +1726,37 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             if (!Files.exists(target)) Files.write(target, bytes);
             return target;
         }
+    }
+
+    /**
+     * In a development run the runtime comes from folders ({@code fml.modFolders=legacyconnector%%<dir>;...}), not from an embedded jar:
+     * the content of those folders stands in for the jar's digest, so a rebuilt runtime re-translates without clearing the cache by hand.
+     * Null when there are no such folders (the key then holds only the loader build and the shim index, as before).
+     */
+    static byte[] devRuntimeDigest() {
+        String folders = System.getProperty("fml.modFolders");
+        if (folders == null || folders.isBlank()) return null;
+        MessageDigest md = SplitPackageResolver.sha256();
+        boolean any = false;
+        long started = System.nanoTime();
+        for (String entry : folders.split(java.util.regex.Pattern.quote(java.io.File.pathSeparator))) {
+            int sep = entry.indexOf("%%");
+            if (sep < 0 || !entry.substring(0, sep).equals("legacyconnector")) continue;
+            Path dir = Path.of(entry.substring(sep + 2));
+            if (!Files.isDirectory(dir)) continue;
+            try (var files = Files.walk(dir)) {
+                for (Path f : (Iterable<Path>) files.filter(Files::isRegularFile).sorted()::iterator) {
+                    md.update(dir.relativize(f).toString().replace('\\', '/').getBytes(StandardCharsets.UTF_8));
+                    md.update(Files.readAllBytes(f));
+                }
+                any = true;
+            } catch (IOException | RuntimeException e) {
+                LOG.debug("Legacy Connector: cannot hash runtime folder {}", dir, e);
+            }
+        }
+        if (!any) return null;
+        LOG.info("Legacy Connector: development runtime hashed for the translation cache in {} ms", (System.nanoTime() - started) / 1_000_000);
+        return md.digest();
     }
 
     private static ShimIndex loadShimIndex(Path runtimeJar) throws IOException {
