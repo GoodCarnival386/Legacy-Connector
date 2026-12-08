@@ -119,8 +119,11 @@ ran and notes ScalableLux, whose lighting runs no legacy code):
 | Looked-up biomes of a mod dimension | all threads | `LegacyBiomeSource`'s lock-free tile table; the server thread only ever reads it |
 
 The server thread never waits on generation: legacy chunk reads there (`getChunkFromChunkCoords`, `provideChunk`, `blockExists`,
-`activeChunkSet`, biome lookups) answer from loaded chunks or the empty chunk, never from a chunk a worker is still generating, and a
-cold chunk load is bounded (50 ms per read, 100 ms per tick; a player's own action, a command or a teleporter placing an entity still waits, as in 1.7.10). With C2ME
+`activeChunkSet`, biome lookups) answer from loaded chunks or the empty chunk, never from a chunk a worker is still generating, and a chunk nobody has loaded reads
+as not loaded without waiting. Only one explicit action loads and waits, as 1.7.10 did (`World.mcc$mayLoadChunks`: a player's packet,
+a command, a teleporter placing an entity); the same rule covers Forge's `originalLoadChunk` and `AnvilChunkLoader.loadChunk`. Event
+handlers are not such an action: LOTR's chunk-unwatch handler, which reads the chunk a flying player leaves behind, stood the server
+still until the watchdog killed it when that read waited for the chunk. With C2ME
 the feature step of different chunks runs in parallel; the per-mod locks keep one mod's generators on one chunk at a time, so a pack's
 throughput grows with the number of mods that generate, not with one mod's cost.
 

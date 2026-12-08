@@ -1094,7 +1094,7 @@ public class World implements IBlockAccess {
         // one explicit action (MCC_LOAD_ON_READ: a teleporter, a command, a player's packet), where 1.7.10 loaded the chunk and the player
         // needs the real ground. The modern level answers the bottom of the world for a chunk it has not loaded, so load it first.
         if (level instanceof ServerLevel sl && !mcc$chunkReady(sl, x >> 4, z >> 4)) {
-            if (!(MCC_LOAD_ON_READ.get() == Boolean.TRUE && sl.getServer().isSameThread() && sl.getServer().isRunning())) return sl.getSeaLevel();
+            if (!mcc$mayLoadChunks(sl)) return sl.getSeaLevel();
             sl.getChunk(x >> 4, z >> 4);
         }
         return level.getHeight(type, x, z);
@@ -1655,9 +1655,9 @@ public class World implements IBlockAccess {
     }
 
     /**
-     * A view of the chunk. On the server thread of a running world a chunk that is not loaded is loaded or generated, as
-     * 1.7.10's chunk provider did (Extra Utilities' teleporter scans the chunks around its destination for a portal and
-     * failed on a null one); elsewhere (a generation region, another thread) null when it is not available.
+     * A view of the chunk: a loaded one (or one resting at an earlier generation status). A chunk nobody has loaded is loaded or
+     * generated, as 1.7.10's chunk provider did, only inside one explicit action ({@link #mcc$mayLoadChunks}: Extra Utilities'
+     * teleporter scans the chunks around its destination for a portal); elsewhere it is the empty chunk, without waiting.
      */
     public legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk getChunkFromChunkCoords(int cx, int cz) {
         var chunk = mcc$chunkOrNull(cx, cz);
@@ -1693,35 +1693,24 @@ public class World implements IBlockAccess {
         return access == null ? null : new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(this, access);
     }
 
-    /** Server-thread time spent on cold chunk loads in the current tick, and that tick. */
-    private static long mcc$coldTick = -1, mcc$coldNanos;
-    /** At most this long per load, and per tick for all of them, before a cold chunk read answers "not loaded" (the empty chunk). */
-    private static final long MCC_COLD_LOAD_NANOS = 50_000_000L, MCC_COLD_TICK_NANOS = 100_000_000L;
-
     /**
-     * A chunk nobody has loaded, read on the server thread: 1.7.10's chunk provider loaded or generated it there (Extra Utilities'
-     * teleporter scans the chunks around its destination). Bounded: it waits at most {@link #MCC_COLD_LOAD_NANOS} for the chunk (running
-     * the chunk system's main-thread tasks meanwhile, as the vanilla wait does) and {@link #MCC_COLD_TICK_NANOS} per tick in all, then
-     * answers null and leaves the load running, so a mod reading a far chunk every tick never stalls the server (watchdog). A teleporter
-     * placing an entity ({@link #MCC_LOAD_ON_READ}) still waits for its chunks, as 1.7.10 did.
+     * Whether a legacy read on this thread may load a chunk nobody has loaded and wait for it: only on the server thread inside one
+     * explicit action ({@link #MCC_LOAD_ON_READ}: a teleporter, a command, a packet a player sent), as 1.7.10's chunk provider loaded
+     * every chunk it was asked for. Everywhere else (tile entity and entity ticks, events such as LOTR's chunk-unwatch handler, which
+     * stood a flying player's server still until the watchdog killed it) an unloaded chunk reads as not loaded, without waiting.
      */
+    public static boolean mcc$mayLoadChunks(net.minecraft.server.level.ServerLevel level) {
+        return mcc$inLoadScope() && level.getServer().isSameThread() && level.getServer().isRunning();
+    }
+
+    /** Whether this thread runs one explicit action ({@link #mcc$loadingReads}); false for every tick, event and worker. */
+    public static boolean mcc$inLoadScope() {
+        return MCC_LOAD_ON_READ.get() == Boolean.TRUE;
+    }
+
+    /** A chunk nobody has loaded, read on the server thread: loaded now inside one explicit action ({@link #mcc$mayLoadChunks}), else null. */
     private static net.minecraft.world.level.chunk.ChunkAccess mcc$loadCold(net.minecraft.server.level.ServerLevel sl, int cx, int cz) {
-        if (MCC_LOAD_ON_READ.get() == Boolean.TRUE) return sl.getChunk(cx, cz);
-        long tick = sl.getServer().getTickCount();
-        if (tick != mcc$coldTick) { mcc$coldTick = tick; mcc$coldNanos = 0; }
-        if (mcc$coldNanos >= MCC_COLD_TICK_NANOS) return null;
-        long start = System.nanoTime(), deadline = start + Math.min(MCC_COLD_LOAD_NANOS, MCC_COLD_TICK_NANOS - mcc$coldNanos);
-        var source = sl.getChunkSource();
-        var future = source.getChunkFuture(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, true);
-        try {
-            while (!future.isDone() && System.nanoTime() < deadline) {
-                if (!source.pollTask()) java.util.concurrent.locks.LockSupport.parkNanos(200_000L);
-            }
-        } finally {
-            mcc$coldNanos += System.nanoTime() - start;
-        }
-        var result = future.getNow(null);
-        return result == null ? null : result.orElse(null);
+        return mcc$mayLoadChunks(sl) ? sl.getChunk(cx, cz) : null;
     }
 
     public boolean chunkExists(int cx, int cz) {
