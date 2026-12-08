@@ -520,6 +520,11 @@ the one a mod was seen reading):
 
 ## Late block properties and mod fluids (1.7.10)
 
+- A block of the water material that is no fluid block (underwater plants, corals) holds a water source, as a waterlogged block does
+  (`LegacyBlockAdapter.getFluidState`; the 1.12.2 host does the same). 1.7.10's flowing water never entered a block of its own material and
+  entities swam in it; the modern fluid washes out every block that does not block motion and drops it, so each such plant a generator placed in
+  the sea came loose when the water beside it updated: thousands of item entities after a few minutes of exploring the oceans, until the server
+  froze.
 - Some mods register a block inside `setBlockName` (in a base class) and only then call `setStepSound`, `setHardness`,
   `setResistance`, `setLightLevel` or `setTickRandomly`. The modern block is built at registration, so after preInit and after
   postInit `LegacyBlockAdapter.refreshAll` writes the late values into the block, its properties and its states (the log

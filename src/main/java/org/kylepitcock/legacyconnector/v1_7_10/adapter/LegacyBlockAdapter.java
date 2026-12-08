@@ -94,6 +94,8 @@ public class LegacyBlockAdapter extends net.minecraft.world.level.block.Block {
     /** The block overrides getSelectedBoundingBoxFromPool: its outline and the box the player's crosshair hits are not its block bounds. */
     private final boolean selectedBox;
     private final boolean dynamicLight;
+    /** A block of the water material that is no fluid block (underwater plants, corals): see {@link #getFluidState}. */
+    private final boolean underwater;
     private static final java.util.Set<Class<?>> DROP_FAILURES = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     // ------------------------------------------------------------------ flattened subtypes (see BlockFlattening1710)
@@ -163,6 +165,8 @@ public class LegacyBlockAdapter extends net.minecraft.world.level.block.Block {
         this.selectedBox = overrides(legacy, "getSelectedBoundingBoxFromPool", World.class, int.class, int.class, int.class);
         this.enchantBonus = overrides(legacy, "getEnchantPowerBonus", World.class, int.class, int.class, int.class);
         this.dynamicLight = overrides(legacy, "getLightValue", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
+        this.underwater = legacy.getMaterial() == Material.water && !(legacy instanceof legacyconnector.v1_7_10.net.minecraftforge.fluids.IFluidBlock)
+                && !(legacy instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockLiquid);
         this.customLocalizedName = overrides(legacy, "getLocalizedName");
         registerDefaultState(metaProperty == null ? stateDefinition.any() : stateDefinition.any().setValue(metaProperty, keyMeta));
     }
@@ -490,6 +494,19 @@ public class LegacyBlockAdapter extends net.minecraft.world.level.block.Block {
     /** The state legacy code means by this state's legacy block and metadata now (the flattened member's when flattening is on). */
     public BlockState canonical(BlockState state) {
         return familyBase.stateForMeta(metaIn(state));
+    }
+
+    /**
+     * A block of the water material that is no fluid block (underwater plants such as kelp and coral): 1.7.10 counted it as water (entities swam in it,
+     * and flowing water never entered a block of its own material, {@code BlockDynamicLiquid.func_149809_q}). The modern fluid washes out every
+     * block that does not block motion and drops it as an item, so each such plant a world generator placed in the sea came loose as soon as
+     * the water beside it updated: thousands of item entities in a few minutes of exploring the oceans, until the server could not keep up.
+     * Here the block holds a water source, as a waterlogged block does: water is not spread into it, entities swim in it, and breaking it
+     * leaves the water behind.
+     */
+    @Override
+    protected net.minecraft.world.level.material.FluidState getFluidState(BlockState state) {
+        return underwater ? net.minecraft.world.level.material.Fluids.WATER.getSource(false) : super.getFluidState(state);
     }
 
     public Object legacy() {

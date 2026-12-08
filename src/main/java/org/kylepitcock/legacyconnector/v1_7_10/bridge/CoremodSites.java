@@ -961,6 +961,22 @@ public final class CoremodSites {
 
     private static final ThreadLocal<Boolean> IN_COLLISION_HOOK = new ThreadLocal<>();
 
+    /** Set while an entity's movement collects its collisions ({@code Entity.collide}): the only queries {@link #COLLISION_BOXES} answers. */
+    private static final ThreadLocal<Boolean> IN_MOVEMENT = new ThreadLocal<>();
+
+    /**
+     * {@code Entity.collide} starts ({@code true}) or ends: 1.7.10 asked {@code getCollidingBoundingBoxes} almost only from {@code Entity.moveEntity}. The
+     * modern game asks for block collisions from many more places (an item's free-space check every tick, every node a mob's pathfinder considers,
+     * spawn and teleport checks), where 1.7.10 read blocks directly ({@code pushOutOfBlocks}, the path finder's block checks). A hook that took the
+     * method over (block loops, an entity search per call) then ran several times per entity and tick, and a few hundred items or mobs stalled the
+     * server for seconds. The hook answers the movement queries; the others keep the game's own answer, as they kept vanilla's in 1.7.10.
+     */
+    public static void movement(boolean start) {
+        if (!COLLISION_BOXES.listed()) return;
+        if (start) IN_MOVEMENT.set(Boolean.TRUE);
+        else IN_MOVEMENT.remove();
+    }
+
     /**
      * {@link #COLLISION_BOXES}: the shapes a hook answers for the block collisions of a region, or null when no hook answers (the game's own apply). A
      * hook that asks the world for the collisions itself gets the game's answer.
@@ -969,7 +985,7 @@ public final class CoremodSites {
             net.minecraft.world.entity.Entity entity, net.minecraft.world.phys.AABB region) {
         // 1.7.10's getCollidingBoundingBoxes always had an entity (entity-less block queries, a spawn position check, went through
         // func_147461_a, which the hooks never replaced): a query without one keeps the game's answer
-        if (entity == null || !COLLISION_BOXES.active() || IN_COLLISION_HOOK.get() != null) return null;
+        if (entity == null || !COLLISION_BOXES.active() || IN_MOVEMENT.get() == null || IN_COLLISION_HOOK.get() != null) return null;
         IN_COLLISION_HOOK.set(Boolean.TRUE);
         try {
             Object[] answer = COLLISION_BOXES.answer(legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), EntityBridge.wrap(entity),

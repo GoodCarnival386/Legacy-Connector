@@ -139,7 +139,7 @@ Columns: mixin class (package `org.kylepitcock.legacyconnector.mixin`, `perf/` a
 | EntityFlameHookMixin | EntityRenderDispatcher | Inject renderFlame@HEAD req0 | c | Iris MixinEntityRenderDispatcher injects renderFlame HEAD/RETURN: coexist | listed: require=0 |
 | EntityGravityMixin | Entity | Inject getGravity@RETURN req0; Inject nextStep@RETURN req0; Inject canSpawnSprintParticle@RETURN req0 | c | none found | listed: require=0 |
 | EntityLightProbeHookMixin | Entity | Inject getLightProbePosition@RETURN req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
-| EntityMoveHookMixin | Entity | Inject move@HEAD req0; Inject move@INVOKE(Entity) req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
+| EntityMoveHookMixin | Entity | Inject move@HEAD req0; Inject move@INVOKE(Entity) req0; Inject collide@HEAD req0; Inject collide@RETURN req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
 | EntityMovementHookMixin | Entity | Inject collide@RETURN req0; Inject move@HEAD req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
 | ExplosionKnockbackHookMixin | Explosion | WrapOperation explode@INVOKE(LivingEntity) req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
 | FallingBlockFreeHookMixin | FallingBlock | Inject isFree@RETURN req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |

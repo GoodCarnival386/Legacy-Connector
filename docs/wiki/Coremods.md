@@ -25,6 +25,11 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
    static members, constructors, and added methods without an interface (`tools/dev/agent-tasks/coremod-structural-additions.md` has the table).
 4. **Guard.** `CoremodHookGuard` reads a hook's own leading checks (`if (entity == null) return false`, `if (!(entity instanceof X)) return false`) and skips
    the call, and the work of building legacy views for it, when the hook would return at once. It exists for hot places such as collision boxes.
+   A hook on `World.getCollidingBoundingBoxes` answers only the collision queries of an entity's movement (`Entity.collide`, marked by
+   `EntityMoveHookMixin`): 1.7.10 asked that method almost only from `moveEntity`, while the modern game asks for block collisions every tick from an
+   item's free-space check, from each node a mob's pathfinder tries, and from spawn and teleport checks, where 1.7.10 read blocks directly. A hook
+   that took the method over (block loops plus an entity search per call) ran several times per entity and tick there, and a few hundred items
+   stalled the server for seconds; those queries keep the game's answer.
 5. **Check.** The hook mixins inject with `require = 0` (a pack without the mods must not fail), so a mixin whose target no longer matches is silent.
    `CoremodMixinCheck1710` and `CoremodMixinCheck1122` look for each merged handler in the target class and report the ones that are missing (client smoke
    test and the server probes below).
