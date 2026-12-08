@@ -393,7 +393,7 @@ block named after the field: by its shown name, or by its registry id, which oft
 such as "crafting" and "table" don't identify a table). A list no block is named after is not a table's (a lookup list for another
 mechanic) and shows nothing. Every recipe shows once: the recipes only one table crafts are that table's category, titled as the game
 names it; recipes several tables share (the same shape, cells and result) are a category of their own with all of those tables as its
-machines (EMI's bottom row), titled after the mod and the tables' common name ("The Lord of the Rings Mod Crafting Tables").
+machines (EMI's bottom row), titled after those tables and their common name ("Haradric, Umbaric & Gulfen Crafting Tables").
 Machine matching of every NEI handler also looks at items a mod keeps out of its creative tabs (by registry id).
 `-PneiDump` on `runServerSubTest` logs each handler's recipe count, fluid recipes, catalysts and the crafting stations ("NEI DUMP").
 

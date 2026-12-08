@@ -677,7 +677,7 @@ public final class NeiBridge {
 
     /**
      * Recipes of a mod's own tables: a table's own recipes are titled as the game names the table; recipes several tables share are one
-     * category with all of them as machines, titled after the mod and the tables' common name ("The Lord of the Rings Mod Crafting Tables").
+     * category with all of them as machines, titled after the tables and their common name ("Haradric, Umbaric & Gulfen Crafting Tables").
      */
     private static Presentation presentTables(TemplateRecipeHandler handler, List<net.minecraft.world.item.ItemStack> stations) {
         Class<?> ownerType = keyClass(handler);
@@ -706,8 +706,17 @@ public final class NeiBridge {
             }
             String mod = modName(ownerType);
             if (common > 0) {
+                // named by its tables: "Haradric, Umbaric & Gulfen Crafting Tables"
                 String bench = String.join(" ", java.util.Arrays.copyOfRange(first, first.length - common, first.length));
-                title = (mod != null ? mod + " " : "") + (bench.endsWith("s") ? bench : bench + "s");
+                List<String> own = new ArrayList<>();
+                for (String[] n : names) {
+                    String part = String.join(" ", java.util.Arrays.copyOfRange(n, 0, Math.max(0, n.length - common)));
+                    if (!part.isEmpty() && !own.contains(part)) own.add(part);
+                }
+                String tables = own.size() < 2 ? String.join("", own)
+                        : String.join(", ", own.subList(0, own.size() - 1)) + " & " + own.get(own.size() - 1);
+                String plural = bench.endsWith("s") ? bench : bench + "s";
+                title = tables.isEmpty() ? (mod != null ? mod + " " : "") + plural : tables + " " + plural;
             } else if (mod != null) {
                 title = mod + " " + title;
             }
