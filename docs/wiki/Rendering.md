@@ -71,6 +71,9 @@ Back to [Home](Home.md); see also [Entities](Entities.md).
   shader pack was actually in use (fixed by the optional pack compat `compat.auroras.irisPackCheck`, see [Configuration](Configuration.md)).
   The small black squares floating everywhere in Nullscape's shadowlands are that biome's ambient `minecraft:ash` particles, as in basalt deltas.
   To find out whether a legacy handler draws something, skip it with `events.skip` (see [Configuration](Configuration.md)).
+- **Empty slot icons:** a legacy slot's `getBackgroundIconIndex()` (armor outlines from `ItemArmor.func_94602_b`, a mod slot's own icon) is drawn by
+  the modern slot as its no-item icon (`LegacySlot.getNoItemIcon`, the icon's sprite on the block atlas). A slot whose icon lives on a texture of
+  the mod's own (`setBackgroundIconTexture` to a plain PNG) shows none.
 - Not yet: per-vertex colour of handler-drawn blocks, `IIcon`s of non-block atlases.
 
 ## Connected textures (Chisel, CTM)

@@ -140,4 +140,26 @@ public final class LegacySlot extends Slot {
     public boolean isActive() {
         return legacy.canBeHovered();
     }
+
+    /**
+     * The icon an empty slot shows: 1.7.10's {@code getBackgroundIconIndex()} (armor slots return {@code ItemArmor.func_94602_b}'s outlines,
+     * mods' slots their own icon). Legacy item and block icons are sprites of the modern block atlas, so the icon's sprite id is drawn
+     * from there; an icon on a texture of the mod's own ({@code setBackgroundIconTexture} to a plain PNG) has no atlas sprite and shows nothing.
+     */
+    @Override
+    public com.mojang.datafixers.util.Pair<net.minecraft.resources.ResourceLocation, net.minecraft.resources.ResourceLocation> getNoItemIcon() {
+        try {
+            legacyconnector.v1_7_10.net.minecraft.util.IIcon icon = legacy.getBackgroundIconIndex();
+            if (icon == null) return null;
+            var texture = legacy.getBackgroundIconTexture();
+            if (texture != null && !texture.getResourcePath().startsWith("textures/atlas/")) return null;
+            String name = icon.mcc$modernName();
+            if (name == null || name.isEmpty()) return null;
+            var sprite = net.minecraft.resources.ResourceLocation.tryParse(name);
+            return sprite == null ? null : com.mojang.datafixers.util.Pair.of(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS, sprite);
+        } catch (RuntimeException | LinkageError e) {
+            logOnce(e);
+            return null;
+        }
+    }
 }
