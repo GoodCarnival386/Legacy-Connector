@@ -746,29 +746,13 @@ public final class LegacyCoreModTransformers {
                     if (bytes.length > 0) return bytesUrl(path, bytes);
                 }
             }
-            return super.getResource(name);
+            java.net.URL found = super.getResource(name);
+            // a library the host adds to the game layer later (MixinExtras): on LaunchWrapper's single class path it was already there
+            return found != null ? found : HostLibraries.classFile(path);
         }
 
         private static java.net.URL bytesUrl(String path, byte[] bytes) {
-            try {
-                return new java.net.URL(null, "legacyconnector-shim:/" + path, new java.net.URLStreamHandler() {
-                    @Override
-                    protected java.net.URLConnection openConnection(java.net.URL u) {
-                        return new java.net.URLConnection(u) {
-                            @Override
-                            public void connect() {
-                            }
-
-                            @Override
-                            public InputStream getInputStream() {
-                                return new java.io.ByteArrayInputStream(bytes);
-                            }
-                        };
-                    }
-                });
-            } catch (java.net.MalformedURLException e) {
-                return null;
-            }
+            return HostLibraries.url("legacyconnector-shim:/" + path, bytes);
         }
 
         /** The class file served for a class name; null when there is none. {@code define}: also the empty interface for unknown Minecraft names. */
