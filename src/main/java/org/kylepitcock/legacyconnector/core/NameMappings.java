@@ -156,10 +156,10 @@ public final class NameMappings {
      */
     public static String readablePath(String raw, String prefix) {
         if (raw == null) return null;
-        String s = raw.replaceAll("§.", "").strip();
+        String s = raw.replaceAll("(?i)§[0-9a-fk-or]", "").strip();
         int at = prefix == null ? -1 : s.lastIndexOf(prefix);
         if (at >= 0) s = s.substring(at + prefix.length());
-        else if (s.lastIndexOf('.') >= 0 && !s.contains(" ")) s = s.substring(s.lastIndexOf('.') + 1);
+        if (s.lastIndexOf('.') >= 0 && !s.contains(" ")) s = s.substring(s.lastIndexOf('.') + 1);
         s = s.replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase(Locale.ROOT);
         s = s.replaceAll("[^a-z0-9/._-]+", "_").replaceAll("_+", "_").replaceAll("^[_./-]+|[_./-]+$", "");
         return s.isEmpty() || !ResourceLocation.isValidPath(s) ? null : s;

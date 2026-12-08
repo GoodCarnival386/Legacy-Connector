@@ -139,6 +139,7 @@ class NameMappingsTest {
         assertEquals("tank", NameMappings.readablePath("potion.tank", "potion."));
         assertEquals("beer", NameMappings.readablePath("botania.potion.beer", "potion."));
         assertEquals("drink_poison", NameMappings.readablePath("lotr.drink_poison", "potion."));
+        assertEquals("drink_poison", NameMappings.readablePath("potion.lotr.drinkPoison", "potion."));
         assertEquals("quicksilver", NameMappings.readablePath("§o§quicksilver§r", "potion."));
         assertNull(NameMappings.readablePath("  ", "potion."));
         assertNull(NameMappings.readablePath("potion.", "potion."));
