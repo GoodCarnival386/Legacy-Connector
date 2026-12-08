@@ -718,7 +718,7 @@ public final class ModernTerrain1710 {
                 }
             }
             if (total > 0) LOG.info("Modern terrain: {} of {} mod dimensions use it (worldgen.modernDimensionTerrain = {})", on, total, LegacyConfig.modernDimensionTerrain());
-            if (org.kylepitcock.legacyconnector.core.flags.Flags.ENTITY_SELF_TEST.on()) {
+            if (org.kylepitcock.legacyconnector.core.flags.SelfTests.on("terrain")) {
                 for (LegacyChunkGenerator g : modern) selfTest(g.legacyDimension(), g.modernTerrain().terrain());
             }
         });

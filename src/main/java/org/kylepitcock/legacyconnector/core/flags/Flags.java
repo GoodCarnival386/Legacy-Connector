@@ -13,6 +13,8 @@ import org.kylepitcock.legacyconnector.compat.CompatFlags;
 public enum Flags implements Switch {
     /** Runs the headless server self tests (blocks, items, entities, dimensions, world generation, placement) after the server starts, and enables the per-level census. */
     ENTITY_SELF_TEST("legacyconnector.entitySelfTest", Type.FLAG, "false", Category.TEST, "Runs the headless server self tests (blocks, items, entities, dimensions, world generation, placement) after the server starts, and enables the per-level census."),
+    /** Which self tests run (comma list of blocks, entities, dimensions, worldgen, villages, terrain, placement); unset runs them all. Blocks covers items and creative tabs. */
+    SELF_TEST_PARTS("legacyconnector.selfTestParts", Type.STRING, "unset", Category.TEST, "Which self tests run (comma list of blocks, entities, dimensions, worldgen, villages, terrain, placement); unset runs them all. Blocks covers items and creative tabs."),
     /** Any value: client smoke test on the title screen (missing textures and models per mod), then quits. */
     CLIENT_SELF_TEST("legacyconnector.clientSelfTest", Type.STRING, "unset", Category.TEST, "Any value: client smoke test on the title screen (missing textures and models per mod), then quits."),
     /** A failed silent-failure check during the self test throws instead of only being logged. */

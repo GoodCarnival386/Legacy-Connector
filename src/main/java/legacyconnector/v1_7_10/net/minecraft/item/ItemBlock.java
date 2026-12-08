@@ -116,7 +116,7 @@ public class ItemBlock extends Item {
         String name = blockInstance.getUnlocalizedName();
         // vanilla's ItemMultiTexture/ItemColored/ItemCloth named every subtype ("tile.log.spruce"); mods key tables by that name
         String[] variants = mcc$variants(name);
-        if (variants != null && getClass() == ItemBlock.class) {
+        if (variants != null && (getClass() == ItemBlock.class || mcc$vanilla != null)) {
             int meta = stack == null ? 0 : stack.getItemDamage();
             return name + "." + variants[(meta & 15) % variants.length];
         }

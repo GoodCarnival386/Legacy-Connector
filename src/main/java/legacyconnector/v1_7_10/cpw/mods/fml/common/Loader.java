@@ -113,7 +113,13 @@ public class Loader {
         if (lower.equals("forge") || lower.equals("fml") || lower.equals("mcp") || lower.equals("minecraft")) return true;
         // a mod of the same name for another legacy version is not this one (its integration would crash on it)
         if (LegacyMods.onlyOtherVersions(modname, "1.7.10")) return false;
-        if (LegacyMods.byLegacyId(modname) != null) return true;
+        var record = LegacyMods.byLegacyId(modname);
+        if (record != null) {
+            // a mod that crashed while constructing or in preInit is disabled and its content hidden: other mods' integration must skip it, as
+            // it would for an absent mod (its blocks and items are null); one that stopped later is partly loaded and still counts
+            return !org.kylepitcock.legacyconnector.core.LegacyLifecycle.hasFailed(record)
+                    || org.kylepitcock.legacyconnector.core.LegacyLifecycle.isPartlyLoaded(record);
+        }
         for (String present : Flags.PRESENT_LEGACY_MODS.get("").split(",")) {
             if (!present.isEmpty() && present.equalsIgnoreCase(modname)) return true;
         }

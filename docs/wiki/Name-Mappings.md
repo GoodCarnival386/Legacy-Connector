@@ -13,7 +13,7 @@ For one piece of content, the first of these that names it wins:
 2. the shipped list of the kind (`legacyconnector/names/<kind>.tsv`, and the mod-specific lists in `legacyconnector/names/compat/`);
 3. for a block or item whose id is a number (see [Own names](#own-names)): its own English name;
 4. nothing: the name the layer derives from the mod's own data, as before (a biome's name, a block's registry name; for a dimension
-   `legacyconnector:dim/<id>`).
+   the name of its provider class, see [Mod dimensions](Mod-Dimensions.md#dimension-names), else `legacyconnector:dim/<id>`).
 
 `modid` matches the legacy mod's declared id or its NeoForge id (case ignored), so two mods that use the same number never collide. `legacy`
 is the legacy key of the kind (below). In the config value, `default` stands for the shipped lists (the default value), `none` turns the
@@ -52,8 +52,8 @@ The table lists them with source `name`. As with list names, the derived id stay
 ## Old names stay valid
 
 Every renamed id keeps the id the layer derived before as an alias in its registry (blocks and items when they register, biomes each
-time the server loads its registries, before any level reads a chunk; dimensions keep `legacyconnector:dim/<id>` and the older
-`legacyconnector:dim_<id>`, see [Mod dimensions](Mod-Dimensions.md)). Saved chunks, inventories, recipes and commands that use the old
+time the server loads its registries, before any level reads a chunk; a named dimension keeps no key alias, only its old
+save folder, see [Mod dimensions](Mod-Dimensions.md)). Saved chunks, inventories, recipes and commands that use the old
 id resolve to the new one, so a list can grow without breaking existing worlds. Client and server need the same setting.
 
 ## The resolved table

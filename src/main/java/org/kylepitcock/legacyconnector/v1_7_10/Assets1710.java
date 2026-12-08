@@ -142,6 +142,15 @@ public final class Assets1710 implements GeneratedPack.Contributor {
             if (blocks.mcc$count() > registeredBefore) b.mcc$registeredIcons = java.util.List.copyOf(blocks.mcc$since(registeredBefore, 6));
             if (leaves) org.kylepitcock.legacyconnector.v1_7_10.client.ModernLeaves.noteIcons(blocks, mark);
         }
+        // a mod's stand-in in a vanilla slot (Blocks.leaves, Blocks.log...) may keep its icons elsewhere: the vanilla class's icon fields
+        // it left empty get vanilla's icons, for the mods reading them from the slot
+        for (Block slot : BlockBridge.vanillaSlots()) {
+            try {
+                slot.mcc$fillMissingVanillaIcons();
+            } catch (RuntimeException | LinkageError e) {
+                LOG.debug("No vanilla icons for {}", slot, e);
+            }
+        }
         // 1.7.10 fired TextureStitchEvent.Pre for a map after that map's registerIcons calls (mods such as BuildCraft register more
         // icons there, Botania's prismarine fills the array its registerBlockIcons made).
         postStitch(new legacyconnector.v1_7_10.net.minecraftforge.client.event.TextureStitchEvent.Pre(blocks));
@@ -827,7 +836,15 @@ public final class Assets1710 implements GeneratedPack.Contributor {
             IIcon icon = null;
             try {
                 icon = item.getIconFromDamage(meta);
-            } catch (RuntimeException ignored) {
+            } catch (RuntimeException | LinkageError ignored) {
+            }
+            // an icon method that reads the client player or world (Shadow World's compass: Minecraft.thePlayer's held item) throws
+            // or answers null before any world exists: the icon the item's registerIcons set is the one 1.7.10 drew in slots
+            if (icon == null && !(item instanceof ItemBlock)) {
+                try {
+                    if (!item.requiresMultipleRenderPasses()) icon = item.mcc$registeredItemIcon();
+                } catch (RuntimeException | LinkageError ignored) {
+                }
             }
             // a block item whose icon is vanilla's MISSING_ICON placeholder has no icon: the block's own fallbacks (iconName) apply
             if (icon != null && item instanceof ItemBlock && placeholder(nameOf(icon))) icon = null;

@@ -85,11 +85,11 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
 
     private static Player mcc$fakeFor(World world, GameProfile profile) {
         if (world != null && world.mcc$fullLevel() instanceof net.minecraft.server.level.ServerLevel s) {
-            return net.neoforged.neoforge.common.util.FakePlayerFactory.get(s, profile);
+            return org.kylepitcock.legacyconnector.core.LegacyFakePlayers.get(s, profile);
         }
         // A client level has no fake players: use the integrated server's overworld when there is one.
         net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        if (server != null) return net.neoforged.neoforge.common.util.FakePlayerFactory.get(server.overworld(), profile);
+        if (server != null) return org.kylepitcock.legacyconnector.core.LegacyFakePlayers.get(server.overworld(), profile);
         throw new IllegalStateException("Cannot create a stand-in player without a server");
     }
 

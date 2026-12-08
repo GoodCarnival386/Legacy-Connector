@@ -64,7 +64,7 @@ public final class BlockSelfTest {
     private BlockSelfTest() {}
 
     public static void register() {
-        if (!Flags.ENTITY_SELF_TEST.on()) return;
+        if (!org.kylepitcock.legacyconnector.core.flags.SelfTests.on("blocks")) return;
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> start(e.getServer()));
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
             if (SelfTestClock.ran()) tick(e.getServer());

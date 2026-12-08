@@ -242,6 +242,13 @@ public final class BlockBridge {
         }
     }
 
+    /** What every vanilla slot holds now: the vanilla wrapper, or the mod block that took the slot over. */
+    public static synchronized java.util.List<Block> vanillaSlots() {
+        java.util.List<Block> out = new ArrayList<>();
+        for (Block b : BY_NAME.values()) if (b.mcc$vanilla != null) out.add(b);
+        return out;
+    }
+
     /** A mod-made block that replaced a vanilla singleton takes over the vanilla block's identity. */
     public static synchronized void adoptVanilla(Block replacement, Block original) {
         VanillaInfo info = original.mcc$vanilla;

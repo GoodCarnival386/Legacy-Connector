@@ -1429,12 +1429,59 @@ public final class ItemBridge {
         // 1.7.10 has an ItemBlock for every block but air, including the ones modern Minecraft has no item for
         // (water, lava, fire, portals); mods enumerate them and reject a null item.
         if (probe.modernItem() == Items.AIR && name.equals("minecraft:air")) return null;
-        ItemBlock wrapper = new ItemBlock(new VanillaInfo(name, block.mcc$vanilla.legacyId(),
-                block.mcc$vanilla.legacyId() < 0 ? probe.modernItem() : null), block);
+        VanillaInfo info = new VanillaInfo(name, block.mcc$vanilla.legacyId(), block.mcc$vanilla.legacyId() < 0 ? probe.modernItem() : null);
+        // the class 1.7.10 gave the block's item: mods cast to it and read or edit its fields (a flower subtype renamed "rose")
+        ItemBlock wrapper = vanillaItemBlock(name, info, block);
         BLOCK_ITEMS.put(block, wrapper);
         ITEM_BLOCKS.put(wrapper, block);
         if (!BY_NAME.containsKey(name)) index(name, block.mcc$vanilla.legacyId(), wrapper);
         return wrapper;
+    }
+
+    /** A vanilla block's item as an instance of the class 1.7.10 registered for it (Item.registerItems), else a plain ItemBlock. */
+    private static ItemBlock vanillaItemBlock(String name, VanillaInfo info, Block block) {
+        String[] subtypes = multiTextureNames(name);
+        if (subtypes != null) return new legacyconnector.v1_7_10.net.minecraft.item.ItemMultiTexture(info, block, subtypes);
+        return switch (name) {
+            case "minecraft:grass", "minecraft:vine" -> new legacyconnector.v1_7_10.net.minecraft.item.ItemColored(info, block, null);
+            case "minecraft:tallgrass" -> new legacyconnector.v1_7_10.net.minecraft.item.ItemColored(info, block, new String[] {"shrub", "grass", "fern"});
+            case "minecraft:waterlily" -> new legacyconnector.v1_7_10.net.minecraft.item.ItemLilyPad(info, block);
+            case "minecraft:leaves", "minecraft:leaves2" -> block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockLeaves leaves
+                    ? new legacyconnector.v1_7_10.net.minecraft.item.ItemLeaves(info, leaves) : new ItemBlock(info, block);
+            case "minecraft:double_plant" -> new legacyconnector.v1_7_10.net.minecraft.item.ItemDoublePlant(info, block,
+                    legacyconnector.v1_7_10.net.minecraft.block.BlockDoublePlant.field_149892_a);
+            case "minecraft:wool", "minecraft:carpet", "minecraft:stained_hardened_clay", "minecraft:stained_glass", "minecraft:stained_glass_pane" ->
+                    new legacyconnector.v1_7_10.net.minecraft.item.ItemCloth(info, block);
+            case "minecraft:stone_slab", "minecraft:double_stone_slab", "minecraft:wooden_slab", "minecraft:double_wooden_slab" ->
+                    new legacyconnector.v1_7_10.net.minecraft.item.ItemSlab(info, block);
+            case "minecraft:anvil" -> new legacyconnector.v1_7_10.net.minecraft.item.ItemAnvilBlock(info, block);
+            case "minecraft:piston", "minecraft:sticky_piston" -> new legacyconnector.v1_7_10.net.minecraft.item.ItemPiston(info, block);
+            case "minecraft:snow_layer" -> new legacyconnector.v1_7_10.net.minecraft.item.ItemSnow(info, block);
+            default -> new ItemBlock(info, block);
+        };
+    }
+
+    /**
+     * The subtype names of a vanilla block whose 1.7.10 item was an ItemMultiTexture (Item.registerItems), else null. The flowers share the
+     * block's own name arrays, as in 1.7.10, so a mod that renames a subtype in one sees it in the other.
+     */
+    private static String[] multiTextureNames(String name) {
+        String[] woods = {"oak", "spruce", "birch", "jungle", "acacia", "big_oak"};
+        return switch (name) {
+            case "minecraft:dirt" -> new String[] {"default", "default", "podzol"};
+            case "minecraft:planks", "minecraft:sapling" -> woods;
+            case "minecraft:sand" -> new String[] {"default", "red"};
+            case "minecraft:log" -> new String[] {"oak", "spruce", "birch", "jungle"};
+            case "minecraft:log2" -> new String[] {"acacia", "big_oak"};
+            case "minecraft:sandstone" -> new String[] {"default", "chiseled", "smooth"};
+            case "minecraft:yellow_flower" -> legacyconnector.v1_7_10.net.minecraft.block.BlockFlower.field_149858_b;
+            case "minecraft:red_flower" -> legacyconnector.v1_7_10.net.minecraft.block.BlockFlower.field_149859_a;
+            case "minecraft:stonebrick" -> new String[] {"default", "mossy", "cracked", "chiseled"};
+            case "minecraft:monster_egg" -> new String[] {"stone", "cobble", "brick", "mossybrick", "crackedbrick", "chiseledbrick"};
+            case "minecraft:cobblestone_wall" -> new String[] {"normal", "mossy"};
+            case "minecraft:quartz_block" -> new String[] {"default", "chiseled", "lines"};
+            default -> null;
+        };
     }
 
     private record BlockStateHolder(Block block) {

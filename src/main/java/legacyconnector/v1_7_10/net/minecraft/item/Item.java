@@ -483,6 +483,11 @@ public class Item {
 
     // ------------------------------------------------------------------ rendering (client)
 
+    /** The icon {@code registerIcons} left in {@code itemIcon} (model generation falls back to it when the item's icon methods need a world). */
+    public final IIcon mcc$registeredItemIcon() {
+        return itemIcon;
+    }
+
     public IIcon getIconFromDamage(int damage) {
         // an index-based (1.4.7) item has no icon of its own: registerIcons would only have filled in a placeholder for it
         if (iconIndex >= 0 && mcc$vanilla == null) return org.kylepitcock.legacyconnector.v1_6_4.bridge.SpriteSheets147.mcc$icon(this, iconIndex);

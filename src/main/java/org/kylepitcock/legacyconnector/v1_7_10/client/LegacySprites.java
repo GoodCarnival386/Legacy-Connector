@@ -431,5 +431,47 @@ public final class LegacySprites {
             }
         }
         if (built[1] > 0) LOG.info("Built {} of {} custom-loaded {} sprites", built[0], built[1], folder);
+        int clear = 0;
+        for (var entry : map.mcc$sprites().entrySet()) {
+            try {
+                if (clearIcon(entry.getKey(), entry.getValue(), folder, resources, out)) clear++;
+            } catch (IOException | RuntimeException | LinkageError e) {
+                // keeps the missing texture
+            }
+        }
+        if (clear > 0) LOG.info("{} {} icon(s) named as see-through have no texture file: drawn fully transparent", clear, folder);
+    }
+
+    /** The last part of an icon name that says the icon is meant to show nothing (an invisible block's or a machine's particle icon). */
+    private static final java.util.regex.Pattern CLEAR_NAME =
+            java.util.regex.Pattern.compile("(?i)(transparent|transparency|invisible|invis|blank|blankicon|blank_?icon|empty|clear|nothing|fakeair|air)");
+
+    private static volatile byte[] clearPng;
+
+    /**
+     * An icon whose name says it is see-through ("chromaticraft:transparent", Botania's "fakeair", "blankicon") but whose file the mod does not
+     * ship (ChromatiCraft keeps its transparent.png under icons/, its machines register "chromaticraft:transparent" for particles) gets a fully
+     * transparent picture instead of the missing-texture checkerboard: the name states what the mod meant to show.
+     */
+    private static boolean clearIcon(String name, TextureAtlasSprite sprite, String folder, ModResources resources, Map<String, Supplier<byte[]>> out)
+            throws IOException {
+        int colon = name.indexOf(':');
+        String domain = colon < 0 ? "minecraft" : name.substring(0, colon);
+        String path = colon < 0 ? name : name.substring(colon + 1);
+        String last = path.substring(path.lastIndexOf('/') + 1);
+        if (!CLEAR_NAME.matcher(last).matches()) return false;
+        if (sprite.hasCustomLoader(resources, new ResourceLocation(domain, path))) return false;
+        if (modTexture(domain, "textures/" + folder + "/" + path + ".png") != null) return false;
+        String id = sprite.mcc$modernName();
+        int idColon = id.indexOf(':');
+        if (idColon < 0) return false;
+        String file = "assets/" + id.substring(0, idColon) + "/textures/" + id.substring(idColon + 1) + ".png";
+        if (clearPng == null) {
+            ByteArrayOutputStream png = new ByteArrayOutputStream();
+            javax.imageio.ImageIO.write(new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB), "png", png);
+            clearPng = png.toByteArray();
+        }
+        byte[] bytes = clearPng;
+        return out.putIfAbsent(file, () -> bytes) == null;
     }
 }

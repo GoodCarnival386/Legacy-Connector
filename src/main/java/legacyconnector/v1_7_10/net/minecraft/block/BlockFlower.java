@@ -53,6 +53,11 @@ public class BlockFlower extends BlockBush {
     }
 
     @Override
+    public void mcc$fillMissingVanillaIcons() {
+        field_149861_N = mcc$fillIcons(field_149861_N, field_149860_M[field_149862_O == 1 ? 1 : 0]);
+    }
+
+    @Override
     public void registerBlockIcons(IIconRegister register) {
         String[] names = field_149860_M[field_149862_O == 1 ? 1 : 0];
         field_149861_N = new IIcon[names.length];

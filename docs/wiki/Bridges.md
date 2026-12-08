@@ -423,6 +423,30 @@ blocks), so with one block every subtype came out as metadata 0 (EvilCraft even 
 1.12.2 is not flattened yet: there an `ItemBlock` is one modern item (no per-subtype items), so the flattening would first
 need per-subtype block items.
 
+## What vanilla objects hold (1.7.10)
+
+`Blocks.*`, `Items.*` and the vanilla renderers are shells over the modern game, but mods read their 1.7.10 fields and cast
+them to 1.7.10 classes, so each shell holds what 1.7.10's constructor stored, for every vanilla object of a kind (not only
+the one a mod was seen reading):
+
+- **Block constructor fields:** each vanilla stair holds its full block and metadata (`BlockStairs.field_150149_b`/`field_150151_M`:
+  oak stairs = planks 0, quartz stairs = quartz block, ...), double slabs are `isFullBlock`, the sticky piston `isSticky`, the
+  powered repeater and comparator `isRepeaterPowered` (`VanillaBlockFieldsTest`).
+- **Block items:** every vanilla block item is the 1.7.10 item class (`ItemMultiTexture` with its name table for dirt, planks,
+  saplings, sand, logs, flowers, stone bricks, walls, quartz; `ItemCloth` for the dyed blocks; `ItemSlab`, `ItemLeaves`,
+  `ItemColored`, `ItemLilyPad`, `ItemDoublePlant`, `ItemAnvilBlock`, `ItemPiston`, `ItemSnow`), so a mod that casts
+  `Item.getItemFromBlock(Blocks.red_flower)` or edits its name array works.
+- **Icon fields of vanilla slots:** after the icon stitch, the object in each vanilla slot (the shell, or a mod's block that
+  replaced it) gets vanilla's icons in the icon fields of its vanilla class that are still empty (leaves, logs, planks,
+  sandstone, flowers); arrays a mod filled are kept.
+- **Entity renderers:** `RenderManager.entityRenderMap` answers 1.7.10's renderer for every vanilla entity class (all mobs,
+  projectiles, items, XP orbs, paintings, leash knots, falling blocks, TNT, lightning); a mod reading one to draw, wrap or
+  subclass never gets null. They draw only for mod entities that extend a vanilla one; vanilla entities keep their modern
+  renderers.
+- **Resource packs:** a pack the player chose is a `FileResourcePack` when it came from a zip and a `FolderResourcePack` when
+  it came from a folder (built-in and server packs are a plain `AbstractResourcePack`), all served from the modern pack with
+  1.7.10 paths mapped; the same holds for 1.12.2's repository.
+
 ## Mining tags
 
 Modern tools decide speed and drops from block tags, so the layer writes them from the legacy harvest rules

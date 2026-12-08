@@ -47,6 +47,13 @@ public class BlockSandStone extends Block {
     }
 
     @Override
+    public void mcc$fillMissingVanillaIcons() {
+        field_150158_M = mcc$fillIcons(field_150158_M, "sandstone_normal", "sandstone_carved", "sandstone_smooth");
+        if (field_150159_b == null) field_150159_b = mcc$vanillaIcon("sandstone_top");
+        if (field_150160_N == null) field_150160_N = mcc$vanillaIcon("sandstone_bottom");
+    }
+
+    @Override
     public void registerBlockIcons(IIconRegister register) {
         field_150158_M = new IIcon[field_150157_a.length];
         for (int i = 0; i < field_150158_M.length; i++) field_150158_M[i] = register.registerIcon(getTextureName() + "_" + field_150157_a[i]);

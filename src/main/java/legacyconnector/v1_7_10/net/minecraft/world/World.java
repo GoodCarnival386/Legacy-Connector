@@ -414,6 +414,63 @@ public class World implements IBlockAccess {
         return DEEP_PASSES.get() != 0 && s != null && s[1] == Integer.MAX_VALUE;
     }
 
+    /**
+     * Blocks with a tile entity the current deep pass refused (it keeps ores only, see {@link #mcc$splitDrops}), each with the throwaway
+     * tile entity handed out for it. A structure generator run again in the deep pass asks for the tile of the block it just placed:
+     * ChromatiCraft's dungeon generator failed on the missing controller ("te" is null) for every dungeon the deep pass tried. It gets a
+     * stand-in that is never placed, and the deep layer stops running a generator that builds such structures
+     * ({@link #mcc$takeDeepStructure}).
+     */
+    private static final ThreadLocal<java.util.Map<BlockPos, Object[]>> DEEP_REFUSED = new ThreadLocal<>();
+
+    private static void mcc$deepRefused(BlockPos p, BlockState state) {
+        if (!inDeepPass() || !state.hasBlockEntity()) return;
+        java.util.Map<BlockPos, Object[]> refused = DEEP_REFUSED.get();
+        if (refused == null) DEEP_REFUSED.set(refused = new java.util.HashMap<>());
+        if (refused.size() < 4096) refused.put(p.immutable(), new Object[] {state, null});
+    }
+
+    /** Set when the current deep pass kept a write (an ore). */
+    private static final ThreadLocal<Boolean> DEEP_KEPT = new ThreadLocal<>();
+
+    /** True once if the deep pass kept a write since the last call on this thread. */
+    public static boolean mcc$takeDeepKept() {
+        boolean kept = DEEP_KEPT.get() != null;
+        DEEP_KEPT.remove();
+        return kept;
+    }
+
+    /** True once if the deep pass refused a block with a tile entity since the last call on this thread (the generator builds structures). */
+    public static boolean mcc$takeDeepStructure() {
+        java.util.Map<BlockPos, Object[]> refused = DEEP_REFUSED.get();
+        DEEP_REFUSED.remove();
+        return refused != null && !refused.isEmpty();
+    }
+
+    private TileEntity mcc$deepStandIn(BlockPos p) {
+        java.util.Map<BlockPos, Object[]> refused = DEEP_REFUSED.get();
+        Object[] entry = refused == null ? null : refused.get(p);
+        if (entry == null) return null;
+        if (entry[1] == null) {
+            try {
+                BlockState state = (BlockState) entry[0];
+                Block block = BlockBridge.legacyBlock(state);
+                int meta = BlockBridge.legacyMeta(state);
+                TileEntity te = block != null && block.hasTileEntity(meta) ? block.createTileEntity(this, meta) : null;
+                if (te != null) {
+                    te.worldObj = this;
+                    te.xCoord = p.getX();
+                    te.yCoord = p.getY() - deepShift();
+                    te.zCoord = p.getZ();
+                }
+                entry[1] = te != null ? te : Boolean.FALSE;
+            } catch (RuntimeException | LinkageError e) {
+                entry[1] = Boolean.FALSE;
+            }
+        }
+        return entry[1] instanceof TileEntity te ? te : null;
+    }
+
     public static void mcc$leaveDeepPass() {
         DEEP_SHIFT.remove();
         DEEP_PASSES.decrementAndGet();
@@ -884,7 +941,11 @@ public class World implements IBlockAccess {
             deferOutsideRegion(p, state, -1);
             return false;
         }
-        if (mcc$splitDrops(x, y, z, p, state)) return false; // ore split between the normal and the deep pass
+        if (mcc$splitDrops(x, y, z, p, state)) { // ore split between the normal and the deep pass
+            mcc$deepRefused(p, state);
+            return false;
+        }
+        if (inDeepPass()) DEEP_KEPT.set(Boolean.TRUE);
         state = deepslateOre(state, p);
         if (!org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(lvl(), p, state)) return false; // into a modern structure
         state = mcc$pairDoorHalves(p, state);
@@ -1405,7 +1466,8 @@ public class World implements IBlockAccess {
     @Override
     public TileEntity getTileEntity(int x, int y, int z) {
         if (outsideRegion(pos(x, y, z))) return deferredTile(pos(x, y, z));
-        return TileEntityBridge.legacyAt(this, pos(x, y, z));
+        TileEntity te = TileEntityBridge.legacyAt(this, pos(x, y, z));
+        return te == null && DEEP_REFUSED.get() != null ? mcc$deepStandIn(pos(x, y, z)) : te;
     }
 
     /**
@@ -1475,6 +1537,9 @@ public class World implements IBlockAccess {
             }
             return;
         }
+        // as 1.7.10's chunk did: a tile entity above or below the world is dropped without a word (generators that place
+        // decorations on the top layer of a fixed-height dimension set some one block above it; each one logged a warning)
+        if (lvl().isOutsideBuildHeight(pos(x, y, z))) return;
         TileEntityBridge.setAt(this, pos(x, y, z), te);
     }
 

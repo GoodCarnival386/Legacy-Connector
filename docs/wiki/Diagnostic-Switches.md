@@ -13,7 +13,7 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-141 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+142 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
 ### Debug (25)
 
@@ -45,7 +45,7 @@ How they behave:
 | `legacyconnector.traceHandlers` | string | `unset` | runtime | Part of a legacy event handler name: logs the first 60 runs of matching handlers. |
 | `legacyconnector.traceMessages` | flag | `false` | runtime | Logs the first 400 legacy network messages as they arrive. |
 
-### Test (58)
+### Test (59)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -77,6 +77,7 @@ How they behave:
 | `legacyconnector.screenshotDir` | path | `<game dir>/shots` | runtime | Where the screenshot test writes its pictures. |
 | `legacyconnector.screenshotTest` | string | `unset` | runtime | Any value: runs the screenshot test (world, tour, shots) instead of the normal title screen. |
 | `legacyconnector.selfTestFailFast` | flag | `false` | runtime | A failed silent-failure check during the self test throws instead of only being logged. |
+| `legacyconnector.selfTestParts` | string | `unset` | runtime | Which self tests run (comma list of blocks, entities, dimensions, worldgen, villages, terrain, placement); unset runs them all. Blocks covers items and creative tabs. |
 | `legacyconnector.serverDevScript` | path | `unset` | runtime | Directory of developer script files for a running server. |
 | `legacyconnector.serverScript` | path | `unset` | runtime | Directory of script files a server test runs on startup. |
 | `legacyconnector.serverScriptMod` | string | `unset` | runtime | Mod id the server script is limited to. |

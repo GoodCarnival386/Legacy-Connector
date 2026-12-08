@@ -36,7 +36,7 @@ public final class PlacementSelfTest1122 {
     private PlacementSelfTest1122() {}
 
     public static void register() {
-        if (!Flags.ENTITY_SELF_TEST.on()) return;
+        if (!org.kylepitcock.legacyconnector.core.flags.SelfTests.on("placement")) return;
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> ticks = 0);
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
             if (ticks < 0 || ticks > 30) return;

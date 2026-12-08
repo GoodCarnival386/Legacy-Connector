@@ -41,6 +41,13 @@ public class BlockWood extends Block {
     }
 
     @Override
+    public void mcc$fillMissingVanillaIcons() {
+        String[] names = new String[field_150096_a.length];
+        for (int i = 0; i < names.length; i++) names[i] = "planks_" + field_150096_a[i];
+        field_150095_b = mcc$fillIcons(field_150095_b, names);
+    }
+
+    @Override
     public void registerBlockIcons(IIconRegister register) {
         field_150095_b = new IIcon[field_150096_a.length];
         for (int i = 0; i < field_150095_b.length; ++i) field_150095_b[i] = register.registerIcon(getTextureName() + "_" + field_150096_a[i]);

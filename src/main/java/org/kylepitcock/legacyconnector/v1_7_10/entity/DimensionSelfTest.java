@@ -26,7 +26,7 @@ public final class DimensionSelfTest {
     private DimensionSelfTest() {}
 
     public static void register() {
-        if (!Flags.ENTITY_SELF_TEST.on()) return;
+        if (!org.kylepitcock.legacyconnector.core.flags.SelfTests.on("dimensions")) return;
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> run(e.getServer()));
     }
 

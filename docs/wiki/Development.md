@@ -15,6 +15,8 @@ Requires JDK 21.
 LEVELTYPE=biomesoplenty:biomesop tools/dev/run-subset.sh biomesoplenty   # same, in a mod's world type
 tools/dev/run-subset.sh hbm thaumcraft     # server test over a few mods only, with the
                                 # block/item/entity self tests; the whole corpus takes minutes
+PARTS=blocks,entities tools/dev/run-subset.sh hbm   # only those self tests (-PselfTestParts=... on runServerSubTest): skips the
+                                # dimension, worldgen and village tests, about 6 of the 11 minutes of a pack run
 ./gradlew runClientTest         # client smoke test (run-clienttest, mods linked from run/mods): reports per mod
                                 # which models show the missing texture, then quits
 tools/dev/run-screenshot-test.sh agricraft appliedenergistics   # graphical test: creates a world (WORLDTYPE=biomesoplenty:biomesop

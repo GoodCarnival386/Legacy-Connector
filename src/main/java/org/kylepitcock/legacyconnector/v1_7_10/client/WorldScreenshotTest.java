@@ -38,7 +38,7 @@ import org.slf4j.LoggerFactory;
  * legacy blocks, fills the inventory with legacy items and writes a screenshot after each step, then quits. The
  * screenshots go to {@code legacyconnector.screenshotDir} (default {gameDir}/shots), so what the game really draws can be looked at.
  *
- * <p>Properties: {@code legacyconnector.shotWorldType} (preset id such as biomesoplenty:biomesop), {@code legacyconnector.shotMods}
+ * <p>Properties: {@code legacyconnector.shotWorldType} (preset id such as biomesoplenty:biomesop, or {@code void}), {@code legacyconnector.shotMods}
  * (comma list; default every legacy mod), {@code legacyconnector.shotBlocksPerMod} (default 24), {@code legacyconnector.shotItemsPerMod}
  * (default 36), {@code legacyconnector.shotTour} (terrain shots, default 6), {@code legacyconnector.shotSeed}.</p>
  */
@@ -163,7 +163,9 @@ public final class WorldScreenshotTest {
             state.setAllowCommands(true);
             state.setSeed(seed);
             if (!type.isEmpty()) {
-                var wanted = ResourceLocation.parse(type);
+                // "void": vanilla's flat preset "The Void" (air, a small stone platform at spawn), for block and mob checks with no terrain
+                boolean voidWorld = type.equals("void");
+                var wanted = ResourceLocation.parse(voidWorld ? "minecraft:flat" : type);
                 boolean found = false;
                 var all = new ArrayList<>(state.getNormalPresetList());
                 all.addAll(state.getAltPresetList());
@@ -173,6 +175,14 @@ public final class WorldScreenshotTest {
                         state.setWorldType(entry);
                         found = true;
                     }
+                }
+                if (found && voidWorld) {
+                    state.updateDimensions((registries, dims) -> {
+                        var preset = registries.registryOrThrow(net.minecraft.core.registries.Registries.FLAT_LEVEL_GENERATOR_PRESET)
+                                .getHolderOrThrow(net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorPresets.THE_VOID);
+                        return dims.replaceOverworldGenerator(registries,
+                                new net.minecraft.world.level.levelgen.FlatLevelSource(preset.value().settings()));
+                    });
                 }
                 if (!found) {
                     var names = new ArrayList<String>();

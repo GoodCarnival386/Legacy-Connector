@@ -713,8 +713,24 @@ public class Block {
     public static volatile java.util.function.ToIntFunction<Block> mcc$legacyFlammability;
     public static volatile java.util.function.ToIntFunction<Block> mcc$legacyFireSpread;
 
+    /**
+     * Calls of the Forge 1.7.10 fire methods below that are inside a call of their 1.6.4 metadata shape on this thread. A 1.7.10 mod can declare a
+     * method of that shape for its own use and call the 1.7.10 one from it (Natura's planks: {@code getFlammability(world, x, y, z, meta, face)}
+     * asks {@code getFlammability(world, x, y, z, face)}); 1.7.10 Forge never called it, but here it overrides the 1.6.4 shape the defaults below
+     * ask, and the two called each other until the stack overflowed (fire next to Natura planks crashed the server). Re-entered from there, the
+     * 1.7.10 method of the same block answers what 1.7.10 Forge did: the fire table (other blocks asked meanwhile answer as usual).
+     */
+    private static final ThreadLocal<Block> MCC_FIRE_BLOCK = new ThreadLocal<>();
+
     public boolean isFlammable(IBlockAccess world, int x, int y, int z, ForgeDirection face) {
-        return isFlammable(world, x, y, z, world.getBlockMetadata(x, y, z), face);
+        Block outer = MCC_FIRE_BLOCK.get();
+        if (outer == this) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.fire.getFlammability(this) > 0;
+        MCC_FIRE_BLOCK.set(this);
+        try {
+            return isFlammable(world, x, y, z, world.getBlockMetadata(x, y, z), face);
+        } finally {
+            MCC_FIRE_BLOCK.set(outer);
+        }
     }
 
     /** Forge 1.6.4 shape with the metadata (1.6.4 mods override this one); the default asks {@link #getFlammability(IBlockAccess, int, int, int, ForgeDirection)}. */
@@ -723,7 +739,14 @@ public class Block {
     }
 
     public int getFlammability(IBlockAccess world, int x, int y, int z, ForgeDirection face) {
-        return getFlammability(world, x, y, z, world.getBlockMetadata(x, y, z), face);
+        Block outer = MCC_FIRE_BLOCK.get();
+        if (outer == this) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.fire.getFlammability(this);
+        MCC_FIRE_BLOCK.set(this);
+        try {
+            return getFlammability(world, x, y, z, world.getBlockMetadata(x, y, z), face);
+        } finally {
+            MCC_FIRE_BLOCK.set(outer);
+        }
     }
 
     /** Forge 1.6.4 shape with the metadata; the default asks the Forge 3.x shape (an int side), which 1.2.x mods override. */
@@ -739,8 +762,15 @@ public class Block {
     }
 
     public int getFireSpreadSpeed(IBlockAccess world, int x, int y, int z, ForgeDirection face) {
-        if (world instanceof legacyconnector.v1_7_10.net.minecraft.world.World w) return getFireSpreadSpeed(w, x, y, z, w.getBlockMetadata(x, y, z), face);
-        return getFireSpreadSpeed(null, x, y, z, 0, face);
+        Block outer = MCC_FIRE_BLOCK.get();
+        if (outer == this) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.fire.getEncouragement(this);
+        MCC_FIRE_BLOCK.set(this);
+        try {
+            if (world instanceof legacyconnector.v1_7_10.net.minecraft.world.World w) return getFireSpreadSpeed(w, x, y, z, w.getBlockMetadata(x, y, z), face);
+            return getFireSpreadSpeed(null, x, y, z, 0, face);
+        } finally {
+            MCC_FIRE_BLOCK.set(outer);
+        }
     }
 
     /** Forge 1.6.4 shape (a {@code World} and the metadata; 1.6.4 mods override this one); the default is the legacy table entry of the block, else the vanilla fire table. */
@@ -874,6 +904,23 @@ public class Block {
 
     private static final legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureMap VANILLA_ICONS =
             new legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureMap(0, "textures/blocks");
+
+    /**
+     * After the icon stitch, for a mod block that took over a vanilla slot ({@code Blocks.leaves} and the like): the icon fields of the
+     * vanilla class that the mod left empty get vanilla's icons, since other mods read them from the slot. Filled fields are kept.
+     */
+    public void mcc$fillMissingVanillaIcons() {
+    }
+
+    /** Vanilla icons by 1.7.10 name for an icon array a mod left empty (or short, or holding nulls); the array as it was otherwise. */
+    protected static IIcon[] mcc$fillIcons(IIcon[] icons, String... names) {
+        boolean complete = icons != null && icons.length >= names.length;
+        if (complete) for (int i = 0; i < names.length; i++) complete &= icons[i] != null;
+        if (complete) return icons;
+        IIcon[] out = new IIcon[names.length];
+        for (int i = 0; i < names.length; i++) out[i] = icons != null && i < icons.length && icons[i] != null ? icons[i] : mcc$vanillaIcon(names[i]);
+        return out;
+    }
 
     /** The icon of a vanilla texture under its 1.7.10 name (mods ask vanilla blocks for their icons). */
     protected static IIcon mcc$vanillaIcon(String name) {

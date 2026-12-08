@@ -1262,7 +1262,7 @@ public final class EventBridge1710 {
      */
     private static boolean isTemplateDimension(net.minecraft.server.level.ServerLevel level) {
         Integer id = org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.idOf(level.dimension().location());
-        if (id == null || legacyconnector.v1_7_10.net.minecraftforge.common.DimensionManager.isDimensionRegistered(id)) return false;
+        if (id == null || legacyconnector.v1_7_10.net.minecraftforge.common.DimensionManager.mcc$registered(id)) return false;
         if (org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.providerBroken(id)) return true;
         try {
             var w = World.mcc$wrap(level);

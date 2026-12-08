@@ -43,6 +43,19 @@ public final class NetworkBridge {
         return CHANNELS.computeIfAbsent(name, Channel::new);
     }
 
+    /**
+     * A channel message a tile's description packet carried ({@code getDescriptionPacket} returning {@code wrapper.getPacketFrom(message)}: OpenModularTurrets'
+     * turret bases, Minechem's decomposer): handled by the channel's client handler on the client thread, as FML did when that packet arrived. No reply.
+     */
+    public static void deliverToClient(String channelName, int discriminator, byte[] data) {
+        Channel channel = CHANNELS.get(channelName);
+        if (channel == null) {
+            LOG.debug("Description message on unknown legacy channel {}", channelName);
+            return;
+        }
+        channel.handleClient(new LegacyPayload(VERSION, channelName, discriminator, data));
+    }
+
     private static void receive(LegacyPayload payload, IPayloadContext context) {
         Channel channel = CHANNELS.get(payload.channel());
         if (channel == null) {
@@ -94,6 +107,28 @@ public final class NetworkBridge {
         /** The payload a message travels in (for {@code SimpleNetworkWrapper.getPacketFrom}). */
         public LegacyPayload payload(IMessage message) {
             return encode(message);
+        }
+
+        void handleClient(LegacyPayload payload) {
+            var handler = clientHandlers.get(payload.discriminator());
+            Class<? extends IMessage> type = types.get(payload.discriminator());
+            if (handler == null && type != null) handler = clientByType.get(type);
+            if (handler == null || type == null) {
+                if (unhandled.add("false:" + payload.discriminator())) {
+                    LOG.warn("Legacy message #{} ({}) in a tile description on channel {} has no client handler: dropped", payload.discriminator(),
+                            type == null ? "unknown type" : type.getName(), name);
+                }
+                return;
+            }
+            try {
+                var ctor = type.getDeclaredConstructor();
+                ctor.setAccessible(true);
+                IMessage message = ctor.newInstance();
+                message.fromBytes(org.kylepitcock.legacyconnector.core.network.LegacyBuffers.message(payload.discriminator(), payload.data()));
+                handler.onMessage(message, new MessageContext(Side.CLIENT, null));
+            } catch (Exception e) {
+                LOG.error("Legacy description message {} on channel {} failed", type.getName(), name, e);
+            }
         }
 
         void handle(LegacyPayload payload, IPayloadContext context) {

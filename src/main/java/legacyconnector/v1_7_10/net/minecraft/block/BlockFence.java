@@ -13,8 +13,27 @@ public class BlockFence extends Block {
         super(material);
     }
 
+    /** The texture the constructor named (1.7.10's {@code field_149827_a}), registered as the fence's icon. */
+    private String field_149827_a;
+
+    /** 1.7.10: a fence of {@code texture} (a mod's own fences name their planks or bricks here), in the decorations tab. */
     public BlockFence(String texture, Material material) {
         this(material);
+        this.field_149827_a = texture;
+        setCreativeTab(legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs.tabDecorations);
+    }
+
+    /**
+     * 1.7.10 registered the constructor's texture; without it a mod fence that keeps this method (Alfheim's dreamwood, Eternal Frost's
+     * snowbark, HEE's ravaged brick fences) had no icon and was drawn with the neutral planks and a missing-texture post.
+     */
+    @Override
+    public void registerBlockIcons(legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.IIconRegister register) {
+        if (mcc$vanilla == null && field_149827_a != null) {
+            this.blockIcon = register.registerIcon(field_149827_a);
+            return;
+        }
+        super.registerBlockIcons(register);
     }
 
     public boolean canConnectFenceTo(IBlockAccess world, int x, int y, int z) {

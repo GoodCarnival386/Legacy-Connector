@@ -42,7 +42,11 @@ mods link to their own, and `Loader.isModLoaded` does not report a mod of the ot
 ## Dimension names
 
 Legacy dimensions are numbers. A dimension the shipped list or `dimensions.names` in `config/legacyconnector.properties` names
-(`modid:dimensionId:name`) gets the key `<mod>:<name>`, else `legacyconnector:dim/<id>`; the mechanism, the config format and the tools
+(`modid:dimensionId:name`) gets the key `<mod>:<name>`. A dimension neither names gets the name of its provider class: everything up to
+the last `WorldProvider` is dropped and the rest is snake cased (`WorldProviderPocketPlane` -> `<mod>:pocket_plane`,
+`LOTRWorldProviderMiddleEarth` -> `middle_earth`; a class with nothing after it keeps the part before, `BedrockWorldProvider` -> `bedrock`;
+without `WorldProvider`, the name without `Provider`). When that name is taken (one provider class for several dimensions), the id is
+appended (`_<id>`, `_m<id>` for negative ids); only a dimension with no usable class name keeps `legacyconnector:dim/<id>`. The mechanism, the config format and the tools
 are shared with biomes, blocks and effects, see [Name mappings](Name-Mappings.md). `<mod>` is the legacy mod's NeoForge id (its registry
 namespace, or the separate id it gets when a modern mod already uses the name, such as `witchery_legacy`), so a name never takes a modern
 mod's own dimension key. The mod is the one that was active when the dimension was registered (else the mod whose jar holds the provider
@@ -62,16 +66,34 @@ plain key for it unless the pack adds an entry for the new id.
 | ChromatiCraft | `chromaticraft:chroma_dimension` (60) |
 | Thaumcraft | `thaumcraft:outer_lands` (-42) |
 | Eternal Frost | `eternalfrost:freezer` (4) |
+| Thaumic Tinkerer | `thaumictinkerer:bedrock` (-19) |
+| Thaumic Horizons | `thaumichorizons:pocket_plane` (69) |
 
 Hardcore Ender Expansion and Mariculture have no dimension of their own (HEE replaces the End, see [a replaced End](#a-replaced-end)).
 
-**Old keys keep working.** Before names, every mod dimension was `legacyconnector:dim_<id>`. That key, and `legacyconnector:dim/<id>`
-of a dimension that now has a name, stay aliases: the server answers them with the dimension's level (`MinecraftServerLevelAliasMixin`),
-so `/execute in legacyconnector:dim_100 ...`, players who logged out inside the dimension, respawn points and scripts still find it.
-A world saved under an older key keeps its chunks: when the folder of the dimension's key does not exist and the folder of another of
-its keys does (`dimensions/legacyconnector/dim_100`), the level uses that folder (`DimensionStorageFolderMixin`; also when names are
-turned off again). The level.dat entry of the old key names a dimension type that no longer exists, so the game drops it as it loads.
-`LegacyDimensions.idOf` reads every form, and the layer's code asks it instead of parsing keys.
+**Plain keys only for unnamed dimensions.** `legacyconnector:dim/<id>` (and the older `legacyconnector:dim_<id>`, an alias of it) exists
+only for a dimension that has no configured or inferred name; a named dimension is not registered under its number at all. A world saved
+under an older key keeps its chunks: when the folder of the dimension's key does not exist and the folder of another of its keys does
+(`dimensions/legacyconnector/dim_100`), the level uses that folder (`DimensionStorageFolderMixin`; also when names are turned off again).
+Players who logged out inside a named dimension under an old key, and commands naming the old key, no longer find it. The level.dat entry
+of an old key names a dimension type that no longer exists, so the game drops it as it loads.
+`LegacyDimensions.idOf` reads every key in force, and the layer's code asks it instead of parsing keys.
+
+## Shared dimension ids
+
+1.7.10 had one global number space, and a pack whose mods' configs pick the same id crashed with Forge's "One is already registered".
+Here a dimension is its provider class's mod plus the id that mod registered (`DimensionIds`), so two mods may both own id 7:
+
+- The first mod keeps 7 as the layer's internal id: a pack without conflicts behaves exactly as before.
+- A later mod registering 7 succeeds and gets a hidden internal id (from `0x40000000`, derived from its mod id and 7, so it is the same on
+  every start and on client and server). Provider type ids are handled the same way. `isDimensionRegistered(7)` answers false to a mod
+  that does not own 7 (it may register it); the same mod registering 7 twice still gets Forge's error.
+- Mods never see a hidden id: a provider's `dimensionId`, an entity's `dimension`, `getStaticDimensionIDs` and `getProviderType` report
+  the mod's own numbers. An id a mod passes in (`getWorld(7)`, `worldServerForDimension(7)`, `travelToDimension(7)`, packets sent to a
+  dimension) is mapped back; only an id two mods own looks at the caller (the nearest class on the stack from one of the owners' jars,
+  else the first owner). Ids without a conflict are a map lookup.
+- The hidden dimension's level key is its configured or inferred name, else `<mod>:dim/<id>`; `legacyconnector:dim/<id>`, where it exists (an unnamed dimension), stays the first
+  owner's. Hidden ids are never saved: levels are keyed by name.
 
 Client and server need the same setting: the client maps the key the server sends back to the legacy id (sky, fog and horizon come from
 the dimension's legacy provider). Names cover the 1.7.10 layer and the versions running on its shim (1.6.4, 1.5.2, 1.4.7, 1.2.5); 1.12.2

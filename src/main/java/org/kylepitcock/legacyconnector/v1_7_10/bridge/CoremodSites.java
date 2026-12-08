@@ -1475,6 +1475,9 @@ public final class CoremodSites {
                 taken[pick] = true;
                 from[i] = pick;
             }
+            // every reference parameter fits only values of its type: a hook typed narrower than its site's value (a mob hook given a
+            // living entity that is no EntityLiving, which the patched 1.7.10 class never passed it) does not apply to that value
+            for (int i = 0; i < types.length; i++) if (from[i] >= 0 && narrowed[i] == null && !types[i].isPrimitive()) narrowed[i] = types[i];
             method.setAccessible(true);
             MethodHandle handle = MethodHandles.lookup().unreflect(method);
             handle = handle.asType(handle.type().generic().changeReturnType(Object.class)).asSpreader(Object[].class, types.length)
