@@ -139,16 +139,43 @@ public final class LegacyCraftingManagers {
      */
     private static void registerHolder(Class<?> type, List<String> found) throws IllegalAccessException {
         java.util.Set<Object> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        // every recipe once, with the lists (tables) holding it: one handler per set of tables, so a recipe several tables share shows once
+        Map<String, Spec> byKey = new java.util.LinkedHashMap<>();
+        Map<String, List<Field>> holders = new HashMap<>();
         for (Field f : type.getDeclaredFields()) {
             if (!Modifier.isStatic(f.getModifiers()) || !List.class.isAssignableFrom(f.getType())) continue;
             f.setAccessible(true);
             if (!(f.get(null) instanceof List<?> l) || l.isEmpty() || !holdsRecipes(l) || !seen.add(l)) continue;
             if (l == CraftingManager.getInstance().getRecipeList()) continue;
-            Handler h = new Handler(type, f);
-            if (h.specs().isEmpty()) continue;
-            NeiBridge.registerCraftingHandler(h);
-            found.add(type.getName() + "." + f.getName() + " (" + h.specs().size() + " recipes, " + h.grid + "x" + h.grid + ")");
+            for (Spec s : readSpecs(type, l)) {
+                String key = exactKey(s);
+                byKey.putIfAbsent(key, s);
+                List<Field> in = holders.computeIfAbsent(key, k -> new ArrayList<>());
+                if (!in.contains(f)) in.add(f);
+            }
         }
+        Map<List<Field>, List<Spec>> groups = new java.util.LinkedHashMap<>();
+        for (var e : byKey.entrySet()) groups.computeIfAbsent(holders.get(e.getKey()), k -> new ArrayList<>()).add(e.getValue());
+        for (var g : groups.entrySet()) {
+            Handler h = new Handler(type, List.copyOf(g.getKey()), List.copyOf(g.getValue()));
+            NeiBridge.registerCraftingHandler(h);
+            found.add(type.getName() + "." + h.mcc$ownerPart() + " (" + h.specs().size() + " recipes, " + h.grid + "x" + h.grid + ")");
+        }
+    }
+
+    /** A recipe exactly: its shape, cells in order and result (two tables' copies of one recipe have the same key). */
+    static String exactKey(Spec s) {
+        StringBuilder b = new StringBuilder().append(s.width()).append('x').append(s.height()).append(':');
+        for (Object c : s.cells()) {
+            if (c == null) b.append('_');
+            else if (c instanceof ItemStack st) b.append(stackKey(st));
+            else if (c instanceof java.util.Collection<?> options) {
+                Object first = options.isEmpty() ? null : options.iterator().next();
+                b.append('L').append(first instanceof ItemStack st ? stackKey(st) : String.valueOf(first));
+            } else b.append(c);
+            b.append(',');
+        }
+        return b.append('=').append(stackKey(s.output())).append('x').append(ItemStack.mcc$get$stackSize(s.output())).toString();
     }
 
     /** The manager's recipe list: its getter (static, or on the instance it keeps), else its static list field. */
@@ -323,6 +350,29 @@ public final class LegacyCraftingManagers {
     // ------------------------------------------------------------------ the handler
 
     private static final Map<Object, List<Spec>> SPECS = new HashMap<>();
+    /** Each holder list's table, looked up once (empty: no block is named after the list). */
+    private static final Map<Field, java.util.Optional<net.minecraft.world.item.ItemStack>> STATIONS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** A list's recipes as grids, without the copies of the game's crafting table recipes a table that also crafts those keeps. */
+    static List<Spec> readSpecs(Class<?> manager, List<?> recipes) {
+        List<Spec> out = new ArrayList<>();
+        if (recipes == null) return out;
+        java.util.Set<String> game = gameTableKeys();
+        int mirrored = 0;
+        for (Object r : new ArrayList<>(recipes)) {
+            Spec s = spec(r);
+            if (s == null || s.width() > 7 || s.height() > 7) continue;
+            // tables that also craft everything the game's table does copy its recipes into their own list: those are already shown as
+            // crafting recipes, the category keeps the table's own
+            if (game.contains(key(s))) {
+                mirrored++;
+                continue;
+            }
+            out.add(s);
+        }
+        if (mirrored > 0) LOG.info("Crafting manager {}: {} copies of crafting table recipes left out of its category", manager.getName(), mirrored);
+        return out;
+    }
 
     private static java.util.Set<String> gameTableKeys;
 
@@ -366,50 +416,39 @@ public final class LegacyCraftingManagers {
     public static final class Handler extends TemplateRecipeHandler implements NeiBridge.Owned {
         private static final String TEXTURE = "textures/gui/container/crafting_table.png";
         final Class<?> manager;
-        /** The static list this handler shows, for a holder of several (null: the manager's one list). */
-        final Field list;
+        /** For a holder of several lists: the lists (one per table) that all hold this handler's recipes (empty: the manager's one list). */
+        final List<Field> lists;
+        /** A holder's recipes, read at registration (null: read from the manager). */
+        private final List<Spec> fixed;
+        private List<net.minecraft.world.item.ItemStack> stations;
         final int grid;
 
         Handler(Class<?> manager) {
-            this(manager, null);
+            this(manager, List.of(), null);
         }
 
-        Handler(Class<?> manager, Field list) {
+        Handler(Class<?> manager, List<Field> lists, List<Spec> fixed) {
             this.manager = manager;
-            this.list = list;
+            this.lists = lists;
+            this.fixed = fixed;
             int g = 3;
             for (Spec s : specs()) g = Math.max(g, Math.max(s.width(), s.height()));
             this.grid = Math.min(g, 7);
         }
 
         List<Spec> specs() {
+            if (fixed != null) return fixed;
             synchronized (SPECS) {
-                Object specKey = list != null ? list : manager;
-                List<Spec> known = SPECS.get(specKey);
+                List<Spec> known = SPECS.get(manager);
                 if (known != null) return known;
-                List<Spec> out = new ArrayList<>();
+                List<Spec> out;
                 try {
-                    List<?> recipes = list != null ? (List<?>) list.get(null) : recipeList(manager);
-                    if (recipes != null) {
-                        java.util.Set<String> game = gameTableKeys();
-                        int mirrored = 0;
-                        for (Object r : new ArrayList<>(recipes)) {
-                            Spec s = spec(r);
-                            if (s == null || s.width() > 7 || s.height() > 7) continue;
-                            // tables that also craft everything the game's table does copy its recipes into their own list: those are
-                            // already shown as crafting recipes, the category keeps the table's own
-                            if (game.contains(key(s))) {
-                                mirrored++;
-                                continue;
-                            }
-                            out.add(s);
-                        }
-                        if (mirrored > 0) LOG.info("Crafting manager {}: {} copies of crafting table recipes left out of its category", manager.getName(), mirrored);
-                    }
+                    out = readSpecs(manager, recipeList(manager));
                 } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
                     LOG.warn("Recipes of crafting manager {} could not be read: {}", manager.getName(), e.toString());
+                    out = List.of();
                 }
-                SPECS.put(specKey, out);
+                SPECS.put(manager, out);
                 return out;
             }
         }
@@ -421,12 +460,42 @@ public final class LegacyCraftingManagers {
 
         @Override
         public String mcc$ownerPart() {
-            return list == null ? null : list.getName();
+            if (lists.isEmpty()) return null;
+            List<String> names = new ArrayList<>();
+            for (Field f : lists) names.add(f.getName());
+            return String.join("+", names);
+        }
+
+        /** A holder's tables: the block each of its lists is named after (lists no block is named after are not a table's). */
+        @Override
+        public List<net.minecraft.world.item.ItemStack> mcc$stations() {
+            if (lists.isEmpty()) return null;
+            if (stations != null) return stations;
+            List<net.minecraft.world.item.ItemStack> out = new ArrayList<>();
+            java.util.Set<net.minecraft.world.item.Item> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+            for (Field f : lists) {
+                net.minecraft.world.item.ItemStack st = STATIONS.computeIfAbsent(f, k -> java.util.Optional.ofNullable(
+                        NeiBridge.station(manager, listTitle(k), k.getName()))).orElse(null);
+                if (st != null && seen.add(st.getItem())) out.add(st);
+            }
+            return stations = List.copyOf(out);
         }
 
         @Override
         public TemplateRecipeHandler newInstance() {
-            return new Handler(manager, list);
+            return new Handler(manager, lists, fixed);
+        }
+
+        /** A list's name as a table's ("elvenRecipes": "Elven Crafting"). */
+        static String listTitle(Field f) {
+            return title(f.getName());
+        }
+
+        private static String title(String name) {
+            String simple = name.replaceAll("(?i)(crafting)?(manager|handler|registry|recipes?)$", "");
+            String words = simple.replaceAll("([a-z0-9])([A-Z])", "$1 $2").trim();
+            if (!words.isEmpty()) words = Character.toUpperCase(words.charAt(0)) + words.substring(1);
+            return words.isEmpty() ? "Crafting" : words + " Crafting";
         }
 
         private int x0() {
@@ -447,10 +516,7 @@ public final class LegacyCraftingManagers {
 
         @Override
         public String getRecipeName() {
-            String simple = (list != null ? list.getName() : manager.getSimpleName()).replaceAll("(?i)(crafting)?(manager|handler|registry|recipes?)$", "");
-            String words = simple.replaceAll("([a-z0-9])([A-Z])", "$1 $2").trim();
-            if (!words.isEmpty()) words = Character.toUpperCase(words.charAt(0)) + words.substring(1);
-            return words.isEmpty() ? "Crafting" : words + " Crafting";
+            return title(lists.size() == 1 ? lists.get(0).getName() : manager.getSimpleName());
         }
 
         @Override

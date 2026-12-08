@@ -387,11 +387,13 @@ handler of the mod already names (its class in the handler's constant pool). A t
 copies vanilla's recipes into its own list (Shadow World copies all of them): recipes with the result and ingredients of a crafting
 table recipe are left out of the category, which keeps the table's own.
 A recipe holder keeps several tables in one class: static `IRecipe` lists, one per table, and a static lookup that is handed one of
-them (`(List, InventoryCrafting, World) -> ItemStack`; LOTR has one list per faction's crafting table). Each list becomes its own
-category. Its catalyst is the mod's block named after the field: by its shown name, or by its registry id, which often keeps the
-field's name when the shown name does not ("highElvenRecipes": `highelvencraftingtable`, shown as "Lindon Crafting Table"; ids
-without separators match by containment; words such as "crafting" and "table" don't identify a table). The category is titled as the
-game names that block. A list no block is named after is not a table's (a lookup list for another mechanic) and shows no category.
+them (`(List, InventoryCrafting, World) -> ItemStack`; LOTR has one list per faction's crafting table). Each list's table is the mod's
+block named after the field: by its shown name, or by its registry id, which often keeps the field's name when the shown name does not
+("highElvenRecipes": `highelvencraftingtable`, shown as "Lindon Crafting Table"; ids without separators match by containment; words
+such as "crafting" and "table" don't identify a table). A list no block is named after is not a table's (a lookup list for another
+mechanic) and shows nothing. Every recipe shows once: the recipes only one table crafts are that table's category, titled as the game
+names it; recipes several tables share (the same shape, cells and result) are a category of their own with all of those tables as its
+machines (EMI's bottom row), titled after the mod and the tables' common name ("The Lord of the Rings Mod Crafting Tables").
 Machine matching of every NEI handler also looks at items a mod keeps out of its creative tabs (by registry id).
 `-PneiDump` on `runServerSubTest` logs each handler's recipe count, fluid recipes, catalysts and the crafting stations ("NEI DUMP").
 

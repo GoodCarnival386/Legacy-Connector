@@ -35,6 +35,14 @@ public final class NeiBridge {
         default String mcc$ownerPart() {
             return null;
         }
+
+        /**
+         * The tables that craft this handler's recipes, for one that shows recipes of a mod's own tables (null: an ordinary handler, whose
+         * machine is matched by name). Empty: none of its lists is a table's, and it shows no category.
+         */
+        default List<net.minecraft.world.item.ItemStack> mcc$stations() {
+            return null;
+        }
     }
 
     /** The class a handler stands for: its own, or for an {@link Owned} handler the legacy class it shows. */
@@ -607,6 +615,7 @@ public final class NeiBridge {
      * The mod: the one whose classes the handler is in, else the machine's, else the one most of its recipes' results are from.
      */
     public static synchronized Presentation present(TemplateRecipeHandler handler, List<Recipe> recipes) {
+        if (handler instanceof Owned o && o.mcc$stations() != null) return presentTables(handler, o.mcc$stations());
         String title = title(handler);
         Class<?> ownerType = keyClass(handler);
         String owner = ownerNamespace(ownerType);
@@ -625,31 +634,14 @@ public final class NeiBridge {
             }
         }
         String resultNamespace = commonResultNamespace(recipes);
-        // one of several recipe sets of a class (a table per faction or tier): its station is the block named after the set
-        String part = handler instanceof Owned o ? o.mcc$ownerPart() : null;
-        java.util.Set<String> required = new java.util.HashSet<>();
-        if (part != null) for (String w : words(title, true)) if (!GENERIC_STATION_WORDS.contains(w) && !MACHINE_WORDS.contains(w)) required.add(w);
         if (catalysts.isEmpty()) {
             java.util.LinkedHashSet<String> namespaces = new java.util.LinkedHashSet<>();
             if (owner != null) namespaces.add(owner);
             // a jar with several mods (Thermal Expansion: core items, factory machines, energy, transport) keeps its machines in a sibling mod
             namespaces.addAll(siblingNamespaces(ownerType, owner));
             if (resultNamespace != null && !resultNamespace.equals("minecraft")) namespaces.add(resultNamespace);
-            net.minecraft.world.item.ItemStack match = bestMatch(namespaces, title, part != null ? part : ownerType.getSimpleName(), required);
-            if (match != null) {
-                catalysts.add(match);
-                // titled as the game names the table
-                if (part != null) {
-                    try {
-                        String name = match.getHoverName().getString();
-                        if (!name.isBlank() && !name.contains(".name")) title = name;
-                    } catch (RuntimeException | LinkageError e) {
-                        // keep the set's name
-                    }
-                }
-            }
-            // a set no block of the mod is named after is not a table's (a lookup list for another mechanic): not a category
-            else if (!required.isEmpty()) return new Presentation(owner != null ? owner : "legacyconnector", title, catalysts, false);
+            net.minecraft.world.item.ItemStack match = bestMatch(namespaces, title, ownerType.getSimpleName(), java.util.Set.of());
+            if (match != null) catalysts.add(match);
         }
         if (catalysts.isEmpty()) {
             String id = handlerId(handler);
@@ -667,6 +659,86 @@ public final class NeiBridge {
         if (namespace == null) namespace = owner;
         if (namespace == null) namespace = resultNamespace != null && !resultNamespace.equals("minecraft") ? resultNamespace : "legacyconnector";
         return new Presentation(namespace, title, catalysts);
+    }
+
+    /**
+     * The block of a mod's table a recipe list of a class is named after ({@code highElvenRecipes}: the block with id
+     * {@code highelvencraftingtable}, shown as "Lindon Crafting Table"); null when no block of the mod is (the list is not a table's).
+     */
+    public static synchronized net.minecraft.world.item.ItemStack station(Class<?> owner, String title, String part) {
+        String ns = ownerNamespace(owner);
+        java.util.LinkedHashSet<String> namespaces = new java.util.LinkedHashSet<>();
+        if (ns != null) namespaces.add(ns);
+        namespaces.addAll(siblingNamespaces(owner, ns));
+        java.util.Set<String> required = new java.util.HashSet<>();
+        for (String w : words(title, true)) if (!GENERIC_STATION_WORDS.contains(w) && !MACHINE_WORDS.contains(w)) required.add(w);
+        return bestMatch(namespaces, title, part, required);
+    }
+
+    /**
+     * Recipes of a mod's own tables: a table's own recipes are titled as the game names the table; recipes several tables share are one
+     * category with all of them as machines, titled after the mod and the tables' common name ("The Lord of the Rings Mod Crafting Tables").
+     */
+    private static Presentation presentTables(TemplateRecipeHandler handler, List<net.minecraft.world.item.ItemStack> stations) {
+        Class<?> ownerType = keyClass(handler);
+        String owner = ownerNamespace(ownerType);
+        String title = title(handler);
+        if (stations.isEmpty()) return new Presentation(owner != null ? owner : "legacyconnector", title, List.of(), false);
+        List<String[]> names = new ArrayList<>();
+        for (net.minecraft.world.item.ItemStack st : stations) {
+            String name;
+            try {
+                name = st.getHoverName().getString();
+            } catch (RuntimeException | LinkageError e) {
+                name = "";
+            }
+            names.add(name.isBlank() || name.contains(".name") ? new String[0] : name.trim().split("\\s+"));
+        }
+        if (stations.size() == 1) {
+            if (names.get(0).length > 0) title = String.join(" ", names.get(0));
+        } else {
+            String[] first = names.get(0);
+            int common = first.length;
+            for (String[] n : names) {
+                int k = 0;
+                while (k < common && k < n.length && n[n.length - 1 - k].equalsIgnoreCase(first[first.length - 1 - k])) k++;
+                common = k;
+            }
+            String mod = modName(ownerType);
+            if (common > 0) {
+                String bench = String.join(" ", java.util.Arrays.copyOfRange(first, first.length - common, first.length));
+                title = (mod != null ? mod + " " : "") + (bench.endsWith("s") ? bench : bench + "s");
+            } else if (mod != null) {
+                title = mod + " " + title;
+            }
+        }
+        List<net.minecraft.world.item.ItemStack> catalysts = new ArrayList<>();
+        for (net.minecraft.world.item.ItemStack st : stations) catalysts.add(st.copyWithCount(1));
+        String ns = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(catalysts.get(0).getItem()).getNamespace();
+        return new Presentation(!ns.equals("minecraft") ? ns : owner != null ? owner : "legacyconnector", title, catalysts, true);
+    }
+
+    /** The shown name of the legacy mod whose classes a class is in (as {@link #ownerNamespace} finds it). */
+    private static String modName(Class<?> type) {
+        try {
+            String best = null;
+            int bestLength = -1;
+            for (var c : legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.instance().getActiveModList()) {
+                Object mod = c.getMod();
+                if (mod == null || c.getModId() == null) continue;
+                Class<?> modType = mod.getClass();
+                boolean sameJar = type.getModule().isNamed() ? modType.getModule() == type.getModule() : modType.getClassLoader() == type.getClassLoader();
+                if (!sameJar) continue;
+                int length = commonPrefix(type.getName(), modType.getName());
+                if (length > bestLength) {
+                    bestLength = length;
+                    best = c.getName();
+                }
+            }
+            return best == null || best.isBlank() ? null : best;
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
     }
 
     /** The handler's {@code getRecipeName()}, translated when it is a translation key; the class name when it has none. */
