@@ -190,6 +190,13 @@ multi-part boss) opens an end gateway when it dies. Not available: dragon breath
 and respawning the vanilla dragon with crystals. Chunks that already exist keep their old terrain, so a new world (or a
 deleted `DIM1`) is needed to see the mod's End. Config `dimensions.replacedEnd`.
 
+The 1.7.10 End provider every such mod extends (`ChunkProviderEnd`) runs Forge's surface pass after its terrain: the overridable
+`replaceBiomeBlocks(x, z, blocks, biomes, meta)`, which posts `ChunkProviderEvent.ReplaceBiomeBlocks`, and its `populate` posts
+`PopulateChunkEvent.Pre`/`Post`. Mods record their map-gen structures in that override: Hardcore Ender Expansion's biome islands
+(Burning Mountains, Enchanted Island, Infested Forest, from 1600 blocks out) and towers start there and are built by its
+`populate`; before the layer ran the pass they never placed. Check: `tools/dev/server-scripts/scenarios/end-islands.js` asks the
+mod's provider where its structures start and counts the blocks around them.
+
 ## Beta 1.7.3 ShockAhPI dimensions
 
 Beta uses the original `DimensionBase` registrations through a separate native adapter. A custom registration becomes
