@@ -163,6 +163,47 @@ public class Item {
         return getItemStackLimit();
     }
 
+    /**
+     * A vanilla item wrapper, of whichever 1.7.10 class, as opposed to a mod's item or a mod's subclass of a vanilla class: queries its class
+     * does not answer itself come from the modern item (1.7.10's own classes answered them).
+     */
+    protected final boolean mcc$vanillaShell() {
+        return mcc$vanilla != null && getClass().getName().startsWith("legacyconnector.v1_7_10.net.minecraft.");
+    }
+
+    private net.minecraft.world.item.ItemStack getDefaultModernStack() {
+        return ItemBridge.toModern(this, 1, 0);
+    }
+
+    /** The subtypes of a vanilla item with subtypes (coal, dye, fish, golden apple, skull): each metadata the modern game has an item for. */
+    private boolean mcc$vanillaSubItems(List list) {
+        var seen = new java.util.HashSet<net.minecraft.world.item.Item>();
+        int before = list.size();
+        for (int meta = 0; meta < 16; meta++) {
+            var modern = ItemBridge.toModern(this, 1, meta);
+            if (modern.isEmpty() || !seen.add(modern.getItem())) continue;
+            list.add(new ItemStack(this, 1, meta));
+        }
+        return list.size() > before;
+    }
+
+    private static final String[] MCC_DYE_NAMES = {"black", "red", "green", "brown", "blue", "purple", "cyan", "silver", "gray", "pink",
+            "lime", "yellow", "lightBlue", "magenta", "orange", "white"};
+    private static final String[] MCC_FISH_NAMES = {"cod", "salmon", "clownfish", "pufferfish"};
+
+    /** 1.7.10's unlocalized names of vanilla subtypes (mods look up and compare them). */
+    private String mcc$vanillaSubName(int meta) {
+        String name = mcc$vanilla.legacyName();
+        if (name.startsWith("minecraft:")) name = name.substring("minecraft:".length());
+        switch (name) {
+            case "coal": return meta == 1 ? "item.charcoal" : "item.coal";
+            case "dye": return "item.dyePowder." + MCC_DYE_NAMES[Math.floorMod(meta, 16)];
+            case "fish": return "item.fish." + MCC_FISH_NAMES[Math.floorMod(meta, 4)] + ".raw";
+            case "cooked_fished": return "item.fish." + MCC_FISH_NAMES[Math.floorMod(meta, 4)] + ".cooked";
+            default: return null;
+        }
+    }
+
     public boolean getHasSubtypes() {
         return hasSubtypes;
     }
@@ -212,6 +253,10 @@ public class Item {
     }
 
     public String getUnlocalizedName(ItemStack stack) {
+        if (mcc$vanillaShell() && stack != null) {
+            String name = mcc$vanillaSubName(stack.getItemDamage());
+            if (name != null) return name;
+        }
         return "item." + unlocalizedName;
     }
 
@@ -415,10 +460,19 @@ public class Item {
     }
 
     public EnumRarity getRarity(ItemStack stack) {
+        if (mcc$vanillaShell() && stack != null) {
+            switch (stack.mcc$modern().getRarity()) {
+                case UNCOMMON: return EnumRarity.uncommon;
+                case RARE: return EnumRarity.rare;
+                case EPIC: return EnumRarity.epic;
+                default: return EnumRarity.common;
+            }
+        }
         return stack.isItemEnchanted() ? EnumRarity.rare : EnumRarity.common;
     }
 
     public boolean hasEffect(ItemStack stack) {
+        if (mcc$vanillaShell() && stack != null) return stack.mcc$modern().hasFoil(); // the golden apple, potions, written books...
         return stack.isItemEnchanted();
     }
 
@@ -427,10 +481,27 @@ public class Item {
     }
 
     public EnumAction getItemUseAction(ItemStack stack) {
+        if (mcc$vanillaShell() && stack != null) {
+            // a vanilla item whose class does not answer itself (a potion...): the modern item's use animation
+            switch (stack.mcc$modern().getUseAnimation()) {
+                case EAT: return EnumAction.eat;
+                case DRINK: return EnumAction.drink;
+                case BLOCK: return EnumAction.block;
+                case BOW: return EnumAction.bow;
+                default: return EnumAction.none;
+            }
+        }
         return EnumAction.none;
     }
 
     public int getMaxItemUseDuration(ItemStack stack) {
+        if (mcc$vanillaShell() && stack != null) {
+            try {
+                return stack.mcc$modern().getUseDuration(null);
+            } catch (RuntimeException e) {
+                return 0;
+            }
+        }
         return 0;
     }
 
@@ -447,6 +518,14 @@ public class Item {
     }
 
     public boolean canItemHarvestBlock(Block block) {
+        if (mcc$vanillaShell() && block != null) {
+            // a vanilla tool (pickaxe, shovel...): whether the modern tool drops the block (obsidian needs diamond)
+            try {
+                return getDefaultModernStack().isCorrectToolForDrops(org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.toModern(block, 0));
+            } catch (RuntimeException e) {
+                return false;
+            }
+        }
         return false;
     }
 
@@ -570,6 +649,7 @@ public class Item {
     }
 
     public void getSubItems(Item item, CreativeTabs tab, List list) {
+        if (mcc$vanillaShell() && item == this && getHasSubtypes() && mcc$vanillaSubItems(list)) return;
         // Forge 3.x (1.2.5) and the 1.3-1.4 hook: an item lists its subtypes through addCreativeItems (RedPower's ItemParts: ruby, ingots, nikolite... on one id)
         java.util.ArrayList<ItemStack> items = new java.util.ArrayList<>();
         addCreativeItems(items);
@@ -582,11 +662,38 @@ public class Item {
     }
 
     public void addInformation(ItemStack stack, EntityPlayer player, List list, boolean advanced) {
+        if (mcc$vanillaShell() && stack != null && list != null) {
+            // potion effects, book authors, firework stars, map ids: the modern item's tooltip lines
+            try {
+                var lines = new java.util.ArrayList<net.minecraft.network.chat.Component>();
+                var modern = stack.mcc$modern();
+                modern.getItem().appendHoverText(modern, net.minecraft.world.item.Item.TooltipContext.EMPTY, lines,
+                        advanced ? net.minecraft.world.item.TooltipFlag.ADVANCED : net.minecraft.world.item.TooltipFlag.NORMAL);
+                for (var line : lines) list.add(line.getString());
+            } catch (RuntimeException e) {
+                // no tooltip
+            }
+            return;
+        }
     }
 
     // ------------------------------------------------------------------ gameplay callbacks
 
     public boolean onItemUse(ItemStack stack, EntityPlayer player, World world, int x, int y, int z, int side, float hitX, float hitY, float hitZ) {
+        if (mcc$vanillaShell() && stack != null && world != null && player != null && player.mcc$entity instanceof net.minecraft.world.entity.player.Player p
+                && world.mcc$levelObject() != null) {
+            // a vanilla item used on a block by legacy code (a deployer's fake player placing redstone, a door, seeds, an item frame; bone meal):
+            // the modern item's own use, on the stack given
+            var pos = new net.minecraft.core.BlockPos(x, y, z);
+            var hit = new net.minecraft.world.phys.BlockHitResult(new net.minecraft.world.phys.Vec3(x + hitX, y + hitY, z + hitZ),
+                    net.minecraft.core.Direction.from3DDataValue(side), pos, false);
+            var modern = stack.mcc$modern();
+            try {
+                return modern.useOn(new net.minecraft.world.item.context.UseOnContext(world.mcc$levelObject(), p, net.minecraft.world.InteractionHand.MAIN_HAND, modern, hit) {}).consumesAction();
+            } catch (RuntimeException e) {
+                return false;
+            }
+        }
         return false;
     }
 
@@ -600,10 +707,32 @@ public class Item {
     }
 
     public ItemStack onItemRightClick(ItemStack stack, World world, EntityPlayer player) {
+        if (mcc$vanillaShell() && stack != null && world != null && player != null && player.mcc$entity instanceof net.minecraft.world.entity.player.Player p
+                && world.mcc$levelObject() != null) {
+            // a vanilla item right-clicked by legacy code: the modern item's use, with the stack in the player's hand while it runs
+            var modern = stack.mcc$modern();
+            var held = p.getItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND);
+            boolean swap = held != modern;
+            if (swap) p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, modern);
+            try {
+                var out = modern.use(world.mcc$levelObject(), p, net.minecraft.world.InteractionHand.MAIN_HAND).getObject();
+                return out == modern || out.isEmpty() ? stack : ItemStack.mcc$wrap(out);
+            } catch (RuntimeException e) {
+                return stack;
+            } finally {
+                if (swap) p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, held);
+            }
+        }
         return stack;
     }
 
     public ItemStack onEaten(ItemStack stack, World world, EntityPlayer player) {
+        if (mcc$vanillaShell() && stack != null && world != null && player != null && player.mcc$entity instanceof net.minecraft.world.entity.LivingEntity living
+                && world.mcc$levelObject() != null) {
+            var modern = stack.mcc$modern();
+            var out = modern.finishUsingItem(world.mcc$levelObject(), living);
+            return out == modern ? stack : out.isEmpty() ? stack : ItemStack.mcc$wrap(out);
+        }
         return stack;
     }
 
@@ -620,6 +749,17 @@ public class Item {
     }
 
     public boolean hitEntity(ItemStack stack, EntityLivingBase target, EntityLivingBase attacker) {
+        if (mcc$vanillaShell() && stack != null && target != null && attacker != null
+                && target.mcc$entity instanceof net.minecraft.world.entity.LivingEntity t && attacker.mcc$entity instanceof net.minecraft.world.entity.LivingEntity a) {
+            try {
+                var modern = stack.mcc$modern();
+                boolean hit = modern.getItem().hurtEnemy(modern, t, a);
+                if (hit) modern.getItem().postHurtEnemy(modern, t, a);
+                return hit;
+            } catch (RuntimeException e) {
+                return false;
+            }
+        }
         return false;
     }
 
@@ -633,6 +773,15 @@ public class Item {
     }
 
     public boolean itemInteractionForEntity(ItemStack stack, EntityPlayer player, EntityLivingBase entity) {
+        if (mcc$vanillaShell() && stack != null && player != null && player.mcc$entity instanceof net.minecraft.world.entity.player.Player p
+                && entity != null && entity.mcc$entity instanceof net.minecraft.world.entity.LivingEntity target) {
+            // dye on a sheep, a saddle on a pig, a name tag: the modern item's interaction
+            try {
+                return stack.mcc$modern().interactLivingEntity(p, target, net.minecraft.world.InteractionHand.MAIN_HAND).consumesAction();
+            } catch (RuntimeException e) {
+                return false;
+            }
+        }
         return itemInteractionForEntity(stack, entity);
     }
 

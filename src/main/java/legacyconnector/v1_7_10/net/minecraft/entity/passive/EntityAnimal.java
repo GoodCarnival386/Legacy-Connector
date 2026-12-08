@@ -34,6 +34,8 @@ public abstract class EntityAnimal extends EntityAgeable implements IAnimals {
     }
 
     public boolean isBreedingItem(ItemStack stack) {
+        // a vanilla animal: its own food (pig carrots, chicken seeds, wolf meat, ocelot fish, horse golden food), as 1.7.10's classes answered
+        if (mcc$entity instanceof net.minecraft.world.entity.animal.Animal a && !mcc$hosted()) return stack != null && a.isFood(stack.mcc$modern());
         return stack != null && stack.getItem() == Items.wheat;
     }
 

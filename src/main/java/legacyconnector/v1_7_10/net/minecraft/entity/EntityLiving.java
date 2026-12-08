@@ -283,6 +283,7 @@ public abstract class EntityLiving extends EntityLivingBase {
     }
 
     public int getMaxSpawnedInChunk() {
+        if (mcc$entity instanceof Mob m && !mcc$hosted()) return m.getMaxSpawnClusterSize(); // wolves 8, horses 6, ghasts 1...
         return 4;
     }
 
@@ -306,6 +307,8 @@ public abstract class EntityLiving extends EntityLivingBase {
     }
 
     public boolean canBeSteered() {
+        // a vanilla pig (or strider) ridden by a player holding its stick
+        if (mcc$entity instanceof Mob m && !mcc$hosted()) return m instanceof net.minecraft.world.entity.ItemSteerable && m.getControllingPassenger() != null;
         return false;
     }
 
@@ -360,6 +363,14 @@ public abstract class EntityLiving extends EntityLivingBase {
 
     @Override
     public boolean interactFirst(EntityPlayer player) {
+        // a vanilla mob right-clicked by legacy code (a fake player milking, shearing, breeding, taming): the modern mob's interaction
+        if (mcc$entity instanceof Mob m && !mcc$hosted() && player != null && player.mcc$entity instanceof net.minecraft.world.entity.player.Player p) {
+            try {
+                return m.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND).consumesAction();
+            } catch (RuntimeException e) {
+                return false;
+            }
+        }
         return interact(player);
     }
 

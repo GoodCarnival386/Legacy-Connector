@@ -1521,6 +1521,14 @@ public abstract class Entity implements ICommandSender {
     }
 
     public boolean interactFirst(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player) {
+        // a vanilla entity (an item frame, a minecart, a boat) right-clicked by legacy code: the modern entity's interaction
+        if (mcc$entity != null && !mcc$hosted() && player != null && player.mcc$entity instanceof net.minecraft.world.entity.player.Player p) {
+            try {
+                return mcc$entity.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND).consumesAction();
+            } catch (RuntimeException e) {
+                return false;
+            }
+        }
         return false;
     }
 

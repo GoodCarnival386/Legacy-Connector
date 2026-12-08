@@ -1,11 +1,27 @@
-"""Vanilla block classes whose 1.7.10 class overrides a query method that the shim class chain does not (so the vanilla wrapper answers
-Block's default). Usage: py -3 tools/dev/scan_vanilla_overrides.py <repo>"""
-import os, re, sys
-repo = sys.argv[1]
-legacy = os.path.join(repo, "loader/src/main/resources/legacyconnector/legacy/1.7.10")
-shim = os.path.join(repo, "src/main/java/legacyconnector/v1_7_10/net/minecraft/block")
+"""Vanilla objects that answer a less specific method than 1.7.10 did.
 
-IMPORTANT = {
+For every vanilla block, item and entity view, compares each method of 1.7.10's class chain with the shim class chain: a method is a gap when
+the shim's nearest declaration sits in a class above the one 1.7.10 declared it in (a vanilla wrapper then answers a superclass's or the
+base's default: fire was a solid cube, a pig's breeding item wheat). Entity views count shim Entity's own declarations as covered (the
+view answers them from the modern entity). Block's own generic answers for vanilla wrappers (Block.mcc$vanillaShell:
+the modern block's shapes, power, comparator, placement, mobility; drops via the loot table) count as covered where no shim class in
+between overrides them.
+
+Usage: py -3 tools/dev/scan_vanilla_overrides.py <repo> [blocks|items|entities ...] [--all]
+--all lists every method; by default blocks are limited to queries mods make of a block (IMPORTANT), items and entities skip sounds,
+icons and rendering.
+"""
+import os, re, sys
+
+args = [a for a in sys.argv[1:] if not a.startswith("--")]
+repo = args[0] if args else "."
+kinds = args[1:] or ["blocks", "items", "entities"]
+show_all = "--all" in sys.argv
+legacy = os.path.join(repo, "loader/src/main/resources/legacyconnector/legacy/1.7.10")
+shimroot = os.path.join(repo, "src/main/java/legacyconnector/v1_7_10")
+bridge = os.path.join(repo, "src/main/java/org/kylepitcock/legacyconnector/v1_7_10/bridge")
+
+IMPORTANT_BLOCK = {
     "getCollisionBoundingBoxFromPool", "getSelectedBoundingBoxFromPool", "isCollidable", "canCollideCheck", "setBlockBoundsBasedOnState",
     "setBlockBoundsForItemRender", "addCollisionBoxesToList", "collisionRayTrace", "isOpaqueCube", "renderAsNormalBlock", "isNormalCube",
     "getBlocksMovement", "canProvidePower", "isProvidingWeakPower", "isProvidingStrongPower", "canConnectRedstone",
@@ -17,73 +33,119 @@ IMPORTANT = {
     "onEntityCollidedWithBlock", "onEntityWalking", "onFallenUpon", "velocityToAddToEntity", "isSilkHarvestable", "canSilkHarvest",
     "quantityDropped", "getItemDropped", "damageDropped", "getDrops", "isReplaceableOreGen", "canDropFromExplosion", "getEnchantPowerBonus",
 }
-
-# answered for every vanilla wrapper by Block itself, from the modern block (Block.mcc$vanillaShell), or from 1.7.10's constant table
-# (VanillaBlockConstants), or through the modern loot table (Block.getDrops)
-GENERIC = {
+# Block answers these for a vanilla wrapper from the modern block (or 1.7.10's constant table, or the loot table) when no shim class
+# between it and Block overrides them
+GENERIC_BLOCK = {
     "getCollisionBoundingBoxFromPool", "getSelectedBoundingBoxFromPool", "setBlockBoundsBasedOnState", "addCollisionBoxesToList",
     "collisionRayTrace", "getBlocksMovement", "canProvidePower", "isProvidingWeakPower", "isProvidingStrongPower",
     "hasComparatorInputOverride", "getComparatorInputOverride", "isOpaqueCube", "renderAsNormalBlock", "getRenderType",
-    "getRenderBlockPass", "canPlaceBlockAt", "canBlockStay", "getMobilityFlag", "getDrops", "quantityDropped", "getItemDropped", "damageDropped",
+    "getRenderBlockPass", "canPlaceBlockAt", "canBlockStay", "getMobilityFlag", "getDrops", "quantityDropped", "getItemDropped",
+    "damageDropped",
 }
-IMPORTANT -= GENERIC
+SKIP = ("Sound", "Icon", "registerIcons", "Render", "Color", "SpriteNumber", "requiresMultipleRenderPasses", "Particle")
 
-methods = {}
+methods, supers = {}, {}
 for line in open(os.path.join(legacy, "methods.txt"), encoding="utf-8"):
     p = line.split()
-    if len(p) < 3 or not p[0].startswith("net/minecraft/block/") or p[0].count("/") != 3: continue
-    methods.setdefault(p[0].split("/")[-1], set()).add(p[1])
-supers = {}
+    if len(p) < 4 or not p[0].startswith("net/minecraft/"): continue
+    acc = int(p[3])
+    if acc & 0x2 or acc & 0x8 or p[1] in ("<init>", "<clinit>"): continue
+    methods.setdefault(p[0], set()).add(p[1])
 for line in open(os.path.join(legacy, "hierarchy.txt"), encoding="utf-8"):
     p = line.split()
-    if len(p) >= 2 and p[0].startswith("net/minecraft/block/") and p[0].count("/") == 3:
-        supers[p[0].split("/")[-1]] = p[1].split("/")[-1]
+    if len(p) >= 2 and p[0].startswith("net/minecraft/"): supers[p[0]] = p[1]
+by_simple = {}
+for c in set(methods) | set(supers):
+    by_simple.setdefault(c.split("/")[-1], set()).add(c)
 
-# runtime classes the wrappers use
-bb = open(os.path.join(repo, "src/main/java/org/kylepitcock/legacyconnector/v1_7_10/bridge/BlockBridge.java"), encoding="utf-8").read()
-i = bb.index("RUNTIME_CLASSES = Map.ofEntries("); j = bb.index(");", i)
-runtime = re.findall(r'entry\("(\w+)",\s*"(\w+)"\)', bb[i:j])
-
+_src = {}
 def shim_src(c):
-    p = os.path.join(shim, c + ".java")
-    return open(p, encoding="utf-8").read() if os.path.exists(p) else None
+    if c not in _src:
+        p = os.path.join(shimroot, c + ".java")
+        _src[c] = open(p, encoding="utf-8").read() if os.path.exists(p) else None
+    return _src[c]
+
+_decl = {}
+def declared(c):
+    """Names of the public/protected methods a shim class declares."""
+    if c not in _decl:
+        s = shim_src(c) or ""
+        _decl[c] = set(re.findall(r"\b(?:public|protected)\s+(?:final\s+|synchronized\s+|abstract\s+)*[\w.<>\[\]?, ]+?\s+(\w+)\s*\(", s))
+    return _decl[c]
 
 def shim_super(c):
     s = shim_src(c)
     if s is None: return None
-    m = re.search(r"class " + c + r"\b[^{]*?extends\s+([\w.]+)", s)
-    return m.group(1).split(".")[-1] if m else None
+    m = re.search(r"class\s+" + c.split("/")[-1] + r"\b[^{]*?extends\s+([\w.]+)", s)
+    if not m: return None
+    for cand in by_simple.get(m.group(1).split(".")[-1], ()):
+        if shim_src(cand) is not None: return cand
+    return None
 
-def shim_declares(c, name):
-    s = shim_src(c)
-    return s is not None and re.search(r"\b(public|protected)\s+[\w.<>\[\]]+\s+" + name + r"\s*\(", s) is not None
+def nearest_shim(c, base):
+    while c and c != base and shim_src(c) is None: c = supers.get(c)
+    return c or base
 
-def resolved_class(simple):
-    # as BlockBridge.runtimeClass: the class, else its nearest superclass with a shim file and a VanillaInfo constructor
-    c = simple
-    while c and c != "Block":
-        s = shim_src(c)
-        if s is not None and "VanillaInfo" in s: return c
-        c = supers.get(c)
-    return "Block"
+def gaps(real_cls, shim_cls, base, keep, generic=(), base_covers=False):
+    real_chain = []; c = real_cls
+    while c and c != base: real_chain.append(c); c = supers.get(c)
+    real_chain.append(base)
+    rank = {c: i for i, c in enumerate(real_chain)}
+    shim_chain = []; c = shim_cls
+    while c and c != base: shim_chain.append(c); c = shim_super(c)
+    shim_chain.append(base)
+    out = []
+    for i, c in enumerate(real_chain[:-1]):
+        for m in methods.get(c, ()):
+            if not keep(m) or any(rc in real_chain[:i] and m in methods.get(rc, ()) for rc in real_chain[:i]): continue
+            owner = next((sc for sc in shim_chain if m in declared(sc)), None)
+            if owner is not None and rank.get(owner, len(real_chain)) <= i: continue
+            if m in generic and (owner is None or owner == base): continue
+            if base_covers and owner == base: continue
+            out.append(m)
+    return sorted(set(out))
 
-report = {}
-for name, cls in runtime:
-    rc = resolved_class(cls)
-    # 1.7.10 methods along the real chain up to Block
-    real = set(); c = cls
-    while c and c != "Block":
-        real |= methods.get(c, set()) & IMPORTANT
-        c = supers.get(c)
-    # shim overrides along the shim chain up to Block
-    have = set(); c = rc
-    while c and c != "Block":
-        for m in real:
-            if shim_declares(c, m): have.add(m)
-        c = shim_super(c)
-    missing = sorted(real - have)
-    if missing: report.setdefault((cls, rc), []).append((name, missing))
+def report(rows):
+    grouped = {}
+    for name, real_cls, shim_cls, missing in rows:
+        if missing: grouped.setdefault((real_cls.split("/")[-1], shim_cls.split("/")[-1], tuple(missing)), []).append(name)
+    for (rc, sc, missing), names in sorted(grouped.items()):
+        shown = ", ".join(names[:6]) + ("..." if len(names) > 6 else "")
+        print(f"  {rc} (shim {sc}) [{shown}]: {', '.join(missing)}")
 
-for (cls, rc), entries in sorted(report.items()):
-    names = ", ".join(n for n, _ in entries)
-    print(f"{cls} (runtime {rc}) [{names}]: {', '.join(entries[0][1])}")
+def runtime_table(path, var):
+    src = open(path, encoding="utf-8").read()
+    i = src.index(var + " = Map.ofEntries("); j = src.index(");", i)
+    return re.findall(r'entry\("(\w+)",\s*"(\w+)"\)', src[i:j])
+
+if "blocks" in kinds:
+    base = "net/minecraft/block/Block"
+    rows = []
+    for name, simple in runtime_table(os.path.join(bridge, "BlockBridge.java"), "RUNTIME_CLASSES"):
+        real = "net/minecraft/block/" + simple
+        shim = real
+        while shim and shim != base and not (shim_src(shim) and "VanillaInfo" in shim_src(shim)): shim = supers.get(shim)
+        rows.append((name, real, shim or base, gaps(real, shim or base, base, (lambda m: True) if show_all else (lambda m: m in IMPORTANT_BLOCK), GENERIC_BLOCK)))
+    print("blocks:"); report(rows)
+
+keep_plain = (lambda m: True) if show_all else (lambda m: not any(k in m for k in SKIP))
+if "items" in kinds:
+    base = "net/minecraft/item/Item"
+    rows = []
+    for name, simple in runtime_table(os.path.join(bridge, "ItemBridge.java"), "RUNTIME_CLASSES"):
+        real = "net/minecraft/item/" + simple
+        shim = nearest_shim(real, base)
+        rows.append((name, real, shim, gaps(real, shim, base, keep_plain)))
+    print("items:"); report(rows)
+
+if "entities" in kinds:
+    base = "net/minecraft/entity/Entity"
+    src = open(os.path.join(bridge, "VanillaMobViews.java"), encoding="utf-8").read() + open(os.path.join(bridge, "EntityBridge.java"), encoding="utf-8").read()
+    rows = []
+    for simple in sorted(set(re.findall(r"new (?:[\w.]+\.)?(Entity\w+)\(", src))):
+        cands = sorted(c for c in by_simple.get(simple, ()) if c.startswith("net/minecraft/entity/"))
+        if not cands: continue
+        real = cands[0]
+        shim = nearest_shim(real, base)
+        rows.append((simple, real, shim, gaps(real, shim, base, keep_plain, base_covers=True)))
+    print("entities:"); report(rows)
