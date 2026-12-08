@@ -302,6 +302,20 @@ public final class LegacyRenderTypes extends RenderType {
         return SKY_UNTEXTURED;
     }
 
+    /** {@link #skyUntextured()} with GL_FOG on: the sky fog applies (see LegacySkyFogShader). */
+    private static final RenderType SKY_UNTEXTURED_FOGGED = create("legacyconnector_sky_untextured_fogged", DefaultVertexFormat.POSITION_COLOR,
+            VertexFormat.Mode.QUADS, 1536, false, false,
+            CompositeState.builder()
+                    .setShaderState(new ShaderStateShard(LegacySkyFogShader::get))
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setCullState(NO_CULL)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .createCompositeState(false));
+
+    public static RenderType skyUntexturedFogged() {
+        return LegacySkyFogShader.available() ? SKY_UNTEXTURED_FOGGED : SKY_UNTEXTURED;
+    }
+
     private static final RenderType SKY_UNTEXTURED_ADDITIVE = skyUntexturedAdditive("legacyconnector_sky_untextured_additive", ADDITIVE_TRANSPARENCY);
     private static final RenderType SKY_UNTEXTURED_ADDITIVE_ALPHA = skyUntexturedAdditive("legacyconnector_sky_untextured_additive_alpha", LIGHTNING_TRANSPARENCY);
 

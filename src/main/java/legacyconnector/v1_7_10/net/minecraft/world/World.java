@@ -146,7 +146,20 @@ public class World implements IBlockAccess {
     private LevelAccessor lvl() {
         LevelAccessor region = REGION.get();
         if (region != null && region != mcc$level && mcc$level instanceof Level full && mcc$fullLevel(region) == full) return region;
+        if (mcc$level instanceof net.minecraft.server.level.WorldGenRegion gen && mcc$regionOver(gen)) return gen.getLevel();
         return mcc$level;
+    }
+
+    /**
+     * A generation region whose chunk has finished generating, used later on the server thread: a mod kept the world its generator was
+     * handed and works on it from a tick (Artifice queues its rock clusters and places them at the end of the world tick). 1.7.10 had no
+     * regions, so such deferred work reached the live world; the dead region threw "Requested chunk unavailable during world generation"
+     * on every read. A region lives only while its centre chunk is generating, so once that chunk is fully loaded the full level answers.
+     * Generation threads pay one thread check.
+     */
+    private static boolean mcc$regionOver(net.minecraft.server.level.WorldGenRegion region) {
+        ServerLevel full = region.getLevel();
+        return full.getServer().isSameThread() && mcc$chunkReady(full, region.getCenter().x, region.getCenter().z);
     }
 
     /** Phantom: redirected to {@link #mcc$get$villageCollectionObj}. */
@@ -1776,7 +1789,10 @@ public class World implements IBlockAccess {
      */
     public legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition rayTraceBlocks(legacyconnector.v1_7_10.net.minecraft.util.Vec3 start,
             legacyconnector.v1_7_10.net.minecraft.util.Vec3 end, boolean liquids, boolean ignoreNoBoundingBox, boolean returnLastUncollidable) {
-        var hit = lvl().clip(new net.minecraft.world.level.ClipContext(start.mcc$modern(), end.mcc$modern(),
+        // per-tick traces (HEE's Compendium every player tick) must not load and wait for chunks; an explicit action may (see unloaded)
+        net.minecraft.world.level.BlockGetter view = lvl() instanceof ServerLevel sl && !(MCC_LOAD_ON_READ.get() == Boolean.TRUE && sl.getServer().isSameThread())
+                ? new org.kylepitcock.legacyconnector.v1_7_10.adapter.ReadyChunksView(sl) : lvl();
+        var hit = view.clip(new net.minecraft.world.level.ClipContext(start.mcc$modern(), end.mcc$modern(),
                 ignoreNoBoundingBox ? net.minecraft.world.level.ClipContext.Block.COLLIDER : net.minecraft.world.level.ClipContext.Block.OUTLINE,
                 liquids ? net.minecraft.world.level.ClipContext.Fluid.ANY : net.minecraft.world.level.ClipContext.Fluid.NONE,
                 org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyRayContext.INSTANCE));

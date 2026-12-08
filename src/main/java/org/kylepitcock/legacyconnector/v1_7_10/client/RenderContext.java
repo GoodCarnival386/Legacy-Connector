@@ -137,6 +137,8 @@ public final class RenderContext {
         int strayPushes;
         boolean texture2d = true;
         boolean alphaTest = true;
+        /** GL_FOG; only sky geometry reads it (1.7.10's renderSky fogged the sky plane and the below-horizon disc). */
+        boolean fog = true;
         int alphaFunc = 516; // Vanilla Minecraft enables GL_GREATER, 0.1 during client startup.
         float alphaRef = 0.1f;
         boolean blend;
@@ -374,6 +376,8 @@ public final class RenderContext {
         boolean isolated = !s.guiMatrices.isEmpty();
         if (isolated) beginMatrixScope(s, pose);
         s.frames.push(new Frame(null, pose, buffers, light, overlay, pose.last(), locked, kind, exactDepthState, new int[1], isolated));
+        // 1.7.10 entered renderSky with the sky fog on; a sky renderer turns it off for its sun, moon and stars
+        if (kind == KIND_SKY) s.fog = true;
         resetColor(s);
     }
 
@@ -907,6 +911,15 @@ public final class RenderContext {
     }
 
     /** gui.drawString (same return value), see-through when the legacy code runs without depth testing. */
+    /** {@link #mcc$drawString(GuiGraphics, net.minecraft.client.gui.Font, String, int, int, int, boolean)} for styled text (a legacy font renderer's unicode flag). */
+    public static int mcc$drawString(GuiGraphics gui, net.minecraft.client.gui.Font font, net.minecraft.util.FormattedCharSequence text, int x, int y, int argb, boolean shadow) {
+        if (!mcc$guiDepthOff()) return gui.drawString(font, text, x, y, argb, shadow);
+        int end = font.drawInBatch(text, x, y, argb, shadow, gui.pose().last().pose(), gui.bufferSource(),
+                net.minecraft.client.gui.Font.DisplayMode.SEE_THROUGH, 0, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
+        gui.flush();
+        return end;
+    }
+
     public static int mcc$drawString(GuiGraphics gui, net.minecraft.client.gui.Font font, String text, int x, int y, int argb, boolean shadow) {
         if (!mcc$guiDepthOff()) return gui.drawString(font, text, x, y, argb, shadow);
         int end = font.drawInBatch(text, x, y, argb, shadow, gui.pose().last().pose(), gui.bufferSource(),
@@ -1052,6 +1065,10 @@ public final class RenderContext {
                 && Math.abs(s.alphaRef - 0.1f) < 0.00001f;
     }
 
+    public static void setFog(boolean enabled) {
+        st().fog = enabled;
+    }
+
     public static void setAlphaTest(boolean enabled) {
         State s = st();
         if (s.alphaTest == enabled) return;
@@ -1087,7 +1104,8 @@ public final class RenderContext {
         Frame skyFrame = gui ? null : s.frames.peek();
         if (skyFrame != null && skyFrame.kind == KIND_SKY) {
             if (!(s.additive && s.blend)) {
-                return buffers.getBuffer(stated(s, s.texture2d ? LegacyRenderTypes.skyTextured(texture, s.blend) : LegacyRenderTypes.skyUntextured()));
+                return buffers.getBuffer(stated(s, s.texture2d ? LegacyRenderTypes.skyTextured(texture, s.blend)
+                        : s.fog ? LegacyRenderTypes.skyUntexturedFogged() : LegacyRenderTypes.skyUntextured()));
             }
             if (!s.texture2d) return buffers.getBuffer(stated(s, LegacyRenderTypes.skyUntexturedAdditive(s.additiveAlpha)));
             // a moon or star box drawn with GL_ONE: the world's additive types fogged it away at night
