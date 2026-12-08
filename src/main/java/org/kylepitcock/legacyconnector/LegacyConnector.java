@@ -205,6 +205,8 @@ public final class LegacyConnector {
         org.kylepitcock.legacyconnector.core.network.LightRecheck.install();
         // mods' own client effects asked for by their server code (port fixes)
         org.kylepitcock.legacyconnector.compat.mods.ports.PortFx.install();
+        // per-mod work that hooks the game itself (compat/mods)
+        org.kylepitcock.legacyconnector.compat.mods.ModHooks.install();
         org.kylepitcock.legacyconnector.vb1_7_3.PlayerMotionB173.init();
         org.kylepitcock.legacyconnector.vb1_7_3.BetaRidingB173.init();
         org.kylepitcock.legacyconnector.vb1_7_3.AudioB173.init();

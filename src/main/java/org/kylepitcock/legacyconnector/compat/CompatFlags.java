@@ -12,7 +12,10 @@ public enum CompatFlags implements Switch {
             "1.20.1 Palladium compat: logs the flight key handling."),
     /** Logs the renderer registrations the Palladium compat sees. */
     PALLADIUM_RENDERER_REGISTRY_DEBUG("legacyconnector.debug.palladiumRendererRegistry", Type.FLAG, "false", Category.DEBUG,
-            "1.20.1 Palladium compat: logs the renderer registry calls.");
+            "1.20.1 Palladium compat: logs the renderer registry calls."),
+    /** false: ChromatiCraft's one-time End overhaul setup is no longer run ahead of the first End arrival. */
+    CHROMATICRAFT_END_WARMUP("legacyconnector.chromaticraftEndWarmup", Type.TOGGLE, "true", Category.COMPAT,
+            "ChromatiCraft compat: false stops generating the End arrival chunk at server start (the mod's one-time End setup then runs on the first End visit).");
 
     private final String property;
     private final Type type;
