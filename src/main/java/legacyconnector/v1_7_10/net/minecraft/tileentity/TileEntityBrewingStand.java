@@ -46,6 +46,11 @@ public class TileEntityBrewingStand extends VanillaInventoryTile implements lega
         return getBrewTime();
     }
 
+    @Override
+    public String getInventoryName() {
+        return "container.brewing";
+    }
+
     /** 1.7.10's rule for a mod's subclass: an ingredient in slot 3, potions and glass bottles in the others; the modern stand answers its own. */
     @Override
     public boolean isItemValidForSlot(int slot, legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack) {

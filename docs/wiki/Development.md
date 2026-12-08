@@ -293,6 +293,60 @@ What is asserted:
 
 Not covered: music and sound playback (client only; a global hook that cancels or swallows sound events cannot be seen on a dedicated server), proxy login (Velocity modern forwarding needs a real proxy), client rendering (missing models, renderers, textures; see the screenshot tests).
 
+## Vanilla oracle (1.7.10's own classes against the shim)
+
+`tools/dev/scan_vanilla_overrides.py` finds vanilla queries the shim does not override at all. It cannot see a method that exists
+but answers differently from 1.7.10 (stairs that lost the model's explosion resistance). The oracle covers that: it runs 1.7.10's
+**real** block, item and tile entity classes on top of the shim, and compares their answers with the shim's vanilla objects.
+
+- Build: `sh tools/dev/oracle/build_oracle.sh` (needs the devtools: `tools/fetch_devtools.sh`; set `DEVTOOLS=` to use another checkout's
+  `build/devtools`). `BuildOracle.java` remaps the vanilla client jar to SRG names and copies every `Block*`/`Item*`/`TileEntity*` class
+  below its base (and their inner classes) to `lcoracle/...`. It points a copy's own calls (`this`, `super`, its statics) at the copies,
+  while references to other game classes keep their API names. It copies `Block.registerBlocks` and `Item.registerItems` into
+  `lcoracle/Registry`, so the oracle objects get vanilla's constructor arguments and setters. Their registries are collected by
+  `OracleRegistry`, which also answers `getItemFromBlock`/`getBlockFromItem` for oracle objects. It adds an empty `@Mod` (`lcoracle`)
+  so that the loader translates the jar like any 1.7.10 mod. Before writing, it verifies every method the way the JVM will, using
+  1.7.10's hierarchy with the copies under their originals:
+  - a setter that returns `this` under its 1.7.10 type gets the copy's type;
+  - a method that hands the copy to game code typed with the original class (a rail's shape update, a chest's neighbour check) throws
+    instead.
+
+  The build prints both lists. The jar holds Mojang's code: it stays in `build/devtools/oracle`, is never committed and never shipped.
+- Run: put `vanilla-oracle-1710.jar` in `<run>/mods/1.7.10/`, then run
+  `./gradlew runServerSubTest -PsubTestDir=<run> -PselfTestParts=oracle`. `OracleSelfTest` asks every block, item and tile entity the
+  same questions on both sides, with the same arguments:
+  - pure queries: per metadata the block keeps;
+  - world queries: at a scratch position over stone, after `setBlockBoundsBasedOnState`, as 1.7.10's callers did;
+  - item queries: per subtype 1.7.10 listed;
+  - inventory queries for the container tiles.
+
+  Each difference becomes `ORACLE MISMATCH <kind> <name> <query>: 1.7.10=<value> shim=<value>` (first 500 in the log). The summary line
+  is `ORACLE SELF TEST: N blocks, M items, T tile entities, A answers compared; X mismatches (Y allowed)`, and the full list goes to
+  `<run>/oracle-report.txt`. Without the jar the test logs that it was skipped.
+- Intended differences (the modern game's shapes, stack sizes, drops from loot tables) are regular expressions in
+  `src/main/resources/legacyconnector/oracle-allow.txt`, each with its reason.
+- The run also writes `<run>/oracle-vanilla-1710.tsv`, which is what 1.7.10's vanilla objects held:
+  - per block: hardness, resistance, light, opacity, slipperiness, sound, material, tab, neighbour brightness, random ticks, and per
+    metadata the map colour, dropped item and damage, plus the usual quantity, and whether it is an opaque cube and a normal block, its
+    render type and render pass;
+  - per item: tab, 3D, enchantability, and rarity per metadata.
+
+  The shim's vanilla shells load it from `src/main/resources/legacyconnector/v1_7_10/vanilla-objects.tsv` (`VanillaObjects1710`).
+  After changing what the table records, copy the file there and run again.
+- Limits:
+  - The oracle uses the vanilla jar without Forge's patches. Where Forge changed a vanilla class (stairs and top slabs solid on their
+    full sides, logs `isWood`), the oracle side shows the shim base class's default; the allowlist names those.
+  - It also uses the shim's `Material`/`MapColor` objects, so a mismatch can expose a shim constant (`Material.web` blocking movement
+    was one).
+  - Copies handed to game code under the original type (see the build) are not compared.
+- State (2026-12-08): 71,288 answers compared, 753 allowed. The 37 left are item unlocalized names: records (`item.record`), skull per
+  metadata, sandstone normal/carved, the tallgrass shrub, brewing stand, flower pot, cooked fish. They are open because the shim's
+  display names depend on the modern names. Fixed through the oracle: the table above; `Material.web`; obsidian's map colour; carpet;
+  carrot and potato drops (`BlockCarrot`, `BlockPotato`); dirt and stone brick drop damage; air, spawner and snow-layer answers;
+  dropper and brewing stand names; weighted pressure plates; the ender chest and daylight detector
+  tile views; armour render indices; beacon payments; and the lit redstone torch, which compared the bare legacy name with the
+  namespaced one and gave no power.
+
 ## Link probe (automated compatibility results)
 
 Like the Sinytra Connector checker, `tools/compat/probe.py` translates mod jars offline, without starting the game, and records whether every

@@ -341,7 +341,7 @@ public final class ItemBridge {
      * The modern item of a 1.7.10 vanilla name and damage: the game's own 1.12 upgrade tables, except where 1.7.10 differed from
      * 1.12 (beds had no colours and were red; 1.12 reads damage 0 as white).
      */
-    static net.minecraft.world.item.Item vanillaItem(String legacyName, int meta) {
+    public static net.minecraft.world.item.Item vanillaItem(String legacyName, int meta) {
         if ("bed".equals(legacyName) || "minecraft:bed".equals(legacyName)) return Items.RED_BED;
         return VanillaFlattening.item(legacyName, meta);
     }

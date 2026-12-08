@@ -59,7 +59,16 @@ public class Item {
         this.unlocalizedName = org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaNames.unlocalized(false, info.legacyName());
         this.iconString = info.legacyName();
         ItemBridge.initVanilla(this, info);
+        // what 1.7.10's own registration gave this item (stack sizes, durability and subtypes stay the modern item's: its stacks live in modern inventories)
+        this.mcc$row = org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaObjects1710.item(info.legacyName());
+        if (mcc$row != null) {
+            if (org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaObjects1710.constant(CreativeTabs.class, mcc$row.tab()) instanceof CreativeTabs tab) this.tabToDisplayOn = tab;
+            this.bFull3D = mcc$row.full3D();
+        }
     }
+
+    /** 1.7.10's values for a vanilla item (VanillaObjects1710), or null. */
+    private org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaObjects1710.ItemRow mcc$row;
 
     /** Lets the bridge copy modern properties into a vanilla wrapper. */
     public void mcc$setVanillaProperties(int stackSize, int maxDamage, boolean subtypes) {
@@ -424,13 +433,16 @@ public class Item {
         return stack.getItemDamage();
     }
 
+    /** Forge 1.7.10: emeralds, diamonds, gold and iron ingots pay for a beacon's effect. */
     public boolean isBeaconPayment(ItemStack stack) {
-        return false;
+        return this == legacyconnector.v1_7_10.net.minecraft.init.Items.emerald || this == legacyconnector.v1_7_10.net.minecraft.init.Items.diamond
+                || this == legacyconnector.v1_7_10.net.minecraft.init.Items.gold_ingot || this == legacyconnector.v1_7_10.net.minecraft.init.Items.iron_ingot;
     }
 
     public static final java.util.UUID itemModifierUUID = java.util.UUID.fromString("CB3F55D3-645C-4F38-A497-9C13A33DB5CF");
 
     public int getItemEnchantability() {
+        if (mcc$row != null && mcc$vanillaShell()) return mcc$row.enchantability();
         // 1.7.10's ItemBook: the vanilla book wrapper is a plain Item
         return mcc$vanilla != null && "minecraft:book".equals(mcc$vanilla.legacyName()) ? 1 : 0;
     }
@@ -460,6 +472,12 @@ public class Item {
     }
 
     public EnumRarity getRarity(ItemStack stack) {
+        // (a stack with a tag, an enchanted or stored-enchantment one, answers from the modern stack as before)
+        if (mcc$row != null && mcc$vanillaShell() && stack != null && !stack.hasTagCompound()) {
+            int meta = stack.getItemDamage();
+            String r = mcc$row.rarity()[meta >= 0 && meta < mcc$row.rarity().length ? meta : 0];
+            for (EnumRarity e : EnumRarity.values()) if (e.name().equals(r)) return e;
+        }
         if (mcc$vanillaShell() && stack != null) {
             switch (stack.mcc$modern().getRarity()) {
                 case UNCOMMON: return EnumRarity.uncommon;
