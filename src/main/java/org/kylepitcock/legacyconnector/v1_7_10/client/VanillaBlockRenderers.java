@@ -301,7 +301,7 @@ public final class VanillaBlockRenderers {
 
     /**
      * A vanilla render type whose shape RenderBlocks.renderBlockByRenderType already draws (torches, ladders, rails, levers, cacti, beds,
-     * vines, stems, fence gates, lily pads, logs): the block's bounds first, then 1.7.10's own dispatcher. A block whose class does not
+     * vines, stems, fences and fence gates, lily pads, logs): the block's bounds first, then 1.7.10's own dispatcher. A block whose class does not
      * fit the type it claims is drawn as a cube by the dispatcher itself.
      */
     private static final class ByType implements ISimpleBlockRenderingHandler {
@@ -342,7 +342,7 @@ public final class VanillaBlockRenderers {
     /** Render type to built-in handler: doors (7), panes and stained glass panes (18, 41), walls (32), and the shapes of {@link ByType}. Port a new type by adding it here. */
     private static final java.util.Map<Integer, ISimpleBlockRenderingHandler> HANDLERS = java.util.Map.ofEntries(
             java.util.Map.entry(7, DOOR), java.util.Map.entry(18, PANE), java.util.Map.entry(41, PANE), java.util.Map.entry(32, WALL),
-            java.util.Map.entry(2, new ByType(2)), java.util.Map.entry(10, new ByType(10)), java.util.Map.entry(8, new ByType(8)), java.util.Map.entry(9, new ByType(9)),
+            java.util.Map.entry(2, new ByType(2)), java.util.Map.entry(10, new ByType(10)), java.util.Map.entry(11, new ByType(11)), java.util.Map.entry(8, new ByType(8)), java.util.Map.entry(9, new ByType(9)),
             java.util.Map.entry(12, new ByType(12)), java.util.Map.entry(13, new ByType(13)), java.util.Map.entry(14, new ByType(14)),
             java.util.Map.entry(19, new ByType(19)), java.util.Map.entry(20, new ByType(20)), java.util.Map.entry(21, new ByType(21)),
             java.util.Map.entry(23, new ByType(23)), java.util.Map.entry(31, new ByType(31)));
