@@ -394,7 +394,22 @@ such as "crafting" and "table" don't identify a table). A list no block is named
 mechanic) and shows nothing. Every recipe shows once: the recipes only one table crafts are that table's category, titled as the game
 names it; recipes several tables share (the same shape, cells and result) are a category of their own with all of those tables as its
 machines (EMI's bottom row), titled after those tables and their common name ("Haradric, Umbaric & Gulfen Crafting Tables").
-Machine matching of every NEI handler also looks at items a mod keeps out of its creative tabs (by registry id).
+Machine matching of every NEI handler also looks at items a mod keeps out of its creative tabs (by registry id), and at every subtype
+of every item: NEI's item list is filled from each item's `getSubItems` for its own creative tabs (and the null tab), so the machines of
+a multi-block item (Mariculture's Sifter, Vat, Crucible Furnace, casters) are found by their own names. A name that is still an
+untranslated key (`tile.x.name`) matches by its registry path's words instead. A table's copies of the game's recipes are matched with
+the ore dictionary entries that were still empty when the copy was made as wildcards, so they are left out too.
+
+Furnace-style machines: a mod without NEI handlers may keep a machine's recipes like vanilla's smelting list: a class with its own static
+instance (or a static getter of itself), a `Map` and an `(ItemStack) -> ItemStack` lookup (Eternal Frost's Ice Oven and Frosted Furnace).
+`compat/nei/LegacyMachineRecipes` reads the maps (key: stack, item or block, also `meta -> result` maps; vanilla's smelting list is
+skipped) and shows them in furnace layout, one category per machine (titled after the class: "Frozen Furnace Recipes" -> the block that
+matches), with the recipes several machines share in one category listing all of them. Mods that register NEI handlers of their own
+are skipped (their handlers already show them).
+
+Handlers that list everything only for an id nothing names (NEI reached them through single-item lookups): when the overlay and
+transfer-rectangle ids list nothing, the string constants the handler's `loadCraftingRecipes(String, Object...)` compares against
+are tried (not "item", "liquid", "fluid", "fuel").
 `-PneiDump` on `runServerSubTest` logs each handler's recipe count, fluid recipes, catalysts and the crafting stations ("NEI DUMP").
 
 ## Creative listing of 1.4.7 to 1.6.4 mods

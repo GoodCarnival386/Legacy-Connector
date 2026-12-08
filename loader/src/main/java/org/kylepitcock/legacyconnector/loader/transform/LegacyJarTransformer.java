@@ -686,6 +686,9 @@ public final class LegacyJarTransformer {
         for (ClassNode node : nodes.values()) Am2GravityFix.apply(node);
         for (ClassNode node : nodes.values()) Am2SpellBookFix.apply(node);
         for (ClassNode node : nodes.values()) Am2LecternFix.apply(node);
+        int downgraded = 0;
+        for (ClassNode node : nodes.values()) downgraded += JvmDowngraderStubs.apply(node);
+        if (downgraded > 0) result.notes.add(downgraded + " JVM Downgrader stub call(s) turned back into the Java 21 methods they replace");
         int absent = 0;
         for (ClassNode node : nodes.values()) absent += AbsentDependencyStubber.apply(node, hierarchy, result.links);
         if (absent > 0) result.notes.add(absent + " method(s) use mods that are not installed; they throw NoClassDefFoundError if called");

@@ -271,8 +271,29 @@ public final class NeiBridge {
             for (Object o : org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge.legacyRegistry()) {
                 if (!(o instanceof legacyconnector.v1_7_10.net.minecraft.item.Item item)) continue;
                 try {
+                    // as NEI lists them: every item asked for its subtypes once per creative tab it is in (a block item without the
+                    // subtypes flag can still have them, and some blocks list theirs only for their own tab)
                     List<ItemStack> subs = new ArrayList<>();
-                    if (item.getHasSubtypes()) item.getSubItems(item, null, subs);
+                    java.util.Set<String> seen = new java.util.HashSet<>(); // a stack listed by several tabs once (NBT variants kept)
+                    legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs[] tabs;
+                    try {
+                        tabs = item.getCreativeTabs();
+                    } catch (RuntimeException | LinkageError e) {
+                        tabs = null;
+                    }
+                    // no tab first (what every item answers in full), then each of its tabs (blocks that list their subtypes per tab)
+                    List<legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs> asked = new ArrayList<>();
+                    asked.add(null);
+                    if (tabs != null) for (var t : tabs) if (t != null) asked.add(t);
+                    for (var tab : asked) {
+                        List<ItemStack> listed = new ArrayList<>();
+                        try {
+                            item.getSubItems(item, tab, listed);
+                        } catch (RuntimeException | LinkageError e) {
+                            continue;
+                        }
+                        for (ItemStack s : listed) if (s != null && s.getItem() != null && seen.add(System.identityHashCode(s.getItem()) + ":" + s.getItemDamage() + ":" + s.getTagCompound())) subs.add(s);
+                    }
                     if (subs.isEmpty()) subs.add(new ItemStack(item, 1, 0));
                     all.addAll(subs);
                 } catch (RuntimeException | LinkageError e) {
@@ -358,6 +379,18 @@ public final class NeiBridge {
             // a handler whose transfer rectangles cannot be read lists only its overlay id
         }
         NeiRecipeIds recipeIds = new NeiRecipeIds(keyName(handler));
+        listInto(handler, ids, recipeIds, out);
+        if (out.isEmpty()) {
+            // a handler that lists everything only for an id no GUI or overlay names (NEI reached it by looking up single items): the
+            // ids its own loadCraftingRecipes(String, Object...) compares against
+            java.util.LinkedHashMap<String, Object[]> more = new java.util.LinkedHashMap<>();
+            for (String id : lookupIds(handler.getClass())) if (!ids.containsKey(id)) more.put(id, new Object[0]);
+            listInto(handler, more, recipeIds, out);
+        }
+        return out;
+    }
+
+    private static void listInto(TemplateRecipeHandler handler, Map<String, Object[]> ids, NeiRecipeIds recipeIds, List<Recipe> out) {
         for (var id : ids.entrySet()) {
             try {
                 TemplateRecipeHandler h = handler.newInstance();
@@ -373,8 +406,41 @@ public final class NeiBridge {
                 LOG.warn("NEI handler {} could not list its recipes for \"{}\": {}", handler.getClass().getName(), id.getKey(), e.toString());
             }
         }
+    }
+
+    /** The string constants of a handler's {@code loadCraftingRecipes(String, Object...)} (its class or the nearest that has one). */
+    private static List<String> lookupIds(Class<?> type) {
+        List<String> out = new ArrayList<>();
+        for (Class<?> c = type; c != null && c != TemplateRecipeHandler.class && c != Object.class; c = c.getSuperclass()) {
+            if (c.getName().startsWith("legacyconnector.") || c.getName().startsWith("org.kylepitcock.")) break;
+            byte[] bytes;
+            try (var in = c.getClassLoader() == null ? null : c.getClassLoader().getResourceAsStream(c.getName().replace('.', '/') + ".class")) {
+                if (in == null) continue;
+                bytes = in.readAllBytes();
+            } catch (Exception e) {
+                continue;
+            }
+            boolean[] found = new boolean[1];
+            new org.objectweb.asm.ClassReader(bytes).accept(new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                @Override
+                public org.objectweb.asm.MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                    if (!descriptor.equals("(Ljava/lang/String;[Ljava/lang/Object;)V") || !name.equals("loadCraftingRecipes")) return null;
+                    found[0] = true;
+                    return new org.objectweb.asm.MethodVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                        @Override
+                        public void visitLdcInsn(Object value) {
+                            if (value instanceof String id && !id.isBlank() && !LOOKUP_KINDS.contains(id) && !out.contains(id)) out.add(id);
+                        }
+                    };
+                }
+            }, org.objectweb.asm.ClassReader.SKIP_DEBUG | org.objectweb.asm.ClassReader.SKIP_FRAMES);
+            if (found[0]) break;
+        }
         return out;
     }
+
+    /** NEI's lookup kinds: these ids need the stack or fluid looked up, never list everything. */
+    private static final java.util.Set<String> LOOKUP_KINDS = java.util.Set.of("item", "liquid", "fluid", "fuel");
 
     /**
      * A handler's getResult() may adjust the stack it shows ({@code PositionedStack.item}, the permutation drawn) without touching
@@ -717,8 +783,12 @@ public final class NeiBridge {
                         : String.join(", ", own.subList(0, own.size() - 1)) + " & " + own.get(own.size() - 1);
                 String plural = bench.endsWith("s") ? bench : bench + "s";
                 title = tables.isEmpty() ? (mod != null ? mod + " " : "") + plural : tables + " " + plural;
-            } else if (mod != null) {
-                title = mod + " " + title;
+            } else {
+                // no common name ("Frozen Furnace", "Ice Oven"): all of them
+                List<String> all = new ArrayList<>();
+                for (String[] n : names) if (n.length > 0) all.add(String.join(" ", n));
+                if (all.size() >= 2) title = String.join(", ", all.subList(0, all.size() - 1)) + " & " + all.get(all.size() - 1);
+                else if (mod != null) title = mod + " " + title;
             }
         }
         List<net.minecraft.world.item.ItemStack> catalysts = new ArrayList<>();
@@ -913,7 +983,9 @@ public final class NeiBridge {
                     // the registry path apart: a table may be named for a place or people ("Lindon Crafting Table") while its id and
                     // the recipe set keep the faction's name ("highelvencraftingtable", "highElvenRecipes")
                     java.util.Set<String> idWords = new java.util.LinkedHashSet<>(words(key.getPath(), true));
-                    if (name != null && !name.isBlank() && !name.contains(".name")) words.addAll(words(name.replaceAll("§.", ""), true));
+                    // an untranslated key ("tile.vat.name", "itemGroup.jewelryTab") is not a name
+                    if (name != null && !name.isBlank() && !name.contains(".name") && !(name.indexOf(' ') < 0 && name.indexOf('.') > 0))
+                        words.addAll(words(name.replaceAll("§.", ""), true));
                     else words.addAll(idWords);
                     if (words.isEmpty()) continue;
                     boolean block = s.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBlock;

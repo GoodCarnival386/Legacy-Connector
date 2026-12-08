@@ -56,6 +56,7 @@ public final class LegacyCraftingManagers {
         List<byte[]> handlerBytes = null;
         int scanned = 0;
         List<String> found = new ArrayList<>();
+        List<Class<?>> machines = new ArrayList<>();
         ClassLoader loader = Thread.currentThread().getContextClassLoader();
         for (var file : ModList.get().getModFiles()) {
             for (var data : file.getFile().getScanResult().getClasses()) {
@@ -74,7 +75,16 @@ public final class LegacyCraftingManagers {
                 }
                 scanned++;
                 int kind = looksLikeManager(bytes);
-                if (kind == 0) continue;
+                if (kind == 0) {
+                    if (LegacyMachineRecipes.looksLikeMachine(bytes)) {
+                        try {
+                            machines.add(Class.forName(name, true, loader));
+                        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                            LOG.debug("Machine recipes {} could not be loaded: {}", name, e.toString());
+                        }
+                    }
+                    continue;
+                }
                 try {
                     Class<?> type = Class.forName(name, true, loader);
                     if (kind == 2) {
@@ -99,6 +109,15 @@ public final class LegacyCraftingManagers {
                     LOG.debug("Crafting manager {} could not be read: {}", name, e.toString());
                 }
             }
+        }
+        if (!machines.isEmpty()) {
+            // a mod that ships NEI handlers shows its machines there
+            java.util.Set<Object> modsWithHandlers = new java.util.HashSet<>();
+            for (TemplateRecipeHandler h : NeiBridge.templateHandlers()) {
+                String n = h.getClass().getName();
+                if (!n.startsWith("org.kylepitcock.") && !n.startsWith("legacyconnector.")) modsWithHandlers.add(LegacyMachineRecipes.modOf(h.getClass()));
+            }
+            LegacyMachineRecipes.register(machines, modsWithHandlers, found);
         }
         LOG.info("{} legacy crafting manager(s) shown as recipe categories ({} classes looked at, {} ms): {}", found.size(), scanned,
                 (System.nanoTime() - start) / 1_000_000L, found);
@@ -357,14 +376,13 @@ public final class LegacyCraftingManagers {
     static List<Spec> readSpecs(Class<?> manager, List<?> recipes) {
         List<Spec> out = new ArrayList<>();
         if (recipes == null) return out;
-        java.util.Set<String> game = gameTableKeys();
         int mirrored = 0;
         for (Object r : new ArrayList<>(recipes)) {
             Spec s = spec(r);
             if (s == null || s.width() > 7 || s.height() > 7) continue;
             // tables that also craft everything the game's table does copy its recipes into their own list: those are already shown as
             // crafting recipes, the category keeps the table's own
-            if (game.contains(key(s))) {
+            if (isGameCopy(s)) {
                 mirrored++;
                 continue;
             }
@@ -374,25 +392,58 @@ public final class LegacyCraftingManagers {
         return out;
     }
 
-    private static java.util.Set<String> gameTableKeys;
+    /** The game's crafting table recipes: by result, each recipe's cells (as {@link #cells}). Built once. */
+    private static Map<String, List<List<String>>> gameTable;
 
-    /** The recipes of the game's own crafting table, as {@link #key}s (built once). */
-    private static java.util.Set<String> gameTableKeys() {
-        if (gameTableKeys != null) return gameTableKeys;
-        java.util.Set<String> keys = new java.util.HashSet<>();
+    private static Map<String, List<List<String>>> gameTable() {
+        if (gameTable != null) return gameTable;
+        Map<String, List<List<String>>> table = new HashMap<>();
         try {
             for (Object r : new ArrayList<>(CraftingManager.getInstance().getRecipeList())) {
                 Spec s = spec(r);
-                if (s != null) keys.add(key(s));
+                if (s != null) table.computeIfAbsent(result(s), k -> new ArrayList<>()).add(cells(s));
             }
         } catch (RuntimeException | LinkageError e) {
             LOG.debug("Crafting table recipes could not be read: {}", e.toString());
         }
-        return gameTableKeys = keys;
+        return gameTable = table;
     }
 
-    /** A recipe's result and ingredients (in any order; an ore dictionary entry by its first stack). */
-    static String key(Spec s) {
+    /**
+     * Whether a recipe copies one of the game's crafting table: the same result and ingredients, in any order. An ore dictionary entry
+     * that was still empty when the mod copied the recipe (its own snapshot of the list) stands for any ore entry of the game's recipe.
+     */
+    static boolean isGameCopy(Spec s) {
+        List<List<String>> candidates = gameTable().get(result(s));
+        if (candidates == null) return false;
+        List<String> mine = cells(s);
+        for (List<String> theirs : candidates) {
+            if (theirs.size() != mine.size()) continue;
+            List<String> left = new ArrayList<>(theirs);
+            int open = 0;
+            for (String c : mine) {
+                if (c.equals(EMPTY_ORE)) open++;
+                else if (!left.remove(c)) {
+                    open = -1;
+                    break;
+                }
+            }
+            if (open < 0) continue;
+            int ores = 0;
+            for (String c : left) if (c.startsWith("L")) ores++;
+            if (ores == left.size() && left.size() == open) return true;
+        }
+        return false;
+    }
+
+    private static final String EMPTY_ORE = "L?";
+
+    private static String result(Spec s) {
+        return stackKey(s.output()) + "x" + ItemStack.mcc$get$stackSize(s.output());
+    }
+
+    /** A recipe's ingredients, sorted (an ore dictionary entry by its first stack, {@link #EMPTY_ORE} when it has none). */
+    static List<String> cells(Spec s) {
         List<String> cells = new ArrayList<>();
         for (Object c : s.cells()) {
             if (c == null) continue;
@@ -401,11 +452,16 @@ public final class LegacyCraftingManagers {
                 // an ore dictionary entry by its first stack: lists are fresh views, and a copy made at a mod's init holds a snapshot
                 // that later registrations have grown past (entries are only ever appended)
                 Object first = options.isEmpty() ? null : options.iterator().next();
-                cells.add("L" + (first instanceof ItemStack st ? stackKey(st) : String.valueOf(first)));
+                cells.add(first == null ? EMPTY_ORE : "L" + (first instanceof ItemStack st ? stackKey(st) : String.valueOf(first)));
             } else cells.add(String.valueOf(c));
         }
         java.util.Collections.sort(cells);
-        return stackKey(s.output()) + "x" + ItemStack.mcc$get$stackSize(s.output()) + "=" + String.join(",", cells);
+        return cells;
+    }
+
+    /** A recipe's result and ingredients (in any order). */
+    static String key(Spec s) {
+        return result(s) + "=" + String.join(",", cells(s));
     }
 
     private static String stackKey(ItemStack st) {

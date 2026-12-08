@@ -72,6 +72,10 @@ and isolated (today: the DragonAPI crafting/smelting hooks in `CoremodHooks`).
   exist nowhere (what some mods' own coremods did).
 - Integrations with mods that are not installed: methods that need an absent API are replaced by a lazy
   `NoClassDefFoundError`, so the rest of the class still loads (the JVM verifies whole classes at once).
+- Jars downgraded with JVM Downgrader (built for a newer Java, run on Java 8 through stub classes such as
+  `xyz.wagyourtail.jvmdg.j21.stub.java_base.J_U_List`, e.g. GTNH builds) without its runtime: `JvmDowngraderStubs` turns each stub call
+  (and method reference) back into the Java 21 method it replaced (the stub's package letters and class name name the JDK class; an
+  instance method's receiver is the stub's first argument), before absent classes are stubbed out.
 - Access transformers: the shim is public and non-final throughout, as mods compiled against AT-widened Minecraft.
 - FML's Scala language adapter (`object` mods) and the libraries 1.7.10 shipped: Scala 2.11, Trove, vecmath.
 - Bundled libraries (Scala 2.11 + akka, typesafe config, Trove, vecmath, javax.activation) are resources of the loader jar, not jar-in-jar entries
