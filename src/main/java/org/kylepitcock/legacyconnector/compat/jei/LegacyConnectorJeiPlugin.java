@@ -89,9 +89,10 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
         IGuiHelper gui = registration.getJeiHelpers().getGuiHelper();
         for (TemplateRecipeHandler handler : NeiBridge.templateHandlers()) {
             List<NeiBridge.Recipe> recipes = NeiBridge.recipes(handler);
-            String path = "nei_" + NeiBridge.keyClass(handler).getName().toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
+            String path = "nei_" + NeiBridge.keyName(handler).toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
             // under the mod's namespace (JEI names a category's mod after it), with the mod's machine as icon and catalyst
             NeiBridge.Presentation shown = NeiBridge.present(handler, recipes);
+            if (!shown.listed()) continue;
             RecipeType<NeiBridge.Recipe> type = RecipeType.create(shown.namespace(), path, NeiBridge.Recipe.class);
             net.minecraft.world.item.ItemStack iconStack = !shown.catalysts().isEmpty() ? shown.catalysts().get(0)
                     : !recipes.isEmpty() && !recipes.get(0).outputs().isEmpty() && !recipes.get(0).outputs().get(0).stacks().isEmpty()

@@ -69,6 +69,7 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
             try {
                 List<NeiBridge.Recipe> listed = NeiBridge.recipes(handler);
                 Category c = category(handler, listed);
+                if (c == null) continue;
                 registry.addCategory(c);
                 categories++;
                 for (ItemStack catalyst : c.catalysts) {
@@ -171,7 +172,8 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
 
     private static Category category(TemplateRecipeHandler handler, List<NeiBridge.Recipe> recipes) {
         NeiBridge.Presentation shown = NeiBridge.present(handler, recipes);
-        String path = "nei_" + NeiBridge.keyClass(handler).getName().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
+        if (!shown.listed()) return null;
+        String path = "nei_" + NeiBridge.keyName(handler).toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
         ItemStack iconStack = !shown.catalysts().isEmpty() ? shown.catalysts().get(0)
                 : !recipes.isEmpty() && !recipes.get(0).outputs().isEmpty() && !recipes.get(0).outputs().get(0).stacks().isEmpty()
                 ? recipes.get(0).outputs().get(0).stacks().get(0)

@@ -30,9 +30,20 @@ public final class NeiBridge {
      */
     public interface Owned {
         Class<?> mcc$ownerClass();
+
+        /** Which of the owner's recipe sets this handler shows, when one class has several (null: its only one). */
+        default String mcc$ownerPart() {
+            return null;
+        }
     }
 
     /** The class a handler stands for: its own, or for an {@link Owned} handler the legacy class it shows. */
+    /** The handler's identity: its owner class, plus the recipe set for an owner with several. */
+    public static String keyName(Object handler) {
+        String part = handler instanceof Owned o ? o.mcc$ownerPart() : null;
+        return keyClass(handler).getName() + (part == null ? "" : "$" + part);
+    }
+
     public static Class<?> keyClass(Object handler) {
         return handler instanceof Owned o && o.mcc$ownerClass() != null ? o.mcc$ownerClass() : handler.getClass();
     }
@@ -122,7 +133,7 @@ public final class NeiBridge {
     }
 
     public static synchronized void registerCraftingHandler(ICraftingHandler handler) {
-        if (handler != null) CRAFTING.putIfAbsent(keyClass(handler), handler);
+        if (handler != null) CRAFTING.putIfAbsent(keyName(handler), handler);
     }
 
     public static synchronized void registerUsageHandler(IUsageHandler handler) {
@@ -338,7 +349,7 @@ public final class NeiBridge {
         } catch (RuntimeException | LinkageError e) {
             // a handler whose transfer rectangles cannot be read lists only its overlay id
         }
-        NeiRecipeIds recipeIds = new NeiRecipeIds(keyClass(handler));
+        NeiRecipeIds recipeIds = new NeiRecipeIds(keyName(handler));
         for (var id : ids.entrySet()) {
             try {
                 TemplateRecipeHandler h = handler.newInstance();
@@ -512,7 +523,7 @@ public final class NeiBridge {
             TemplateRecipeHandler h = handler.newInstance();
                         if (usage) h.loadUsageRecipes("item", legacy);
             else h.loadCraftingRecipes("item", legacy);
-            NeiRecipeIds recipeIds = new NeiRecipeIds(keyClass(handler));
+            NeiRecipeIds recipeIds = new NeiRecipeIds(keyName(handler));
             for (int i = 0; i < h.numRecipes(); i++) {
                 try {
                     out.add(promote(handler, recipeOf(h, i)).identifiedBy(recipeIds));
@@ -546,7 +557,7 @@ public final class NeiBridge {
                 TemplateRecipeHandler h = handler.newInstance();
                 if (usage) h.loadUsageRecipes("liquid", legacy);
                 else h.loadCraftingRecipes("liquid", legacy);
-                NeiRecipeIds recipeIds = new NeiRecipeIds(keyClass(handler));
+                NeiRecipeIds recipeIds = new NeiRecipeIds(keyName(handler));
                 for (int i = 0; i < h.numRecipes(); i++) {
                     try {
                         out.add(promote(handler, recipeOf(h, i)).identifiedBy(recipeIds));
@@ -569,7 +580,11 @@ public final class NeiBridge {
      * recipe type's namespace), its title and the machines that run its recipes (the category's icon and catalysts, may be
      * empty).
      */
-    public record Presentation(String namespace, String title, List<net.minecraft.world.item.ItemStack> catalysts) {}
+    public record Presentation(String namespace, String title, List<net.minecraft.world.item.ItemStack> catalysts, boolean listed) {
+        public Presentation(String namespace, String title, List<net.minecraft.world.item.ItemStack> catalysts) {
+            this(namespace, title, catalysts, true);
+        }
+    }
 
     private static final java.util.Set<String> STOP_WORDS = java.util.Set.of("recipe", "recipes", "handler", "nei", "the", "of", "and", "for",
             "with", "shaped", "shapeless", "usage", "usages", "uses", "tile", "item", "items", "block", "blocks", "name", "gui", "custom", "mod", "template");
@@ -577,10 +592,13 @@ public final class NeiBridge {
     private static final java.util.Set<String> MACHINE_WORDS = java.util.Set.of("table", "worktable", "workbench", "bench", "altar", "furnace",
             "machine", "crafter", "station", "press", "grinder", "crusher", "smelter", "forge", "anvil", "crucible", "infuser", "assembler",
             "extractor", "compressor", "macerator", "centrifuge", "mixer", "oven", "kiln", "cauldron", "matrix", "pedestal", "fabricator", "engineering");
+    /** Words every table of a set of tables shares: a recipe set's own station is found by its other words. */
+    private static final java.util.Set<String> GENERIC_STATION_WORDS = java.util.Set.of("crafting", "craft", "crafter", "smelting", "recipes");
     /** Legacy stacks of each namespace that may be a handler's machine (blocks first), built once from NEI's item list. */
     private static Map<String, List<Candidate>> candidates;
 
-    private record Candidate(net.minecraft.world.item.ItemStack stack, java.util.Set<String> words, boolean block) {}
+    /** {@code words}: of the shown name (scored); {@code idWords}: of the registry path (they only identify a set's own table). */
+    private record Candidate(net.minecraft.world.item.ItemStack stack, java.util.Set<String> words, java.util.Set<String> idWords, boolean block) {}
 
     /**
      * The mod, title and machines of a handler. Machines: what the mod registered as the handler's catalysts (NEI's
@@ -607,14 +625,31 @@ public final class NeiBridge {
             }
         }
         String resultNamespace = commonResultNamespace(recipes);
+        // one of several recipe sets of a class (a table per faction or tier): its station is the block named after the set
+        String part = handler instanceof Owned o ? o.mcc$ownerPart() : null;
+        java.util.Set<String> required = new java.util.HashSet<>();
+        if (part != null) for (String w : words(title, true)) if (!GENERIC_STATION_WORDS.contains(w) && !MACHINE_WORDS.contains(w)) required.add(w);
         if (catalysts.isEmpty()) {
             java.util.LinkedHashSet<String> namespaces = new java.util.LinkedHashSet<>();
             if (owner != null) namespaces.add(owner);
             // a jar with several mods (Thermal Expansion: core items, factory machines, energy, transport) keeps its machines in a sibling mod
             namespaces.addAll(siblingNamespaces(ownerType, owner));
             if (resultNamespace != null && !resultNamespace.equals("minecraft")) namespaces.add(resultNamespace);
-            net.minecraft.world.item.ItemStack match = bestMatch(namespaces, title, ownerType.getSimpleName());
-            if (match != null) catalysts.add(match);
+            net.minecraft.world.item.ItemStack match = bestMatch(namespaces, title, part != null ? part : ownerType.getSimpleName(), required);
+            if (match != null) {
+                catalysts.add(match);
+                // titled as the game names the table
+                if (part != null) {
+                    try {
+                        String name = match.getHoverName().getString();
+                        if (!name.isBlank() && !name.contains(".name")) title = name;
+                    } catch (RuntimeException | LinkageError e) {
+                        // keep the set's name
+                    }
+                }
+            }
+            // a set no block of the mod is named after is not a table's (a lookup list for another mechanic): not a category
+            else if (!required.isEmpty()) return new Presentation(owner != null ? owner : "legacyconnector", title, catalysts, false);
         }
         if (catalysts.isEmpty()) {
             String id = handlerId(handler);
@@ -731,32 +766,37 @@ public final class NeiBridge {
      * The mod's stack whose name best matches a handler: shared significant words with the title count most, with the class
      * name less, words of the name that match neither count against it, a block wins a tie. Null without a shared word.
      */
-    private static net.minecraft.world.item.ItemStack bestMatch(java.util.Collection<String> namespaces, String title, String className) {
+    private static net.minecraft.world.item.ItemStack bestMatch(java.util.Collection<String> namespaces, String title, String className,
+                                                                java.util.Set<String> required) {
         if (namespaces.isEmpty()) return null;
         java.util.Set<String> titleWords = new java.util.HashSet<>(words(title, true));
         java.util.Set<String> classWords = new java.util.HashSet<>(words(className, true));
         if (titleWords.isEmpty() && classWords.isEmpty()) return null;
+        String gluedTitle = String.join("", words(title, true));
         Map<String, List<Candidate>> all = candidates();
         for (String ns : namespaces) {
             Candidate best = null;
             int bestScore = 0;
             for (Candidate c : all.getOrDefault(ns, List.of())) {
+                if (!required.isEmpty() && required.stream().noneMatch(r -> c.words().stream().anyMatch(w -> contains(w, r)) || c.idWords().stream().anyMatch(w -> contains(w, r)))) continue;
                 int score = 0, shared = 0;
                 for (String w : c.words()) {
-                    if (titleWords.contains(w)) {
-                        score += 10;
-                        shared++;
-                    } else if (classWords.contains(w)) {
-                        score += 4;
-                        shared++;
+                    // a registry path without separators ("nearharadcraftingtable") holds several of the title's words
+                    int inTitle = 0, inClass = 0;
+                    for (String t : titleWords) if (contains(w, t)) inTitle++;
+                    for (String t : classWords) if (!titleWords.contains(t) && contains(w, t)) inClass++;
+                    if (inTitle + inClass > 0) {
+                        score += 10 * inTitle + 4 * inClass;
+                        shared += inTitle + inClass;
                     } else {
                         score -= 2;
                     }
                 }
                 if (shared == 0) continue;
-                if (c.words().equals(titleWords)) score += 100;
+                // the title's words in order, glued, start a candidate's id word ("highelvencrafting": "highelvencraftingtable"): its exact table
+                if (c.words().equals(titleWords) || gluedTitle.length() >= 6 && c.idWords().stream().anyMatch(w -> w.startsWith(gluedTitle))) score += 100;
                 if (c.block()) score += 1;
-                for (String w : c.words()) if (MACHINE_WORDS.contains(w)) score += 3;
+                for (String w : c.words()) for (String m : MACHINE_WORDS) if (contains(w, m)) score += 3;
                 if (score > bestScore) {
                     bestScore = score;
                     best = c;
@@ -765,6 +805,11 @@ public final class NeiBridge {
             if (best != null) return best.stack().copyWithCount(1);
         }
         return null;
+    }
+
+    /** Whether a candidate's word is a title word or, glued from several, holds it (words of four letters and more). */
+    private static boolean contains(String word, String part) {
+        return word.equals(part) || part.length() >= 4 && word.length() > part.length() && word.contains(part);
     }
 
     private static Map<String, List<Candidate>> candidates() {
@@ -784,15 +829,30 @@ public final class NeiBridge {
                     } catch (RuntimeException | LinkageError e) {
                         // nameless subtype
                     }
+                    // the registry path apart: a table may be named for a place or people ("Lindon Crafting Table") while its id and
+                    // the recipe set keep the faction's name ("highelvencraftingtable", "highElvenRecipes")
+                    java.util.Set<String> idWords = new java.util.LinkedHashSet<>(words(key.getPath(), true));
                     if (name != null && !name.isBlank() && !name.contains(".name")) words.addAll(words(name.replaceAll("§.", ""), true));
-                    else words.addAll(words(key.getPath(), true));
+                    else words.addAll(idWords);
                     if (words.isEmpty()) continue;
                     boolean block = s.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBlock;
-                    out.computeIfAbsent(key.getNamespace(), k -> new ArrayList<>()).add(new Candidate(m.copyWithCount(1), words, block));
+                    out.computeIfAbsent(key.getNamespace(), k -> new ArrayList<>()).add(new Candidate(m.copyWithCount(1), words, idWords, block));
                 } catch (RuntimeException | LinkageError e) {
                     // an item that cannot be converted
                 }
             }
+        }
+        // items a mod keeps out of its creative tabs (and so out of NEI's list) can still be a table's block: matched by their registry path
+        java.util.Set<net.minecraft.world.item.Item> listed = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (List<Candidate> l : out.values()) for (Candidate c : l) listed.add(c.stack().getItem());
+        for (var e : net.minecraft.core.registries.BuiltInRegistries.ITEM.entrySet()) {
+            net.minecraft.resources.ResourceLocation key = e.getKey().location();
+            List<Candidate> l = out.get(key.getNamespace());
+            if (l == null || listed.contains(e.getValue())) continue;
+            java.util.Set<String> words = new java.util.LinkedHashSet<>(words(key.getPath(), true));
+            if (words.isEmpty()) continue;
+            boolean block = e.getValue() instanceof net.minecraft.world.item.BlockItem;
+            l.add(new Candidate(new net.minecraft.world.item.ItemStack(e.getValue()), words, words, block));
         }
         candidates = out;
         return out;

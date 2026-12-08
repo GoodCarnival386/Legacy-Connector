@@ -16,7 +16,12 @@ final class NeiRecipeIds {
     private final Map<String, Integer> occurrences = new HashMap<>();
 
     NeiRecipeIds(Class<?> handlerClass) {
-        handlerName = handlerClass.getName();
+        this(handlerClass.getName());
+    }
+
+    /** By the handler's identity ({@link NeiBridge#keyName}): a class name, or a class and one of its recipe sets. */
+    NeiRecipeIds(String handlerName) {
+        this.handlerName = handlerName;
     }
 
     ResourceLocation next(List<NeiBridge.Slot> inputs, List<NeiBridge.Slot> outputs, List<NeiBridge.Slot> others) {

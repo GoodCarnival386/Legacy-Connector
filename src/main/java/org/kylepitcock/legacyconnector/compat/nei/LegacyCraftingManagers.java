@@ -42,6 +42,8 @@ public final class LegacyCraftingManagers {
     /** {@code (InventoryCrafting, World) -> ItemStack}, under any package (the shim's or a 1.6.4 one). */
     private static final Pattern LOOKUP = Pattern.compile("\\(L[^;]*/inventory/InventoryCrafting;L[^;]*/world/World;\\)L[^;]*/item/ItemStack;");
     private static final String LIST = "Ljava/util/List;";
+    /** A recipe holder's lookup: it is handed the list to search ({@code findMatchingRecipe(List, InventoryCrafting, World)}). */
+    private static final Pattern LIST_LOOKUP = Pattern.compile("\\(Ljava/util/(Array)?List;L[^;]*/inventory/InventoryCrafting;L[^;]*/world/World;\\)L[^;]*/item/ItemStack;");
     private static boolean registered;
 
     private LegacyCraftingManagers() {}
@@ -71,9 +73,16 @@ public final class LegacyCraftingManagers {
                     continue;
                 }
                 scanned++;
-                if (!looksLikeManager(bytes)) continue;
+                int kind = looksLikeManager(bytes);
+                if (kind == 0) continue;
                 try {
                     Class<?> type = Class.forName(name, true, loader);
+                    if (kind == 2) {
+                        if (handlerBytes == null) handlerBytes = handlerBytes();
+                        if (readByHandler(type, handlerBytes)) continue;
+                        registerHolder(type, found);
+                        continue;
+                    }
                     List<?> recipes = recipeList(type);
                     if (recipes == null || recipes.isEmpty()) continue;
                     if (recipes == CraftingManager.getInstance().getRecipeList()) continue; // vanilla's own list: JEI has it
@@ -96,8 +105,8 @@ public final class LegacyCraftingManagers {
     }
 
     /** A crafting lookup ({@code (InventoryCrafting, World) -> ItemStack}) and a recipe list (a getter or a static field). */
-    private static boolean looksLikeManager(byte[] bytes) {
-        boolean[] seen = new boolean[3];
+    private static int looksLikeManager(byte[] bytes) {
+        boolean[] seen = new boolean[4];
         new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {
             @Override
             public void visit(int version, int access, String name, String signature, String superName, String[] interfaces) {
@@ -108,18 +117,38 @@ public final class LegacyCraftingManagers {
 
             @Override
             public FieldVisitor visitField(int access, String name, String descriptor, String signature, Object value) {
-                if ((access & Opcodes.ACC_STATIC) != 0 && LIST.equals(descriptor)) seen[1] = true;
+                if ((access & Opcodes.ACC_STATIC) != 0 && (LIST.equals(descriptor) || "Ljava/util/ArrayList;".equals(descriptor))) seen[1] = true;
                 return null;
             }
 
             @Override
             public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
                 if (LOOKUP.matcher(descriptor).matches()) seen[0] = true;
+                if ((access & Opcodes.ACC_STATIC) != 0 && LIST_LOOKUP.matcher(descriptor).matches()) seen[3] = true;
                 if (("()" + LIST).equals(descriptor)) seen[1] = true;
                 return null;
             }
         }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-        return seen[0] && seen[1] && !seen[2];
+        if (seen[2] || !seen[1]) return 0;
+        return seen[0] ? 1 : seen[3] ? 2 : 0;
+    }
+
+    /**
+     * A recipe holder: a class keeping several static recipe lists (one per table: a faction's or a tier's workbench) and a static lookup
+     * that is handed one of them. Each list of recipes becomes a category of its own, titled after the field.
+     */
+    private static void registerHolder(Class<?> type, List<String> found) throws IllegalAccessException {
+        java.util.Set<Object> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (Field f : type.getDeclaredFields()) {
+            if (!Modifier.isStatic(f.getModifiers()) || !List.class.isAssignableFrom(f.getType())) continue;
+            f.setAccessible(true);
+            if (!(f.get(null) instanceof List<?> l) || l.isEmpty() || !holdsRecipes(l) || !seen.add(l)) continue;
+            if (l == CraftingManager.getInstance().getRecipeList()) continue;
+            Handler h = new Handler(type, f);
+            if (h.specs().isEmpty()) continue;
+            NeiBridge.registerCraftingHandler(h);
+            found.add(type.getName() + "." + f.getName() + " (" + h.specs().size() + " recipes, " + h.grid + "x" + h.grid + ")");
+        }
     }
 
     /** The manager's recipe list: its getter (static, or on the instance it keeps), else its static list field. */
@@ -293,7 +322,7 @@ public final class LegacyCraftingManagers {
 
     // ------------------------------------------------------------------ the handler
 
-    private static final Map<Class<?>, List<Spec>> SPECS = new HashMap<>();
+    private static final Map<Object, List<Spec>> SPECS = new HashMap<>();
 
     private static java.util.Set<String> gameTableKeys;
 
@@ -337,10 +366,17 @@ public final class LegacyCraftingManagers {
     public static final class Handler extends TemplateRecipeHandler implements NeiBridge.Owned {
         private static final String TEXTURE = "textures/gui/container/crafting_table.png";
         final Class<?> manager;
+        /** The static list this handler shows, for a holder of several (null: the manager's one list). */
+        final Field list;
         final int grid;
 
         Handler(Class<?> manager) {
+            this(manager, null);
+        }
+
+        Handler(Class<?> manager, Field list) {
             this.manager = manager;
+            this.list = list;
             int g = 3;
             for (Spec s : specs()) g = Math.max(g, Math.max(s.width(), s.height()));
             this.grid = Math.min(g, 7);
@@ -348,11 +384,12 @@ public final class LegacyCraftingManagers {
 
         List<Spec> specs() {
             synchronized (SPECS) {
-                List<Spec> known = SPECS.get(manager);
+                Object specKey = list != null ? list : manager;
+                List<Spec> known = SPECS.get(specKey);
                 if (known != null) return known;
                 List<Spec> out = new ArrayList<>();
                 try {
-                    List<?> recipes = recipeList(manager);
+                    List<?> recipes = list != null ? (List<?>) list.get(null) : recipeList(manager);
                     if (recipes != null) {
                         java.util.Set<String> game = gameTableKeys();
                         int mirrored = 0;
@@ -372,7 +409,7 @@ public final class LegacyCraftingManagers {
                 } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
                     LOG.warn("Recipes of crafting manager {} could not be read: {}", manager.getName(), e.toString());
                 }
-                SPECS.put(manager, out);
+                SPECS.put(specKey, out);
                 return out;
             }
         }
@@ -383,8 +420,13 @@ public final class LegacyCraftingManagers {
         }
 
         @Override
+        public String mcc$ownerPart() {
+            return list == null ? null : list.getName();
+        }
+
+        @Override
         public TemplateRecipeHandler newInstance() {
-            return new Handler(manager);
+            return new Handler(manager, list);
         }
 
         private int x0() {
@@ -405,8 +447,9 @@ public final class LegacyCraftingManagers {
 
         @Override
         public String getRecipeName() {
-            String simple = manager.getSimpleName().replaceAll("(?i)(crafting)?(manager|handler|registry|recipes?)$", "");
+            String simple = (list != null ? list.getName() : manager.getSimpleName()).replaceAll("(?i)(crafting)?(manager|handler|registry|recipes?)$", "");
             String words = simple.replaceAll("([a-z0-9])([A-Z])", "$1 $2").trim();
+            if (!words.isEmpty()) words = Character.toUpperCase(words.charAt(0)) + words.substring(1);
             return words.isEmpty() ? "Crafting" : words + " Crafting";
         }
 
@@ -417,7 +460,7 @@ public final class LegacyCraftingManagers {
 
         @Override
         public String getOverlayIdentifier() {
-            return "legacyconnector_crafting_" + manager.getName().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
+            return "legacyconnector_crafting_" + NeiBridge.keyName(this).toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
         }
 
         @Override
