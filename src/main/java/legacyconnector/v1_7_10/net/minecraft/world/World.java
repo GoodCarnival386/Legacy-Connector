@@ -2017,6 +2017,12 @@ public class World implements IBlockAccess {
         return info == null || info.getClass() == legacyconnector.v1_7_10.net.minecraft.world.storage.WorldInfo.class ? null : info;
     }
 
+    /** The day time of a mod's world info put in place of this world's own, or {@code fallback} (DimensionTime1710: the modern level's day time). */
+    public long mcc$modWorldTime(long fallback) {
+        var info = mcc$modInfo();
+        return info == null ? fallback : info.getWorldTime();
+    }
+
     public boolean isDaytime() {
         Level level = mcc$levelObject();
         return level != null && level.isDay();

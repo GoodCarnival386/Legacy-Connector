@@ -672,6 +672,11 @@ public final class Assets1710 implements GeneratedPack.Contributor {
             // Wall: the world shape is drawn by VanillaBlockRenderers (it depends on the neighbours); this model is the item's and the particles'
             model.addProperty("parent", "minecraft:block/wall_inventory");
             tex.addProperty("wall", faces[2]);
+        } else if (rt == 11) {
+            // Fence: the world shape (post and the arms canConnectFenceTo asks for) is drawn by VanillaBlockRenderers; this model is the item's,
+            // the two posts and bars RenderBlocks.renderBlockAsItem drew for type 11, and the particles'
+            model.addProperty("parent", "minecraft:block/fence_inventory");
+            tex.addProperty("texture", faces[2]);
         } else if (rt == 27) {
             // Dragon egg shape (RenderBlocks.renderBlockDragonEgg): Witchery's infinity egg is a recoloured one.
             model.addProperty("parent", "minecraft:block/dragon_egg");

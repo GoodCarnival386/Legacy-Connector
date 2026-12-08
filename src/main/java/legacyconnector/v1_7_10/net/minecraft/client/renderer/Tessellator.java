@@ -101,6 +101,11 @@ public class Tessellator {
     }
 
     public void setColorRGBA(int r, int g, int b, int a) {
+        // 1.7.10 clamped each component to 0-255: a fade computed past its end (CandyCraft's weather, alpha -510) is 0, not its low byte
+        r = Math.max(0, Math.min(255, r));
+        g = Math.max(0, Math.min(255, g));
+        b = Math.max(0, Math.min(255, b));
+        a = Math.max(0, Math.min(255, a));
         vertices.color(r, g, b, a);
         note(r, g, b, a);
     }

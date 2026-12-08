@@ -22,6 +22,13 @@ from which ChromatiCraft places its dimension structures. Those are computed who
 of chunks nobody generated stay, as in 1.7.10.
 `ServerConfigurationManager.transferPlayerToDimension` and `Teleporter` work as in 1.7.10. Verified with Twilight Forest's
 terrain, portal and fog, and Galacticraft's planets (per-planet gravity, silent space). A dimension takes its fog colour, cloud height, sky/cloud/weather renderers and flat-world horizon from its legacy `WorldProvider`; legacy sky renderers that draw with unsupported GL fall back to the vanilla sky.
+
+Time follows 1.7.10 too (`DimensionTime1710`). A mod that replaces a world's `worldInfo` by reflection (LOTR's own 48000-tick
+Middle-earth clock) gives that level its day time, which the server also sends to the players there, as `S03PacketTimeUpdate`
+carried each world's `getWorldTime()`. A provider that overrides `calculateCelestialAngle` or `getMoonPhase` decides the modern
+level's sun angle and moon phase for that time on both sides (sky, sky light, beds, night mobs). After a night slept through,
+a provider that overrides `resetRainAndThunder` is called, as `wakeAllPlayers` did (LOTR moves its clock to the morning there).
+Textured sky geometry drawn with `GL_ONE` (moons, star boxes) uses an unfogged sky type.
 Dimensions registered while the server runs get the same kind of level on first use (`worldServerForDimension`,
 `DimensionManager.initDimension`, teleports), with a generic dimension type with or without a sky, since dimension types
 cannot be added to a running server. Verified with Mystcraft's instability profiling dimension and a dimension registered at

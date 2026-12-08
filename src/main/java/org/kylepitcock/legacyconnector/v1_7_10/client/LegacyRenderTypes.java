@@ -320,6 +320,24 @@ public final class LegacyRenderTypes extends RenderType {
         return alpha ? SKY_UNTEXTURED_ADDITIVE_ALPHA : SKY_UNTEXTURED_ADDITIVE;
     }
 
+    /**
+     * Textured sky geometry blended with GL_ONE (moons, star boxes, glows): the sky's unfogged position_tex_color shader, no depth writes.
+     * The world's additive types fog it: at 100 blocks, past the fog of a short render distance, a night moon added nothing.
+     */
+    private static final java.util.function.BiFunction<ResourceLocation, Boolean, RenderType> SKY_TEXTURED_ADDITIVE = Util.memoize((texture, alpha) -> create(
+            "legacyconnector_sky_textured_additive", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 1536, false, false,
+            CompositeState.builder()
+                    .setShaderState(new ShaderStateShard(net.minecraft.client.renderer.GameRenderer::getPositionTexColorShader))
+                    .setTextureState(new TextureStateShard(texture, false, false))
+                    .setTransparencyState(alpha ? LIGHTNING_TRANSPARENCY : ADDITIVE_TRANSPARENCY)
+                    .setCullState(NO_CULL)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .createCompositeState(false)));
+
+    public static RenderType skyTexturedAdditive(ResourceLocation texture, boolean alpha) {
+        return SKY_TEXTURED_ADDITIVE.apply(texture, alpha);
+    }
+
     public static RenderType particle(ResourceLocation texture, boolean blend) {
         return PARTICLE.apply(texture, blend);
     }

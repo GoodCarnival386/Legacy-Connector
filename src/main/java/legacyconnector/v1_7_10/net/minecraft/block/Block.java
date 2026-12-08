@@ -853,7 +853,10 @@ public class Block {
      * directly (LOTR's patch gives BlockStone a getIcon that returns it), so it must not stay null. Runs before mods register icons.
      */
     public final void mcc$fillVanillaIcon() {
-        if (mcc$vanilla == null || this.blockIcon != null) return;
+        if (mcc$vanilla == null) return;
+        // the class's other icon fields (Blocks.grass.field_149993_M, the snowy side a mod's snowy grass draws)
+        org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaIconFields.fill(this, mcc$vanilla.legacyName(), Block::mcc$vanillaIcon);
+        if (this.blockIcon != null) return;
         IIcon icon = getIcon(2, 0); // the wrapper's own vanilla rule (anvil_base, endframe_side...)
         if (icon == null) icon = mcc$vanillaBlockIcon(2, 0);
         this.blockIcon = this.mcc$autoIcon = icon;

@@ -25,7 +25,7 @@ public class BlockWood extends Block {
 
     @Override
     public IIcon getIcon(int side, int meta) {
-        if (field_150095_b == null) return super.getIcon(side, meta);
+        if (field_150095_b == null || mcc$vanilla != null) return super.getIcon(side, meta); // a vanilla wrapper keeps the vanilla rule; the fields filled for it (VanillaIconFields) are only for mods that read them
         if (meta < 0 || meta >= field_150095_b.length) meta = 0;
         return field_150095_b[meta];
     }
