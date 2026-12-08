@@ -129,6 +129,7 @@ public final class LegacyLifecycle {
         for (LegacyPlatform p : LegacyMods.platforms()) p.beforePreInit();
         for (LegacyPlatform p : LegacyMods.platforms()) p.coreModPhase("preInit");
         phase(mods, "preInit", m -> LegacyMods.platform(m.version).preInit(m));
+        org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.refreshAll();
         for (LegacyPlatform p : LegacyMods.platforms()) {
             try {
                 p.registryEvents();
@@ -142,6 +143,7 @@ public final class LegacyLifecycle {
         for (LegacyPlatform p : LegacyMods.platforms()) p.coreModPhase("postInit");
         phase(mods, "postInit", m -> LegacyMods.platform(m.version).postInit(m));
         for (LegacyPlatform p : LegacyMods.platforms()) p.afterPostInit();
+        org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.refreshAll();
         org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.flushPendingOreTwins();
         org.kylepitcock.legacyconnector.api.internal.AddonHost.enter(org.kylepitcock.legacyconnector.api.LegacyPhase.REGISTERED);
         org.kylepitcock.legacyconnector.core.flatten.VanillaFlattening.saveFixedItems();

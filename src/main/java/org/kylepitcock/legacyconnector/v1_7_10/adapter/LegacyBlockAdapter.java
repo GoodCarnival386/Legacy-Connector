@@ -121,6 +121,9 @@ public class LegacyBlockAdapter extends net.minecraft.world.level.block.Block {
     protected LegacyBlockAdapter(Block legacy, BlockBehaviour.Properties properties) {
         super(properties);
         this.legacy = legacy;
+        synchronized (ALL) {
+            ALL.add(this);
+        }
         MemberSpec spec = PENDING.get();
         this.familyBase = spec == null ? this : spec.base();
         this.metaProperty = spec == null ? META : spec.property();
@@ -162,6 +165,77 @@ public class LegacyBlockAdapter extends net.minecraft.world.level.block.Block {
         this.dynamicLight = overrides(legacy, "getLightValue", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
         this.customLocalizedName = overrides(legacy, "getLocalizedName");
         registerDefaultState(metaProperty == null ? stateDefinition.any() : stateDefinition.any().setValue(metaProperty, keyMeta));
+    }
+
+    /** Every adapter (flattened members included), for {@link #refreshAll}. */
+    private static final java.util.List<LegacyBlockAdapter> ALL = new java.util.ArrayList<>();
+    private static final org.slf4j.Logger REFRESH_LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/Blocks");
+
+    /**
+     * Writes what legacy code set after the adapter was built into the modern block, its properties and its states: mods whose base class
+     * registers the block inside {@code setBlockName} and only then call {@code setStepSound}, {@code setHardness}, {@code setResistance},
+     * {@code setLightLevel}, {@code setTickRandomly} or set {@code slipperiness} (a sand that stepped like stone, an ore as soft as the
+     * default). Called after preInit and after postInit; only changed values are written.
+     */
+    public static void refreshAll() {
+        java.util.List<LegacyBlockAdapter> all;
+        synchronized (ALL) {
+            all = new java.util.ArrayList<>(ALL);
+        }
+        int changed = 0;
+        for (LegacyBlockAdapter a : all) {
+            try {
+                if (a.refreshProperties()) changed++;
+            } catch (RuntimeException | LinkageError e) {
+                LegacyCall.failed("refreshProperties", a.legacy, e, null);
+            }
+        }
+        if (changed > 0) REFRESH_LOG.info("Legacy blocks with properties set after registration: {} updated", changed);
+    }
+
+    private boolean refreshProperties() {
+        boolean changed = false;
+        SoundType sound = sound(legacy.stepSound);
+        if (sound != soundType) {
+            soundType = sound;
+            properties.soundType = sound;
+            changed = true;
+        }
+        float hardness = legacy.mcc$hardness();
+        float destroy = hardness < 0 ? -1.0F : hardness;
+        float resistance = hardness < 0 ? 3600000.0F : Math.max(0.0F, legacy.getExplosionResistance(null));
+        if (resistance != explosionResistance) {
+            explosionResistance = resistance;
+            properties.explosionResistance = resistance;
+            changed = true;
+        }
+        if (legacy.slipperiness != friction) {
+            friction = legacy.slipperiness;
+            properties.friction = friction;
+            changed = true;
+        }
+        if (legacy.getTickRandomly() != isRandomlyTicking) {
+            isRandomlyTicking = legacy.getTickRandomly();
+            properties.isRandomlyTicking = isRandomlyTicking;
+            changed = true;
+        }
+        int light = Math.min(15, Math.max(0, legacy.getLightValue()));
+        if (properties.destroyTime != destroy) {
+            properties.destroyTime = destroy;
+            changed = true;
+        }
+        for (BlockState state : stateDefinition.getPossibleStates()) {
+            if (state.destroySpeed != destroy) {
+                state.destroySpeed = destroy;
+                changed = true;
+            }
+            if (state.lightEmission != light) {
+                state.lightEmission = light;
+                properties.lightEmission = s -> light;
+                changed = true;
+            }
+        }
+        return changed;
     }
 
     public static LegacyBlockAdapter create(Block legacy) {

@@ -242,20 +242,24 @@ public final class EventBridge1710 {
         // 1.7.10's ItemBucket posted FillBucketEvent for every bucket use (Aether II lights its portal with a water bucket on glowstone);
         // 1.21.1 has no such event, so a vanilla bucket's right click asks the legacy handlers with the block the bucket would hit
         gameBus.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem e) -> {
-            if (!(e.getItemStack().getItem() instanceof net.minecraft.world.item.BucketItem bucket)
-                    || !wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.FillBucketEvent.class)) return;
+            if (!(e.getItemStack().getItem() instanceof net.minecraft.world.item.BucketItem bucket)) return;
             var player = e.getEntity();
             var level = e.getLevel();
             boolean empty = bucket == net.minecraft.world.item.Items.BUCKET;
+            boolean handlers = wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.FillBucketEvent.class);
+            if (!handlers && !empty) return;
             var from = player.getEyePosition();
             var to = from.add(player.getViewVector(1.0F).scale(player.blockInteractionRange()));
-            var hit = level.clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.OUTLINE,
-                    empty ? net.minecraft.world.level.ClipContext.Fluid.SOURCE_ONLY : net.minecraft.world.level.ClipContext.Fluid.NONE, player));
-            if (hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) return;
-            var p = hit.getBlockPos();
-            var loc = hit.getLocation();
-            var mop = new legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition(p.getX(), p.getY(), p.getZ(), hit.getDirection().get3DDataValue(),
-                    legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(loc.x, loc.y, loc.z));
+            // 1.7.10's trace (World.rayTraceBlocks with stopOnLiquid for an empty bucket): mod fluid blocks have no modern fluid state, so the
+            // modern fluid clip went through them and the handlers were asked about the block below the oil or fuel
+            World world = World.mcc$wrap(level);
+            var mop = world.rayTraceBlocks(legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(from.x, from.y, from.z),
+                    legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(to.x, to.y, to.z), empty, !empty, false);
+            if (mop == null) return;
+            if (!handlers) {
+                mcc$fillFromLegacyFluid(e, world, mop);
+                return;
+            }
             var legacy = new legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.FillBucketEvent(player(player),
                     legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(e.getItemStack()), World.mcc$wrap(level), mop);
             forge().post(legacy);
@@ -270,6 +274,8 @@ public final class EventBridge1710 {
                     if (inHand.isEmpty()) player.setItemInHand(e.getHand(), filled);
                     else if (!player.getInventory().add(filled)) player.drop(filled, false);
                 }
+            } else if (empty) {
+                mcc$fillFromLegacyFluid(e, world, mop);
             }
         });
         gameBus.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock e) -> {
@@ -1419,5 +1425,45 @@ public final class EventBridge1710 {
     private static boolean mouseEventsInGame() {
         var mc = net.minecraft.client.Minecraft.getInstance();
         return mc.player != null && mc.level != null && mc.screen == null;
+    }
+
+    /**
+     * An empty bucket on a source block of a legacy fluid that no handler took: filled through Forge's {@code FluidContainerRegistry} (the
+     * filled bucket the fluid's mod registered for the empty bucket), the block drained through {@code IFluidBlock.drain} or removed. 1.7.10
+     * left this to each mod's own FillBucketEvent handler, and mods without one had buckets that only poured.
+     */
+    private static void mcc$fillFromLegacyFluid(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem e, World world,
+            legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition mop) {
+        int x = mop.blockX, y = mop.blockY, z = mop.blockZ;
+        var state = e.getLevel().getBlockState(new net.minecraft.core.BlockPos(x, y, z));
+        if (!(state.getBlock() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter) || BlockBridge.legacyMeta(state) != 0) return;
+        legacyconnector.v1_7_10.net.minecraft.block.Block block = BlockBridge.legacyBlock(state);
+        legacyconnector.v1_7_10.net.minecraftforge.fluids.Fluid fluid = legacyconnector.v1_7_10.net.minecraftforge.fluids.FluidRegistry.lookupFluidForBlock(block);
+        var fluidBlock = block instanceof legacyconnector.v1_7_10.net.minecraftforge.fluids.IFluidBlock fb ? fb : null;
+        if (fluid == null && fluidBlock != null) fluid = fluidBlock.getFluid();
+        if (fluid == null) return;
+        var filled = legacyconnector.v1_7_10.net.minecraftforge.fluids.FluidContainerRegistry.fillFluidContainer(
+                new legacyconnector.v1_7_10.net.minecraftforge.fluids.FluidStack(fluid, 1000),
+                new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(legacyconnector.v1_7_10.net.minecraft.init.Items.bucket));
+        if (filled == null) return;
+        var player = e.getEntity();
+        var level = e.getLevel();
+        if (!level.isClientSide) {
+            if (fluidBlock != null) {
+                if (!fluidBlock.canDrain(world, x, y, z)) return;
+                fluidBlock.drain(world, x, y, z, true);
+            }
+            if (BlockBridge.legacyBlock(level.getBlockState(new net.minecraft.core.BlockPos(x, y, z))) == block) world.setBlockToAir(x, y, z);
+            level.playSound(null, player.getX(), player.getY(), player.getZ(), net.minecraft.sounds.SoundEvents.BUCKET_FILL,
+                    net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 1.0F);
+        }
+        e.setCanceled(true);
+        e.setCancellationResult(net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide));
+        if (player.getAbilities().instabuild) return;
+        var modern = filled.mcc$modern();
+        var inHand = e.getItemStack();
+        inHand.shrink(1);
+        if (inHand.isEmpty()) player.setItemInHand(e.getHand(), modern);
+        else if (!player.getInventory().add(modern)) player.drop(modern, false);
     }
 }

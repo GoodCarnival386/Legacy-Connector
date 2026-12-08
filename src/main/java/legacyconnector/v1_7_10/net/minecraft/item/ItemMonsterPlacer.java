@@ -18,6 +18,29 @@ public class ItemMonsterPlacer extends Item {
         setCreativeTab(legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs.tabMisc);
     }
 
+    /** 1.7.10's vanilla egg ids ({@code EntityList.entityEggs} held them; here the vanilla eggs are modern items). */
+    private static final int[] MCC_VANILLA_EGGS = {50, 51, 52, 54, 55, 56, 57, 58, 59, 60, 61, 62, 65, 66, 90, 91, 92, 93, 94, 95, 96, 98, 100, 120};
+
+    /**
+     * 1.7.10's listing, one egg per id of {@code EntityList.entityEggs}: the vanilla mobs' and the eggs mods put in the table. The vanilla
+     * item lists only ids that become a modern egg (a mod's egg is its own modern item).
+     */
+    @Override
+    @SuppressWarnings("unchecked")
+    public void getSubItems(Item item, legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs tab, java.util.List list) {
+        var ids = new java.util.LinkedHashSet<Integer>();
+        for (int id : MCC_VANILLA_EGGS) ids.add(id);
+        if (!mcc$vanillaShell()) ids.addAll(EntityList.entityEggs.keySet());
+        for (int id : ids) {
+            ItemStack stack = new ItemStack(item, 1, id);
+            if (mcc$vanillaShell()) {
+                var modern = stack.mcc$modern();
+                if (modern.isEmpty() || !(modern.getItem() instanceof net.minecraft.world.item.SpawnEggItem)) continue;
+            }
+            list.add(stack);
+        }
+    }
+
     private static final legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureMap EGG_ICONS =
             new legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureMap(1, "textures/items");
 
