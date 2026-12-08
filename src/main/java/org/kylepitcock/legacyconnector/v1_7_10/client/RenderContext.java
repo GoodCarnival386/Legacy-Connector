@@ -1090,6 +1090,8 @@ public final class RenderContext {
                 return buffers.getBuffer(stated(s, s.texture2d ? LegacyRenderTypes.skyTextured(texture, s.blend) : LegacyRenderTypes.skyUntextured()));
             }
             if (!s.texture2d) return buffers.getBuffer(stated(s, LegacyRenderTypes.skyUntexturedAdditive(s.additiveAlpha)));
+            // a moon or star box drawn with GL_ONE: the world's additive types fogged it away at night
+            return buffers.getBuffer(stated(s, LegacyRenderTypes.skyTexturedAdditive(texture, s.additiveAlpha)));
         }
         if (gui && s.additive && s.texture2d) return buffers.getBuffer(stated(s, LegacyRenderTypes.guiAdditive(texture)));
         // a screen drawing with GL lighting off (Thaumcraft's aspect icons): the lit entity shader dimmed it
