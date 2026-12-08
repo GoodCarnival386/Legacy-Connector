@@ -27,7 +27,7 @@ public class BlockSandStone extends Block {
 
     @Override
     public IIcon getIcon(int side, int meta) {
-        if (field_150158_M == null) return super.getIcon(side, meta);
+        if (field_150158_M == null || mcc$vanilla != null) return super.getIcon(side, meta); // a vanilla wrapper keeps the vanilla rule; the fields filled for it (VanillaIconFields) are only for mods that read them
         if (side == 1 || side == 0 && (meta == 1 || meta == 2)) return field_150159_b;
         if (side == 0) return field_150160_N;
         if (meta < 0 || meta >= field_150158_M.length) meta = 0;
