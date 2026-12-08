@@ -455,6 +455,13 @@ the one a mod was seen reading):
   answer vanilla's values too. `tools/dev/scan_vanilla_overrides.py .` lists the queries 1.7.10's vanilla classes override
   that neither the shim class nor this rule answers. Left: redstone ore's and tripwire's entity callbacks (the modern blocks run
   them natively for every entity) and the cake's item-render bounds (the cake item is a flat icon).
+- **What 1.7.10's registration gave each object:** a vanilla block shell takes 1.7.10's own values: hardness, resistance, light, opacity,
+  slipperiness, step sound, material, creative tab, neighbour brightness, random ticks, and per metadata the map colour, dropped item
+  and damage, and the usual quantity. A vanilla item takes its creative tab, 3D rendering, enchantability and rarity per metadata.
+  None of these are guessed from the modern block (before, every shell sounded like stone, rails were plants, ice was not slippery and
+  no vanilla object had a tab). The values come from `vanilla-objects.tsv`, written by the vanilla oracle (Development, "Vanilla
+  oracle"). Stack sizes, durability and subtypes stay the modern item's, because its stacks live in modern inventories. Blocks 1.7.10
+  did not have derive their values from the modern block as before.
 - **Stairs:** as in 1.7.10, a mod's stairs hand resistance, walking, clicks, activation, ticks, placement, breaking, brightness
   and map colour to their model block, and keep the model's explosion resistance. Vanilla stairs act natively.
 

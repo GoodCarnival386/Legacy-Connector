@@ -415,6 +415,7 @@ public final class Platform1710 implements LegacyPlatform {
         org.kylepitcock.legacyconnector.core.ServerScript.register();
         org.kylepitcock.legacyconnector.v1_7_10.entity.EntitySelfTest.register();
         org.kylepitcock.legacyconnector.v1_7_10.entity.BlockSelfTest.register();
+        org.kylepitcock.legacyconnector.v1_7_10.entity.OracleSelfTest.register();
         org.kylepitcock.legacyconnector.v1_7_10.entity.DimensionSelfTest.register();
         org.kylepitcock.legacyconnector.v1_7_10.entity.WorldGenSelfTest.register();
         // after the dimension self test: its chunks count in the modern terrain self test (the verdicts are logged either way)

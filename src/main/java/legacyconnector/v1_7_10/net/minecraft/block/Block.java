@@ -117,7 +117,10 @@ public class Block {
     /** Wrapper constructor for vanilla blocks; properties come from the modern default state. */
     public Block(org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaInfo info) {
         this.mcc$vanilla = info;
-        this.blockMaterial = BlockBridge.vanillaMaterial(info);
+        // what 1.7.10's own registration gave this block (material, sound, tab, ...); blocks 1.7.10 did not have derive them from the modern block
+        this.mcc$row = org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaObjects1710.block(info.legacyName());
+        Material tableMaterial = mcc$row == null ? null : (Material) org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaObjects1710.constant(Material.class, mcc$row.material());
+        this.blockMaterial = tableMaterial != null ? tableMaterial : BlockBridge.vanillaMaterial(info);
         this.stepSound = soundTypeStone;
         this.blockParticleGravity = 1.0F;
         this.slipperiness = 0.6F;
@@ -129,7 +132,21 @@ public class Block {
         this.setBlockBounds(0.0F, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F);
         this.opaque = this.isOpaqueCube();
         this.canBlockGrass = !blockMaterial.getCanBlockGrass();
+        if (mcc$row != null) {
+            this.blockHardness = mcc$row.hardness();
+            this.blockResistance = mcc$row.resistance();
+            this.lightValue = mcc$row.light();
+            this.lightOpacity = mcc$row.opacity();
+            this.slipperiness = mcc$row.slipperiness();
+            this.useNeighborBrightness = mcc$row.neighborBrightness();
+            this.needsRandomTick = mcc$row.randomTicks();
+            if (org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaObjects1710.constant(Block.class, mcc$row.sound()) instanceof SoundType st) this.stepSound = st;
+            if (org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaObjects1710.constant(CreativeTabs.class, mcc$row.tab()) instanceof CreativeTabs tab) this.displayOnCreativeTab = tab;
+        }
     }
+
+    /** 1.7.10's values for a vanilla block (VanillaObjects1710), or null. */
+    private org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaObjects1710.BlockRow mcc$row;
 
     /**
      * 1.4.7 mods read {@code Block.blockIndexInTexture} of vanilla blocks as a field (a tank draws the liquid a stack holds from the tile of its block in
@@ -328,6 +345,7 @@ public class Block {
     }
 
     public MapColor getMapColor(int meta) {
+        if (mcc$row != null && mcc$vanillaShell() && meta >= 0 && meta < mcc$row.mapColor().length) return MapColor.mapColorArray[mcc$row.mapColor()[meta]];
         return blockMaterial.getMaterialMapColor();
     }
 
@@ -397,11 +415,13 @@ public class Block {
     }
 
     public boolean isOpaqueCube() {
+        if (mcc$row != null && mcc$vanillaShell()) return mcc$row.opaqueCube();
         if (mcc$plainVanilla()) return mcc$modernSolid(true);
         return org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaBlockConstants.get(getClass(), "func_149662_c", 1) != 0;
     }
 
     public boolean renderAsNormalBlock() {
+        if (mcc$row != null && mcc$vanillaShell()) return mcc$row.normalBlock();
         if (mcc$plainVanilla()) return mcc$modernSolid(true);
         return org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaBlockConstants.get(getClass(), "func_149686_d", 1) != 0;
     }
@@ -529,10 +549,12 @@ public class Block {
     }
 
     public int getRenderType() {
+        if (mcc$row != null && mcc$vanillaShell()) return mcc$row.renderType();
         return org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaBlockConstants.get(getClass(), "func_149645_b", 0);
     }
 
     public int getRenderBlockPass() {
+        if (mcc$row != null && mcc$vanillaShell()) return mcc$row.renderPass();
         return org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaBlockConstants.get(getClass(), "func_149701_w", 0);
     }
 
@@ -612,6 +634,7 @@ public class Block {
 
     /** Whether ray traces may hit this block for this metadata ({@code boolean}: the player is holding the block's item). */
     public boolean canCollideCheck(int meta, boolean includeLiquid) {
+        if (blockMaterial == Material.air && mcc$vanillaShell()) return false; // 1.7.10's BlockAir: ray traces never hit air
         return isCollidable();
     }
 
@@ -1441,6 +1464,7 @@ public class Block {
     // ------------------------------------------------------------------ drops
 
     public int quantityDropped(Random random) {
+        if (mcc$row != null && mcc$vanillaShell()) return mcc$row.quantityDropped();
         return 1;
     }
 
@@ -1453,10 +1477,17 @@ public class Block {
     }
 
     public Item getItemDropped(int meta, Random random, int fortune) {
+        if (mcc$row != null && mcc$vanillaShell() && meta >= 0 && meta < mcc$row.itemDropped().length) {
+            // 1.7.10's dropped item ("=" the block's own item, "-" none)
+            String d = mcc$row.itemDropped()[meta];
+            if (d.equals("-")) return null;
+            if (!d.equals("=")) return Item.itemRegistry.getObject(d) instanceof Item i ? i : null;
+        }
         return Item.getItemFromBlock(this);
     }
 
     public int damageDropped(int meta) {
+        if (mcc$row != null && mcc$vanillaShell() && meta >= 0 && meta < mcc$row.damageDropped().length) return mcc$row.damageDropped()[meta];
         return 0;
     }
 

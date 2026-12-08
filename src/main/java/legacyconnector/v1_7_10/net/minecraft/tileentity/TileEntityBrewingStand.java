@@ -4,7 +4,7 @@ import org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaInventoryTile;
 import org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaOps;
 
 /** View of a vanilla brewing stand: its slots through the inventory view, plus the brew time. */
-public class TileEntityBrewingStand extends VanillaInventoryTile {
+public class TileEntityBrewingStand extends VanillaInventoryTile implements legacyconnector.v1_7_10.net.minecraft.inventory.ISidedInventory {
     private final net.minecraft.world.level.block.entity.BrewingStandBlockEntity mcc$stand;
 
     /** Own brew time when this is a mod's subclass (no vanilla stand behind it). */
@@ -44,5 +44,26 @@ public class TileEntityBrewingStand extends VanillaInventoryTile {
     /** MCP name of {@link #getBrewTime}. */
     public int func_145935_i() {
         return getBrewTime();
+    }
+
+    @Override
+    public String getInventoryName() {
+        return "container.brewing";
+    }
+
+    /** 1.7.10: the ingredient slot (3) from the top, the three bottles from the sides and the bottom. */
+    @Override
+    public int[] getAccessibleSlotsFromSide(int side) {
+        return side == 1 ? new int[] {3} : new int[] {0, 1, 2};
+    }
+
+    @Override
+    public boolean canInsertItem(int slot, legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack, int side) {
+        return isItemValidForSlot(slot, stack);
+    }
+
+    @Override
+    public boolean canExtractItem(int slot, legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack, int side) {
+        return true;
     }
 }
