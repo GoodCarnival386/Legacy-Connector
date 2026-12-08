@@ -42,8 +42,16 @@ public class WorldChunkManager {
         this(world == null ? 0L : world.getSeed(), WorldType.DEFAULT);
     }
 
+    /**
+     * Forge 1.7.10: lets mods replace the biome layers of a world type ({@code WorldTypeEvent.InitBiomeGens} on the terrain bus). A mod
+     * dimension built on {@code new WorldChunkManager(seed, itsWorldType)} gets its own biomes only through this (CandyCraft's
+     * TerrainCatcher swaps in its candy layers): without the event it got the overworld's biomes, their grass colours and terrain.
+     */
     public GenLayer[] getModdedBiomeGenerators(WorldType worldType, long seed, GenLayer[] original) {
-        return original;
+        var event = new legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.WorldTypeEvent.InitBiomeGens(worldType, seed, original);
+        legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.TERRAIN_GEN_BUS.post(event);
+        GenLayer[] layers = event.newBiomeGens;
+        return layers == null || layers.length < 2 || layers[0] == null || layers[1] == null ? original : layers;
     }
 
     public List<BiomeGenBase> getBiomesToSpawnIn() {

@@ -41,7 +41,7 @@ public class BlockCauldron extends Block {
 
     @Override
     public IIcon getIcon(int side, int meta) {
-        if (iconTop == null && mcc$vanilla != null) return super.getIcon(side, meta);
+        if (mcc$vanilla != null) return super.getIcon(side, meta); // a vanilla wrapper keeps the vanilla rule; the fields filled for it (VanillaIconFields) are only for mods that read them
         return side == 1 ? iconTop : side == 0 ? iconBottom : blockIcon;
     }
 
