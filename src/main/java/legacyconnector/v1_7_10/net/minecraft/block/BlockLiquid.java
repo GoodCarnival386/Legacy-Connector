@@ -90,6 +90,12 @@ public class BlockLiquid extends legacyconnector.v1_7_10.net.minecraft.block.Blo
         return vec.normalize();
     }
 
+    /** 1.7.10: a liquid's neighbour is solid toward it unless it is the same liquid; always from above; never ice. */
+    @Override
+    public boolean isBlockSolid(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z, int side) {
+        return mcc$solid(world, x, y, z, side);
+    }
+
     private boolean mcc$solid(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z, int side) {
         legacyconnector.v1_7_10.net.minecraft.block.material.Material m = world.getBlock(x, y, z).getMaterial();
         if (m == blockMaterial) return false;

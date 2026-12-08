@@ -453,7 +453,10 @@ the one a mod was seen reading):
   (`canPlaceBlockAt`, `canBlockStay`) and piston mobility. Drops come from the modern loot table (`getDrops`), and the
   1.7.10 drop methods of the vanilla classes (glowstone dust, melon slices, gravel's flint, no drop for fire or packed ice)
   answer vanilla's values too. `tools/dev/scan_vanilla_overrides.py .` lists the queries 1.7.10's vanilla classes override
-  that neither the shim class nor this rule answers (left: a few walking and collision callbacks, liquids' `isBlockSolid`).
+  that neither the shim class nor this rule answers. Left: redstone ore's and tripwire's entity callbacks (the modern blocks run
+  them natively for every entity) and the cake's item-render bounds (the cake item is a flat icon).
+- **Stairs:** as in 1.7.10, a mod's stairs hand resistance, walking, clicks, activation, ticks, placement, breaking, brightness
+  and map colour to their model block, and keep the model's explosion resistance. Vanilla stairs act natively.
 
 ## Mining tags
 

@@ -44,7 +44,8 @@ public class BlockStairs extends Block {
         this.field_150151_M = modelMeta;
         if (model != null) {
             this.setHardness(model.mcc$hardness());
-            this.setResistance(model.getExplosionResistance(null) / 3.0F);
+            // 1.7.10: setResistance(model.blockResistance / 3), so the stairs keep the model's resistance (it was a fifth of it)
+            this.setResistance(model.blockResistance / 3.0F);
             this.setStepSound(model.stepSound);
         }
         this.setLightOpacity(255);
@@ -54,6 +55,117 @@ public class BlockStairs extends Block {
     @Override
     public IIcon getIcon(int side, int meta) {
         return field_150149_b == null || mcc$vanilla != null ? super.getIcon(side, meta) : field_150149_b.getIcon(side, field_150151_M);
+    }
+
+    // 1.7.10 stairs hand these to their model block (a mod's stairs of an ore, a soul sand or a machine block behave as it does). A vanilla
+    // stair's model is a plain vanilla block and the stair itself acts natively, so its delegations only matter for resistance.
+
+    /** The model block of a mod's stairs; null for vanilla stairs and stairs without a model. */
+    private Block mcc$modModel() {
+        return mcc$vanilla == null ? field_150149_b : null;
+    }
+
+    @Override
+    public float getExplosionResistance(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity) {
+        return field_150149_b != null ? field_150149_b.getExplosionResistance(entity) : super.getExplosionResistance(entity);
+    }
+
+    @Override
+    public void randomDisplayTick(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, java.util.Random random) {
+        if (mcc$modModel() != null) mcc$modModel().randomDisplayTick(world, x, y, z, random);
+    }
+
+    @Override
+    public void onBlockClicked(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player) {
+        if (mcc$modModel() != null) mcc$modModel().onBlockClicked(world, x, y, z, player);
+    }
+
+    @Override
+    public void onBlockDestroyedByPlayer(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, int meta) {
+        if (mcc$modModel() != null) mcc$modModel().onBlockDestroyedByPlayer(world, x, y, z, meta);
+    }
+
+    @Override
+    public int getMixedBrightnessForBlock(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z) {
+        return mcc$modModel() != null ? mcc$modModel().getMixedBrightnessForBlock(world, x, y, z) : super.getMixedBrightnessForBlock(world, x, y, z);
+    }
+
+    @Override
+    public int getRenderBlockPass() {
+        return mcc$modModel() != null ? mcc$modModel().getRenderBlockPass() : super.getRenderBlockPass();
+    }
+
+    @Override
+    public int tickRate(legacyconnector.v1_7_10.net.minecraft.world.World world) {
+        return mcc$modModel() != null ? mcc$modModel().tickRate(world) : super.tickRate(world);
+    }
+
+    @Override
+    public void velocityToAddToEntity(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z,
+            legacyconnector.v1_7_10.net.minecraft.entity.Entity entity, legacyconnector.v1_7_10.net.minecraft.util.Vec3 velocity) {
+        if (mcc$modModel() != null) mcc$modModel().velocityToAddToEntity(world, x, y, z, entity, velocity);
+    }
+
+    @Override
+    public boolean isCollidable() {
+        return mcc$modModel() != null ? mcc$modModel().isCollidable() : super.isCollidable();
+    }
+
+    @Override
+    public boolean canCollideCheck(int meta, boolean includeLiquid) {
+        return mcc$modModel() != null ? mcc$modModel().canCollideCheck(meta, includeLiquid) : super.canCollideCheck(meta, includeLiquid);
+    }
+
+    @Override
+    public boolean canPlaceBlockAt(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
+        return mcc$modModel() != null ? mcc$modModel().canPlaceBlockAt(world, x, y, z) : super.canPlaceBlockAt(world, x, y, z);
+    }
+
+    @Override
+    public void onBlockAdded(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
+        if (mcc$modModel() == null) {
+            super.onBlockAdded(world, x, y, z);
+            return;
+        }
+        onNeighborBlockChange(world, x, y, z, legacyconnector.v1_7_10.net.minecraft.init.Blocks.air);
+        mcc$modModel().onBlockAdded(world, x, y, z);
+    }
+
+    @Override
+    public void breakBlock(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, Block block, int meta) {
+        if (mcc$modModel() != null) mcc$modModel().breakBlock(world, x, y, z, block, meta);
+        else super.breakBlock(world, x, y, z, block, meta);
+    }
+
+    @Override
+    public void onEntityWalking(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.entity.Entity entity) {
+        if (mcc$modModel() != null) mcc$modModel().onEntityWalking(world, x, y, z, entity);
+    }
+
+    @Override
+    public void updateTick(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, java.util.Random random) {
+        if (mcc$modModel() != null) mcc$modModel().updateTick(world, x, y, z, random);
+        else super.updateTick(world, x, y, z, random);
+    }
+
+    @Override
+    public boolean onBlockActivated(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z,
+            legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, int side, float hitX, float hitY, float hitZ) {
+        // 1.7.10 passes side 0 and no hit position
+        if (mcc$modModel() != null) return mcc$modModel().onBlockActivated(world, x, y, z, player, 0, 0.0F, 0.0F, 0.0F);
+        return super.onBlockActivated(world, x, y, z, player, side, hitX, hitY, hitZ);
+    }
+
+    @Override
+    public void onBlockDestroyedByExplosion(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z,
+            legacyconnector.v1_7_10.net.minecraft.world.Explosion explosion) {
+        if (mcc$modModel() != null) mcc$modModel().onBlockDestroyedByExplosion(world, x, y, z, explosion);
+        else super.onBlockDestroyedByExplosion(world, x, y, z, explosion);
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.block.material.MapColor getMapColor(int meta) {
+        return mcc$modModel() != null ? mcc$modModel().getMapColor(field_150151_M) : super.getMapColor(meta);
     }
 
     @Override
