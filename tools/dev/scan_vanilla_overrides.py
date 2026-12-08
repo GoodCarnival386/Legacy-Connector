@@ -15,7 +15,7 @@ import os, re, sys
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 repo = args[0] if args else "."
-kinds = args[1:] or ["blocks", "items", "entities"]
+kinds = args[1:] or ["blocks", "items", "entities", "tiles", "itemblocks", "enchantments", "potions", "biomes"]
 show_all = "--all" in sys.argv
 legacy = os.path.join(repo, "loader/src/main/resources/legacyconnector/legacy/1.7.10")
 shimroot = os.path.join(repo, "src/main/java/legacyconnector/v1_7_10")
@@ -149,3 +149,42 @@ if "entities" in kinds:
         shim = nearest_shim(real, base)
         rows.append((simple, real, shim, gaps(real, shim, base, keep_plain, base_covers=True)))
     print("entities:"); report(rows)
+
+
+def listed(label, files, pattern, pkg, base, real_of=None):
+    """Vanilla objects of the classes a shim source constructs ({@code new X(}): tile entity views, enchantments, potions, biomes."""
+    src = "".join(open(os.path.join(repo, f), encoding="utf-8").read() for f in files)
+    rows = []
+    for simple in sorted(set(re.findall(pattern, src))):
+        cands = sorted(c for c in by_simple.get(simple, ()) if c.startswith(pkg))
+        if not cands: continue
+        real = cands[0]
+        shim = nearest_shim(real, base)
+        rows.append((simple, real, shim, gaps(real, shim, base, keep_plain)))
+    print(label + ":"); report(rows)
+
+S = "src/main/java/"
+if "tiles" in kinds:
+    listed("tiles", [S + "org/kylepitcock/legacyconnector/v1_7_10/bridge/TileEntityBridge.java"], r"new (?:[\w.]+\.)?(TileEntity\w+)\(",
+           "net/minecraft/tileentity/", "net/minecraft/tileentity/TileEntity")
+if "itemblocks" in kinds:
+    listed("itemblocks", [S + "org/kylepitcock/legacyconnector/v1_7_10/bridge/ItemBridge.java"], r"(Item(?:Block|MultiTexture|Cloth|Slab|Leaves|Colored|LilyPad|DoublePlant|AnvilBlock|Piston|Snow|BlockWithMetadata))",
+           "net/minecraft/item/", "net/minecraft/item/Item")
+if "enchantments" in kinds:
+    listed("enchantments", [S + "legacyconnector/v1_7_10/net/minecraft/enchantment/Enchantment.java"], r"new (Enchantment\w+)\(",
+           "net/minecraft/enchantment/", "net/minecraft/enchantment/Enchantment")
+if "potions" in kinds:
+    # 1.7.10 potion classes the shim builds as plain Potion are gaps by construction: list 1.7.10's subclasses of Potion
+    rows = []
+    for c, sup in sorted(supers.items()):
+        if sup == "net/minecraft/potion/Potion":
+            rows.append((c.split("/")[-1], c, nearest_shim(c, sup), gaps(c, nearest_shim(c, sup), sup, keep_plain)))
+    print("potions (1.7.10 subclasses of Potion):"); report(rows)
+if "biomes" in kinds:
+    rows = []
+    for c, sup in sorted(supers.items()):
+        if c.startswith("net/minecraft/world/biome/BiomeGen") and c != "net/minecraft/world/biome/BiomeGenBase":
+            base = "net/minecraft/world/biome/BiomeGenBase"
+            shim = nearest_shim(c, base)
+            rows.append((c.split("/")[-1], c, shim, gaps(c, shim, base, keep_plain)))
+    print("biomes (1.7.10 subclasses of BiomeGenBase):"); report(rows)
