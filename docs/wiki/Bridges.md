@@ -446,6 +446,14 @@ the one a mod was seen reading):
 - **Resource packs:** a pack the player chose is a `FileResourcePack` when it came from a zip and a `FolderResourcePack` when
   it came from a folder (built-in and server packs are a plain `AbstractResourcePack`), all served from the modern pack with
   1.7.10 paths mapped; the same holds for 1.12.2's repository.
+- **Block queries:** a vanilla block whose shim class does not answer a query itself answers it from the modern block at the
+  position, the way 1.7.10's own class did: collision boxes (every box of the shape: fences, stairs, the end portal frame;
+  none for air, liquids, fire), outline and bounds (ray traces and selection of doors, cake, cocoa), passability
+  (`getBlocksMovement`: open doors, water but not lava), power source, comparator output, placement and survival
+  (`canPlaceBlockAt`, `canBlockStay`) and piston mobility. Drops come from the modern loot table (`getDrops`), and the
+  1.7.10 drop methods of the vanilla classes (glowstone dust, melon slices, gravel's flint, no drop for fire or packed ice)
+  answer vanilla's values too. `tools/dev/scan_vanilla_overrides.py .` lists the queries 1.7.10's vanilla classes override
+  that neither the shim class nor this rule answers (left: a few walking and collision callbacks, liquids' `isBlockSolid`).
 
 ## Mining tags
 

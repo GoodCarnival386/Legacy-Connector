@@ -1438,6 +1438,17 @@ public class World implements IBlockAccess {
     }
 
     @Override
+    public net.minecraft.world.level.block.state.BlockState mcc$modernState(int x, int y, int z) {
+        BlockPos p = pos(x, y, z);
+        return mcc$hasChunkAt(p) ? lvl().getBlockState(p) : null;
+    }
+
+    @Override
+    public net.minecraft.world.level.BlockGetter mcc$blockGetter() {
+        return lvl();
+    }
+
+    @Override
     public int mcc$weakSignal(int x, int y, int z, int side) {
         BlockPos p = pos(x, y, z);
         if (!mcc$hasChunkAt(p)) return 0;

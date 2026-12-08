@@ -37,12 +37,13 @@ public class BlockFire extends legacyconnector.v1_7_10.net.minecraft.block.Block
 
     @Override
     public int quantityDropped(java.util.Random random) {
-        return mcc$vanilla != null ? super.quantityDropped(random) : 0;
+        return 0;
     }
 
+    /** Never a target of the crosshair or a mod's ray trace, vanilla fire included (1.7.10's BlockFire answered false for both). */
     @Override
     public boolean isCollidable() {
-        return mcc$vanilla != null && super.isCollidable();
+        return false;
     }
 
     @Override

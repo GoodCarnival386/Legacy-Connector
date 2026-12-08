@@ -44,12 +44,11 @@ public class BlockHugeMushroom extends Block {
 
     @Override
     public int quantityDropped(Random random) {
-        return mcc$vanilla != null ? super.quantityDropped(random) : Math.max(0, random.nextInt(10) - 7);
+        return Math.max(0, random.nextInt(10) - 7);
     }
 
     @Override
     public Item getItemDropped(int meta, Random random, int fortune) {
-        if (mcc$vanilla != null) return super.getItemDropped(meta, random, fortune);
         return Item.getItemFromBlock(field_149793_a == 0 ? Blocks.brown_mushroom : Blocks.red_mushroom);
     }
 

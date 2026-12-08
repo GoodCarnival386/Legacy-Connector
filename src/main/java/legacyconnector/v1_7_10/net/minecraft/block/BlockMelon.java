@@ -32,17 +32,16 @@ public class BlockMelon extends Block {
 
     @Override
     public Item getItemDropped(int meta, Random random, int fortune) {
-        return mcc$vanilla != null ? super.getItemDropped(meta, random, fortune) : Items.melon;
+        return Items.melon;
     }
 
     @Override
     public int quantityDropped(Random random) {
-        return mcc$vanilla != null ? super.quantityDropped(random) : 3 + random.nextInt(5);
+        return 3 + random.nextInt(5);
     }
 
     @Override
     public int quantityDroppedWithBonus(int fortune, Random random) {
-        if (mcc$vanilla != null) return super.quantityDroppedWithBonus(fortune, random);
         return Math.min(9, quantityDropped(random) + random.nextInt(1 + fortune));
     }
 

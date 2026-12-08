@@ -42,7 +42,6 @@ public class BlockStainedGlass extends BlockBreakable {
 
     @Override
     public int damageDropped(int meta) {
-        if (mcc$vanilla != null) return super.damageDropped(meta);
         return meta;
     }
 
@@ -72,7 +71,7 @@ public class BlockStainedGlass extends BlockBreakable {
 
     @Override
     public int quantityDropped(Random random) {
-        return mcc$vanilla != null ? super.quantityDropped(random) : 0;
+        return 0;
     }
 
     @Override
