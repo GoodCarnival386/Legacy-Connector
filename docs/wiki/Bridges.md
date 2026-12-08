@@ -464,6 +464,24 @@ the one a mod was seen reading):
   did not have derive their values from the modern block as before.
 - **Stairs:** as in 1.7.10, a mod's stairs hand resistance, walking, clicks, activation, ticks, placement, breaking, brightness
   and map colour to their model block, and keep the model's explosion resistance. Vanilla stairs act natively.
+- **Containers, potions, listings:** a modern block entity with faces (`WorldlyContainer`: brewing stands, shulker boxes, other
+  mods' machines) is an `ISidedInventory` with its own face rules; a mod's brewing stand subclass keeps 1.7.10's. Vanilla
+  potions are instant where the modern effect is (instant health and harm) and act in `performEffect`/`affectEntity` through
+  the modern effect. The potion item lists 1.7.10's brewing values and the spawn egg its vanilla eggs (`getSubItems`).
+- **Mobs:** a vanilla animal's view answers `canMateWith` with the modern animal's rules. A mod's mob that extends a vanilla mob and
+  keeps its drops drops that mob's modern loot table, as 1.7.10 dropped the vanilla mob's items.
+- **Spectators:** 1.7.10 had no spectator mode, so legacy code sees a spectator as creative (`capabilities.isCreativeMode`,
+  `ItemInWorldManager`, `PlayerControllerMP`): mods spare creative players their hazards (cold, heat, a dimension's curse).
+
+## Late block properties and mod fluids (1.7.10)
+
+- Some mods register a block inside `setBlockName` (in a base class) and only then call `setStepSound`, `setHardness`,
+  `setResistance`, `setLightLevel` or `setTickRandomly`. The modern block is built at registration, so after preInit and after
+  postInit `LegacyBlockAdapter.refreshAll` writes the late values into the block, its properties and its states (the log
+  counts the blocks it changed).
+- A mod fluid block has no modern fluid state. A bucket's `FillBucketEvent` is asked with 1.7.10's trace (`World.rayTraceBlocks`,
+  which stops on a legacy source block), and an empty bucket that no handler took fills from `FluidContainerRegistry` (the
+  filled container the fluid's mod registered for the bucket), draining the block through `IFluidBlock` when it is one.
 
 ## Mining tags
 

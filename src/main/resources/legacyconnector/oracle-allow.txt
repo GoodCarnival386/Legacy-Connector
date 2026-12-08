@@ -36,5 +36,6 @@
 # Potions are data components in 1.21: the glint, the creative list and brewing come from the modern potion system.
 ^item minecraft:potion (hasEffect|getSubItems)
 ^item minecraft:fish getPotionEffect
-# The modern brewing stand has a fifth slot (blaze powder fuel).
-^tile TileEntityBrewingStand getSizeInventory
+# The modern brewing stand has a fifth slot (blaze powder fuel), and the vanilla stand's sided view answers the modern stand's own faces
+# (fuel from the sides, the ingredient from the bottom too, bottles out only when brewed).
+^tile TileEntityBrewingStand (getSizeInventory|getAccessibleSlotsFromSide|canExtractItem|canInsertItem)

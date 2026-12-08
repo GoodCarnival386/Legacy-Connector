@@ -343,7 +343,7 @@ but answers differently from 1.7.10 (stairs that lost the model's explosion resi
   metadata, sandstone normal/carved, the tallgrass shrub, brewing stand, flower pot, cooked fish. They are open because the shim's
   display names depend on the modern names. Fixed through the oracle: the table above; `Material.web`; obsidian's map colour; carpet;
   carrot and potato drops (`BlockCarrot`, `BlockPotato`); dirt and stone brick drop damage; air, spawner and snow-layer answers;
-  dropper and brewing stand names; the brewing stand's sided inventory; weighted pressure plates; the ender chest and daylight detector
+  dropper and brewing stand names; weighted pressure plates; the ender chest and daylight detector
   tile views; armour render indices; beacon payments; and the lit redstone torch, which compared the bare legacy name with the
   namespaced one and gave no power.
 

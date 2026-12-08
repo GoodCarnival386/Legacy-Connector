@@ -934,6 +934,29 @@ public class World implements IBlockAccess {
 
     }
 
+    /**
+     * Keeps grass, podzol and mycelium {@code snowy} as the block above says while legacy code generates: a generation region makes no
+     * neighbour shape updates, so a plant a legacy decorator put where a snow layer lay (snow is replaceable) left snowy grass under
+     * flowers, and a snow layer a legacy generator laid left plain grass under it. 1.7.10 drew the snowy grass from the block above.
+     */
+    private static void mcc$fixSnowy(net.minecraft.server.level.WorldGenRegion region, BlockPos p, BlockState before, BlockState state) {
+        var snowy = net.minecraft.world.level.block.state.properties.BlockStateProperties.SNOWY;
+        boolean snowNow = state.is(net.minecraft.tags.BlockTags.SNOW);
+        if (before != null && before.is(net.minecraft.tags.BlockTags.SNOW) != snowNow && p.getY() > region.getMinBuildHeight()) {
+            BlockPos below = p.below();
+            BlockState under = region.getBlockState(below);
+            if (under.hasProperty(snowy) && under.getValue(snowy) != snowNow) {
+                region.setBlock(below, under.setValue(snowy, snowNow), net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+            }
+        }
+        if (state.hasProperty(snowy) && p.getY() + 1 < region.getMaxBuildHeight()) {
+            boolean above = region.getBlockState(p.above()).is(net.minecraft.tags.BlockTags.SNOW);
+            if (state.getValue(snowy) != above) {
+                region.setBlock(p, state.setValue(snowy, above), net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+            }
+        }
+    }
+
     public boolean setBlock(int x, int y, int z, Block block, int meta, int flags) {
         BlockState state = BlockBridge.toModern(block, meta);
         BlockPos p = pos(x, y, z);
@@ -954,8 +977,10 @@ public class World implements IBlockAccess {
         if (connectsToNeighbours(state)) {
             if (lvl() instanceof net.minecraft.server.level.WorldGenRegion region) {
                 // Neighbours may still be missing; the game fixes the shape when the chunk is finished, as for structures.
+                BlockState replaced = region.getBlockState(p);
                 boolean placed = region.setBlock(p, state, flags);
                 if (placed) region.getChunk(p).markPosForPostprocessing(p);
+                if (placed) mcc$fixSnowy(region, p, replaced, state);
                 ensureGeneratedBlockEntity(region, p, state);
                 if (placed) org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.updateRedstoneWhenLoaded(region.getLevel(), p, state);
                 return placed;
@@ -965,6 +990,7 @@ public class World implements IBlockAccess {
         BlockState before = lvl() instanceof net.minecraft.server.level.WorldGenRegion ? lvl().getBlockState(p) : null;
         boolean placed = lvl().setBlock(p, state, flags);
         if (placed && lvl() instanceof net.minecraft.server.level.WorldGenRegion region) {
+            mcc$fixSnowy(region, p, before, state);
             ensureGeneratedBlockEntity(region, p, state);
             org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.updateRedstoneWhenLoaded(region.getLevel(), p, state);
             // an unchanged block is no placement (1.7.10 returned false), and a callback writing itself again would not end
@@ -1003,6 +1029,7 @@ public class World implements IBlockAccess {
      * other half is already there, both are put together: facing and open from the lower half, hinge and powered from the upper.
      */
     private BlockState mcc$pairDoorHalves(BlockPos p, BlockState state) {
+        if (state.getBlock() instanceof net.minecraft.world.level.block.DoublePlantBlock) return mcc$pairDoublePlant(p, state);
         if (!(state.getBlock() instanceof net.minecraft.world.level.block.DoorBlock)) return state;
         try {
             var halfProp = net.minecraft.world.level.block.DoorBlock.HALF;
@@ -1020,6 +1047,37 @@ public class World implements IBlockAccess {
             // the partner first, without shape updates (they would copy the half not written yet)
             if (otherPaired != other) lvl().setBlock(otherPos, otherPaired, net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
             return upper ? pairedUpper : pairedLower;
+        } catch (RuntimeException e) {
+            return state;
+        }
+    }
+
+    /**
+     * The two halves of a double plant (sunflower, lilac, rose bush, peony, tall grass, large fern) are one modern block. In 1.7.10 only the
+     * lower half held the type (meta 0-5) and the upper half (meta 8) took it from the block below, so a legacy upper half alone became
+     * some default plant: lilac flowers on a rose bush, a sunflower head on tall grass. The upper half takes the lower half's plant; a lower
+     * half written under an upper half of another plant turns that upper half into its own.
+     */
+    private BlockState mcc$pairDoublePlant(BlockPos p, BlockState state) {
+        try {
+            var halfProp = net.minecraft.world.level.block.DoublePlantBlock.HALF;
+            if (!state.hasProperty(halfProp)) return state;
+            boolean upper = state.getValue(halfProp) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER;
+            BlockPos otherPos = upper ? p.below() : p.above();
+            if (outsideRegion(otherPos)) return state;
+            BlockState other = lvl().getBlockState(otherPos);
+            if (!(other.getBlock() instanceof net.minecraft.world.level.block.DoublePlantBlock) || !other.hasProperty(halfProp)
+                    || other.getValue(halfProp) == state.getValue(halfProp) || other.getBlock() == state.getBlock()) {
+                return state;
+            }
+            if (upper) {
+                // the plant below decides, as in 1.7.10
+                return other.getBlock().defaultBlockState().setValue(halfProp, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER);
+            }
+            // the partner first, without shape updates (they would remove the half that does not match yet)
+            lvl().setBlock(otherPos, state.getBlock().defaultBlockState().setValue(halfProp, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER),
+                    net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+            return state;
         } catch (RuntimeException e) {
             return state;
         }
@@ -1680,12 +1738,18 @@ public class World implements IBlockAccess {
         var provided = mcc$get$provider(this).worldChunkMgr;
         if (provided != null && !(provided instanceof legacyconnector.v1_7_10.net.minecraft.world.biome.WorldChunkManager.WorldView)) {
             legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase biome;
-            // the server thread first reads what generation already looked up there, without waiting for the generation lock
-            // (a worker holds it through a whole chunk's population: the server thread stalled behind it for each mob's biome check)
-            if (!isRemote && lvl() instanceof net.minecraft.server.level.ServerLevel sl && sl.getServer().isSameThread()
-                    && sl.getChunkSource().getGenerator().getBiomeSource() instanceof org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyBiomeSource source) {
-                biome = source.peekLegacy(x, z);
+            var source = isRemote || !(mcc$fullLevel(lvl()) instanceof ServerLevel server)
+                    || !(server.getChunkSource().getGenerator().getBiomeSource() instanceof org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyBiomeSource s) ? null : s;
+            if (source != null) {
+                // any thread: a column the manager already answered, without the generation lock (generators ask the same columns over and over)
+                biome = source.exactLegacy(x, z);
                 if (biome != null) return biome;
+                // the server thread then reads what generation already looked up there (at biome-cell resolution), without waiting for the
+                // generation lock (a worker holds it through a whole chunk's population: the server thread stalled behind it for each mob's biome check)
+                if (lvl() instanceof net.minecraft.server.level.ServerLevel sl && sl.getServer().isSameThread()) {
+                    biome = source.peekLegacy(x, z);
+                    if (biome != null) return biome;
+                }
             }
             // the server's lookups share the generation monitor; a client world's managers must not wait for the server's workers
             Object monitor = isRemote ? provided : org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyGeneration.monitor(provided);
@@ -1697,6 +1761,7 @@ public class World implements IBlockAccess {
                     }
                 }
             }
+            if (source != null) source.rememberExact(x, z, biome);
             if (biome != null) return biome;
         }
         // Outside a generation region's chunks there is no heightmap to read: sample at sea level.

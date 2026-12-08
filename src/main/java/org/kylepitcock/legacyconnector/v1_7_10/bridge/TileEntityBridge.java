@@ -346,6 +346,8 @@ public final class TileEntityBridge {
             view = new legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityEnderChest();
         } else if (be instanceof net.minecraft.world.level.block.entity.DaylightDetectorBlockEntity) {
             view = new legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityDaylightDetector();
+        } else if (be instanceof net.minecraft.world.WorldlyContainer c) {
+            view = new VanillaSidedInventoryTile(c);
         } else if (be instanceof net.minecraft.world.Container c) {
             view = new VanillaInventoryTile(c);
         } else if (ModernCapabilityTile.offers(be)) {
