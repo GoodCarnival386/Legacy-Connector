@@ -105,7 +105,7 @@ public final class WorldGenBridge {
         World.mcc$setOreMode(oreMode(level, e));
         try {
             org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.run(level, e.generator,
-                    () -> org.kylepitcock.legacyconnector.core.LegacyModLocks.generation(e.lock, () -> e.generator.generate(fmlRandom, chunkX, chunkZ, world, GeneratorProviders1710.forLevel(level, DUMMY), world.getChunkProvider())));
+                    () -> org.kylepitcock.legacyconnector.core.LegacyModLocks.generation(e.lock, level.getLevel(), chunkX, chunkZ, () -> e.generator.generate(fmlRandom, chunkX, chunkZ, world, GeneratorProviders1710.forLevel(level, DUMMY), world.getChunkProvider())));
         } finally {
             World.mcc$setOreSplit(false);
         }
@@ -187,7 +187,7 @@ public final class WorldGenBridge {
             fmlRandom.setSeed(chunkSeed);
             IChunkProvider provider = modDimension ? chunkGenerator : ordinary;
             try {
-                Runnable call = () -> org.kylepitcock.legacyconnector.core.LegacyModLocks.generation(e.lock, () -> e.generator.generate(fmlRandom, chunkX, chunkZ, world, provider, chunkProvider));
+                Runnable call = () -> org.kylepitcock.legacyconnector.core.LegacyModLocks.generation(e.lock, level.getLevel(), chunkX, chunkZ, () -> e.generator.generate(fmlRandom, chunkX, chunkZ, world, provider, chunkProvider));
                 if (modDimension) call.run();
                 else {
                     World.mcc$setOreMode(oreMode(level, e));

@@ -29,7 +29,11 @@ public final class GenerationFarReads {
     /** Column slots per level (a power of two): 16384 columns, 64 chunks' worth. */
     private static final int SLOTS = 1 << 14;
 
-    private record Column(long key, NoiseColumn column) {}
+    /**
+     * A column: {@code top} the height above which the generator's terrain is air ({@link Integer#MIN_VALUE} when unknown), {@code column}
+     * the whole column once a read below the top needed it.
+     */
+    private record Column(long key, int top, NoiseColumn column) {}
 
     /** Per level; weak so a stopped server's levels are not kept. */
     private static final Map<ServerLevel, AtomicReferenceArray<Column>> TABLES = new WeakHashMap<>();
@@ -57,6 +61,13 @@ public final class GenerationFarReads {
         return (int) ((key * 0x9E3779B97F4A7C15L) >>> 50) & (SLOTS - 1);
     }
 
+    /** Whether the generator's base height is its terrain's exact top (the game's noise generators; not a legacy provider's prediction). */
+    private static boolean exactHeight(net.minecraft.world.level.chunk.ChunkGenerator generator, int x, int z) {
+        if (generator.getClass() == net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator.class) return true;
+        return generator instanceof org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyEndChunkGenerator
+                && org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyEndChunkGenerator.exactBaseHeight(x, z);
+    }
+
     public static BlockState state(WorldGenRegion region, BlockPos pos) {
         ServerLevel level = region.getLevel();
         if (level.isOutsideBuildHeight(pos.getY())) return Blocks.AIR.defaultBlockState();
@@ -75,9 +86,20 @@ public final class GenerationFarReads {
             long key = ((long) pos.getX() << 32) | (pos.getZ() & 0xFFFFFFFFL);
             int slot = slot(key);
             Column column = table.get(slot);
+            var generator = level.getChunkSource().getGenerator();
             if (column == null || column.key != key) {
-                column = new Column(key, level.getChunkSource().getGenerator().getBaseColumn(pos.getX(), pos.getZ(), level,
-                        level.getChunkSource().randomState()));
+                // the height first: a noise generator finds it from the top down and stops at the first solid cell, where the full column
+                // evaluates every cell; most far reads look at the sky (Natura's clouds over the End's islands: seconds per chunk)
+                int top = exactHeight(generator, pos.getX(), pos.getZ())
+                        ? generator.getBaseHeight(pos.getX(), pos.getZ(), net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG,
+                                level, level.getChunkSource().randomState())
+                        : Integer.MIN_VALUE;
+                column = new Column(key, top, null);
+                table.set(slot, column);
+            }
+            if (column.top != Integer.MIN_VALUE && pos.getY() >= column.top) return Blocks.AIR.defaultBlockState();
+            if (column.column == null) {
+                column = new Column(key, column.top, generator.getBaseColumn(pos.getX(), pos.getZ(), level, level.getChunkSource().randomState()));
                 table.set(slot, column);
             }
             BlockState state = column.column.getBlock(pos.getY());

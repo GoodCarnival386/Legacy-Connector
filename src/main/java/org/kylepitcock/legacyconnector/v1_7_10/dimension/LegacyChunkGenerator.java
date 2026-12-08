@@ -162,15 +162,17 @@ public class LegacyChunkGenerator extends ChunkGenerator {
         }
         Chunk generated;
         try {
-            synchronized (LegacyGeneration.monitor(provider)) {
-                synchronized (provider) {
-                    synchronized (LegacyGeneration.monitor(biomeLock(provider))) { // the manager's module monitor, in the one order every path takes
-                        synchronized (biomeLock(provider)) {
-                            Chunk.mcc$beginDetached();
-                            try {
-                                generated = provider.provideChunk(cx, cz);
-                            } finally {
-                                Chunk.mcc$endDetached();
+            try (org.kylepitcock.legacyconnector.core.worldgen.GenerationTurns.Turn turn165 = LegacyGeneration.turn(LegacyGeneration.monitor(provider), dimension, cx, cz)) { // nearest a player first
+                synchronized (LegacyGeneration.monitor(provider)) {
+                    synchronized (provider) {
+                        synchronized (LegacyGeneration.monitor(biomeLock(provider))) { // the manager's module monitor, in the one order every path takes
+                            synchronized (biomeLock(provider)) {
+                                Chunk.mcc$beginDetached();
+                                try {
+                                    generated = provider.provideChunk(cx, cz);
+                                } finally {
+                                    Chunk.mcc$endDetached();
+                                }
                             }
                         }
                     }
@@ -264,14 +266,16 @@ public class LegacyChunkGenerator extends ChunkGenerator {
             boolean intercepted = false;
             if (provider != null) {
                 try {
-                    synchronized (LegacyGeneration.monitor(provider)) {
-                        synchronized (provider) {
-                            synchronized (LegacyGeneration.monitor(biomeLock(provider))) { // the manager's module monitor, in the one order every path takes
-                                synchronized (biomeLock(provider)) {
-                                    provider.populate(provider, chunk.getPos().x, chunk.getPos().z);
-                                    ModernTerrain1710 modern = decidedModern();
-                                    if (modern != null) modern.populated.incrementAndGet();
-                                    intercepted = intercept(chunk.getPos().x, chunk.getPos().z, provider);
+                    try (org.kylepitcock.legacyconnector.core.worldgen.GenerationTurns.Turn turn267 = LegacyGeneration.turn(LegacyGeneration.monitor(provider), dimension, chunk.getPos().x, chunk.getPos().z)) { // nearest a player first
+                        synchronized (LegacyGeneration.monitor(provider)) {
+                            synchronized (provider) {
+                                synchronized (LegacyGeneration.monitor(biomeLock(provider))) { // the manager's module monitor, in the one order every path takes
+                                    synchronized (biomeLock(provider)) {
+                                        provider.populate(provider, chunk.getPos().x, chunk.getPos().z);
+                                        ModernTerrain1710 modern = decidedModern();
+                                        if (modern != null) modern.populated.incrementAndGet();
+                                        intercepted = intercept(chunk.getPos().x, chunk.getPos().z, provider);
+                                    }
                                 }
                             }
                         }
@@ -430,15 +434,17 @@ public class LegacyChunkGenerator extends ChunkGenerator {
         Chunk generated;
         depth[0]++;
         try {
-            synchronized (LegacyGeneration.monitor(provider)) {
-                synchronized (provider) {
-                    synchronized (LegacyGeneration.monitor(biomeLock(provider))) { // the manager's module monitor, in the one order every path takes
-                        synchronized (biomeLock(provider)) {
-                            Chunk.mcc$beginDetached();
-                            try {
-                                generated = provider.provideChunk(cx, cz);
-                            } finally {
-                                Chunk.mcc$endDetached();
+            try (org.kylepitcock.legacyconnector.core.worldgen.GenerationTurns.Turn turn433 = LegacyGeneration.turn(LegacyGeneration.monitor(provider), dimension, cx, cz)) { // nearest a player first
+                synchronized (LegacyGeneration.monitor(provider)) {
+                    synchronized (provider) {
+                        synchronized (LegacyGeneration.monitor(biomeLock(provider))) { // the manager's module monitor, in the one order every path takes
+                            synchronized (biomeLock(provider)) {
+                                Chunk.mcc$beginDetached();
+                                try {
+                                    generated = provider.provideChunk(cx, cz);
+                                } finally {
+                                    Chunk.mcc$endDetached();
+                                }
                             }
                         }
                     }

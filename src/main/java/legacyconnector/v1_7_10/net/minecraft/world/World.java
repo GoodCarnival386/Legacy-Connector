@@ -1602,9 +1602,13 @@ public class World implements IBlockAccess {
                 if (biome != null) return biome;
             }
             // the server's lookups share the generation monitor; a client world's managers must not wait for the server's workers
-            synchronized (isRemote ? provided : org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyGeneration.monitor(provided)) {
-                synchronized (provided) {
-                    biome = provided.getBiomeGenAt(x, z);
+            Object monitor = isRemote ? provided : org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyGeneration.monitor(provided);
+            try (var turn = isRemote || !(mcc$fullLevel(lvl()) instanceof ServerLevel full) ? org.kylepitcock.legacyconnector.core.worldgen.GenerationTurns.NONE
+                    : org.kylepitcock.legacyconnector.core.worldgen.GenerationTurns.turn(monitor, full, x >> 4, z >> 4)) { // nearest a player first
+                synchronized (monitor) {
+                    synchronized (provided) {
+                        biome = provided.getBiomeGenAt(x, z);
+                    }
                 }
             }
             if (biome != null) return biome;
@@ -1683,6 +1687,24 @@ public class World implements IBlockAccess {
         return chunk != null ? chunk : new legacyconnector.v1_7_10.net.minecraft.world.chunk.EmptyChunk(this, cx, cz);
     }
 
+    private record McChunkView(net.minecraft.world.level.chunk.ChunkAccess access, legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk view) {}
+
+    /** The last chunk view handed out (one per world; a record, so threads never see half of it). */
+    private volatile McChunkView mcc$lastView;
+
+    /**
+     * The legacy view of a modern chunk, the same one again for the same chunk: biome layers such as WorldEngine's (Alfheim) ask
+     * {@code getChunkFromBlockCoords} once per biome lookup, and every view used to be built anew (with its 16 entity lists): a twelfth of
+     * the generation workers' time on arrival in fresh Alfheim land.
+     */
+    private legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk mcc$view(net.minecraft.world.level.chunk.ChunkAccess access) {
+        McChunkView last = mcc$lastView;
+        if (last != null && last.access() == access) return last.view();
+        var view = new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(this, access);
+        mcc$lastView = new McChunkView(access, view);
+        return view;
+    }
+
     /** {@link #getChunkFromChunkCoords} for the layer's own code: null where the chunk is not available. */
     public legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk mcc$chunkOrNull(int cx, int cz) {
         if (lvl() instanceof net.minecraft.server.level.ServerLevel sl && !sl.getServer().isSameThread()) {
@@ -1691,7 +1713,7 @@ public class World implements IBlockAccess {
             var holder = sl.getChunkSource().chunkMap.getVisibleChunkIfPresent(net.minecraft.world.level.ChunkPos.asLong(cx, cz));
             var loaded = holder == null ? null : holder.getChunkIfPresent(net.minecraft.world.level.chunk.status.ChunkStatus.FULL);
             return loaded == null ? new legacyconnector.v1_7_10.net.minecraft.world.chunk.EmptyChunk(this, cx, cz)
-                    : new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(this, loaded);
+                    : mcc$view(loaded);
         }
         if (lvl() instanceof net.minecraft.server.level.ServerLevel sl) {
             // the server thread: never wait on a chunk a generation worker is still working on (LOTR's chunk-unwatch handler read a
@@ -1700,14 +1722,14 @@ public class World implements IBlockAccess {
             if (holder != null) {
                 net.minecraft.world.level.chunk.ChunkAccess now = holder.getChunkIfPresent(net.minecraft.world.level.chunk.status.ChunkStatus.FULL);
                 if (now == null) now = holder.getLatestChunk(); // a border chunk resting at an earlier status, as before
-                if (now != null) return new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(this, now);
+                if (now != null) return mcc$view(now);
             }
             if (lvl() != mcc$liveLevel()) return null;
             var loaded = mcc$loadCold(sl, cx, cz);
-            return loaded == null ? null : new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(this, loaded);
+            return loaded == null ? null : mcc$view(loaded);
         }
         var access = lvl().getChunk(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.EMPTY, false);
-        return access == null ? null : new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(this, access);
+        return access == null ? null : mcc$view(access);
     }
 
     /**

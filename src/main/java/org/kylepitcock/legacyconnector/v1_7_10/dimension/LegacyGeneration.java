@@ -51,4 +51,24 @@ public final class LegacyGeneration {
         Object key = module.isNamed() ? module : type.getClassLoader() != null ? type.getClassLoader() : LegacyGeneration.class;
         return MONITORS.computeIfAbsent(key, k -> new Object());
     }
+
+    // ------------------------------------------------------------------ turn order
+
+    /**
+     * Waits for this thread's turn at {@code monitor} for chunk {@code cx, cz} of legacy dimension {@code dimension}: among the callers waiting
+     * there, the one whose chunk is nearest a player goes first. One mod's generation runs one call at a time ({@link #monitor}), and the
+     * workers took the monitor in no order: a player arriving in fresh land waited for the few chunks around him behind the whole view
+     * distance of others (9 s for Alfheim's terrain, whose fills and biome tiles share its monitor). The turn only orders the callers; each
+     * still takes the monitor itself, so a caller that sees no progress at the gate for a second goes on to the monitor directly (a turn
+     * held by a thread that waits on something this caller holds cannot stall either). A thread already holding the monitor needs no turn.
+     */
+    public static org.kylepitcock.legacyconnector.core.worldgen.GenerationTurns.Turn turn(Object monitor, int dimension, int cx, int cz) {
+        if (org.kylepitcock.legacyconnector.core.worldgen.GenerationTurns.held(monitor)) return org.kylepitcock.legacyconnector.core.worldgen.GenerationTurns.NONE;
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server == null || server.isSameThread()) return org.kylepitcock.legacyconnector.core.worldgen.GenerationTurns.NONE; // the server thread never queues behind workers
+        var level = dimension == 0 ? server.overworld()
+                : server.getLevel(dimension == 1 ? net.minecraft.world.level.Level.END : LegacyDimensions.levelKey(dimension));
+        return level == null ? org.kylepitcock.legacyconnector.core.worldgen.GenerationTurns.NONE
+                : org.kylepitcock.legacyconnector.core.worldgen.GenerationTurns.turn(monitor, level, cx, cz);
+    }
 }

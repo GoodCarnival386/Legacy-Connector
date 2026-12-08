@@ -211,15 +211,17 @@ public final class ModernTerrain1710 {
     Object[] legacyChunk(int cx, int cz) {
         Chunk generated;
         try {
-            synchronized (LegacyGeneration.monitor(provider)) {
-                synchronized (provider) {
-                    synchronized (LegacyGeneration.monitor(biomeLock())) { // the manager's module monitor, in the one order every path takes
-                        synchronized (biomeLock()) {
-                            Chunk.mcc$beginDetached();
-                            try {
-                                generated = provider.provideChunk(cx, cz);
-                            } finally {
-                                Chunk.mcc$endDetached();
+            try (org.kylepitcock.legacyconnector.core.worldgen.GenerationTurns.Turn turn214 = LegacyGeneration.turn(LegacyGeneration.monitor(provider), dimension, cx, cz)) { // nearest a player first
+                synchronized (LegacyGeneration.monitor(provider)) {
+                    synchronized (provider) {
+                        synchronized (LegacyGeneration.monitor(biomeLock())) { // the manager's module monitor, in the one order every path takes
+                            synchronized (biomeLock()) {
+                                Chunk.mcc$beginDetached();
+                                try {
+                                    generated = provider.provideChunk(cx, cz);
+                                } finally {
+                                    Chunk.mcc$endDetached();
+                                }
                             }
                         }
                     }
@@ -416,14 +418,16 @@ public final class ModernTerrain1710 {
         WorldChunkManager manager = worldProvider.worldChunkMgr;
         if (manager == null) return;
         try {
-            synchronized (LegacyGeneration.monitor(manager)) {
-                synchronized (manager) {
-                    BiomeGenBase[] biomes = manager.getBiomesForGeneration(null, qx, qz, w, h);
-                    for (int i = 0; i < w * h && biomes != null && i < biomes.length; i++) {
-                        BiomeGenBase b = biomes[i];
-                        if (b == null) continue;
-                        root[i] = b.rootHeight;
-                        variation[i] = b.heightVariation;
+            try (org.kylepitcock.legacyconnector.core.worldgen.GenerationTurns.Turn turn419 = LegacyGeneration.turn(LegacyGeneration.monitor(manager), dimension, qx >> 2, qz >> 2)) { // nearest a player first
+                synchronized (LegacyGeneration.monitor(manager)) {
+                    synchronized (manager) {
+                        BiomeGenBase[] biomes = manager.getBiomesForGeneration(null, qx, qz, w, h);
+                        for (int i = 0; i < w * h && biomes != null && i < biomes.length; i++) {
+                            BiomeGenBase b = biomes[i];
+                            if (b == null) continue;
+                            root[i] = b.rootHeight;
+                            variation[i] = b.heightVariation;
+                        }
                     }
                 }
             }
@@ -441,10 +445,12 @@ public final class ModernTerrain1710 {
         WorldChunkManager manager = worldProvider.worldChunkMgr;
         if (manager == null) return out;
         try {
-            synchronized (LegacyGeneration.monitor(manager)) {
-                synchronized (manager) {
-                    BiomeGenBase[] biomes = manager.loadBlockGeneratorData(null, cx * 16, cz * 16, 16, 16);
-                    if (biomes != null) System.arraycopy(biomes, 0, out, 0, Math.min(256, biomes.length));
+            try (org.kylepitcock.legacyconnector.core.worldgen.GenerationTurns.Turn turn444 = LegacyGeneration.turn(LegacyGeneration.monitor(manager), dimension, cx, cz)) { // nearest a player first
+                synchronized (LegacyGeneration.monitor(manager)) {
+                    synchronized (manager) {
+                        BiomeGenBase[] biomes = manager.loadBlockGeneratorData(null, cx * 16, cz * 16, 16, 16);
+                        if (biomes != null) System.arraycopy(biomes, 0, out, 0, Math.min(256, biomes.length));
+                    }
                 }
             }
         } catch (RuntimeException | LinkageError e) {
@@ -530,17 +536,19 @@ public final class ModernTerrain1710 {
         }
         if (own && world != null) {
             // biomes with their own surface pass (layered mesas, mod biomes): their genTerrainBlocks, under the lock as in provideChunk
-            synchronized (LegacyGeneration.monitor(provider)) {
-                synchronized (provider) {
-                    for (int x = 0; x < 16; x++) {
-                        for (int z = 0; z < 16; z++) {
-                            BiomeGenBase b = biomes[x + z * 16];
-                            if (b == null || !OWN_SURFACE.get(b.getClass())) continue;
-                            try {
-                                // the legacy surface pass indexes its column as (z, x) of the coordinates it gets (the vanilla transposition)
-                                b.genTerrainBlocks(world, rand, blocks, meta, (cz << 4) + z, (cx << 4) + x, shaper.surfaceNoise((cx << 4) + x, (cz << 4) + z));
-                            } catch (RuntimeException | LinkageError e) {
-                                surfaceColumn(blocks, meta, x, z, (cx << 4) + x, (cz << 4) + z, b, 0.0, rand);
+            try (org.kylepitcock.legacyconnector.core.worldgen.GenerationTurns.Turn turn533 = LegacyGeneration.turn(LegacyGeneration.monitor(provider), dimension, cx, cz)) { // nearest a player first
+                synchronized (LegacyGeneration.monitor(provider)) {
+                    synchronized (provider) {
+                        for (int x = 0; x < 16; x++) {
+                            for (int z = 0; z < 16; z++) {
+                                BiomeGenBase b = biomes[x + z * 16];
+                                if (b == null || !OWN_SURFACE.get(b.getClass())) continue;
+                                try {
+                                    // the legacy surface pass indexes its column as (z, x) of the coordinates it gets (the vanilla transposition)
+                                    b.genTerrainBlocks(world, rand, blocks, meta, (cz << 4) + z, (cx << 4) + x, shaper.surfaceNoise((cx << 4) + x, (cz << 4) + z));
+                                } catch (RuntimeException | LinkageError e) {
+                                    surfaceColumn(blocks, meta, x, z, (cx << 4) + x, (cz << 4) + z, b, 0.0, rand);
+                                }
                             }
                         }
                     }
@@ -563,11 +571,13 @@ public final class ModernTerrain1710 {
                     }
                     normalizeAir(blocks);
                 } else {
-                    synchronized (LegacyGeneration.monitor(provider)) {
-                        synchronized (provider) {
-                            synchronized (LegacyGeneration.monitor(biomeLock())) { // the manager's module monitor, in the one order every path takes
-                                synchronized (biomeLock()) {
-                                    runOwn(g, world, cx, cz, blocks);
+                    try (org.kylepitcock.legacyconnector.core.worldgen.GenerationTurns.Turn turn566 = LegacyGeneration.turn(LegacyGeneration.monitor(provider), dimension, cx, cz)) { // nearest a player first
+                        synchronized (LegacyGeneration.monitor(provider)) {
+                            synchronized (provider) {
+                                synchronized (LegacyGeneration.monitor(biomeLock())) { // the manager's module monitor, in the one order every path takes
+                                    synchronized (biomeLock()) {
+                                        runOwn(g, world, cx, cz, blocks);
+                                    }
                                 }
                             }
                         }
@@ -575,11 +585,13 @@ public final class ModernTerrain1710 {
                 }
             }
             if (!structures.isEmpty()) {
-                synchronized (LegacyGeneration.monitor(provider)) {
-                    synchronized (provider) {
-                        synchronized (LegacyGeneration.monitor(biomeLock())) { // the manager's module monitor, in the one order every path takes
-                            synchronized (biomeLock()) {
-                                for (MapGenStructure s : structures) runOwn(s, world, cx, cz, blocks);
+                try (org.kylepitcock.legacyconnector.core.worldgen.GenerationTurns.Turn turn578 = LegacyGeneration.turn(LegacyGeneration.monitor(provider), dimension, cx, cz)) { // nearest a player first
+                    synchronized (LegacyGeneration.monitor(provider)) {
+                        synchronized (provider) {
+                            synchronized (LegacyGeneration.monitor(biomeLock())) { // the manager's module monitor, in the one order every path takes
+                                synchronized (biomeLock()) {
+                                    for (MapGenStructure s : structures) runOwn(s, world, cx, cz, blocks);
+                                }
                             }
                         }
                     }

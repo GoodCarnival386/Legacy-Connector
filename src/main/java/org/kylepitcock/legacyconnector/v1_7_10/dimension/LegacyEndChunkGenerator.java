@@ -44,6 +44,11 @@ public class LegacyEndChunkGenerator extends NoiseBasedChunkGenerator {
         this.legacy = new LegacyChunkGenerator(1, biomeSource);
     }
 
+    /** Whether {@link #getBaseHeight} is the noise terrain's own height at this column (not the legacy main island's stand-in). */
+    public static boolean exactBaseHeight(int x, int z) {
+        return !central(x >> 4, z >> 4);
+    }
+
     private static boolean central(int chunkX, int chunkZ) {
         return (long) chunkX * chunkX + (long) chunkZ * chunkZ <= CENTRE;
     }

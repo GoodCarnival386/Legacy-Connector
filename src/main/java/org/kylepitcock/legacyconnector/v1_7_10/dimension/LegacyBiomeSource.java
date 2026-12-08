@@ -135,14 +135,16 @@ public class LegacyBiomeSource extends BiomeSource {
         BiomeGenBase[] legacy = new BiomeGenBase[TILE * TILE];
         int qx0 = tx << TILE_SHIFT, qz0 = tz << TILE_SHIFT;
         try {
-            synchronized (LegacyGeneration.monitor(m)) { // legacy layers keep per-call state, often static
-                synchronized (m) {
-                    for (int dz = 0; dz < TILE; dz++) {
-                        for (int dx = 0; dx < TILE; dx++) {
-                            BiomeGenBase biome = m.getBiomeGenAt(((qx0 + dx) << 2) + 2, ((qz0 + dz) << 2) + 2);
-                            Holder<Biome> h = holderOf(biome, map);
-                            out[(dz << TILE_SHIFT) | dx] = h == null ? fallback : h;
-                            legacy[(dz << TILE_SHIFT) | dx] = biome;
+            try (org.kylepitcock.legacyconnector.core.worldgen.GenerationTurns.Turn turn138 = LegacyGeneration.turn(LegacyGeneration.monitor(m), dimension, qx0 >> 2, qz0 >> 2)) { // nearest a player first
+                synchronized (LegacyGeneration.monitor(m)) { // legacy layers keep per-call state, often static
+                    synchronized (m) {
+                        for (int dz = 0; dz < TILE; dz++) {
+                            for (int dx = 0; dx < TILE; dx++) {
+                                BiomeGenBase biome = m.getBiomeGenAt(((qx0 + dx) << 2) + 2, ((qz0 + dz) << 2) + 2);
+                                Holder<Biome> h = holderOf(biome, map);
+                                out[(dz << TILE_SHIFT) | dx] = h == null ? fallback : h;
+                                legacy[(dz << TILE_SHIFT) | dx] = biome;
+                            }
                         }
                     }
                 }
@@ -175,14 +177,16 @@ public class LegacyBiomeSource extends BiomeSource {
         Holder<Biome>[] out = new Holder[TILE * TILE];
         BiomeGenBase[] legacy = new BiomeGenBase[TILE * TILE];
         int qx0 = tx << TILE_SHIFT, qz0 = tz << TILE_SHIFT;
-        synchronized (LegacyGeneration.monitor(provider)) {
-            for (int dz = 0; dz < TILE; dz++) {
-                for (int dx = 0; dx < TILE; dx++) {
-                    BiomeGenBase biome = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$customBiome(provider, world,
-                            ((qx0 + dx) << 2) + 2, ((qz0 + dz) << 2) + 2);
-                    Holder<Biome> h = holderOf(biome, map);
-                    out[(dz << TILE_SHIFT) | dx] = h == null ? fallback : h;
-                    legacy[(dz << TILE_SHIFT) | dx] = biome;
+        try (org.kylepitcock.legacyconnector.core.worldgen.GenerationTurns.Turn turn178 = LegacyGeneration.turn(LegacyGeneration.monitor(provider), dimension, qx0 >> 2, qz0 >> 2)) { // nearest a player first
+            synchronized (LegacyGeneration.monitor(provider)) {
+                for (int dz = 0; dz < TILE; dz++) {
+                    for (int dx = 0; dx < TILE; dx++) {
+                        BiomeGenBase biome = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$customBiome(provider, world,
+                                ((qx0 + dx) << 2) + 2, ((qz0 + dz) << 2) + 2);
+                        Holder<Biome> h = holderOf(biome, map);
+                        out[(dz << TILE_SHIFT) | dx] = h == null ? fallback : h;
+                        legacy[(dz << TILE_SHIFT) | dx] = biome;
+                    }
                 }
             }
         }
