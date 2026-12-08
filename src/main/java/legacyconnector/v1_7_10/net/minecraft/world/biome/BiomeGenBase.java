@@ -551,7 +551,12 @@ public class BiomeGenBase {
 
     /** True for biomes created by legacy mods (generated as modern biomes by Legacy Connector). */
     public boolean mcc$isModBiome() {
-        return mcc$owner != null && (mcc$isUnlisted() || biomeID > 39 && (biomeID < 128 || biomeID > 167));
+        // a free id between the vanilla mutated ones is the mod's too (Shadow World's Labyrinth at 138 generated as plains), and so is a
+        // mutated vanilla id that a mod's own biome class took over (its Shadow Taiga at 130 and 132 generated as desert and flower forest);
+        // a mod class in a base vanilla id (0-39) replaces that vanilla biome and stays it
+        if (mcc$owner == null) return false;
+        if (mcc$isUnlisted() || !org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyEntitySpawns.isVanillaBiomeId(biomeID)) return true;
+        return biomeID >= 128 && !getClass().getName().startsWith("legacyconnector.");
     }
 
     private final boolean mcc$offList;
@@ -577,11 +582,17 @@ public class BiomeGenBase {
         return out;
     }
 
-    /** Id of the modern biome generated for this legacy biome. */
+    /**
+     * Id of the modern biome generated for this legacy biome: {@code <owner>:<biome name>}, or the name a mapping list gives it
+     * ({@code biomes.names}, keyed by the biome's id or name; the derived id stays an alias, core/NameMappings).
+     */
     public net.minecraft.resources.ResourceLocation mcc$modernId() {
         String name = biomeName == null || biomeName.isBlank() ? "biome_" + biomeID : biomeName;
-        return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(mcc$owner == null ? "legacyconnector" : mcc$owner,
+        var derived = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(mcc$owner == null ? "legacyconnector" : mcc$owner,
                 org.kylepitcock.legacyconnector.core.Ids.normalizePath(name).replace('/', '_'));
+        if (mcc$owner == null) return derived;
+        return org.kylepitcock.legacyconnector.core.NameMappings.mapped(org.kylepitcock.legacyconnector.core.NameMappings.Kind.BIOME, derived, null,
+                biomeID, biomeName);
     }
 
     @Override

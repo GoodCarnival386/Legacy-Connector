@@ -5,6 +5,8 @@
   "compatibilityLevel": "JAVA_21",
   "plugin": "org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin",
   "mixins": [
+    "DimensionStorageFolderMixin",
+    "MinecraftServerLevelAliasMixin",
     "AdvancementAnnouncementAchievementMixin",
     "InventoryAdvancementHook1122Mixin",
     "LootPoolProvenanceMixin",

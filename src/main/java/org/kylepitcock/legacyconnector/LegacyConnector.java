@@ -268,6 +268,20 @@ public final class LegacyConnector {
         org.kylepitcock.legacyconnector.vb1_7_3.BlockHeightmapsB173.register(game);
         // issue 113: nothing of the previous world's component encodings (failed ones included) is carried into the next world of the same session
         game.addListener((net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) -> org.kylepitcock.legacyconnector.core.StackHolders.clearEncoderCache());
+        // renamed legacy biomes (core/NameMappings): their old ids resolve in the server's biome registry before any level reads a chunk
+        game.addListener((net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) -> org.kylepitcock.legacyconnector.core.NameMappings.addAliases(
+                org.kylepitcock.legacyconnector.core.NameMappings.Kind.BIOME, e.getServer().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME)));
+        // the names legacy content resolved to (core/NameMappings), for the player to look up instead of guessing numbers
+        game.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) -> {
+            try {
+                for (int id : legacyconnector.v1_7_10.net.minecraftforge.common.DimensionManager.mcc$modDimensions().keySet())
+                    org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.id(id);
+            } catch (Throwable t) {
+                LOGGER.debug("legacy dimension names not decided", t);
+            }
+            org.kylepitcock.legacyconnector.core.NameMappings.writeResolved(
+                    net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get().resolve("legacyconnector").resolve("names.txt"));
+        });
         game.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> org.kylepitcock.legacyconnector.core.StackHolders.clearEncoderCache());
         game.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> {
             if (!e.getServer().isDedicatedServer()) return;

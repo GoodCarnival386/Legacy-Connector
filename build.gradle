@@ -142,6 +142,13 @@ neoForge {
             if (project.hasProperty('serverScriptMod')) systemProperty 'legacyconnector.serverScriptMod', project.property('serverScriptMod')
             // -PgenTiming: per-generator timing of the legacy world generators (a log line every 20 s and at shutdown)
             if (project.hasProperty('genTiming')) systemProperty 'legacyconnector.genTiming', 'true'
+            // -PsysProps=a=1;b.c=2: extra system properties (tools/dev/chunkgen-bench.sh passes its bench.* settings this way)
+            if (project.hasProperty('sysProps')) {
+                project.property('sysProps').toString().split(';').each { kv ->
+                    int eq = kv.indexOf('=')
+                    if (eq > 0) systemProperty kv.substring(0, eq).trim(), kv.substring(eq + 1).trim()
+                }
+            }
         }
 
         // Client smoke test: boots the client in run-clienttest (mods: run-clienttest/mods), reports texture and
@@ -380,11 +387,20 @@ def checkModSpecific = tasks.register('checkModSpecific', Exec) {
     commandLine isWin ? ['python', 'tools/dev/check_mod_specific.py'] : ['python3', 'tools/dev/check_mod_specific.py']
 }
 tasks.named('check') { dependsOn checkModSpecific }
+// the shipped name mapping lists (core/NameMappings): sorted, no duplicate keys or names, every compat list indexed
+def checkNameLists = tasks.register('checkNameLists', Exec) {
+    outputs.upToDateWhen { false }
+    def isWin = System.getProperty('os.name').toLowerCase().contains('win')
+    commandLine isWin ? ['python', 'tools/dev/check_name_lists.py'] : ['python3', 'tools/dev/check_name_lists.py']
+}
+tasks.named('check') { dependsOn checkNameLists }
 sourceSets.main.resources.srcDir(layout.buildDirectory.dir('generated/shimIndex'))
 tasks.named('processResources') {
     dependsOn generateShimIndex
     // single source of truth for the 1.12 -> 1.21.1 vanilla texture renames: the loader owns the table, the runtime reads a copy
     from(project(':loader').layout.projectDirectory.dir('src/main/resources/legacyconnector/resource')) { into 'legacyconnector/resource' }
+    // the shipped name mapping lists (core/NameMappings) live with the loader's other data tables (engine-mods.tsv)
+    from(project(':loader').layout.projectDirectory.dir('src/main/resources/legacyconnector/names')) { into 'legacyconnector/names' }
 }
 
 // Compile-only "legacy API" jars that look like the original Forge/Minecraft API to a Java 8 compiler.

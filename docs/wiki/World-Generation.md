@@ -92,6 +92,11 @@ modern feature:
 - Blocks a generator writes past the region (the chunk and its eight neighbours; legacy Minecraft generated any chunk a
   generator touched) are kept and placed when that chunk is loaded (`DeferredGenWrites`), in every dimension and both versions,
   so a template wider than three chunks (a 1.12.2 city) is placed whole. The shifted deep-layer pass defers nothing.
+- Reads past the region (`GenerationFarReads`; a generator that tests the ground far from its chunk, such as a cave or dungeon
+  generator) answer in this order: a block still waiting to be placed there, the block of a loaded chunk, the block of a chunk another
+  worker has already filled with terrain (status NOISE or later), else the chunk generator's base column (rock, water and air without
+  surface or carvers). Base columns cost a full noise evaluation each, so they are shared by all generation threads of a level in a
+  lock-free table instead of being recomputed per thread.
 - To remove one generator, use a `neoforge:remove_features` biome modifier with its id (or the tag for all) in step
   `top_layer_modification`; to change it, override its configured or placed feature (e.g. add placement modifiers, or point
   it at `minecraft:no_op`). A generator whose placed feature exists in the world is never run by the catch-all, even when a

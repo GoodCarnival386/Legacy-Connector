@@ -370,10 +370,17 @@ public final class BlockBridge {
         org.kylepitcock.legacyconnector.core.LegacyModRecord byPackage = owner == null && modId == null ? ownerByPackage(block.getClass()) : null;
         String legacyDomain = modId != null ? modId : owner != null ? owner.getModId() : byPackage != null ? byPackage.legacyId : "minecraft";
         String namespace = owner != null && modId == null ? owner.record().modernId : byPackage != null ? byPackage.modernId : Ids.modernModId(legacyDomain);
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(namespace, Ids.normalizePath(name).replace('/', '_'));
+        ResourceLocation derivedId = ResourceLocation.fromNamespaceAndPath(namespace, Ids.normalizePath(name).replace('/', '_'));
+        // a mapping list may give an unreadable name a readable one (blocks.names, core/NameMappings); the derived id stays an alias
+        ResourceLocation id = org.kylepitcock.legacyconnector.core.NameMappings.mapped(org.kylepitcock.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM,
+                derivedId, legacyDomain, derivedId.getPath(), name);
         String legacyName = legacyDomain + ":" + name;
 
         LegacyBlockAdapter adapter = (LegacyBlockAdapter) LegacyRegistrar.register(BuiltInRegistries.BLOCK, id, (net.minecraft.world.level.block.Block) LegacyBlockAdapter.create(block));
+        if (!id.equals(derivedId)) {
+            aliasRenamed(BuiltInRegistries.BLOCK, derivedId, id);
+            aliasRenamed(BuiltInRegistries.ITEM, derivedId, id); // its item block keeps the block's id
+        }
         block.mcc$modern = adapter;
         BY_NAME.put(legacyName, block);
         NAMES.put(block, legacyName);
@@ -392,6 +399,16 @@ public final class BlockBridge {
         if (itemClass != null) {
             ItemBlock item = instantiateItemBlock(itemClass, block, itemArgs);
             if (item != null) ItemBridge.registerBlockItem(item, block, id, legacyName);
+        }
+    }
+
+    /** Old id -> renamed id in a registry (a renamed legacy block or item, core/NameMappings): existing worlds and recipes resolve. */
+    static void aliasRenamed(net.minecraft.core.Registry<?> registry, ResourceLocation old, ResourceLocation now) {
+        if (old.equals(now) || registry.containsKey(old)) return;
+        try {
+            registry.addAlias(old, now);
+        } catch (IllegalArgumentException e) {
+            LOG.warn("Could not alias {} to {}: {}", old, now, e.getMessage());
         }
     }
 

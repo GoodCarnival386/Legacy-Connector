@@ -77,11 +77,11 @@ public final class RuntimeDimensions {
         if (providerClass == null) return null;
         try {
             ServerLevel level = create(server, id, key, providerClass);
-            LOG.info("Created the level of mod dimension {} ({}) while the server runs", id, providerClass.getName());
+            LOG.info("Created the level of mod dimension {} ({}) while the server runs", org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.label(id), providerClass.getName());
             return level;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             FAILED.add(id);
-            LOG.error("Could not create the level of mod dimension {} ({})", id, providerClass.getName(), e);
+            LOG.error("Could not create the level of mod dimension {} ({})", org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.label(id), providerClass.getName(), e);
             return null;
         }
     }

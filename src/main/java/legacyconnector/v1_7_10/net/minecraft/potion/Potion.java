@@ -136,6 +136,8 @@ public class Potion {
 
     public Potion setPotionName(String name) {
         this.name = name;
+        // a mod potion's effect registers once it has its name, which gives its id (PotionBridge)
+        if (!PotionBridge.isVanilla(id)) PotionBridge.named(this);
         return this;
     }
 

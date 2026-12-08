@@ -112,7 +112,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
                 try {
                     legacy = provider.createChunkGenerator();
                     if (legacy == null) {
-                        LOG.warn("The world provider of dimension {} has no chunk generator", dimension);
+                        LOG.warn("The world provider of dimension {} has no chunk generator", org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.label(dimension));
                         failed = true;
                     } else if (provider.worldObj != null && provider.worldObj.getChunkProvider()
                             instanceof legacyconnector.v1_7_10.net.minecraft.world.gen.ChunkProviderServer server && server.mcc$generatorIfSet() == null) {
@@ -121,7 +121,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
                         legacyconnector.v1_7_10.net.minecraft.world.gen.ChunkProviderServer.mcc$set$currentChunkProvider(server, legacy);
                     }
                 } catch (RuntimeException | LinkageError e) {
-                    LOG.error("The chunk generator of dimension {} could not be created", dimension, e);
+                    LOG.error("The chunk generator of dimension {} could not be created", org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.label(dimension), e);
                     failed = true;
                 } finally {
                     creating = false;
@@ -156,13 +156,13 @@ public class LegacyChunkGenerator extends ChunkGenerator {
                     return chunk;
                 } catch (RuntimeException | LinkageError e) {
                     // the mod's own terrain for this chunk rather than a hole
-                    if (modern.failures.incrementAndGet() <= 3) LOG.error("Modern terrain of dimension {} failed at chunk {},{}; the mod's terrain stands in", dimension, cx, cz, e);
+                    if (modern.failures.incrementAndGet() <= 3) LOG.error("Modern terrain of dimension {} failed at chunk {},{}; the mod's terrain stands in", org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.label(dimension), cx, cz, e);
                 }
             }
         }
         Chunk generated;
         try {
-            synchronized (LegacyGeneration.LOCK) {
+            synchronized (LegacyGeneration.monitor(provider)) {
                 synchronized (provider) {
                     synchronized (biomeLock(provider)) {
                         Chunk.mcc$beginDetached();
@@ -175,7 +175,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
                 }
             }
         } catch (RuntimeException | LinkageError e) {
-            LOG.error("Dimension {} failed to generate chunk {},{}", dimension, cx, cz, e);
+            LOG.error("Dimension {} failed to generate chunk {},{}", org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.label(dimension), cx, cz, e);
             return chunk;
         }
         if (generated == null || !generated.mcc$hasArrays()) {
@@ -246,7 +246,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
     private void diagnose(String what) {
         if (diagnosed) return;
         diagnosed = true;
-        LOG.warn("Dimension {} {}", dimension, what);
+        LOG.warn("Dimension {} {}", org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.label(dimension), what);
     }
 
     @Override
@@ -262,7 +262,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
             boolean intercepted = false;
             if (provider != null) {
                 try {
-                    synchronized (LegacyGeneration.LOCK) {
+                    synchronized (LegacyGeneration.monitor(provider)) {
                         synchronized (provider) {
                             synchronized (biomeLock(provider)) {
                                 provider.populate(provider, chunk.getPos().x, chunk.getPos().z);
@@ -273,7 +273,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
                         }
                     }
                 } catch (RuntimeException | LinkageError e) {
-                    LOG.error("Dimension {} failed to populate chunk {}", dimension, chunk.getPos(), e);
+                    LOG.error("Dimension {} failed to populate chunk {}", org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.label(dimension), chunk.getPos(), e);
                 }
             }
             // Chunk.populateChunk ran the mods' IWorldGenerators right after the provider's populate, in every dimension
@@ -316,10 +316,26 @@ public class LegacyChunkGenerator extends ChunkGenerator {
         return skip;
     }
 
-    /** The chunk manager's own monitor, held inside {@link LegacyGeneration#LOCK} (mods synchronize on it too). */
+    /** The chunk manager's own monitor, held inside {@link LegacyGeneration#monitor} (mods synchronize on it too). */
     private Object biomeLock(IChunkProvider provider) {
         var wp = LegacyDimensions.provider(dimension);
         return wp != null && wp.worldChunkMgr != null ? wp.worldChunkMgr : provider;
+    }
+
+    /**
+     * The structure sets of a mod dimension without the concentric-ring placements (the game's strongholds). Their 128 ring positions per
+     * level are found by sampling the biome source around each one (about a hundred thousand legacy biome lookups per level, all under
+     * the legacy generation lock), which every mod dimension of a pack ran at once when the server started: the spawn area waited
+     * behind them (26 s of a 22-dimension pack). 1.7.10 put no game strongholds into mod dimensions; a mod whose chunk provider builds
+     * strongholds still does from its own {@code populate}. The overworld of a legacy world type keeps them.
+     */
+    @Override
+    public net.minecraft.world.level.chunk.ChunkGeneratorStructureState createState(net.minecraft.core.HolderLookup<net.minecraft.world.level.levelgen.structure.StructureSet> lookup,
+            RandomState random, long seed) {
+        if (!worldType.isEmpty() || dimension == 0) return super.createState(lookup, random, seed);
+        return net.minecraft.world.level.chunk.ChunkGeneratorStructureState.createForFlat(random, seed, biomeSource, lookup.listElements()
+                .filter(set -> !(set.value().placement() instanceof net.minecraft.world.level.levelgen.structure.placement.ConcentricRingsStructurePlacement))
+                .map(set -> (net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.StructureSet>) set));
     }
 
     @Override
@@ -410,7 +426,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
         Chunk generated;
         depth[0]++;
         try {
-            synchronized (LegacyGeneration.LOCK) {
+            synchronized (LegacyGeneration.monitor(provider)) {
                 synchronized (provider) {
                     synchronized (biomeLock(provider)) {
                         Chunk.mcc$beginDetached();

@@ -39,8 +39,51 @@ public class DimensionManager {
         DIMENSIONS.put(1, 1);
     }
 
+    /** Dimension (or provider type) id -> legacy id of the mod that registered it (the active mod then), for dimension names. */
+    private static final Map<Integer, String> OWNERS = new ConcurrentHashMap<>();
+
+    private static void mcc$recordOwner(int id) {
+        try {
+            var active = legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.instance().activeModContainer();
+            if (active != null && active.getModId() != null) OWNERS.putIfAbsent(id, active.getModId());
+        } catch (RuntimeException | LinkageError e) {
+            // no owner: found from the provider class when asked
+        }
+    }
+
+    /**
+     * The legacy id of the mod that registered dimension {@code id} (or its provider type): the mod active while it registered it, else the
+     * mod whose jar holds the provider class; null if neither is known.
+     */
+    public static String mcc$owner(int id) {
+        String owner = OWNERS.get(id);
+        if (owner != null) return owner;
+        Integer type;
+        synchronized (DIMENSIONS) {
+            type = DIMENSIONS.get(id);
+        }
+        if (type != null && OWNERS.containsKey(type)) return OWNERS.get(type);
+        Class<?> provider = mcc$modDimensions().get(id);
+        if (provider == null) return null;
+        try {
+            for (var record : org.kylepitcock.legacyconnector.core.LegacyMods.all()) {
+                Class<?> main = record.mainClass;
+                if (main == null) continue;
+                boolean same = provider.getModule().isNamed() ? main.getModule() == provider.getModule() : main.getClassLoader() == provider.getClassLoader();
+                if (same) {
+                    OWNERS.putIfAbsent(id, record.legacyId);
+                    return record.legacyId;
+                }
+            }
+        } catch (RuntimeException | LinkageError e) {
+            // unknown
+        }
+        return null;
+    }
+
     public static boolean registerProviderType(int id, Class<?> provider, boolean keepLoaded) {
         if (providers.putIfAbsent(id, provider) != null) return false;
+        mcc$recordOwner(id);
         SPAWN_LOADED.put(id, keepLoaded);
         return true;
     }
@@ -135,6 +178,7 @@ public class DimensionManager {
             }
             DIMENSIONS.put(id, providerType);
         }
+        mcc$recordOwner(id);
     }
 
     public static void unregisterDimension(int id) {

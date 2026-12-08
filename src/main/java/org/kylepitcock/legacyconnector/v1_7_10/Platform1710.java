@@ -347,6 +347,7 @@ public final class Platform1710 implements LegacyPlatform {
             dispatch(mod, new FMLPreInitializationEvent(mod));
         } finally {
             org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge.setDeferDiscovery(false);
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.PotionBridge.flush(); // potions the phase left unnamed register by number
         }
     }
 
@@ -362,6 +363,7 @@ public final class Platform1710 implements LegacyPlatform {
             // meanwhile keep their legacy item and meta and resolve to the variant once it exists.
             org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge.markInitDone(mod.modernId);
             org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge.retryFailedDiscovery(mod.modernId);
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.PotionBridge.flush();
         }
     }
 
@@ -376,11 +378,16 @@ public final class Platform1710 implements LegacyPlatform {
     @Override
     public void postInit(LegacyModRecord mod) throws Exception {
         legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$setState(legacyconnector.v1_7_10.cpw.mods.fml.common.LoaderState.POSTINITIALIZATION);
-        dispatch(mod, new FMLPostInitializationEvent());
+        try {
+            dispatch(mod, new FMLPostInitializationEvent());
+        } finally {
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.PotionBridge.flush();
+        }
     }
 
     @Override
     public void afterPostInit() {
+        org.kylepitcock.legacyconnector.v1_7_10.bridge.PotionBridge.flush();
         BlockBridge.registerImplicit();
         org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge.registerImplicit();
         injectObjectHolders();

@@ -2,6 +2,7 @@ package legacyconnector.v1_7_10.net.minecraft.world.gen;
 
 import java.util.List;
 import java.util.Random;
+import legacyconnector.v1_7_10.cpw.mods.fml.common.eventhandler.Event;
 import legacyconnector.v1_7_10.net.minecraft.block.Block;
 import legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType;
 import legacyconnector.v1_7_10.net.minecraft.init.Blocks;
@@ -10,6 +11,9 @@ import legacyconnector.v1_7_10.net.minecraft.world.World;
 import legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase;
 import legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk;
 import legacyconnector.v1_7_10.net.minecraft.world.chunk.IChunkProvider;
+import legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge;
+import legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.ChunkProviderEvent;
+import legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.PopulateChunkEvent;
 
 /**
  * Vanilla's End generator: one island of end stone shaped by 3x33x3 density noise that falls off with the distance from the origin
@@ -95,13 +99,45 @@ public class ChunkProviderEnd implements IChunkProvider {
     public Chunk provideChunk(int cx, int cz) {
         endRNG.setSeed(cx * 341873128712L + cz * 132897987541L);
         Block[] blocks = new Block[32768];
+        byte[] meta = new byte[blocks.length];
         BiomeGenBase[] biomes = endWorld.getWorldChunkManager().loadBlockGeneratorData(null, cx * 16, cz * 16, 16, 16);
         func_147420_a(cx, cz, blocks, biomes);
-        Chunk chunk = new Chunk(endWorld, blocks, cx, cz);
+        // Forge 1.7.10: the surface pass is an overridable method that posts ReplaceBiomeBlocks; mods replacing the End's provider
+        // record their structures there (Hardcore Ender Expansion's biome islands and towers), listeners edit the End's terrain
+        replaceBiomeBlocks(cx, cz, blocks, biomes, meta);
+        Chunk chunk = new Chunk(endWorld, blocks, meta, cx, cz);
         byte[] ids = chunk.getBiomeArray();
         for (int i = 0; i < ids.length && biomes != null && i < biomes.length; i++) ids[i] = (byte) (biomes[i] == null ? 9 : biomes[i].biomeID);
         chunk.resetRelightChecks();
         return chunk;
+    }
+
+    /** Forge 1.7.10: posts {@code ChunkProviderEvent.ReplaceBiomeBlocks} (DENY skips the pass), then tops stone columns with end stone. */
+    public void replaceBiomeBlocks(int cx, int cz, Block[] blocks, BiomeGenBase[] biomes, byte[] meta) {
+        ChunkProviderEvent.ReplaceBiomeBlocks event = new ChunkProviderEvent.ReplaceBiomeBlocks(this, cx, cz, blocks, meta, biomes, endWorld);
+        MinecraftForge.EVENT_BUS.post(event);
+        event.mcc$syncIds(); // block ids an old (1.4.7 to 1.6.4) handler edited in its byte array
+        if (event.getResult() == Event.Result.DENY) return;
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                int depth = -1;
+                for (int y = 127; y >= 0; y--) {
+                    int index = (x * 16 + z) * 128 + y;
+                    Block block = blocks[index];
+                    if (block == null || block == Blocks.air) {
+                        depth = -1;
+                    } else if (block == Blocks.stone) {
+                        if (depth == -1) {
+                            depth = 1;
+                            blocks[index] = Blocks.end_stone;
+                        } else if (depth > 0) {
+                            depth--;
+                            blocks[index] = Blocks.end_stone;
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /** The density of the island: two blended octave noises, strong near the origin and cut off at the top and bottom of the column. */
@@ -163,10 +199,12 @@ public class ChunkProviderEnd implements IChunkProvider {
 
     @Override
     public void populate(IChunkProvider provider, int cx, int cz) {
+        MinecraftForge.EVENT_BUS.post(new PopulateChunkEvent.Pre(provider, endWorld, endRNG, cx, cz, false));
         int x = cx * 16;
         int z = cz * 16;
         BiomeGenBase biome = endWorld.getBiomeGenForCoords(x + 16, z + 16);
         if (biome != null) biome.decorate(endWorld, endRNG, x, z);
+        MinecraftForge.EVENT_BUS.post(new PopulateChunkEvent.Post(provider, endWorld, endRNG, cx, cz, false));
     }
 
     public boolean saveChunks(boolean all, Object progress) {
