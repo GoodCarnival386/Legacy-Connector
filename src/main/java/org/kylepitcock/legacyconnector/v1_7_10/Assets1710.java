@@ -113,6 +113,14 @@ public final class Assets1710 implements GeneratedPack.Contributor {
      */
     private static void registerAll(legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureMap blocks,
             legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureMap items, boolean noteLeaves) {
+        try (var pass = org.kylepitcock.legacyconnector.core.event.ReflectiveEventBus.IconPass.atlas()) {
+            registerAll(blocks, items, noteLeaves, pass);
+        }
+    }
+
+    private static void registerAll(legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureMap blocks,
+            legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureMap items, boolean noteLeaves,
+            org.kylepitcock.legacyconnector.core.event.ReflectiveEventBus.IconPass pass) {
         boolean client = noteLeaves;
         // Blocks a mod swapped in for a vanilla one register first, as vanilla's own ids came before every mod's in 1.7.10: other
         // blocks' registerBlockIcons read them (Blocks.stone.getIcon(0, 0).getIconName()) and must not see a null icon.
@@ -164,6 +172,8 @@ public final class Assets1710 implements GeneratedPack.Contributor {
             }
         }
         postStitch(new legacyconnector.v1_7_10.net.minecraftforge.client.event.TextureStitchEvent.Pre(items));
+        // this pass's subscribers replace the copies earlier icon passes left (ReflectiveEventBus.IconPass), before Post reaches them
+        pass.close();
         // As 1.7.10: every icon is registered, the atlas is stitched, then TextureStitchEvent.Post lets mods set up icons
         // that derive from the stitched ones (Chisel's leaves and connected textures); models read the icons after that.
         // (There is no atlas yet, so UVs are not final; the event fires again once the real atlas exists, see postStitched.)

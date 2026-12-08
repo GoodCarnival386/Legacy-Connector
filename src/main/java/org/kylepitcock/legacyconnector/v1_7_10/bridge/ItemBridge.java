@@ -827,7 +827,8 @@ public final class ItemBridge {
 
     /** Asks the legacy item which subtypes exist ({@code getSubItems}); always includes 0. */
     private static void registerIconsForDiscovery(Item item) {
-        try {
+        // the maps are thrown away: what the icons subscribe is replaced by the atlas's own (ReflectiveEventBus.IconPass)
+        try (var pass = org.kylepitcock.legacyconnector.core.event.ReflectiveEventBus.IconPass.detached()) {
             if (item instanceof ItemBlock ib && ib.mcc$block() != null) {
                 ib.mcc$block().registerBlockIcons(new legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureMap(0, "textures/blocks"));
             }

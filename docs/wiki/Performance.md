@@ -245,6 +245,17 @@ AbyssalCraft, Atum, The Midnight, LLibrary, Forgelin) and removed without a swit
   answers are kept in `.legacyconnector/vanilla-items-<data version>.txt`. Thaumcraft's pre-initialization 4.3-5.2 s -> 0.3 s once the file exists.
 - 1.12.2 asset translation: existence checks of mod resources and parsed model JSON are cached by path for the translation run (each check walks the
   class loader's modules, which grows with the pack's mod count). 5.4 s -> 1.2 s in the test set.
+- Loading screen after "Legacy mods loaded" (client, 2026-12-08). Two causes, both general:
+  - Stitch handlers of every icon pass: mods create objects in `registerBlockIcons` that subscribe themselves to `TextureStitchEvent`
+    (connected-texture submaps). The layer runs icon registration more than once (subtype discovery into detached maps, the stitches of
+    the pack build), and every pass's objects stayed subscribed, so each stitch event ran all of them (19,616 handlers in the test pack).
+    `ReflectiveEventBus.IconPass` records the stitch-only instance subscribers of each pass. An atlas pass unsubscribes the earlier
+    passes' subscribers of the classes it subscribed again; a detached pass unsubscribes at once those of a class an earlier pass
+    already subscribed. Objects subscribed only once (guarded singletons) stay.
+  - Atlas lookups during the stitch: `ModelManager.getAtlas` throws until the first reload has finished, while 1.7.10's
+    `TextureStitchEvent.Post` (and other layers' stitch-time code) asks for UVs inside that reload: one exception per lookup, and no UVs.
+    `core/client/StitchedAtlases` keeps each atlas from `TextureAtlasStitchedEvent` and is the lookup every layer uses.
+  Test pack (LOTR, ChromatiCraft, Botania, Artifice, Mariculture and others): "mods loaded" to the last atlas 151 s -> 16 s.
 
 ## Measuring and baselines
 

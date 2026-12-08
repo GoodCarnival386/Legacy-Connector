@@ -56,7 +56,7 @@ public final class Sprites1122 {
         try {
             Minecraft mc = Minecraft.getInstance();
             if (mc == null || mc.getModelManager() == null) return null;
-            return mc.getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS);
+            return org.kylepitcock.legacyconnector.core.client.StitchedAtlases.blocks();
         } catch (RuntimeException | LinkageError e) {
             return null;
         }

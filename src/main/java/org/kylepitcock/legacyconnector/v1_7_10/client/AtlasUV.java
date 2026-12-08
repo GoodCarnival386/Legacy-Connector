@@ -2,10 +2,8 @@ package org.kylepitcock.legacyconnector.v1_7_10.client;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.InventoryMenu;
 
 /** Positions of legacy icons (modern sprite ids) in the block atlas: {minU, maxU, minV, maxV, width, height}. */
 public final class AtlasUV {
@@ -21,12 +19,9 @@ public final class AtlasUV {
 
     public static float[] of(String spriteId) {
         if (spriteId == null) return null;
-        TextureAtlas atlas;
-        try {
-            atlas = Minecraft.getInstance().getModelManager().getAtlas(InventoryMenu.BLOCK_ATLAS);
-        } catch (RuntimeException | LinkageError e) {
-            return null;
-        }
+        // the atlas as stitched: the model manager refuses (with an exception per call) until the first reload has finished, and
+        // TextureStitchEvent.Post handlers read their icons' UVs inside that reload
+        TextureAtlas atlas = org.kylepitcock.legacyconnector.core.client.StitchedAtlases.blocks();
         if (atlas == null) return null;
         if (atlas != cachedAtlas) {
             CACHE.clear(); // resources reloaded: the atlas was rebuilt

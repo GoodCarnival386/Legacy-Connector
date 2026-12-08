@@ -170,7 +170,97 @@ public final class ReflectiveEventBus {
         byOwner.put(target, added);
         dispatchCache.clear();
         interest.clear();
+        IconPass pass = IconPass.ACTIVE.get();
+        if (pass != null && !pass.closed && !statics && !added.isEmpty() && added.stream().allMatch(l -> IconPass.atlasEvent(l.eventType))) pass.owners.add(new Object[] {this, target});
         runDeferred();
+    }
+
+    /**
+     * Listeners that belong to one atlas. Mods create objects in their icon registration that subscribe to texture stitch events for the
+     * icons they just made (connected-texture submaps register themselves in their constructor). 1.7.10 ran icon registration once per
+     * resource reload; the layer also runs it into detached maps (subtype discovery) and stitches more than once while it builds the pack.
+     * Every such pass left its objects subscribed, and each stitch event then ran every earlier pass's handlers too (tens of thousands:
+     * minutes on the loading screen). Instance subscribers registered during an icon pass whose handlers all take texture stitch events
+     * are recorded; when an atlas pass ends, the recorded subscribers of earlier passes whose class subscribed again in that pass are
+     * stale copies and are unsubscribed, and a detached pass unsubscribes at once what it subscribed of a class an earlier pass
+     * already subscribed. An object subscribed once (a guarded singleton) is never dropped.
+     */
+    public static final class IconPass implements AutoCloseable {
+        private static final ThreadLocal<IconPass> ACTIVE = new ThreadLocal<>();
+        /** Subscribers of earlier passes not yet replaced: {bus, owner}. */
+        private static final List<Object[]> EARLIER = new ArrayList<>();
+        private final List<Object[]> owners = new ArrayList<>();
+        private final IconPass outer;
+        private final boolean atlas;
+
+        private IconPass(IconPass outer, boolean atlas) {
+            this.outer = outer;
+            this.atlas = atlas;
+        }
+
+        static boolean atlasEvent(Class<?> eventType) {
+            for (Class<?> c = eventType; c != null && c != Object.class; c = c.getSuperclass()) {
+                for (Class<?> n = c; n != null; n = n.getEnclosingClass()) if (n.getSimpleName().equals("TextureStitchEvent")) return true;
+            }
+            return false;
+        }
+
+        /** A pass into maps that are thrown away afterwards (subtype discovery). */
+        public static IconPass detached() {
+            return begin(false);
+        }
+
+        /** A pass that builds the atlas: it replaces the subscribers earlier passes left. */
+        public static IconPass atlas() {
+            return begin(true);
+        }
+
+        private static IconPass begin(boolean atlas) {
+            IconPass pass = new IconPass(ACTIVE.get(), atlas);
+            ACTIVE.set(pass);
+            return pass;
+        }
+
+        private boolean closed;
+
+        @Override
+        public void close() {
+            if (closed) return;
+            closed = true;
+            ACTIVE.set(outer);
+            if (outer != null) {
+                outer.owners.addAll(owners);
+                return;
+            }
+            List<Object[]> stale = new ArrayList<>();
+            synchronized (EARLIER) {
+                if (atlas) {
+                    java.util.Set<Class<?>> again = new java.util.HashSet<>();
+                    for (Object[] entry : owners) again.add(entry[1].getClass());
+                    EARLIER.removeIf(entry -> {
+                        if (!again.contains(entry[1].getClass())) return false;
+                        stale.add(entry);
+                        return true;
+                    });
+                    EARLIER.addAll(owners);
+                } else {
+                    // a detached pass after the atlas was built (subtype discovery of a late item): its subscribers of a class that earlier
+                    // passes subscribed are copies for maps nobody stitches
+                    java.util.Set<Class<?>> known = new java.util.HashSet<>();
+                    for (Object[] entry : EARLIER) known.add(entry[1].getClass());
+                    for (Object[] entry : owners) (known.contains(entry[1].getClass()) ? stale : EARLIER).add(entry);
+                }
+            }
+            for (Object[] entry : stale) {
+                try {
+                    ((ReflectiveEventBus) entry[0]).unregister(entry[1]);
+                } catch (RuntimeException e) {
+                    LOG.debug("Could not unsubscribe {}", entry[1], e);
+                }
+            }
+            if (!stale.isEmpty() && atlas) LOG.info("Icon registration: {} stitch handler(s) of earlier icon passes replaced by this atlas's own", stale.size());
+            else if (!stale.isEmpty()) LOG.debug("Icon registration: {} stitch handler(s) of a detached pass dropped", stale.size());
+        }
     }
 
     /** Registers a callback supplied through Forge's per-event listener lists. */

@@ -117,7 +117,7 @@ final class IsbrhQuads {
         net.minecraft.resources.ResourceLocation rl = WHOLE.computeIfAbsent(sheet, s -> net.minecraft.resources.ResourceLocation.parse(
                 "legacy147:blocks/whole/" + org.kylepitcock.legacyconnector.v1_6_4.bridge.SpriteSheets147.slug(org.kylepitcock.legacyconnector.v1_6_4.bridge.SpriteSheets147.normalize(s))));
         try {
-            var atlas = net.minecraft.client.Minecraft.getInstance().getModelManager().getAtlas(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS);
+            var atlas = org.kylepitcock.legacyconnector.core.client.StitchedAtlases.blocks();
             TextureAtlasSprite found = atlas.getSprite(rl);
             return found.contents().name().equals(net.minecraft.client.renderer.texture.MissingTextureAtlasSprite.getLocation()) ? null : found;
         } catch (RuntimeException e) {
@@ -134,7 +134,7 @@ final class IsbrhQuads {
         net.minecraft.resources.ResourceLocation rl = name == null ? null : net.minecraft.resources.ResourceLocation.tryParse(name);
         if (rl == null) return null;
         try {
-            var atlas = net.minecraft.client.Minecraft.getInstance().getModelManager().getAtlas(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS);
+            var atlas = org.kylepitcock.legacyconnector.core.client.StitchedAtlases.blocks();
             TextureAtlasSprite found = atlas.getSprite(rl);
             return found.contents().name().equals(net.minecraft.client.renderer.texture.MissingTextureAtlasSprite.getLocation()) ? null : found;
         } catch (RuntimeException e) {
@@ -217,7 +217,7 @@ final class IsbrhQuads {
             sb.append(String.format(" (%.4f,%.4f)", capture.get(first, i, 3), capture.get(first, i, 4)));
         }
         try {
-            var atlas = net.minecraft.client.Minecraft.getInstance().getModelManager().getAtlas(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS);
+            var atlas = org.kylepitcock.legacyconnector.core.client.StitchedAtlases.blocks();
             String found = null, onEdge = null;
             java.lang.reflect.Field f = net.minecraft.client.renderer.texture.TextureAtlas.class.getDeclaredField("texturesByName");
             f.setAccessible(true);

@@ -180,7 +180,8 @@ public class TextureUtil {
         var mc = net.minecraft.client.Minecraft.getInstance();
         if (mc == null || mc.getModelManager() == null) return false;
         try {
-            return mc.getModelManager().getAtlas(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS).getId() == id;
+            var atlas = org.kylepitcock.legacyconnector.core.client.StitchedAtlases.blocks();
+            return atlas != null && atlas.getId() == id;
         } catch (RuntimeException e) {
             return false;
         }
