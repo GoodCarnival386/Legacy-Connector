@@ -1483,6 +1483,14 @@ public class World implements IBlockAccess {
                 int meta = BlockBridge.legacyMeta(modernState);
                 if (block == null || !block.hasTileEntity(meta)) return null;
                 TileEntity te = block.createTileEntity(this, meta);
+                // a vanilla block whose shim has no factory of its own (chests, dispensers, hoppers): the view of a detached modern
+                // block entity holds what the populator puts in until the block is placed, else far chests came out empty (#124)
+                if (te == null && modernState.getBlock() instanceof net.minecraft.world.level.block.EntityBlock provider) {
+                    var detached = provider.newBlockEntity(p.immutable(), modernState);
+                    if (detached != null && !(detached instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockEntity)) {
+                        te = TileEntityBridge.viewOf(detached);
+                    }
+                }
                 if (te != null) {
                     te.worldObj = this;
                     te.xCoord = p.getX();
@@ -1541,6 +1549,8 @@ public class World implements IBlockAccess {
         // decorations on the top layer of a fixed-height dimension set some one block above it; each one logged a warning)
         if (lvl().isOutsideBuildHeight(pos(x, y, z))) return;
         TileEntityBridge.setAt(this, pos(x, y, z), te);
+        // client: the block may be drawn from its tile (a packet handler swaps in the tile that names the texture)
+        if (isRemote) markBlockRangeForRenderUpdate(x, y, z, x, y, z);
     }
 
     public void removeTileEntity(int x, int y, int z) {

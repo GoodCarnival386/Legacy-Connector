@@ -23,10 +23,11 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
  *
  * <p>Base columns are the expensive part (a full noise evaluation per column: a quarter of the generation time of a pack whose CoFH
  * features test far blocks), so they are shared by all generation threads of a level in a lock-free direct-mapped table; a column is
- * immutable once made, so two threads computing the same one only waste the second copy.
+ * immutable once made, so two threads computing the same one only waste the second copy. One column stands for its 4x4 noise cell (the
+ * noise is interpolated across a cell): some generators read before every write, so a dungeon chunk took minutes column by column.
  */
 public final class GenerationFarReads {
-    /** Column slots per level (a power of two): 16384 columns, 64 chunks' worth. */
+    /** Column slots per level (a power of two): 16384 noise cells, a 512x512 area. */
     private static final int SLOTS = 1 << 14;
 
     /**
@@ -83,15 +84,17 @@ public final class GenerationFarReads {
                 if (proto != null && proto.getPersistedStatus().isOrAfter(ChunkStatus.NOISE)) return proto.getBlockState(pos);
             }
             AtomicReferenceArray<Column> table = table(level);
-            long key = ((long) pos.getX() << 32) | (pos.getZ() & 0xFFFFFFFFL);
+            // one column per 4x4 noise cell, taken at the cell's centre
+            int cellX = (pos.getX() & ~3) + 2, cellZ = (pos.getZ() & ~3) + 2;
+            long key = ((long) cellX << 32) | (cellZ & 0xFFFFFFFFL);
             int slot = slot(key);
             Column column = table.get(slot);
             var generator = level.getChunkSource().getGenerator();
             if (column == null || column.key != key) {
                 // the height first: a noise generator finds it from the top down and stops at the first solid cell, where the full column
                 // evaluates every cell; most far reads look at the sky (Natura's clouds over the End's islands: seconds per chunk)
-                int top = exactHeight(generator, pos.getX(), pos.getZ())
-                        ? generator.getBaseHeight(pos.getX(), pos.getZ(), net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG,
+                int top = exactHeight(generator, cellX, cellZ)
+                        ? generator.getBaseHeight(cellX, cellZ, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG,
                                 level, level.getChunkSource().randomState())
                         : Integer.MIN_VALUE;
                 column = new Column(key, top, null);
@@ -99,7 +102,7 @@ public final class GenerationFarReads {
             }
             if (column.top != Integer.MIN_VALUE && pos.getY() >= column.top) return Blocks.AIR.defaultBlockState();
             if (column.column == null) {
-                column = new Column(key, column.top, generator.getBaseColumn(pos.getX(), pos.getZ(), level, level.getChunkSource().randomState()));
+                column = new Column(key, column.top, generator.getBaseColumn(cellX, cellZ, level, level.getChunkSource().randomState()));
                 table.set(slot, column);
             }
             BlockState state = column.column.getBlock(pos.getY());
