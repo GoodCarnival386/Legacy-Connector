@@ -582,11 +582,17 @@ public class BiomeGenBase {
         return out;
     }
 
-    /** Id of the modern biome generated for this legacy biome. */
+    /**
+     * Id of the modern biome generated for this legacy biome: {@code <owner>:<biome name>}, or the name a mapping list gives it
+     * ({@code biomes.names}, keyed by the biome's id or name; the derived id stays an alias, core/NameMappings).
+     */
     public net.minecraft.resources.ResourceLocation mcc$modernId() {
         String name = biomeName == null || biomeName.isBlank() ? "biome_" + biomeID : biomeName;
-        return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(mcc$owner == null ? "legacyconnector" : mcc$owner,
+        var derived = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(mcc$owner == null ? "legacyconnector" : mcc$owner,
                 org.kylepitcock.legacyconnector.core.Ids.normalizePath(name).replace('/', '_'));
+        if (mcc$owner == null) return derived;
+        return org.kylepitcock.legacyconnector.core.NameMappings.mapped(org.kylepitcock.legacyconnector.core.NameMappings.Kind.BIOME, derived, null,
+                biomeID, biomeName);
     }
 
     @Override

@@ -130,10 +130,10 @@ public final class ModernTerrain1710 {
         try {
             d = decide0(dimension, provider, worldProvider);
         } catch (RuntimeException | LinkageError e) {
-            LOG.error("Modern terrain decision for dimension {} failed; the mod's own terrain stays", dimension, e);
+            LOG.error("Modern terrain decision for dimension {} failed; the mod's own terrain stays", org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.label(dimension), e);
             d = new Decision(null, "off (decision failed: " + e + ")");
         }
-        LOG.info("Modern terrain: dimension {} ({}): {}", dimension, name, d.verdict());
+        LOG.info("Modern terrain: dimension {} ({}): {}", org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.label(dimension), name, d.verdict());
         return d;
     }
 
@@ -428,7 +428,7 @@ public final class ModernTerrain1710 {
         } catch (RuntimeException | LinkageError e) {
             if (!biomeFailureLogged) {
                 biomeFailureLogged = true;
-                LOG.warn("The biome layers of dimension {} threw; plains heights stand in where they do (logged once)", dimension, e);
+                LOG.warn("The biome layers of dimension {} threw; plains heights stand in where they do (logged once)", org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.label(dimension), e);
             }
         }
     }
@@ -448,7 +448,7 @@ public final class ModernTerrain1710 {
         } catch (RuntimeException | LinkageError e) {
             if (!biomeFailureLogged) {
                 biomeFailureLogged = true;
-                LOG.warn("The biome layers of dimension {} threw; plains stand in where they do (logged once)", dimension, e);
+                LOG.warn("The biome layers of dimension {} threw; plains stand in where they do (logged once)", org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.label(dimension), e);
             }
         }
         return out;
@@ -487,10 +487,10 @@ public final class ModernTerrain1710 {
         } catch (RuntimeException | LinkageError e) {
             if (air == null && e instanceof NullPointerException) {
                 air = Blocks.air;
-                LOG.info("Modern terrain of dimension {}: {} reads air as a block; empty entries hold Blocks.air from now on", dimension, g.getClass().getName());
+                LOG.info("Modern terrain of dimension {}: {} reads air as a block; empty entries hold Blocks.air from now on", org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.label(dimension), g.getClass().getName());
                 throw new AirConvention();
             }
-            if (brokenGenerators.add(g)) LOG.warn("Modern terrain of dimension {}: {} fails on the modern terrain and is skipped there", dimension, g.getClass().getName(), e);
+            if (brokenGenerators.add(g)) LOG.warn("Modern terrain of dimension {}: {} fails on the modern terrain and is skipped there", org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.label(dimension), g.getClass().getName(), e);
         }
     }
 

@@ -112,7 +112,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
                 try {
                     legacy = provider.createChunkGenerator();
                     if (legacy == null) {
-                        LOG.warn("The world provider of dimension {} has no chunk generator", dimension);
+                        LOG.warn("The world provider of dimension {} has no chunk generator", org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.label(dimension));
                         failed = true;
                     } else if (provider.worldObj != null && provider.worldObj.getChunkProvider()
                             instanceof legacyconnector.v1_7_10.net.minecraft.world.gen.ChunkProviderServer server && server.mcc$generatorIfSet() == null) {
@@ -121,7 +121,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
                         legacyconnector.v1_7_10.net.minecraft.world.gen.ChunkProviderServer.mcc$set$currentChunkProvider(server, legacy);
                     }
                 } catch (RuntimeException | LinkageError e) {
-                    LOG.error("The chunk generator of dimension {} could not be created", dimension, e);
+                    LOG.error("The chunk generator of dimension {} could not be created", org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.label(dimension), e);
                     failed = true;
                 } finally {
                     creating = false;
@@ -156,7 +156,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
                     return chunk;
                 } catch (RuntimeException | LinkageError e) {
                     // the mod's own terrain for this chunk rather than a hole
-                    if (modern.failures.incrementAndGet() <= 3) LOG.error("Modern terrain of dimension {} failed at chunk {},{}; the mod's terrain stands in", dimension, cx, cz, e);
+                    if (modern.failures.incrementAndGet() <= 3) LOG.error("Modern terrain of dimension {} failed at chunk {},{}; the mod's terrain stands in", org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.label(dimension), cx, cz, e);
                 }
             }
         }
@@ -175,7 +175,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
                 }
             }
         } catch (RuntimeException | LinkageError e) {
-            LOG.error("Dimension {} failed to generate chunk {},{}", dimension, cx, cz, e);
+            LOG.error("Dimension {} failed to generate chunk {},{}", org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.label(dimension), cx, cz, e);
             return chunk;
         }
         if (generated == null || !generated.mcc$hasArrays()) {
@@ -246,7 +246,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
     private void diagnose(String what) {
         if (diagnosed) return;
         diagnosed = true;
-        LOG.warn("Dimension {} {}", dimension, what);
+        LOG.warn("Dimension {} {}", org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.label(dimension), what);
     }
 
     @Override
@@ -273,7 +273,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
                         }
                     }
                 } catch (RuntimeException | LinkageError e) {
-                    LOG.error("Dimension {} failed to populate chunk {}", dimension, chunk.getPos(), e);
+                    LOG.error("Dimension {} failed to populate chunk {}", org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.label(dimension), chunk.getPos(), e);
                 }
             }
             // Chunk.populateChunk ran the mods' IWorldGenerators right after the provider's populate, in every dimension

@@ -19,7 +19,7 @@ import org.slf4j.LoggerFactory;
  * becomes a modern dimension whose chunk generator ({@link LegacyChunkGenerator}) runs the mod's
  * {@code WorldProvider.createChunkGenerator()}, whose biomes come from the provider's chunk manager, and whose world
  * provider object is an instance of the mod's provider class. Its key is {@code <mod>:<name>} when {@code dimensions.names}
- * names it ({@link org.kylepitcock.legacyconnector.core.DimensionNames}: {@code lotr:middle_earth}), else
+ * names it ({@link org.kylepitcock.legacyconnector.core.NameMappings}: {@code lotr:middle_earth}), else
  * {@code legacyconnector:dim/<id>}. The key of older versions, {@code legacyconnector:dim_<id>}, stays an alias: the server
  * answers it with the dimension's level (commands, saved players and respawn points), and a world saved under it keeps its
  * folder ({@code MinecraftServerLevelAliasMixin}, {@code DimensionStorageFolderMixin}).
@@ -46,15 +46,22 @@ public final class LegacyDimensions {
         if (known != null) return known;
         String owner = DimensionManager.mcc$owner(dimension);
         ResourceLocation key = null;
+        String mod = null, source = "derived";
         if (owner != null) {
             var record = org.kylepitcock.legacyconnector.core.LegacyMods.byLegacyId(owner);
             // the mod's own NeoForge id: the separate one it gets when a modern mod already uses the name (witchery_legacy)
             String namespace = (record != null && record.container != null ? record.container.getModId() : owner).toLowerCase(java.util.Locale.ROOT);
-            String name = org.kylepitcock.legacyconnector.core.DimensionNames.name(dimension, owner, record == null ? null : record.modernId);
+            mod = namespace;
+            String name = org.kylepitcock.legacyconnector.core.NameMappings.name(
+                    org.kylepitcock.legacyconnector.core.NameMappings.Kind.DIMENSION, owner, record == null ? null : record.modernId, dimension);
             if (name != null && ResourceLocation.isValidNamespace(namespace)) {
                 ResourceLocation named = ResourceLocation.fromNamespaceAndPath(namespace, name);
                 Integer taken = IDS.putIfAbsent(named, dimension);
-                if (taken == null || taken == dimension) key = named;
+                if (taken == null || taken == dimension) {
+                    key = named;
+                    source = org.kylepitcock.legacyconnector.core.NameMappings.source(
+                            org.kylepitcock.legacyconnector.core.NameMappings.Kind.DIMENSION, owner, record == null ? null : record.modernId, dimension);
+                }
                 else LOG.warn("Dimensions {} and {} are both named {}; {} keeps legacyconnector:dim/{}", taken, dimension, named, dimension, dimension);
             }
         }
@@ -64,8 +71,17 @@ public final class LegacyDimensions {
             ResourceLocation previous = KEYS.putIfAbsent(dimension, key);
             if (previous != null) return previous;
             IDS.putIfAbsent(key, dimension);
+            // the table of resolved names (config/legacyconnector/names.txt)
+            org.kylepitcock.legacyconnector.core.NameMappings.record(org.kylepitcock.legacyconnector.core.NameMappings.Kind.DIMENSION,
+                    mod != null ? mod : "?", dimension, key, source);
         }
         return key;
+    }
+
+    /** A mod dimension for log lines: its level key and id ({@code lotr:middle_earth (100)}) once decided, else the id. */
+    public static String label(int dimension) {
+        ResourceLocation key = KEYS.get(dimension);
+        return key == null ? Integer.toString(dimension) : key + " (" + dimension + ")";
     }
 
     public static ResourceKey<Level> levelKey(int dimension) {
@@ -154,9 +170,9 @@ public final class LegacyDimensions {
                     // A provider TYPE id (Mystcraft registers its provider type; the real dimensions are the ages, registered with their own ids
                     // when they are created): the level of this id is a placeholder no player enters and the provider cannot exist without
                     // its dimension's data. Not an error.
-                    LOG.info("Dimension {} is a provider type without a dimension of its own ({}); its placeholder level uses the default provider", dimension, e.toString());
+                    LOG.info("Dimension {} is a provider type without a dimension of its own ({}); its placeholder level uses the default provider", label(dimension), e.toString());
                 } else {
-                    LOG.error("The world provider of dimension {} cannot be created; using defaults", dimension, e);
+                    LOG.error("The world provider of dimension {} cannot be created; using defaults", label(dimension), e);
                 }
             }
             return null;

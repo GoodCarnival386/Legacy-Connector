@@ -76,6 +76,16 @@ public final class LegacyConfig {
             # (commands, existing worlds). Client and server need the same setting.
             dimensions.names = default
 
+            # Names of legacy mod biomes (biomes.names) and blocks/items (blocks.names), the same way: comma separated
+            # modid:legacyIdOrName:name entries rename one mod's biome or block (and its item) to <mod namespace>:<name>; "default" stands
+            # for the shipped mapping lists (legacyconnector/names/*.tsv, docs/wiki/Name-Mappings.md), "none" uses the mods' own names.
+            # The names used before stay aliases, so existing worlds keep their biomes, blocks and items. Client and server need the same setting.
+            # Every server start writes the names in force (all kinds, with their legacy ids) to config/legacyconnector/names.txt.
+            biomes.names = default
+            blocks.names = default
+            # Status effects of legacy potions (<mod>:legacy_potion_<id> without a name): modid:potionId:name entries.
+            effects.names = default
+
             # Modern terrain for legacy mod dimensions: the terrain is built from the game's modern noise, driven by each legacy biome's
             # heights and surface blocks, with heights blended smoothly across biome borders and chunks generated in parallel. The
             # mod's biome layout, decoration, structures and world generators stay as they are. Existing chunks keep their old terrain.
@@ -418,9 +428,9 @@ public final class LegacyConfig {
         return out;
     }
 
-    /** {@code dimensions.names} ({@code default}): legacy dimension names, see {@link DimensionNames}. */
-    public static String dimensionNames() {
-        return string("dimensions.names", "default");
+    /** A name mapping list ({@code dimensions.names}, {@code biomes.names}, {@code blocks.names}; {@code default}), see {@link NameMappings}. */
+    public static String names(String key) {
+        return string(key, "default");
     }
 
     /** {@code dimensions.replacedEnd} (on): a mod that replaced the End's world provider generates the End (ReplacedEnd). */

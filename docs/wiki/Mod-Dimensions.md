@@ -34,17 +34,16 @@ mods link to their own, and `Loader.isModLoaded` does not report a mod of the ot
 
 ## Dimension names
 
-Legacy dimensions are numbers. `dimensions.names` in `config/legacyconnector.properties` gives them names: a comma separated list of
-`modid:dimensionId:name` entries, and the dimension `dimensionId`, when the mod `modid` registers it, gets the key `<mod>:<name>`.
-`<mod>` is the legacy mod's NeoForge id (its registry namespace, or the separate id it gets when a modern mod already uses the name, such
-as `witchery_legacy`), so a name never takes a modern mod's own dimension key. The mod is the one that was active when the dimension was
-registered (else the mod whose jar holds the provider class); `modid` matches its declared id or its NeoForge id, case ignored. A
-dimension without a name is `legacyconnector:dim/<id>`.
+Legacy dimensions are numbers. A dimension the shipped list or `dimensions.names` in `config/legacyconnector.properties` names
+(`modid:dimensionId:name`) gets the key `<mod>:<name>`, else `legacyconnector:dim/<id>`; the mechanism, the config format and the tools
+are shared with biomes, blocks and effects, see [Name mappings](Name-Mappings.md). `<mod>` is the legacy mod's NeoForge id (its registry
+namespace, or the separate id it gets when a modern mod already uses the name, such as `witchery_legacy`), so a name never takes a modern
+mod's own dimension key. The mod is the one that was active when the dimension was registered (else the mod whose jar holds the provider
+class). Every start writes the ids and names in force to `config/legacyconnector/names.txt`; legacy commands take the name where they take
+a dimension number, and the layer's log lines name dimensions by their key.
 
-The default, `default`, stands for the built-in names below, kept as data in `src/main/resources/legacyconnector/dimension-names.txt` (each mod's default dimension id, read from its jar or its registration
-in a pack log). Entries after it add names or replace a built-in one for the same mod and id
-(`dimensions.names = default, lotr:100:arda`); `none` names nothing. A mod whose config moved a dimension to another id keeps the plain key
-for it unless the pack adds an entry for the new id.
+The shipped list holds only ids a mod registered with its default config in a server run; a mod whose config moved a dimension keeps the
+plain key for it unless the pack adds an entry for the new id.
 
 | Mod | Dimensions |
 | --- | --- |
@@ -55,13 +54,7 @@ for it unless the pack adds an entry for the new id.
 | Shadow World | `shadowworld:shadow` (-45), `:cookie` (-44), `:angel` (-43) |
 | ChromatiCraft | `chromaticraft:chroma_dimension` (60) |
 | Thaumcraft | `thaumcraft:outer_lands` (-42) |
-| Thaumic Tinkerer | `thaumictinkerer:bedrock` (-19) |
-| Thaumic Horizons | `thaumichorizons:pocket_plane` (69) |
 | Eternal Frost | `eternalfrost:freezer` (4) |
-| Twilight Forest | `twilightforest:twilight_forest` (7) |
-| Atum | `atum:atum` (17) |
-| Witchery | `witchery:spirit_world` (-37), `:torment` (-38), `:mirror` (-39) |
-| Extra Utilities | `extrautilities:deep_dark` (-100), `:last_millenium` (-112) |
 
 Hardcore Ender Expansion and Mariculture have no dimension of their own (HEE replaces the End, see [a replaced End](#a-replaced-end)).
 

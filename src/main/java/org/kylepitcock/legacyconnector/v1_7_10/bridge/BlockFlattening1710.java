@@ -119,13 +119,18 @@ public final class BlockFlattening1710 {
         for (var e : itemsByMeta.entrySet()) {
             int key = e.getKey();
             int[] metas = java.util.stream.IntStream.range(1, 16).filter(m -> owner[m] == key).toArray();
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(baseId.getNamespace(), baseId.getPath() + "_" + key);
+            // <base>_<key>, or the subtype's own name from a mapping list (core/NameMappings); a renamed one keeps <derived base>_<key> as an alias
+            ResourceLocation id = org.kylepitcock.legacyconnector.core.NameMappings.subtype(
+                    org.kylepitcock.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM, baseId, key, null);
+            ResourceLocation derivedBase = org.kylepitcock.legacyconnector.core.NameMappings.derived(
+                    org.kylepitcock.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM, baseId);
             if (BuiltInRegistries.BLOCK.containsKey(id)) {
                 LOG.debug("{} is taken: subtype {} of {} stays in the base block", id, key, baseId);
                 continue;
             }
             LegacyBlockAdapter member = base.createMember(metas, key);
             LegacyRegistrar.register(BuiltInRegistries.BLOCK, id, (net.minecraft.world.level.block.Block) member);
+            BlockBridge.aliasRenamed(BuiltInRegistries.BLOCK, ResourceLocation.fromNamespaceAndPath(derivedBase.getNamespace(), derivedBase.getPath() + "_" + key), id);
             for (int m : metas) byMeta[m] = member;
             members.add(member);
             // the item of this metadata: the subtype whose damage is the metadata, else the first that places it
