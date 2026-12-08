@@ -16,6 +16,8 @@ public class TextureManager implements ITickable {
         var modern = TextureLocations.modern(location);
         // a mod's own atlas: its sprites are in the modern block atlas
         if (mcc$modAtlases.contains(modern)) modern = net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS;
+        // 1.7.10 loaded an unknown location into its map here, so getTexture(location) answers after a bind (shader uniforms read its GL id)
+        if (!mapTextureObjects.containsKey(location)) mapTextureObjects.put(location, new org.kylepitcock.legacyconnector.v1_7_10.client.ModernTextureObject(modern));
         RenderContext.bindTexture(modern);
     }
 
