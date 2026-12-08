@@ -258,6 +258,8 @@ public class LegacyBlockAdapter extends net.minecraft.world.level.block.Block {
 
     private static SoundType sound(Block.SoundType legacy) {
         if (legacy == null) return SoundType.STONE;
+        SoundType own = ownSound(legacy);
+        if (own != null) return own;
         return switch (legacy.soundName) {
             case "wood" -> SoundType.WOOD;
             case "gravel" -> SoundType.GRAVEL;
@@ -269,6 +271,26 @@ public class LegacyBlockAdapter extends net.minecraft.world.level.block.Block {
             case "anvil" -> SoundType.ANVIL;
             default -> legacy == Block.soundTypeGlass ? SoundType.GLASS : legacy.frequency > 1.2F ? SoundType.METAL : SoundType.STONE;
         };
+    }
+
+    /**
+     * A mod's own sound type (a subclass of 1.7.10's SoundType that names its own break/step/place sounds, as LOTR's treasure piles and plates
+     * do): a modern SoundType playing those sounds, as 1.7.10 played them (hits and falls used the step sound). Null for vanilla's types and
+     * for plain instances, which the name mapping covers.
+     */
+    private static SoundType ownSound(Block.SoundType legacy) {
+        if (legacy.getClass() == Block.SoundType.class || legacy == Block.soundTypeGlass || legacy == Block.soundTypeLadder
+                || legacy == Block.soundTypeAnvil) return null;
+        try {
+            var breaking = org.kylepitcock.legacyconnector.v1_7_10.bridge.SoundBridge.sound(legacy.getBreakSound());
+            var step = org.kylepitcock.legacyconnector.v1_7_10.bridge.SoundBridge.sound(legacy.getStepResourcePath());
+            var place = org.kylepitcock.legacyconnector.v1_7_10.bridge.SoundBridge.sound(legacy.getPlaceSound());
+            if (breaking == null || step == null || place == null) return null;
+            return new SoundType(legacy.volume, legacy.frequency, breaking, step, place, step, step);
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("SoundType", legacy, e, null);
+            return null;
+        }
     }
 
     /** As BlockBreakable.shouldSideBeRendered: two neighbouring glass-like blocks of the same kind draw no faces between them. */

@@ -271,6 +271,14 @@ public final class LegacyBiomes {
             effects = new JsonObject();
             json.add("effects", effects);
         }
+        // The colours are the legacy biome's own, never the template's: a wet warm biome took the swamp template, whose swamp grass
+        // modifier and foliage colour painted LOTR's Shire (and every other wet biome) in swamp greys over its own colours. Only a
+        // legacy swamp keeps vanilla's swamp colouring, which its 1.7.10 class had too.
+        if (!(b instanceof legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenSwamp)) {
+            effects.remove("grass_color_modifier");
+            effects.remove("grass_color");
+            effects.remove("foliage_color");
+        }
         int grass = safeColor(() -> b.getBiomeGrassColor(0, 64, 0), 0x91BD59);
         int foliage = safeColor(() -> b.getBiomeFoliageColor(0, 64, 0), 0x77AB2F);
         if (grass != 0x91BD59) effects.addProperty("grass_color", grass & 0xFFFFFF);

@@ -741,6 +741,19 @@ public final class ItemBridge {
         }
     }
 
+    /**
+     * The 1.21 attack speed of a legacy weapon (attacks per second), or NaN for none: 1.7.10 had no cooldown, so a legacy sword or tool given
+     * only damage swung at the bare hand's 4.0 and the cooldown never applied. As 1.9 fitted vanilla's: swords 1.6, pickaxes 1.2, shovels and
+     * axes 1.0 (and their subclasses: every mod's weapons built on them). Off with {@code items.modernCombat=false}.
+     */
+    public static double legacyAttackSpeed(Item item) {
+        if (!org.kylepitcock.legacyconnector.core.LegacyConfig.modernWeaponCombat()) return Double.NaN;
+        if (item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemSword) return 1.6D;
+        if (item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemPickaxe) return 1.2D;
+        if (item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemSpade || item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemAxe) return 1.0D;
+        return Double.NaN;
+    }
+
     private static net.minecraft.world.item.Item.Properties properties(Item item) {
         var p = org.kylepitcock.legacyconnector.core.host.HostProperties.item();
         if (item.isDamageable()) p.durability(item.getMaxDamage());
@@ -768,12 +781,20 @@ public final class ItemBridge {
         if (anyModifier && damage <= 0) p.attributes(modifiers.build());
         if (damage > 0) {
             // Legacy weapon damage is the total; the modern attribute adds to the player's base 1.
-            p.attributes(net.minecraft.world.item.component.ItemAttributeModifiers.builder()
+            double speed = legacyAttackSpeed(item);
+            boolean sword = item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemSword && !Double.isNaN(speed);
+            var weapon = net.minecraft.world.item.component.ItemAttributeModifiers.builder()
                     .add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE,
                             new net.minecraft.world.entity.ai.attributes.AttributeModifier(net.minecraft.world.item.Item.BASE_ATTACK_DAMAGE_ID,
-                                    damage, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE),
-                            net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND)
-                    .build());
+                                    sword ? Math.max(0, damage - 1) : damage, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE),
+                            net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND);
+            if (!Double.isNaN(speed)) {
+                weapon.add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED,
+                        new net.minecraft.world.entity.ai.attributes.AttributeModifier(net.minecraft.world.item.Item.BASE_ATTACK_SPEED_ID,
+                                speed - 4.0D, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE),
+                        net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND);
+            }
+            p.attributes(weapon.build());
         }
         var songKey = Records1710.songKey(item);
         if (songKey != null) p.jukeboxPlayable(songKey);
@@ -938,8 +959,9 @@ public final class ItemBridge {
             net.minecraft.world.item.Item modern = fixed != null ? fixed : vanillaItem(info.legacyName(), item.getHasSubtypes() ? meta : 0);
             var stack = new net.minecraft.world.item.ItemStack(modern, count);
             if (modern instanceof net.minecraft.world.item.MapItem) {
-                // a filled map's legacy damage is its map id
-                if (meta >= 0 && meta != Short.MAX_VALUE) stack.set(net.minecraft.core.component.DataComponents.MAP_ID, new net.minecraft.world.level.saveddata.maps.MapId(meta));
+                // a filled map's legacy damage is its map id; the wildcard reads back as itself
+                if (meta == Short.MAX_VALUE) stack.set(CompatComponents.legacyMeta(), meta);
+                else if (meta >= 0) stack.set(net.minecraft.core.component.DataComponents.MAP_ID, new net.minecraft.world.level.saveddata.maps.MapId(meta));
                 return stack;
             }
             if (meta == Short.MAX_VALUE) {
@@ -1160,13 +1182,19 @@ public final class ItemBridge {
     }
 
     public static net.minecraft.world.item.ItemStack withLegacyDamage(Item item, net.minecraft.world.item.ItemStack stack, int damage) {
-        if (item != null && item.mcc$vanilla != null && !stack.isEmpty() && damage != legacyDamage(item, stack)
+        if (item != null && item.mcc$vanilla != null && !stack.isEmpty() && damage != Short.MAX_VALUE && damage != legacyDamage(item, stack)
                 && (stack.is(Items.POTION) || stack.is(Items.SPLASH_POTION))) {
             net.minecraft.world.item.ItemStack potion = Brewing1710.stackOf(damage);
             potion.setCount(stack.getCount());
             return potion;
         }
-        if (stack.getItem() instanceof net.minecraft.world.item.MapItem && stack.get(CompatComponents.legacyMeta()) == null) {
+        Integer mapMeta = stack.getItem() instanceof net.minecraft.world.item.MapItem ? stack.get(CompatComponents.legacyMeta()) : null;
+        if (stack.getItem() instanceof net.minecraft.world.item.MapItem && (mapMeta == null || mapMeta == Short.MAX_VALUE)) {
+            if (damage == Short.MAX_VALUE) {
+                stack.set(CompatComponents.legacyMeta(), damage); // the wildcard reads back as itself
+                return stack;
+            }
+            stack.remove(CompatComponents.legacyMeta());
             stack.set(net.minecraft.core.component.DataComponents.MAP_ID, new net.minecraft.world.level.saveddata.maps.MapId(Math.max(0, damage)));
             return stack;
         }

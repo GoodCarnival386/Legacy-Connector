@@ -1313,9 +1313,8 @@ public final class EventBridge1710 {
         if (player.hasPermissions(2)) showRiskNotice(player);
         var failures = org.kylepitcock.legacyconnector.core.LegacyLifecycle.failures();
         if (failures.isEmpty() || !player.hasPermissions(2)) return;
-        player.sendSystemMessage(Component.literal("§c[MC Compatibility] " + failures.size()
-                + " legacy mod(s) failed to load: " + String.join(", ", failures.keySet().stream().map(m -> m.legacyId).toList())
-                + ". See logs/latest.log and logs/legacyconnector-report.txt."));
+        player.sendSystemMessage(Component.literal("§c[MC Compatibility] " + org.kylepitcock.legacyconnector.core.LegacyLifecycle.failureSummary()
+                + " See logs/latest.log and logs/legacyconnector-report.txt."));
     }
 
     /** The loader's once-per-mod-set summary of risky translated mods ({@code RiskyMods}), shown in chat instead of FML's loading screen. */

@@ -69,10 +69,48 @@ public final class LegacyAttenuation implements TickableSoundInstance {
     public static void register(IEventBus gameBus) {
         gameBus.addListener((PlaySoundEvent e) -> {
             SoundInstance sound = e.getSound();
-            if (sound == null || sound instanceof LegacyAttenuation || !legacyNamespace(sound.getLocation())) return;
-            e.setSound(wrap(sound));
+            if (sound == null || !(sound instanceof LegacyAttenuation || legacyNamespace(sound.getLocation()))) return;
+            SoundInstance played = wrap(sound);
+            e.setSound(mergeSameTick(played) ? null : played);
         });
     }
+
+    /** Plays of this client tick by what they play and where; cleared when the tick changes. */
+    private static final java.util.Map<String, SoundInstance> THIS_TICK = new java.util.HashMap<>();
+    private static int thisTick = Integer.MIN_VALUE;
+
+    /**
+     * True when {@code sound} repeats a legacy one-shot already started this client tick at the same spot: the two are merged. paulscode
+     * started such plays together (the same buffer, in the same mixing pass), so they summed into one louder play; the modern engine starts
+     * each a few milliseconds apart and the copies comb into a buzz (Thaumcraft's warp whisper, played once per warp point when many arrive in
+     * one packet burst). The earlier play is made that much louder instead, capped at full volume. Loops and tickable sounds are never merged
+     * (their owners steer each instance), nor are plays of different ticks, positions or sliders.
+     */
+    static boolean mergeSameTick(SoundInstance sound) {
+        SoundInstance inner = sound instanceof LegacyAttenuation w ? w.inner : sound;
+        if (inner.isLooping() || inner instanceof TickableSoundInstance) return false;
+        int tick;
+        try {
+            tick = Minecraft.getInstance().gui.getGuiTicks();
+        } catch (RuntimeException e) {
+            return false;
+        }
+        String key = inner.getLocation() + "|" + inner.getSource() + "|" + inner.isRelative() + "|" + Math.round(inner.getX() * 8) + ","
+                + Math.round(inner.getY() * 8) + "," + Math.round(inner.getZ() * 8);
+        synchronized (THIS_TICK) {
+            if (tick != thisTick) {
+                THIS_TICK.clear();
+                thisTick = tick;
+            }
+            SoundInstance first = THIS_TICK.putIfAbsent(key, sound);
+            if (first == null) return false;
+            if (first instanceof LegacyAttenuation w) w.merged++;
+            return true;
+        }
+    }
+
+    /** How many identical plays of one tick this play stands for (see {@link #mergeSameTick}). */
+    private int merged = 1;
 
     private static volatile Set<String> namespaces;
 
@@ -138,7 +176,7 @@ public final class LegacyAttenuation implements TickableSoundInstance {
         SoundSource source = inner.getSource();
         float slider = source == null || source == SoundSource.MASTER ? 1.0F : Minecraft.getInstance().options.getSoundSourceVolume(source);
         if (slider <= 0.0F || volume <= 0.0F) return 0.0F;
-        return Math.min(volume * slider, 1.0F) * gain() / slider / divisor;
+        return Math.min(volume * slider * merged, 1.0F) * gain() / slider / divisor;
     }
 
     @Override

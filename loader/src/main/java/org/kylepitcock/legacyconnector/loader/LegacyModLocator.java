@@ -125,6 +125,31 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         return ids;
     }
 
+    /** More mod archives than one mod's distribution bundle carries (the mod, its core, a library or two). */
+    private static final int MAX_BUNDLE_ARCHIVES = 4;
+
+    /**
+     * The number of mod archives inside {@code archive} when it is a collection of mods (no classes of its own and more than {@link #MAX_BUNDLE_ARCHIVES}
+     * inner {@code .jar}/{@code .zip}, a modpack zipped into mods/), otherwise 0.
+     */
+    static int modpackArchiveSize(Path archive) {
+        try (ZipFile zip = new ZipFile(archive.toFile())) {
+            int inner = 0;
+            var entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry e = entries.nextElement();
+                String n = e.getName();
+                if (e.isDirectory() || n.startsWith("__MACOSX/") || n.startsWith("META-INF/")) continue;
+                String lower = n.toLowerCase();
+                if (lower.endsWith(".class")) return 0;
+                if (lower.endsWith(".jar") || lower.endsWith(".zip")) inner++;
+            }
+            return inner > MAX_BUNDLE_ARCHIVES ? inner : 0;
+        } catch (IOException | RuntimeException e) {
+            return 0;
+        }
+    }
+
     /**
      * A bundle: an archive with no classes of its own whose entries (any depth, outside META-INF) include mod archives ({@code .jar}/{@code .zip}
      * that inspect as legacy mods). One level only. The inner archives are copied to {@code nestedDir} as {@code <bundle>-<inner>} (content hash of
@@ -343,6 +368,16 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                         if (context.isLocated(p) || !seenNames.add(p.getFileName().toString().toLowerCase())) continue;
                         try {
                             Path nestedRoot = gameDir.resolve(".legacyconnector").resolve("nested");
+                            int packed = modpackArchiveSize(p);
+                            if (packed > 0) {
+                                // FML never looked inside a zip for more mods: a whole pack zipped into mods/ (often next to the same
+                                // jars unpacked) was ignored, so it is not exploded into a second copy of every mod here either
+                                context.addLocated(p);
+                                LOG.warn("Legacy Connector: {} is an archive of {} mod files, not a mod; it is not loaded (unpack the mods you want into mods/)",
+                                        p.getFileName(), packed);
+                                notSupportedNotes.add(p.getFileName() + ": an archive of " + packed + " mod files (a modpack zip?), not a mod; not loaded. Unpack the mods you want into mods/.");
+                                continue;
+                            }
                             List<Path> bundled = bundledMods(p, nestedRoot);
                             if (!bundled.isEmpty()) {
                                 // a distribution archive that only wraps mod archives: each inner mod is its own legacy jar, the outer file is named as its source
@@ -1451,6 +1486,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
      */
     private static List<SideBySide.Unit> dropDuplicateMods(List<LegacyJar> legacy, boolean sideBySide) {
         DUPLICATE_SKIPS.clear();
+        dropIdenticalJars(legacy);
         List<SideBySide.Unit> units = new ArrayList<>();
         Map<String, List<LegacyJar>> byId = new java.util.LinkedHashMap<>();
         for (LegacyJar j : legacy) for (LegacyModDecl m : j.mods) byId.computeIfAbsent(m.modernId(), k -> new ArrayList<>()).add(j);
@@ -1464,7 +1500,23 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             }
             for (LegacyJar j : jars) {
                 LegacyJar best = bestPerVersion.get(j.version);
-                if (j == best || DUPLICATE_SKIPS.containsKey(j)) continue;
+                if (j == best || DUPLICATE_SKIPS.containsKey(j) || DUPLICATE_SKIPS.containsKey(best)) continue;
+                // A jar that also holds a mod no other file has must not be dropped for its copy of this one: that mod would never load.
+                // When the winner holds nothing the loser lacks, the loser (a superset) is kept instead.
+                if (!onlyIn(j, byId).isEmpty()) {
+                    if (onlyIn(best, byId).isEmpty() && modIds(j).containsAll(modIds(best))) {
+                        bestPerVersion.put(j.version, j);
+                        DUPLICATE_SKIPS.put(best, "another file holds the same mod (" + e.getKey() + ") together with mods this one lacks: " + j.fileName());
+                        LOG.warn("Legacy Connector: {} and {} are two copies of the mod '{}'; {} also holds {}, so only it is loaded (remove the other from mods/).",
+                                best.fileName(), j.fileName(), e.getKey(), j.fileName(), onlyIn(j, byId));
+                    } else {
+                        LOG.error("Legacy Connector: {} and {} both hold the mod '{}', and each also holds mods the other lacks ({} / {}); FML refuses one mod id in "
+                                + "two files, so {} is not loaded and with it {} (remove the duplicate mod from one of the files).", j.fileName(), best.fileName(),
+                                e.getKey(), onlyIn(j, byId), onlyIn(best, byId), j.fileName(), onlyIn(j, byId));
+                        DUPLICATE_SKIPS.put(j, "another file holds the same mod (" + e.getKey() + "): " + best.fileName());
+                    }
+                    continue;
+                }
                 DUPLICATE_SKIPS.put(j, "another file holds the same mod (" + e.getKey() + ") in a newer version: " + best.fileName());
                 LOG.warn("Legacy Connector: {} and {} are two copies of the mod '{}'; only {} is loaded (remove the other from mods/).",
                         j.fileName(), best.fileName(), e.getKey(), best.fileName());
@@ -1484,6 +1536,60 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             }
         }
         return units;
+    }
+
+    private static Set<String> modIds(LegacyJar jar) {
+        Set<String> ids = new java.util.LinkedHashSet<>();
+        for (LegacyModDecl m : jar.mods) ids.add(m.modernId());
+        return ids;
+    }
+
+    /** The mod ids of the jar that no other (not skipped) file holds. */
+    private static Set<String> onlyIn(LegacyJar jar, Map<String, List<LegacyJar>> byId) {
+        Set<String> out = new java.util.LinkedHashSet<>();
+        for (String id : modIds(jar)) {
+            boolean elsewhere = false;
+            for (LegacyJar other : byId.getOrDefault(id, List.of())) {
+                if (other != jar && !DUPLICATE_SKIPS.containsKey(other)) elsewhere = true;
+            }
+            if (!elsewhere) out.add(id);
+        }
+        return out;
+    }
+
+    /**
+     * Files without a mod (coremod-only jars and libraries) are not told apart by a mod id: a second byte-identical copy (a pack that keeps
+     * every jar twice under two names) ran its coremod plugin and transformers twice. Identical copies are left out but one.
+     */
+    private static void dropIdenticalJars(List<LegacyJar> legacy) {
+        Map<String, LegacyJar> byContent = new java.util.HashMap<>();
+        Map<Long, List<LegacyJar>> bySize = new java.util.HashMap<>();
+        for (LegacyJar j : legacy) {
+            if (j.hasMods() || DUPLICATE_SKIPS.containsKey(j)) continue;
+            try {
+                bySize.computeIfAbsent(Files.size(j.existing()), k -> new ArrayList<>()).add(j);
+            } catch (IOException | RuntimeException ignored) {
+                // unreadable: left alone
+            }
+        }
+        for (List<LegacyJar> same : bySize.values()) {
+            if (same.size() < 2) continue;
+            for (LegacyJar j : same) {
+                String key;
+                try (var in = Files.newInputStream(j.existing())) {
+                    var digest = java.security.MessageDigest.getInstance("SHA-256");
+                    byte[] buf = new byte[1 << 16];
+                    for (int n; (n = in.read(buf)) > 0; ) digest.update(buf, 0, n);
+                    key = j.version + ":" + java.util.HexFormat.of().formatHex(digest.digest());
+                } catch (IOException | java.security.NoSuchAlgorithmException | RuntimeException ex) {
+                    continue;
+                }
+                LegacyJar kept = byContent.putIfAbsent(key, j);
+                if (kept == null) continue;
+                DUPLICATE_SKIPS.put(j, "an identical copy of " + kept.fileName());
+                LOG.warn("Legacy Connector: {} is an identical copy of {}; only {} is loaded (remove the other from mods/).", j.fileName(), kept.fileName(), kept.fileName());
+            }
+        }
     }
 
     private static int compareDeclared(LegacyJar a, String idA, LegacyJar b, String idB) {

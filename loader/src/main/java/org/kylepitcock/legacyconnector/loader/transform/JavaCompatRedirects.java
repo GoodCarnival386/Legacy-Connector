@@ -39,6 +39,10 @@ public final class JavaCompatRedirects {
         virtualToStatic("java/lang/Class", "getFields", "()[Ljava/lang/reflect/Field;", COMPAT + "ReflectionCompat");
         virtualToStatic("java/lang/Class", "getMethod", "(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;", COMPAT + "ReflectionCompat");
         // Class names put together at run time are still the legacy ones (literals were relocated): looked up in the legacy API when absent.
+        // an agent transformer a coremod registers is scoped to legacy class loaders (InstrumentationCompat: it would otherwise hook the whole JVM)
+        virtualToStatic("java/lang/instrument/Instrumentation", "addTransformer", "(Ljava/lang/instrument/ClassFileTransformer;Z)V", COMPAT + "InstrumentationCompat");
+        virtualToStatic("java/lang/instrument/Instrumentation", "addTransformer", "(Ljava/lang/instrument/ClassFileTransformer;)V", COMPAT + "InstrumentationCompat");
+        virtualToStatic("java/lang/instrument/Instrumentation", "removeTransformer", "(Ljava/lang/instrument/ClassFileTransformer;)Z", COMPAT + "InstrumentationCompat");
         staticToStatic("java/lang/Class", "forName", "(Ljava/lang/String;)Ljava/lang/Class;", COMPAT + "ReflectionCompat", "forName");
         staticToStatic("java/lang/Class", "forName", "(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;", COMPAT + "ReflectionCompat", "forName");
         virtualToStatic("java/lang/invoke/MethodHandles$Lookup", "unreflectSetter", "(Ljava/lang/reflect/Field;)Ljava/lang/invoke/MethodHandle;", COMPAT + "ReflectionCompat");
@@ -340,6 +344,22 @@ public final class JavaCompatRedirects {
 
     private JavaCompatRedirects() {}
 
+    /**
+     * Classes a library copies out of its own jar to run them where Legacy Connector's classes are not visible: Byte Buddy's agent
+     * {@code Installer} (shaded or not) is written into an agent jar the JVM loads on the system class loader, so a redirect to
+     * {@code ReflectionCompat} in it failed with NoClassDefFoundError (Solaris's runtime agent). It only reads its own public static
+     * field, which plain reflection allows on every Java version.
+     */
+    static boolean runsOutsideTheGame(String internalName) {
+        return internalName != null && (internalName.equals("net/bytebuddy/agent/Installer") || internalName.endsWith("/net/bytebuddy/agent/Installer"));
+    }
+
+    private static final String MIXIN_LAUNCHWRAPPER_SERVICE = "org/spongepowered/asm/service/mojang/MixinServiceLaunchWrapper";
+    private static final String MIXIN_GLOBAL_KEYS = "org/spongepowered/asm/launch/GlobalProperties$Keys";
+    /** The blackboard keys of Mixin's LaunchWrapper service, by field name (Mixin 0.7/0.8: {@code Keys.of("TweakClasses")}...). */
+    private static final Map<String, String> MIXIN_LAUNCHWRAPPER_KEYS = Map.of("BLACKBOARD_KEY_TWEAKCLASSES", "TweakClasses",
+            "BLACKBOARD_KEY_TWEAKS", "Tweaks");
+
     /** Guava 17's {@code CharMatcher} constants and the factory methods that replaced them. */
     private static final Map<String, String> CHAR_MATCHER_CONSTANTS = Map.ofEntries(
             Map.entry("WHITESPACE", "whitespace"), Map.entry("BREAKING_WHITESPACE", "breakingWhitespace"), Map.entry("ASCII", "ascii"),
@@ -372,6 +392,7 @@ public final class JavaCompatRedirects {
 
     /** @return number of rewritten call sites */
     public static int apply(ClassNode node) {
+        if (runsOutsideTheGame(node.name)) return 0;
         int count = 0;
         for (MethodNode method : node.methods) {
             InsnList insns = method.instructions;
@@ -482,6 +503,18 @@ public final class JavaCompatRedirects {
                         && field.owner.equals("com/mojang/authlib/Agent")) {
                     // authlib 6 has no Agent; the value is only passed to the (redirected) lookup calls, which ignore it.
                     InsnNode replacement = new InsnNode(Opcodes.ACONST_NULL);
+                    insns.set(field, replacement);
+                    insn = replacement;
+                    count++;
+                } else if (insn instanceof org.objectweb.asm.tree.FieldInsnNode field && field.getOpcode() == Opcodes.GETSTATIC
+                        && field.owner.equals(MIXIN_LAUNCHWRAPPER_SERVICE) && MIXIN_LAUNCHWRAPPER_KEYS.containsKey(field.name)
+                        && field.desc.equals("L" + MIXIN_GLOBAL_KEYS + ";")) {
+                    // MixinServiceLaunchWrapper.BLACKBOARD_KEY_TWEAKCLASSES -> GlobalProperties.Keys.of("TweakClasses"): reading the key
+                    // initialises the LaunchWrapper service of the host's Mixin, which links against LaunchClassLoader (absent here), so
+                    // GTNHLib's coremod failed with NoClassDefFoundError. The key itself is just its name.
+                    MethodInsnNode replacement = new MethodInsnNode(Opcodes.INVOKESTATIC, MIXIN_GLOBAL_KEYS, "of",
+                            "(Ljava/lang/String;)L" + MIXIN_GLOBAL_KEYS + ";", false);
+                    insns.insertBefore(field, new org.objectweb.asm.tree.LdcInsnNode(MIXIN_LAUNCHWRAPPER_KEYS.get(field.name)));
                     insns.set(field, replacement);
                     insn = replacement;
                     count++;

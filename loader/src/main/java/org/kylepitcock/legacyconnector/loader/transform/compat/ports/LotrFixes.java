@@ -253,6 +253,15 @@ final class LotrFixes {
                             hook("LotrCombat", "install", "(Ljava/lang/Class;)V")}) != 1) return false;
                     grow(m, 1, 0);
                     return true;
+                }),
+                PortFix.of("lotr/client/LOTRAttackTiming", "With 1.21's attack cooldown (compat.lotr.modernCombat), LOTR's own client attack timer is off: it swallowed attack clicks, drew its own meter over the vanilla one and slowed the player's swing", (c, a) -> {
+                    MethodNode m = a.method("doAttackTiming");
+                    if (m == null) return false;
+                    // "if (mc.thePlayer == null) reset(); else { ...timing... }": with modern combat the player reads as null, so LOTR resets its timer
+                    AbstractInsnNode[] r = one(m, field(Opcodes.GETFIELD, "thePlayer"), op(Opcodes.IFNONNULL));
+                    if (r == null || find(m, call("reset")).isEmpty()) return false;
+                    after(m, r[0], hook("LotrCombat", "attackTimingPlayer", "(Ljava/lang/Object;)Ljava/lang/Object;"));
+                    return true;
                 }));
     }
 

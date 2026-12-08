@@ -663,6 +663,14 @@ public final class LegacyConfig {
     }
 
     /**
+     * {@code items.modernCombat}: legacy swords and tools join 1.21's attack cooldown as 1.9 fitted vanilla's (a sword swings at 1.6 and
+     * deals 1 less, pickaxes 1.2, shovels and axes 1.0). Off: they keep the bare-hand speed (no cooldown), as before.
+     */
+    public static boolean modernWeaponCombat() {
+        return bool("items.modernCombat", true);
+    }
+
+    /**
      * {@code perf.asyncBiomeSample}: the "Biome sample around spawn" diagnostic (1089 biome source lookups after the server started)
      * runs on a background worker instead of the server thread that the joining player waits for.
      */

@@ -47,16 +47,51 @@ public final class LegacyLifecycle {
         return real;
     }
 
-    /** True if the legacy mod with this modern id (or registry namespace) failed to load and is disabled. */
     /** True when the mod failed in a loading phase: it is disabled, so the server lifecycle must not dispatch to it either. */
     public static boolean hasFailed(LegacyModRecord mod) {
         return FAILED.containsKey(mod);
     }
 
+    /**
+     * True if the legacy mod with this modern id (or registry namespace) failed before its content was complete (construction or preInit) and its
+     * content is hidden. A mod that stopped in a later phase is {@linkplain #isPartlyLoaded partly loaded}: its blocks, items and tabs stay.
+     */
     public static boolean isFailed(String modernId) {
         if (modernId == null) return false;
-        for (LegacyModRecord m : FAILED.keySet()) if (m.modernId.equals(modernId)) return true;
+        for (var e : FAILED.entrySet()) if (e.getKey().modernId.equals(modernId) && !partly(e.getValue())) return true;
         return false;
+    }
+
+    /**
+     * True when the mod stopped in a phase after preInit (init, imc, postInit, loadComplete): what it registered by then (blocks, items, entities,
+     * event handlers) stays in the game and works, only the rest of its loading is skipped. Reported as "partly loaded", not as failed to load.
+     */
+    public static boolean isPartlyLoaded(LegacyModRecord mod) {
+        Throwable t = FAILED.get(mod);
+        return t != null && partly(t);
+    }
+
+    /** The phase the mod stopped in, or null when it did not fail. */
+    public static String failedPhase(LegacyModRecord mod) {
+        return FAILED.get(mod) instanceof LegacyModException e ? e.phase() : null;
+    }
+
+    private static boolean partly(Throwable t) {
+        return t instanceof LegacyModException e && LATE_PHASES.contains(e.phase());
+    }
+
+    private static final java.util.Set<String> LATE_PHASES = java.util.Set.of("init", "imc", "postInit", "loadComplete");
+
+    /** One line for players: the mods that did not load, then the ones that stopped part way, each with the phase. Empty when none. */
+    public static String failureSummary() {
+        List<String> failed = new ArrayList<>();
+        List<String> partial = new ArrayList<>();
+        failures().forEach((m, t) -> (partly(t) ? partial : failed).add(m.legacyId + (t instanceof LegacyModException e ? " (" + e.phase() + ")" : "")));
+        StringBuilder sb = new StringBuilder();
+        if (!failed.isEmpty()) sb.append(failed.size()).append(" legacy mod(s) failed to load and are disabled: ").append(String.join(", ", failed)).append(". ");
+        if (!partial.isEmpty()) sb.append(partial.size()).append(" legacy mod(s) partly loaded (their content is in the game, loading stopped in the phase shown): ")
+                .append(String.join(", ", partial)).append(". ");
+        return sb.toString().trim();
     }
 
     public static void onRegister(RegisterEvent event) {
@@ -143,8 +178,8 @@ public final class LegacyLifecycle {
     public static void onLoadComplete(FMLLoadCompleteEvent event) {
         int real = FAILED.size() - CLIENT_ONLY.size();
         if (real > 0) {
-            LOG.error("=== {} legacy mod(s) failed to load and are disabled ===", real);
-            FAILED.forEach((m, t) -> { if (!CLIENT_ONLY.contains(m)) LOG.error("  {}: {}", m.legacyId, t.getMessage()); });
+            LOG.error("=== {} ===", failureSummary());
+            FAILED.forEach((m, t) -> { if (!CLIENT_ONLY.contains(m)) LOG.error("  {}{}: {}", m.legacyId, partly(t) ? " [partly loaded]" : "", t.getMessage()); });
         }
     }
 
@@ -250,7 +285,9 @@ public final class LegacyLifecycle {
                 }
                 LOG.error("{}", wrapped.getMessage(), t);
                 FAILED.put(mod, wrapped);
-                org.kylepitcock.legacyconnector.core.event.ReflectiveEventBus.unregisterOwnerToken(mod.platformData);
+                // a mod that stopped after preInit keeps its registered content and its event handlers (they serve that content: Lexica opening,
+                // tile updates); only its remaining phases are skipped. One that stopped earlier is half constructed and is switched off.
+                if (!LATE_PHASES.contains(name)) org.kylepitcock.legacyconnector.core.event.ReflectiveEventBus.unregisterOwnerToken(mod.platformData);
                 org.kylepitcock.legacyconnector.api.internal.AddonHost.modFailed(mod, name);
                 if ("b1.7.3".equals(mod.version)) org.kylepitcock.legacyconnector.vb1_7_3.dimension.DimensionRegistrationsB173.removeOwner(mod);
             } finally {

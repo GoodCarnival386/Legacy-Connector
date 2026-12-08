@@ -102,9 +102,10 @@ public class ShapedOreRecipe implements IRecipe {
         return output.copy();
     }
 
+    /** Forge's: the size of the grid the recipe spans (a 1x3 recipe is 3), which mods use to walk {@link #getInput()}. */
     @Override
     public int getRecipeSize() {
-        return 9;
+        return input.length;
     }
 
     @Override
