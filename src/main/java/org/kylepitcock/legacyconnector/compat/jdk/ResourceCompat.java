@@ -130,13 +130,15 @@ public final class ResourceCompat {
     }
 
     /**
-     * The asset path with the part below {@code assets/<domain>/} lower-cased: legacy resource names are case
-     * sensitive, but the translated jars (modern resource pack rules) keep them lower case.
+     * The asset path as the translated jar stores it: legacy resource names are case sensitive and may hold any character, but the
+     * translator writes every file below {@code assets/} under its modern resource pack name (lower case, characters a resource
+     * location cannot hold as {@code _}: LegacyResourceConverter.normalizePath, the same as {@code Ids.normalizePath}). Enchiridion's
+     * wiki reads {@code /assets/enchiridion/wiki/Enchiridion 2/.../Abstract-Landscape.png}, stored as {@code .../enchiridion_2/.../abstract-landscape.png}.
      */
     private static String lowerAssets(String name) {
         int at = name.indexOf("assets/");
         if (at < 0) return null;
-        String lower = name.substring(0, at) + name.substring(at).toLowerCase(java.util.Locale.ROOT);
+        String lower = name.substring(0, at) + org.kylepitcock.legacyconnector.core.Ids.normalizePath(name.substring(at));
         return lower.equals(name) ? null : lower;
     }
 

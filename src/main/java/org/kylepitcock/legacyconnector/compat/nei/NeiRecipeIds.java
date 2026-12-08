@@ -31,7 +31,7 @@ final class NeiRecipeIds {
         String fingerprint = hash.hash().toString();
         // A handler can emit multiple rows with identical exposed slots, or no item slots at all.
         int occurrence = occurrences.merge(fingerprint, 1, Integer::sum);
-        return ResourceLocation.fromNamespaceAndPath("legacyconnector", "nei/" + fingerprint + "/" + occurrence);
+        return ResourceLocation.fromNamespaceAndPath("legacyconnector", "/nei/" + fingerprint + "/" + occurrence);
     }
 
     private static String slotKey(NeiBridge.Slot slot) {

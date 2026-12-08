@@ -161,7 +161,11 @@ public final class ItemCallbacks {
                 else if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemTool tool) now = tool.getDamageVsEntity(legacyTarget, view);
                 else return 0.0F;
             }
-            return now - registeredAttackDamage(source);
+            float registered = registeredAttackDamage(source);
+            // a sword was registered 1 below its legacy damage (items.modernCombat, as 1.9 did to swords): the per-hit answer keeps that
+            if (registered > 0 && legacy instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemSword
+                    && !Double.isNaN(org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge.legacyAttackSpeed(legacy))) now -= 1.0F;
+            return now - registered;
         } catch (RuntimeException | LinkageError e) {
             if (DAMAGE_FAILED.add(legacy.getClass())) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Items").warn("{}.getDamageVsEntity failed; its registered damage is used: {}", legacy.getClass().getName(), e.toString());

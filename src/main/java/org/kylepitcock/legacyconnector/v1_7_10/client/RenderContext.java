@@ -1080,11 +1080,16 @@ public final class RenderContext {
         // Legacy sky geometry (a mod's sky renderer: End-style sky cubes, void/horizon boxes, celestials) never wrote depth in 1.7.10
         // (renderSky ran with glDepthMask(false)) and is unlit. The object types below write depth: a sky cube of radius 100 then hid
         // all terrain beyond 100 blocks (Mystcraft's End-sky ages looked like a small box). Same as the shader-pack path.
-        if (!gui && !s.additive) {
-            Frame skyFrame = s.frames.peek();
-            if (skyFrame != null && skyFrame.kind == KIND_SKY) {
+        // A GL_ONE blend function blends only while GL_BLEND is on: a sky renderer that drew its sun additively and then switched
+        // blending off for its below-horizon box kept the function, and that box (untextured, "additive") went to the lightning type,
+        // which writes depth: under the horizon everything more than a few blocks below the eye vanished behind it (caves showed sky).
+        // Additive sky geometry with blending on gets an additive sky type, also without depth writes.
+        Frame skyFrame = gui ? null : s.frames.peek();
+        if (skyFrame != null && skyFrame.kind == KIND_SKY) {
+            if (!(s.additive && s.blend)) {
                 return buffers.getBuffer(stated(s, s.texture2d ? LegacyRenderTypes.skyTextured(texture, s.blend) : LegacyRenderTypes.skyUntextured()));
             }
+            if (!s.texture2d) return buffers.getBuffer(stated(s, LegacyRenderTypes.skyUntexturedAdditive(s.additiveAlpha)));
         }
         if (gui && s.additive && s.texture2d) return buffers.getBuffer(stated(s, LegacyRenderTypes.guiAdditive(texture)));
         // a screen drawing with GL lighting off (Thaumcraft's aspect icons): the lit entity shader dimmed it

@@ -741,6 +741,19 @@ public final class ItemBridge {
         }
     }
 
+    /**
+     * The 1.21 attack speed of a legacy weapon (attacks per second), or NaN for none: 1.7.10 had no cooldown, so a legacy sword or tool given
+     * only damage swung at the bare hand's 4.0 and the cooldown never applied. As 1.9 fitted vanilla's: swords 1.6, pickaxes 1.2, shovels and
+     * axes 1.0 (and their subclasses: every mod's weapons built on them). Off with {@code items.modernCombat=false}.
+     */
+    public static double legacyAttackSpeed(Item item) {
+        if (!org.kylepitcock.legacyconnector.core.LegacyConfig.modernWeaponCombat()) return Double.NaN;
+        if (item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemSword) return 1.6D;
+        if (item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemPickaxe) return 1.2D;
+        if (item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemSpade || item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemAxe) return 1.0D;
+        return Double.NaN;
+    }
+
     private static net.minecraft.world.item.Item.Properties properties(Item item) {
         var p = org.kylepitcock.legacyconnector.core.host.HostProperties.item();
         if (item.isDamageable()) p.durability(item.getMaxDamage());
@@ -768,12 +781,20 @@ public final class ItemBridge {
         if (anyModifier && damage <= 0) p.attributes(modifiers.build());
         if (damage > 0) {
             // Legacy weapon damage is the total; the modern attribute adds to the player's base 1.
-            p.attributes(net.minecraft.world.item.component.ItemAttributeModifiers.builder()
+            double speed = legacyAttackSpeed(item);
+            boolean sword = item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemSword && !Double.isNaN(speed);
+            var weapon = net.minecraft.world.item.component.ItemAttributeModifiers.builder()
                     .add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE,
                             new net.minecraft.world.entity.ai.attributes.AttributeModifier(net.minecraft.world.item.Item.BASE_ATTACK_DAMAGE_ID,
-                                    damage, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE),
-                            net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND)
-                    .build());
+                                    sword ? Math.max(0, damage - 1) : damage, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE),
+                            net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND);
+            if (!Double.isNaN(speed)) {
+                weapon.add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED,
+                        new net.minecraft.world.entity.ai.attributes.AttributeModifier(net.minecraft.world.item.Item.BASE_ATTACK_SPEED_ID,
+                                speed - 4.0D, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE),
+                        net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND);
+            }
+            p.attributes(weapon.build());
         }
         var songKey = Records1710.songKey(item);
         if (songKey != null) p.jukeboxPlayable(songKey);

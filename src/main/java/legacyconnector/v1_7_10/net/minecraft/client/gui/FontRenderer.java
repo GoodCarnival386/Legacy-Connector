@@ -171,6 +171,9 @@ public class FontRenderer implements IResourceManagerReloadListener {
             byte[] sizes = org.kylepitcock.legacyconnector.v1_7_10.client.LegacyFontPages.glyphSizes();
             if (sizes != null) System.arraycopy(sizes, 0, glyphWidth, 0, Math.min(sizes.length, glyphWidth.length));
         }
+        // 1.7.10's glyph_sizes.bin had no glyph for the control characters (drawn as nothing, no width); the sizes measured from the
+        // modern unicode font give their "control picture" boxes a width, and Enchiridion's book pages are full of SOH, STX and CR
+        java.util.Arrays.fill(glyphWidth, 0, 32, (byte) 0);
     }
 
     private float renderCharAtPos(int index, char c, boolean italic) {
@@ -246,7 +249,7 @@ public class FontRenderer implements IResourceManagerReloadListener {
         if (!mcc$bitmap) {
             // DragonAPI's font keys (the text of another font; DelegateFontRenderer hands keyed strings it has no font
             // for to this one) are not drawn: see LegacyText
-            text = LegacyText.strip(text);
+            text = LegacyText.stripLine(text);
             var gui = RenderContext.gui();
             // Legacy colors had no alpha; 0 alpha meant opaque.
             int argb = (color & 0xFC000000) == 0 ? color | 0xFF000000 : color;
@@ -409,8 +412,8 @@ public class FontRenderer implements IResourceManagerReloadListener {
     public int getStringWidth(String text) {
         if (text == null) return 0;
         if (!mcc$bitmap) {
-            if (font() == null) return approximateWidth(LegacyText.strip(text));
-            return font().width(LegacyText.strip(text));
+            if (font() == null) return approximateWidth(LegacyText.stripLine(text));
+            return font().width(LegacyText.stripLine(text));
         }
         int width = 0;
         boolean bold = false;
@@ -434,7 +437,8 @@ public class FontRenderer implements IResourceManagerReloadListener {
     }
 
     public int getCharWidth(char c) {
-        if (!mcc$bitmap) return c == 167 ? -1 : font() == null ? approximateWidth(String.valueOf(c)) : font().width(String.valueOf(c));
+        // 1.7.10 gave control characters no width (their glyph_sizes entries are empty)
+        if (!mcc$bitmap) return c == 167 ? -1 : LegacyText.isControl(c, true) ? 0 : font() == null ? approximateWidth(String.valueOf(c)) : font().width(String.valueOf(c));
         mcc$ensureFont();
         if (c == 167) return -1;
         if (c == 32) return 4;
@@ -459,7 +463,7 @@ public class FontRenderer implements IResourceManagerReloadListener {
 
     public String trimStringToWidth(String text, int width, boolean reverse) {
         if (!mcc$bitmap) {
-            text = LegacyText.strip(text);
+            text = LegacyText.stripLine(text);
             if (font() == null) return text;
             if (!reverse) return font().plainSubstrByWidth(text, width);
             String r = new StringBuilder(text).reverse().toString();

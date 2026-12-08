@@ -280,6 +280,20 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, IEntit
         }
     }
 
+    /**
+     * The /kill command (and anything else calling {@code kill()}): genericKill damage first, through the legacy attackEntityFrom. A legacy mob
+     * that refuses direct damage (bosses taking damage only through their parts) is still killed, as the command promises: health 0 and the
+     * mob's own death, so its death animation, drops and death hooks run as they would after a fatal hit.
+     */
+    @Override
+    public void kill() {
+        super.kill();
+        if (legacy == null || isRemoved() || isDeadOrDying()) return;
+        setHealth(0.0F);
+        die(damageSources().genericKill());
+        if (!isDeadOrDying() && !isRemoved()) discard();
+    }
+
     @Override
     public void die(DamageSource source) {
         EntityLivingBase l = living();

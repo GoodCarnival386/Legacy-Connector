@@ -249,7 +249,7 @@ public final class NeiBridge {
         } catch (RuntimeException | LinkageError e) {
             LOG.warn("Could not list the items for NEI's ItemList: {}", e.toString());
         }
-        legacyconnector.v1_7_10.codechicken.nei.ItemList.items = all;
+        legacyconnector.v1_7_10.codechicken.nei.ItemList.mcc$fill(all);
     }
 
     public static synchronized List<TemplateRecipeHandler> templateHandlers() {
