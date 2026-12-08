@@ -440,7 +440,11 @@ public final class ItemStack {
     public NBTTagList getEnchantmentTagList() {
         NBTTagCompound tag = getTagCompound();
         if (tag != null && tag.hasKey("ench", 9)) return tag.getTagList("ench", 10);
-        return ItemBridge.legacyEnchantments(mcc$stack);
+        NBTTagList modern = ItemBridge.legacyEnchantments(mcc$stack);
+        if (modern != null) return modern;
+        // 1.7.10 answered stackTagCompound.getTagList("ench", 10): an empty list for any stack with a tag, null only without one
+        // (mods check hasTagCompound() and then loop over the list)
+        return tag == null ? null : tag.getTagList("ench", 10);
     }
 
     /** Legacy {@code ench} tag entry; custom enchantments have no modern equivalent, so the tag is the source of truth. */
