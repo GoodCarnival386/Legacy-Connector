@@ -185,7 +185,20 @@ public final class EntityBridge {
             client.addEntity(entity.mcc$entity);
             return true;
         }
-        return world.mcc$level().addFreshEntity(entity.mcc$entity);
+        var target = world.mcc$level();
+        // A generator that spawns outside the chunks of its generation region (CandyCraft's underground village places its villagers
+        // across a chunk border): 1.7.10 loaded that chunk; the region throws "Requested chunk unavailable". The entity joins the real
+        // level on the server thread instead, where its chunk loads as any other entity's would.
+        if (target instanceof net.minecraft.world.level.WorldGenLevel region && !(target instanceof ServerLevel) && level instanceof ServerLevel sl
+                && !region.hasChunk(net.minecraft.core.SectionPos.blockToSectionCoord(entity.mcc$entity.getBlockX()),
+                        net.minecraft.core.SectionPos.blockToSectionCoord(entity.mcc$entity.getBlockZ()))) {
+            var e = entity.mcc$entity;
+            sl.getServer().execute(() -> {
+                if (!e.isRemoved() && sl.getEntity(e.getUUID()) == null) sl.addFreshEntity(e);
+            });
+            return true;
+        }
+        return target.addFreshEntity(entity.mcc$entity);
     }
 
     public static void travelToDimension(Entity entity, int dimension) {

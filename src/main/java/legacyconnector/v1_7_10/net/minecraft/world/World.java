@@ -154,12 +154,13 @@ public class World implements IBlockAccess {
      * A generation region whose chunk has finished generating, used later on the server thread: a mod kept the world its generator was
      * handed and works on it from a tick (Artifice queues its rock clusters and places them at the end of the world tick). 1.7.10 had no
      * regions, so such deferred work reached the live world; the dead region threw "Requested chunk unavailable during world generation"
-     * on every read. A region lives only while its centre chunk is generating, so once that chunk is fully loaded the full level answers.
-     * Generation threads pay one thread check.
+     * on every read. A region lives only while a generation step runs on it, and a step on the server thread binds it ({@link
+     * #mcc$enterRegion}): on the server thread any other region is over and the full level answers (also while its chunk still waits
+     * for a later step, which is when Artifice's queue usually runs). Generation threads pay one thread check.
      */
     private static boolean mcc$regionOver(net.minecraft.server.level.WorldGenRegion region) {
         ServerLevel full = region.getLevel();
-        return full.getServer().isSameThread() && mcc$chunkReady(full, region.getCenter().x, region.getCenter().z);
+        return full.getServer().isSameThread() && (REGION.get() != region || mcc$chunkReady(full, region.getCenter().x, region.getCenter().z));
     }
 
     /** Phantom: redirected to {@link #mcc$get$villageCollectionObj}. */
@@ -1053,6 +1054,7 @@ public class World implements IBlockAccess {
 
     public boolean isBlockFullCube(int x, int y, int z) {
         BlockPos p = pos(x, y, z);
+        if (!mcc$hasChunkAt(p)) return false; // as the other solidity checks: an unready chunk is not loaded and waited for
         return lvl().getBlockState(p).isCollisionShapeFullBlock(lvl(), p);
     }
 
@@ -1377,12 +1379,14 @@ public class World implements IBlockAccess {
     @Override
     public int mcc$weakSignal(int x, int y, int z, int side) {
         BlockPos p = pos(x, y, z);
+        if (!mcc$hasChunkAt(p)) return 0;
         return lvl().getBlockState(p).getSignal(lvl(), p, Direction.from3DDataValue(side));
     }
 
     @Override
     public int isBlockProvidingPowerTo(int x, int y, int z, int side) {
         BlockPos p = pos(x, y, z);
+        if (!mcc$hasChunkAt(p)) return 0;
         return lvl().getBlockState(p).getDirectSignal(lvl(), p, Direction.from3DDataValue(side));
     }
 
@@ -1797,7 +1801,7 @@ public class World implements IBlockAccess {
                 liquids ? net.minecraft.world.level.ClipContext.Fluid.ANY : net.minecraft.world.level.ClipContext.Fluid.NONE,
                 org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyRayContext.INSTANCE));
         if (liquids) {
-            var source = mcc$legacyLiquidSource(start, end, hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? null : hit.getLocation());
+            var source = mcc$legacyLiquidSource(view, start, end, hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? null : hit.getLocation());
             if (source != null) return source;
         }
         if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) return null;
@@ -1811,7 +1815,7 @@ public class World implements IBlockAccess {
      * The first source block (meta 0) of a legacy liquid on the ray before {@code before}: mod fluids have no modern fluid state,
      * so the fluid clip does not see them, but 1.7.10's trace with stopOnLiquid stopped there (buckets, fluid pickers).
      */
-    private legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition mcc$legacyLiquidSource(legacyconnector.v1_7_10.net.minecraft.util.Vec3 start,
+    private legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition mcc$legacyLiquidSource(net.minecraft.world.level.BlockGetter view, legacyconnector.v1_7_10.net.minecraft.util.Vec3 start,
             legacyconnector.v1_7_10.net.minecraft.util.Vec3 end, net.minecraft.world.phys.Vec3 before) {
         var from = start.mcc$modern();
         var to = before != null ? before : end.mcc$modern();
@@ -1825,7 +1829,7 @@ public class World implements IBlockAccess {
             cursor.set(at.x, at.y, at.z);
             if (cursor.asLong() == last) continue;
             last = cursor.asLong();
-            var state = lvl().getBlockState(cursor);
+            var state = view.getBlockState(cursor); // the trace's view: per-tick traces read unready chunks as air (ChromatiCraft's ExplorationMonitor)
             if (state.getBlock() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter && state.liquid()
                     && org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.legacyMeta(state) == 0) {
                 // the face entered: the axis whose cell boundary was crossed last

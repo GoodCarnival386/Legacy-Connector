@@ -352,6 +352,22 @@ public final class BlockBridge {
         return name + "." + (legacyId >= 0 ? legacyId : nextId);
     }
 
+    /**
+     * The own name of legacy content with the given name key ({@code tile.x}, {@code item.x}) for a numbered id (core/NameMappings): its English
+     * name (the jar's en_US lang file, or a name registered in code before the content), else the key itself; NameMappings makes the path.
+     */
+    public static String ownName(String unlocalized) {
+        if (unlocalized == null) return null;
+        String english = org.kylepitcock.legacyconnector.core.pack.GeneratedTranslations.get("en_US", unlocalized + ".name");
+        String path = org.kylepitcock.legacyconnector.core.NameMappings.ownPath(english);
+        return path != null ? path : unlocalized;
+    }
+
+    /** An id a block or an item already has. */
+    public static boolean idTaken(ResourceLocation id) {
+        return BuiltInRegistries.BLOCK.containsKey(id) || BuiltInRegistries.ITEM.containsKey(id);
+    }
+
     public static synchronized void register(Block block, Class<? extends ItemBlock> itemClass, String name, String modId, Object[] itemArgs) {
         if (NAMES.containsKey(block)) {
             LOG.warn("Legacy block {} registered twice (as {})", block, name);
@@ -372,8 +388,8 @@ public final class BlockBridge {
         String namespace = owner != null && modId == null ? owner.record().modernId : byPackage != null ? byPackage.modernId : Ids.modernModId(legacyDomain);
         ResourceLocation derivedId = ResourceLocation.fromNamespaceAndPath(namespace, Ids.normalizePath(name).replace('/', '_'));
         // a mapping list may give an unreadable name a readable one (blocks.names, core/NameMappings); the derived id stays an alias
-        ResourceLocation id = org.kylepitcock.legacyconnector.core.NameMappings.mapped(org.kylepitcock.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM,
-                derivedId, legacyDomain, derivedId.getPath(), name);
+        ResourceLocation id = org.kylepitcock.legacyconnector.core.NameMappings.mappedOrOwnName(org.kylepitcock.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM,
+                derivedId, legacyDomain, () -> ownName(block.getUnlocalizedName()), BlockBridge::idTaken, derivedId.getPath(), name);
         String legacyName = legacyDomain + ":" + name;
 
         LegacyBlockAdapter adapter = (LegacyBlockAdapter) LegacyRegistrar.register(BuiltInRegistries.BLOCK, id, (net.minecraft.world.level.block.Block) LegacyBlockAdapter.create(block));

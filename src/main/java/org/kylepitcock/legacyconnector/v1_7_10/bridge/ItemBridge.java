@@ -454,9 +454,6 @@ public final class ItemBridge {
         String domain = modId != null ? modId : owner != null ? owner.getModId() : byPackage != null ? byPackage.legacyId : "minecraft";
         String namespace = owner != null && modId == null ? owner.record().modernId : byPackage != null ? byPackage.modernId : Ids.modernModId(domain);
         ResourceLocation derivedBase = ResourceLocation.fromNamespaceAndPath(namespace, Ids.normalizePath(name).replace('/', '_'));
-        // a mapping list may give an unreadable name a readable one (blocks.names, core/NameMappings); the derived ids stay aliases
-        ResourceLocation base = org.kylepitcock.legacyconnector.core.NameMappings.mapped(org.kylepitcock.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM,
-                derivedBase, domain, derivedBase.getPath(), name);
         String legacyName = domain + ":" + name;
         // An ItemBlock registered under its block's name is that block's item (FML linked them by name): AE2 builds
         // its item blocks itself and registers them with registerItem.
@@ -466,19 +463,23 @@ public final class ItemBridge {
             registerBlockItem(ib, ib.mcc$block(), blockId, legacyName);
             return;
         }
+        // a mapping list, or for a numbered id the item's own name, gives an unreadable name a readable one (blocks.names,
+        // core/NameMappings); the derived ids stay aliases. After the item block case: that one takes its block's id.
+        ResourceLocation base = org.kylepitcock.legacyconnector.core.NameMappings.mappedOrOwnName(org.kylepitcock.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM,
+                derivedBase, domain, () -> BlockBridge.ownName(item.getUnlocalizedName()), BlockBridge::idTaken, derivedBase.getPath(), name);
         index(legacyName, nextId++, item);
         MOD_ITEMS.add(item);
         for (int meta : discoverMetas(item)) {
             LegacyItemAdapter adapter = new LegacyItemAdapter(item, meta, properties(item));
-            item.mcc$variants.put(meta, LegacyRegistrar.register(BuiltInRegistries.ITEM, variantId(base, meta), adapter));
-            BlockBridge.aliasRenamed(BuiltInRegistries.ITEM, derivedVariant(derivedBase, meta), variantId(base, meta));
+            item.mcc$variants.put(meta, LegacyRegistrar.register(BuiltInRegistries.ITEM, variantId(item, base, meta), adapter));
+            BlockBridge.aliasRenamed(BuiltInRegistries.ITEM, derivedVariant(derivedBase, meta), variantId(item, base, meta));
         }
         Runnable growItem = () -> {
             for (int meta : discoverMetas(item)) {
                 if (item.mcc$variants.containsKey(meta)) continue;
                 LegacyItemAdapter adapter = new LegacyItemAdapter(item, meta, properties(item));
-                item.mcc$variants.put(meta, LegacyRegistrar.register(BuiltInRegistries.ITEM, variantId(base, meta), adapter));
-                BlockBridge.aliasRenamed(BuiltInRegistries.ITEM, derivedVariant(derivedBase, meta), variantId(base, meta));
+                item.mcc$variants.put(meta, LegacyRegistrar.register(BuiltInRegistries.ITEM, variantId(item, base, meta), adapter));
+                BlockBridge.aliasRenamed(BuiltInRegistries.ITEM, derivedVariant(derivedBase, meta), variantId(item, base, meta));
             }
         };
         if (discoveryFailed) {
@@ -704,17 +705,17 @@ public final class ItemBridge {
         Collections.reverse(metas); // meta 0 last, so it becomes the block's canonical BlockItem
         for (int meta : metas) {
             LegacyBlockItemAdapter modern = new LegacyBlockItemAdapter(adapter, item, meta, properties(item));
-            item.mcc$variants.put(meta, LegacyRegistrar.register(BuiltInRegistries.ITEM, variantId(id, meta), modern));
+            item.mcc$variants.put(meta, LegacyRegistrar.register(BuiltInRegistries.ITEM, variantId(item, id, meta), modern));
             BlockBridge.aliasRenamed(BuiltInRegistries.ITEM, derivedVariant(org.kylepitcock.legacyconnector.core.NameMappings.derived(
-                    org.kylepitcock.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM, id), meta), variantId(id, meta));
+                    org.kylepitcock.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM, id), meta), variantId(item, id, meta));
         }
         Runnable growBlockItem = () -> {
             for (int meta : discoverMetas(item)) {
                 if (item.mcc$variants.containsKey(meta)) continue;
                 LegacyBlockItemAdapter modern = new LegacyBlockItemAdapter(adapter, item, meta, properties(item));
-                item.mcc$variants.put(meta, LegacyRegistrar.register(BuiltInRegistries.ITEM, variantId(id, meta), modern));
+                item.mcc$variants.put(meta, LegacyRegistrar.register(BuiltInRegistries.ITEM, variantId(item, id, meta), modern));
                 BlockBridge.aliasRenamed(BuiltInRegistries.ITEM, derivedVariant(org.kylepitcock.legacyconnector.core.NameMappings.derived(
-                        org.kylepitcock.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM, id), meta), variantId(id, meta));
+                        org.kylepitcock.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM, id), meta), variantId(item, id, meta));
             }
         };
         if (discoveryFailed) {
@@ -725,8 +726,10 @@ public final class ItemBridge {
     }
 
     /** The id of an item's damage variant: {@code <base>_<meta>}, or its own name from a mapping list (core/NameMappings). */
-    private static ResourceLocation variantId(ResourceLocation base, int meta) {
-        return org.kylepitcock.legacyconnector.core.NameMappings.subtype(org.kylepitcock.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM, base, meta, null);
+    private static ResourceLocation variantId(Item item, ResourceLocation base, int meta) {
+        // a subtype of numbered content takes the English name of that damage value (core/NameMappings)
+        return org.kylepitcock.legacyconnector.core.NameMappings.subtype(org.kylepitcock.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM, base, meta, null,
+                () -> BlockBridge.ownName(item.getUnlocalizedName(new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(item, 1, meta))), BlockBridge::idTaken);
     }
 
     /** The id the layer gave an item's damage variant before any mapping ({@code <derived base>_<meta>}): an alias of the mapped one. */

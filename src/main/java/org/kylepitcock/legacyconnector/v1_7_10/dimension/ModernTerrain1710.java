@@ -213,12 +213,14 @@ public final class ModernTerrain1710 {
         try {
             synchronized (LegacyGeneration.monitor(provider)) {
                 synchronized (provider) {
-                    synchronized (biomeLock()) {
-                        Chunk.mcc$beginDetached();
-                        try {
-                            generated = provider.provideChunk(cx, cz);
-                        } finally {
-                            Chunk.mcc$endDetached();
+                    synchronized (LegacyGeneration.monitor(biomeLock())) { // the manager's module monitor, in the one order every path takes
+                        synchronized (biomeLock()) {
+                            Chunk.mcc$beginDetached();
+                            try {
+                                generated = provider.provideChunk(cx, cz);
+                            } finally {
+                                Chunk.mcc$endDetached();
+                            }
                         }
                     }
                 }
@@ -563,8 +565,10 @@ public final class ModernTerrain1710 {
                 } else {
                     synchronized (LegacyGeneration.monitor(provider)) {
                         synchronized (provider) {
-                            synchronized (biomeLock()) {
-                                runOwn(g, world, cx, cz, blocks);
+                            synchronized (LegacyGeneration.monitor(biomeLock())) { // the manager's module monitor, in the one order every path takes
+                                synchronized (biomeLock()) {
+                                    runOwn(g, world, cx, cz, blocks);
+                                }
                             }
                         }
                     }
@@ -573,8 +577,10 @@ public final class ModernTerrain1710 {
             if (!structures.isEmpty()) {
                 synchronized (LegacyGeneration.monitor(provider)) {
                     synchronized (provider) {
-                        synchronized (biomeLock()) {
-                            for (MapGenStructure s : structures) runOwn(s, world, cx, cz, blocks);
+                        synchronized (LegacyGeneration.monitor(biomeLock())) { // the manager's module monitor, in the one order every path takes
+                            synchronized (biomeLock()) {
+                                for (MapGenStructure s : structures) runOwn(s, world, cx, cz, blocks);
+                            }
                         }
                     }
                 }

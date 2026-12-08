@@ -11,7 +11,8 @@ For one piece of content, the first of these that names it wins:
 
 1. the user's entry in `config/legacyconnector.properties` (the kind's key below; comma separated `modid:legacy:name` entries);
 2. the shipped list of the kind (`legacyconnector/names/<kind>.tsv`, and the mod-specific lists in `legacyconnector/names/compat/`);
-3. nothing: the name the layer derives from the mod's own data, as before (a biome's name, a block's registry name; for a dimension
+3. for a block or item whose id is a number (see [Own names](#own-names)): its own English name;
+4. nothing: the name the layer derives from the mod's own data, as before (a biome's name, a block's registry name; for a dimension
    `legacyconnector:dim/<id>`).
 
 `modid` matches the legacy mod's declared id or its NeoForge id (case ignored), so two mods that use the same number never collide. `legacy`
@@ -29,6 +30,25 @@ kind's names off (every piece keeps its derived name); a later entry for the sam
 A block and its item block share one name. A subtype (an item's damage variant, a flattened block subtype, `<base>_<n>`) takes its own
 entry when the list has one (`b3_1` -> `dark_marshmallow_planks`), else follows its base's name (`marshmallow_planks_2`).
 
+## Own names
+
+A block or item whose derived id is a number with at most a short prefix (`b12`, `x2`, `xx102_0`, `item42`), also after the mod's own
+name (`rivalrebelsblock7`), and that no config entry or list names, takes its own name: its English name from the mod's `en_US` lang
+file (or a name the mod registered in code before the block), else its name key (`tile.rivalrebels.tsarBomba`). So
+`rivalrebels:rivalrebelsblock7` becomes `rivalrebels:tsar_bomba` for every mod with numbered ids, without a list. Readable ids are never
+touched. Rules:
+
+- the name becomes a path: formatting codes and apostrophes dropped, words joined with `_`, at most 64 characters; a name that is
+  missing, `null` or itself a number leaves the derived id;
+- two pieces with the same name: the later one (registration order, the same on client and server) gets `_2`, `_3`, ...;
+- subtypes (an item's damage values, flattened block subtypes) of such content take the English name of their damage value when it
+  differs from the base's (`b9_1` -> `light_pink_sweet_grass`), else `<base>_<n>`; subtypes of readable content keep `<base>_<n>`;
+- content whose own registry name an earlier own name already took moves to the next free suffix (logged as a warning);
+- names a mod adds in code only after registering the block are too late for its id (the name key is used);
+- `blocks.names = none` turns own names off as well.
+
+The table lists them with source `name`. As with list names, the derived id stays an alias.
+
 ## Old names stay valid
 
 Every renamed id keeps the id the layer derived before as an alias in its registry (blocks and items when they register, biomes each
@@ -40,7 +60,7 @@ id resolve to the new one, so a list can grow without breaking existing worlds. 
 
 On every server start the layer writes `config/legacyconnector/names.txt` (overwritten each time; edits there do nothing): every legacy
 dimension and biome of the pack and every renamed block or item, one section per kind, with its mod, its legacy id or key, the id it
-resolved to and where the name came from (`config`: your entry, `list`: a shipped list, `name`: an effect named after its potion's own name key, `derived`: no entry, the layer's own name).
+resolved to and where the name came from (`config`: your entry, `list`: a shipped list, `name`: the content's own name (an effect's potion name key, a numbered block's English name), `derived`: no entry, the layer's own name).
 
 ```
 [dimension] 2
@@ -86,6 +106,7 @@ display` drafts one from the English display names of the mod's blocks and items
 | List | Content |
 | --- | --- |
 | `compat/candycraftmod-block-item.tsv` | CandyCraft's numbered blocks and items (`B12`, `I40`, ...) |
+| `compat/rivalrebels-block-item.tsv` | Rival Rebels' numbered blocks, items and armor (`rivalrebelsblock7`, ...): it names them in code after registration and ships no language file, so own names cannot reach them |
 
 ## Coverage
 
@@ -93,7 +114,7 @@ display` drafts one from the English display names of the mod's blocks and items
 | --- | --- | --- |
 | Dimensions | yes | numbers in every legacy version on the 1.7.10 shim; shipped entries only from a mod's registration with its default config |
 | Biomes | yes | 1.7.10 ids and unlisted biomes by name; 1.12.2 by id or registry path |
-| Blocks and items | yes (1.7.10 shim) | lists only for mods with unreadable names; others keep their readable registry names |
+| Blocks and items | yes (1.7.10 shim) | numbered ids take their own English names ([Own names](#own-names)); lists for mods whose English names are poor ids; readable registry names are kept |
 | Effects of legacy potions | yes (1.7.10 shim) | named after the potion's own name key without a list entry (no shipped list: potion ids depend on the pack, and the name key already gives a readable id); `<mod>:legacy_potion_<id>` for a potion with no name or a vanilla key, and as the alias of every other |
 | Enchantments | no | 1.7.10 mod enchantments stay legacy data (numbered in item NBT as in 1.7.10) and are no modern registry entries, so there is no id to name |
 | Entities | no | registered under the mod's own entity names (`registerModEntity`), already readable |
