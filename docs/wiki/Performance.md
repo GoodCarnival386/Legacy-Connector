@@ -74,8 +74,11 @@ mods'. Heap histograms (`/spark heapsummary`) are what attributes the rest.
   `isSideSolid`/freeze/snow guards) is true only for a chunk that is fully loaded now (`World.mcc$chunkReady`). The game's
   `hasChunk` is also true for a chunk that is still generating, and the legacy read that followed then waited on the server thread
   for its whole generation: Gany's Surface's snow tick, which reads the height of every active chunk, held ticks of up to 25 s next to
-  a moving player. The height of a chunk that is not ready reads as sea level, without waiting, except inside a teleporter's
-  `placeInPortal` (the arriving player needs the real ground, and 1.7.10 loaded the chunk there too).
+  a moving player. The height of a chunk that is not ready reads as sea level, without waiting, except inside one explicit action
+  (`World.mcc$loadingReads`): a server-bound legacy packet handler (SimpleNetworkWrapper and FML channels: a map click, a GUI
+  button), a legacy command's `processCommand` and a teleporter's `placeInPortal`. There a read loads the chunk, as 1.7.10 did, so
+  the player lands on the real ground (LOTR's map teleport, which reads `getTopSolidOrLiquidBlock` before it runs `/tp`; check:
+  `tools/dev/server-scripts/scenarios/lotr-map-tp.js`). Tick code never gets the scope.
 
 ## Chunk generation
 
@@ -117,7 +120,7 @@ ran and notes ScalableLux, whose lighting runs no legacy code):
 
 The server thread never waits on generation: legacy chunk reads there (`getChunkFromChunkCoords`, `provideChunk`, `blockExists`,
 `activeChunkSet`, biome lookups) answer from loaded chunks or the empty chunk, never from a chunk a worker is still generating, and a
-cold chunk load is bounded (50 ms per read, 100 ms per tick; a teleporter placing an entity still waits, as in 1.7.10). With C2ME
+cold chunk load is bounded (50 ms per read, 100 ms per tick; a player's own action, a command or a teleporter placing an entity still waits, as in 1.7.10). With C2ME
 the feature step of different chunks runs in parallel; the per-mod locks keep one mod's generators on one chunk at a time, so a pack's
 throughput grows with the number of mods that generate, not with one mod's cost.
 
