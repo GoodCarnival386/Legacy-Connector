@@ -297,7 +297,7 @@ public class TextureManager implements ITickable {
 
     private boolean mcc$register(net.minecraft.client.renderer.texture.TextureManager manager, ResourceLocation location,
             net.minecraft.resources.ResourceLocation modern, ITextureObject texture) {
-        var wrapper = new org.kylepitcock.legacyconnector.v1_7_10.client.LegacyGlTexture(texture);
+        var wrapper = org.kylepitcock.legacyconnector.v1_7_10.client.LegacyGlTexture.of(texture);
         try {
             manager.register(modern, wrapper);
         } catch (RuntimeException | LinkageError e) {

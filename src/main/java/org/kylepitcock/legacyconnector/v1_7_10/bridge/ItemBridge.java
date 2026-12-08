@@ -520,7 +520,9 @@ public final class ItemBridge {
                 // an item whose name needs state the constructor never set
             }
             name = name != null && !name.isEmpty() && !name.equals("item.null") ? name.replaceFirst("^item\\.", "") : "item" + id;
-            if (BY_NAME.containsKey(owner.legacyId + ":" + name)) name = name + "_" + id;
+            // a second object under a name its mod already used: told apart by its class, not its number
+            if (BY_NAME.containsKey(owner.legacyId + ":" + name)) name = name + "_" + item.getClass().getSimpleName().replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase(java.util.Locale.ROOT);
+            for (int n = 2; BY_NAME.containsKey(owner.legacyId + ":" + name); n++) name = name.replaceAll("_v\\d+$", "") + "_v" + n;
             try {
                 register(item, name, owner.legacyId);
                 count++;
@@ -725,11 +727,12 @@ public final class ItemBridge {
         if (listsLate(item)) lateGrow(growBlockItem);
     }
 
-    /** The id of an item's damage variant: {@code <base>_<meta>}, or its own name from a mapping list (core/NameMappings). */
+    /** The id of an item's damage variant: its own name (English name, else name key; core/NameMappings), {@code <base>_<meta>} only without one. */
     private static ResourceLocation variantId(Item item, ResourceLocation base, int meta) {
         // a subtype of numbered content takes the English name of that damage value (core/NameMappings)
         return org.kylepitcock.legacyconnector.core.NameMappings.subtype(org.kylepitcock.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM, base, meta, null,
-                () -> BlockBridge.ownName(item.getUnlocalizedName(new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(item, 1, meta))), BlockBridge::idTaken);
+                () -> BlockBridge.subtypeOwnName(item, meta),
+                () -> BlockBridge.subtypeKey(item, meta), BlockBridge::idTaken);
     }
 
     /** The id the layer gave an item's damage variant before any mapping ({@code <derived base>_<meta>}): an alias of the mapped one. */

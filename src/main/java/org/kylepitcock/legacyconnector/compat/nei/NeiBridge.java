@@ -22,7 +22,20 @@ import org.slf4j.LoggerFactory;
  */
 public final class NeiBridge {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/NEI");
-    private static final Map<Class<?>, ICraftingHandler> CRAFTING = new LinkedHashMap<>();
+    private static final Map<Object, ICraftingHandler> CRAFTING = new LinkedHashMap<>();
+
+    /**
+     * A handler the layer builds for legacy classes that are not NEI handlers (a mod's own crafting manager): several share one handler
+     * class, so each is registered, named and presented after the class it shows ({@link #keyClass}).
+     */
+    public interface Owned {
+        Class<?> mcc$ownerClass();
+    }
+
+    /** The class a handler stands for: its own, or for an {@link Owned} handler the legacy class it shows. */
+    public static Class<?> keyClass(Object handler) {
+        return handler instanceof Owned o && o.mcc$ownerClass() != null ? o.mcc$ownerClass() : handler.getClass();
+    }
     private static final List<IUsageHandler> USAGE = new ArrayList<>();
     private static final List<ItemStack> HIDDEN = new ArrayList<>();
     private static boolean configsLoaded;
@@ -109,7 +122,7 @@ public final class NeiBridge {
     }
 
     public static synchronized void registerCraftingHandler(ICraftingHandler handler) {
-        if (handler != null) CRAFTING.putIfAbsent(handler.getClass(), handler);
+        if (handler != null) CRAFTING.putIfAbsent(keyClass(handler), handler);
     }
 
     public static synchronized void registerUsageHandler(IUsageHandler handler) {
@@ -190,6 +203,7 @@ public final class NeiBridge {
         org.kylepitcock.legacyconnector.compat.mods.railcraft.RailcraftNei.register();
         org.kylepitcock.legacyconnector.compat.mods.redpower.RedPowerNei.register();
         org.kylepitcock.legacyconnector.compat.mods.appliedenergistics.AppliedEnergisticsNei.register();
+        LegacyCraftingManagers.register();
         LOG.info("Ran {} NEI plugin(s): {} recipe handler(s), {} hidden item(s)", n, CRAFTING.size(), HIDDEN.size());
     }
 
@@ -324,7 +338,7 @@ public final class NeiBridge {
         } catch (RuntimeException | LinkageError e) {
             // a handler whose transfer rectangles cannot be read lists only its overlay id
         }
-        NeiRecipeIds recipeIds = new NeiRecipeIds(handler.getClass());
+        NeiRecipeIds recipeIds = new NeiRecipeIds(keyClass(handler));
         for (var id : ids.entrySet()) {
             try {
                 TemplateRecipeHandler h = handler.newInstance();
@@ -498,7 +512,7 @@ public final class NeiBridge {
             TemplateRecipeHandler h = handler.newInstance();
                         if (usage) h.loadUsageRecipes("item", legacy);
             else h.loadCraftingRecipes("item", legacy);
-            NeiRecipeIds recipeIds = new NeiRecipeIds(handler.getClass());
+            NeiRecipeIds recipeIds = new NeiRecipeIds(keyClass(handler));
             for (int i = 0; i < h.numRecipes(); i++) {
                 try {
                     out.add(promote(handler, recipeOf(h, i)).identifiedBy(recipeIds));
@@ -532,7 +546,7 @@ public final class NeiBridge {
                 TemplateRecipeHandler h = handler.newInstance();
                 if (usage) h.loadUsageRecipes("liquid", legacy);
                 else h.loadCraftingRecipes("liquid", legacy);
-                NeiRecipeIds recipeIds = new NeiRecipeIds(handler.getClass());
+                NeiRecipeIds recipeIds = new NeiRecipeIds(keyClass(handler));
                 for (int i = 0; i < h.numRecipes(); i++) {
                     try {
                         out.add(promote(handler, recipeOf(h, i)).identifiedBy(recipeIds));
@@ -576,11 +590,12 @@ public final class NeiBridge {
      */
     public static synchronized Presentation present(TemplateRecipeHandler handler, List<Recipe> recipes) {
         String title = title(handler);
-        String owner = ownerNamespace(handler.getClass());
+        Class<?> ownerType = keyClass(handler);
+        String owner = ownerNamespace(ownerType);
         List<net.minecraft.world.item.ItemStack> catalysts = new ArrayList<>();
         java.util.LinkedHashSet<String> ids = new java.util.LinkedHashSet<>();
         ids.add(handlerId(handler));
-        ids.add(handler.getClass().getName());
+        ids.add(ownerType.getName());
         for (String id : ids) {
             for (ItemStack s : CATALYSTS.getOrDefault(id, List.of())) {
                 try {
@@ -596,9 +611,9 @@ public final class NeiBridge {
             java.util.LinkedHashSet<String> namespaces = new java.util.LinkedHashSet<>();
             if (owner != null) namespaces.add(owner);
             // a jar with several mods (Thermal Expansion: core items, factory machines, energy, transport) keeps its machines in a sibling mod
-            namespaces.addAll(siblingNamespaces(handler.getClass(), owner));
+            namespaces.addAll(siblingNamespaces(ownerType, owner));
             if (resultNamespace != null && !resultNamespace.equals("minecraft")) namespaces.add(resultNamespace);
-            net.minecraft.world.item.ItemStack match = bestMatch(namespaces, title, handler.getClass().getSimpleName());
+            net.minecraft.world.item.ItemStack match = bestMatch(namespaces, title, ownerType.getSimpleName());
             if (match != null) catalysts.add(match);
         }
         if (catalysts.isEmpty()) {

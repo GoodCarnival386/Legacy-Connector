@@ -344,4 +344,27 @@ public final class GlCompat {
 
     public static void glUniformMatrix4(int a0, boolean a1, java.nio.FloatBuffer a2) {
     }
+
+    /** LWJGL 2's Util.translateGLErrorString: the name of a GL error code. */
+    public static String translateGLErrorString(int error) {
+        return switch (error) {
+            case 0 -> "No error";
+            case 0x0500 -> "Invalid enum";
+            case 0x0501 -> "Invalid value";
+            case 0x0502 -> "Invalid operation";
+            case 0x0503 -> "Stack overflow";
+            case 0x0504 -> "Stack underflow";
+            case 0x0505 -> "Out of memory";
+            case 0x0506 -> "Invalid framebuffer operation";
+            default -> null;
+        };
+    }
+
+    /**
+     * LWJGL 2's Util.checkGLError threw an OpenGLException on a pending GL error. The core profile reports errors the legacy code's
+     * emulated calls never cause in 1.7.10, so the error is read (and cleared) but not thrown.
+     */
+    public static void checkGLError() {
+        if (com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL11C.glGetError();
+    }
 }

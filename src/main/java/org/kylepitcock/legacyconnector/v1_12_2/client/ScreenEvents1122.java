@@ -298,7 +298,11 @@ public final class ScreenEvents1122 {
                 buttons.add(m);
             }
         }
-        post(new GuiScreenEvent.InitGuiEvent.Pre(view, buttons));
+        // 1.12.2: if (!post(Pre)) { buttonList.clear(); initGui(); } post(Post): buttons a Pre handler added are gone, the screen's own come back
+        if (!post(new GuiScreenEvent.InitGuiEvent.Pre(view, buttons))) {
+            buttons.clear();
+            buttons.addAll(mirrors);
+        }
         post(new GuiScreenEvent.InitGuiEvent.Post(view, buttons));
         List<int[]> taken = new ArrayList<>();
         for (Mirror m : mirrors) {
@@ -488,9 +492,14 @@ public final class ScreenEvents1122 {
     }
 
     /** A legacy button added to a modern screen: drawn by the legacy code, its press announced as ActionPerformedEvent. */
-    private static final class ButtonWidget extends AbstractWidget {
+    private static final class ButtonWidget extends AbstractWidget implements org.kylepitcock.legacyconnector.client.LegacyWidgets.Added {
         private final GuiScreen view;
         private GuiButton button;
+
+        @Override
+        public boolean mcc$shown() {
+            return visible && button != null && button.visible;
+        }
 
         ButtonWidget(GuiScreen view, GuiButton button) {
             super(button.x, button.y, button.width, button.height, Component.literal(button.displayString == null ? "" : button.displayString));
@@ -527,9 +536,11 @@ public final class ScreenEvents1122 {
         public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) {
             if (mouseButton != 0 || !button.mousePressed(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft(), (int) mouseX, (int) mouseY)) return false;
             var pre = new GuiScreenEvent.ActionPerformedEvent.Pre(view, button, view.mcc$buttons());
+            var screen = net.minecraft.client.Minecraft.getInstance().screen;
             if (post(pre)) return true;
             pre.getButton().playPressSound(legacyconnector.v1_12_2.net.minecraft.client.audio.SoundHandler.mcc$INSTANCE);
-            post(new GuiScreenEvent.ActionPerformedEvent.Post(view, pre.getButton(), view.mcc$buttons()));
+            // Forge posted Post only while the screen was still open (a handler that opened another screen in Pre would reopen it)
+            if (net.minecraft.client.Minecraft.getInstance().screen == screen) post(new GuiScreenEvent.ActionPerformedEvent.Post(view, pre.getButton(), view.mcc$buttons()));
             return true;
         }
 

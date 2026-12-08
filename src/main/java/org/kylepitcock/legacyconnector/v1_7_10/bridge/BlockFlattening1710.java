@@ -119,9 +119,12 @@ public final class BlockFlattening1710 {
         for (var e : itemsByMeta.entrySet()) {
             int key = e.getKey();
             int[] metas = java.util.stream.IntStream.range(1, 16).filter(m -> owner[m] == key).toArray();
-            // <base>_<key>, or the subtype's own name from a mapping list (core/NameMappings); a renamed one keeps <derived base>_<key> as an alias
+            // the subtype's own name (core/NameMappings), <base>_<key> only without one; a renamed one keeps <derived base>_<key> as an alias
+            // the same id as the subtype's item (asked first, memoised by NameMappings); a block without one is named the same way
             ResourceLocation id = org.kylepitcock.legacyconnector.core.NameMappings.subtype(
-                    org.kylepitcock.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM, baseId, key, null);
+                    org.kylepitcock.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM, baseId, key, null,
+                    () -> BlockBridge.subtypeOwnName(item, key),
+                    () -> BlockBridge.subtypeKey(item, key), BlockBridge::idTaken);
             ResourceLocation derivedBase = org.kylepitcock.legacyconnector.core.NameMappings.derived(
                     org.kylepitcock.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM, baseId);
             if (BuiltInRegistries.BLOCK.containsKey(id)) {

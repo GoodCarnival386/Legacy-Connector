@@ -50,6 +50,21 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
      * apart; when matching recipes only the legacy metadata does, so changing NBT (charge, damage) cannot break a lookup.
      */
     @Override
+    public void registerGuiHandlers(mezz.jei.api.registration.IGuiHandlerRegistration registration) {
+        // buttons legacy mods add to the game's screens (an inventory tab beside the inventory): JEI's panels keep clear of them
+        registration.addGlobalGuiHandler(new mezz.jei.api.gui.handlers.IGlobalGuiHandler() {
+            @Override
+            public java.util.Collection<net.minecraft.client.renderer.Rect2i> getGuiExtraAreas() {
+                List<net.minecraft.client.renderer.Rect2i> out = new java.util.ArrayList<>();
+                for (int[] a : org.kylepitcock.legacyconnector.client.LegacyWidgets.areas(net.minecraft.client.Minecraft.getInstance().screen)) {
+                    out.add(new net.minecraft.client.renderer.Rect2i(a[0], a[1], a[2], a[3]));
+                }
+                return out;
+            }
+        });
+    }
+
+    @Override
     public void registerItemSubtypes(mezz.jei.api.registration.ISubtypeRegistration registration) {
         for (net.minecraft.world.item.Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
             if (!(item instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyItemHolder)) continue;
@@ -74,7 +89,7 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
         IGuiHelper gui = registration.getJeiHelpers().getGuiHelper();
         for (TemplateRecipeHandler handler : NeiBridge.templateHandlers()) {
             List<NeiBridge.Recipe> recipes = NeiBridge.recipes(handler);
-            String path = "nei_" + handler.getClass().getName().toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
+            String path = "nei_" + NeiBridge.keyClass(handler).getName().toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
             // under the mod's namespace (JEI names a category's mod after it), with the mod's machine as icon and catalyst
             NeiBridge.Presentation shown = NeiBridge.present(handler, recipes);
             RecipeType<NeiBridge.Recipe> type = RecipeType.create(shown.namespace(), path, NeiBridge.Recipe.class);

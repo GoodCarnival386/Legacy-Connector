@@ -370,6 +370,44 @@ public final class BlockBridge {
         return path != null ? path : unlocalized;
     }
 
+    /**
+     * The own name of an item's damage value for its id: its English name when that tells it apart from damage 0; else its display name
+     * (a mod that names its subtypes in {@code getItemStackDisplayName}, a colour or tier in front of one shared name key) when that does;
+     * else the shared English name (the subtype then keeps a number: nothing names it).
+     */
+    public static String subtypeOwnName(legacyconnector.v1_7_10.net.minecraft.item.Item item, int meta) {
+        String own = ownName(unlocalized(item, meta));
+        if (own != null && !own.equals(ownName(unlocalized(item, 0)))) return own;
+        String display = displayPath(item, meta);
+        if (display != null && !display.equals(displayPath(item, 0))) return display;
+        return own;
+    }
+
+    /** The name key of an item's damage value when it differs from damage 0's (null when every subtype shares one). */
+    public static String subtypeKey(legacyconnector.v1_7_10.net.minecraft.item.Item item, int meta) {
+        String key = unlocalized(item, meta);
+        return key != null && !key.equals(unlocalized(item, 0)) ? key : null;
+    }
+
+    private static String unlocalized(legacyconnector.v1_7_10.net.minecraft.item.Item item, int meta) {
+        try {
+            return item.getUnlocalizedName(new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(item, 1, meta));
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
+    }
+
+    /** The id path of an item stack's display name (formatting codes dropped), null when the mod cannot name it yet. */
+    private static String displayPath(legacyconnector.v1_7_10.net.minecraft.item.Item item, int meta) {
+        try {
+            String name = item.getItemStackDisplayName(new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(item, 1, meta));
+            if (name == null) return null;
+            return org.kylepitcock.legacyconnector.core.NameMappings.ownPath(name.replaceAll("§.", ""));
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
+    }
+
     /** An id a block or an item already has. */
     public static boolean idTaken(ResourceLocation id) {
         return BuiltInRegistries.BLOCK.containsKey(id) || BuiltInRegistries.ITEM.containsKey(id);
@@ -519,7 +557,9 @@ public final class BlockBridge {
         String name = block.getUnlocalizedName();
         name = name != null && !name.isEmpty() && !name.equals("tile.null") ? name.replaceFirst("^tile\\.", "") : "block" + id;
         try {
-            if (BY_NAME.containsKey(owner.legacyId + ":" + name)) name = name + "_" + id;
+            // a second object under a name its mod already used: told apart by its class, not its number
+            if (BY_NAME.containsKey(owner.legacyId + ":" + name)) name = name + "_" + block.getClass().getSimpleName().replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase(java.util.Locale.ROOT);
+            for (int n = 2; BY_NAME.containsKey(owner.legacyId + ":" + name); n++) name = name.replaceAll("_v\\d+$", "") + "_v" + n;
             legacyconnector.v1_7_10.net.minecraft.item.Item item = legacyconnector.v1_6_4.net.minecraft.util.Ids.item(id);
             boolean hasItemBlock = item instanceof ItemBlock ib0 && ib0.mcc$block() == block;
             // 1.6.4 had an item for every block id: a block whose mod put none in Item.itemsList gets a plain ItemBlock, as if registered

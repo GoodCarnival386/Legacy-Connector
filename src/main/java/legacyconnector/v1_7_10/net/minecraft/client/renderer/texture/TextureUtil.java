@@ -152,6 +152,40 @@ public class TextureUtil {
         GL11C.glTexImage2D(GL11C.GL_TEXTURE_2D, 0, GL11C.GL_RGBA8, width, height, 0, org.lwjgl.opengl.GL12C.GL_BGRA, GL11C.GL_UNSIGNED_BYTE, (IntBuffer) null);
     }
 
+    /**
+     * Allocates a texture with {@code mipLevels} extra levels, as mods' own atlases ({@code AbstractTexture} subclasses running a
+     * {@code Stitcher}) do before {@link #uploadTextureMipmap} fills it; it stays bound. 1.7.10's upload set the filters, so they are set
+     * here (nearest, the default upload), and the level range is pinned so the texture is complete in the core profile (an
+     * incomplete texture samples black). The modern atlases a legacy atlas reports are never reallocated.
+     */
+    public static void allocateTextureImpl(int id, int mipLevels, int width, int height, float anisotropy) {
+        if (!com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) return; // no GL context off the render thread: a native call aborts the JVM
+        if (id <= 0 || width <= 0 || height <= 0 || mcc$isModernAtlas(id)) return;
+        int levels = Math.max(0, mipLevels);
+        GL11C.glBindTexture(GL11C.GL_TEXTURE_2D, id);
+        GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, org.lwjgl.opengl.GL12C.GL_TEXTURE_MAX_LEVEL, levels);
+        GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, org.lwjgl.opengl.GL12C.GL_TEXTURE_MIN_LOD, 0);
+        GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, org.lwjgl.opengl.GL12C.GL_TEXTURE_MAX_LOD, levels);
+        GL11C.glTexParameterf(GL11C.GL_TEXTURE_2D, org.lwjgl.opengl.GL14C.GL_TEXTURE_LOD_BIAS, 0.0F);
+        GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_MIN_FILTER, levels > 0 ? GL11C.GL_NEAREST_MIPMAP_LINEAR : GL11C.GL_NEAREST);
+        GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_MAG_FILTER, GL11C.GL_NEAREST);
+        for (int level = 0; level <= levels; level++) {
+            GL11C.glTexImage2D(GL11C.GL_TEXTURE_2D, level, GL11C.GL_RGBA8, Math.max(1, width >> level), Math.max(1, height >> level), 0,
+                    org.lwjgl.opengl.GL12C.GL_BGRA, GL11C.GL_UNSIGNED_BYTE, (IntBuffer) null);
+        }
+    }
+
+    /** True for the GL id of a modern atlas (block, item...), which legacy atlas objects report as their own texture. */
+    private static boolean mcc$isModernAtlas(int id) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc == null || mc.getModelManager() == null) return false;
+        try {
+            return mc.getModelManager().getAtlas(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS).getId() == id;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
     public static int uploadTextureImageSub(int id, BufferedImage image, int x, int y, boolean blur, boolean clamp) {
         int width = image.getWidth();
         int height = image.getHeight();

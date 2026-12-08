@@ -32,6 +32,13 @@ Back to [Home](Home.md); see also [Entities](Entities.md).
   `builtin/entity` model. `AdvancedModelLoader` loads Wavefront OBJ models for renderers.
 - **Display lists** (`glGenLists`/`glNewList`/`glCallList`) are recorded and replayed (`DisplayLists`) against the matrix, colour and texture current at the call; a finished list keeps its actions in an array (found by id without boxing) and its Tessellator draws as assembled quads with their face normals (from the second call on), so a call per frame only writes vertices. Lists with state changes replay those changes as they were recorded. `glIsList` answers whether an id was compiled,
   because model libraries (Traincraft's bundled TMT) call their cached list only while it is true and drop their geometry after compiling it.
+- **Immediate mode in the core profile:** `GL11` emulates every vertex, texture coordinate, normal and colour overload (`glVertex2d`/`3i`/`4f`...,
+  `glTexCoord2i`, `glNormal3b`, `glColor4b`...) and `glTexGeni`; an overload left out falls back to a no-op, which lost DragonAPI's GUI frames
+  (`drawRectFrame` draws `GL_LINES` with `glVertex2d`). `glLineStipple` has no core counterpart and draws solid lines.
+- **Mods' own texture objects:** a legacy `AbstractTexture` subclass given to `TextureManager.loadTexture` loads itself and is registered as a modern
+  texture showing its GL texture (`LegacyGlTexture`); an `ITickableTextureObject` (a mod's own animated atlas, Shadow World's inventory tab) is ticked
+  every client tick. `TextureUtil.allocateTextureImpl` allocates the texture with its mip levels pinned and nearest filters, as 1.7.10's upload set
+  them: without it the texture was empty and drew black.
 - **Carts:** a mod cart's legacy `posY` is the modern bottom plus its current `yOffset` field (Traincraft's rolling stock sets 0.65 after the constructor).
 - **Vanilla behaviour constants** (render types, opacity of the vanilla block classes) come from a table generated
   from the 1.7.10 jar (`tools/extract_block_constants.sh`), since the vanilla classes are shells.

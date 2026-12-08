@@ -198,6 +198,9 @@ public final class JavaCompatRedirects {
         staticToStatic(gl20, "glShaderSource", "(ILjava/nio/ByteBuffer;)V", gl, "glShaderSource");
         staticToStatic(gl20, "glShaderSource", "(ILjava/lang/CharSequence;)V", gl, "glShaderSource");
         staticToStatic(gl20, "glCreateShader", "(I)I", gl, "glCreateShader");
+        // LWJGL 3 dropped org.lwjgl.opengl.Util (mods name GL errors with it when they report them)
+        staticToStatic("org/lwjgl/opengl/Util", "translateGLErrorString", "(I)Ljava/lang/String;", gl, "translateGLErrorString");
+        staticToStatic("org/lwjgl/opengl/Util", "checkGLError", "()V", gl, "checkGLError");
         staticToStatic(gl20, "glCompileShader", "(I)V", gl, "glCompileShader");
         staticToStatic(gl20, "glGetShader", "(II)I", gl, "glGetShader");
         staticToStatic(gl20, "glGetShaderInfoLog", "(II)Ljava/lang/String;", gl, "glGetShaderInfoLog");

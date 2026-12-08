@@ -349,7 +349,7 @@ Object legacyStack = LegacyContentHooks.legacyStack(ResourceLocation.parse("mine
 LegacyAccess.invokeStatic(LegacyApi.classOf("examplemod", "examplemod.api.MachineApi").orElseThrow(), "registerFuel", legacyStack, 1600);
 ```
 
-A 1.12.2 block with metadata is one modern block with a `meta` property; an item with subtypes is one modern item per subtype (`mod:name`, `mod:name_1`, ...), and
+A 1.12.2 block with metadata is one modern block with a `meta` property; an item with subtypes is one modern item per subtype (`mod:name`, then each subtype named after itself, see Bridges "Subtype ids"), and
 `LegacyContentHooks.itemKey` returns the subtype's legacy name and damage. A 1.12.2 fluid is a real modern fluid with a bucket
 (`LegacyFluids.bucketOf`), so modern pipes and tanks handle it.
 

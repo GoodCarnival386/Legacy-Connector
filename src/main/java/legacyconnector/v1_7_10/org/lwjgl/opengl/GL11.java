@@ -217,6 +217,21 @@ public class GL11 extends GL11Guard {
         org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.mcc$texGenPlane(coord, pname, params.get(p), params.get(p + 1), params.get(p + 2), params.get(p + 3));
     }
 
+    /** {@code glTexGeni(GL_S..GL_Q, GL_TEXTURE_GEN_MODE, mode)}: the emulated texgen's mode (object or eye linear), as glTexGen sets its planes. */
+    public static void glTexGeni(int coord, int pname, int param) {
+        if (DisplayLists.recording() && DisplayLists.record(() -> glTexGeni(coord, pname, param))) return;
+        org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.mcc$texGeni(coord, pname, param);
+    }
+
+    public static void glTexGenf(int coord, int pname, float param) {
+        glTexGeni(coord, pname, (int) param);
+    }
+
+    /** Lines are drawn as thin quads (LegacyVertices): no stipple pattern; the call must not reach the core-profile context. */
+    public static void glLineStipple(int factor, short pattern) {
+        GlNotes.unemulated("glLineStipple");
+    }
+
     public static void glTexEnv(int target, int pname, FloatBuffer params) {
         GlNotes.unemulated("glTexEnv");
     }
@@ -745,6 +760,64 @@ public class GL11 extends GL11Guard {
     public static void glVertex2i(int x, int y) {
         if (DisplayLists.recording() && DisplayLists.record(() -> glVertex2i(x, y))) return;
         RenderContext.immediate().vertex(x, y, 0);
+    }
+
+    // the other immediate-mode argument types (DragonAPI's lines and frames call glVertex2d): the same calls with other number types
+
+    public static void glVertex2d(double x, double y) {
+        glVertex3d(x, y, 0);
+    }
+
+    public static void glVertex2s(short x, short y) {
+        glVertex3f(x, y, 0);
+    }
+
+    public static void glVertex3i(int x, int y, int z) {
+        glVertex3f(x, y, z);
+    }
+
+    public static void glVertex3s(short x, short y, short z) {
+        glVertex3f(x, y, z);
+    }
+
+    /** Homogeneous: the point at (x/w, y/w, z/w). */
+    public static void glVertex4f(float x, float y, float z, float w) {
+        if (w == 0.0F || w == 1.0F) glVertex3f(x, y, z);
+        else glVertex3f(x / w, y / w, z / w);
+    }
+
+    public static void glVertex4d(double x, double y, double z, double w) {
+        if (w == 0.0 || w == 1.0) glVertex3d(x, y, z);
+        else glVertex3d(x / w, y / w, z / w);
+    }
+
+    public static void glTexCoord2i(int u, int v) {
+        glTexCoord2f(u, v);
+    }
+
+    public static void glTexCoord2s(short u, short v) {
+        glTexCoord2f(u, v);
+    }
+
+    public static void glNormal3d(double x, double y, double z) {
+        glNormal3f((float) x, (float) y, (float) z);
+    }
+
+    /** Signed bytes map -128..127 onto -1..1. */
+    public static void glNormal3b(byte x, byte y, byte z) {
+        glNormal3f((2 * x + 1) / 255.0F, (2 * y + 1) / 255.0F, (2 * z + 1) / 255.0F);
+    }
+
+    public static void glNormal3i(int x, int y, int z) {
+        glNormal3f((float) ((2.0 * x + 1) / 4294967295.0), (float) ((2.0 * y + 1) / 4294967295.0), (float) ((2.0 * z + 1) / 4294967295.0));
+    }
+
+    public static void glColor3b(byte r, byte g, byte b) {
+        glColor4f(Math.max(0, r) / 127.0F, Math.max(0, g) / 127.0F, Math.max(0, b) / 127.0F, 1.0F);
+    }
+
+    public static void glColor4b(byte r, byte g, byte b, byte a) {
+        glColor4f(Math.max(0, r) / 127.0F, Math.max(0, g) / 127.0F, Math.max(0, b) / 127.0F, Math.max(0, a) / 127.0F);
     }
 
     public static void glTexCoord2f(float u, float v) {

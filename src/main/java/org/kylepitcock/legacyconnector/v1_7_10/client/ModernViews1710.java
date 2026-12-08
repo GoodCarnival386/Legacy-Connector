@@ -219,7 +219,12 @@ public final class ModernViews1710 {
             }
         }
         try {
-            MinecraftForge.EVENT_BUS.post(new GuiScreenEvent.InitGuiEvent.Pre(view, buttons));
+            // 1.7.10: if (!post(Pre)) { buttonList.clear(); initGui(); } post(Post): buttons a Pre handler added are gone (mods that
+            // subscribe to the base InitGuiEvent add theirs in both phases and would show twice), the screen's own come back
+            if (!MinecraftForge.EVENT_BUS.post(new GuiScreenEvent.InitGuiEvent.Pre(view, buttons))) {
+                buttons.clear();
+                buttons.addAll(mirrors);
+            }
             MinecraftForge.EVENT_BUS.post(new GuiScreenEvent.InitGuiEvent.Post(view, buttons));
         } catch (RuntimeException | LinkageError ex) {
             LoggerFactory.getLogger("LegacyConnector/Gui").warn("A legacy InitGuiEvent handler failed on {}: {}", screen.getClass().getSimpleName(), ex.toString());
@@ -332,9 +337,14 @@ public final class ModernViews1710 {
     }
 
     /** A legacy button added to a game screen: drawn by the legacy code, its press announced as ActionPerformedEvent. */
-    private static final class ButtonWidget extends AbstractWidget {
+    private static final class ButtonWidget extends AbstractWidget implements org.kylepitcock.legacyconnector.client.LegacyWidgets.Added {
         private final GuiScreen view;
         private GuiButton button;
+
+        @Override
+        public boolean mcc$shown() {
+            return visible && button != null && button.visible;
+        }
 
         ButtonWidget(GuiScreen view, GuiButton button) {
             super(button.xPosition, button.yPosition, button.width, button.height, Component.literal(button.displayString == null ? "" : button.displayString));
@@ -385,9 +395,13 @@ public final class ModernViews1710 {
 
         private void press() {
             var pre = new GuiScreenEvent.ActionPerformedEvent.Pre(view, button, view.mcc$buttons());
+            var screen = net.minecraft.client.Minecraft.getInstance().screen;
             try {
                 if (MinecraftForge.EVENT_BUS.post(pre)) return;
                 pre.button.playPressSound(legacyconnector.v1_7_10.net.minecraft.client.audio.SoundHandler.INSTANCE);
+                // Forge posted Post only while the screen was still open: a handler of the base event that opened another screen in Pre
+                // (an inventory tab) would otherwise run again and reopen it
+                if (net.minecraft.client.Minecraft.getInstance().screen != screen) return;
                 MinecraftForge.EVENT_BUS.post(new GuiScreenEvent.ActionPerformedEvent.Post(view, pre.button, view.mcc$buttons()));
             } catch (RuntimeException | LinkageError ex) {
                 LoggerFactory.getLogger("LegacyConnector/Gui").warn("A legacy button action failed: {}", ex.toString());

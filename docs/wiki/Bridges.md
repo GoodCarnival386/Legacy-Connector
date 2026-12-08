@@ -374,6 +374,18 @@ Crafting stations: a legacy block whose tile entity looks recipes up in the craf
 or `getRecipeList()` plus `IRecipe.matches`, in the tile class, its superclasses or nested classes) is a catalyst of JEI's crafting
 category, so its "uses" list every crafting recipe (BuildCraft's Autocrafting Table and Advanced Crafting Table). Found from the
 bytecode, then confirmed per subtype by creating that subtype's tile entity (`v1_7_10/bridge/CraftingStations`).
+
+Mods' own crafting tables: a mod with a special workbench often copied vanilla's crafting manager: a class with a list of `IRecipe`s,
+a `(InventoryCrafting, World) -> ItemStack` lookup and a `getRecipeList()` or static list (Shadow World's Shadow Workbench, 5x5). Many
+never had an NEI handler. `compat/nei/LegacyCraftingManagers` finds such classes in the mod jars (bytecode, among classes whose name
+holds "craft", "recipe" or "manager"), reads the list through the manager's getter, instance or static field, and registers an NEI
+handler for it, so it becomes a JEI or EMI category like any NEI handler (titled after the class: "Shadow Crafting"; catalyst: the mod's
+block whose name matches best). The grid is as big as the biggest recipe (3x3 drawn from the crafting table's picture, up to 7x7
+built from its slot, arrow and result frame). Recipes of any class are read: the vanilla and ore dictionary ones, and a mod's own class
+by its fields (int width/height and a cell array: shaped; a list: shapeless). Skipped: vanilla's own list, and a manager an NEI
+handler of the mod already names (its class in the handler's constant pool). A table that also crafts everything the game's table does
+copies vanilla's recipes into its own list (Shadow World copies all of them): recipes with the result and ingredients of a crafting
+table recipe are left out of the category, which keeps the table's own.
 `-PneiDump` on `runServerSubTest` logs each handler's recipe count, fluid recipes, catalysts and the crafting stations ("NEI DUMP").
 
 ## Creative listing of 1.4.7 to 1.6.4 mods
@@ -391,14 +403,14 @@ it declares one (shim `BlockFlower` is 1.7.10's coloured flower and would list n
 
 A 1.7.10 block has 16 metadata values, and its item usually lists some of them as subtypes (wool colours, Chisel variants,
 machine types). Legacy Connector registers one modern block per legacy block with the metadata as a `meta` property, and one
-modern item per subtype (`mod:name`, `mod:name_1`, ...). Modern code takes a block item's block and places or compares its
+modern item per subtype (see "Subtype ids" below). Modern code takes a block item's block and places or compares its
 default state (EvilCraft's display stand per planks item, Rechiseled, Cyclops Core's `BlockHelpers`, framed and copycat
 blocks), so with one block every subtype came out as metadata 0 (EvilCraft even made duplicate creative tab stacks, see
 `CreativeTabDuplicateMixin`). As in the 1.13 flattening, each subtype now has a block of its own
 (`v1_7_10/bridge/BlockFlattening1710`, config `blocks.flattenSubtypes`, default on):
 
 - For every metadata value `N > 0` that a subtype item places (`ItemBlock.getMetadata(damage)`), a *member* block
-  `mod:name_N` is registered once all legacy mods have loaded. It is the same legacy block (a `LegacyBlockAdapter` with the
+  (the subtype's id, `mod:name_N` before naming) is registered once all legacy mods have loaded. It is the same legacy block (a `LegacyBlockAdapter` with the
   base block's properties and behaviour) whose default state is metadata `N`. The subtype item's `BlockItem.getBlock()`,
   `Item.byBlock` and the member's `asItem()` point at each other, the member is named after its subtype, and it gets the
   mineable/tool tier tags of its own metadata.
@@ -419,6 +431,15 @@ blocks), so with one block every subtype came out as metadata 0 (EvilCraft even 
   either way loses no block.
 - Not flattened: blocks whose items all place metadata 0 (the subtype lives in the tile entity), deepslate ore twins (one
   twin per legacy block, all metadata), and a member id another block already has (that subtype stays in the base block).
+
+Subtype ids: every subtype item and member block is named after itself, never `<base>_<number>` when anything names it
+(`core/NameMappings.subtype`). Candidates in order: its English name when that differs from damage 0's; else its display name
+(`getItemStackDisplayName`, formatting dropped) when that differs, for mods that put a colour or tier in front of one shared name key;
+its name key when that differs from damage 0's; then `<base>_<own name>`. The first one that is not the base's id and not taken wins
+(Artifice's `bucket` subtypes are `fuel_bucket`, `creosote_bucket`, `bitumen_bucket`). The numbered id (`bucket_1`) stays an alias, so
+saved worlds, recipes and commands that use it still resolve. Only a subtype nothing tells apart keeps the number. 1.12.2 subtypes are named
+the same way (`ItemBridge1122.subtypeId`, English name from the generated translations). Two unregistered 1.6.4 blocks or items with the same
+name get the class name as suffix (`_v2` only when that is taken too).
 
 1.12.2 is not flattened yet: there an `ItemBlock` is one modern item (no per-subtype items), so the flattening would first
 need per-subtype block items.

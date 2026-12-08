@@ -1,0 +1,495 @@
+package org.kylepitcock.legacyconnector.compat.nei;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Pattern;
+import legacyconnector.v1_7_10.codechicken.nei.NEIServerUtils;
+import legacyconnector.v1_7_10.codechicken.nei.PositionedStack;
+import legacyconnector.v1_7_10.codechicken.nei.recipe.TemplateRecipeHandler;
+import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
+import legacyconnector.v1_7_10.net.minecraft.item.crafting.CraftingManager;
+import legacyconnector.v1_7_10.net.minecraft.item.crafting.IRecipe;
+import legacyconnector.v1_7_10.net.minecraft.item.crafting.ShapedRecipes;
+import legacyconnector.v1_7_10.net.minecraft.item.crafting.ShapelessRecipes;
+import legacyconnector.v1_7_10.net.minecraftforge.oredict.ShapedOreRecipe;
+import legacyconnector.v1_7_10.net.minecraftforge.oredict.ShapelessOreRecipe;
+import net.neoforged.fml.ModList;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassVisitor;
+import org.objectweb.asm.FieldVisitor;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Legacy mods' own crafting tables. A mod with a special workbench copied vanilla's {@code CraftingManager}: a class holding a list of
+ * {@code IRecipe}s, a {@code findMatchingRecipe(InventoryCrafting, World)} lookup and a {@code getRecipeList()} (often a bigger grid). Many
+ * never had an NEI handler, so their recipes were only in their manuals. Each such manager becomes an NEI recipe handler here (and through
+ * the NEI bridge a JEI or EMI category): the recipes on a grid as big as the biggest one, the mod's machine as catalyst (matched by name).
+ * A manager an NEI handler of the mod already reads is left to that handler.
+ */
+public final class LegacyCraftingManagers {
+    private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/CraftingManagers");
+    /** {@code (InventoryCrafting, World) -> ItemStack}, under any package (the shim's or a 1.6.4 one). */
+    private static final Pattern LOOKUP = Pattern.compile("\\(L[^;]*/inventory/InventoryCrafting;L[^;]*/world/World;\\)L[^;]*/item/ItemStack;");
+    private static final String LIST = "Ljava/util/List;";
+    private static boolean registered;
+
+    private LegacyCraftingManagers() {}
+
+    /** Finds the managers and registers their handlers (once, from {@link NeiBridge#loadConfigs()}). */
+    static synchronized void register() {
+        if (registered) return;
+        registered = true;
+        long start = System.nanoTime();
+        List<byte[]> handlerBytes = null;
+        int scanned = 0;
+        List<String> found = new ArrayList<>();
+        ClassLoader loader = Thread.currentThread().getContextClassLoader();
+        for (var file : ModList.get().getModFiles()) {
+            for (var data : file.getFile().getScanResult().getClasses()) {
+                String name = data.clazz().getClassName();
+                if (name.startsWith("net.minecraft.") || name.startsWith("legacyconnector.") || name.startsWith("org.kylepitcock.")
+                        || name.startsWith("java")) continue;
+                String simple = name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+                if (!simple.contains("craft") && !simple.contains("recipe") && !simple.contains("manager")) continue;
+                byte[] bytes;
+                try {
+                    java.nio.file.Path p = file.getFile().findResource(name.replace('.', '/') + ".class");
+                    if (!java.nio.file.Files.isRegularFile(p)) continue;
+                    bytes = java.nio.file.Files.readAllBytes(p);
+                } catch (Exception e) {
+                    continue;
+                }
+                scanned++;
+                if (!looksLikeManager(bytes)) continue;
+                try {
+                    Class<?> type = Class.forName(name, true, loader);
+                    List<?> recipes = recipeList(type);
+                    if (recipes == null || recipes.isEmpty()) continue;
+                    if (recipes == CraftingManager.getInstance().getRecipeList()) continue; // vanilla's own list: JEI has it
+                    if (handlerBytes == null) handlerBytes = handlerBytes();
+                    if (readByHandler(type, handlerBytes)) {
+                        LOG.debug("{} has an NEI handler of its own", name);
+                        continue;
+                    }
+                    Handler h = new Handler(type);
+                    if (h.specs().isEmpty()) continue;
+                    NeiBridge.registerCraftingHandler(h);
+                    found.add(name + " (" + h.specs().size() + " recipes, " + h.grid + "x" + h.grid + ")");
+                } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                    LOG.debug("Crafting manager {} could not be read: {}", name, e.toString());
+                }
+            }
+        }
+        LOG.info("{} legacy crafting manager(s) shown as recipe categories ({} classes looked at, {} ms): {}", found.size(), scanned,
+                (System.nanoTime() - start) / 1_000_000L, found);
+    }
+
+    /** A crafting lookup ({@code (InventoryCrafting, World) -> ItemStack}) and a recipe list (a getter or a static field). */
+    private static boolean looksLikeManager(byte[] bytes) {
+        boolean[] seen = new boolean[3];
+        new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {
+            @Override
+            public void visit(int version, int access, String name, String signature, String superName, String[] interfaces) {
+                // an IRecipe itself has the lookup's shape (matches / getCraftingResult take the grid), never a list of them
+                if ((access & Opcodes.ACC_INTERFACE) != 0) seen[2] = true;
+                if (interfaces != null) for (String i : interfaces) if (i.endsWith("/item/crafting/IRecipe")) seen[2] = true;
+            }
+
+            @Override
+            public FieldVisitor visitField(int access, String name, String descriptor, String signature, Object value) {
+                if ((access & Opcodes.ACC_STATIC) != 0 && LIST.equals(descriptor)) seen[1] = true;
+                return null;
+            }
+
+            @Override
+            public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                if (LOOKUP.matcher(descriptor).matches()) seen[0] = true;
+                if (("()" + LIST).equals(descriptor)) seen[1] = true;
+                return null;
+            }
+        }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        return seen[0] && seen[1] && !seen[2];
+    }
+
+    /** The manager's recipe list: its getter (static, or on the instance it keeps), else its static list field. */
+    private static List<?> recipeList(Class<?> type) throws ReflectiveOperationException {
+        Object instance = null;
+        for (Field f : type.getDeclaredFields()) {
+            if (Modifier.isStatic(f.getModifiers()) && f.getType() == type) {
+                f.setAccessible(true);
+                instance = f.get(null);
+                if (instance != null) break;
+            }
+        }
+        if (instance == null) {
+            for (Method m : type.getDeclaredMethods()) {
+                if (Modifier.isStatic(m.getModifiers()) && m.getParameterCount() == 0 && m.getReturnType() == type) {
+                    m.setAccessible(true);
+                    instance = m.invoke(null);
+                    if (instance != null) break;
+                }
+            }
+        }
+        List<?> best = null;
+        for (Method m : type.getDeclaredMethods()) {
+            if (m.getParameterCount() != 0 || !List.class.isAssignableFrom(m.getReturnType())) continue;
+            boolean isStatic = Modifier.isStatic(m.getModifiers());
+            if (!isStatic && instance == null) continue;
+            m.setAccessible(true);
+            Object list = m.invoke(isStatic ? null : instance);
+            if (list instanceof List<?> l && holdsRecipes(l) && (best == null || m.getName().toLowerCase(Locale.ROOT).contains("recipe"))) best = l;
+        }
+        if (best != null) return best;
+        for (Field f : type.getDeclaredFields()) {
+            if (!List.class.isAssignableFrom(f.getType())) continue;
+            boolean isStatic = Modifier.isStatic(f.getModifiers());
+            if (!isStatic && instance == null) continue;
+            f.setAccessible(true);
+            if (f.get(isStatic ? null : instance) instanceof List<?> l && holdsRecipes(l)) return l;
+        }
+        return null;
+    }
+
+    private static boolean holdsRecipes(List<?> list) {
+        for (Object o : list) return o instanceof IRecipe;
+        return false;
+    }
+
+    /** The class files of the registered NEI handlers (with their nested classes, where recipes are often loaded). */
+    private static List<byte[]> handlerBytes() {
+        List<byte[]> out = new ArrayList<>();
+        for (TemplateRecipeHandler h : NeiBridge.templateHandlers()) {
+            Class<?> type = h.getClass();
+            if (type.getName().startsWith("org.kylepitcock.") || type.getName().startsWith("legacyconnector.")) continue;
+            List<Class<?>> classes = new ArrayList<>(List.of(type));
+            try {
+                classes.addAll(List.of(type.getDeclaredClasses()));
+            } catch (RuntimeException | LinkageError e) {
+                // the handler alone
+            }
+            for (Class<?> c : classes) {
+                try (var in = c.getClassLoader() == null ? null : c.getClassLoader().getResourceAsStream(c.getName().replace('.', '/') + ".class")) {
+                    if (in != null) out.add(in.readAllBytes());
+                } catch (Exception e) {
+                    // skip
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Whether an NEI handler of a mod names the manager (its class name in the handler's constant pool). */
+    private static boolean readByHandler(Class<?> manager, List<byte[]> handlers) {
+        byte[] needle = manager.getName().replace('.', '/').getBytes(StandardCharsets.UTF_8);
+        for (byte[] b : handlers) if (indexOf(b, needle) >= 0) return true;
+        return false;
+    }
+
+    private static int indexOf(byte[] hay, byte[] needle) {
+        outer:
+        for (int i = 0; i + needle.length <= hay.length; i++) {
+            for (int j = 0; j < needle.length; j++) if (hay[i + j] != needle[j]) continue outer;
+            return i;
+        }
+        return -1;
+    }
+
+    // ------------------------------------------------------------------ recipes as grids
+
+    /** One recipe: its cells (row by row, {@code width} wide; null = empty) and result. */
+    record Spec(int width, int height, Object[] cells, ItemStack output) {}
+
+    /** A recipe of any class as a grid: the vanilla and ore dictionary classes, else a mod's own class read by its fields. */
+    static Spec spec(Object recipe) {
+        if (!(recipe instanceof IRecipe r)) return null;
+        ItemStack out;
+        try {
+            out = r.getRecipeOutput();
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
+        if (out == null) return null;
+        if (recipe instanceof ShapedRecipes s) return shaped(s.recipeWidth, s.recipeHeight, s.recipeItems, out);
+        if (recipe instanceof ShapelessRecipes s) return shapeless(s.recipeItems, out);
+        if (recipe instanceof ShapelessOreRecipe s) return shapeless(s.getInput(), out);
+        if (recipe instanceof ShapedOreRecipe s) {
+            int[] size = dimensions(s);
+            return size == null ? null : shaped(size[0], size[1], s.getInput(), out);
+        }
+        // a mod's own recipe class: int fields named width/height, a cell array, else a list of ingredients (shapeless)
+        int[] size = dimensions(recipe);
+        Object[] cells = null;
+        List<?> list = null;
+        for (Class<?> c = recipe.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            for (Field f : c.getDeclaredFields()) {
+                if (Modifier.isStatic(f.getModifiers())) continue;
+                try {
+                    if (cells == null && f.getType().isArray() && !f.getType().getComponentType().isPrimitive()) {
+                        f.setAccessible(true);
+                        cells = (Object[]) f.get(recipe);
+                    } else if (list == null && List.class.isAssignableFrom(f.getType())) {
+                        f.setAccessible(true);
+                        list = (List<?>) f.get(recipe);
+                    }
+                } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                    // next field
+                }
+            }
+        }
+        if (size != null && cells != null) return shaped(size[0], size[1], cells, out);
+        if (list != null) return shapeless(list, out);
+        if (cells != null) return shapeless(java.util.Arrays.asList(cells), out);
+        return null;
+    }
+
+    /** The recipe's int width and height fields (any visibility, the first of each up the class tree). */
+    private static int[] dimensions(Object recipe) {
+        Integer w = null;
+        Integer h = null;
+        for (Class<?> c = recipe.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            for (Field f : c.getDeclaredFields()) {
+                if (Modifier.isStatic(f.getModifiers()) || f.getType() != int.class) continue;
+                String n = f.getName().toLowerCase(Locale.ROOT);
+                try {
+                    if (w == null && n.contains("width")) {
+                        f.setAccessible(true);
+                        w = f.getInt(recipe);
+                    } else if (h == null && n.contains("height")) {
+                        f.setAccessible(true);
+                        h = f.getInt(recipe);
+                    }
+                } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                    // next field
+                }
+            }
+        }
+        return w == null || h == null || w <= 0 || h <= 0 ? null : new int[] {w, h};
+    }
+
+    private static Spec shaped(int w, int h, Object[] items, ItemStack out) {
+        if (items == null || w <= 0 || h <= 0) return null;
+        Object[] cells = new Object[w * h];
+        System.arraycopy(items, 0, cells, 0, Math.min(items.length, cells.length));
+        return new Spec(w, h, cells, out);
+    }
+
+    private static Spec shapeless(Collection<?> items, ItemStack out) {
+        if (items == null || items.isEmpty()) return null;
+        int side = (int) Math.ceil(Math.sqrt(items.size()));
+        Object[] cells = items.toArray();
+        return new Spec(side, (items.size() + side - 1) / side, java.util.Arrays.copyOf(cells, side * ((items.size() + side - 1) / side)), out);
+    }
+
+    // ------------------------------------------------------------------ the handler
+
+    private static final Map<Class<?>, List<Spec>> SPECS = new HashMap<>();
+
+    private static java.util.Set<String> gameTableKeys;
+
+    /** The recipes of the game's own crafting table, as {@link #key}s (built once). */
+    private static java.util.Set<String> gameTableKeys() {
+        if (gameTableKeys != null) return gameTableKeys;
+        java.util.Set<String> keys = new java.util.HashSet<>();
+        try {
+            for (Object r : new ArrayList<>(CraftingManager.getInstance().getRecipeList())) {
+                Spec s = spec(r);
+                if (s != null) keys.add(key(s));
+            }
+        } catch (RuntimeException | LinkageError e) {
+            LOG.debug("Crafting table recipes could not be read: {}", e.toString());
+        }
+        return gameTableKeys = keys;
+    }
+
+    /** A recipe's result and ingredients (in any order; an ore dictionary entry by its first stack). */
+    static String key(Spec s) {
+        List<String> cells = new ArrayList<>();
+        for (Object c : s.cells()) {
+            if (c == null) continue;
+            if (c instanceof ItemStack st) cells.add(stackKey(st));
+            else if (c instanceof java.util.Collection<?> options) {
+                // an ore dictionary entry by its first stack: lists are fresh views, and a copy made at a mod's init holds a snapshot
+                // that later registrations have grown past (entries are only ever appended)
+                Object first = options.isEmpty() ? null : options.iterator().next();
+                cells.add("L" + (first instanceof ItemStack st ? stackKey(st) : String.valueOf(first)));
+            } else cells.add(String.valueOf(c));
+        }
+        java.util.Collections.sort(cells);
+        return stackKey(s.output()) + "x" + ItemStack.mcc$get$stackSize(s.output()) + "=" + String.join(",", cells);
+    }
+
+    private static String stackKey(ItemStack st) {
+        return st.getItem() == null ? "-" : System.identityHashCode(st.getItem()) + ":" + st.getItemDamage();
+    }
+
+    /** An NEI handler over one manager's recipes (one class for every manager; NEI and JEI tell them apart by {@link NeiBridge.Owned}). */
+    public static final class Handler extends TemplateRecipeHandler implements NeiBridge.Owned {
+        private static final String TEXTURE = "textures/gui/container/crafting_table.png";
+        final Class<?> manager;
+        final int grid;
+
+        Handler(Class<?> manager) {
+            this.manager = manager;
+            int g = 3;
+            for (Spec s : specs()) g = Math.max(g, Math.max(s.width(), s.height()));
+            this.grid = Math.min(g, 7);
+        }
+
+        List<Spec> specs() {
+            synchronized (SPECS) {
+                List<Spec> known = SPECS.get(manager);
+                if (known != null) return known;
+                List<Spec> out = new ArrayList<>();
+                try {
+                    List<?> recipes = recipeList(manager);
+                    if (recipes != null) {
+                        java.util.Set<String> game = gameTableKeys();
+                        int mirrored = 0;
+                        for (Object r : new ArrayList<>(recipes)) {
+                            Spec s = spec(r);
+                            if (s == null || s.width() > 7 || s.height() > 7) continue;
+                            // tables that also craft everything the game's table does copy its recipes into their own list: those are
+                            // already shown as crafting recipes, the category keeps the table's own
+                            if (game.contains(key(s))) {
+                                mirrored++;
+                                continue;
+                            }
+                            out.add(s);
+                        }
+                        if (mirrored > 0) LOG.info("Crafting manager {}: {} copies of crafting table recipes left out of its category", manager.getName(), mirrored);
+                    }
+                } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                    LOG.warn("Recipes of crafting manager {} could not be read: {}", manager.getName(), e.toString());
+                }
+                SPECS.put(manager, out);
+                return out;
+            }
+        }
+
+        @Override
+        public Class<?> mcc$ownerClass() {
+            return manager;
+        }
+
+        @Override
+        public TemplateRecipeHandler newInstance() {
+            return new Handler(manager);
+        }
+
+        private int x0() {
+            return grid == 3 ? 25 : 3;
+        }
+
+        private int y0() {
+            return grid == 3 ? 6 : 3;
+        }
+
+        private int resultX() {
+            return grid == 3 ? 119 : x0() + grid * 18 + 30;
+        }
+
+        private int resultY() {
+            return grid == 3 ? 24 : y0() + (grid * 18 - 18) / 2;
+        }
+
+        @Override
+        public String getRecipeName() {
+            String simple = manager.getSimpleName().replaceAll("(?i)(crafting)?(manager|handler|registry|recipes?)$", "");
+            String words = simple.replaceAll("([a-z0-9])([A-Z])", "$1 $2").trim();
+            return words.isEmpty() ? "Crafting" : words + " Crafting";
+        }
+
+        @Override
+        public String getGuiTexture() {
+            return TEXTURE;
+        }
+
+        @Override
+        public String getOverlayIdentifier() {
+            return "legacyconnector_crafting_" + manager.getName().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
+        }
+
+        @Override
+        public int recipiesPerPage() {
+            return grid > 3 ? 1 : 2;
+        }
+
+        @Override
+        public void loadCraftingRecipes(String outputId, Object... results) {
+            if (getOverlayIdentifier().equals(outputId)) {
+                for (Spec s : specs()) arecipes.add(new Cached(s));
+            } else if ("item".equals(outputId) && results.length > 0 && results[0] instanceof ItemStack wanted) {
+                for (Spec s : specs()) if (NEIServerUtils.areStacksSameTypeCrafting(s.output(), wanted)) arecipes.add(new Cached(s));
+            }
+        }
+
+        @Override
+        public void loadUsageRecipes(String inputId, Object... ingredients) {
+            if (!"item".equals(inputId) || ingredients.length == 0 || !(ingredients[0] instanceof ItemStack used)) return;
+            for (Spec s : specs()) {
+                Cached c = new Cached(s);
+                if (c.contains(c.ingredients, used)) {
+                    c.setIngredientPermutation(c.ingredients, used);
+                    arecipes.add(c);
+                }
+            }
+        }
+
+        /** The 3x3 table is the crafting table's own picture; a bigger grid is drawn from its slot, arrow and result frame. */
+        @Override
+        public void drawBackground(legacyconnector.v1_7_10.codechicken.nei.forge.GuiContainerManager gui, int recipe) {
+            if (grid == 3) {
+                super.drawBackground(gui, recipe);
+                return;
+            }
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+            mcc$changeTexture(TEXTURE);
+            for (int y = 0; y < grid; y++) {
+                for (int x = 0; x < grid; x++) mcc$drawTexturedModalRect(x0() + x * 18 - 1, y0() + y * 18 - 1, 29, 16, 18, 18);
+            }
+            mcc$drawTexturedModalRect(x0() + grid * 18 + 3, resultY() + 1, 90, 35, 22, 15);
+            mcc$drawTexturedModalRect(resultX() - 5, resultY() - 5, 119, 30, 26, 26);
+        }
+
+        final class Cached extends CachedRecipe {
+            final List<PositionedStack> ingredients = new ArrayList<>();
+            final PositionedStack result;
+
+            Cached(Spec s) {
+                result = new PositionedStack(s.output(), resultX(), resultY(), false);
+                // a smaller recipe sits in the grid's corner, as it would be placed
+                for (int y = 0; y < s.height(); y++) {
+                    for (int x = 0; x < s.width(); x++) {
+                        Object cell = s.cells()[y * s.width() + x];
+                        if (cell == null || cell instanceof Collection<?> c && c.isEmpty()) continue;
+                        PositionedStack stack = new PositionedStack(cell, x0() + x * 18, y0() + y * 18, true);
+                        if (stack.items.length == 0) continue;
+                        stack.setMaxSize(1);
+                        ingredients.add(stack);
+                    }
+                }
+            }
+
+            @Override
+            public List<PositionedStack> getIngredients() {
+                return getCycledIngredients(cycleticks / 20, ingredients);
+            }
+
+            @Override
+            public PositionedStack getResult() {
+                return result;
+            }
+        }
+    }
+}

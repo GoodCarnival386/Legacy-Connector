@@ -342,6 +342,17 @@ public final class NameMappings {
      */
     public static ResourceLocation subtype(Kind kind, ResourceLocation base, int sub, String legacyModId, java.util.function.Supplier<String> ownName,
             java.util.function.Predicate<ResourceLocation> taken) {
+        return subtype(kind, base, sub, legacyModId, ownName, null, taken);
+    }
+
+    /**
+     * {@link #subtype(Kind, ResourceLocation, int, String, java.util.function.Supplier, java.util.function.Predicate)} for every subtype, not
+     * only numbered content: a subtype is named after itself ({@code ownName}, its English name; else {@code unlocalized}, its name key; else
+     * its base's id with its English name), so no id is {@code <base>_<number>} while a name tells the subtypes apart. The numbered id stays
+     * an alias. Only a subtype without any name of its own (or a mapping list, or names turned off) keeps the number.
+     */
+    public static ResourceLocation subtype(Kind kind, ResourceLocation base, int sub, String legacyModId, java.util.function.Supplier<String> ownName,
+            java.util.function.Supplier<String> unlocalized, java.util.function.Predicate<ResourceLocation> taken) {
         if (sub == 0) return base;
         synchronized (ALIASES) {
             String memo = kind + "|" + base + "|" + sub;
@@ -355,10 +366,27 @@ public final class NameMappings {
             if (name != null) {
                 now = ResourceLocation.fromNamespaceAndPath(base.getNamespace(), name);
                 source = source(kind, legacyModId, base.getNamespace(), derivedSub.getPath());
-            } else if (ownName != null && ownNamesOn(kind) && (OWN_BASES.contains(from) || numbered(from.getPath(), from.getNamespace(), legacyModId))) {
+            } else if (ownName != null && ownNamesOn(kind)) {
                 String own = own(ownName, derivedSub.getPath(), base.getNamespace(), from.getNamespace(), legacyModId);
-                if (own != null && !own.equals(base.getPath())) {
-                    now = unique(base.getNamespace(), own, taken);
+                String key = unlocalized == null ? null : own(() -> {
+                    String u = unlocalized.get();
+                    return u == null ? null : u.replaceFirst("^(item|tile)\\.", "");
+                }, derivedSub.getPath(), base.getNamespace(), from.getNamespace(), legacyModId);
+                java.util.List<String> candidates = new java.util.ArrayList<>();
+                if (own != null) candidates.add(own);
+                if (key != null) candidates.add(key);
+                if (own != null && !own.startsWith(base.getPath())) candidates.add(base.getPath() + "_" + own);
+                for (String c : candidates) {
+                    if (c.equals(base.getPath())) continue;
+                    ResourceLocation id = ResourceLocation.fromNamespaceAndPath(base.getNamespace(), c);
+                    if (OWN_IDS.contains(id) || taken != null && taken.test(id)) continue;
+                    now = id;
+                    break;
+                }
+                if (now == null && !candidates.isEmpty() && !candidates.get(0).equals(base.getPath())) {
+                    now = unique(base.getNamespace(), candidates.get(0), taken);
+                }
+                if (now != null) {
                     OWN_IDS.add(now);
                     source = "name";
                 }
