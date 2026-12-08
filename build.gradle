@@ -168,6 +168,9 @@ neoForge {
             client()
             gameDirectory = project.file(project.findProperty('shotDir') ?: 'run-screenshots') // -PshotDir=run-atm10: a copy of a real pack
             if (project.hasProperty('shotDir')) jvmArguments.addAll('-Xmx12G')
+            // -Pjfr=<file.jfr>: Java Flight Recorder (profile settings, recording "lc") from launch; written on exit, or at any time with
+            // jcmd <pid> JFR.dump name=lc filename=<file> (a client stopped by force writes nothing); tools/dev/perf/jfr_report.py reads it
+            if (project.hasProperty('jfr')) jvmArgument '-XX:StartFlightRecording=name=lc,filename=' + project.property('jfr') + ',settings=profile,dumponexit=true'
             systemProperty 'legacyconnector.screenshotTest', 'true'
             if (project.hasProperty('testWindow')) systemProperty 'legacyconnector.testWindow', project.property('testWindow')
             if (project.hasProperty('standinsDir')) systemProperty 'legacyconnector.standinsDir', project.file(project.property('standinsDir')).absolutePath

@@ -740,6 +740,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 Path selected = proofScratch.getOrDefault(jar, cached);
                 if (!Files.exists(selected) || !Files.exists(selected.resolveSibling(selected.getFileName() + ".synth.txt"))) uncached++;
             }
+            translatedThisLaunch = uncached > 0;
             TranslationProgress progress = new TranslationProgress(uncached);
             // The jars that are not cached are independent of each other once all classes have been scanned: translate them in parallel.
             TranslationPool pool = new TranslationPool(transformer, TranslationPool.defaultThreads(uncached));
@@ -914,6 +915,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             }
             if (!splitSubmitted) submitSplitPackages(split, List.of(), context, pipeline, keep);
             writeReport(gameDir, outcomes, split);
+            saveRuntimeReads(cacheDir);
             warnRiskyMods(pipeline, gameDir, modsDir, risky);
             pruneCache(cacheDir, keep);
         } catch (IOException e) {
@@ -1332,7 +1334,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     static void pruneCache(Path cacheDir, Set<Path> keep) {
         try (Stream<Path> files = Files.list(cacheDir)) {
             for (Path p : files.toList()) {
-                if (keep.contains(p) || !Files.isRegularFile(p)) continue;
+                if (keep.contains(p) || !Files.isRegularFile(p) || p.getFileName().toString().equals(RUNTIME_READS)) continue;
                 try {
                     Files.delete(p);
                 } catch (IOException e) {
@@ -1715,8 +1717,9 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     private static Path extractRuntime(Path cacheDir) throws IOException {
         try (InputStream in = LegacyModLocator.class.getResourceAsStream(EMBEDDED_RUNTIME)) {
             if (in == null) {
-                // development: the runtime mod is on the classpath already, loaded from its build folders
-                runtimeDigest = devRuntimeDigest();
+                // development: the runtime mod is on the classpath already, loaded from its build folders; the key holds what translation
+                // reads of it (RuntimeReads), not every file, so a rebuilt runtime keeps the translations it does not affect
+                runtimeDigest = devRuntimeReadsDigest(cacheDir);
                 return null;
             }
             byte[] bytes = in.readAllBytes();
@@ -1725,6 +1728,60 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             Path target = cacheDir.resolve("legacyconnector-runtime-" + hash + ".jar");
             if (!Files.exists(target)) Files.write(target, bytes);
             return target;
+        }
+    }
+
+    /** The runtime entries earlier translations read ({@code RuntimeReads}), one per line, kept in the cache folder. */
+    private static final String RUNTIME_READS = "runtime-reads.txt";
+
+    /**
+     * Development cache key for the runtime: the shim index is keyed on its own, and translation reads nothing else of the runtime but
+     * the class files legacy coremods load from it ({@code RuntimeReads}). Their content (or absence) is hashed, as recorded by earlier
+     * launches. Without a runtime classes folder for coremods, or without a record yet, every runtime file counts, as before.
+     */
+    static byte[] devRuntimeReadsDigest(Path cacheDir) {
+        String root = LoaderFlags.RUNTIME_CLASSES.get();
+        Path list = cacheDir.resolve(RUNTIME_READS);
+        if (root == null || !Files.isRegularFile(list)) return devRuntimeDigest();
+        long started = System.nanoTime();
+        MessageDigest md = SplitPackageResolver.sha256();
+        md.update("runtime-reads".getBytes(StandardCharsets.UTF_8));
+        Path dir = Path.of(root);
+        int n = 0;
+        try {
+            for (String line : Files.readAllLines(list, StandardCharsets.UTF_8).stream().filter(l -> !l.isBlank()).sorted().toList()) {
+                boolean probe = line.startsWith("?");
+                Path f = dir.resolve(probe ? line.substring(1) : line);
+                md.update(line.getBytes(StandardCharsets.UTF_8));
+                if (!Files.isRegularFile(f)) md.update((byte) 0);
+                else if (probe) md.update((byte) 1);
+                else md.update(Files.readAllBytes(f));
+                n++;
+            }
+        } catch (IOException | RuntimeException e) {
+            LOG.debug("Legacy Connector: cannot read {}; every runtime file counts", list, e);
+            return devRuntimeDigest();
+        }
+        LOG.info("Legacy Connector: development runtime keyed on the {} class files legacy coremods read ({} ms)", n, (System.nanoTime() - started) / 1_000_000);
+        return md.digest();
+    }
+
+    /** Whether a jar was translated in this launch: only then are the runtime reads of this mod set known (cache hits read nothing). */
+    private static volatile boolean translatedThisLaunch;
+
+    /** Adds this launch's {@code RuntimeReads} to the record (a union: entries of other mod sets stay). */
+    private static void saveRuntimeReads(Path cacheDir) {
+        if (LoaderFlags.RUNTIME_CLASSES.get() == null || !translatedThisLaunch) return;
+        var reads = org.kylepitcock.legacyconnector.loader.transform.RuntimeReads.entries();
+        Path list = cacheDir.resolve(RUNTIME_READS);
+        try {
+            java.util.TreeSet<String> all = new java.util.TreeSet<>(reads);
+            boolean existed = Files.isRegularFile(list);
+            if (existed) for (String line : Files.readAllLines(list, StandardCharsets.UTF_8)) if (!line.isBlank()) all.add(line);
+            if (existed && all.size() == Files.readAllLines(list, StandardCharsets.UTF_8).stream().filter(l -> !l.isBlank()).count()) return;
+            Files.write(list, all, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            LOG.debug("Legacy Connector: cannot write {}", list, e);
         }
     }
 

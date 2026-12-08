@@ -681,6 +681,7 @@ public final class LegacyCoreModTransformers {
         }
 
         private byte[] read(String entry) throws java.io.IOException {
+            RuntimeReads.read(entry);
             if (dir != null) {
                 Path p = dir.resolve(entry);
                 return Files.exists(p) ? Files.readAllBytes(p) : null;
@@ -715,6 +716,7 @@ public final class LegacyCoreModTransformers {
             try {
                 for (String prefix : prefixes) {
                     String entry = prefix + internal + ".class";
+                    RuntimeReads.probe(entry);
                     if (dir != null ? Files.isRegularFile(dir.resolve(entry)) : jar.getEntry(entry) != null) return true;
                 }
             } catch (RuntimeException ignored) { return false; }
