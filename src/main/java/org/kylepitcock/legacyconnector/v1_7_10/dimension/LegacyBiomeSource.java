@@ -220,6 +220,41 @@ public class LegacyBiomeSource extends BiomeSource {
      * never takes a lock. The server thread asks this first ({@code World.getBiomeGenForCoords} of a mod dimension), so a mob or a tile
      * entity asking for its biome does not wait for a worker that holds the generation lock through a whole chunk's population.
      */
+    /** Chunk columns of exact per-block answers ({@link #exactLegacy}); one slot per chunk position, a newer chunk replaces an older one. */
+    private static final int EXACT_SLOTS = 4096;
+    private final java.util.concurrent.atomic.AtomicReferenceArray<ExactColumn> exact = new java.util.concurrent.atomic.AtomicReferenceArray<>(EXACT_SLOTS);
+
+    private record ExactColumn(long key, BiomeGenBase[] biomes) {}
+
+    private static long chunkKey(int blockX, int blockZ) {
+        return ((long) (blockX >> 4) << 32) | ((blockZ >> 4) & 0xFFFFFFFFL);
+    }
+
+    /**
+     * The chunk manager's exact answer for a block column if it was looked up before, else null; never takes a lock. A legacy generator
+     * asks the biome of the same columns again and again (per height, per sapling, per attempt): each call ran the manager's layers or
+     * noise again under the generation lock (a noise-based manager without a cache took a 40 s tick for one chunk's population), while
+     * every other worker queued on it. A manager's biome at a column is fixed, so the first answer stands.
+     */
+    public BiomeGenBase exactLegacy(int blockX, int blockZ) {
+        long key = chunkKey(blockX, blockZ);
+        ExactColumn column = exact.get(slot(key) & (EXACT_SLOTS - 1));
+        return column == null || column.key != key ? null : column.biomes[((blockZ & 15) << 4) | (blockX & 15)];
+    }
+
+    /** Keeps an answer of the chunk manager for {@link #exactLegacy} (a racing fill only repeats a lookup). */
+    public void rememberExact(int blockX, int blockZ, BiomeGenBase biome) {
+        if (biome == null) return;
+        long key = chunkKey(blockX, blockZ);
+        int slot = slot(key) & (EXACT_SLOTS - 1);
+        ExactColumn column = exact.get(slot);
+        if (column == null || column.key != key) {
+            column = new ExactColumn(key, new BiomeGenBase[256]);
+            exact.set(slot, column);
+        }
+        column.biomes[((blockZ & 15) << 4) | (blockX & 15)] = biome;
+    }
+
     public BiomeGenBase peekLegacy(int blockX, int blockZ) {
         int qx = blockX >> 2, qz = blockZ >> 2;
         long key = ((long) (qx >> TILE_SHIFT) << 32) | ((qz >> TILE_SHIFT) & 0xFFFFFFFFL);
