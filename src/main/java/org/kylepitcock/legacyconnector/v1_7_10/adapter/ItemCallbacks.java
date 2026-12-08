@@ -201,6 +201,13 @@ public final class ItemCallbacks {
     }
 
     private static final java.util.Set<String> NAME_FAILED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /**
+     * Set while the load-time diagnostics read every item's name, before any world or player exists. 1.7.10 only built names in
+     * play, so names that read the client player (progression-gated names) or state a mod's init changes later fail there; the
+     * fallback name is used and the failure is not logged (a failure in play still is).
+     */
+    public static final ThreadLocal<Boolean> QUIET_NAMES = new ThreadLocal<>();
+    private static final java.util.Set<String> TOOLTIP_FAILED = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static final java.util.concurrent.atomic.AtomicInteger TOOLTIP_FAILURES = new java.util.concurrent.atomic.AtomicInteger();
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -216,8 +223,9 @@ public final class ItemCallbacks {
         } catch (RuntimeException | LinkageError e) {
             // The creative search builds every tooltip before a world (and a player) exists, and mods dereference
             // both; a broken tooltip must never take the game down.
-            if (TOOLTIP_FAILURES.incrementAndGet() <= 5) {
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Items").warn("Tooltip of {} failed: {}", legacy, e.toString());
+            // once per item class with the stack (the failing code is often another mod's handler or hook, not the item's own)
+            if (QUIET_NAMES.get() == null && (TOOLTIP_FAILED.add(legacy.getClass().getName()) || TOOLTIP_FAILURES.incrementAndGet() <= 5)) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Items").warn("Tooltip of {} ({}) failed: {}", legacy, legacy.getClass().getName(), e.toString(), e);
             }
         }
         for (Object o : lines) if (o != name) out.add(LegacyText.literal(String.valueOf(o)));
@@ -267,7 +275,7 @@ public final class ItemCallbacks {
             // Names are built for every item at once (the creative search), and a mod's name can depend on another mod that
             // failed to load (BuildCraft facades of MCFrames frames): a broken name must never take the game down.
             // once per item class (a first handful of unrelated failures must not hide a whole mod's items), plus the first few of any
-            if (NAME_FAILED.add(legacy.getClass().getName()) || TOOLTIP_FAILURES.incrementAndGet() <= 5) {
+            if (QUIET_NAMES.get() == null && (NAME_FAILED.add(legacy.getClass().getName()) || TOOLTIP_FAILURES.incrementAndGet() <= 5)) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Items").warn("Name of {} ({}) failed: {}", legacy, legacy.getClass().getName(), e.toString(), e);
             }
             // A name that depends on stack data the stack lacks (an item whose name reads its NBT, shown without it) still has the

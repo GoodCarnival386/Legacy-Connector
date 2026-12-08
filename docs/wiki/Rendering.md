@@ -74,6 +74,11 @@ Back to [Home](Home.md); see also [Entities](Entities.md).
 - **Empty slot icons:** a legacy slot's `getBackgroundIconIndex()` (armor outlines from `ItemArmor.func_94602_b`, a mod slot's own icon) is drawn by
   the modern slot as its no-item icon (`LegacySlot.getNoItemIcon`, the icon's sprite on the block atlas). A slot whose icon lives on a texture of
   the mod's own (`setBackgroundIconTexture` to a plain PNG) shows none.
+- **Resource pack files by name:** `AbstractResourcePack.getInputStreamByName` on a player's pack reads `assets/<domain>/...` through the
+  modern pack; a name modern locations reject (capital letters, a class-path folder such as a mod's HUD font) is read from the pack's own folder
+  or zip entry, and a missing one is the usual `FileNotFoundException`, as on 1.7.10.
+- **Light of dynamic blocks:** `getLightValue(world, x, y, z)` is asked with a view that holds the state the light engine asks about at that spot,
+  so a block reading its own metadata back sees that state even before the level holds it (an ore's light table indexed by the block it replaces).
 - Not yet: per-vertex colour of handler-drawn blocks, `IIcon`s of non-block atlases.
 
 ## Connected textures (Chisel, CTM)

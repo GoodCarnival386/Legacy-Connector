@@ -186,7 +186,42 @@ public final class LegacyResourcePacks {
                 String domain = n.substring("assets/".length(), slash), path = n.substring(slash + 1);
                 return resources().getResource(PackType.CLIENT_RESOURCES, TextureLocations.modern(domain, path));
             }
-            return resources().getRootResource(n.split("/"));
+            try {
+                return resources().getRootResource(n.split("/"));
+            } catch (IllegalArgumentException e) {
+                // A legacy name modern locations reject (capital letters, as in a class-path texture folder): read the pack's own
+                // folder or zip entry, as 1.7.10's file and folder packs did; absent, the caller gets the usual FileNotFoundException.
+                return rawEntry(n);
+            }
+        }
+
+        /** The pack folder's file or the pack zip's entry by its exact legacy name, else null. */
+        private net.minecraft.server.packs.resources.IoSupplier<InputStream> rawEntry(String n) {
+            java.io.File file = packFile(pack);
+            if (file.isDirectory()) {
+                java.io.File f = new java.io.File(file, n);
+                return f.isFile() ? () -> new java.io.FileInputStream(f) : null;
+            }
+            if (!file.isFile()) return null;
+            try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(file)) {
+                if (zip.getEntry(n) == null) return null;
+            } catch (IOException e) {
+                return null;
+            }
+            return () -> {
+                java.util.zip.ZipFile zip = new java.util.zip.ZipFile(file);
+                InputStream in = zip.getInputStream(zip.getEntry(n));
+                return new java.io.FilterInputStream(in) {
+                    @Override
+                    public void close() throws IOException {
+                        try {
+                            super.close();
+                        } finally {
+                            zip.close();
+                        }
+                    }
+                };
+            };
         }
 
         InputStream byName(String name) throws IOException {

@@ -919,6 +919,10 @@ public class LegacyBlockAdapter extends net.minecraft.world.level.block.Block {
             if (!(chunk instanceof BlockGetter)) return super.getLightEmission(state, level, pos);
             view = new LightingView(l);
         }
+        // The light engine asks about a state before (or after) the level holds it there (a block being placed, a state another
+        // block leaves behind): the legacy code reads its own metadata back from the world, so it must see the state it is asked
+        // about (an ore's light table indexed by whatever block the spot held: index 15 of a 7-entry table).
+        if (view.getBlockState(pos) != state) view = new StateAtView(view, pos.immutable(), state);
         try {
             return Math.min(15, Math.max(0, legacy.getLightValue(BlockAccessView.of(view), pos.getX(), pos.getY(), pos.getZ())));
         } catch (RuntimeException | LinkageError e) {
@@ -968,6 +972,44 @@ public class LegacyBlockAdapter extends net.minecraft.world.level.block.Block {
         @Override
         public int getMinBuildHeight() {
             return level.getMinBuildHeight();
+        }
+    }
+
+    /** A block view that holds one given state at one position and reads everything else from the view under it. */
+    private static final class StateAtView implements BlockGetter {
+        private final BlockGetter under;
+        private final BlockPos at;
+        private final BlockState state;
+
+        StateAtView(BlockGetter under, BlockPos at, BlockState state) {
+            this.under = under;
+            this.at = at;
+            this.state = state;
+        }
+
+        @Override
+        public net.minecraft.world.level.block.entity.BlockEntity getBlockEntity(BlockPos pos) {
+            return under.getBlockEntity(pos);
+        }
+
+        @Override
+        public BlockState getBlockState(BlockPos pos) {
+            return at.equals(pos) ? state : under.getBlockState(pos);
+        }
+
+        @Override
+        public net.minecraft.world.level.material.FluidState getFluidState(BlockPos pos) {
+            return getBlockState(pos).getFluidState();
+        }
+
+        @Override
+        public int getHeight() {
+            return under.getHeight();
+        }
+
+        @Override
+        public int getMinBuildHeight() {
+            return under.getMinBuildHeight();
         }
     }
 

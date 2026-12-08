@@ -36,9 +36,13 @@ public class EntityRegistry {
         // FML names mod entities "<legacy mod id>.<name>" (their translation key is entity.<that>.name).
         String legacyName = legacyMod == null ? entityName : legacyMod + "." + entityName;
         LegacyHosts.register(entityClass, entityName, activeModId(), legacyName, trackingRange, updateFrequency, sendsVelocityUpdates);
-        // FML recorded mod entities in EntityList's name tables (not its id tables).
-        legacyconnector.v1_7_10.net.minecraft.entity.EntityList.stringToClassMapping.put(legacyName, entityClass);
-        legacyconnector.v1_7_10.net.minecraft.entity.EntityList.classToStringMapping.put(entityClass, legacyName);
+        // FML recorded mod entities in EntityList's name tables (not its id tables), but refused a class the tables already named
+        // (a vanilla class, or one registered before): renaming it left the vanilla name without its id, and code that maps
+        // getStringFromID back through stringToIDMapping got null (spawner lists sorted by entity id).
+        if (!legacyconnector.v1_7_10.net.minecraft.entity.EntityList.classToStringMapping.containsKey(entityClass)) {
+            legacyconnector.v1_7_10.net.minecraft.entity.EntityList.stringToClassMapping.put(legacyName, entityClass);
+            legacyconnector.v1_7_10.net.minecraft.entity.EntityList.classToStringMapping.put(entityClass, legacyName);
+        }
         legacyconnector.v1_7_10.net.minecraft.entity.EntityList.mcc$registered(entityClass);
         REGISTRATIONS.put(entityClass, new EntityRegistration(entityClass, entityName, id, mod, trackingRange, updateFrequency, sendsVelocityUpdates));
     }

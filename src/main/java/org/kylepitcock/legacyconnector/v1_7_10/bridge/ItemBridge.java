@@ -898,7 +898,10 @@ public final class ItemBridge {
                     }
                 }
             } catch (RuntimeException | LinkageError e) {
-                LOG.warn("getSubItems failed for {} while discovering subtypes; registering metadata 0 only", item, e);
+                // asked again once the mod's init (and every mod) has run: many lists read tables init fills (machine side configs),
+                // and 1.7.10 only listed subtypes for the creative tabs, long after that. Only the last attempt is worth a warning.
+                if (retrying) LOG.warn("getSubItems failed for {} while discovering subtypes; registering metadata 0 only", item, e);
+                else LOG.debug("getSubItems failed for {} during registration; asked again after init", item, e);
                 discoveryFailed = true;
             } finally {
                 discovering = null;

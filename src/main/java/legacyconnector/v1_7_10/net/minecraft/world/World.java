@@ -512,8 +512,10 @@ public class World implements IBlockAccess {
         boolean shifted = deep ? shiftedPass() : mode == 2;
         if (!deep && !shifted && (y < 0 || y > 63)) return false;
         BlockState current = lvl().getBlockState(p);
+        // a block with a tile entity is a structure piece (a controller, chest or spawner set into rock), never an ore: refused as
+        // one, its generator found no tile entity where it had just placed the block and gave up the structure
         boolean ore = !state.isAir() && current.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)
-                && !state.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD);
+                && !state.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD) && !state.hasBlockEntity();
         // A bedrock ore (bedrock replaced by a solid block: HBM's bedrock ore and the depth rock around it, #380) belongs to the floor of
         // the world, which only the deep pass reaches: it is kept there whole and refused by the normal pass (no cell split). It was
         // refused by both, and the generator then failed on the missing tile entity of the refused ore, losing the rest of its chunk.
@@ -961,6 +963,9 @@ public class World implements IBlockAccess {
         BlockState state = BlockBridge.toModern(block, meta);
         BlockPos p = pos(x, y, z);
         if (outsideRegion(p)) {
+            // the deep pass drops what lies above its band (the normal pass built it); a generator asking for the tile entity of
+            // the block it just placed there gets a stand-in, as for the deep pass's other refused writes
+            if (inDeepPass()) mcc$deepRefused(p, state);
             deferOutsideRegion(p, state, -1);
             return false;
         }
@@ -1534,9 +1539,10 @@ public class World implements IBlockAccess {
 
     @Override
     public TileEntity getTileEntity(int x, int y, int z) {
-        if (outsideRegion(pos(x, y, z))) return deferredTile(pos(x, y, z));
+        if (outsideRegion(pos(x, y, z))) return inDeepPass() ? mcc$deepStandIn(pos(x, y, z)) : deferredTile(pos(x, y, z));
         TileEntity te = TileEntityBridge.legacyAt(this, pos(x, y, z));
-        return te == null && DEEP_REFUSED.get() != null ? mcc$deepStandIn(pos(x, y, z)) : te;
+        te = te == null && DEEP_REFUSED.get() != null ? mcc$deepStandIn(pos(x, y, z)) : te;
+        return te;
     }
 
     /**
@@ -1617,6 +1623,14 @@ public class World implements IBlockAccess {
         // as 1.7.10's chunk did: a tile entity above or below the world is dropped without a word (generators that place
         // decorations on the top layer of a fixed-height dimension set some one block above it; each one logged a warning)
         if (lvl().isOutsideBuildHeight(pos(x, y, z))) return;
+        // 1.7.10's Chunk.func_150812_a gave the tile entity this world and the position first, whatever the block there: a generator that
+        // makes its own tile entity when the world has none and fills it right away (a structure's door binding its key) needs its world
+        if (te != null) {
+            te.worldObj = this;
+            te.xCoord = x;
+            te.yCoord = y;
+            te.zCoord = z;
+        }
         TileEntityBridge.setAt(this, pos(x, y, z), te);
         // client: the block may be drawn from its tile (a packet handler swaps in the tile that names the texture)
         if (isRemote) markBlockRangeForRenderUpdate(x, y, z, x, y, z);
