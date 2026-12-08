@@ -285,9 +285,11 @@ public class GL11 extends GL11Guard {
      * The modern renderer resets a texture's filter to nearest whenever it draws with it (TextureStateShard), so a mod texture
      * remembers a linear magnification filter the legacy code asked for and keeps it through those resets.
      */
-    public static void glTexParameteri(int target, int pname, int param) {
-        if (DisplayLists.recording() && DisplayLists.record(() -> glTexParameteri(target, pname, param))) return;
+    public static void glTexParameteri(int target, int pname, int legacyParam) {
+        if (DisplayLists.recording() && DisplayLists.record(() -> glTexParameteri(target, pname, legacyParam))) return;
         if (!RenderSystem.isOnRenderThread()) return;
+        if (!coreTexParameter(pname)) return;
+        int param = coreTexParameterValue(pname, legacyParam);
         if (target == org.lwjgl.opengl.GL11.GL_TEXTURE_2D) {
             var tex = RenderContext.bindCurrentTextureToGl();
             if (pname == org.lwjgl.opengl.GL11.GL_TEXTURE_MAG_FILTER && tex instanceof legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.DynamicTexture.Modern m) {
@@ -300,8 +302,39 @@ public class GL11 extends GL11Guard {
     public static void glTexParameterf(int target, int pname, float param) {
         if (DisplayLists.recording() && DisplayLists.record(() -> glTexParameterf(target, pname, param))) return;
         if (!RenderSystem.isOnRenderThread()) return;
+        if (!coreTexParameter(pname)) return;
         if (target == org.lwjgl.opengl.GL11.GL_TEXTURE_2D) RenderContext.bindCurrentTextureToGl();
-        GL11Guard.glTexParameterf(target, pname, param);
+        if (isWrapParameter(pname) && param == GL_CLAMP_LEGACY) GL11Guard.glTexParameteri(target, pname, org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE);
+        else GL11Guard.glTexParameterf(target, pname, param);
+    }
+
+    /** GL_CLAMP (0x2900): a wrap mode the core profile removed (GL_INVALID_ENUM there); GL_CLAMP_TO_EDGE is what it looks like without a border. */
+    private static final int GL_CLAMP_LEGACY = 0x2900;
+
+    private static boolean isWrapParameter(int pname) {
+        return pname == org.lwjgl.opengl.GL11.GL_TEXTURE_WRAP_S || pname == org.lwjgl.opengl.GL11.GL_TEXTURE_WRAP_T
+            || pname == org.lwjgl.opengl.GL12.GL_TEXTURE_WRAP_R;
+    }
+
+    /** Legacy texture parameters the core profile no longer has (each one a GL_INVALID_ENUM per call): GL_GENERATE_MIPMAP, GL_DEPTH_TEXTURE_MODE, GL_TEXTURE_PRIORITY. */
+    private static boolean coreTexParameter(int pname) {
+        return pname != 0x8191 && pname != 0x884B && pname != 0x8066;
+    }
+
+    private static int coreTexParameterValue(int pname, int param) {
+        return isWrapParameter(pname) && param == GL_CLAMP_LEGACY ? org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE : param;
+    }
+
+    /**
+     * glHint: only the targets the core profile still has reach GL. The fixed-function hints (GL_PERSPECTIVE_CORRECTION_HINT, GL_POINT_SMOOTH_HINT,
+     * GL_FOG_HINT, GL_GENERATE_MIPMAP_HINT) are GL_INVALID_ENUM there, and renderers that set one every frame flood the GL debug log.
+     */
+    public static void glHint(int target, int mode) {
+        if (DisplayLists.recording() && DisplayLists.record(() -> glHint(target, mode))) return;
+        switch (target) {
+            case 0x0C52, 0x0C53, 0x84EF, 0x8B8B -> GL11Guard.glHint(target, mode); // line/polygon smooth, texture compression, derivative
+            default -> { }
+        }
     }
 
     public static void glCopyTexImage2D(int target, int level, int internalFormat, int x, int y, int width, int height, int border) {

@@ -29,8 +29,13 @@ public class BlockLeaves extends legacyconnector.v1_7_10.net.minecraft.block.Blo
         setTickRandomly(true); // 1.7.10's constructor: leaves tick at random so they can decay
     }
 
+    /** As 1.7.10's constructor: leaves are decorations, break at 0.2, dim light by one and sound like grass. */
     public BlockLeaves() {
         this(legacyconnector.v1_7_10.net.minecraft.block.material.Material.leaves);
+        setCreativeTab(legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs.tabDecorations);
+        setHardness(0.2F);
+        setLightOpacity(1);
+        setStepSound(soundTypeGrass);
     }
 
     /** Icon set in use: 0 fancy (cut out), 1 fast (opaque). */

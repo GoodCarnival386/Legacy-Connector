@@ -40,31 +40,72 @@ public final class LegacySprites {
             return Set.of();
         }
 
-        private final java.util.List<legacyconnector.v1_7_10.net.minecraft.client.resources.IResourceManagerReloadListener> listeners =
+        /** The game's listeners (shared: {@code Minecraft.getResourceManager()} is the one manager mods register with). */
+        private static final java.util.List<legacyconnector.v1_7_10.net.minecraft.client.resources.IResourceManagerReloadListener> LISTENERS =
                 new java.util.concurrent.CopyOnWriteArrayList<>();
+        /** Listeners whose registration call is still queued for the render thread. */
+        private static final Set<legacyconnector.v1_7_10.net.minecraft.client.resources.IResourceManagerReloadListener> PENDING =
+                java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+        /** How many listeners were registered when the first atlas stitch ran (after preInit); -1 before it. */
+        private static volatile int beforeFirstStitch = -1;
 
         /** As 1.7.10: a listener is told right away, and again whenever the game reloads. */
         @Override
         public void registerReloadListener(legacyconnector.v1_7_10.net.minecraft.client.resources.IResourceManagerReloadListener listener) {
-            listeners.add(listener);
+            LISTENERS.add(listener);
             notify(listener);
         }
 
         @Override
         public void reloadResources(List resourcePacks) {
-            for (var l : listeners) notify(l);
+            for (var l : LISTENERS) notify(l);
+        }
+
+        /** The first legacy atlas stitch runs now (Assets1710.firstStitch): listeners registered so far came in preInit. */
+        public static void mcc$firstStitch() {
+            if (beforeFirstStitch < 0) beforeFirstStitch = LISTENERS.size();
+        }
+
+        /**
+         * A 1.7.10 resource reload, which the generated pack's build stands for: the manager told its listeners in registration
+         * order, and the texture manager (registered by startGame right after preInit) restitched the atlases among them. So a
+         * listener registered in preInit ran before {@code TextureStitchEvent.Pre}, one registered later ran after it.
+         * {@code beforeStitch} picks the half. LOTR's item renderer manager builds new large-item renderers on every reload and
+         * registers their icons in its Pre handler: told after the stitch (its registration call queued for the render thread
+         * ran after both stitches here) every LOTR large weapon kept a null icon and was invisible in hand.
+         * Render thread only (listeners upload textures with raw GL); elsewhere the old behaviour stays.
+         */
+        public static void mcc$reload(boolean beforeStitch) {
+            if (!com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) return;
+            ModResources manager = mcc$manager();
+            if (manager == null) return;
+            int split = beforeFirstStitch < 0 ? LISTENERS.size() : Math.min(beforeFirstStitch, LISTENERS.size());
+            var all = List.copyOf(LISTENERS);
+            for (int i = beforeStitch ? 0 : split, end = beforeStitch ? split : all.size(); i < end; i++) {
+                var listener = all.get(i);
+                PENDING.remove(listener); // this reload replaces its queued registration call
+                manager.notifyNow(listener);
+            }
+        }
+
+        private static ModResources mcc$manager() {
+            var rm = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().getResourceManager();
+            return rm instanceof ModResources m ? m : null;
         }
 
         /**
          * 1.7.10 loaded mods on the GL thread, so listeners upload textures with raw GL calls (Decocraft); here mods
          * register them from NeoForge's loading threads, which have no GL context (a driver call aborts the JVM). Off
-         * the render thread the call is queued for it.
+         * the render thread the call is queued for it (and dropped if a reload told the listener first).
          */
         private void notify(legacyconnector.v1_7_10.net.minecraft.client.resources.IResourceManagerReloadListener listener) {
             if (com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) {
                 notifyNow(listener);
             } else {
-                com.mojang.blaze3d.systems.RenderSystem.recordRenderCall(() -> notifyNow(listener));
+                PENDING.add(listener);
+                com.mojang.blaze3d.systems.RenderSystem.recordRenderCall(() -> {
+                    if (PENDING.remove(listener)) notifyNow(listener);
+                });
             }
         }
 

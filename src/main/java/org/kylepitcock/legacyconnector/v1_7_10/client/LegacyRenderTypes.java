@@ -302,6 +302,24 @@ public final class LegacyRenderTypes extends RenderType {
         return SKY_UNTEXTURED;
     }
 
+    private static final RenderType SKY_UNTEXTURED_ADDITIVE = skyUntexturedAdditive("legacyconnector_sky_untextured_additive", ADDITIVE_TRANSPARENCY);
+    private static final RenderType SKY_UNTEXTURED_ADDITIVE_ALPHA = skyUntexturedAdditive("legacyconnector_sky_untextured_additive_alpha", LIGHTNING_TRANSPARENCY);
+
+    private static RenderType skyUntexturedAdditive(String name, TransparencyStateShard transparency) {
+        return create(name, DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1536, false, false,
+                CompositeState.builder()
+                        .setShaderState(POSITION_COLOR_SHADER)
+                        .setTransparencyState(transparency)
+                        .setCullState(NO_CULL)
+                        .setWriteMaskState(COLOR_WRITE)
+                        .createCompositeState(false));
+    }
+
+    /** Untextured sky geometry blended with GL_ONE (GL_SRC_ALPHA, GL_ONE when {@code alpha}): no depth writes, as every 1.7.10 sky. */
+    public static RenderType skyUntexturedAdditive(boolean alpha) {
+        return alpha ? SKY_UNTEXTURED_ADDITIVE_ALPHA : SKY_UNTEXTURED_ADDITIVE;
+    }
+
     public static RenderType particle(ResourceLocation texture, boolean blend) {
         return PARTICLE.apply(texture, blend);
     }

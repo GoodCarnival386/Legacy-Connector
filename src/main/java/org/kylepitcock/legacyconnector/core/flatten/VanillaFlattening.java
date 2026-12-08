@@ -51,6 +51,7 @@ public final class VanillaFlattening {
 
     /** 1.7.10's head block. */
     private static final int SKULL_ID = 144;
+    private static final int FLOWER_POT_ID = 140;
 
     private VanillaFlattening() {}
 
@@ -116,12 +117,23 @@ public final class VanillaFlattening {
                 built[SKULL_ID << 4 | meta] = Blocks.SKELETON_WALL_SKULL.defaultBlockState()
                         .setValue(net.minecraft.world.level.block.WallSkullBlock.FACING, skullFacing(meta));
             }
+            // The flattening puts a cactus in every flower pot (id 140): the plant came from the pot's block entity, which the block state
+            // fixers never read (1.7.10's metadata was only the plant's damage, 1.12's an unused legacy_data). The legacy pot is the empty pot;
+            // its tile entity (TileEntityFlowerPot) swaps in the potted block of the plant.
+            for (int meta = 0; meta < 16; meta++) built[FLOWER_POT_ID << 4 | meta] = Blocks.FLOWER_POT.defaultBlockState();
             for (int key = 0; key < 4096; key++) {
                 BlockState s = built[key];
                 if (s == null) continue;
                 if (builtReverseStates.putIfAbsent(s, key) == null) {
                     builtReverseBlocks.putIfAbsent(s.getBlock(), key);
                     keysByBlock.computeIfAbsent(s.getBlock(), block -> new java.util.ArrayList<>()).add(key);
+                }
+            }
+            // Every potted plant reads as the flower pot (its plant through TileEntityFlowerPot), as a pot was one block in 1.7.10: LOTR
+            // compares world.getBlock(...) with Blocks.flower_pot to put its plants in a pot; as modern-only blocks nothing matched.
+            for (Block block : BuiltInRegistries.BLOCK) {
+                if (block instanceof net.minecraft.world.level.block.FlowerPotBlock pot && pot.getEmptyPot() == Blocks.FLOWER_POT) {
+                    builtReverseBlocks.putIfAbsent(block, FLOWER_POT_ID << 4);
                 }
             }
             // the canonical keys of each block, so nearestLegacyKey scans a block's own states instead of all 4096

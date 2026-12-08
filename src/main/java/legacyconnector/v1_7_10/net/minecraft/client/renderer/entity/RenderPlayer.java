@@ -24,6 +24,25 @@ public class RenderPlayer extends RendererLivingEntity {
     }
 
     /**
+     * While true the game's own player renderer has drawn the player and this renderer runs only for what a mod's subclass adds (see
+     * {@code LegacyPlayerRendererOverride}): the skin pass and the armour passes of the base class draw nothing, a subclass's own drawing
+     * (DragonAPI's glow over the model) still does. Render thread only.
+     */
+    public static boolean mcc$additionsOnly;
+
+    /** Whether this renderer still draws the stock player model it was built with (a mod's subclass that only adds to the player). */
+    public boolean mcc$stockModel() {
+        return mainModel == modelBipedMain && modelBipedMain != null && modelBipedMain.getClass() == ModelBiped.class;
+    }
+
+    @Override
+    protected void renderModel(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity, float swing, float swingAmount, float age, float headYaw,
+            float pitch, float scale) {
+        if (mcc$additionsOnly) return;
+        super.renderModel(entity, swing, swingAmount, age, headYaw, pitch, scale);
+    }
+
+    /**
      * Draws the player's right arm in the current pose, as item renderers that hold their item in first person expect
      * (Thaumcraft's Thaumometer): the modern player renderer's own arm, with the player's skin.
      */
@@ -110,6 +129,7 @@ public class RenderPlayer extends RendererLivingEntity {
      * model (leggings use the thinner one). 15 for an enchanted piece (1.7.10 drew the glint then), 1 otherwise, -1 for none.
      */
     protected int shouldRenderPass(legacyconnector.v1_7_10.net.minecraft.client.entity.AbstractClientPlayer player, int pass, float partialTicks) {
+        if (mcc$additionsOnly) return -1;  // the game's armour layer drew it
         legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack = player.inventory.armorItemInSlot(3 - pass);
         if (stack == null || !(stack.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemArmor)) return -1;
         bindTexture(RenderBiped.getArmorResource(player, stack, pass, null));
