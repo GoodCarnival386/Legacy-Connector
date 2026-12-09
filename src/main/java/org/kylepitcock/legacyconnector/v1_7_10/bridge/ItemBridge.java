@@ -870,7 +870,10 @@ public final class ItemBridge {
         if (item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemSword) return 1.6D;
         if (item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemPickaxe) return 1.2D;
         if (item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemSpade || item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemAxe) return 1.0D;
-        return Double.NaN;
+        // other tools (hammers, multi-tools, mattocks) swing like the pickaxe; any other item with attack damage (mods' weapons that do not extend
+        // ItemSword: daggers, scythes, battleaxes) like a sword. Asked only for items that deal damage.
+        if (item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemTool) return 1.2D;
+        return 1.6D;
     }
 
     private static net.minecraft.world.item.Item.Properties properties(Item item) {

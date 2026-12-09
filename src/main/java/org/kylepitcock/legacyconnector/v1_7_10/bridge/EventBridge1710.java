@@ -532,6 +532,15 @@ public final class EventBridge1710 {
             if (legacy.getResult() == Event.Result.ALLOW) e.setResult(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck.Result.SUCCEED);
             else if (legacy.getResult() == Event.Result.DENY) e.setResult(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck.Result.FAIL);
         });
+        // 1.21's bow zoom (vanilla gives it to its own bow only): a legacy bow narrows the view while drawn, by vanilla's formula
+        gameBus.addListener(net.neoforged.bus.api.EventPriority.HIGH, (net.neoforged.neoforge.client.event.ComputeFovModifierEvent e) -> {
+            var p = e.getPlayer();
+            if (!p.isUsingItem() || !(p.getUseItem().getItem() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyItemAdapter adapter)
+                    || !(adapter.legacyItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBow)) return;
+            float drawn = p.getTicksUsingItem() / 20.0F;
+            drawn = drawn > 1.0F ? 1.0F : drawn * drawn;
+            e.setNewFovModifier(e.getNewFovModifier() * (1.0F - drawn * 0.15F));
+        });
         gameBus.addListener((net.neoforged.neoforge.client.event.ComputeFovModifierEvent e) -> {
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.FOVUpdateEvent.class)) return;
             if (!(player(e.getPlayer()) instanceof legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP)) return;
