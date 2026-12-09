@@ -148,6 +148,8 @@
     "CollisionContextOfNullMixin"
   ],
   "client": [
+    "ModelLoaderProgressMixin",
+    "ModelBakeryProgressMixin",
     "MouseHandlerTestWindowMixin",
     "WindowTestHiddenMixin",
     "AdvancementToastAchievementMixin",

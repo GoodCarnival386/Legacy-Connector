@@ -165,17 +165,23 @@ keeps the translated jars, then `./gradlew textureReport -PlegacyJar=<dir>/a.tra
 
 ## Legacy loading screen (early window)
 
-The loader jar also offers FML's early loading window in the colours of the Forge loading screen of 1.7.10 and 1.12.2: a white page with
-the Mojang logo, the progress bars and the memory bar in red. Turn it on in `config/fml.toml`:
+The loader jar also offers FML's early loading window dressed as the Forge loading screen of 1.7.10 and 1.12.2: a white page, the old
+Mojang logo in the middle, Forge's animated anvil in the bottom right corner, the memory bar and the progress bars in red. Turn it on in
+`config/fml.toml`:
 
 ```toml
 earlyWindowProvider = "legacyconnector"
 ```
 
-Everything on it is FML's own (`DisplayWindow`: the window, logo, bars, memory bar, font, the hand-over to the game and the loading
-overlay); `loader/.../earlywindow/LegacySplashWindow` only sets FML's colour schemes before the window starts (the light one white and
-red, the dark Mojang Studios background one black and red). If that fails, FML's own colours stay and the log says why. The default stays
-`fmlearlywindow`.
+The window itself is FML's (`DisplayWindow`: the window, bars, memory bar, font, the hand-over to the game and the loading overlay).
+`loader/.../earlywindow/LegacySplashWindow` sets FML's colour schemes before the window starts (the light one white and red, the dark
+Mojang Studios background one black and red) and swaps two of FML's elements for `LegacySplashLogos`: the old Mojang logo where FML draws
+the Mojang Studios one, Forge's anvil where FML draws its fox. The old Mojang logo is Mojang's art and is not shipped: it is read from the
+player's own Minecraft 1.12.2 (else 1.7.10) client jar wherever a launcher keeps it (the same lookup as the coremod hooks, without the
+download); without one, FML's Mojang Studios logo stays. Forge's anvil (`legacyconnector/earlywindow/forge.png`, from Forge 1.12.2) is
+LGPL 2.1 and ships with its notice. Under this window the game also shows Forge 1.12's "ModelLoader" bars for 1.21.1's model loading
+(`client/ModelLoaderProgress`: block states, item models, baking, each labelled with the model at work). If anything fails, FML's own
+screen stays and the log says why. The default stays `fmlearlywindow`.
 
 ## Old or new style textures (`textures.style`)
 
