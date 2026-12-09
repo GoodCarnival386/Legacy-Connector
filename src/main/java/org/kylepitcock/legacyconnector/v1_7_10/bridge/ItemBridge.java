@@ -1086,6 +1086,11 @@ public final class ItemBridge {
                 // 1.7.10's spawn egg damage is the entity id: that entity's own egg (SpawnEggIds)
                 net.minecraft.world.item.SpawnEggItem egg = SpawnEggIds.eggOf(meta);
                 if (egg != null) return new net.minecraft.world.item.ItemStack(egg, count);
+                // no mob with an egg has this id: 1.7.10's egg spawned nothing (named "Spawn"); the data fixers would make it a
+                // working egg of one fixed mob, so it is the inert placeholder carrying its damage
+                var inert = new net.minecraft.world.item.ItemStack(Items.BARRIER, Math.max(count, 1));
+                inert.set(CompatComponents.legacyMeta(), meta);
+                return inert;
             }
             net.minecraft.world.item.Item fixed = fixedModern(info, meta);
             net.minecraft.world.item.Item modern = fixed != null ? fixed : vanillaItem(info.legacyName(), item.getHasSubtypes() ? meta : 0);

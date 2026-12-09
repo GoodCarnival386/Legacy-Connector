@@ -590,7 +590,7 @@ public final class LegacyJarTransformer {
                 result.notes.add("Skipped unreadable class " + e.getKey() + ": " + ex);
                 continue;
             }
-            if (version == LegacyVersion.V1_12_2) {
+            if (LegacyMixinConfigs.handles(version)) {
                 LegacyMixinConfigs.relocateSelectors(node, remapper);
                 LegacyMixinConfigs.redirectRegistration(node);
                 optionalCaptures += LegacyMixinConfigs.softenShimLocalCapture(node, hierarchy);
@@ -685,7 +685,7 @@ public final class LegacyJarTransformer {
             for (ClassNode node : nodes.values()) org.kylepitcock.legacyconnector.loader.transform.compat.CraftTweakerSidecar1122.apply(node);
         }
         for (ClassNode node : nodes.values()) CustomMainMenuVersionFix.apply(node);
-        if (version == LegacyVersion.V1_12_2) for (ClassNode node : nodes.values()) LegacyMixinConfigs.relaxInjectors(node);
+        if (LegacyMixinConfigs.handles(version)) for (ClassNode node : nodes.values()) LegacyMixinConfigs.relaxInjectors(node);
         for (ClassNode node : nodes.values()) {
             // the fix renames a method: refresh the member index the link check reads
             if (org.kylepitcock.legacyconnector.loader.transform.compat.UpdateCheckFix.apply(node) > 0) hierarchy.addLocal(ClassInfo.of(node));
@@ -802,7 +802,7 @@ public final class LegacyJarTransformer {
             }
         }
         outResources.putAll(resources.finish());
-        if (version == LegacyVersion.V1_12_2 && jar.hasMods()) {
+        if (LegacyMixinConfigs.handles(version) && jar.hasMods()) {
             jar.mixinConfigResources.clear();
             java.util.Set<String> droppedMixins = new java.util.HashSet<>();
             result.notes.addAll(LegacyMixinConfigs.apply(jar, outResources, nodes, hierarchy, droppedMixins));

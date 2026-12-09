@@ -41,6 +41,21 @@ public class ItemMonsterPlacer extends Item {
         }
     }
 
+    /**
+     * 1.7.10: "Spawn" and the entity's name, or "Spawn" alone for an id with no entity (mods test for that name: Solaris's
+     * Soul Cairn refunds the shot). Ids with an egg keep the modern egg's name.
+     */
+    @Override
+    public String getItemStackDisplayName(ItemStack stack) {
+        if (mcc$vanilla == null || stack == null || org.kylepitcock.legacyconnector.v1_7_10.bridge.SpawnEggIds.eggOf(stack.getItemDamage()) != null) {
+            return super.getItemStackDisplayName(stack);
+        }
+        String name = EntityList.getStringFromID(stack.getItemDamage());
+        String out = "Spawn";
+        if (name != null) out += " " + legacyconnector.v1_7_10.net.minecraft.util.StatCollector.translateToLocal("entity." + name + ".name");
+        return out;
+    }
+
     private static final legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureMap EGG_ICONS =
             new legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureMap(1, "textures/items");
 

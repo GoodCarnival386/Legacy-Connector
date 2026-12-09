@@ -17,7 +17,8 @@ import org.objectweb.asm.tree.MethodInsnNode;
 
 /**
  * Mixin configs shipped by a 1.12.2 mod (MixinBooter / Mixin 0.7 style: {@code MixinConfigs} manifest attribute, early and late
- * mixin loaders; all of them leave the config json in the jar). They are registered with NeoForge through {@code [[mixins]]} in the
+ * mixin loaders; all of them leave the config json in the jar) or a 1.7.10 mod (UniMixins / GTNH Mixin, same manifest attribute: patch
+ * mods such as Solaris that rewrite other mods' methods). They are registered with NeoForge through {@code [[mixins]]} in the
  * generated {@code neoforge.mods.toml}, so Mixin applies them like any modern mod's.
  *
  * <p>Only mixins that target a class of a translated legacy jar survive: mixins aimed at vanilla Minecraft or Forge classes cannot
@@ -31,6 +32,11 @@ final class LegacyMixinConfigs {
     private static final Gson GSON = new Gson();
 
     private LegacyMixinConfigs() {}
+
+    /** Versions whose jars' mixin configs are applied. */
+    static boolean handles(org.kylepitcock.legacyconnector.loader.LegacyVersion version) {
+        return version == org.kylepitcock.legacyconnector.loader.LegacyVersion.V1_12_2 || version == org.kylepitcock.legacyconnector.loader.LegacyVersion.V1_7_10;
+    }
 
     /**
      * Moves the mixin configs found in {@code other} to their rewritten form, returning the notes to report. The resource names of
@@ -62,18 +68,23 @@ final class LegacyMixinConfigs {
                     continue;
                 }
                 String pkg = cfg.get("package").getAsString().replace('.', '/') + "/";
+                // 1.7.10: only mixins on mod classes. The 1.7.10 engine classes are the layer's own translation of the API (their
+                // bodies are not the game's), and the engine patches of 1.7.10 mixin mods (spawning, respawn, chunk loading) are
+                // what 1.21 does natively.
+                boolean shimTargets = jar.version != org.kylepitcock.legacyconnector.loader.LegacyVersion.V1_7_10;
                 int total = 0, kept = 0;
                 List<String> dropped = new ArrayList<>();
                 // which mixin classes of the jar apply: a mixin whose superclass is a mixin that does not apply cannot apply either (Mixin
                 // fails the whole target class, and a failed super call is a fatal transformer error)
                 java.util.Set<String> mixinClasses = new java.util.HashSet<>(), ok = new java.util.HashSet<>();
+                if (cfg.has("plugin")) addPluginMixins(cfg, pkg, nodes);
                 for (String section : new String[] {"mixins", "client", "server"}) {
                     if (!cfg.has(section) || !cfg.get(section).isJsonArray()) continue;
                     for (JsonElement m : cfg.getAsJsonArray(section)) {
                         String cls = pkg + m.getAsString().replace('.', '/');
                         mixinClasses.add(cls);
                         ClassNode node = nodes.get(cls);
-                        if (node != null && !missingSpongeListenerType(node, hierarchy) && targetsLegacy(node, nodes, hierarchy)) ok.add(cls);
+                        if (node != null && !missingSpongeListenerType(node, hierarchy) && targetsLegacy(node, nodes, hierarchy, shimTargets)) ok.add(cls);
                     }
                 }
                 for (boolean changed = true; changed; ) {
@@ -118,6 +129,8 @@ final class LegacyMixinConfigs {
                     if ("@env(INIT)".equalsIgnoreCase(phase) || "@env(PREINIT)".equalsIgnoreCase(phase)) cfg.remove("target");
                 }
                 cfg.remove("refmap");
+                // GTNH Mixin's "0.8.5-GTNH": the host's Mixin is newer than any legacy one
+                cfg.remove("minVersion");
                 if (!org.kylepitcock.legacyconnector.loader.transform.compat.ZenUtilsPlugin1122.admit(jar, name, cfg)) cfg.remove("plugin");
                 JsonObject injectors = cfg.has("injectors") && cfg.get("injectors").isJsonObject() ? cfg.getAsJsonObject("injectors") : new JsonObject();
                 injectors.addProperty("defaultRequire", 0);
@@ -133,6 +146,29 @@ final class LegacyMixinConfigs {
             }
         }
         return notes;
+    }
+
+    /**
+     * A config plugin's {@code getMixins()} adds mixins the json does not list (Solaris lists its single-mod mixins in an enum and
+     * returns those whose target mod's jar is in the mods folder). The plugin is not run here (it is legacy launcher code), so every
+     * {@code @Mixin} class of the config's package that no section lists joins "mixins"; the target check below keeps the ones whose
+     * target class is in the mod set, which is what such plugins decide.
+     */
+    private static void addPluginMixins(JsonObject cfg, String pkg, Map<String, ClassNode> nodes) {
+        java.util.Set<String> listed = new java.util.HashSet<>();
+        for (String section : new String[] {"mixins", "client", "server"}) {
+            if (cfg.has(section) && cfg.get(section).isJsonArray()) for (JsonElement m : cfg.getAsJsonArray(section)) listed.add(m.getAsString());
+        }
+        JsonArray mixins = cfg.has("mixins") && cfg.get("mixins").isJsonArray() ? cfg.getAsJsonArray("mixins") : new JsonArray();
+        List<String> added = new ArrayList<>();
+        for (ClassNode node : nodes.values()) {
+            if (!node.name.startsWith(pkg) || !hasAnnotation(node.invisibleAnnotations, MIXIN_DESC)) continue;
+            String rel = node.name.substring(pkg.length()).replace('/', '.');
+            if (!listed.contains(rel)) added.add(rel);
+        }
+        java.util.Collections.sort(added);
+        for (String rel : added) mixins.add(rel);
+        cfg.add("mixins", mixins);
     }
 
     /** A Sponge event listener merged into an otherwise usable target cannot be reflected when
@@ -282,7 +318,7 @@ final class LegacyMixinConfigs {
         return false;
     }
 
-    private static boolean targetsLegacy(ClassNode mixin, Map<String, ClassNode> nodes, Hierarchy hierarchy) {
+    private static boolean targetsLegacy(ClassNode mixin, Map<String, ClassNode> nodes, Hierarchy hierarchy, boolean shimTargets) {
         List<AnnotationNode> annotations = mixin.invisibleAnnotations;
         if (annotations == null) return false;
         for (AnnotationNode a : annotations) {
@@ -297,7 +333,7 @@ final class LegacyMixinConfigs {
                     if (nodes.containsKey(target) || hierarchy.isLocal(target) || hierarchy.isPeer(target)) return true;
                     // a mixin on a vanilla class the shim has (EntityWolf: Wolf Armor and Storage makes it implement its IArmoredWolf):
                     // the shim class is what the mod sees at run time, so the mixin applies there when its @Shadow/@Accessor members exist
-                    if (hierarchy.isShim(target) && shadowsExist(mixin, target, hierarchy) && injectorsResolve(mixin, target, hierarchy)) return true;
+                    if (shimTargets && hierarchy.isShim(target) && shadowsExist(mixin, target, hierarchy) && injectorsResolve(mixin, target, hierarchy)) return true;
                 }
             }
         }

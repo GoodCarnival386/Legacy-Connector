@@ -459,7 +459,8 @@ Note: the Alfheim patches were verified with ASJCore and Botania in the jar set.
 
 ## Solaris
 
-- **n.a.** — respawn into lava (LC never applies 1.7.10 mixins, so Solaris's respawn-dimension override does not run; vanilla 1.21 respawn applies)
+- **n.a.** — respawn into lava (LC applies 1.7.10 mixins on mod classes only, so Solaris's respawn-dimension override, a vanilla-class mixin, does not run; vanilla 1.21 respawn applies)
+- **handled by LC** — Solaris's mixins on other mods' classes (Soul Cairn's rewritten Soul Shot, LOTR, Witchery, Galacticraft, ...) apply when their target mod is installed
 
 ## Thermal Dynamics
 

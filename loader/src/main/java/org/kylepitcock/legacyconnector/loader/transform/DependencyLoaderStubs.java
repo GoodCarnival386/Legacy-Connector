@@ -15,6 +15,10 @@ import org.objectweb.asm.tree.MethodNode;
  * <ul>
  *   <li>FalsePattern's Deploader ({@code <shade prefix>/falsepattern/deploader/DeploaderStub}): {@code bootstrap(Z)V} unpacks
  *   and starts the deploader jar, {@code runDepLoader()V} downloads every dependency list it found; both become no-ops.</li>
+ *   <li>ChickenBones' DepLoader ({@code [<shade prefix>/]codechicken/core/launch/DepLoader}, CodeChickenCore's and the copies mods shade,
+ *   e.g. under {@code thaumcraft/}): the static {@code load()} and the setup hook {@code call()} run {@code DepLoadInst.load()}, which
+ *   downloads the mod's listed dependencies (Baubles, ForgeMultipart, CodeChickenLib) from dead links and shows a dialog that stops the
+ *   launch when that fails. All three return at once: the dependencies are bridged or must be installed like any mod.</li>
  * </ul>
  */
 final class DependencyLoaderStubs {
@@ -22,6 +26,9 @@ final class DependencyLoaderStubs {
 
     /** Number of downloader entry points emptied in this class. */
     static int apply(ClassNode node) {
+        if (node.name.endsWith("codechicken/core/launch/DepLoader") || node.name.endsWith("codechicken/core/launch/DepLoader$DepLoadInst")) {
+            return chickenBones(node);
+        }
         if (!node.name.endsWith("falsepattern/deploader/DeploaderStub")) return 0;
         int n = 0;
         for (MethodNode m : node.methods) {
@@ -34,6 +41,26 @@ final class DependencyLoaderStubs {
             m.localVariables = null;
             m.maxStack = 0;
             m.maxLocals = org.objectweb.asm.Type.getArgumentsAndReturnSizes(m.desc) >> 2;
+            n++;
+        }
+        return n;
+    }
+
+    private static int chickenBones(ClassNode node) {
+        int n = 0;
+        for (MethodNode m : node.methods) {
+            boolean stat = (m.access & Opcodes.ACC_STATIC) != 0;
+            boolean load = m.name.equals("load") && m.desc.equals("()V");
+            boolean call = !stat && m.name.equals("call") && m.desc.equals("()Ljava/lang/Void;");
+            if (!load && !call) continue;
+            if ((m.access & Opcodes.ACC_ABSTRACT) != 0) continue;
+            m.instructions = new InsnList();
+            if (call) m.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+            m.instructions.add(new InsnNode(call ? Opcodes.ARETURN : Opcodes.RETURN));
+            m.tryCatchBlocks.clear();
+            m.localVariables = null;
+            m.maxStack = call ? 1 : 0;
+            m.maxLocals = stat ? 0 : 1;
             n++;
         }
         return n;
