@@ -281,7 +281,7 @@ public final class MetalCatalog {
                 String level = harvest <= 0 ? "wood" : harvest == 1 ? "stone" : harvest == 2 ? "iron" : harvest == 3 ? "diamond" : "netherite";
                 // Tinkers: mining speed in hundredths (iron 600), attack as the head's damage bonus (iron 2); no enchantability (a mid value)
                 m.stats = new Stats(uses(intField(tm, "durability", 250), level), intField(tm, "miningspeed", 600) / 100.0F, intField(tm, "attack", 2), 12, level,
-                        "Tinkers material " + field(tm, "materialName"));
+                        "Tinkers material " + field(tm, "materialName") + unbreakableNote(intField(tm, "durability", 250)));
                 int color = intField(tm, "primaryColor", 0);
                 if (color != 0) m.color = color & 0xFFFFFF;
                 added++;
@@ -379,7 +379,13 @@ public final class MetalCatalog {
     static Stats legacy(legacyconnector.v1_7_10.net.minecraft.item.Item.ToolMaterial tm, String source) {
         int h = tm.getHarvestLevel();
         String level = h <= 0 ? "wood" : h == 1 ? "stone" : h == 2 ? "iron" : h == 3 ? "diamond" : "netherite";
-        return new Stats(uses(tm.getMaxUses(), level), tm.getEfficiencyOnProperMaterial(), tm.getDamageVsEntity(), tm.getEnchantability(), level, source);
+        return new Stats(uses(tm.getMaxUses(), level), tm.getEfficiencyOnProperMaterial(), tm.getDamageVsEntity(), tm.getEnchantability(), level,
+                source + unbreakableNote(tm.getMaxUses()));
+    }
+
+    /** Marks a source whose own uses were "unbreakable" (Tetra gives such a material the Unbreaking trait). */
+    static String unbreakableNote(int uses) {
+        return uses > UNBREAKABLE_USES ? ", unbreakable" : "";
     }
 
     /** Above this, a material's uses mean "never wears out" (energy tools: Integer.MAX_VALUE), not a durability. */
@@ -436,7 +442,7 @@ public final class MetalCatalog {
         else if (tag.contains("diamond")) level = "diamond";
         else if (tag.contains("netherite")) level = "netherite";
         else level = tier.getUses() >= 2000 ? "netherite" : tier.getUses() >= 1000 ? "diamond" : tier.getUses() >= 200 ? "iron" : "stone";
-        return new Stats(uses(tier.getUses(), level), tier.getSpeed(), tier.getAttackDamageBonus(), tier.getEnchantmentValue(), level, source);
+        return new Stats(uses(tier.getUses(), level), tier.getSpeed(), tier.getAttackDamageBonus(), tier.getEnchantmentValue(), level, source + unbreakableNote(tier.getUses()));
     }
 
     // ------------------------------------------------------------------ colour

@@ -3,18 +3,20 @@ package org.kylepitcock.legacyconnector.compat.tetra;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.util.Locale;
+import java.util.regex.Pattern;
 import org.kylepitcock.legacyconnector.compat.MetalCatalog;
 
 /**
- * Puts a generated material on Tetra's scale and gives it a trait, by rules on the metal's own stats (and a few words of its name, which any
- * mod's metal may carry): no table of particular metals or mods.
+ * Puts a generated material on Tetra's scale and gives it traits, by rules on the metal's own stats (and a few words of its name, which any
+ * mod's metal may carry): no table of particular metals or mods. The trait set and texture variants follow what Tetra's own materials and
+ * the Tetranomicon add-on use for other mods' materials.
  *
  * <p>Rebalance: a metal's numbers come from its own mod's scale (Tinkers' durabilities, energy tools' "unbreakable", fast nether metals), so
  * each is clamped around Tetra's own material of the same tool level (iron 5 damage / 250 uses / speed 6, diamond 6 / 1561 / 8, netherite
  * 7.24 / 2031 / 9; stones: Tetra's stone, blackstone, obsidian): durability between half and one and a half times it, damage and speed
  * within a band around it.
  *
- * <p>Traits, from the effects and improvements Tetra's own materials use, the first rule that fits:
+ * <p>First trait, the first rule that fits:
  * <ul>
  * <li>"ender" in the name: Ender Reverb (struck targets are teleported about), stronger from diamond level.</li>
  * <li>a fire word (blaze, fire, flame, infern, lava, magma, molten, nether): Fiery Self.</li>
@@ -23,9 +25,18 @@ import org.kylepitcock.legacyconnector.compat.MetalCatalog;
  * <li>durability well above its level (1.2 times or more): Stabilizing.</li>
  * <li>a soft metal (below iron's durability at iron level or under): Workable.</li>
  * </ul>
+ * Second trait, the first that fits: Unbreaking for a material its own mod made unbreakable (energy tools), Stun for storm words, Backstab
+ * for shadow words, Crushing for a heavy material (damage above its level, speed at or below), Armor Penetration for a netherite-level
+ * metal at least as durable as netherite.
+ *
+ * <p>Textures: heavy materials use Tetra's {@code heavy} variant, precious ones (enchantability 18 or more) its {@code shiny} metal.
  */
 final class TetraTuning {
     private TetraTuning() {}
+
+    private static final Pattern FIRE = Pattern.compile(".*(blaze|fire|flame|infern|lava|magma|molten|nether|hellfire|ember).*");
+    private static final Pattern STORM = Pattern.compile(".*(thunder|storm|lightning|electr|volt|spark|shock).*");
+    private static final Pattern SHADOW = Pattern.compile(".*(shadow|dark|sculk|night|umbra|shade|dusk|void).*");
 
     private record Anchor(float damage, int uses, float speed) {}
 
@@ -46,7 +57,7 @@ final class TetraTuning {
         };
     }
 
-    /** Rebalances the generated material and adds its trait. */
+    /** Rebalances the generated material, adds its traits and picks its texture variant. */
     static void apply(String name, MetalCatalog.Stats s, String category, JsonObject o) {
         Anchor a = anchor(category, s.level());
         int uses = Math.round(clamp(s.uses(), a.uses * 0.5F, a.uses * 1.5F));
@@ -58,34 +69,91 @@ final class TetraTuning {
 
         String n = name.toLowerCase(Locale.ROOT);
         boolean high = s.level().equals("diamond") || s.level().equals("netherite");
+        boolean heavy = s.damage() + 3.0F >= a.damage + 1.0F && s.speed() <= a.speed;
+        boolean precious = s.enchantability() >= 18;
+        JsonObject effects = new JsonObject();
+        JsonObject improvements = new JsonObject();
         if (n.contains("ender")) {
-            effect(o, "enderReverb", high ? 6 : 4, 0.3F);
-        } else if (n.matches(".*(blaze|fire|flame|infern|lava|magma|molten|nether).*")) {
-            effect(o, "fierySelf", high ? 3 : 2, 0.1F);
-        } else if (s.enchantability() >= 18) {
-            JsonObject e = new JsonObject();
-            e.addProperty("intuit", s.enchantability() >= 25 ? 2 : 1);
-            o.add("effects", e);
+            pair(effects, "enderReverb", high ? 6 : 4, 0.3F);
+        } else if (FIRE.matcher(n).matches()) {
+            pair(effects, "fierySelf", high ? 3 : 2, 0.1F);
+        } else if (precious) {
+            effects.addProperty("intuit", s.enchantability() >= 25 ? 2 : 1);
         } else if (s.speed() >= a.speed + 2.0F) {
-            effect(o, "criticalStrike", high ? 20 : 10, high ? 2.0F : 1.5F);
+            pair(effects, "criticalStrike", high ? 20 : 10, high ? 2.0F : 1.5F);
         } else if (s.uses() >= a.uses * 1.2F) {
-            JsonObject e = new JsonObject();
-            e.addProperty("stabilizing", high ? 15 : 10);
-            o.add("effects", e);
+            effects.addProperty("stabilizing", high ? 15 : 10);
         } else if (s.uses() < 250 && !high) {
-            JsonObject i = new JsonObject();
-            i.addProperty("workable", 1);
-            o.add("improvements", i);
+            improvements.addProperty("workable", 1);
         }
+        if (s.source().contains("unbreakable")) {
+            effects.addProperty("unbreaking", 1);
+        } else if (STORM.matcher(n).matches()) {
+            pair(effects, "stun", 15, 2.0F);
+        } else if (SHADOW.matcher(n).matches()) {
+            effects.addProperty("backstab", 3);
+        } else if (heavy) {
+            effects.addProperty("crushing", 2);
+        } else if (s.level().equals("netherite") && s.uses() >= a.uses && !category.equals("stone")) {
+            effects.addProperty("armorPenetration", 15);
+        }
+        if (effects.size() > 0) o.add("effects", effects);
+        if (improvements.size() > 0) o.add("improvements", improvements);
+
+        JsonArray textures = new JsonArray();
+        String[] variant = switch (category) {
+            case "stone" -> heavy ? new String[] {"heavy", "grainy", "crude", "default"} : new String[] {"grainy", "crude", "default"};
+            case "gem" -> new String[] {"shiny", "crude"};
+            default -> heavy ? new String[] {"heavy", "metal", "default"}
+                    : precious ? new String[] {"shiny", "metal", "default"} : new String[] {"metal", "default"};
+        };
+        for (String t : variant) textures.add(t);
+        o.add("textures", textures);
     }
 
-    private static void effect(JsonObject o, String key, float level, float strength) {
-        JsonObject e = new JsonObject();
+    /** A gem's socket (as Tetra's socket_diamond, socket_emerald): the gem's own first effect, else extra attack damage as a diamond socket. */
+    static JsonObject socket(JsonObject gem, String name, String hex, boolean high) {
+        JsonObject o = new JsonObject();
+        o.addProperty("key", "socket_" + name);
+        o.addProperty("hidden", true);
+        o.addProperty("category", "socket");
+        o.addProperty("primary", 0);
+        o.addProperty("secondary", 0);
+        o.addProperty("tertiary", 0);
+        o.addProperty("durability", high ? 512 : 64);
+        o.addProperty("integrityCost", 1);
+        o.addProperty("integrityGain", 0);
+        o.addProperty("magicCapacity", 0);
+        o.addProperty("toolLevel", 0);
+        o.addProperty("toolEfficiency", 0);
+        JsonObject gemEffects = gem.has("effects") ? gem.getAsJsonObject("effects") : null;
+        if (gemEffects != null && gemEffects.size() > 0) {
+            var first = gemEffects.entrySet().iterator().next();
+            JsonObject e = new JsonObject();
+            e.add(first.getKey(), first.getValue().deepCopy());
+            o.add("effects", e);
+        } else {
+            JsonObject attr = new JsonObject();
+            attr.addProperty("**generic.attack_damage", high ? 0.15F : 0.1F);
+            o.add("attributes", attr);
+        }
+        JsonObject tints = new JsonObject();
+        tints.addProperty("glyph", hex);
+        tints.addProperty("texture", hex);
+        o.add("tints", tints);
+        JsonArray textures = new JsonArray();
+        textures.add("default");
+        o.add("textures", textures);
+        o.addProperty("experienceCost", high ? 5 : 2);
+        o.add("material", gem.get("material").deepCopy());
+        return o;
+    }
+
+    private static void pair(JsonObject group, String key, float level, float strength) {
         JsonArray pair = new JsonArray();
         pair.add(level);
         pair.add(strength);
-        e.add(key, pair);
-        o.add("effects", e);
+        group.add(key, pair);
     }
 
     private static float clamp(float v, float lo, float hi) {

@@ -43,7 +43,8 @@ import org.slf4j.LoggerFactory;
  * mod, modern items named {@code x_ingot}/{@code x_gem}, and every Tinkers' Construct 1.7.10 tool material) becomes a Tetra material the way a Tetra add-on data pack adds one: one
  * material per metal name, matching every mod's item of that name, stats taken from the metal's own tool tier (a legacy
  * {@code ToolMaterial} repaired with the ingot or named after it, else a modern tier of a {@code <metal>_pickaxe}/{@code _sword}), else
- * Tetra's copper or a mid gem. The tint is the item texture's average colour. Metals Tetra or its add-ons already have are left alone.
+ * Tetra's copper or a mid gem. The tint is the item texture's average colour. Metals Tetra or its add-ons (Tetranomicon) already have are
+ * left alone: by item, by key, and by an add-on's {@code <mod>_<name>} key whose mod's item is present.
  * Data: {@code data/tetra/materials/metal/<name>.json} or {@code gem/<name>.json} (the folders Tetra's modules take materials from); names: {@code tetra.material.<name>} in a generated lang file.
  */
 public final class TetraMaterials implements GeneratedPack.Contributor {
@@ -69,6 +70,12 @@ public final class TetraMaterials implements GeneratedPack.Contributor {
             for (Entry e : all) {
                 JsonObject o = TetraExtraMaterials.TEMPLATES.containsKey(e.category()) ? TetraExtraMaterials.material(e) : material(e);
                 put(out, "data/tetra/materials/" + e.category() + "/" + e.m().name + ".json", GSON.toJson(o));
+                if (e.category().equals("gem")) {
+                    // a socket of the gem too, as Tetra has for its own gems (socket_diamond, socket_emerald)
+                    String hex = String.format(Locale.ROOT, "%06x", (e.m().color == null ? 0x808080 : e.m().color) & 0xFFFFFF);
+                    boolean high = e.m().stats.harvestLevel() >= 3;
+                    put(out, "data/tetra/materials/socket/" + e.m().name + ".json", GSON.toJson(TetraTuning.socket(o, e.m().name, hex, high)));
+                }
             }
             LOG.info("Added {} Tetra materials for other mods' metals, gems, stones, hides, scales and fibres: {}", all.size(),
                     all.stream().map(e -> e.category() + "/" + e.m().name + " (" + e.m().stats.source() + ")").toList());
@@ -79,6 +86,10 @@ public final class TetraMaterials implements GeneratedPack.Contributor {
                 String name = MetalCatalog.title(m.name);
                 lang.addProperty("tetra.material." + m.name, name);
                 lang.addProperty("tetra.material." + m.name + ".prefix", name);
+                if (e.category().equals("gem")) {
+                    lang.addProperty("tetra.material.socket_" + m.name, name);
+                    lang.addProperty("tetra.material.socket_" + m.name + ".prefix", name);
+                }
             }
             put(out, "assets/legacyconnector_tetra/lang/en_us.json", GSON.toJson(lang));
         }
@@ -166,10 +177,20 @@ public final class TetraMaterials implements GeneratedPack.Contributor {
                             JsonElement e = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8));
                             if (!e.isJsonObject()) continue;
                             JsonObject o = e.getAsJsonObject();
-                            if (o.has("key")) keys.add(o.get("key").getAsString());
+                            String key = o.has("key") ? o.get("key").getAsString() : null;
+                            if (key != null) keys.add(key);
                             JsonObject mat = o.has("material") && o.get("material").isJsonObject() ? o.getAsJsonObject("material") : null;
                             if (mat != null && mat.has("items") && mat.get("items").isJsonArray()) {
-                                for (JsonElement i : mat.getAsJsonArray("items")) items.add(i.getAsString());
+                                for (JsonElement i : mat.getAsJsonArray("items")) {
+                                    String item = i.getAsString();
+                                    items.add(item);
+                                    // add-ons name materials "<mod>_<name>" (Tetranomicon: twilightforest_ironwood): when that mod's item is
+                                    // in the game, the plain name is taken too, so no second "ironwood" is generated beside it
+                                    ResourceLocation id = ResourceLocation.tryParse(item);
+                                    if (key != null && id != null && key.startsWith(id.getNamespace() + "_") && BuiltInRegistries.ITEM.containsKey(id)) {
+                                        keys.add(key.substring(id.getNamespace().length() + 1));
+                                    }
+                                }
                             }
                         } catch (RuntimeException | java.io.IOException ignored) {
                             // a file that does not parse is no material
@@ -213,11 +234,6 @@ public final class TetraMaterials implements GeneratedPack.Contributor {
         tints.addProperty("glyph", hex);
         tints.addProperty("texture", hex);
         o.add("tints", tints);
-        JsonArray textures = new JsonArray();
-        for (String t : stone ? new String[] {"grainy", "crude", "default"} : m.gem ? new String[] {"shiny", "crude"} : new String[] {"metal", "default"}) {
-            textures.add(t);
-        }
-        o.add("textures", textures);
         JsonObject material = new JsonObject();
         JsonArray items = new JsonArray();
         for (Item i : m.items) items.add(BuiltInRegistries.ITEM.getKey(i).toString());
