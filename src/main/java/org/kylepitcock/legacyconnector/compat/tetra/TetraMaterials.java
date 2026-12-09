@@ -38,7 +38,7 @@ import org.slf4j.LoggerFactory;
 /**
  * Tetra (labelled compat, keyed by mod id {@code tetra}): Tetra builds modular tools from data-driven materials, and ships materials for the
  * vanilla metals and gems only. Every other mod's ingot and gem (legacy ore dictionary entries {@code ingotX}/{@code gemX} of every hosted
- * mod, and modern items named {@code x_ingot}/{@code x_gem}) becomes a Tetra material the way a Tetra add-on data pack adds one: one
+ * mod, modern items named {@code x_ingot}/{@code x_gem}, and every Tinkers' Construct 1.7.10 tool material) becomes a Tetra material the way a Tetra add-on data pack adds one: one
  * material per metal name, matching every mod's item of that name, stats taken from the metal's own tool tier (a legacy
  * {@code ToolMaterial} repaired with the ingot or named after it, else a modern tier of a {@code <metal>_pickaxe}/{@code _sword}), else
  * Tetra's copper or a mid gem. The tint is the item texture's average colour. Metals Tetra or its add-ons already have are left alone.
@@ -124,6 +124,7 @@ public final class TetraMaterials implements GeneratedPack.Contributor {
 
     private static List<Metal> collect() {
         Map<String, Metal> found = new TreeMap<>();
+        fromTinkers(found);
         fromOreDictionary(found);
         fromRegistry(found);
         Existing existing = existing();
@@ -133,7 +134,7 @@ public final class TetraMaterials implements GeneratedPack.Contributor {
             m.items.removeIf(i -> existing.items.contains(BuiltInRegistries.ITEM.getKey(i).toString()));
             m.items.removeIf(i -> BuiltInRegistries.ITEM.getKey(i).getNamespace().equals("minecraft"));
             if (m.items.isEmpty()) continue;
-            m.stats = stats(m);
+            if (m.stats == null) m.stats = stats(m);
             out.add(m);
         }
         return List.copyOf(out);
@@ -233,6 +234,87 @@ public final class TetraMaterials implements GeneratedPack.Contributor {
             }
         }
         return new Existing(keys, items);
+    }
+
+    /**
+     * Tinkers' Construct 1.7.10 tool materials (its own and every add-on's: ChromatiCraft's Chromastone, Thaumcraft's Thaumium...), read from
+     * {@code TConstructRegistry.toolMaterials} with their Tinkers stats and colour; their items are the ones {@code PatternBuilder} turns into
+     * parts of that material. They come first: an ingot of the same name only adds its items.
+     */
+    private static void fromTinkers(Map<String, Metal> found) {
+        ClassLoader loader = Thread.currentThread().getContextClassLoader();
+        try {
+            Class<?> registry = Class.forName("tconstruct.library.TConstructRegistry", true, loader);
+            Map<?, ?> tools = (Map<?, ?>) registry.getField("toolMaterials").get(null);
+            Map<Integer, Set<Item>> items = tinkersItems(loader);
+            int added = 0;
+            for (Map.Entry<?, ?> e : tools.entrySet()) {
+                Object tm = e.getValue();
+                String name = snake(String.valueOf(field(tm, "materialName"))).replaceAll("[^a-z0-9_]", "");
+                Set<Item> its = items.getOrDefault(((Number) e.getKey()).intValue(), Set.of());
+                if (its.isEmpty()) continue;
+                boolean gem = its.stream().anyMatch(i -> BuiltInRegistries.ITEM.getKey(i).getPath().contains("gem"));
+                Metal m = metal(found, name, gem);
+                if (m == null) continue;
+                m.items.addAll(its);
+                int harvest = intField(tm, "harvestLevel", 2);
+                String level = harvest <= 0 ? "wood" : harvest == 1 ? "stone" : harvest == 2 ? "iron" : harvest == 3 ? "diamond" : "netherite";
+                // Tinkers: mining speed in hundredths (iron 600), attack as the head's damage bonus (iron 2); no enchantability (a mid value)
+                m.stats = new Stats(intField(tm, "durability", 250), intField(tm, "miningspeed", 600) / 100.0F, intField(tm, "attack", 2), 12, level,
+                        "Tinkers material " + field(tm, "materialName"));
+                int color = intField(tm, "primaryColor", 0);
+                if (color != 0) m.color = color & 0xFFFFFF;
+                added++;
+            }
+            LOG.info("Read {} Tinkers' Construct materials for Tetra", added);
+        } catch (ClassNotFoundException ignored) {
+            // Tinkers' Construct 1.7.10 is not installed
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            LOG.warn("Could not read the Tinkers' Construct materials", e);
+        }
+    }
+
+    /** Tinkers material id -> the items PatternBuilder makes its parts from. */
+    private static Map<Integer, Set<Item>> tinkersItems(ClassLoader loader) throws ReflectiveOperationException {
+        Class<?> builderClass = Class.forName("tconstruct.library.crafting.PatternBuilder", true, loader);
+        Object builder = builderClass.getField("instance").get(null);
+        List<?> keys = (List<?>) builderClass.getField("materials").get(builder);
+        Map<?, ?> sets = (Map<?, ?>) builderClass.getField("materialSets").get(builder);
+        Map<Integer, Set<Item>> out = new java.util.HashMap<>();
+        for (Object key : keys) {
+            Object set = sets.get(field(key, "key"));
+            Object item = field(key, "item");
+            if (set == null || !(item instanceof legacyconnector.v1_7_10.net.minecraft.item.Item legacy)) continue;
+            int damage = intField(key, "damage", 0);
+            var modern = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$toModern(
+                    new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(legacy, 1, damage == 32767 ? 0 : damage));
+            if (modern.isEmpty()) continue;
+            out.computeIfAbsent(intField(set, "materialID", -1), k -> new LinkedHashSet<>()).add(modern.getItem());
+        }
+        return out;
+    }
+
+    private static Object field(Object o, String name) throws ReflectiveOperationException {
+        Class<?> c = o.getClass();
+        while (c != null) {
+            try {
+                java.lang.reflect.Field f = c.getDeclaredField(name);
+                f.setAccessible(true);
+                return f.get(o);
+            } catch (NoSuchFieldException e) {
+                c = c.getSuperclass();
+            }
+        }
+        throw new NoSuchFieldException(name);
+    }
+
+    private static int intField(Object o, String name, int fallback) {
+        try {
+            Object v = field(o, name);
+            return v instanceof Number n ? n.intValue() : fallback;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return fallback;
+        }
     }
 
     // ------------------------------------------------------------------ stats
