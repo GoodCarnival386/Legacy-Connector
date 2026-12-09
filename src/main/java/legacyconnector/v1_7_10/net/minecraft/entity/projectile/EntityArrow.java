@@ -142,15 +142,16 @@ public class EntityArrow extends Entity implements IProjectile {
     public boolean mcc$impact(MovingObjectPosition hit) {
         if (inGround) return true;
         if (hit.entityHit == null) {
-            // a caller may have moved the arrow onto the hit point already: start one step back, where its own update would have been
-            double mx = mcc$get$motionX(this), my = mcc$get$motionY(this), mz = mcc$get$motionZ(this);
-            if (mx * mx + my * my + mz * mz < 1.0E-8D) {
-                mx = 0.0D;
-                my = -0.05D;
-                mz = 0.0D;
-                mcc$set$motionY(this, my);
-            }
-            setPosition(hit.hitVec.xCoord - mx, hit.hitVec.yCoord - my, hit.hitVec.zCoord - mz);
+            // A block hit a modern caller reports (a shield's wall) may have no block in the world behind it: the arrow stops at the hit point
+            // instead of sticking in, as a modern arrow the caller then unsticks. The caller decides what follows (a shield sends it back
+            // out); a real block catches the arrow on its next update.
+            setPosition(hit.hitVec.xCoord, hit.hitVec.yCoord, hit.hitVec.zCoord);
+            mcc$set$motionX(this, 0.0D);
+            mcc$set$motionY(this, 0.0D);
+            mcc$set$motionZ(this, 0.0D);
+            ticksInAir = 0;
+            playSound("random.bowhit", 1.0F, 1.2F / (rand.nextFloat() * 0.2F + 0.9F));
+            return true;
         }
         mcc$hit(hit);
         return true;

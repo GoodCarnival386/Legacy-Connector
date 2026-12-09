@@ -98,8 +98,8 @@ public class LegacyProjectileHost extends net.minecraft.world.entity.projectile.
     /**
      * A modern caller reports a hit (vanilla's own tick never does: {@link #tick} runs the legacy update, which finds its own hits). Another
      * mod's wall or shield (Thaumic Aeronautics' runic shield) stops projectiles this way, so the legacy projectile's own impact runs: an
-     * arrow hurts the target or sticks, a throwable or fireball runs onImpact. One without impact code stops at a block hit, as a modern
-     * projectile would be stopped there.
+     * arrow hurts the target, or stops at a block hit; a throwable or fireball runs onImpact. One without impact code stops at the hit point
+     * of a block hit. The caller decides what follows (a shield sends a stopped projectile back out).
      */
     @Override
     protected void onHit(net.minecraft.world.phys.HitResult result) {
@@ -126,7 +126,10 @@ public class LegacyProjectileHost extends net.minecraft.world.entity.projectile.
         } catch (RuntimeException | LinkageError ex) {
             handled = false;
         }
-        if (!handled && result instanceof net.minecraft.world.phys.BlockHitResult) legacy.setDead();
+        if (!handled && result instanceof net.minecraft.world.phys.BlockHitResult) {
+            setPos(at.x, at.y, at.z);
+            setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        }
     }
 
     private static final ThreadLocal<Boolean> NAMING = ThreadLocal.withInitial(() -> false);
