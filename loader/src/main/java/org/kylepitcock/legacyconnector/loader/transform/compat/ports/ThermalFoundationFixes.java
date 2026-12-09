@@ -84,6 +84,20 @@ final class ThermalFoundationFixes {
                 return true;
             }));
         }
+        all.add(PortFix.of(P + "item/VanillaEquipment", "Thermal Foundation's bows shoot as fast as a vanilla bow: it set CoFH's arrow speed multiplier to 1, "
+                + "where CoFH's bow takes 2 as vanilla speed (CoFH's own default), so every bow shot at half speed and damage", (c, a) -> {
+            int changed = 0;
+            for (MethodNode m : c.methods) {
+                for (AbstractInsnNode i : m.instructions.toArray()) {
+                    if (i instanceof MethodInsnNode call && call.name.equals("setArrowSpeed") && call.desc.endsWith("(F)Lcofh/core/item/tool/ItemBowAdv;")) {
+                        before(m, call, cst(2.0F), insn(Opcodes.FMUL));
+                        grow(m, 1, 0);
+                        changed++;
+                    }
+                }
+            }
+            return changed > 0;
+        }));
         return all;
     }
 }
