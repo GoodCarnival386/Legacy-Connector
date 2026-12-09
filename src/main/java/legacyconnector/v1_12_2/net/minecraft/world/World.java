@@ -394,13 +394,16 @@ public class World implements IBlockAccess {
         long key = mcc$tickKey(w.serverLevel());
         if (w.mcc$tileList != null && w.mcc$tileListKey == key) return w.mcc$tileList;
         List<TileEntity> out = new ArrayList<>();
-        for (var holder : w.serverLevel().getChunkSource().chunkMap.getChunks()) {
-            var chunk = holder.getTickingChunk();
-            if (chunk == null) continue;
+        java.util.function.Consumer<net.minecraft.world.level.chunk.LevelChunk> add = chunk -> {
             for (var be : chunk.getBlockEntities().values()) {
                 if (be instanceof org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity l && l.legacy() != null) out.add(l.legacy());
             }
+        };
+        for (var holder : w.serverLevel().getChunkSource().chunkMap.getChunks()) {
+            var chunk = holder.getTickingChunk();
+            if (chunk != null) add.accept(chunk);
         }
+        org.kylepitcock.legacyconnector.core.ExtraChunks.forEach(w.serverLevel(), add); // chunks kept outside the chunk map (ship plots)
         w.mcc$tileList = out;
         w.mcc$tileListKey = key;
         return out;
@@ -1408,7 +1411,7 @@ public class World implements IBlockAccess {
         if (acc() != null && outsideRegion(p)) return deferredTile(p, pos);
         if (acc() == null || unloaded(p)) return null;
         if (acc() instanceof ServerLevel sl && !sl.getServer().isSameThread()) {
-            var holder = sl.getChunkSource().chunkMap.getVisibleChunkIfPresent(net.minecraft.world.level.ChunkPos.asLong(p.getX() >> 4, p.getZ() >> 4));
+            var holder = org.kylepitcock.legacyconnector.core.ReadyChunks.holder(sl, p.getX() >> 4, p.getZ() >> 4);
             var chunk = holder == null ? null : holder.getTickingChunk();
             var be = chunk == null ? null : chunk.getBlockEntity(p);
             return be instanceof org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity l ? l.legacy() : null;
@@ -1785,17 +1788,20 @@ public class World implements IBlockAccess {
 
     public EntityPlayer getClosestPlayer(double x, double y, double z, double distance, boolean spectator) {
         if (acc() == null) return null;
-        return legacyPlayer(acc().getNearestPlayer(x, y, z, distance, spectator));
+        // from where the point shows in the world (a block of a ship's plot: see WorldPositions)
+        var at = org.kylepitcock.legacyconnector.core.WorldPositions.project(mcc$levelObject(), x, y, z);
+        return legacyPlayer(acc().getNearestPlayer(at.x, at.y, at.z, distance, spectator));
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     public EntityPlayer getClosestPlayer(double x, double y, double z, double distance, com.google.common.base.Predicate predicate) {
         EntityPlayer best = null;
         double bestDist = -1.0D;
+        var at = org.kylepitcock.legacyconnector.core.WorldPositions.project(mcc$levelObject(), x, y, z);
         for (EntityPlayer p : mcc$get$playerEntities(this)) {
             if (predicate != null && !predicate.apply(p)) continue;
             var m = p.mcc$player();
-            double d = m.distanceToSqr(x, y, z);
+            double d = m.distanceToSqr(at.x, at.y, at.z);
             if ((distance < 0.0D || d < distance * distance) && (bestDist == -1.0D || d < bestDist)) {
                 bestDist = d;
                 best = p;

@@ -1660,7 +1660,9 @@ public class World implements IBlockAccess {
     }
 
     public EntityPlayer getClosestPlayer(double x, double y, double z, double distance) {
-        var p = lvl().getNearestPlayer(x, y, z, distance, false);
+        // from where the point shows in the world (a block of a ship's plot: see WorldPositions)
+        var at = org.kylepitcock.legacyconnector.core.WorldPositions.project(mcc$levelObject(), x, y, z);
+        var p = lvl().getNearestPlayer(at.x, at.y, at.z, distance, false);
         return p == null ? null : (EntityPlayer) EntityBridge.wrap(p);
     }
 
@@ -1669,7 +1671,8 @@ public class World implements IBlockAccess {
     }
 
     public EntityPlayer getClosestVulnerablePlayer(double x, double y, double z, double distance) {
-        var p = lvl().getNearestPlayer(x, y, z, distance, true);
+        var at = org.kylepitcock.legacyconnector.core.WorldPositions.project(mcc$levelObject(), x, y, z);
+        var p = lvl().getNearestPlayer(at.x, at.y, at.z, distance, true);
         return p == null ? null : (EntityPlayer) EntityBridge.wrap(p);
     }
 
@@ -1886,14 +1889,11 @@ public class World implements IBlockAccess {
         if (lvl() instanceof net.minecraft.server.level.ServerLevel sl) {
             // the server thread: never wait on a chunk a generation worker is still working on (LOTR's chunk-unwatch handler read a
             // chunk that was being generated and stood the server still for 40 s behind the workers)
-            var holder = sl.getChunkSource().chunkMap.getVisibleChunkIfPresent(net.minecraft.world.level.ChunkPos.asLong(cx, cz));
+            var holder = org.kylepitcock.legacyconnector.core.ReadyChunks.holder(sl, cx, cz);
             if (holder != null) {
-                net.minecraft.world.level.chunk.ChunkAccess now = holder.getChunkIfPresent(net.minecraft.world.level.chunk.status.ChunkStatus.FULL);
+                net.minecraft.world.level.chunk.ChunkAccess now = org.kylepitcock.legacyconnector.core.ReadyChunks.now(sl, cx, cz);
                 if (now == null) now = holder.getLatestChunk(); // a border chunk resting at an earlier status, as before
                 if (now != null) return mcc$view(now);
-            } else {
-                var elsewhere = org.kylepitcock.legacyconnector.core.ReadyChunks.now(sl, cx, cz); // a ship plot's chunk
-                if (elsewhere != null) return mcc$view(elsewhere);
             }
             if (lvl() != mcc$liveLevel()) return null;
             var loaded = mcc$loadCold(sl, cx, cz);

@@ -130,6 +130,7 @@ public class ChunkProviderServer implements IChunkProvider {
                 var chunk = holder.getTickingChunk();
                 if (chunk != null) out.add(Chunk.mcc$of(mcc$world, chunk));
             }
+            org.kylepitcock.legacyconnector.core.ExtraChunks.forEach(sl, chunk -> out.add(Chunk.mcc$of(mcc$world, chunk))); // ship plots
         }
         return out;
     }

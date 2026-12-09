@@ -26,6 +26,8 @@ public class OreDictionary {
     private static final List<ArrayList<ItemStack>> idToStack = new ArrayList<>();
     /** Forge's item-key to ore-ids map; mods that replace vanilla blocks read it by reflection. Key: item id | (damage + 1) << 16. */
     private static final Map<Integer, List<Integer>> stackToId = new HashMap<>();
+    /** Ore ids registered for an item at any metadata (see getOreIDs). */
+    private static final Map<Integer, java.util.Set<Integer>> itemToIds = new HashMap<>();
 
     static {
         OreDictBridge.registerVanillaDefaults();
@@ -61,8 +63,13 @@ public class OreDictionary {
                 }
             }
         }
+        // Names from the modern item's tags (a modern mod's or vanilla's copper in c:ingots/copper). Tags cannot tell metadata apart: a
+        // name this item was registered under at some metadata is in the tag of the whole item (Mariculture's materials item carried every
+        // one of its subtypes' names, dyes included, on each subtype), and the metadata-exact entries above have already answered for it.
+        java.util.Set<Integer> own = itemToIds.get(Item.getIdFromItem(stack.getItem()));
         for (String name : OreDictBridge.modernNamesFor(stack)) {
             int id = getOreID(name);
+            if (own != null && own.contains(id)) continue;
             if (!out.contains(id)) out.add(id);
         }
         return out.stream().mapToInt(Integer::intValue).toArray();
@@ -189,6 +196,7 @@ public class OreDictionary {
         if (copy.getItemDamage() != WILDCARD_VALUE) key |= (copy.getItemDamage() + 1) << 16;
         List<Integer> ids = stackToId.computeIfAbsent(key, k -> new ArrayList<>());
         if (!ids.contains(id)) ids.add(id);
+        itemToIds.computeIfAbsent(Item.getIdFromItem(copy.getItem()), k -> new java.util.HashSet<>()).add(id);
         OreDictBridge.onRegister(name, copy);
         if (name.length() > 3 && name.startsWith("ore") && Character.isUpperCase(name.charAt(3)) && copy.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBlock ib) {
             // a block registered as an ore generates deep too (deepslate twin); generators that build their WorldGenMinable while generating cannot register one then

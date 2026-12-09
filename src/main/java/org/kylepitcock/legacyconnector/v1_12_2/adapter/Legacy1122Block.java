@@ -753,8 +753,8 @@ public class Legacy1122Block extends net.minecraft.world.level.block.Block imple
      */
     private static Level levelOf(net.minecraft.world.level.BlockGetter getter) {
         if (getter instanceof Level level) return level;
-        if (getter instanceof net.minecraft.world.level.chunk.LevelChunk chunk) return chunk.getLevel();
-        return null;
+        // a chunk or a mod's own view of a level (Sable's ship collision): the level it reads (see LevelViews)
+        return org.kylepitcock.legacyconnector.core.LevelViews.of(getter) instanceof Level level ? level : null;
     }
 
     private static final int SAMPLES = 16;

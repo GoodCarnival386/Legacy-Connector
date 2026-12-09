@@ -1026,4 +1026,64 @@ public final class NeiBridge {
         }
         return out;
     }
+
+    /**
+     * Vertical step per page position of a handler that lays its recipes out for NEI's page (see {@link #pageShift}), 0 for most. Keyed by the
+     * handler object: lookups reuse it.
+     */
+    private static final java.util.Map<TemplateRecipeHandler, Integer> PAGE_STEP = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * NEI drew several recipes of a handler on one page, each at its page position, and some handlers pack them closer than NEI spaced them:
+     * the recipe at position {@code k = index % recipiesPerPage} draws its background and places its stacks {@code k * step} pixels off
+     * (ChromatiCraft's handlers: {@code -24 * k}, three recipes 41 pixels apart). JEI gives each recipe a box of its own, so the second and
+     * third recipe of every page slid out of theirs (over the category header). The step is measured from the recipes themselves: the median
+     * top slot of each page position, used only when those medians lie exactly on one line through position 0, which nothing else produces.
+     */
+    public static void measurePageStep(TemplateRecipeHandler handler, List<Recipe> recipes) {
+        int perPage;
+        try {
+            perPage = handler.recipiesPerPage();
+        } catch (RuntimeException | LinkageError e) {
+            return;
+        }
+        if (perPage <= 1 || recipes.size() < 2) return;
+        List<List<Integer>> tops = new ArrayList<>();
+        for (int k = 0; k < perPage; k++) tops.add(new ArrayList<>());
+        for (Recipe r : recipes) {
+            int top = Integer.MAX_VALUE;
+            for (Slot sl : r.inputs()) top = Math.min(top, sl.y());
+            for (Slot sl : r.outputs()) top = Math.min(top, sl.y());
+            for (Slot sl : r.others()) top = Math.min(top, sl.y());
+            if (top != Integer.MAX_VALUE && r.index() >= 0) tops.get(r.index() % perPage).add(top);
+        }
+        if (tops.get(0).isEmpty() || tops.get(1).isEmpty()) return;
+        int base = median(tops.get(0));
+        int step = median(tops.get(1)) - base;
+        if (step == 0) return;
+        for (int k = 2; k < perPage; k++) {
+            if (!tops.get(k).isEmpty() && median(tops.get(k)) - base != k * step) return;
+        }
+        PAGE_STEP.put(handler, step);
+        LOG.info("NEI handler {} offsets its recipes by {} px per page position; each recipe is boxed back", handler.getClass().getName(), step);
+    }
+
+    private static int median(List<Integer> values) {
+        List<Integer> sorted = new ArrayList<>(values);
+        java.util.Collections.sort(sorted);
+        return sorted.get(sorted.size() / 2);
+    }
+
+    /** How far the handler moved this recipe for its NEI page position (see {@link #measurePageStep}). */
+    public static int pageShift(Recipe recipe) {
+        TemplateRecipeHandler h = recipe.handler();
+        Integer step = h == null ? null : PAGE_STEP.get(h);
+        if (step == null || recipe.index() < 0) return 0;
+        try {
+            return recipe.index() % h.recipiesPerPage() * step;
+        } catch (RuntimeException | LinkageError e) {
+            return 0;
+        }
+    }
+
 }

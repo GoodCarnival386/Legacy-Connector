@@ -69,7 +69,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
      */
     public static boolean generatedInMemory(net.minecraft.world.level.Level level, int chunkX, int chunkZ) {
         if (!(level instanceof net.minecraft.server.level.ServerLevel server) || !isLegacy(server)) return false;
-        var holder = server.getChunkSource().chunkMap.getVisibleChunkIfPresent(net.minecraft.world.level.ChunkPos.asLong(chunkX, chunkZ));
+        var holder = org.kylepitcock.legacyconnector.core.ReadyChunks.holder(server, chunkX, chunkZ);
         return holder != null && holder.getChunkIfPresentUnchecked(net.minecraft.world.level.chunk.status.ChunkStatus.NOISE) != null;
     }
 

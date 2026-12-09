@@ -134,8 +134,10 @@ public class SoundHandler implements legacyconnector.v1_7_10.net.minecraft.clien
             instance = new Simple(event.getLocation(), source, sound.getVolume(), sound.getPitch(), sound.canRepeat(),
                     sound.getRepeatDelay(), SoundInstance.Attenuation.NONE, 0.0D, 0.0D, 0.0D, true, file);
         } else {
+            // where the point shows in the world: a sound of a block on a ship plays at the ship (see WorldPositions)
+            var at = org.kylepitcock.legacyconnector.core.WorldPositions.project(net.minecraft.client.Minecraft.getInstance().level, sound.getXPosF(), sound.getYPosF(), sound.getZPosF());
             instance = new Simple(event.getLocation(), source, sound.getVolume(), sound.getPitch(), sound.canRepeat(),
-                    sound.getRepeatDelay(), SoundInstance.Attenuation.LINEAR, sound.getXPosF(), sound.getYPosF(), sound.getZPosF(), false, file);
+                    sound.getRepeatDelay(), SoundInstance.Attenuation.LINEAR, at.x, at.y, at.z, false, file);
         }
         // 1.7.10's software fall-off with distance (stereo files were attenuated too); see LegacyAttenuation
         instance = org.kylepitcock.legacyconnector.v1_7_10.client.LegacyAttenuation.wrap(instance);
@@ -242,9 +244,10 @@ public class SoundHandler implements legacyconnector.v1_7_10.net.minecraft.clien
             this.volume = legacy.getVolume();
             this.pitch = legacy.getPitch();
             if (this.relative) return;
-            this.x = legacy.getXPosF();
-            this.y = legacy.getYPosF();
-            this.z = legacy.getZPosF();
+            var at = org.kylepitcock.legacyconnector.core.WorldPositions.project(net.minecraft.client.Minecraft.getInstance().level, legacy.getXPosF(), legacy.getYPosF(), legacy.getZPosF());
+            this.x = at.x;
+            this.y = at.y;
+            this.z = at.z;
         }
 
         @Override

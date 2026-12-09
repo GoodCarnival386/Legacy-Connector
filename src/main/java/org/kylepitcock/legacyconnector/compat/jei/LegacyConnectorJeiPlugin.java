@@ -99,6 +99,7 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
                     ? recipes.get(0).outputs().get(0).stacks().get(0)
                     : new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CRAFTING_TABLE);
             IDrawable icon = gui.createDrawableItemStack(iconStack);
+            NeiBridge.measurePageStep(handler, recipes);
             categories.add(new Category(type, Component.literal(shown.title()), height(handler, recipes), icon, recipes, handler, shown.catalysts()));
         }
         if (!categories.isEmpty()) registration.addRecipeCategories(categories.toArray(new IRecipeCategory[0])); // JEI rejects an empty list
@@ -113,9 +114,10 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
         }
         // Extra output rows need room for their slots and the labels a handler draws underneath them.
         for (NeiBridge.Recipe recipe : recipes) {
-            for (NeiBridge.Slot slot : recipe.inputs()) height = Math.max(height, slot.y() + 28);
-            for (NeiBridge.Slot slot : recipe.outputs()) height = Math.max(height, slot.y() + 28);
-            for (NeiBridge.Slot slot : recipe.others()) height = Math.max(height, slot.y() + 28);
+            int shift = NeiBridge.pageShift(recipe);
+            for (NeiBridge.Slot slot : recipe.inputs()) height = Math.max(height, slot.y() - shift + 28);
+            for (NeiBridge.Slot slot : recipe.outputs()) height = Math.max(height, slot.y() - shift + 28);
+            for (NeiBridge.Slot slot : recipe.others()) height = Math.max(height, slot.y() - shift + 28);
         }
         return height;
     }
@@ -237,13 +239,14 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
 
         @Override
         public void setRecipe(IRecipeLayoutBuilder builder, NeiBridge.Recipe recipe, IFocusGroup focuses) {
-            for (NeiBridge.Slot s : recipe.inputs()) slot(builder, RecipeIngredientRole.INPUT, s);
-            for (NeiBridge.Slot s : recipe.outputs()) slot(builder, RecipeIngredientRole.OUTPUT, s);
-            for (NeiBridge.Slot s : recipe.others()) slot(builder, RecipeIngredientRole.RENDER_ONLY, s);
+            int shift = NeiBridge.pageShift(recipe);
+            for (NeiBridge.Slot s : recipe.inputs()) slot(builder, RecipeIngredientRole.INPUT, s, shift);
+            for (NeiBridge.Slot s : recipe.outputs()) slot(builder, RecipeIngredientRole.OUTPUT, s, shift);
+            for (NeiBridge.Slot s : recipe.others()) slot(builder, RecipeIngredientRole.RENDER_ONLY, s, shift);
         }
 
-        private static void slot(IRecipeLayoutBuilder builder, RecipeIngredientRole role, NeiBridge.Slot s) {
-            var slot = builder.addSlot(role, s.x(), s.y());
+        private static void slot(IRecipeLayoutBuilder builder, RecipeIngredientRole role, NeiBridge.Slot s, int shift) {
+            var slot = builder.addSlot(role, s.x(), s.y() - shift);
             if (!s.stacks().isEmpty()) slot.addItemStacks(s.stacks());
             if (!s.fluids().isEmpty()) {
                 slot.addIngredients(mezz.jei.api.neoforge.NeoForgeTypes.FLUID_STACK, s.fluids());
@@ -261,7 +264,7 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
             TemplateRecipeHandler h = recipe.handler();
             if (h == null) return List.of();
             try {
-                List<String> tips = new RecipeScreen(h, (int) Math.floor(mouseX), (int) Math.floor(mouseY)).getTooltip(h, recipe.index());
+                List<String> tips = new RecipeScreen(h, (int) Math.floor(mouseX), (int) Math.floor(mouseY) + NeiBridge.pageShift(recipe)).getTooltip(h, recipe.index());
                 if (tips == null || tips.isEmpty()) return List.of();
                 List<Component> out = new ArrayList<>(tips.size());
                 for (String line : tips) out.add(Component.literal(line));
@@ -284,6 +287,9 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
             TemplateRecipeHandler h = recipe.handler();
             if (h == null) return;
             h.cycleticks = (int) (net.minecraft.Util.getMillis() / 50L);
+            int shift = NeiBridge.pageShift(recipe);
+            graphics.pose().pushPose();
+            graphics.pose().translate(0.0F, (float) -shift, 0.0F);
             org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.beginGui(graphics);
             try {
                 h.drawBackground(recipe.index());
@@ -292,6 +298,7 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
                 if (DRAW_FAILED.add(h.getClass())) LOG.warn("NEI handler {} failed to draw a recipe: {}", h.getClass().getName(), e.toString());
             } finally {
                 org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.end();
+                graphics.pose().popPose();
             }
         }
     }

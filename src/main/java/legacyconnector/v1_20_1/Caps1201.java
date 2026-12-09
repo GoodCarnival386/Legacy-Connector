@@ -158,6 +158,7 @@ public final class Caps1201 {
     }
 
     private static boolean warned;
+    private static final ThreadLocal<Boolean> DELEGATING = new ThreadLocal<>();
     private static final java.util.Set<Class<?>> NOT_PROVIDERS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /**
@@ -165,7 +166,8 @@ public final class Caps1201 {
      * {@code FluidHandlerItemStackSimple}, {@code FluidBucketWrapper}) were providers themselves, answering {@code FLUID_HANDLER_ITEM} with
      * the handler; the translator renames them to NeoForge's templates, which are only handlers, so a mod's {@code initCapabilities} returning
      * one reached the layer as a non-provider (a ClassCastException when a stack was asked for a capability). Such a handler answers that
-     * capability again; any other non-provider answers nothing.
+     * capability again. Forge 1.20.1 also made the game objects providers (stacks, entities, block entities, levels, chunks): handed over
+     * as one, such an object answers through the layer's own lookup. Anything else answers nothing.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static ICapabilityProvider asProvider(Object o) {
@@ -176,6 +178,22 @@ public final class Caps1201 {
                 @Override
                 public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
                     return legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER_ITEM.orEmpty(cap, self);
+                }
+            };
+        }
+        if (o instanceof ItemStack || o instanceof Entity || o instanceof BlockEntity || o instanceof net.minecraft.world.level.Level
+                || o instanceof net.minecraft.world.level.chunk.LevelChunk) {
+            return new ICapabilityProvider() {
+                @Override
+                public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
+                    // a provider standing for the object it is attached to would ask itself again
+                    if (DELEGATING.get() == Boolean.TRUE) return LazyOptional.empty();
+                    DELEGATING.set(Boolean.TRUE);
+                    try {
+                        return Caps1201.getCapability(o, cap, side);
+                    } finally {
+                        DELEGATING.remove();
+                    }
                 }
             };
         }

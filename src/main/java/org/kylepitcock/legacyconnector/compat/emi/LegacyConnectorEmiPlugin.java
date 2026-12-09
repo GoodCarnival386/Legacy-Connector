@@ -174,6 +174,7 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
     private static Category category(TemplateRecipeHandler handler, List<NeiBridge.Recipe> recipes) {
         NeiBridge.Presentation shown = NeiBridge.present(handler, recipes);
         if (!shown.listed()) return null;
+        NeiBridge.measurePageStep(handler, recipes);
         String path = "nei_" + NeiBridge.keyName(handler).toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
         ItemStack iconStack = !shown.catalysts().isEmpty() ? shown.catalysts().get(0)
                 : !recipes.isEmpty() && !recipes.get(0).outputs().isEmpty() && !recipes.get(0).outputs().get(0).stacks().isEmpty()
@@ -191,9 +192,9 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
             // the standard recipe height
         }
         for (NeiBridge.Recipe recipe : recipes) {
-            for (NeiBridge.Slot slot : recipe.inputs()) height = Math.max(height, slot.y() + 28);
-            for (NeiBridge.Slot slot : recipe.outputs()) height = Math.max(height, slot.y() + 28);
-            for (NeiBridge.Slot slot : recipe.others()) height = Math.max(height, slot.y() + 28);
+            for (NeiBridge.Slot slot : recipe.inputs()) height = Math.max(height, slot.y() - NeiBridge.pageShift(recipe) + 28);
+            for (NeiBridge.Slot slot : recipe.outputs()) height = Math.max(height, slot.y() - NeiBridge.pageShift(recipe) + 28);
+            for (NeiBridge.Slot slot : recipe.others()) height = Math.max(height, slot.y() - NeiBridge.pageShift(recipe) + 28);
         }
         return height;
     }
@@ -296,13 +297,15 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
         }
 
         private SlotWidget slot(WidgetHolder widgets, NeiBridge.Slot s, boolean output) {
-            SlotWidget slot = widgets.addSlot(ingredient(s), s.x() - 1, s.y() - 1).drawBack(false); // the handler's background has the slot
+            SlotWidget slot = widgets.addSlot(ingredient(s), s.x() - 1, s.y() - NeiBridge.pageShift(recipe) - 1).drawBack(false); // the handler's background has the slot
             return output ? slot.recipeContext(this) : slot;
         }
 
         private void draw(TemplateRecipeHandler h, net.minecraft.client.gui.GuiGraphics graphics) {
             if (h == null) return;
             h.cycleticks = (int) (net.minecraft.Util.getMillis() / 50L);
+            graphics.pose().pushPose();
+            graphics.pose().translate(0.0F, (float) -NeiBridge.pageShift(recipe), 0.0F); // see NeiBridge.measurePageStep
             org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.beginGui(graphics);
             try {
                 h.drawBackground(recipe.index());
@@ -311,12 +314,13 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
                 if (DRAW_FAILED.add(h.getClass())) LOG.warn("NEI handler {} failed to draw a recipe: {}", h.getClass().getName(), e.toString());
             } finally {
                 org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.end();
+                graphics.pose().popPose();
             }
         }
 
         private List<ClientTooltipComponent> tooltip(TemplateRecipeHandler h, int mouseX, int mouseY) {
             try {
-                List<String> tips = new RecipeScreen(h, mouseX, mouseY).getTooltip(h, recipe.index());
+                List<String> tips = new RecipeScreen(h, mouseX, mouseY + NeiBridge.pageShift(recipe)).getTooltip(h, recipe.index());
                 if (tips == null || tips.isEmpty()) return List.of();
                 List<ClientTooltipComponent> out = new ArrayList<>(tips.size());
                 for (String line : tips) out.add(ClientTooltipComponent.create(Component.literal(line).getVisualOrderText()));

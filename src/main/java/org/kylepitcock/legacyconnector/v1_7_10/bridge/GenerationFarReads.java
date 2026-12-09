@@ -75,7 +75,7 @@ public final class GenerationFarReads {
         BlockState pending = DeferredGenWrites.pendingState(level, pos);
         if (pending != null) return pending;
         try {
-            var holder = level.getChunkSource().chunkMap.getVisibleChunkIfPresent(ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4));
+            var holder = org.kylepitcock.legacyconnector.core.ReadyChunks.holder(level, pos.getX() >> 4, pos.getZ() >> 4);
             if (holder != null) {
                 var chunk = holder.getChunkIfPresent(ChunkStatus.FULL);
                 if (chunk != null) return chunk.getBlockState(pos);

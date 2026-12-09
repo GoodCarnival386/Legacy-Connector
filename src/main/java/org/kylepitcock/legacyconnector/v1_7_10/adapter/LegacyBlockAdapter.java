@@ -94,6 +94,8 @@ public class LegacyBlockAdapter extends net.minecraft.world.level.block.Block {
     /** The block overrides getSelectedBoundingBoxFromPool: its outline and the box the player's crosshair hits are not its block bounds. */
     private final boolean selectedBox;
     private final boolean dynamicLight;
+    /** The block answers its light opacity by position ({@code getLightOpacity(IBlockAccess, x, y, z)}, by metadata mostly). */
+    private final boolean dynamicOpacity;
     /** A block of the water material that is no fluid block (underwater plants, corals): see {@link #getFluidState}. */
     private final boolean underwater;
     private static final java.util.Set<Class<?>> DROP_FAILURES = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -165,6 +167,7 @@ public class LegacyBlockAdapter extends net.minecraft.world.level.block.Block {
         this.selectedBox = overrides(legacy, "getSelectedBoundingBoxFromPool", World.class, int.class, int.class, int.class);
         this.enchantBonus = overrides(legacy, "getEnchantPowerBonus", World.class, int.class, int.class, int.class);
         this.dynamicLight = overrides(legacy, "getLightValue", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
+        this.dynamicOpacity = overrides(legacy, "getLightOpacity", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
         this.underwater = legacy.getMaterial() == Material.water && !(legacy instanceof legacyconnector.v1_7_10.net.minecraftforge.fluids.IFluidBlock)
                 && !(legacy instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockLiquid);
         this.customLocalizedName = overrides(legacy, "getLocalizedName");
@@ -887,7 +890,25 @@ public class LegacyBlockAdapter extends net.minecraft.world.level.block.Block {
 
     @Override
     public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
+        // 1.7.10 called onEntityWalking once per step (when distanceWalkedModified passed nextStepDistance, with the step sound); the
+        // modern stepOn runs on every move on the block, gravity's nudge of an entity standing still included, so a block that dings
+        // or acts per step (ChromatiCraft's crystal blocks) did it every tick
+        if (!mcc$stepped(entity)) return;
         legacy.onEntityWalking(world(level), pos.getX(), pos.getY(), pos.getZ(), EntityBridge.wrap(entity));
+    }
+
+    /** The walked distance at which each entity takes its next step (1.7.10's nextStepDistance, on the modern moveDist). */
+    private static final java.util.Map<Entity, float[]> NEXT_STEP = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    private static boolean mcc$stepped(Entity entity) {
+        float walked = entity.moveDist;
+        float[] next = NEXT_STEP.computeIfAbsent(entity, e -> new float[] {walked});
+        synchronized (next) {
+            if (walked < next[0] - 1.0F) next[0] = walked; // a reset distance (respawn, dimension change)
+            if (walked < next[0]) return false;
+            next[0] = (int) walked + 1;
+            return true;
+        }
     }
 
     @Override
@@ -959,6 +980,15 @@ public class LegacyBlockAdapter extends net.minecraft.world.level.block.Block {
         // passes the empty part of the cell, as vanilla's do: left opaque, the cell stayed dark and so did the step faces inside it
         if (neighborLit()) return 0;
         try {
+            if (dynamicOpacity) {
+                // Forge's getLightOpacity(world, x, y, z), which 1.7.10's light engine asked: blocks keyed by metadata answer it per variant
+                // (Thaumcraft's amber dims light, its warded glass does not). Vanilla caches the answer per state over an empty getter, so
+                // the state asked about is what the legacy code reads back.
+                BlockGetter view = lightView(state, level, pos);
+                if (view != null) {
+                    return Math.min(15, Math.max(0, legacy.getLightOpacity(BlockAccessView.of(view), pos.getX(), pos.getY(), pos.getZ())));
+                }
+            }
             return Math.min(15, Math.max(0, legacy.getLightOpacity()));
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("getLightBlock", legacy, e, null);
@@ -970,21 +1000,29 @@ public class LegacyBlockAdapter extends net.minecraft.world.level.block.Block {
      * Light that depends on the metadata or the tile entity ({@code getLightValue(IBlockAccess, x, y, z)}): the block properties only
      * hold the plain {@code getLightValue()}, so RotaryCraft's floodlight beam and ChromatiCraft's crystals gave no light.
      */
-    @Override
-    public int getLightEmission(BlockState state, BlockGetter level, BlockPos pos) {
-        if (!dynamicLight || level == null || pos == null) return super.getLightEmission(state, level, pos);
+    /** The view the light engine's questions to legacy code read (see getLightEmission); null when it cannot be read safely. */
+    private BlockGetter lightView(BlockState state, BlockGetter level, BlockPos pos) {
+        if (level == null || pos == null) return null;
         BlockGetter view = level;
         if (level instanceof net.minecraft.world.level.Level l && !onOwnThread(l)) {
             // the light engine's worker threads: the legacy code reads the chunk being lit, never the level, whose block reads
             // wait for chunks the busy server thread cannot finish (ChromatiCraft's pylon reads its tile entity: the server hung)
             var chunk = l.getChunkSource().getChunkForLighting(pos.getX() >> 4, pos.getZ() >> 4);
-            if (!(chunk instanceof BlockGetter)) return super.getLightEmission(state, level, pos);
+            if (!(chunk instanceof BlockGetter)) return null;
             view = new LightingView(l);
         }
         // The light engine asks about a state before (or after) the level holds it there (a block being placed, a state another
         // block leaves behind): the legacy code reads its own metadata back from the world, so it must see the state it is asked
         // about (an ore's light table indexed by whatever block the spot held: index 15 of a 7-entry table).
         if (view.getBlockState(pos) != state) view = new StateAtView(view, pos.immutable(), state);
+        return view;
+    }
+
+    @Override
+    public int getLightEmission(BlockState state, BlockGetter level, BlockPos pos) {
+        if (!dynamicLight || level == null || pos == null) return super.getLightEmission(state, level, pos);
+        BlockGetter view = lightView(state, level, pos);
+        if (view == null) return super.getLightEmission(state, level, pos);
         try {
             return Math.min(15, Math.max(0, legacy.getLightValue(BlockAccessView.of(view), pos.getX(), pos.getY(), pos.getZ())));
         } catch (RuntimeException | LinkageError e) {
@@ -1204,8 +1242,12 @@ public class LegacyBlockAdapter extends net.minecraft.world.level.block.Block {
         var eye = player.getEyePosition();
         var look = player.getViewVector(1.0F);
         double reach = player.blockInteractionRange() + 1.0;
+        var end = eye.add(look.scale(reach));
+        // in the block's own frame: a block on a ship is stored in the ship's plot, the player looks at it from the world (see WorldPositions)
+        eye = org.kylepitcock.legacyconnector.core.WorldPositions.toFrame(level, pos, eye);
+        end = org.kylepitcock.legacyconnector.core.WorldPositions.toFrame(level, pos, end);
         var from = legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(eye.x, eye.y, eye.z);
-        var to = legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(eye.x + look.x * reach, eye.y + look.y * reach, eye.z + look.z * reach);
+        var to = legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(end.x, end.y, end.z);
         synchronized (legacy) {
             double x1 = legacy.getBlockBoundsMinX(), y1 = legacy.getBlockBoundsMinY(), z1 = legacy.getBlockBoundsMinZ();
             double x2 = legacy.getBlockBoundsMaxX(), y2 = legacy.getBlockBoundsMaxY(), z2 = legacy.getBlockBoundsMaxZ();
@@ -1271,9 +1313,26 @@ public class LegacyBlockAdapter extends net.minecraft.world.level.block.Block {
     }
 
     @Override
-    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter getter, BlockPos pos, CollisionContext context) {
         if (!hasCollision) return Shapes.empty();
-        if (collisionList && level instanceof LevelAccessor acc) {
+        // a chunk or a mod's own view of a level (Sable's ship collision) reads the level it views (see LevelViews)
+        LevelAccessor viewed = org.kylepitcock.legacyconnector.core.LevelViews.of(getter);
+        if (viewed == null) {
+            // no world at all (a state-only query, Sable's physics voxels): the block's last collision in a world for this metadata,
+            // which legacy blocks keyed by metadata answer exactly (an intangible ChromatiCraft relay stays intangible)
+            VoxelShape known = lastCollision[meta(state)];
+            if (known != null) return known;
+        }
+        VoxelShape shape = collisionShape(state, getter, viewed, pos, context);
+        if (viewed != null) lastCollision[meta(state)] = shape;
+        return shape;
+    }
+
+    /** The last collision shape answered in a world, by metadata (see getCollisionShape). */
+    private final VoxelShape[] lastCollision = new VoxelShape[16];
+
+    private VoxelShape collisionShape(BlockState state, BlockGetter level, LevelAccessor viewed, BlockPos pos, CollisionContext context) {
+        if (collisionList && viewed instanceof LevelAccessor acc) {
             // Several boxes (machines, frames): collect what the legacy block adds for a mask around the block.
             java.util.List<Object> boxes = new java.util.ArrayList<>();
             AxisAlignedBB mask = AxisAlignedBB.getBoundingBox(pos.getX() - 1, pos.getY() - 1, pos.getZ() - 1, pos.getX() + 2, pos.getY() + 2, pos.getZ() + 2);
@@ -1293,7 +1352,7 @@ public class LegacyBlockAdapter extends net.minecraft.world.level.block.Block {
             }
             return shape;
         }
-        if (level instanceof LevelAccessor acc) {
+        if (viewed instanceof LevelAccessor acc) {
             AxisAlignedBB box;
             synchronized (legacy) {
                 try {

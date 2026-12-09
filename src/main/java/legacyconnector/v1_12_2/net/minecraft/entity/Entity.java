@@ -1560,7 +1560,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public double getDistanceSq(double x, double y, double z) {
         var m = mcc$entity;
         // through the modern entity, which Sable hooks for blocks on its ships (see the 1.7.10 Entity)
-        if (m != null) return m.distanceToSqr(x, y - (mcc$y() - m.getY()), z);
+        if (m != null) {
+            var p = org.kylepitcock.legacyconnector.core.WorldPositions.project(m.level(), x, y - (mcc$y() - m.getY()), z);
+            return m.distanceToSqr(p.x, p.y, p.z);
+        }
         double dx = mcc$x() - x, dy = mcc$y() - y, dz = mcc$z() - z;
         return dx * dx + dy * dy + dz * dz;
     }
@@ -1570,6 +1573,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     public double getDistanceSqToCenter(BlockPos pos) {
+        var m = mcc$entity;
+        if (m != null && org.kylepitcock.legacyconnector.core.WorldPositions.active()) return getDistanceSq(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
         return pos.distanceSqToCenter(mcc$x(), mcc$y(), mcc$z());
     }
 

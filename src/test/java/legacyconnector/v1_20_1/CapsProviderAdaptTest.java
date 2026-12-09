@@ -33,6 +33,12 @@ class CapsProviderAdaptTest {
     }
 
     @Test
+    void aRealProviderIsKept() {
+        var provider = Caps1201.asProvider(HANDLER);
+        assertSame(provider, Caps1201.asProvider(provider));
+    }
+
+    @Test
     void otherObjectsProvideNothingInsteadOfFailing() {
         assertFalse(Caps1201.asProvider("not a provider").getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM, null).isPresent());
     }
