@@ -53,21 +53,29 @@ public final class TetraMaterials implements GeneratedPack.Contributor {
     /** The tool tier names Tetra knows ({@code data/tetra/tiers/vanilla.json}), lowest first. */
     private static final List<String> LEVELS = List.of("wood", "gold", "stone", "iron", "diamond", "netherite");
 
-    private static volatile List<Metal> metals;
+    /** A generated material: the metal (or hide, scale, fibre) and the Tetra category folder it goes in. */
+    record Entry(Metal m, String category) {}
+
+    private static volatile List<Entry> metals;
 
     @Override
     public void contribute(PackType type, Map<String, Supplier<byte[]>> out) {
         if (!loaded()) return;
-        List<Metal> all = metals(out);
+        List<Entry> all = metals(out);
         if (all.isEmpty()) return;
         if (type == PackType.SERVER_DATA) {
-            // in Tetra's category folders: its modules take materials by folder ("tetra:metal/", "tetra:gem/"), so a folder of our own was offered
-            // by no tool or weapon part
-            for (Metal m : all) put(out, "data/tetra/materials/" + (m.gem ? "gem/" : "metal/") + m.name + ".json", GSON.toJson(material(m)));
-            LOG.info("Added {} Tetra materials for other mods' metals and gems: {}", all.size(), all.stream().map(m -> m.name + " (" + m.stats.source() + ")").toList());
+            // in Tetra's category folders: its modules take materials by folder ("tetra:metal/", "tetra:skin/"...), so a folder of our own was
+            // offered by no tool or weapon part
+            for (Entry e : all) {
+                JsonObject o = TetraExtraMaterials.TEMPLATES.containsKey(e.category()) ? TetraExtraMaterials.material(e) : material(e);
+                put(out, "data/tetra/materials/" + e.category() + "/" + e.m().name + ".json", GSON.toJson(o));
+            }
+            LOG.info("Added {} Tetra materials for other mods' metals, gems, stones, hides, scales and fibres: {}", all.size(),
+                    all.stream().map(e -> e.category() + "/" + e.m().name + " (" + e.m().stats.source() + ")").toList());
         } else {
             JsonObject lang = new JsonObject();
-            for (Metal m : all) {
+            for (Entry e : all) {
+                Metal m = e.m();
                 String name = MetalCatalog.title(m.name);
                 lang.addProperty("tetra.material." + m.name, name);
                 lang.addProperty("tetra.material." + m.name + ".prefix", name);
@@ -92,7 +100,7 @@ public final class TetraMaterials implements GeneratedPack.Contributor {
     // ------------------------------------------------------------------ collection
 
     /** Computed once (registries and the ore dictionary are complete by the first pack); colours read from the first pack that has the textures. */
-    private static synchronized List<Metal> metals(Map<String, Supplier<byte[]>> out) {
+    private static synchronized List<Entry> metals(Map<String, Supplier<byte[]>> out) {
         if (metals == null) {
             try {
                 metals = collect();
@@ -101,21 +109,45 @@ public final class TetraMaterials implements GeneratedPack.Contributor {
                 metals = List.of();
             }
         }
-        for (Metal m : metals) {
-            MetalCatalog.colorOf(m, out);
+        for (Entry e : metals) {
+            MetalCatalog.colorOf(e.m(), out);
         }
         return metals;
     }
 
-    private static List<Metal> collect() {
+    /** Stone-like names of non-metal tool materials (Tinkers' and its add-ons' rocks): Tetra's stone category. */
+    private static final Pattern STONE = Pattern.compile(".*(stone|rock|rack|flint|obsidian|basalt|granite|diorite|andesite|marble|slate|"
+            + "basanite|limestone).*");
+
+    private static List<Entry> collect() {
         Existing existing = existing();
-        List<Metal> out = new ArrayList<>();
+        List<Entry> out = new ArrayList<>();
         for (Metal m : MetalCatalog.collect(true).values()) {
-            if (existing.keys.contains(m.name) || !MetalCatalog.toolWorthy(m)) continue;
+            if (existing.keys.contains(m.name) || !tetraWorthy(m)) continue;
+            String category = category(m);
+            if (category == null) continue;
             m.items.removeIf(i -> existing.items.contains(BuiltInRegistries.ITEM.getKey(i).toString()));
-            if (!m.items.isEmpty()) out.add(m);
+            if (!m.items.isEmpty()) out.add(new Entry(m, category));
         }
+        Set<String> taken = new HashSet<>(existing.keys);
+        for (Entry e : out) taken.add(e.m().name);
+        out.addAll(TetraExtraMaterials.collect(existing.items, taken));
         return List.copyOf(out);
+    }
+
+    /**
+     * Whether a metal gets a Tetra material: the tool-worthy ones (real stats, iron's durability or more), and every Tinkers' Construct tool
+     * material of any mod whatever its durability (a material its own mod made for tools: Chromastone's 200 uses are part of its design).
+     */
+    private static boolean tetraWorthy(Metal m) {
+        return MetalCatalog.toolWorthy(m) || m.stats != null && m.stats.source().startsWith("Tinkers material");
+    }
+
+    /** Tetra's folder for the material: stone for rocks (by name, whatever their item is), else metal or gem; null for other non-metals. */
+    private static String category(Metal m) {
+        if (STONE.matcher(m.name).matches()) return "stone";
+        if (m.kind.equals("other")) return null;
+        return m.gem ? "gem" : "metal";
     }
 
     private record Existing(Set<String> keys, Set<String> items) {}
@@ -153,30 +185,38 @@ public final class TetraMaterials implements GeneratedPack.Contributor {
 
     // ------------------------------------------------------------------ output
 
-    private static JsonObject material(Metal m) {
+    private static JsonObject material(Entry e) {
+        Metal m = e.m();
+        String category = e.category();
+        boolean stone = category.equals("stone");
         MetalCatalog.Stats s = m.stats;
         int rank = LEVELS.indexOf(s.level());
         JsonObject o = new JsonObject();
         o.addProperty("key", m.name);
-        o.addProperty("category", m.gem ? "gem" : "metal");
+        o.addProperty("category", category);
         // Tetra's own: iron 5 (tier damage 2), diamond 6 (3); copper 4
         o.addProperty("primary", round(clamp(s.damage() + 3.0F, 1.0F, 15.0F)));
-        o.addProperty("secondary", m.gem ? 2.9F : 3.8F);
-        o.addProperty("tertiary", m.gem ? 0.0F : 3.0F);
+        // Tetra's stones: secondary 3 (stone) to 5.5 (obsidian), no tertiary
+        o.addProperty("secondary", stone ? 3.0F + 0.6F * Math.max(0, rank - 2) : m.gem ? 2.9F : 3.8F);
+        o.addProperty("tertiary", m.gem || stone ? 0.0F : 3.0F);
         o.addProperty("durability", Math.max(1, s.uses()));
         o.addProperty("integrityCost", rank <= 2 ? 1 : 2);
-        o.addProperty("integrityGain", m.gem ? 2 : 5);
+        o.addProperty("integrityGain", m.gem ? 2 : stone ? 4 : 5);
         // Tetra's own: enchantability x 6 (iron 14 -> 84, diamond 10 -> 60)
         o.addProperty("magicCapacity", Math.max(20, Math.min(150, s.enchantability() * 6)));
         o.addProperty("toolLevel", "minecraft:" + s.level());
         o.addProperty("toolEfficiency", round(clamp(s.speed(), 1.0F, 30.0F)));
+        // on Tetra's scale for its level, with a trait from its stats (TetraTuning)
+        TetraTuning.apply(m.name, s, category, o);
         JsonObject tints = new JsonObject();
         String hex = String.format(Locale.ROOT, "%06x", m.color & 0xFFFFFF);
         tints.addProperty("glyph", hex);
         tints.addProperty("texture", hex);
         o.add("tints", tints);
         JsonArray textures = new JsonArray();
-        for (String t : m.gem ? new String[] {"shiny", "crude"} : new String[] {"metal", "default"}) textures.add(t);
+        for (String t : stone ? new String[] {"grainy", "crude", "default"} : m.gem ? new String[] {"shiny", "crude"} : new String[] {"metal", "default"}) {
+            textures.add(t);
+        }
         o.add("textures", textures);
         JsonObject material = new JsonObject();
         JsonArray items = new JsonArray();

@@ -280,7 +280,7 @@ public final class MetalCatalog {
                 int harvest = intField(tm, "harvestLevel", 2);
                 String level = harvest <= 0 ? "wood" : harvest == 1 ? "stone" : harvest == 2 ? "iron" : harvest == 3 ? "diamond" : "netherite";
                 // Tinkers: mining speed in hundredths (iron 600), attack as the head's damage bonus (iron 2); no enchantability (a mid value)
-                m.stats = new Stats(intField(tm, "durability", 250), intField(tm, "miningspeed", 600) / 100.0F, intField(tm, "attack", 2), 12, level,
+                m.stats = new Stats(uses(intField(tm, "durability", 250), level), intField(tm, "miningspeed", 600) / 100.0F, intField(tm, "attack", 2), 12, level,
                         "Tinkers material " + field(tm, "materialName"));
                 int color = intField(tm, "primaryColor", 0);
                 if (color != 0) m.color = color & 0xFFFFFF;
@@ -379,7 +379,26 @@ public final class MetalCatalog {
     static Stats legacy(legacyconnector.v1_7_10.net.minecraft.item.Item.ToolMaterial tm, String source) {
         int h = tm.getHarvestLevel();
         String level = h <= 0 ? "wood" : h == 1 ? "stone" : h == 2 ? "iron" : h == 3 ? "diamond" : "netherite";
-        return new Stats(tm.getMaxUses(), tm.getEfficiencyOnProperMaterial(), tm.getDamageVsEntity(), tm.getEnchantability(), level, source);
+        return new Stats(uses(tm.getMaxUses(), level), tm.getEfficiencyOnProperMaterial(), tm.getDamageVsEntity(), tm.getEnchantability(), level, source);
+    }
+
+    /** Above this, a material's uses mean "never wears out" (energy tools: Integer.MAX_VALUE), not a durability. */
+    static final int UNBREAKABLE_USES = 100_000;
+
+    /**
+     * The uses a generated material (Tetra, Tinkers) gets: the material's own, or for a material marked unbreakable, which wears its energy
+     * and not its durability in its own mod, twice the vanilla durability of its mining tier (netherite: 4062).
+     */
+    static int uses(int uses, String level) {
+        if (uses <= UNBREAKABLE_USES) return uses;
+        int tier = switch (level) {
+            case "wood", "gold" -> 59;
+            case "stone" -> 131;
+            case "iron" -> 250;
+            case "diamond" -> 1561;
+            default -> 2031;
+        };
+        return tier * 2;
     }
 
     /** The tier of a modern tool made of the metal: {@code <metal>_pickaxe} first, then the other tools. */
@@ -417,7 +436,7 @@ public final class MetalCatalog {
         else if (tag.contains("diamond")) level = "diamond";
         else if (tag.contains("netherite")) level = "netherite";
         else level = tier.getUses() >= 2000 ? "netherite" : tier.getUses() >= 1000 ? "diamond" : tier.getUses() >= 200 ? "iron" : "stone";
-        return new Stats(tier.getUses(), tier.getSpeed(), tier.getAttackDamageBonus(), tier.getEnchantmentValue(), level, source);
+        return new Stats(uses(tier.getUses(), level), tier.getSpeed(), tier.getAttackDamageBonus(), tier.getEnchantmentValue(), level, source);
     }
 
     // ------------------------------------------------------------------ colour
