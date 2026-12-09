@@ -731,8 +731,7 @@ public class World implements IBlockAccess {
      * chunks there. Safe from any thread.
      */
     public static boolean mcc$chunkReady(ServerLevel level, int cx, int cz) {
-        var holder = level.getChunkSource().chunkMap.getVisibleChunkIfPresent(net.minecraft.world.level.ChunkPos.asLong(cx, cz));
-        return holder != null && holder.getChunkIfPresent(net.minecraft.world.level.chunk.status.ChunkStatus.FULL) != null;
+        return org.kylepitcock.legacyconnector.core.ReadyChunks.ready(level, cx, cz); // also chunks stored outside the chunk map (ship plots)
     }
 
     /** {@code Level.hasChunkAt}, for a server level only true for a chunk that is ready (see {@link #mcc$chunkReady}). */
@@ -768,8 +767,7 @@ public class World implements IBlockAccess {
      */
     private BlockState mcc$offThreadState(int x, int y, int z) {
         if (!(lvl() instanceof net.minecraft.server.level.ServerLevel sl) || sl.getServer().isSameThread()) return null;
-        var holder = sl.getChunkSource().chunkMap.getVisibleChunkIfPresent(net.minecraft.world.level.ChunkPos.asLong(x >> 4, z >> 4));
-        var chunk = holder == null ? null : holder.getChunkIfPresent(net.minecraft.world.level.chunk.status.ChunkStatus.FULL);
+        var chunk = org.kylepitcock.legacyconnector.core.ReadyChunks.now(sl, x >> 4, z >> 4);
         return chunk == null ? Blocks.AIR.defaultBlockState() : chunk.getBlockState(pos(x, y, z));
     }
 
@@ -1881,8 +1879,7 @@ public class World implements IBlockAccess {
         if (lvl() instanceof net.minecraft.server.level.ServerLevel sl && !sl.getServer().isSameThread()) {
             // another thread (the render thread reading the integrated server's world, as BuildCraft's RenderTank does): the level would
             // block until the busy server thread answers; 1.7.10 read the loaded chunk directly and had nothing for an unloaded one
-            var holder = sl.getChunkSource().chunkMap.getVisibleChunkIfPresent(net.minecraft.world.level.ChunkPos.asLong(cx, cz));
-            var loaded = holder == null ? null : holder.getChunkIfPresent(net.minecraft.world.level.chunk.status.ChunkStatus.FULL);
+            var loaded = org.kylepitcock.legacyconnector.core.ReadyChunks.now(sl, cx, cz);
             return loaded == null ? new legacyconnector.v1_7_10.net.minecraft.world.chunk.EmptyChunk(this, cx, cz)
                     : mcc$view(loaded);
         }
@@ -1894,6 +1891,9 @@ public class World implements IBlockAccess {
                 net.minecraft.world.level.chunk.ChunkAccess now = holder.getChunkIfPresent(net.minecraft.world.level.chunk.status.ChunkStatus.FULL);
                 if (now == null) now = holder.getLatestChunk(); // a border chunk resting at an earlier status, as before
                 if (now != null) return mcc$view(now);
+            } else {
+                var elsewhere = org.kylepitcock.legacyconnector.core.ReadyChunks.now(sl, cx, cz); // a ship plot's chunk
+                if (elsewhere != null) return mcc$view(elsewhere);
             }
             if (lvl() != mcc$liveLevel()) return null;
             var loaded = mcc$loadCold(sl, cx, cz);
