@@ -2888,9 +2888,14 @@ public class World implements IBlockAccess {
         return calendar;
     }
 
-    /** Notifies the neighbours of a block that its state changed (comparators and redstone read this). */
+    /**
+     * 1.7.10's {@code func_147453_f} under its later MCP name (what translated mods call): tells the comparators beside the block, and
+     * those behind a solid neighbour, that its output may have changed. Nothing else is notified. {@code TileEntity.markDirty} calls it
+     * on every save; notifying all neighbours there made tiles that react to neighbour changes by saving (DragonAPI's redstone check,
+     * then {@code syncAllData}) update each other in an endless chain that stalled the server.
+     */
     public void updateNeighborsAboutBlockChange(int x, int y, int z, Block block) {
-        notifyBlocksOfNeighborChange(x, y, z, block);
+        func_147453_f(x, y, z, block);
     }
 
     public boolean restoringBlockSnapshots;
