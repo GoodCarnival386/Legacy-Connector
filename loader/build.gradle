@@ -52,6 +52,10 @@ dependencies {
     compileOnly("net.neoforged.fancymodloader:loader:4.0.45") { transitive = false }
     compileOnly("cpw.mods:securejarhandler:3.0.8") { transitive = false }
     compileOnly("cpw.mods:modlauncher:11.0.5") { transitive = false }
+    // the legacy-style early loading window (earlywindow/LegacySplashWindow) draws through FML's early display
+    compileOnly("net.neoforged.fancymodloader:earlydisplay:4.0.45") { transitive = false }
+    compileOnly("org.lwjgl:lwjgl:3.3.3") { transitive = false }
+    compileOnly("org.lwjgl:lwjgl-opengl:3.3.3") { transitive = false }
     compileOnly "org.slf4j:slf4j-api:2.0.9"
     // the game ships log4j: CoremodLogQuiet shortens legacy coremods' diagnostic dumps
     compileOnly "org.apache.logging.log4j:log4j-core:2.22.1"

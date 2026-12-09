@@ -162,3 +162,17 @@ download only from `launcher.mojang.com` / `piston-data.mojang.com` and check th
 Not covered: entity (mob) textures (their layouts changed), animated textures (water, lava, fire, portal keep their frames) and
 sheets of 1.5.2/1.6.4 mods that have no vanilla counterpart. Offline report: `./gradlew checkLegacyMod -PlegacyJar=... -PkeepDir=<dir>`
 keeps the translated jars, then `./gradlew textureReport -PlegacyJar=<dir>/a.translated.jar`. Pictures: `docs/screenshots/modernize/`.
+
+## Legacy loading screen (early window)
+
+The loader jar also offers an FML early loading window in the style of the Forge loading screen of 1.7.10 and 1.12.2: a white page, the
+Mojang logo in the old red, the memory bar of 1.12.2 and one bar per loading phase ("title - message", step/steps; a sliding block when a
+phase has no step count). Turn it on in `config/fml.toml`:
+
+```toml
+earlyWindowProvider = "legacyconnector"
+```
+
+It is FML's own window (`DisplayWindow`, so the window, the hand-over to the game and the loading overlay stay FML's) with what it draws
+replaced (`loader/.../earlywindow/LegacySplashWindow`, `LegacySplashPainter`); the phases are FML's progress meters. If the takeover fails,
+FML's own screen stays and the log says why ("Legacy loading screen unavailable"). The default stays `fmlearlywindow`.
