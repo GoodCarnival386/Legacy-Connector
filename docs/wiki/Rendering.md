@@ -166,8 +166,10 @@ keeps the translated jars, then `./gradlew textureReport -PlegacyJar=<dir>/a.tra
 ## Legacy loading screen (early window)
 
 The loader jar also offers an FML early loading window in the style of the Forge loading screen of 1.7.10 and 1.12.2: a white page, the
-Mojang logo in the old red, the memory bar of 1.12.2 and one bar per loading phase ("title - message", step/steps; a sliding block when a
-phase has no step count). Turn it on in `config/fml.toml`:
+Mojang logo in the old red, the memory bar of 1.12.2 and the loading bars ("title - message", step/steps; a sliding block when a
+phase has no step count). Layout and colours are Forge 1.12.2's `SplashProgress`: a 640x480 page centred in the window (in the window's
+scale), the memory bar at (120, 20) with its marker at the heap taken, the loading bars from (120, 310) 55 apart (the first, the second and
+the last, as Forge showed its bar stack), each 400x20 with the text twice the font size above it. Turn it on in `config/fml.toml`:
 
 ```toml
 earlyWindowProvider = "legacyconnector"

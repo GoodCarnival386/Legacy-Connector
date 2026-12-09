@@ -58,6 +58,28 @@ public class LegacySplashWindow extends DisplayWindow {
         return r;
     }
 
+    /**
+     * FML's own version adds a read edge with {@code getClass().getModule().addReads(...)}; for this subclass that is another module than the
+     * caller's, which Java refuses (IllegalCallerException, the game does not start). Same work, done from this module.
+     */
+    @Override
+    public void updateModuleReads(ModuleLayer layer) {
+        Module neoforge = layer.findModule("neoforge").orElseThrow();
+        LegacySplashWindow.class.getModule().addReads(neoforge);
+        try {
+            Class<?> overlay = Class.forName(neoforge, "net.neoforged.neoforge.client.loading.NeoForgeLoadingOverlay");
+            java.lang.reflect.Method newInstance = null;
+            for (java.lang.reflect.Method m : overlay.getMethods()) {
+                if (m.getName().equals("newInstance") && java.lang.reflect.Modifier.isStatic(m.getModifiers())) newInstance = m;
+            }
+            Field f = DisplayWindow.class.getDeclaredField("loadingOverlay");
+            f.setAccessible(true);
+            f.set(this, newInstance);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            throw new IllegalStateException("Legacy loading screen: cannot find NeoForge's loading overlay", e);
+        }
+    }
+
     @Override
     public void periodicTick() {
         if (!swapped) takeOver();
