@@ -56,6 +56,15 @@ public final class LegacyConnectorJadePlugin implements IWailaPlugin {
                 return out;
             });
         });
+        // a legacy entity no mod registered under a name that is no target (a visual effect: iChunUtil's trails, spawned straight into the
+        // world) shows no tooltip; Jade picks entities without asking isPickable, so the host's refusal alone did not hide it
+        registration.addRayTraceCallback((hit, accessor, original) -> {
+            if (accessor instanceof EntityAccessor e && e.getEntity() instanceof org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyEntityHost host
+                    && org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts.displayName(host.getType()) == null && !host.isPickable()) {
+                return null;
+            }
+            return accessor;
+        });
         LegacyJade1122.registerClient(registration);
     }
 

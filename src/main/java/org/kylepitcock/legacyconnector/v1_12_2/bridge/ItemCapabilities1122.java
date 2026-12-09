@@ -48,7 +48,7 @@ public final class ItemCapabilities1122 {
         LOG.info("{} 1.12.2 item(s) registered for capability queries", count);
     }
 
-    static boolean declaresCapabilities(Class<?> type) {
+    public static boolean declaresCapabilities(Class<?> type) {
         return DECLARES_CAPABILITIES.get(type);
     }
 

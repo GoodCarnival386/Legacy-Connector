@@ -627,6 +627,11 @@ public final class LegacyJarTransformer {
             for (ClassNode node : nodes.values()) guards += ClientClassGuard.apply(node, version.linkPrefix(), side);
             if (guards > 0) result.notes.add(guards + " client class probe(s) (catch NoClassDefFoundError) now see the class as absent on this dedicated server");
         }
+        if (version.linkPrefix().contains("v1_7_10")) {
+            int potionGuards = 0;
+            for (ClassNode node : nodes.values()) potionGuards += PotionIdCeiling.apply(node, version.linkPrefix());
+            if (potionGuards > 0) result.notes.add(potionGuards + " potion id guard(s) at 128 raised to the layer's 256");
+        }
         int optionalStripped = 0;
         for (ClassNode node : nodes.values()) {
             int n = OptionalStripper.apply(node, version.linkPrefix(), presentMods, hierarchy, result.links.optionalRemoved);

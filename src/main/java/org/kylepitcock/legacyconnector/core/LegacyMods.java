@@ -327,6 +327,26 @@ public final class LegacyMods {
      * TerraFirmaCraft 4.x; the legacy one loads as {@code tfc_legacy}) must not register things in a registry both of them write to under that
      * name (saved data files, Patchouli multiblocks).
      */
+    /** True when {@code id} is the mod id of a legacy mod that runs through a shim (versions before 1.13, Beta included), not hosted in place. */
+    public static synchronized boolean shimHostedId(String id) {
+        if (id == null) return false;
+        for (var m : MODS) {
+            if (m.container != null && id.equals(m.container.getModId())) return !hostedInPlace(m.version);
+        }
+        return false;
+    }
+
+    /** 1.13 and later legacy versions are remapped in place onto the modern game rather than run through a shim. */
+    private static boolean hostedInPlace(String version) {
+        if (version == null || !version.startsWith("1.")) return false;
+        int end = version.indexOf('.', 2);
+        try {
+            return Integer.parseInt(end < 0 ? version.substring(2) : version.substring(2, end)) >= 13;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
     public static synchronized boolean sharedWithModernMod(String id) {
         try {
             var list = net.neoforged.fml.ModList.get();

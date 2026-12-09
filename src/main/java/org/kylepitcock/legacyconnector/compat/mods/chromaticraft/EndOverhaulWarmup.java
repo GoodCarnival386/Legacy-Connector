@@ -52,10 +52,14 @@ public final class EndOverhaulWarmup {
         if (end == null) return;
         long start = System.nanoTime();
         end.getChunkSource().addRegionTicket(WARMUP, PLATFORM, 0, PLATFORM);
-        end.getChunkSource().getChunkFuture(PLATFORM.x, PLATFORM.z, ChunkStatus.FULL, true).whenComplete((result, error) -> {
-            long ms = (System.nanoTime() - start) / 1_000_000L;
-            if (error != null) LOG.warn("ChromatiCraft End warm-up failed after {} ms", ms, error);
-            else LOG.info("ChromatiCraft End warm-up: platform chunk generated in {} ms", ms);
-        });
+        // Never ask from the server thread: there getChunkFuture parks the thread until the chunk is done, and a chunk system that
+        // processes new tickets on the next server tick (C2ME) then never gets one (a reported start-up deadlock). From another
+        // thread the request is queued to the server thread and the event returns at once.
+        net.minecraft.Util.backgroundExecutor().execute(() -> end.getChunkSource()
+                .getChunkFuture(PLATFORM.x, PLATFORM.z, ChunkStatus.FULL, true).whenComplete((result, error) -> {
+                    long ms = (System.nanoTime() - start) / 1_000_000L;
+                    if (error != null) LOG.warn("ChromatiCraft End warm-up failed after {} ms", ms, error);
+                    else LOG.info("ChromatiCraft End warm-up: platform chunk generated in {} ms", ms);
+                }));
     }
 }

@@ -1069,6 +1069,17 @@ public final class LegacyCoreModTransformers {
 
     /** Patched methods may need a deeper operand stack than they declare; FML's writers computed it, so do the same. */
     private static byte[] recomputeMaxs(byte[] bytes) {
+        // A coremod's own ClassWriter merged frame types through LaunchWrapper's class loader; coremods whose writer cannot see a
+        // type merge it to Object (a local both branches set to an EntityFX became Object, and the class failed to verify). The
+        // frames are therefore recomputed here against the full legacy hierarchy; a type nothing knows keeps the coremod's frames.
+        try {
+            ClassReader reader = new ClassReader(bytes);
+            ClassWriter writer = new CompatClassWriter(ClassWriter.COMPUTE_FRAMES);
+            reader.accept(writer, ClassReader.SKIP_FRAMES);
+            return writer.toByteArray();
+        } catch (RuntimeException | LinkageError e) {
+            // fall back to the coremod's own frames
+        }
         try {
             ClassReader reader = new ClassReader(bytes);
             ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
