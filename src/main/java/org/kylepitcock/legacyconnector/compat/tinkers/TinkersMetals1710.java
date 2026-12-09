@@ -28,7 +28,7 @@ import org.slf4j.LoggerFactory;
  * Tinkers' scale, its colour, which Tinkers uses to tint its default part textures), {@code addPartBuilderMaterial} for each of its items
  * (one ingot or gem is one material unit), and where a molten fluid of that metal exists ({@code tin.molten}, {@code molten_tin}...),
  * {@code addPartCastingMaterial} and the ingot's {@code addSmelteryMelting}. Material ids are stable per name (a hash in 1000-9999, probing
- * past taken ids), so tools keep their material when other mods are added. Switch: {@code bridges.tconstruct1710metals.enabled}.
+ * past taken ids), so tools keep their material when other mods are added. Off by default (Tinkers keeps its own materials); {@code compat.tconstruct1710metals = true} turns it on.
  */
 public final class TinkersMetals1710 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/TinkersMetals");
@@ -65,7 +65,8 @@ public final class TinkersMetals1710 {
     }
 
     static void send() {
-        if (!LegacyConfig.bridgeEnabled("tconstruct1710metals")) return;
+        // opt-in: Tinkers keeps only its own materials and those its add-ons send unless the pack asks for the others
+        if (!LegacyConfig.compat("tconstruct1710metals", false)) return;
         ClassLoader loader = Thread.currentThread().getContextClassLoader();
         Set<Integer> usedIds = new HashSet<>();
         Set<String> usedNames = new HashSet<>();

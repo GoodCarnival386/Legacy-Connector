@@ -709,7 +709,7 @@ Each material also gets `localizationString` `material.<name>` with its English 
 names parts "<material> Pickaxe Head" from it), and on the client its colour is read again from the ingot's own icon once the legacy icons
 are registered (`primaryColor`). Part items list their new materials' subtypes only after Tinkers' IMC: the layer registers subtypes an
 item lists once every mod has loaded (`ItemBridge.findDroppedSubtypes`), so those parts are items of their own like the native ones.
-Switch: `bridges.tconstruct1710metals.enabled`.
+Off by default: Tinkers keeps its own materials and those its add-ons send; `compat.tconstruct1710metals = true` in the config turns it on.
 
 ## Crushing shared between machines
 
