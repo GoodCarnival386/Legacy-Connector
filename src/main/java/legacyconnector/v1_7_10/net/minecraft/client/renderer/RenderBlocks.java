@@ -389,8 +389,21 @@ public class RenderBlocks {
         return renderStandardBlockWithColorMultiplier(block, x, y, z, r, g, b);
     }
 
+    /** 1.7.10's renderBlockAsItem tinted the block by its render colour (grass excepted) before drawing it or calling its handler. */
+    public static void mcc$inventoryTint(Block block, int meta, float brightness) {
+        if (block == null || block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.grass) return;
+        try {
+            int rgb = block.getRenderColor(meta);
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.color((rgb >> 16 & 255) / 255.0F * brightness, (rgb >> 8 & 255) / 255.0F * brightness,
+                    (rgb & 255) / 255.0F * brightness, 1.0F);
+        } catch (RuntimeException | LinkageError e) {
+            // a render colour that needs a world: untinted
+        }
+    }
+
     /** The six faces of the current bounds at the origin, with the block's icons for metadata {@code meta}. */
     public void renderBlockAsItem(Block block, int meta, float brightness) {
+        if (useInventoryTint) mcc$inventoryTint(block, meta, brightness);
         // FML: a render type with a rendering handler is drawn by its renderInventoryBlock (Thaumcraft's filled jar item
         // draws its glass this way); 1.7.10's cube renderer turned the block and centred it on the origin
         int renderType = block.getRenderType();

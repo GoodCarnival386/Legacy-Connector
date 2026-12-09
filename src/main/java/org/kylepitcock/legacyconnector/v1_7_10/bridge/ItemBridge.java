@@ -1307,7 +1307,18 @@ public final class ItemBridge {
             else moved.remove(CompatComponents.legacyMeta());
             return moved;
         }
-        if (!(stack.getItem() instanceof LegacyItemHolder)) return stack;
+        if (!(stack.getItem() instanceof LegacyItemHolder holder)) return stack;
+        if (item instanceof ItemBlock ib && ib.mcc$block() != null) {
+            // a stack of a mod's 1.8 stone built before the mod named it (Botania's recipes, made before its ore dictionary entries) becomes
+            // the vanilla stone it stands for, as stacks made later do
+            Integer pm = stack.get(CompatComponents.legacyMeta());
+            var vanilla = VanillaEquivalents.item(ib.mcc$block(), pm != null ? pm : holder.legacyMeta());
+            if (vanilla != null) {
+                net.minecraft.world.item.ItemStack moved = stack.transmuteCopy(vanilla, stack.getCount());
+                moved.remove(CompatComponents.legacyMeta());
+                return moved;
+            }
+        }
         Integer meta = stack.get(CompatComponents.legacyMeta());
         if (meta == null) return stack;
         net.minecraft.world.item.Item variant = item.mcc$variants.get(meta);

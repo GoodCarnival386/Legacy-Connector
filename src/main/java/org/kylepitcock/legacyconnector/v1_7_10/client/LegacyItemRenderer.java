@@ -88,6 +88,12 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
                 // 1.4.7/1.5.2 face renderers take tile indices of "the bound sheet" (RenderContext.sheet): one left by an earlier draw on this thread made
                 // Thermal Expansion 1.4.7's Machine Frame draw the vanilla terrain tile (sandstone, #248); with none they use the block's own file.
                 RenderContext.setSheet(ownSheet(view));
+                if (type != ItemRenderType.ENTITY) {
+                    // ForgeHooksClient.renderInventoryItem, RenderBiped/RenderPlayer and renderItemInFirstPerson set the stack's colour (pass 0) first:
+                    // a renderer that draws a tinted item without setting it (dyed or coloured variants) drew white
+                    int rgb = view.getItem().getColorFromItemStack(view, 0);
+                    RenderContext.color((rgb >> 16 & 255) / 255.0F, (rgb >> 8 & 255) / 255.0F, (rgb & 255) / 255.0F, 1.0F);
+                }
             } catch (RuntimeException | LinkageError e) {
                 logOnce(renderer.getClass().getName() + "#bind", e);
             }
@@ -228,6 +234,7 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
             long before = RenderContext.quadCount();
             boolean debug = context == ItemDisplayContext.GUI && DEBUG_BOUNDS;
             if (debug) RenderContext.setBounds(new double[] {1e9, 1e9, 1e9, -1e9, -1e9, -1e9});
+            if (renderBlocks.useInventoryTint) legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderBlocks.mcc$inventoryTint(block, view.getItemDamage(), 1.0F);
             handler.renderInventoryBlock(block, view.getItemDamage(), renderId, renderBlocks); // RenderItem passed the damage, not getMetadata (Factorization's ItemBlock answers 15 for every subtype)
             if (debug) {
                 var b = RenderContext.bounds();

@@ -106,6 +106,7 @@ public class LegacyBlockEntityRenderer implements BlockEntityRenderer<LegacyBloc
             for (int pass = 0; pass < 2; pass++) {
                 if (!te.shouldRenderInPass(pass)) continue;
                 legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.mcc$set$renderPass(pass);
+                RenderContext.color(1.0F, 1.0F, 1.0F, 1.0F); // renderTileEntity reset the colour for every pass
                 renderer.renderTileEntityAt(te, x, y, z, partialTick);
             }
         } finally {

@@ -986,6 +986,9 @@ public final class EventBridge1710 {
         legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosY = renderPosY - viewerShiftY;
         try {
             var renderer = legacyRenderPlayer();
+            if (player instanceof net.minecraft.client.player.AbstractClientPlayer skinned) {
+                org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.bindTexture(skinned.getSkin().texture()); // renderSpecials ran with the skin bound
+            }
             forge().post(new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Specials.Pre(legacy, renderer, partial, x, y, z));
             forge().post(new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Specials.Post(legacy, renderer, partial, x, y, z));
         } finally {

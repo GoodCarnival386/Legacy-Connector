@@ -35,6 +35,7 @@ public final class Registry {
         all.addAll(ShadowWorldFixes.all());
         all.addAll(ChromatiCraftFixes.all());
         all.addAll(ThaumcraftNeiPluginFixes.all());
+        all.addAll(GanysSurfaceFixes.all());
         return all;
     }
 }
