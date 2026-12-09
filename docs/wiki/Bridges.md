@@ -10,7 +10,7 @@ installed (the same idea as Connector Extras bridging Trinkets to Curios):
 | Legacy library | Modern replacement | Status |
 |---|---|---|
 | Baubles 1.0 (`baubles.api`) | [Curios](https://www.curseforge.com/minecraft/mc-mods/curios) | Baubles is skipped; `IBauble` items become curios in the ring/necklace/belt slots; `BaublesApi.getBaubles` reads the Curios slots. |
-| NotEnoughItems (`codechicken.nei`) | [JEI](https://www.curseforge.com/minecraft/mc-mods/jei) | NEI is skipped; mods' `NEI*Config` plugins run; each legacy recipe handler becomes a JEI category drawn by the handler itself ([details](#nei--jei-recipe-categories)); NEI-hidden items are hidden in JEI. NEI always came with CodeChickenLib, so without a 1.7.10 CodeChickenLib jar its API (`codechicken.lib`: `GuiDraw`, `Rectangle4i`, ...) is bridged too (a modern CodeChickenLib in the pack does not count); NEI's GUI hooks (`INEIGuiHandler`, `INEIGuiAdapter`, `API.registerNEIGuiHandler`) are accepted and ignored, as JEI lays out its own panel. |
+| NotEnoughItems (`codechicken.nei`) | [JEI](https://www.curseforge.com/minecraft/mc-mods/jei) | NEI is skipped; mods' `NEI*Config` plugins run; each legacy recipe handler becomes a JEI category drawn by the handler itself ([details](#nei--jei-recipe-categories)); NEI-hidden items are hidden in JEI. NEI always came with CodeChickenLib, so without a 1.7.10 CodeChickenLib jar its API (`codechicken.lib`: `GuiDraw`, `Rectangle4i`, ...) is bridged too (a modern CodeChickenLib in the pack does not count); NEI's GUI hooks (`INEIGuiHandler`, `INEIGuiAdapter`, `API.registerNEIGuiHandler`) are accepted and ignored, as JEI lays out its own panel; so are NEI's options screen entries (`codechicken.nei.config.Option`, `DataDumper`, `API.addOption`: real shim classes, so a plugin's own dumper subclasses verify). Subtypes an item listed when it registered but no longer lists once the world loaded (its variants were rebuilt from config or another mod's state) are hidden from the recipe viewers too, unless the item still names that subtype. |
 | JEI 4 (`mezz.jei.api`, 1.12.2 only) | [JEI](https://www.curseforge.com/minecraft/mc-mods/jei) | A JEI 1.12.2 jar is skipped; `@JEIPlugin` plugins run on the modern JEI and each legacy category becomes a modern one drawn by the category itself ([details](#jei-112--jei-recipe-categories)). |
 | Waila / HWYLA (`mcp.mobius.waila`) | [Jade](https://www.curseforge.com/minecraft/mc-mods/jade) | Waila is skipped; legacy head/body/tail/stack providers show their lines in Jade and NBT providers sync server data to the client ([per version](#waila-and-nei-per-legacy-version)). |
 | Forestry 4.x (`forestry.api`, 1.7.10) | [Forestry Community Edition](https://modrinth.com/mod/forestry-community-edition) 3.0.0-alpha9 | Forestry 4 is skipped; addons such as Gendustry and Magic Bees run as Forestry CE addons ([details](#forestry-4--forestry-ce)). |
@@ -267,6 +267,15 @@ With the modern Patchouli (NeoForge 1.21.1) installed, 1.12.2 mods' Patchouli bo
   1.14 to 1.20 the files are already in `data/` with the modern structure, and the converter has to turn `mod:item{nbt}` stacks into
   `mod:item[components]`, move the contents to the resource pack (`use_resource_pack`), and map renamed fields (`extend`, multiblock `pattern`
   keys, `advancement`/`flag`). No converter is registered for them yet because those layers do not exist.
+
+## 1.7.10 fluids in the world
+
+A 1.7.10 fluid block stays a legacy block in the world (its modern fluid exists for tanks, stacks and buckets), so the engine's fluid physics
+do not see it. `LegacyBlockAdapter.entityInside` gives entities in it the motion 1.7.10 gave every block of the water or lava material,
+whatever mod made it: drag 0.8 in water and 0.5 in lava, a fall of 0.02 per tick instead of the normal one, a lift of 0.04 while jumping,
+the block's own flow (`velocityToAddToEntity`, scaled 0.014 as `handleMaterialAcceleration` did), no fall damage, fire put out in water,
+fire and damage in lava. It runs once per entity per tick, skips flying players and water-material plants (those hold vanilla water already),
+and other liquid materials get no motion, as in 1.7.10. Swimming poses, the underwater fog and drowning are not emulated.
 
 ## 1.12.2 fluids
 

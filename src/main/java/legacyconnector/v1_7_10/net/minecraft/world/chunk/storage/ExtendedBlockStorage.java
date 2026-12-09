@@ -66,7 +66,8 @@ public class ExtendedBlockStorage {
             ownBlocks[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = block;
             ownDirty = true;
         } else if (chunk != null) {
-            chunk.func_150807_a(x, yBase + y, z, block, 0);
+            // 1.7.10 wrote the block array only and kept the metadata
+            chunk.mcc$rawStorageWrite(x, yBase + y, z, block, -1);
         }
     }
 
@@ -80,7 +81,7 @@ public class ExtendedBlockStorage {
             ownMeta[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = (byte) meta;
             ownDirty = true;
         } else if (chunk != null) {
-            chunk.setBlockMetadata(x, yBase + y, z, meta);
+            chunk.mcc$rawStorageWrite(x, yBase + y, z, null, meta);
         }
     }
 

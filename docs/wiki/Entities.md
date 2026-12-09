@@ -20,3 +20,12 @@ the modern pose stack and buffers, legacy models (`ModelBase`, `ModelBiped`, `Mo
 geometry, and `Tessellator`/immediate-mode (`glBegin`) geometry is assembled into quads with the matching modern
 render type (textured, translucent or additive). Biped renderers draw worn armour (vanilla layers or a mod's
 `getArmorTexture`) as render passes and the held item through the modern item renderer.
+
+## Owner of an entity
+
+A legacy entity type is named after the mod whose lifecycle registers it. A registration with no mod running (from a static initializer, another
+thread or a late callback) takes the mod the entity class comes from (`LegacyHosts.ownerOf`: same module, or same class loader), so the type
+is `<that mod>:<name>` and not `legacyconnector:<name>`. An entity of a class no mod registered is hosted by a shared fallback type
+(`legacyconnector:legacy_entity`, `legacy_mob`, `legacy_monster`); Jade's mod line names the legacy mod of its class
+(`LegacyConnectorJadePlugin`, a tooltip callback over `CORE_MOD_NAME`), its name is the legacy name or class, and it is never a crosshair target
+unless its own class declares `canBeCollidedWith`.

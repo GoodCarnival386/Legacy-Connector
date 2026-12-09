@@ -22194,6 +22194,16 @@
    "notes": "Automated check 0.4.14-nightly: translates offline and everything it uses exists (33 classes). The game was not started: this only shows the jar translates, not that it works."
   },
   {
+   "name": "mutil",
+   "version": "6.3.0",
+   "mc": "1.20.1",
+   "source": "probe",
+   "date": "2026-12-08",
+   "status": "native",
+   "notes": "Use the native 1.21.1 version (https://modrinth.com/mod/mutil): a NeoForge 1.21.1 build of this mod exists, so the 1.20.1 jar should not be loaded. For reference, the 1.20.1 jar itself: 1 unresolved reference(s).",
+   "nativeUrl": "https://modrinth.com/mod/mutil"
+  },
+  {
    "name": "Muya Mod",
    "version": "1.11.1",
    "mc": "1.7.10",
@@ -29790,6 +29800,15 @@
    "date": "2026-11-13",
    "status": "loads",
    "notes": "Automated check 0.4.14-nightly: translates offline and everything it uses exists (48 classes). The game was not started: this only shows the jar translates, not that it works."
+  },
+  {
+   "name": "tetra",
+   "version": "6.17.0",
+   "mc": "1.20.1",
+   "source": "probe",
+   "date": "2026-12-08",
+   "status": "fails",
+   "notes": "Automated check: needs Minecraft or Forge features the layer does not have yet: com.mojang.serialization.Codec.unit, net.minecraft.advancements.critereon.EnchantmentPredicate.fromJsonArray, net.minecraft.advancements.critereon.NbtPredicate.fromJson, net.minecraft.commands.CommandSourceStack.<init>, net.minecraft.server.ServerFunctionManager.execute (+12 more)."
   },
   {
    "name": "TextureFix",

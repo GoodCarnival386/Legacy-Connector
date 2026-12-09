@@ -93,8 +93,11 @@ public final class MigrateContext {
         }
         if (last instanceof RegistryAccess ra) return ra;
         RegistryAccess remembered = lastAccess;
-        return remembered != null ? remembered : RegistryAccess.EMPTY;
+        // no world yet (a mod parsing JSON while it loads): the built-in registries (items, blocks, entity types...), which exist from the start
+        return remembered != null ? remembered : STATIC;
     }
+
+    private static final RegistryAccess STATIC = RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
 
     public static void withEntityData(Entity entity, SynchedEntityData.Builder builder, Runnable callback) {
         EntityDataScope previous = ENTITY_DATA.get();

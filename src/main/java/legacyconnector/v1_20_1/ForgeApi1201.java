@@ -172,6 +172,7 @@ public final class ForgeApi1201 {
         }
         try {
             bus.register(target);
+            onModBus(bus, target);
         } catch (IllegalArgumentException e) {
             String message = e.getCause() != null && e.getCause().getMessage() != null ? e.getCause().getMessage() : e.getMessage();
             if (message != null && message.contains("IModBusEvent events are not allowed")) {
@@ -321,7 +322,32 @@ public final class ForgeApi1201 {
      * refuses the whole object. Each {@code @SubscribeEvent} method is registered on its own bus instead: mod bus events on the mod's bus, the rest on {@code bus}.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static void registerSplit(net.neoforged.bus.api.IEventBus bus, Object target) {
+    /** Objects the mods registered on their mod bus (identity), and the mod bus listeners {@link #registerSplit} added for game bus objects. */
+    private static final java.util.Set<Object> ON_MOD_BUS = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    private static final java.util.Map<Object, java.util.List<java.util.function.Consumer<?>>> ROUTED = new java.util.IdentityHashMap<>();
+
+    /**
+     * A successful register on the active mod's own bus. Mod bus handlers that {@link #registerSplit} had moved there from a game bus registration of
+     * the same object are taken away again: Forge never ran a mod bus event's handler through the game bus, so with both registrations it ran once.
+     */
+    private static synchronized void onModBus(net.neoforged.bus.api.IEventBus bus, Object target) {
+        net.neoforged.bus.api.IEventBus modBus = activeModBus();
+        if (modBus == null || bus != modBus) return;
+        ON_MOD_BUS.add(target);
+        java.util.List<java.util.function.Consumer<?>> routed = ROUTED.remove(target);
+        if (routed != null) for (var consumer : routed) modBus.unregister(consumer);
+    }
+
+    private static net.neoforged.bus.api.IEventBus activeModBus() {
+        try {
+            var container = net.neoforged.fml.ModLoadingContext.get().getActiveContainer();
+            return container == null ? null : container.getEventBus();
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static synchronized void registerSplit(net.neoforged.bus.api.IEventBus bus, Object target) {
         net.neoforged.bus.api.IEventBus modBus = net.neoforged.fml.ModLoadingContext.get().getActiveContainer().getEventBus();
         boolean isClass = target instanceof Class<?>;
         Class<?> type = isClass ? (Class<?>) target : target.getClass();
@@ -335,8 +361,11 @@ public final class ForgeApi1201 {
             // register the same object on the mod bus would get their overlays twice (Paojiao134, paojiao-connector).
             if (eventType.getName().equals("legacyconnector.v1_20_1.net.minecraftforge.client.event.RegisterGuiOverlaysEvent")) continue;
             method.setAccessible(true);
-            net.neoforged.bus.api.IEventBus where = net.neoforged.fml.event.IModBusEvent.class.isAssignableFrom(eventType) && modBus != null ? modBus : bus;
-            where.addListener(sub.priority(), sub.receiveCanceled(), (Class) eventType, (java.util.function.Consumer) event -> {
+            boolean modEvent = net.neoforged.fml.event.IModBusEvent.class.isAssignableFrom(eventType) && modBus != null;
+            // the object is on the mod bus already (Forge ran the handler there, once): the game bus copy never ran
+            if (modEvent && ON_MOD_BUS.contains(target)) continue;
+            net.neoforged.bus.api.IEventBus where = modEvent ? modBus : bus;
+            java.util.function.Consumer<net.neoforged.bus.api.Event> listener = event -> {
                 try {
                     method.invoke(isStatic ? null : target, event);
                 } catch (java.lang.reflect.InvocationTargetException ex) {
@@ -344,7 +373,9 @@ public final class ForgeApi1201 {
                 } catch (IllegalAccessException ex) {
                     throw new IllegalStateException(ex);
                 }
-            });
+            };
+            where.addListener(sub.priority(), sub.receiveCanceled(), (Class) eventType, (java.util.function.Consumer) listener);
+            if (modEvent) ROUTED.computeIfAbsent(target, k -> new java.util.ArrayList<>()).add(listener);
         }
     }
 

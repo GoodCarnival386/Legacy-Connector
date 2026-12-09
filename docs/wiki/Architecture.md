@@ -69,7 +69,18 @@ and isolated (today: the DragonAPI crafting/smelting hooks in `CoremodHooks`).
 ## Legacy loader behaviour that is reproduced
 
 - FML `@Optional.Interface` / `@Optional.Method` stripping for absent mods, and removal of interfaces from APIs that
-  exist nowhere (what some mods' own coremods did).
+  exist nowhere (what some mods' own coremods did). Methods left behind whose signature names a class that exists nowhere
+  (`overridePipeConnection(IPipeTile.PipeType, ...)` after BuildCraft's interface went) and that no code of the mod set calls are removed
+  too (`OptionalStripper.stripAbsentSignatures`): nothing could call them, but they made every reflective look at the class
+  (`getMethods`, `getDeclaredMethods`: other mods, capability scans, tooltips) throw `NoClassDefFoundError`.
+- `World.setBlock` with the block and metadata already in place does nothing and returns false, as 1.7.10's chunk did. Passing it to
+  the modern call under NeoForge's block snapshot capture (bone meal, item use) cost a linear snapshot removal per call, so a large
+  generator rewriting its own blocks (a huge tree grown by bone meal) stalled the server for minutes.
+- Writes straight into chunk storage (`ExtendedBlockStorage.func_150818_a`, `setExtBlockMetadata`) change the chunk section and do only the
+  modern bookkeeping (heightmaps, the section's empty flag, one queued light check where light properties changed, a batched block change
+  for clients), as 1.7.10 changed the array only (no neighbour updates, block-added callbacks, packets or relighting). Mods use it for bulk
+  placement (MineFactory Reloaded's huge trees): two full block changes per block made that seconds of server time. Blocks with block
+  entities, fluids or points of interest, writes off the server thread and generation keep the ordinary path (`RawStorageWrites`).
 - Integrations with mods that are not installed: methods that need an absent API are replaced by a lazy
   `NoClassDefFoundError`, so the rest of the class still loads (the JVM verifies whole classes at once).
 - Jars downgraded with JVM Downgrader (built for a newer Java, run on Java 8 through stub classes such as

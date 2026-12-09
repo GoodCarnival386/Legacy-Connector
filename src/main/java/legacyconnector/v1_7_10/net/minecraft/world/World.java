@@ -977,6 +977,10 @@ public class World implements IBlockAccess {
         state = deepslateOre(state, p);
         if (!org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(lvl(), p, state)) return false; // into a modern structure
         state = mcc$pairDoorHalves(p, state);
+        // 1.7.10 (Chunk.func_150807_a) did nothing and returned false for the block and metadata already there. The modern call would get the
+        // same answer, but under NeoForge's block snapshot capture (bone meal, item use) it adds a snapshot and removes it again with a linear
+        // search, so a generator rewriting its own blocks (a huge tree laying leaves over leaves) turned quadratic and stalled the server.
+        if (!(lvl() instanceof net.minecraft.server.level.WorldGenRegion) && lvl().getBlockState(p) == state) return false;
         TileEntityBridge.beforeBlockChange(this, p);
         TileEntityBridge.beforeSetBlock(this, p, state);
         if (connectsToNeighbours(state)) {

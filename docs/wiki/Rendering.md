@@ -42,6 +42,10 @@ Back to [Home](Home.md); see also [Entities](Entities.md).
 - **Carts:** a mod cart's legacy `posY` is the modern bottom plus its current `yOffset` field (Traincraft's rolling stock sets 0.65 after the constructor).
 - **Vanilla behaviour constants** (render types, opacity of the vanilla block classes) come from a table generated
   from the 1.7.10 jar (`tools/extract_block_constants.sh`), since the vanilla classes are shells.
+- **Vanilla render types of mod blocks** without a handler of their own are drawn by 1.7.10's own dispatcher (`RenderBlocks.renderBlockByRenderType`)
+  as a built-in block handler (`VanillaBlockRenderers`): every type it draws is registered (liquids, redstone parts, pistons, cauldrons, brewing
+  stands, cocoa, flower pots, beacons, anvils, hoppers, doors, panes, walls, torches, rails...). Only types a generated model draws (cube, plants,
+  crops, chest, dragon egg) are left to the model. A block whose class does not fit the type it claims draws as a cube.
 - Handler quads of one colour get modern face shading and ambient occlusion (1.7.10's baked-in face shade is divided out).
 - The Tessellator keeps 1.7.10's `color` (ABGR) and `brightness` fields current, and `RenderBlocks` records each untinted face's shade in `color`: mods read
   them by reflection to cache lighting (AE2's cable bus parts restore the cached colour per face; an unreadable field drew them black).

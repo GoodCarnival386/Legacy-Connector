@@ -20,22 +20,31 @@ public class EntityRegistry {
         return INSTANCE;
     }
 
-    private static String activeModId() {
+    /**
+     * The mod registering: the one whose lifecycle runs now, else the mod the entity class comes from (a registration from a static initializer,
+     * another thread or a late callback), so the type is named after that mod and not the layer.
+     */
+    private static org.kylepitcock.legacyconnector.core.LegacyModRecord registering(Class<?> entityClass) {
         var c = org.kylepitcock.legacyconnector.v1_7_10.LegacyModContainer1710.active();
-        return c == null ? "legacyconnector" : c.record().modernId;
+        return c != null ? c.record() : LegacyHosts.ownerOf(entityClass);
     }
 
-    private static String activeLegacyModId() {
-        var c = org.kylepitcock.legacyconnector.v1_7_10.LegacyModContainer1710.active();
-        return c == null ? null : c.record().legacyId;
+    private static String activeModId(Class<?> entityClass) {
+        var r = registering(entityClass);
+        return r == null ? "legacyconnector" : r.modernId;
+    }
+
+    private static String activeLegacyModId(Class<?> entityClass) {
+        var r = registering(entityClass);
+        return r == null ? null : r.legacyId;
     }
 
     public static void registerModEntity(Class<?> entityClass, String entityName, int id, Object mod, int trackingRange,
             int updateFrequency, boolean sendsVelocityUpdates) {
-        String legacyMod = activeLegacyModId();
+        String legacyMod = activeLegacyModId(entityClass);
         // FML names mod entities "<legacy mod id>.<name>" (their translation key is entity.<that>.name).
         String legacyName = legacyMod == null ? entityName : legacyMod + "." + entityName;
-        LegacyHosts.register(entityClass, entityName, activeModId(), legacyName, trackingRange, updateFrequency, sendsVelocityUpdates);
+        LegacyHosts.register(entityClass, entityName, activeModId(entityClass), legacyName, trackingRange, updateFrequency, sendsVelocityUpdates);
         // FML recorded mod entities in EntityList's name tables (not its id tables), but refused a class the tables already named
         // (a vanilla class, or one registered before): renaming it left the vanilla name without its id, and code that maps
         // getStringFromID back through stringToIDMapping got null (spawner lists sorted by entity id).
@@ -120,12 +129,12 @@ public class EntityRegistry {
     }
 
     public static void registerGlobalEntityID(Class<?> entityClass, String entityName, int id) {
-        LegacyHosts.register(entityClass, entityName, activeModId(), 80, 3, true);
+        LegacyHosts.register(entityClass, entityName, activeModId(entityClass), 80, 3, true);
         legacyconnector.v1_7_10.net.minecraft.entity.EntityList.addMapping(entityClass, entityName, id);
     }
 
     public static void registerGlobalEntityID(Class<?> entityClass, String entityName, int id, int backgroundEggColour, int foregroundEggColour) {
-        LegacyHosts.register(entityClass, entityName, activeModId(), 80, 3, true);
+        LegacyHosts.register(entityClass, entityName, activeModId(entityClass), 80, 3, true);
         // The egg is created by EntityList when the egg info is recorded.
         legacyconnector.v1_7_10.net.minecraft.entity.EntityList.addMapping(entityClass, entityName, id, backgroundEggColour, foregroundEggColour);
     }

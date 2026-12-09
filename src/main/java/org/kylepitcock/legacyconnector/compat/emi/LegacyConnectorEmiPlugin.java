@@ -56,6 +56,10 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
             for (int[] a : org.kylepitcock.legacyconnector.client.LegacyWidgets.areas(screen)) out.accept(new dev.emi.emi.api.widget.Bounds(a[0], a[1], a[2], a[3]));
         });
         if (!NeiBridge.emiNative()) return; // the real JEI is installed: EMI shows the JEI half's categories
+        // stacks hidden by NEI plugins and subtypes their items stopped listing after init; before anything that can give up
+        for (ItemStack hidden : NeiBridge.hiddenItems()) {
+            registry.removeEmiStacks(s -> sameLegacyStack(s.getItemStack(), hidden));
+        }
         try {
             NeiBridge.loadConfigs();
         } catch (RuntimeException | LinkageError e) {
@@ -91,9 +95,6 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
             }
         } catch (RuntimeException | LinkageError e) {
             LOG.warn("Could not list the legacy crafting stations: {}", e.toString());
-        }
-        for (ItemStack hidden : NeiBridge.hiddenItems()) {
-            registry.removeEmiStacks(s -> sameLegacyStack(s.getItemStack(), hidden));
         }
         if (!lookupOnly.isEmpty()) registry.addDeferredRecipes(add -> lookupRecipes(lookupOnly, add));
         LOG.info("NEI -> EMI: {} categories, {} recipes ({} handlers answer only item lookups)", categories, recipes, lookupOnly.size());

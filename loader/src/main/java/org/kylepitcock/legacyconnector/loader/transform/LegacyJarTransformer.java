@@ -634,6 +634,11 @@ public final class LegacyJarTransformer {
             optionalStripped += n;
         }
         if (optionalStripped > 0) result.notes.add("Stripped " + optionalStripped + " @Optional interface(s)/method(s) for absent mods");
+        int absentSignatures = OptionalStripper.stripAbsentSignatures(nodes.values(), hierarchy);
+        if (absentSignatures > 0) {
+            for (ClassNode node : nodes.values()) hierarchy.addLocal(ClassInfo.of(node));
+            result.notes.add("Stripped " + absentSignatures + " uncalled method(s) whose signature names an absent mod's class");
+        }
         for (ClassNode node : nodes.values()) {
             if (ForwardRedirects.minecartIsInventory(node, version)) hierarchy.addLocal(ClassInfo.of(node));
         }

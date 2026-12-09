@@ -228,6 +228,39 @@ public final class LegacyHosts {
         return MobCategory.MISC;
     }
 
+    /** The legacy mod a class of a legacy mod's jar belongs to (same module, or same class loader outside modules), else null. */
+    public static org.kylepitcock.legacyconnector.core.LegacyModRecord ownerOf(Class<?> type) {
+        if (type == null) return null;
+        try {
+            for (var record : org.kylepitcock.legacyconnector.core.LegacyMods.all()) {
+                Class<?> main = record.mainClass;
+                if (main == null) continue;
+                boolean same = type.getModule().isNamed() ? main.getModule() == type.getModule() : main.getClassLoader() == type.getClassLoader();
+                if (same) return record;
+            }
+        } catch (RuntimeException | LinkageError e) {
+            // unknown
+        }
+        return null;
+    }
+
+    /**
+     * For an entity hosted by a shared fallback type (a class no mod registered, such as a visual trail): the display name of the legacy mod its
+     * class comes from, so tooltips (Jade) name that mod and not the layer the shared type is registered under. Null for every other entity.
+     */
+    public static String fallbackOwnerName(net.minecraft.world.entity.Entity entity) {
+        if (entity == null || !FALLBACK.containsValue(entity.getType())) return null;
+        Object legacy = org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(entity);
+        var record = legacy == null ? null : ownerOf(legacy.getClass());
+        if (record == null) return null;
+        try {
+            if (record.container != null) return record.container.getModInfo().getDisplayName();
+        } catch (RuntimeException e) {
+            // fall back to the id
+        }
+        return record.legacyId;
+    }
+
     /** Display name of a legacy entity type: the mod's own translation of its legacy name. */
     public static net.minecraft.network.chat.Component displayName(EntityType<?> type) {
         Info i = BY_TYPE.get(type);

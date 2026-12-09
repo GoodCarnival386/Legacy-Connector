@@ -43,6 +43,19 @@ public final class LegacyConnectorJadePlugin implements IWailaPlugin {
     public void registerClient(IWailaClientRegistration registration) {
         registration.registerBlockComponent(new Blocks(), net.minecraft.world.level.block.Block.class);
         registration.registerEntityComponent(new Entities(), net.minecraft.world.entity.Entity.class);
+        // an entity hosted by a shared fallback type: name the legacy mod of its class, not the layer that registers the shared type
+        registration.addTooltipCollectedCallback((box, accessor) -> {
+            if (!(accessor instanceof EntityAccessor entity)) return;
+            String owner = org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts.fallbackOwnerName(entity.getEntity());
+            if (owner == null) return;
+            box.getTooltip().replace(snownee.jade.api.JadeIds.CORE_MOD_NAME, lines -> {
+                List<List<snownee.jade.api.ui.IElement>> out = new ArrayList<>();
+                var style = snownee.jade.api.config.IWailaConfig.get().getFormatting().getItemModNameStyle();
+                out.add(new ArrayList<>(List.of(snownee.jade.api.ui.IElementHelper.get().text(Component.literal(owner).withStyle(style))
+                        .tag(snownee.jade.api.JadeIds.CORE_MOD_NAME))));
+                return out;
+            });
+        });
         LegacyJade1122.registerClient(registration);
     }
 

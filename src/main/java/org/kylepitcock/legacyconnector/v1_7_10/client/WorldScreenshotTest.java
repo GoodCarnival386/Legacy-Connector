@@ -389,6 +389,17 @@ public final class WorldScreenshotTest {
             queueGuiScenario();
             return;
         }
+        if ("machines".equals(Flags.SHOT_SCENARIO.get())) {
+            // every legacy machine fed its first recipe and powered, then its GUI photographed (compat/nei/MachineAudit)
+            add(waitForWorld(), wait(40), command("gamemode creative"), command("time set noon"), command("gamerule doDaylightCycle false"),
+                    command("gamerule doMobSpawning false"), waitForTerrain(60));
+            add(mc -> org.kylepitcock.legacyconnector.compat.nei.MachineAudit.tick(mc, WorldScreenshotTest::shotNow));
+            add(run(mc -> {
+                LOG.info("Screenshot test finished");
+                mc.stop();
+            }));
+            return;
+        }
         // terrain tour: spectator camera above the surface at spread-out places, four headings and a straight-down shot
         for (int i = 0; i < tour; i++) {
             int x = (int) (Math.cos(i * 1.1) * 220 * (i + 1) / 2);
@@ -907,7 +918,7 @@ public final class WorldScreenshotTest {
             mc.stop();
             return;
         }
-        if (++ticks > WATCHDOG_TICKS && !Flags.SHOT_SCENARIO.get("").startsWith("control")) {
+        if (++ticks > WATCHDOG_TICKS && !Flags.SHOT_SCENARIO.get("").startsWith("control") && !"machines".equals(Flags.SHOT_SCENARIO.get(""))) {
             LOG.error("Screenshot test timed out");
             mc.stop();
             return;

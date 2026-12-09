@@ -820,7 +820,69 @@ public class LegacyBlockAdapter extends net.minecraft.world.level.block.Block {
 
     @Override
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+        if (legacy.getMaterial().isLiquid()) liquidMotion(level, pos, entity);
         legacy.onEntityCollidedWithBlock(world(level), pos.getX(), pos.getY(), pos.getZ(), EntityBridge.wrap(entity));
+    }
+
+    /** Game time an entity last had legacy liquid motion applied (once per tick, however many liquid blocks it overlaps). */
+    private static final java.util.Map<Entity, Long> LIQUID_TICK = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private static java.lang.reflect.Field jumping;
+
+    /**
+     * The world holds a legacy fluid as this block (its modern fluid exists for tanks and stacks only), so the engine's fluid physics never see it.
+     * 1.7.10 gave every block of the water material water's motion and every block of the lava material lava's, whatever mod made it
+     * (Entity.handleWaterMovement / handleLavaMovement, EntityLivingBase.moveEntityWithHeading): drag 0.8 (lava 0.5) and gravity 0.02 instead of the
+     * normal fall, a lift of 0.04 while jumping, the block's flow ({@code velocityToAddToEntity}, scaled 0.014 as handleMaterialAcceleration did),
+     * no fall damage and no fire in water, fire and damage in lava. Other liquid materials had no motion of their own.
+     */
+    private void liquidMotion(Level level, BlockPos pos, Entity entity) {
+        if (underwater) return; // a water-material plant holds vanilla water: the engine moves the entity already
+        boolean water = legacy.getMaterial() == Material.water;
+        boolean lava = legacy.getMaterial() == Material.lava;
+        if (!water && !lava) return;
+        if (entity instanceof Player p && p.getAbilities().flying) return;
+        long now = level.getGameTime();
+        Long last = LIQUID_TICK.put(entity, now);
+        if (last != null && last == now) return;
+        net.minecraft.world.phys.Vec3 v = entity.getDeltaMovement();
+        // the block's flow (Forge fluid blocks push along their flow vector)
+        try {
+            var flow = legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(0, 0, 0);
+            legacy.velocityToAddToEntity(world(level), pos.getX(), pos.getY(), pos.getZ(), EntityBridge.wrap(entity), flow);
+            double len = Math.sqrt(flow.xCoord * flow.xCoord + flow.yCoord * flow.yCoord + flow.zCoord * flow.zCoord);
+            if (len > 1.0E-4D && entity.isPushedByFluid()) v = v.add(flow.xCoord / len * 0.014D, flow.yCoord / len * 0.014D, flow.zCoord / len * 0.014D);
+        } catch (RuntimeException | LinkageError ignored) {
+            // a block without a flow
+        }
+        if (entity instanceof net.minecraft.world.entity.LivingEntity living) {
+            double drag = water ? 0.8D : 0.5D;
+            // the modern fall (0.08) and air drag follow this call in the same tick: +0.06 leaves 1.7.10's 0.02 per tick in a liquid
+            double y = v.y * drag + (entity.isNoGravity() ? 0 : 0.06D);
+            if (isJumping(living)) y += 0.04D;
+            v = new net.minecraft.world.phys.Vec3(v.x * drag, y, v.z * drag);
+        } else {
+            v = v.multiply(0.8D, 0.8D, 0.8D);
+        }
+        entity.setDeltaMovement(v);
+        entity.resetFallDistance();
+        if (water) {
+            if (entity.isOnFire()) entity.clearFire();
+        } else if (!level.isClientSide && !entity.fireImmune()) {
+            entity.lavaHurt();
+        }
+    }
+
+    private static boolean isJumping(net.minecraft.world.entity.LivingEntity living) {
+        try {
+            if (jumping == null) {
+                java.lang.reflect.Field f = net.minecraft.world.entity.LivingEntity.class.getDeclaredField("jumping");
+                f.setAccessible(true);
+                jumping = f;
+            }
+            return jumping.getBoolean(living);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return false;
+        }
     }
 
     @Override

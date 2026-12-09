@@ -644,6 +644,83 @@ public final class ItemBridge {
     /** Called once every legacy mod has loaded: subtypes that could not be listed during registration. */
     public static synchronized void retryFailedDiscovery() {
         retryFailedDiscovery(null);
+        findDroppedSubtypes();
+    }
+
+    /** The metas each item's getSubItems listed while it was registered (not the unlisted ones the layer found itself). */
+    private static final Map<Item, TreeSet<Integer>> LISTED_AT_REGISTRATION = new java.util.IdentityHashMap<>();
+    /** Variants of subtypes their item listed at registration and no longer lists once every mod has loaded. */
+    private static final List<net.minecraft.world.item.Item> DROPPED_VARIANTS = new ArrayList<>();
+
+    /**
+     * 1.7.10 asked for subtypes only when the creative tabs were filled, after every mod's init; the layer asks at registration to make
+     * one modern item per subtype. An item whose list shrinks in between (init replaces its tables: a book item registered with four
+     * books and then given one) keeps variants the mod no longer handles, whose name, icon and tooltip index past its tables. Those (not
+     * listed any more, and their name throws; never metadata 0) stay registered, since worlds may hold them, but are hidden from the
+     * recipe viewers, as they were absent from 1.7.10's item lists. A subtype that is only listed differently keeps its place.
+     */
+    private static void findDroppedSubtypes() {
+        int hidden = 0;
+        for (var e : LISTED_AT_REGISTRATION.entrySet()) {
+            Item item = e.getKey();
+            java.util.Set<Integer> now = listedNow(item);
+            if (now == null || now.isEmpty()) continue; // a list that fails or is empty now proves nothing
+            for (int meta : e.getValue()) {
+                // an item lists differently after init for many reasons (charged tools listed charged only, ores listed by config):
+                // only a subtype the item can no longer even name is one it stopped handling
+                if (now.contains(meta) || meta == 0 || namesSubtype(item, meta)) continue;
+                net.minecraft.world.item.Item variant = item.mcc$variants.get(meta);
+                if (variant != null && !DROPPED_VARIANTS.contains(variant)) {
+                    DROPPED_VARIANTS.add(variant);
+                    hidden++;
+                }
+            }
+        }
+        LISTED_AT_REGISTRATION.clear();
+        if (hidden > 0) {
+            List<String> ids = new ArrayList<>();
+            for (var v : DROPPED_VARIANTS) ids.add(String.valueOf(BuiltInRegistries.ITEM.getKey(v)));
+            LOG.info("{} subtype variant(s) are no longer listed by their items after init; hidden from the recipe viewers: {}", hidden, ids);
+        }
+    }
+
+    /** Whether the item still names the subtype (its name lookups do not throw). */
+    private static boolean namesSubtype(Item item, int meta) {
+        Item outer = discovering;
+        discovering = item;
+        try {
+            ItemStack stack = new ItemStack(item, 1, meta);
+            item.getUnlocalizedName(stack); // (not the display name: some read the client player, absent at init)
+            return true;
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        } finally {
+            discovering = outer;
+        }
+    }
+
+    /** The metas the item lists now, or null when listing fails. */
+    private static java.util.Set<Integer> listedNow(Item item) {
+        Item outer = discovering;
+        discovering = item;
+        try {
+            List<Object> list = new ArrayList<>();
+            item.getSubItems(item, item.getCreativeTab(), list);
+            java.util.Set<Integer> out = new java.util.HashSet<>();
+            for (Object o : list) if (o instanceof ItemStack s && s.getItem() == item) out.add(s.getItemDamage() & 0x7FFF);
+            return out;
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        } finally {
+            discovering = outer;
+        }
+    }
+
+    /** Stacks of the variants {@link #findDroppedSubtypes} hid, for the recipe viewers. */
+    public static synchronized List<net.minecraft.world.item.ItemStack> droppedVariantStacks() {
+        List<net.minecraft.world.item.ItemStack> out = new ArrayList<>();
+        for (var v : DROPPED_VARIANTS) out.add(new net.minecraft.world.item.ItemStack(v));
+        return out;
     }
 
     /** The entries registered by one mod (its modern id), or all of them for null. */
@@ -911,6 +988,7 @@ public final class ItemBridge {
                 discoveryFailed = true;
             }
             for (Object o : list) if (o instanceof ItemStack s && s.getItem() == item) metas.add(s.getItemDamage() & 0x7FFF);
+            if (!list.isEmpty()) LISTED_AT_REGISTRATION.computeIfAbsent(item, k -> new TreeSet<>()).addAll(metas);
             addUnlistedSubtypes(item, metas);
             if (metas.size() > 512) {
                 LOG.warn("{} reports {} subtypes; flattening only the first 512", item, metas.size());

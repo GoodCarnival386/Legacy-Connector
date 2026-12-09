@@ -24,6 +24,12 @@ tools/dev/run-screenshot-test.sh agricraft appliedenergistics   # graphical test
 SCENARIO=village tools/dev/run-screenshot-test.sh witchery agricraft   # flies over the nearest village (legacy village components)
 SCENARIO=gui MODS=rftools tools/dev/run-screenshot-test.sh rftools mcjtylib   # right-clicks each block of the mods and
                                 # screenshots the screens that open (custom GUIs); SCENARIO=portal tests a Twilight Forest portal
+SCENARIO=machines WORLD=minecraft:flat tools/dev/quick-shots.sh   # machine audit: every recipe category whose machine is a legacy
+                                # block (or placed by a legacy placer item) is placed, fed its first recipe through the item/fluid
+                                # capabilities, powered (energy capability, coal, water, shaft power and per-element energy through the
+                                # machine's own receiver methods) and run at tick rate 200, 16 machines side by side per batch
+                                # (-Dlegacyconnector.machineAuditBatch); one MACHINE TEST PASS/MANUAL/FAIL line each, its GUI photographed.
+                                # MACHINE_AUDIT_LIST=1 lists the categories only, MACHINE_AUDIT_MODS=ns,... and MACHINE_AUDIT_ONLY=item ids narrow it
 tools/dev/docker-headless.sh run-screenshot-test.sh ...        # same, inside a Linux container with a virtual display
                                 # (Xvfb + Mesa; needs `colima start`), so no window opens on the desktop;
                                 # also works for run-client-test.sh

@@ -315,6 +315,8 @@ public final class NeiBridge {
     public static synchronized List<net.minecraft.world.item.ItemStack> hiddenItems() {
         List<net.minecraft.world.item.ItemStack> out = new ArrayList<>();
         for (var s : HIDDEN_MODERN) out.add(s.copy());
+        // subtypes their items stopped listing after init (not NEI's, but hidden the same way)
+        out.addAll(org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge.droppedVariantStacks());
         for (ItemStack s : HIDDEN) {
             try {
                 net.minecraft.world.item.ItemStack m = s.mcc$modern();

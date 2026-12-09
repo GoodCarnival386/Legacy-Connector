@@ -345,6 +345,29 @@ public class Chunk {
         return worldObj.setBlockMetadataWithNotify(wx(x), y, wz(z), meta, 2);
     }
 
+    /**
+     * A write straight into this chunk's storage ({@code ExtendedBlockStorage}): {@code block} null keeps the block, {@code meta} below zero keeps the
+     * metadata. 1.7.10 changed the section array only; see {@link org.kylepitcock.legacyconnector.v1_7_10.bridge.RawStorageWrites}. Falls back to an
+     * ordinary block change without neighbour updates where that shortcut does not apply.
+     */
+    public void mcc$rawStorageWrite(int x, int y, int z, Block block, int meta) {
+        if (mcc$blocks != null) {
+            if (y < 0 || y >= mcc$height) return;
+            int i = index(x, y, z);
+            if (block != null) mcc$blocks[i] = block;
+            if (meta >= 0) mcc$meta[i] = (byte) meta;
+            return;
+        }
+        Block b = block != null ? block : getBlock(x, y, z);
+        int m = meta >= 0 ? meta : getBlockMetadata(x, y, z);
+        if (worldObj.mcc$level() instanceof net.minecraft.world.level.Level live) {
+            var p = new net.minecraft.core.BlockPos(wx(x), y, wz(z));
+            if (org.kylepitcock.legacyconnector.v1_7_10.bridge.RawStorageWrites.write(live,
+                    p, org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.toModern(b, m))) return;
+        }
+        worldObj.setBlock(wx(x), y, wz(z), b, m, 2);
+    }
+
     public boolean func_150807_a(int x, int y, int z, Block block, int meta) {
         if (mcc$blocks != null) {
             if (y < 0 || y >= mcc$height) return false;
