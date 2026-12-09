@@ -458,7 +458,7 @@ public final class ForgeApi1201 {
     /** {@code item.initCapabilities(stack, nbt)} called from outside the item class. */
     public static legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.ICapabilityProvider initCapabilities(Object item,
             net.minecraft.world.item.ItemStack stack, net.minecraft.nbt.CompoundTag nbt) {
-        return item instanceof Caps1201.InitCapabilities1201 init ? init.initCapabilities(stack, nbt) : null;
+        return item instanceof Caps1201.InitCapabilities1201 init ? Caps1201.asProvider(init.initCapabilities(stack, nbt)) : null;
     }
 
     /** {@code super.initCapabilities(stack, nbt)} of an item whose parent is a Minecraft class: no capabilities. */

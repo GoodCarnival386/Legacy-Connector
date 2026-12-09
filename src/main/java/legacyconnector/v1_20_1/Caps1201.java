@@ -134,7 +134,7 @@ public final class Caps1201 {
         if (object instanceof Holder1201 h) h.legacyconnector$caps(attached);
         else ATTACHED.put(object, attached);
         if (object instanceof ItemStack stack && stack.getItem() instanceof InitCapabilities1201 init) {
-            ICapabilityProvider p = init.initCapabilities(stack, null);
+            ICapabilityProvider p = asProvider(init.initCapabilities(stack, null));
             if (p != null) providers.add(p);
         }
         AttachCapabilitiesEvent<T> event = new AttachCapabilitiesEvent<>(object);
@@ -158,6 +158,37 @@ public final class Caps1201 {
     }
 
     private static boolean warned;
+    private static final java.util.Set<Class<?>> NOT_PROVIDERS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * The object a mod handed over as a capability provider, as one. Forge 1.20.1's fluid container templates ({@code FluidHandlerItemStack},
+     * {@code FluidHandlerItemStackSimple}, {@code FluidBucketWrapper}) were providers themselves, answering {@code FLUID_HANDLER_ITEM} with
+     * the handler; the translator renames them to NeoForge's templates, which are only handlers, so a mod's {@code initCapabilities} returning
+     * one reached the layer as a non-provider (a ClassCastException when a stack was asked for a capability). Such a handler answers that
+     * capability again; any other non-provider answers nothing.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static ICapabilityProvider asProvider(Object o) {
+        if (o == null || o instanceof ICapabilityProvider) return (ICapabilityProvider) o;
+        if (o instanceof net.neoforged.neoforge.fluids.capability.IFluidHandlerItem handler) {
+            LazyOptional<net.neoforged.neoforge.fluids.capability.IFluidHandlerItem> self = LazyOptional.of(() -> handler);
+            return new ICapabilityProvider() {
+                @Override
+                public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
+                    return legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER_ITEM.orEmpty(cap, self);
+                }
+            };
+        }
+        if (NOT_PROVIDERS.add(o.getClass())) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn("{} was handed over as a capability provider but is none; it provides nothing", o.getClass().getName());
+        }
+        return new ICapabilityProvider() {
+            @Override
+            public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
+                return LazyOptional.empty();
+            }
+        };
+    }
 
     /** Implemented (by the translator) by every item class that declares Forge's {@code initCapabilities(stack, nbt)}. */
     public interface InitCapabilities1201 {
