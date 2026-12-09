@@ -165,19 +165,17 @@ keeps the translated jars, then `./gradlew textureReport -PlegacyJar=<dir>/a.tra
 
 ## Legacy loading screen (early window)
 
-The loader jar also offers an FML early loading window in the style of the Forge loading screen of 1.7.10 and 1.12.2: a white page, the
-Mojang logo in the old red, the memory bar of 1.12.2 and the loading bars ("title - message", step/steps; a sliding block when a
-phase has no step count). Layout and colours are Forge 1.12.2's `SplashProgress`: a 640x480 page centred in the window (in the window's
-scale), the memory bar at (120, 20) with its marker at the heap taken, the loading bars from (120, 310) 55 apart (the first, the second and
-the last, as Forge showed its bar stack), each 400x20 with the text twice the font size above it. Turn it on in `config/fml.toml`:
+The loader jar also offers FML's early loading window in the colours of the Forge loading screen of 1.7.10 and 1.12.2: a white page with
+the Mojang logo, the progress bars and the memory bar in red. Turn it on in `config/fml.toml`:
 
 ```toml
 earlyWindowProvider = "legacyconnector"
 ```
 
-It is FML's own window (`DisplayWindow`, so the window, the hand-over to the game and the loading overlay stay FML's) with what it draws
-replaced (`loader/.../earlywindow/LegacySplashWindow`, `LegacySplashPainter`); the phases are FML's progress meters. If the takeover fails,
-FML's own screen stays and the log says why ("Legacy loading screen unavailable"). The default stays `fmlearlywindow`.
+Everything on it is FML's own (`DisplayWindow`: the window, logo, bars, memory bar, font, the hand-over to the game and the loading
+overlay); `loader/.../earlywindow/LegacySplashWindow` only sets FML's colour schemes before the window starts (the light one white and
+red, the dark Mojang Studios background one black and red). If that fails, FML's own colours stay and the log says why. The default stays
+`fmlearlywindow`.
 
 ## Old or new style textures (`textures.style`)
 
