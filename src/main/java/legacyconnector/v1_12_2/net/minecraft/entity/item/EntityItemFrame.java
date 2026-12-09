@@ -69,7 +69,10 @@ public class EntityItemFrame extends EntityHanging {
     public void setDisplayedItem(ItemStack stack) {
         var f = mcc$frame();
         if (f != null) {
-            f.setItem(Stacks1122.toModern(stack));
+            // structures fill frames on a worldgen thread (Twilight Forest's dark tower), where the neighbour update would wait on the
+            // server thread for the chunk being generated: the update only on the server thread, for a frame already in its world
+            boolean update = f.isAddedToLevel() && (f.level().getServer() == null || f.level().getServer().isSameThread());
+            f.setItem(Stacks1122.toModern(stack), update);
             return;
         }
         mcc$item = stack == null ? ItemStack.EMPTY : stack.copy();
