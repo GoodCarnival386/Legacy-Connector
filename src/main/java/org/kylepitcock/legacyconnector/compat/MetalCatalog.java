@@ -401,9 +401,83 @@ public final class MetalCatalog {
                 // next icon
             }
         }
+        Integer named = byFileName(m);
+        if (named != null) return named;
         int h = m.name.hashCode();
         int base = 0x90 + (h & 0x3F);
         return (base << 16) | ((base - ((h >> 6) & 0x1F)) << 8) | (base - ((h >> 11) & 0x2F));
+    }
+
+    /** Item texture files of every mod file, by normalised file name (lower case, letters and digits): built once, on either side. */
+    private static volatile Map<String, List<Path>> textureIndex;
+
+    private static Map<String, List<Path>> textureIndex() {
+        Map<String, List<Path>> index = textureIndex;
+        if (index != null) return index;
+        synchronized (MetalCatalog.class) {
+            if (textureIndex != null) return textureIndex;
+            Map<String, List<Path>> out = new java.util.HashMap<>();
+            for (var info : ModList.get().getModFiles()) {
+                try {
+                    Path assets = info.getFile().findResource("assets");
+                    if (assets == null || !Files.isDirectory(assets)) continue;
+                    try (var walk = Files.walk(assets, 8)) {
+                        walk.filter(f -> {
+                            String p = f.toString().replace('\\', '/');
+                            return p.endsWith(".png") && (p.contains("/textures/items/") || p.contains("/textures/item/"));
+                        }).forEach(f -> {
+                            String file = f.getFileName().toString();
+                            out.computeIfAbsent(normal(file.substring(0, file.length() - 4)), k -> new ArrayList<>()).add(f);
+                        });
+                    }
+                } catch (RuntimeException | java.io.IOException ignored) {
+                    // a mod file that cannot be listed
+                }
+            }
+            textureIndex = out;
+            return out;
+        }
+    }
+
+    private static String normal(String s) {
+        return s.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+    }
+
+    /**
+     * The ingot's or gem's texture found by its usual file names ({@code ingotTin.png}, {@code tin_ingot.png}, {@code gemRuby.png},
+     * {@code ruby.png}), preferring the files of the metal's own items' namespaces: no icons needed, so it works on a dedicated server and
+     * before the client registered the legacy icons.
+     */
+    private static Integer byFileName(Metal m) {
+        String n = normal(m.name);
+        String kind = m.gem ? "gem" : "ingot";
+        List<String> keys = m.gem ? List.of(kind + n, n + kind, n) : List.of(kind + n, n + kind);
+        Set<String> namespaces = new HashSet<>();
+        for (Item i : m.items) namespaces.add(normal(BuiltInRegistries.ITEM.getKey(i).getNamespace()));
+        Map<String, List<Path>> index = textureIndex();
+        Path fallback = null;
+        for (String key : keys) {
+            for (Path p : index.getOrDefault(key, List.of())) {
+                String path = p.toString().replace('\\', '/');
+                int a = path.indexOf("assets/");
+                String ns = a < 0 ? "" : path.substring(a + 7, Math.max(a + 7, path.indexOf('/', a + 7)));
+                if (namespaces.contains(normal(ns))) {
+                    Integer avg = averageOf(p);
+                    if (avg != null) return avg;
+                } else if (fallback == null) {
+                    fallback = p;
+                }
+            }
+        }
+        return fallback == null ? null : averageOf(fallback);
+    }
+
+    private static Integer averageOf(Path p) {
+        try {
+            return average(Files.readAllBytes(p));
+        } catch (java.io.IOException | RuntimeException e) {
+            return null;
+        }
     }
 
     static String layer0(ResourceLocation id, Map<String, Supplier<byte[]>> out) {
