@@ -103,7 +103,7 @@ public final class LegacyDimensions {
      * {@code Provider}, as a resource path ({@code LOTRWorldProviderMiddleEarth} -> {@code middle_earth}, {@code BedrockWorldProvider} ->
      * {@code bedrock}); null for none or a vanilla-shaped name.
      */
-    static String inferredName(Class<?> provider) {
+    public static String inferredName(Class<?> provider) {
         if (provider == null || provider.getName().startsWith("legacyconnector.")) return null;
         String s = provider.getSimpleName();
         for (String marker : new String[] {"WorldProvider", "Provider"}) {

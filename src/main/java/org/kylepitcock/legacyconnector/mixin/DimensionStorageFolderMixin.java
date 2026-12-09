@@ -26,7 +26,9 @@ public abstract class DimensionStorageFolderMixin {
     private static void legacyconnector$oldFolder(ResourceKey<Level> key, Path levelFolder, CallbackInfoReturnable<Path> cir) {
         Path folder = cir.getReturnValue();
         if (folder == null || key.location().getNamespace().equals("minecraft") || Files.isDirectory(folder)) return;
-        for (ResourceLocation other : LegacyDimensions.otherKeys(key.location())) {
+        java.util.List<ResourceLocation> others = new java.util.ArrayList<>(LegacyDimensions.otherKeys(key.location()));
+        others.addAll(org.kylepitcock.legacyconnector.v1_12_2.dimension.Dimensions1122.otherKeys(key.location()));
+        for (ResourceLocation other : others) {
             Path old = levelFolder.resolve("dimensions").resolve(other.getNamespace()).resolve(other.getPath());
             if (Files.isDirectory(old)) {
                 if (LEGACYCONNECTOR$LOGGED.add(key.location() + " " + old)) { // the game asks for the folder several times per level

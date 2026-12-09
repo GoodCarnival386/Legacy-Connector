@@ -26,6 +26,7 @@ public abstract class MinecraftServerLevelAliasMixin {
     private void legacyconnector$levelAlias(ResourceKey<Level> key, CallbackInfoReturnable<ServerLevel> cir) {
         if (cir.getReturnValue() != null) return;
         ResourceKey<Level> current = LegacyDimensions.alias(key);
+        if (current == null) current = org.kylepitcock.legacyconnector.v1_12_2.dimension.Dimensions1122.alias(key);
         if (current != null) {
             ServerLevel level = levels.get(current);
             if (level != null) cir.setReturnValue(level);
