@@ -684,3 +684,18 @@ copper (metals) or a mid gem. They follow Tetra's own scale: attack = tier damag
 tool level and efficiency from the tier, the forging hammer one tier lower. The tint is the item texture's average colour (a grey from the
 name when no texture is found, e.g. a legacy item on a dedicated server). Names Tetra or an add-on already defines, and minecraft items, are
 skipped; names come from a generated lang file (`tetra.material.<name>`).
+
+## Tinkers' Construct 1.7.10 materials for other mods' metals
+
+When Tinkers' Construct 1.7.10 runs, `compat/tinkers/TinkersMetals1710` gives it a tool material for every metal and gem of the pack it has
+none for, through Tinkers' own IMC API, as a 1.7.10 add-on does. The metals come from `compat/MetalCatalog` (shared with the Tetra
+materials: ore dictionary `ingotX`/`gemX`, modern `x_ingot`/`x_gem`, stats from the metal's own tool tier, colour from its texture). A hook
+(`v1_7_10/bridge/ImcHooks`) queues the messages right before Tinkers' IMC is delivered, after every mod's init:
+- `addMaterial`: durability, mining speed x 100, attack, harvest level, handle modifier (metals 1.2, gems 1.0), reinforced above iron, and
+  the colour, which Tinkers uses to tint its default part textures (no art needed);
+- `addPartBuilderMaterial` for each of the metal's items (one ingot or gem = one material unit);
+- with a molten fluid of the metal (`tin.molten`, `molten_tin`...): `addPartCastingMaterial`, and `addSmelteryMelting` for the ingot (144 mB,
+  shown as the metal's storage block) when nothing melts it yet.
+Material ids are a hash of the name in 1000-9999 (probing past taken ids and other add-ons' pending `addMaterial` messages), so tools keep
+their material when mods are added. Materials Tinkers or an add-on already has, and items already in its Part Builder, are skipped.
+Switch: `bridges.tconstruct1710metals.enabled`.

@@ -371,6 +371,8 @@ public final class Platform1710 implements LegacyPlatform {
     public void interMod(LegacyModRecord mod) throws Exception {
         legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$setState(legacyconnector.v1_7_10.cpw.mods.fml.common.LoaderState.INITIALIZATION);
         // IMC is delivered after every mod's init and before any postInit, like FML 7.10.
+        // bridges that talk to a mod through its own IMC API queue their messages now, when every mod's init has registered its content
+        org.kylepitcock.legacyconnector.v1_7_10.bridge.ImcHooks.beforeDelivery(mod.legacyId);
         var messages = FMLInterModComms.mcc$drain(mod.legacyId);
         if (!messages.isEmpty()) dispatch(mod, new FMLInterModComms.IMCEvent(messages));
     }

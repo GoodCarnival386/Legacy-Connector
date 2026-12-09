@@ -56,6 +56,12 @@ public class FMLInterModComms {
         return list == null ? com.google.common.collect.ImmutableList.of() : com.google.common.collect.ImmutableList.copyOf(list);
     }
 
+    /** The messages waiting for a mod (a copy; nothing is taken). */
+    public static List<IMCMessage> mcc$pending(String legacyId) {
+        List<IMCMessage> list = QUEUE.get(legacyId.toLowerCase(java.util.Locale.ROOT));
+        return list == null ? List.of() : List.copyOf(list);
+    }
+
     public static List<IMCMessage> mcc$drain(String legacyId) {
         List<IMCMessage> list = QUEUE.remove(legacyId.toLowerCase(java.util.Locale.ROOT));
         return list == null ? new ArrayList<>() : list;
