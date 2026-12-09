@@ -88,6 +88,74 @@ public class EntityArrow extends Entity implements IProjectile {
         setThrowableHeading(mcc$get$motionX(this), mcc$get$motionY(this), mcc$get$motionZ(this), velocity * 1.5F, 1.0F);
     }
 
+    /** The arrow's hit (1.7.10's onUpdate, unchanged): an entity hit hurts it or bounces off, a block hit sticks the arrow in. */
+    private void mcc$hit(MovingObjectPosition hit) {
+        if (hit.entityHit != null) {
+            float speed = MathHelper.sqrt_double(mcc$get$motionX(this) * mcc$get$motionX(this) + mcc$get$motionY(this) * mcc$get$motionY(this) + mcc$get$motionZ(this) * mcc$get$motionZ(this));
+            int amount = MathHelper.ceiling_double_int(speed * damage);
+            if (getIsCritical()) amount += rand.nextInt(amount / 2 + 2);
+            DamageSource source = shootingEntity == null ? DamageSource.causeArrowDamage(this, this) : DamageSource.causeArrowDamage(this, shootingEntity);
+            if (isBurning() && !isEnderman(hit.entityHit)) hit.entityHit.setFire(5);
+            if (hit.entityHit.attackEntityFrom(source, amount)) {
+                if (hit.entityHit instanceof EntityLivingBase living) {
+                    if (!mcc$get$worldObj(this).isRemote) living.setArrowCountInEntity(living.getArrowCountInEntity() + 1);
+                    if (knockbackStrength > 0) {
+                        float horizontalSpeed = MathHelper.sqrt_double(mcc$get$motionX(this) * mcc$get$motionX(this) + mcc$get$motionZ(this) * mcc$get$motionZ(this));
+                        if (horizontalSpeed > 0.0F) {
+                            hit.entityHit.addVelocity(mcc$get$motionX(this) * knockbackStrength * 0.6000000238418579D / horizontalSpeed, 0.1D,
+                                    mcc$get$motionZ(this) * knockbackStrength * 0.6000000238418579D / horizontalSpeed);
+                        }
+                    }
+                }
+                playSound("random.bowhit", 1.0F, 1.2F / (rand.nextFloat() * 0.2F + 0.9F));
+                if (!isEnderman(hit.entityHit)) setDead();
+            } else {
+                mcc$set$motionX(this, mcc$get$motionX(this) * (-0.10000000149011612D));
+                mcc$set$motionY(this, mcc$get$motionY(this) * (-0.10000000149011612D));
+                mcc$set$motionZ(this, mcc$get$motionZ(this) * (-0.10000000149011612D));
+                mcc$set$rotationYaw(this, mcc$get$rotationYaw(this) + (180.0F));
+                mcc$set$prevRotationYaw(this, mcc$get$prevRotationYaw(this) + (180.0F));
+                ticksInAir = 0;
+            }
+        } else {
+            xTile = hit.blockX;
+            yTile = hit.blockY;
+            zTile = hit.blockZ;
+            inTile = mcc$get$worldObj(this).getBlock(xTile, yTile, zTile);
+            inData = mcc$get$worldObj(this).getBlockMetadata(xTile, yTile, zTile);
+            mcc$set$motionX(this, (float) (hit.hitVec.xCoord - mcc$get$posX(this)));
+            mcc$set$motionY(this, (float) (hit.hitVec.yCoord - mcc$get$posY(this)));
+            mcc$set$motionZ(this, (float) (hit.hitVec.zCoord - mcc$get$posZ(this)));
+            float speed = MathHelper.sqrt_double(mcc$get$motionX(this) * mcc$get$motionX(this) + mcc$get$motionY(this) * mcc$get$motionY(this) + mcc$get$motionZ(this) * mcc$get$motionZ(this));
+            mcc$set$posX(this, mcc$get$posX(this) - (mcc$get$motionX(this) / speed * 0.05000000074505806D));
+            mcc$set$posY(this, mcc$get$posY(this) - (mcc$get$motionY(this) / speed * 0.05000000074505806D));
+            mcc$set$posZ(this, mcc$get$posZ(this) - (mcc$get$motionZ(this) / speed * 0.05000000074505806D));
+            playSound("random.bowhit", 1.0F, 1.2F / (rand.nextFloat() * 0.2F + 0.9F));
+            inGround = true;
+            arrowShake = 7;
+            setIsCritical(false);
+            if (inTile.getMaterial() != Material.air) inTile.onEntityCollidedWithBlock(mcc$get$worldObj(this), xTile, yTile, zTile, this);
+        }
+    }
+
+    @Override
+    public boolean mcc$impact(MovingObjectPosition hit) {
+        if (inGround) return true;
+        if (hit.entityHit == null) {
+            // a caller may have moved the arrow onto the hit point already: start one step back, where its own update would have been
+            double mx = mcc$get$motionX(this), my = mcc$get$motionY(this), mz = mcc$get$motionZ(this);
+            if (mx * mx + my * my + mz * mz < 1.0E-8D) {
+                mx = 0.0D;
+                my = -0.05D;
+                mz = 0.0D;
+                mcc$set$motionY(this, my);
+            }
+            setPosition(hit.hitVec.xCoord - mx, hit.hitVec.yCoord - my, hit.hitVec.zCoord - mz);
+        }
+        mcc$hit(hit);
+        return true;
+    }
+
     @Override
     protected void entityInit() {
         dataWatcher.addObject(16, (byte) 0);
@@ -200,54 +268,7 @@ public class EntityArrow extends Entity implements IProjectile {
             if (hit != null && hit.entityHit instanceof EntityPlayer player) {
                 if (legacyconnector.v1_7_10.net.minecraft.entity.player.PlayerCapabilities.mcc$get$disableDamage(player.capabilities) || shootingEntity instanceof EntityPlayer && !((EntityPlayer) shootingEntity).canAttackPlayer(player)) hit = null;
             }
-            if (hit != null) {
-                if (hit.entityHit != null) {
-                    float speed = MathHelper.sqrt_double(mcc$get$motionX(this) * mcc$get$motionX(this) + mcc$get$motionY(this) * mcc$get$motionY(this) + mcc$get$motionZ(this) * mcc$get$motionZ(this));
-                    int amount = MathHelper.ceiling_double_int(speed * damage);
-                    if (getIsCritical()) amount += rand.nextInt(amount / 2 + 2);
-                    DamageSource source = shootingEntity == null ? DamageSource.causeArrowDamage(this, this) : DamageSource.causeArrowDamage(this, shootingEntity);
-                    if (isBurning() && !isEnderman(hit.entityHit)) hit.entityHit.setFire(5);
-                    if (hit.entityHit.attackEntityFrom(source, amount)) {
-                        if (hit.entityHit instanceof EntityLivingBase living) {
-                            if (!mcc$get$worldObj(this).isRemote) living.setArrowCountInEntity(living.getArrowCountInEntity() + 1);
-                            if (knockbackStrength > 0) {
-                                float horizontalSpeed = MathHelper.sqrt_double(mcc$get$motionX(this) * mcc$get$motionX(this) + mcc$get$motionZ(this) * mcc$get$motionZ(this));
-                                if (horizontalSpeed > 0.0F) {
-                                    hit.entityHit.addVelocity(mcc$get$motionX(this) * knockbackStrength * 0.6000000238418579D / horizontalSpeed, 0.1D,
-                                            mcc$get$motionZ(this) * knockbackStrength * 0.6000000238418579D / horizontalSpeed);
-                                }
-                            }
-                        }
-                        playSound("random.bowhit", 1.0F, 1.2F / (rand.nextFloat() * 0.2F + 0.9F));
-                        if (!isEnderman(hit.entityHit)) setDead();
-                    } else {
-                        mcc$set$motionX(this, mcc$get$motionX(this) * (-0.10000000149011612D));
-                        mcc$set$motionY(this, mcc$get$motionY(this) * (-0.10000000149011612D));
-                        mcc$set$motionZ(this, mcc$get$motionZ(this) * (-0.10000000149011612D));
-                        mcc$set$rotationYaw(this, mcc$get$rotationYaw(this) + (180.0F));
-                        mcc$set$prevRotationYaw(this, mcc$get$prevRotationYaw(this) + (180.0F));
-                        ticksInAir = 0;
-                    }
-                } else {
-                    xTile = hit.blockX;
-                    yTile = hit.blockY;
-                    zTile = hit.blockZ;
-                    inTile = mcc$get$worldObj(this).getBlock(xTile, yTile, zTile);
-                    inData = mcc$get$worldObj(this).getBlockMetadata(xTile, yTile, zTile);
-                    mcc$set$motionX(this, (float) (hit.hitVec.xCoord - mcc$get$posX(this)));
-                    mcc$set$motionY(this, (float) (hit.hitVec.yCoord - mcc$get$posY(this)));
-                    mcc$set$motionZ(this, (float) (hit.hitVec.zCoord - mcc$get$posZ(this)));
-                    float speed = MathHelper.sqrt_double(mcc$get$motionX(this) * mcc$get$motionX(this) + mcc$get$motionY(this) * mcc$get$motionY(this) + mcc$get$motionZ(this) * mcc$get$motionZ(this));
-                    mcc$set$posX(this, mcc$get$posX(this) - (mcc$get$motionX(this) / speed * 0.05000000074505806D));
-                    mcc$set$posY(this, mcc$get$posY(this) - (mcc$get$motionY(this) / speed * 0.05000000074505806D));
-                    mcc$set$posZ(this, mcc$get$posZ(this) - (mcc$get$motionZ(this) / speed * 0.05000000074505806D));
-                    playSound("random.bowhit", 1.0F, 1.2F / (rand.nextFloat() * 0.2F + 0.9F));
-                    inGround = true;
-                    arrowShake = 7;
-                    setIsCritical(false);
-                    if (inTile.getMaterial() != Material.air) inTile.onEntityCollidedWithBlock(mcc$get$worldObj(this), xTile, yTile, zTile, this);
-                }
-            }
+            if (hit != null) mcc$hit(hit);
             mcc$set$posX(this, mcc$get$posX(this) + (mcc$get$motionX(this)));
             mcc$set$posY(this, mcc$get$posY(this) + (mcc$get$motionY(this)));
             mcc$set$posZ(this, mcc$get$posZ(this) + (mcc$get$motionZ(this)));

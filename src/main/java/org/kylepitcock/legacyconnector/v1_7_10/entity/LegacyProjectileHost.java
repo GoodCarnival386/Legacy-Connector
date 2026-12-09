@@ -95,6 +95,40 @@ public class LegacyProjectileHost extends net.minecraft.world.entity.projectile.
 
     private int failedTicks;
 
+    /**
+     * A modern caller reports a hit (vanilla's own tick never does: {@link #tick} runs the legacy update, which finds its own hits). Another
+     * mod's wall or shield (Thaumic Aeronautics' runic shield) stops projectiles this way, so the legacy projectile's own impact runs: an
+     * arrow hurts the target or sticks, a throwable or fireball runs onImpact. One without impact code stops at a block hit, as a modern
+     * projectile would be stopped there.
+     */
+    @Override
+    protected void onHit(net.minecraft.world.phys.HitResult result) {
+        if (legacy == null || level().isClientSide() || result.getType() == net.minecraft.world.phys.HitResult.Type.MISS) {
+            super.onHit(result);
+            return;
+        }
+        var at = result.getLocation();
+        var vec = legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(at.x, at.y, at.z);
+        legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition hit;
+        if (result instanceof net.minecraft.world.phys.EntityHitResult e) {
+            Entity target = EntityBridge.wrap(e.getEntity());
+            if (target == null) return;
+            hit = new legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition(target, vec);
+        } else if (result instanceof net.minecraft.world.phys.BlockHitResult b) {
+            var pos = b.getBlockPos();
+            hit = new legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition(pos.getX(), pos.getY(), pos.getZ(), b.getDirection().get3DDataValue(), vec);
+        } else {
+            return;
+        }
+        boolean handled;
+        try {
+            handled = legacy.mcc$impact(hit);
+        } catch (RuntimeException | LinkageError ex) {
+            handled = false;
+        }
+        if (!handled && result instanceof net.minecraft.world.phys.BlockHitResult) legacy.setDead();
+    }
+
     private static final ThreadLocal<Boolean> NAMING = ThreadLocal.withInitial(() -> false);
 
     @Override

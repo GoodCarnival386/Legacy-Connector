@@ -1240,6 +1240,14 @@ public abstract class Entity implements ICommandSender {
      * Data 1.7.10's vanilla spawn packet carried for this entity besides FML's (a fireball's acceleration and shooter); read back on the client by
      * {@link #mcc$readSpawnExtra}. Nothing by default.
      */
+    /**
+     * A modern caller (another mod's shield or wall, through the host's {@code onHit}) reports that this projectile hit something: the
+     * projectile's own impact code runs ({@code onImpact} of throwables and fireballs, an arrow's hit). False: this entity has no impact code.
+     */
+    public boolean mcc$impact(legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition hit) {
+        return false;
+    }
+
     public void mcc$writeSpawnExtra(io.netty.buffer.ByteBuf buf) {
     }
 
