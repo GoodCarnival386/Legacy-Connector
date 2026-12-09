@@ -5,12 +5,14 @@ import net.neoforged.fml.loading.progress.ProgressMeter;
 import net.neoforged.fml.loading.progress.StartupNotificationManager;
 
 /**
- * Forge 1.12's "ModelLoader: blocks - minecraft:golden_rail 148/309" bars, for 1.21.1's model loading: one bar each for the block states,
+ * Forge 1.12's "ModelLoader: blocks - minecraft:golden_rail 148/309" bars (here "ModelLoader: blocks 148/309 - minecraft:golden_rail", so the
+ * count stays in view), for 1.21.1's model loading: one bar each for the block states,
  * the item models and the baking, labelled with the model being worked on. Shown only under the legacy loading screen
  * ({@code earlyWindowProvider = "legacyconnector"}): FML's window and NeoForge's loading overlay draw every bar of FML's startup
  * notifications, so these appear the way Forge's did. One stage runs at a time, on the reload's worker thread.
  */
 public final class ModelLoaderProgress {
+    private static final int LABEL = 42;
     private static final boolean ON = Boolean.getBoolean("legacyconnector.legacySplash");
     private static ProgressMeter meter;
     private static String stage;
@@ -36,7 +38,12 @@ public final class ModelLoaderProgress {
         if (meter == null) return;
         done++;
         meter.increment();
-        meter.label(stage + " - " + name(model) + " " + Math.min(done, total) + "/" + total);
+        String head = stage + " " + Math.min(done, total) + "/" + total + " - ";
+        String name = name(model);
+        // FML's label is as wide as its bar (about 42 characters fit before the corner logo): long model ids are cut at the front
+        int room = Math.max(8, LABEL - head.length());
+        if (name.length() > room) name = "..." + name.substring(name.length() - room + 3);
+        meter.label(head + name);
     }
 
     public static synchronized void end() {

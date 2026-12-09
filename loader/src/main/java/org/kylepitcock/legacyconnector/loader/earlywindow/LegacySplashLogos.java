@@ -30,6 +30,11 @@ public final class LegacySplashLogos {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/EarlyWindow");
     static final int MOJANG = 0;
     static final int FORGE = 1;
+    /** Not a logo: saves the frame drawn so far (last element) when {@code -Dlegacyconnector.splashShots=<dir>} is set. */
+    static final int SHOT = 2;
+    static final String SHOTS = System.getProperty("legacyconnector.splashShots");
+    private static long nextShot;
+    private static int shots;
     /** Texture units no FML element uses. */
     private static final int[] UNITS = {11, 12};
     private static final int FORGE_FRAME = 128;
@@ -99,6 +104,10 @@ public final class LegacySplashLogos {
 
     /** Called by the generated element on FML's render thread; true keeps the element. */
     public static boolean paint(int kind, RenderElement.DisplayContext ctx, int frame) {
+        if (kind == SHOT) {
+            shot();
+            return true;
+        }
         if (broken || IMAGES[kind] == null) return true;
         try {
             paint0(kind, ctx);
@@ -122,18 +131,56 @@ public final class LegacySplashLogos {
         shader.updateRenderTypeUniform(ElementShader.RenderType.TEXTURE);
         buffer.begin(SimpleBufferBuilder.Format.POS_TEX_COLOR, SimpleBufferBuilder.Mode.QUADS);
         if (kind == MOJANG) {
-            float size = 512F * page, x = (w - size) / 2F, y = (h - size) / 2F;
+            // a little above the middle: FML's bars start just below it
+            float size = 512F * page, x = (w - size) / 2F, y = (h - size) / 2F - 40F * page;
             QuadHelper.loadQuad(buffer, x, x + size, y, y + size, 0F, 1F, 0F, 1F, 0xFFFFFFFF);
         } else {
             Image image = IMAGES[FORGE];
             int frames = Math.max(1, image.height() / FORGE_FRAME);
             int index = (int) ((System.nanoTime() / FORGE_FRAME_NANOS) % frames);
-            float size = FORGE_FRAME * page, x = w - size, y = h - size;
+            // above FML's version line in the corner, where FML draws its fox
+            float size = FORGE_FRAME * page, x = w - size, y = h - size - 24F * page;
             float v0 = index / (float) frames, v1 = (index + 1) / (float) frames;
             QuadHelper.loadQuad(buffer, x, x + size, y, y + size, 0F, 1F, v0, v1, 0xFFFFFFFF);
         }
         buffer.draw();
         GL32C.glActiveTexture(GL32C.GL_TEXTURE0);
+    }
+
+    /** Saves the frame drawn so far into the active framebuffer, every two seconds (development check of this screen). */
+    private static void shot() {
+        long now = System.nanoTime();
+        if (now < nextShot || shots >= 90) return;
+        nextShot = now + 2_000_000_000L;
+        try {
+            int[] viewport = new int[4];
+            GL32C.glGetIntegerv(GL32C.GL_VIEWPORT, viewport);
+            int w = viewport[2], h = viewport[3];
+            ByteBuffer pixels = ByteBuffer.allocateDirect(w * h * 4);
+            GL32C.glPixelStorei(GL32C.GL_PACK_ALIGNMENT, 4);
+            GL32C.glReadPixels(viewport[0], viewport[1], w, h, GL32C.GL_RGBA, GL32C.GL_UNSIGNED_BYTE, pixels);
+            int index = shots++;
+            Thread writer = new Thread(() -> {
+                BufferedImage image = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+                // FML's framebuffer holds the page top row first
+                for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+                    int i = (y * w + x) * 4;
+                    image.setRGB(x, y, (pixels.get(i) & 0xFF) << 16 | (pixels.get(i + 1) & 0xFF) << 8 | pixels.get(i + 2) & 0xFF);
+                }
+                try {
+                    Path dir = Path.of(SHOTS);
+                    java.nio.file.Files.createDirectories(dir);
+                    javax.imageio.ImageIO.write(image, "png", dir.resolve(String.format("splash_%03d.png", index)).toFile());
+                } catch (java.io.IOException e) {
+                    LOG.warn("Legacy loading screen shot failed: {}", e.toString());
+                }
+            }, "LegacySplashShot");
+            writer.setDaemon(true);
+            writer.start();
+        } catch (RuntimeException | LinkageError e) {
+            shots = 90;
+            LOG.warn("Legacy loading screen shots stopped: {}", e.toString());
+        }
     }
 
     private static int texture(int kind) {

@@ -160,6 +160,8 @@ neoForge {
             gameDirectory = project.file('run-clienttest')
             systemProperty 'legacyconnector.clientSelfTest', 'true'
             if (project.hasProperty('testWindow')) systemProperty 'legacyconnector.testWindow', project.property('testWindow')
+            // -PsplashShots=<dir>: the legacy loading screen saves what it shows every two seconds (with earlyWindowProvider = "legacyconnector")
+            if (project.hasProperty('splashShots')) systemProperty 'legacyconnector.splashShots', project.file(project.property('splashShots')).absolutePath
         }
 
         // Graphical test: creates a world, builds showcases of legacy blocks/items and writes screenshots to

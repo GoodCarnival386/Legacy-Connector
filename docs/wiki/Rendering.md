@@ -183,6 +183,10 @@ LGPL 2.1 and ships with its notice. Under this window the game also shows Forge 
 (`client/ModelLoaderProgress`: block states, item models, baking, each labelled with the model at work). If anything fails, FML's own
 screen stays and the log says why. The default stays `fmlearlywindow`.
 
+To look at it without watching a launch: set the provider in `run-clienttest/config/fml.toml` and run
+`./gradlew runClientTest -PtestWindow=visible -PsplashShots=<dir>`; the screen saves what it shows every two seconds as
+`<dir>/splash_NNN.png` (`-Dlegacyconnector.splashShots`).
+
 ## Old or new style textures (`textures.style`)
 
 `modern` modernizes legacy mods' copies of old vanilla art (`modernizeTextures`), their ore backgrounds (`oreBackgrounds.*`) and leaves

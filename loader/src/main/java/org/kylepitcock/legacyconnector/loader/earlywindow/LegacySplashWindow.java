@@ -51,7 +51,21 @@ public class LegacySplashWindow extends DisplayWindow {
         LegacySplashLogos.load();
         // the game side adds Forge 1.12's ModelLoader bars only under this window (ModelLoaderProgress)
         System.setProperty("legacyconnector.legacySplash", "true");
-        return super.start(mcVersion, forgeVersion);
+        Runnable tick = super.start(mcVersion, forgeVersion);
+        // FML's render thread paints its elements itself (render(int) is only the game's overlay): dress the list once FML has made it
+        Thread waiter = new Thread(() -> {
+            for (int i = 0; i < 1500 && !dressed && !failed; i++) {
+                dress();
+                try {
+                    Thread.sleep(20);
+                } catch (InterruptedException e) {
+                    return;
+                }
+            }
+        }, "LegacySplashDress");
+        waiter.setDaemon(true);
+        waiter.start();
+        return tick;
     }
 
     /**
@@ -80,13 +94,6 @@ public class LegacySplashWindow extends DisplayWindow {
     public void render(int alpha) {
         if (!dressed && !failed) dress();
         super.render(alpha);
-    }
-
-    @Override
-    public void addMojangTexture(int textureId) {
-        // the old logo is drawn already; FML's Mojang Studios element would cover it
-        if (dressed && LegacySplashLogos.hasMojang()) return;
-        super.addMojangTexture(textureId);
     }
 
     /** Sets FML's two colour schemes before its window starts. */
@@ -120,11 +127,18 @@ public class LegacySplashWindow extends DisplayWindow {
         try {
             Field f = DisplayWindow.class.getDeclaredField("elements");
             f.setAccessible(true);
-            List<RenderElement> elements = (List<RenderElement>) f.get(this);
-            if (elements == null || elements.size() < 5) return; // not set up yet
+            List<RenderElement> current = (List<RenderElement>) f.get(this);
+            if (current == null || current.size() < 5) return; // not set up yet
+            Thread.sleep(50); // FML adds the squirrel right after making the list
+            // a new list swapped in whole: FML's render thread may be walking the old one
+            List<RenderElement> elements = new java.util.ArrayList<>((List<RenderElement>) f.get(this));
             if (LegacySplashLogos.hasForge()) elements.set(elements.size() - 5, newElement(LegacySplashLogos.FORGE));
             if (LegacySplashLogos.hasMojang()) elements.add(0, newElement(LegacySplashLogos.MOJANG));
+            if (LegacySplashLogos.SHOTS != null) elements.add(newElement(LegacySplashLogos.SHOT));
+            f.set(this, elements);
             dressed = true;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             failed = true;
             LOG.warn("Legacy loading screen logos unavailable, FML's own stay: {}", e.toString());
