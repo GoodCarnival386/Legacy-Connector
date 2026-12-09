@@ -74,6 +74,12 @@ public final class RecipeBridge {
     private static final Set<String> TAG_NAMES = new LinkedHashSet<>();
     /** The id each live recipe got in the last generated pack, by source (replaced as a whole on every generation). */
     private static volatile Map<Object, ResourceLocation> idOf = Map.of();
+    private static volatile Set<ResourceLocation> bridgedIds = Set.of();
+
+    /** True for the id of a recipe this bridge generated from a legacy registration. */
+    public static boolean isBridged(ResourceLocation id) {
+        return bridgedIds.contains(id);
+    }
     /** The JSON generated for each id in the last pack, to tell a recipe a data pack or KubeJS changed from the translation. */
     private static volatile Map<ResourceLocation, JsonObject> jsonOf = Map.of();
     /** {@link #state()} as the last generation saw it. */
@@ -353,6 +359,7 @@ public final class RecipeBridge {
             }
         }
         idOf = ids;
+        bridgedIds = Set.copyOf(ids.values());
         jsonOf = jsons;
         if (removed > 0) LOG.info("Left out {} legacy recipe(s) removed from the legacy registries (scripts or mods)", removed);
         generateTags(out);
