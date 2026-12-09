@@ -13,7 +13,7 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-142 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+148 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
 ### Debug (25)
 
@@ -148,7 +148,7 @@ How they behave:
 | `legacyconnector.mc125.clientCallbacks` | flag | `false` | runtime | Switch for A/B checks of 1.2.5 client callbacks (read live). |
 | `legacyconnector.renderLock` | flag | `unset` | both | true: legacy renderers take the capture lock (the loader sets it when a jar has a render library with static state). |
 
-### Tool (23)
+### Tool (29)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -171,6 +171,12 @@ How they behave:
 | `legacyconnector.check.vanillaJar` | path | `unset` | loader | Vanilla jar of the offline check. |
 | `legacyconnector.check.verify` | string | `unset` | loader | false: the offline check skips the bytecode verification. |
 | `legacyconnector.check.verify.fail` | string | `unset` | loader | true: a non-zero exit code when the bytecode verification finds anything (CI). |
+| `legacyconnector.machineAuditBatch` | int | `16` | runtime | Machine audit: machines placed, fed and run side by side at once. |
+| `legacyconnector.machineAuditMods` | string | `unset` | runtime | Machine audit: comma list of mod ids to audit (environment MACHINE_AUDIT_MODS); unset audits every mod. |
+| `legacyconnector.machineAuditOnly` | string | `unset` | runtime | Machine audit: comma list of machine item ids to rerun (environment MACHINE_AUDIT_ONLY); unset runs every machine. |
+| `legacyconnector.machineAuditSprint` | int | `1000` | runtime | Machine audit: server ticks sprinted after each run round, so slow processes finish. |
+| `legacyconnector.machineAuditTickRate` | int | `200` | runtime | Machine audit: server tick rate (/tick rate) while machines run. |
+| `legacyconnector.machineAuditTicks` | int | `240` | runtime | Machine audit: client ticks each batch of machines runs for. |
 | `legacyconnector.probe.sites` | flag | `false` | loader | Coremod hook probe prints only the hook sites, one line each. |
 | `legacyconnector.targetNeoForgeVersion` | string | `unknown` | loader | NeoForge version the 1.20.1 API verifier reports against. |
 | `survey.sample` | int | `30` | loader | 1.20.1 mixin survey: number of samples per target. |

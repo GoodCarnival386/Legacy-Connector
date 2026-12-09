@@ -178,9 +178,9 @@ class NameMappingsTest {
         // the same name as the base: the base's name with the suffix
         assertEquals(ResourceLocation.fromNamespaceAndPath("somemod", "pink_sweet_grass_2"),
                 NameMappings.subtype(Kind.BLOCK_ITEM, base, 2, null, () -> "Pink Sweet Grass", id -> false));
-        // a readable base keeps <base>_<n> for its subtypes
+        // a readable base's subtypes are named after themselves too (no <base>_<n> while a name tells them apart)
         var ore = ResourceLocation.fromNamespaceAndPath("somemod", "ore_block");
-        assertEquals(ResourceLocation.fromNamespaceAndPath("somemod", "ore_block_1"), NameMappings.subtype(Kind.BLOCK_ITEM, ore, 1, null, () -> "Tin Ore", id -> false));
+        assertEquals(ResourceLocation.fromNamespaceAndPath("somemod", "tin_ore"), NameMappings.subtype(Kind.BLOCK_ITEM, ore, 1, null, () -> "Tin Ore", id -> false));
     }
 
     @Test

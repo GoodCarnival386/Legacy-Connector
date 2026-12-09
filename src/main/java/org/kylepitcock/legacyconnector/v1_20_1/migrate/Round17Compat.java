@@ -17,7 +17,6 @@ import net.minecraft.commands.CommandSigningContext;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
-import net.minecraft.commands.functions.CommandFunction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -27,7 +26,6 @@ import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.ServerFunctionManager;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.RandomSource;
@@ -101,12 +99,6 @@ public final class Round17Compat {
             });
         }
         return stack;
-    }
-
-    /** {@code ServerFunctionManager.execute(function, source)} with its 1.20.1 result: 1.21.1 queues the commands, so the count is 1 when queued. */
-    public static int executeFunction(ServerFunctionManager manager, CommandFunction<CommandSourceStack> function, CommandSourceStack source) {
-        manager.execute(function, source);
-        return 1;
     }
 
     /** {@code Item.getEnchantmentLevel(stack, enchantment)} (the Forge item hook): the stack's level of it. */

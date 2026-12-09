@@ -40,12 +40,12 @@ import org.slf4j.LoggerFactory;
 public final class MachineAudit {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/MachineAudit");
     /** Client ticks a batch of machines runs for (the server runs {@link #TICK_RATE}/20 times as many). */
-    private static final int RUN_TICKS = Integer.getInteger("legacyconnector.machineAuditTicks", 240);
-    private static final int TICK_RATE = Integer.getInteger("legacyconnector.machineAuditTickRate", 200);
+    private static final int RUN_TICKS = org.kylepitcock.legacyconnector.compat.CompatFlags.MACHINE_AUDIT_TICKS.getInt(240);
+    private static final int TICK_RATE = org.kylepitcock.legacyconnector.compat.CompatFlags.MACHINE_AUDIT_TICK_RATE.getInt(200);
     /** Server ticks sprinted (/tick sprint) after each round of the run phase, so slow processes (heating, pressure, composting) finish. */
-    private static final int SPRINT = Integer.getInteger("legacyconnector.machineAuditSprint", 1000);
+    private static final int SPRINT = org.kylepitcock.legacyconnector.compat.CompatFlags.MACHINE_AUDIT_SPRINT.getInt(1000);
     /** Machines placed, fed and run side by side at once (spaced so their outputs cannot mix). */
-    private static final int BATCH = Integer.getInteger("legacyconnector.machineAuditBatch", 16);
+    private static final int BATCH = org.kylepitcock.legacyconnector.compat.CompatFlags.MACHINE_AUDIT_BATCH.getInt(16);
     private static final int COLUMNS = 8, SPACING = 5;
 
     private record Job(String handler, String title, ItemStack machine, NeiBridge.Recipe recipe) {}
@@ -309,10 +309,10 @@ public final class MachineAudit {
     private static List<Job> collect() {
         List<Job> out = new ArrayList<>();
         java.util.Set<String> seen = new java.util.HashSet<>();
-        String only = System.getProperty("legacyconnector.machineAuditMods", System.getenv().getOrDefault("MACHINE_AUDIT_MODS", ""));
+        String only = org.kylepitcock.legacyconnector.compat.CompatFlags.MACHINE_AUDIT_MODS.get(System.getenv().getOrDefault("MACHINE_AUDIT_MODS", ""));
         // a rerun of some machines only: their item ids, comma separated
         java.util.Set<String> onlyMachines = new java.util.HashSet<>();
-        for (String s : System.getProperty("legacyconnector.machineAuditOnly", System.getenv().getOrDefault("MACHINE_AUDIT_ONLY", "")).split(",")) {
+        for (String s : org.kylepitcock.legacyconnector.compat.CompatFlags.MACHINE_AUDIT_ONLY.get(System.getenv().getOrDefault("MACHINE_AUDIT_ONLY", "")).split(",")) {
             if (!s.isBlank()) onlyMachines.add(s.trim());
         }
         for (var handler : NeiBridge.templateHandlers()) {
