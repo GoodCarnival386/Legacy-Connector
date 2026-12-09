@@ -1,5 +1,8 @@
 package org.kylepitcock.legacyconnector.compat.jade;
 
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.BlockHitResult;
 import java.util.ArrayList;
 import java.util.List;
 import legacyconnector.v1_7_10.mcp.mobius.waila.api.IWailaDataAccessor;
@@ -65,7 +68,43 @@ public final class LegacyConnectorJadePlugin implements IWailaPlugin {
             }
             return accessor;
         });
+        // legacy fluid blocks have no fluid state and no outline, so Jade's ray went through them; with Jade's fluid display on they are
+        // picked like modern fluids (the nearest one along the view before whatever Jade hit; "source only" keeps metadata 0)
+        registration.addRayTraceCallback((hit, accessor, original) -> {
+            BlockHitResult fluid = legacyFluidHit(accessor);
+            if (fluid == null) return accessor;
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            return registration.blockAccessor().level(mc.level).player(mc.player).hit(fluid).blockState(mc.level.getBlockState(fluid.getBlockPos()))
+                    .serverConnected(registration.isServerConnected()).showDetails(registration.isShowDetailsPressed()).build();
+        });
         LegacyJade1122.registerClient(registration);
+    }
+
+    /** The nearest legacy fluid block along the player's view, if Jade shows fluids and it lies before Jade's own hit. */
+    private static BlockHitResult legacyFluidHit(snownee.jade.api.Accessor<?> current) {
+        var mode = snownee.jade.api.config.IWailaConfig.get().getGeneral().getDisplayFluids();
+        if (mode == snownee.jade.api.config.IWailaConfig.FluidMode.NONE) return null;
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) return null;
+        Vec3 eye = mc.player.getEyePosition(1.0F);
+        double reach = mc.player.blockInteractionRange() + snownee.jade.api.config.IWailaConfig.get().getGeneral().getExtendedReach();
+        double limit = reach * reach;
+        if (current != null && current.getHitResult() != null) limit = Math.min(limit, current.getHitResult().getLocation().distanceToSqr(eye));
+        Vec3 end = eye.add(mc.player.getViewVector(1.0F).scale(reach));
+        boolean sourceOnly = mode == snownee.jade.api.config.IWailaConfig.FluidMode.SOURCE_ONLY;
+        double max = limit;
+        var level = mc.level;
+        BlockHitResult found = net.minecraft.world.level.BlockGetter.traverseBlocks(eye, end, null, (ctx, pos) -> {
+            BlockState state = level.getBlockState(pos);
+            if (!(state.getBlock() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter adapter)) return null;
+            if (!(adapter.legacy() instanceof legacyconnector.v1_7_10.net.minecraft.block.Block legacy) || !legacy.getMaterial().isLiquid()) return null;
+            if (sourceOnly && org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.metaOf(state) != 0) return null;
+            var box = new net.minecraft.world.phys.AABB(pos).clip(eye, end);
+            Vec3 at = box.orElse(Vec3.atCenterOf(pos));
+            if (at.distanceToSqr(eye) > max) return null;
+            return new BlockHitResult(at, net.minecraft.core.Direction.getNearest(eye.x - at.x, eye.y - at.y, eye.z - at.z), pos, false);
+        }, ctx -> null);
+        return found;
     }
 
     @Override
