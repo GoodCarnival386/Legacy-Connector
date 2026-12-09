@@ -714,3 +714,12 @@ RotaryCraft's Grinder (`RecipesGrinder.addAPIRecipe`, `compat/rotarycraft`). Onc
 rules every crusher mod follows (`oreX` -> 2 `dustX`, `ingotX`/`gemX` -> `dustX`) and gives each machine the recipes for inputs it does not
 take yet. With Create installed, inputs no shipped crushing or milling recipe takes become `create:crushing` recipes in the generated data
 pack (`compat/create/CreateCrushing`). Switch: `bridges.crushing.enabled`.
+
+## Alloys shared between machines
+
+`compat/machines/Alloying` does for alloy makers what `Crushing` does for crushers (same lifecycle, one alloy per output and input set,
+first registered machine wins). Adapters: Thermal Expansion 1.7.10's Induction Smelter (`SmelterManager`; recipes with a flux input,
+i.e. ore smelting with sand, stay its own; two inputs only), Tinkers' Construct 1.7.10's smeltery (`Smeltery.getAlloyList`: a fluid mix
+counts as an item alloy when every fluid casts into an ingot at 144 mB, reduced to whole ingots; item alloys are added with
+`addAlloyMixing` when every ingot melts). With Create, alloys whose output no shipped mixing recipe makes become heated `create:mixing`
+recipes, with ingot/dust inputs as common tags (`compat/create/CreateAlloying`). Switch: `bridges.alloying.enabled`.
