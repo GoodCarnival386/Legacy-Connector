@@ -6,6 +6,11 @@
   "plugin": "org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin",
   "mixins": [
     "DimensionStorageFolderMixin",
+    "SurfaceRuleStateEmulationMixin",
+    "NoiseChunkEmulationMixin",
+    "OreFeatureEmulationMixin",
+    "ScatteredOreFeatureEmulationMixin",
+    "RecipeManagerEmulationMixin",
     "ModLoadedConditionLegacyMixin",
     "MinecraftServerLevelAliasMixin",
     "AdvancementAnnouncementAchievementMixin",

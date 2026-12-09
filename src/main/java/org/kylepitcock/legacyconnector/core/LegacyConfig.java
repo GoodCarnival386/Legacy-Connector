@@ -66,6 +66,25 @@ public final class LegacyConfig {
             # smelt 1:1 in legacy furnaces (deepslate and copper ores count as ores either way).
             oreDictionary.rawOresAsOres = true
 
+            # With the Programmer Art pack on, modern mods' ore textures drawn on the current stone get Programmer Art's stone behind their ore,
+            # matching its vanilla ores (a texture pass over every pack's textures/block/*ore*.png).
+            textures.programmerArtOres = true
+
+            # Legacy emulation mode: vanilla 1.21 features that 1.7.10 and 1.12.2 did not have, turned back for every mod (keyed on the c: tags
+            # and the game's own world generation, so modern mods' ores follow too). Off by default; each switch below needs it on. New chunks
+            # only; restart after a change.
+            legacyEmulation.enabled = false
+            # Ores (c:ores) drop themselves instead of raw materials, and smelt like their raw material did; ore veins have no raw ore blocks.
+            legacyEmulation.noRawOres = true
+            # World generation makes stone instead of deepslate, and stone-layer ores instead of deepslate ores (an ore without a stone version
+            # keeps its deepslate ore). Structures such as ancient cities keep their deepslate.
+            legacyEmulation.noDeepslate = true
+            # No tuff blobs or tuff in ore veins (trial chambers keep theirs).
+            legacyEmulation.noTuff = true
+            # No vanilla copper: no copper ores or veins, recipes that make or use the game's copper items, copper in loot or the creative tabs.
+            # Mods' own copper stays.
+            legacyEmulation.noCopper = true
+
             # A mod that replaced the End's world provider (an End overhaul) generates the End: the central area is the mod's own,
             # the game's outer islands and end cities stay, and the vanilla dragon fight is off. false: the game's End.
             dimensions.replacedEnd = true
@@ -431,6 +450,21 @@ public final class LegacyConfig {
     /** A name mapping list ({@code dimensions.names}, {@code biomes.names}, {@code blocks.names}; {@code default}), see {@link NameMappings}. */
     public static String names(String key) {
         return string(key, "default");
+    }
+
+    /** {@code textures.programmerArtOres} (on): mod ore textures follow the Programmer Art stone (core/emulation/OreTextureSweep). */
+    public static boolean programmerArtOres() {
+        return bool("textures.programmerArtOres", true);
+    }
+
+    /** {@code legacyEmulation.enabled} (off): legacy emulation mode (core/emulation/LegacyEmulation). */
+    public static boolean legacyEmulation() {
+        return bool("legacyEmulation.enabled", false);
+    }
+
+    /** One switch of legacy emulation mode, {@code legacyEmulation.<name>} (on; only counts with the mode on). */
+    public static boolean legacyEmulation(String name) {
+        return bool("legacyEmulation." + name, true);
     }
 
     /** {@code dimensions.replacedEnd} (on): a mod that replaced the End's world provider generates the End (ReplacedEnd). */

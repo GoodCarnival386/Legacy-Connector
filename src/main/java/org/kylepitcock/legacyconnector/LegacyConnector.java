@@ -167,6 +167,9 @@ public final class LegacyConnector {
         org.kylepitcock.legacyconnector.v1_12_2.adapter.LegacyRecipes1122.register(modBus);
         org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyShapedCraftingRecipe.SERIALIZER.getId(); // class init registers the serializer
         org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyFishingLoot.REGISTER.register(modBus);
+        org.kylepitcock.legacyconnector.core.emulation.LegacyEmulationLoot.REGISTER.register(modBus);
+        modBus.addListener(org.kylepitcock.legacyconnector.core.emulation.LegacyEmulation::onBuildTab);
+        org.kylepitcock.legacyconnector.core.emulation.LegacyEmulation.init();
         FEATURES.register(modBus);
         CHUNK_GENERATORS.register(modBus);
         BIOME_SOURCES.register(modBus);

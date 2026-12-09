@@ -319,3 +319,25 @@ by a built-in renderer; every legacy `Fluid` also gets a modern fluid, and fluid
 are exposed as NeoForge `FluidHandler` capabilities. `Keyboard`, `Mouse` and `KeyBinding` read the modern window and
 register with the controls screen. ForgeMultipart's runtime mixin compiler works (Scala signatures of translated classes are rewritten to the relocated names, and ASM 5's lenient descriptor parsing is kept). Shaders written for the fixed-function pipeline are virtual (they compile "successfully"
 and have no effect); VBO and vertex-array calls are emulated on top of immediate mode.
+
+
+## Legacy emulation mode
+
+`legacyEmulation.enabled = true` (off by default) turns vanilla 1.21 features back to how 1.7.10 and 1.12.2 played, for every mod: it works
+on the game's own generation steps and the common `c:` tags, never on mod names (`core/emulation/LegacyEmulation`). Each part has its own
+switch (`legacyEmulation.noRawOres`, `noDeepslate`, `noTuff`, `noCopper`, all on once the mode is on).
+
+- **No raw ores.** A global loot modifier: a block in `c:ores` whose drops hold raw materials (`c:raw_materials`, or `raw_*` items) drops one
+  of itself instead. At server start and every reload, each ore of `c:ores/<m>` that no recipe smelts gets the smelting and blasting
+  recipe of its `c:raw_materials/<m>`. The raw iron, copper and gold blocks of ore veins become ore.
+- **No deepslate** (generation only). The surface rule's deepslate (any surface rule, so packs and mod dimensions too) is stone; ore
+  features whose targets only match deepslate also place in stone; deepslate ores that features or veins place become the stone-layer ore
+  (`ns:deepslate_x` / `x_deepslate` without the deepslate part, if that block exists), else the deepslate ore stays. What structures place
+  (ancient cities, trial chambers) is left alone. Client side, the textures of deepslate ores without a stone version get stone in place of
+  their deepslate pixels (`OreTextureSweep`).
+- **No tuff.** Tuff targets leave ore features, tuff that features place into the ground is not placed, and ore veins' tuff filler is stone.
+- **No vanilla copper.** Copper ore targets and copper veins are gone (the vein's granite stays), recipe files naming one of the game's copper
+  items are left out, loot loses them, and they leave the creative tabs. Copper that other mods add stays.
+
+Hooks: `SurfaceRules$StateRule.tryApply`, `NoiseChunk.getInterpolatedState` (ore veins), `WorldGenRegion.setBlock` (features),
+`OreFeature`/`ScatteredOreFeature` targets, `StructureStart.placeInChunk` (marks structure placement), `RecipeManager.apply`.
