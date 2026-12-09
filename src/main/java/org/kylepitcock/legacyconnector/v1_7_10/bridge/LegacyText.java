@@ -67,8 +67,23 @@ public final class LegacyText {
         return out.toString();
     }
 
-    /** A literal component of legacy text (font keys dropped; section-sign codes are kept and styled by the modern font). */
+    /** Insertion prefix tagging a component made from text that holds a font key (see {@link #literal}). */
+    private static final String FONT_KEY_TAG = "\u0000legacyconnector:fontkey\u0000";
+
+    /**
+     * A literal component of legacy text (font keys dropped; section-sign codes are kept and styled by the modern font). Text holding a
+     * font key is tagged with the original text (the style's insertion), so a tooltip can draw it with the legacy font renderer that
+     * knows the key's font ({@code LegacyFontLines}).
+     */
     public static Component literal(String text) {
-        return Component.literal(strip(text));
+        var out = Component.literal(strip(text));
+        if (text == null || text.indexOf(FONT_KEY) < 0) return out;
+        return out.withStyle(s -> s.withInsertion(FONT_KEY_TAG + text));
+    }
+
+    /** The original legacy text a {@link #literal} component holding a font key was made from, or null. */
+    public static String fontKeyText(net.minecraft.network.chat.Style style) {
+        String insertion = style == null ? null : style.getInsertion();
+        return insertion != null && insertion.startsWith(FONT_KEY_TAG) ? insertion.substring(FONT_KEY_TAG.length()) : null;
     }
 }

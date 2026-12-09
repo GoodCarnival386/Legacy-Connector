@@ -17,6 +17,7 @@ public final class Client1710 {
 
     public static void register(IEventBus modBus) {
         modBus.addListener(ClientGui::onRegisterScreens);
+        LegacyFontLines.register(modBus);
         modBus.addListener(LegacyDepthMaskShader::register);
         modBus.addListener(LegacySkyFogShader::register);
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent e) -> {

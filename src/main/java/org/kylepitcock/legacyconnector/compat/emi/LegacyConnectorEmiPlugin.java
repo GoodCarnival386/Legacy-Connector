@@ -307,12 +307,14 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
             graphics.pose().pushPose();
             graphics.pose().translate(0.0F, (float) -NeiBridge.pageShift(recipe), 0.0F); // see NeiBridge.measurePageStep
             org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.beginGui(graphics);
+            org.kylepitcock.legacyconnector.v1_7_10.client.IconDrawLog.begin();
             try {
                 h.drawBackground(recipe.index());
                 h.drawForeground(recipe.index());
             } catch (RuntimeException | LinkageError e) {
                 if (DRAW_FAILED.add(h.getClass())) LOG.warn("NEI handler {} failed to draw a recipe: {}", h.getClass().getName(), e.toString());
             } finally {
+                NeiBridge.drawn(recipe, org.kylepitcock.legacyconnector.v1_7_10.client.IconDrawLog.end());
                 org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.end();
                 graphics.pose().popPose();
             }
@@ -320,8 +322,10 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
 
         private List<ClientTooltipComponent> tooltip(TemplateRecipeHandler h, int mouseX, int mouseY) {
             try {
-                List<String> tips = new RecipeScreen(h, mouseX, mouseY + NeiBridge.pageShift(recipe)).getTooltip(h, recipe.index());
-                if (tips == null || tips.isEmpty()) return List.of();
+                int my = mouseY + NeiBridge.pageShift(recipe);
+                List<String> tips = new RecipeScreen(h, mouseX, my).getTooltip(h, recipe.index());
+                if (tips == null || tips.isEmpty()) tips = NeiBridge.fluidTooltip(recipe, mouseX, my);
+                if (tips.isEmpty()) return List.of();
                 List<ClientTooltipComponent> out = new ArrayList<>(tips.size());
                 for (String line : tips) out.add(ClientTooltipComponent.create(Component.literal(line).getVisualOrderText()));
                 return out;

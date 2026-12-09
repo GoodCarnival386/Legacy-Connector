@@ -1163,7 +1163,12 @@ public class LegacyBlockAdapter extends net.minecraft.world.level.block.Block {
     @Override
     protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) {
         try {
-            return legacy.getAmbientOcclusionLightValue();
+            float value = legacy.getAmbientOcclusionLightValue();
+            // A block that is not an opaque cube does not darken its neighbours' corners, as vanilla's glass and other transparent
+            // blocks (getShadeBrightness 1.0). A glass-like block of an opaque material (Thaumcraft's warded glass, rock) reported
+            // 0.2 in 1.7.10, where its renderer drew it flat and the value never showed; under modern smooth lighting every block
+            // of such a wall darkened the edges of the next and the wall showed its blocks as squares in the light.
+            return value < 1.0F && !legacy.isOpaqueCube() ? 1.0F : value;
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("getShadeBrightness", legacy, e, null);
             return super.getShadeBrightness(state, level, pos);

@@ -1075,6 +1075,75 @@ public final class NeiBridge {
     }
 
     /** How far the handler moved this recipe for its NEI page position (see {@link #measurePageStep}). */
+    /** Fluid icons each recipe's handler drew last frame (see {@link #drawn}), in the handler's coordinates. */
+    private static final Map<Recipe, List<org.kylepitcock.legacyconnector.v1_7_10.client.IconDrawLog.Drawn>> FLUID_ICONS =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    /** Sprite name of each fluid's still and flowing icon; rebuilt when fluids register or an icon was not stitched yet. */
+    private static volatile Map<String, legacyconnector.v1_7_10.net.minecraftforge.fluids.Fluid> fluidByIcon = Map.of();
+    private static volatile int fluidByIconCount = -1;
+    private static volatile long fluidByIconBuilt;
+
+    /**
+     * Keeps the fluid icons a handler drew for {@code recipe} (a machine's tank painted from the fluid's icon), so hovering them names the
+     * fluid. Many 1.7.10 handlers drew the tank and gave it no tooltip.
+     */
+    public static void drawn(Recipe recipe, List<org.kylepitcock.legacyconnector.v1_7_10.client.IconDrawLog.Drawn> icons) {
+        List<org.kylepitcock.legacyconnector.v1_7_10.client.IconDrawLog.Drawn> fluids = new ArrayList<>(2);
+        for (var d : icons) {
+            if (fluidOf(d.icon()) != null) fluids.add(d);
+        }
+        if (fluids.isEmpty()) FLUID_ICONS.remove(recipe);
+        else FLUID_ICONS.put(recipe, fluids);
+    }
+
+    /** The name of the fluid drawn under the mouse ({@code x, y} in the handler's coordinates), or an empty list. */
+    public static List<String> fluidTooltip(Recipe recipe, int x, int y) {
+        var icons = FLUID_ICONS.get(recipe);
+        if (icons == null) return List.of();
+        for (var d : icons) {
+            if (!d.contains(x, y)) continue;
+            var fluid = fluidOf(d.icon());
+            if (fluid == null) continue;
+            try {
+                String name = fluid.getLocalizedName();
+                return List.of(name == null || name.isEmpty() ? fluid.getName() : name);
+            } catch (RuntimeException | LinkageError e) {
+                return List.of(fluid.getName());
+            }
+        }
+        return List.of();
+    }
+
+    private static legacyconnector.v1_7_10.net.minecraftforge.fluids.Fluid fluidOf(legacyconnector.v1_7_10.net.minecraft.util.IIcon icon) {
+        String name;
+        try {
+            name = icon.mcc$modernName();
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
+        if (name == null) return null;
+        var fluid = fluidByIcon.get(name);
+        if (fluid != null) return fluid;
+        var all = legacyconnector.v1_7_10.net.minecraftforge.fluids.FluidRegistry.getRegisteredFluids();
+        long now = System.currentTimeMillis();
+        if (all.size() == fluidByIconCount && now - fluidByIconBuilt < 5000L) return null;
+        Map<String, legacyconnector.v1_7_10.net.minecraftforge.fluids.Fluid> map = new java.util.HashMap<>();
+        for (var f : all.values()) {
+            try {
+                for (var i : new legacyconnector.v1_7_10.net.minecraft.util.IIcon[] {f.getStillIcon(), f.getFlowingIcon()}) {
+                    String n = i == null ? null : i.mcc$modernName();
+                    if (n != null) map.putIfAbsent(n, f);
+                }
+            } catch (RuntimeException | LinkageError e) {
+                // a fluid whose icons cannot be read is not found by its icon
+            }
+        }
+        fluidByIcon = map;
+        fluidByIconCount = all.size();
+        fluidByIconBuilt = now;
+        return map.get(name);
+    }
+
     public static int pageShift(Recipe recipe) {
         TemplateRecipeHandler h = recipe.handler();
         Integer step = h == null ? null : PAGE_STEP.get(h);

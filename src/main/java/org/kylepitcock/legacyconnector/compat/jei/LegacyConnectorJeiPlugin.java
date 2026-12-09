@@ -264,8 +264,10 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
             TemplateRecipeHandler h = recipe.handler();
             if (h == null) return List.of();
             try {
-                List<String> tips = new RecipeScreen(h, (int) Math.floor(mouseX), (int) Math.floor(mouseY) + NeiBridge.pageShift(recipe)).getTooltip(h, recipe.index());
-                if (tips == null || tips.isEmpty()) return List.of();
+                int mx = (int) Math.floor(mouseX), my = (int) Math.floor(mouseY) + NeiBridge.pageShift(recipe);
+                List<String> tips = new RecipeScreen(h, mx, my).getTooltip(h, recipe.index());
+                if (tips == null || tips.isEmpty()) tips = NeiBridge.fluidTooltip(recipe, mx, my);
+                if (tips.isEmpty()) return List.of();
                 List<Component> out = new ArrayList<>(tips.size());
                 for (String line : tips) out.add(Component.literal(line));
                 return out;
@@ -291,12 +293,14 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
             graphics.pose().pushPose();
             graphics.pose().translate(0.0F, (float) -shift, 0.0F);
             org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.beginGui(graphics);
+            org.kylepitcock.legacyconnector.v1_7_10.client.IconDrawLog.begin();
             try {
                 h.drawBackground(recipe.index());
                 h.drawForeground(recipe.index());
             } catch (RuntimeException | LinkageError e) {
                 if (DRAW_FAILED.add(h.getClass())) LOG.warn("NEI handler {} failed to draw a recipe: {}", h.getClass().getName(), e.toString());
             } finally {
+                NeiBridge.drawn(recipe, org.kylepitcock.legacyconnector.v1_7_10.client.IconDrawLog.end());
                 org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.end();
                 graphics.pose().popPose();
             }
