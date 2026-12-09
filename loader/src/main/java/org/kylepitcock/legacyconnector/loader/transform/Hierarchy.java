@@ -71,6 +71,11 @@ public final class Hierarchy {
         this.bundledElsewhere = names;
     }
 
+    /** True for a class only a jar of another legacy version holds (the jar being linked has no copy for its own version). */
+    public boolean inOtherVersion(String name) {
+        return bundledElsewhere.contains(name);
+    }
+
     private ModernLibraries requiredLibs = ModernLibraries.NONE;
     private final Map<String, Optional<ClassInfo>> requiredLibCache = new HashMap<>();
 

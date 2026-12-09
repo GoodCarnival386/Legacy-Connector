@@ -49,6 +49,14 @@ public final class LegacyResourceConverter {
     /** namespace -> sound event -> the files (without extension) of 1.4-1.6 sounds, written into a generated sounds.json. */
     private final Map<String, Map<String, java.util.List<String>>> oldSounds = new LinkedHashMap<>();
     private final CtmBridge ctm = new CtmBridge();
+    /** 1.9 and later: a sounds.json entry without a namespace names a vanilla (minecraft:) sound; before, the mod's own domain. */
+    private boolean bareSoundsAreVanilla;
+
+    /** Set for jars of 1.12.2 and later ({@link #convertSounds}). */
+    public LegacyResourceConverter bareSoundsAreVanilla(boolean vanilla) {
+        this.bareSoundsAreVanilla = vanilla;
+        return this;
+    }
 
     /**
      * @return true if the entry was consumed (written to the output, possibly renamed, or dropped on purpose).
@@ -109,7 +117,7 @@ public final class LegacyResourceConverter {
             return true;
         }
         if (modern.matches("assets/[^/]+/sounds\\.json")) {
-            data = convertSounds(data, modern.substring("assets/".length(), modern.indexOf('/', "assets/".length())));
+            data = convertSounds(data, bareSoundsAreVanilla ? "minecraft" : modern.substring("assets/".length(), modern.indexOf('/', "assets/".length())));
         } else if (modern.matches("assets/[^/]+/shaders/program/[^/]+\\.(vsh|fsh)")) {
             // GLSL 1.20 post-processing programs in the subset the core profile accepts become #version 150 (else PostShaders1122 skips their chain)
             data = LegacyShaderConverter.toCoreProfile(modern, data);
@@ -592,7 +600,8 @@ public final class LegacyResourceConverter {
     }
 
     /**
-     * 1.7.10 sounds.json: sound paths without a namespace meant the mod's own domain (1.21 assumes minecraft), names
+     * 1.7.10 sounds.json: sound paths without a namespace meant the mod's own domain (1.21 assumes minecraft, as 1.9 to 1.12 did: those jars
+     * pass "minecraft" here, so Electroblob's Wizardry's "mob/evocation_illager/prepare_summon" stays the evoker's sound), names
      * could contain upper case, and "category" is gone (the volume slider is chosen when a sound is played): it is kept as
      * "legacy_category", which the modern parser ignores and the sound bridge reads to pick the slider. Event keys are
      * sanitized like every other resource path.

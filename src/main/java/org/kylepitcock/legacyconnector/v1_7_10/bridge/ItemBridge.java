@@ -1082,6 +1082,11 @@ public final class ItemBridge {
         }
         if (item.mcc$vanilla != null) {
             VanillaInfo info = item.mcc$vanilla;
+            if (SPAWN_EGG.equals(info.legacyName()) && meta != Short.MAX_VALUE) {
+                // 1.7.10's spawn egg damage is the entity id: that entity's own egg (SpawnEggIds)
+                net.minecraft.world.item.SpawnEggItem egg = SpawnEggIds.eggOf(meta);
+                if (egg != null) return new net.minecraft.world.item.ItemStack(egg, count);
+            }
             net.minecraft.world.item.Item fixed = fixedModern(info, meta);
             net.minecraft.world.item.Item modern = fixed != null ? fixed : vanillaItem(info.legacyName(), item.getHasSubtypes() ? meta : 0);
             var stack = new net.minecraft.world.item.ItemStack(modern, count);
@@ -1162,7 +1167,14 @@ public final class ItemBridge {
         return found;
     }
 
+    private static final String SPAWN_EGG = "minecraft:spawn_egg";
+
     private static Item legacyOfModernUncached(net.minecraft.world.item.Item modern) {
+        // every egg with a legacy entity id is 1.7.10's spawn_egg (its damage the id: legacyDamage)
+        if (modern instanceof net.minecraft.world.item.SpawnEggItem egg && SpawnEggIds.legacyId(egg) >= 0) {
+            Item spawnEgg = BY_NAME.get(SPAWN_EGG);
+            if (spawnEgg != null) return spawnEgg;
+        }
         Object[] reverse = vanillaReverse(modern);
         if (reverse != null) return (Item) reverse[0];
         ResourceLocation rl = BuiltInRegistries.ITEM.getKey(modern);
@@ -1259,6 +1271,10 @@ public final class ItemBridge {
             return item.isDamageable() ? stack.getDamageValue() : h.legacyMeta();
         }
         if (stack.isDamageableItem()) return stack.getDamageValue();
+        if (stack.getItem() instanceof net.minecraft.world.item.SpawnEggItem egg && item.mcc$vanilla != null && SPAWN_EGG.equals(item.mcc$vanilla.legacyName())) {
+            int id = SpawnEggIds.legacyId(egg);
+            if (id >= 0) return id;
+        }
         Object[] reverse = vanillaReverse(stack.getItem());
         return reverse != null ? (Integer) reverse[1] : 0;
     }

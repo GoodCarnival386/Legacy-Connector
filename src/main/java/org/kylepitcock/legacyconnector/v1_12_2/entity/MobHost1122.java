@@ -536,6 +536,16 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, IEntit
         super.rideTick();
     }
 
+    /**
+     * Client: the server's velocity packet. 1.12 delivered it through setVelocity, which projectiles that move themselves override (they keep
+     * the packet's velocity next to the interpolated position).
+     */
+    @Override
+    public void lerpMotion(double x, double y, double z) {
+        if (legacy != null && Hosts1122.overrides(legacy.getClass(), "setVelocity", double.class, double.class, double.class)) legacy.setVelocity(x, y, z);
+        else super.lerpMotion(x, y, z);
+    }
+
     @Override
     public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps) {
         if (legacy != null && HookState1122.customLerp(legacy)) legacy.setPositionAndRotationDirect(x, y, z, yaw, pitch, steps, false);

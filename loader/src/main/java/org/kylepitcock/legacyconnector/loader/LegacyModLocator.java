@@ -802,6 +802,12 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                             LOG.warn("Legacy Connector: {} has {} reference(s) that cannot be linked; see logs/legacyconnector-report.txt",
                                     jar.fileName(), result.links.errorCount());
                         }
+                        if (!result.links.otherVersionClasses.isEmpty()) {
+                            LOG.warn("Legacy Connector: {} ({}) uses {} that only jars of another legacy version hold: its {} dependency is not installed, and "
+                                    + "the other version's copy has a different API (calls into it fail). Install that dependency for {} too; see "
+                                    + "logs/legacyconnector-report.txt", jar.fileName(), jar.version.id(), result.links.otherVersionPackages(), jar.version.id(),
+                                    jar.version.id());
+                        }
                     }
                     demand.computeIfAbsent(jar.version, v -> new SynthDemand()).merge(SynthDemand.read(demandFile));
                     if (shared != null && !proofScratch.containsKey(jar) && Files.exists(out) && Files.exists(demandFile)) {
