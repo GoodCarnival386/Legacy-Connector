@@ -580,7 +580,13 @@ public final class LegacyCoreModTransformers {
             boolean track = observe && evidenceFilter.test(new TransformSite(t.owner, targetOwner, t.name, name));
             byte[] before = track ? current.clone() : null;
             try {
-                byte[] next = (byte[]) transform.invoke(t.instance, name, name, current);
+                byte[] next;
+                CoremodLogQuiet.enter();
+                try {
+                    next = (byte[]) transform.invoke(t.instance, name, name, current);
+                } finally {
+                    CoremodLogQuiet.exit();
+                }
                 if (next != null && next != current) current = recomputeMaxs(next);
                 if (track) evidence.add(new TransformEvidence(t.owner, targetOwner, t.name, name, sha256(before), sha256(current),
                         java.util.Arrays.equals(before, current) ? TransformEvidence.Status.UNCHANGED : TransformEvidence.Status.CHANGED, null));
@@ -633,7 +639,13 @@ public final class LegacyCoreModTransformers {
         for (Transformer t : transformers) {
             if (t.afterDeobf != afterDeobf || !t.mc.equals(mc)) continue;
             try {
-                byte[] next = (byte[]) transform.invoke(t.instance, name, transformedName, bytes.clone());
+                byte[] next;
+                CoremodLogQuiet.enter();
+                try {
+                    next = (byte[]) transform.invoke(t.instance, name, transformedName, bytes.clone());
+                } finally {
+                    CoremodLogQuiet.exit();
+                }
                 if (next != null && !java.util.Arrays.equals(next, bytes)) out.accept(t.name, next);
             } catch (Throwable e) {
                 Throwable cause = cause(e);

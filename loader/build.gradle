@@ -53,6 +53,9 @@ dependencies {
     compileOnly("cpw.mods:securejarhandler:3.0.8") { transitive = false }
     compileOnly("cpw.mods:modlauncher:11.0.5") { transitive = false }
     compileOnly "org.slf4j:slf4j-api:2.0.9"
+    // the game ships log4j: CoremodLogQuiet shortens legacy coremods' diagnostic dumps
+    compileOnly "org.apache.logging.log4j:log4j-core:2.22.1"
+    compileOnly "org.apache.logging.log4j:log4j-api:2.22.1"
     compileOnly "com.google.code.gson:gson:2.10.1"
     compileOnly "org.jetbrains:annotations:24.1.0"
     api "org.ow2.asm:asm:${asm_version}"
