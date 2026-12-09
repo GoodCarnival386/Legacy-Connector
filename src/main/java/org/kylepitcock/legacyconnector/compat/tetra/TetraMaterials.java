@@ -95,13 +95,11 @@ public final class TetraMaterials implements GeneratedPack.Contributor {
             lang.addProperty("tetra.stats.energized", "Energized");
             String[][] own = {
                     {"frostbite", "Frostbite", "Slows what it strikes"},
-                    {"venomous", "Venomous", "Poisons what it strikes"},
                     {"irradiated", "Irradiated", "Withers what it strikes"},
-                    {"prismatic", "Prismatic", "Each strike lays a random short effect on the target"},
                     {"smiting", "Smiting", "Extra damage to the undead"},
                     {"vampiric", "Vampiric", "Heals the wielder a share of the damage dealt"},
-                    {"jagged", "Jagged", "Hits harder the more worn it is"},
-                    {"stonebound", "Stonebound", "Mines faster the more worn it is"},
+                    {"jagged", "Jagged", "Hits harder but mines slower the more worn it is"},
+                    {"stonebound", "Stonebound", "Mines faster but hits softer the more worn it is"},
                     {"regenerating", "Regenerating", "Repairs itself while held"},
                     {"prosperous", "Prosperous", "Fortune for the blocks it breaks"}};
             for (String[] t : own) {

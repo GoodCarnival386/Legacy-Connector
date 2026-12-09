@@ -109,7 +109,6 @@ final class TetraTuning {
             effects.addProperty(EnergizedTools.EFFECT, endgame ? 2 : 1);
         }
         personal(n, traits, endgame, s, a, effects, o);
-        if (effects.size() == 0) signature(s, a, endgame, effects);
         if (effects.size() > 0) o.add("effects", effects);
         if (improvements.size() > 0) o.add("improvements", improvements);
 
@@ -124,18 +123,16 @@ final class TetraTuning {
         o.add("textures", textures);
     }
 
-    private static final Pattern FROST = Pattern.compile("(.*_)?ice(_.*)?|.*(frost|cryo|gelid|glacial|snow|frozen|winter|boreal).*");
-    private static final Pattern VENOM = Pattern.compile(".*(venom|poison|toxic|blight|taint|necro|corrupt|plague).*");
-    private static final Pattern RADIANT = Pattern.compile(".*(uranium|plutonium|thorium|radio|cyanite|yellorium|blutonium|ludicrite).*");
-    private static final Pattern HOLY = Pattern.compile(".*(silver|holy|divine|sacred|bless|celest|angel|sanct).*");
-    private static final Pattern BLOOD = Pattern.compile(".*(blood|vampir|sangu|crimson|gore).*");
-    private static final Pattern PRISM = Pattern.compile(".*(chroma|prism|rainbow|spectr|iridesc).*");
+    private static final Pattern FROST = Pattern.compile("(.*_)?ice(_.*)?|.*(frost|cryo|gelid|glacial|frozen).*");
+    private static final Pattern RADIANT = Pattern.compile(".*(uranium|plutonium|thorium).*");
+    private static final Pattern HOLY = Pattern.compile(".*(silver|holy|blessed).*");
+    private static final Pattern BLOOD = Pattern.compile(".*(blood|vampir).*");
 
     /**
      * The material's own traits beyond Tetra's stock rules ({@link TetraTraits} implements them), from its data: Tinkers' reinforced
      * (Unbreaking), stonebound (Stonebound: mines faster as it wears; negative: Jagged, hits harder as it wears) and ability (Writable and
      * Thaumic gave an extra modifier, here an extra point of integrity; Tasty: Satiating; Holy: Smiting); the word families of its name; and
-     * what its source mod adds to its own material ({@link SourceSpecials}).
+     * what its source mod adds to its own material ({@link SourceSpecials}). A material with none of these keeps only the stat rules above.
      */
     private static void personal(String n, java.util.Map<String, String> traits, boolean endgame, MetalCatalog.Stats s, Anchor a,
             JsonObject effects, JsonObject o) {
@@ -153,19 +150,11 @@ final class TetraTuning {
             if (ability.contains("tasty")) effects.addProperty("satiating", 1);
             if (ability.contains("holy")) effects.addProperty(TetraTraits.SMITING, lv);
         }
-        String key = FROST.matcher(n).matches() ? TetraTraits.FROSTBITE : VENOM.matcher(n).matches() ? TetraTraits.VENOMOUS
-                : RADIANT.matcher(n).matches() ? TetraTraits.IRRADIATED : HOLY.matcher(n).matches() ? TetraTraits.SMITING
-                : BLOOD.matcher(n).matches() ? TetraTraits.VAMPIRIC : PRISM.matcher(n).matches() ? TetraTraits.PRISMATIC : null;
+        // only words with one clear meaning: anything else stays without a name trait
+        String key = FROST.matcher(n).matches() ? TetraTraits.FROSTBITE : RADIANT.matcher(n).matches() ? TetraTraits.IRRADIATED
+                : HOLY.matcher(n).matches() ? TetraTraits.SMITING : BLOOD.matcher(n).matches() ? TetraTraits.VAMPIRIC : null;
         if (key != null && !effects.has(key)) effects.addProperty(key, lv);
         SourceSpecials.apply(n, traits, effects);
-    }
-
-    /** A material nothing else gave a trait: one from its strongest stat against Tetra's of its level, so no material is plain. */
-    private static void signature(MetalCatalog.Stats s, Anchor a, boolean endgame, JsonObject effects) {
-        float uses = s.uses() / (float) a.uses, speed = s.speed() / a.speed, damage = (s.damage() + 3.0F) / a.damage;
-        if (uses >= speed && uses >= damage) effects.addProperty("stabilizing", endgame ? 15 : 8);
-        else if (speed >= damage) pair(effects, "criticalStrike", endgame ? 20 : 10, 1.5F);
-        else effects.addProperty("crushing", endgame ? 3 : 1);
     }
 
     private static int intOf(String v) {
