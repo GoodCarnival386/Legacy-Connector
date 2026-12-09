@@ -336,8 +336,11 @@ switch (`legacyEmulation.noRawOres`, `noDeepslate`, `noTuff`, `noCopper`, all on
   (ancient cities, trial chambers) is left alone. Client side, the textures of deepslate ores without a stone version get stone in place of
   their deepslate pixels (`OreTextureSweep`).
 - **No tuff.** Tuff targets leave ore features, tuff that features place into the ground is not placed, and ore veins' tuff filler is stone.
-- **No vanilla copper.** Copper ore targets and copper veins are gone (the vein's granite stays), recipe files naming one of the game's copper
-  items are left out, loot loses them, and they leave the creative tabs. Copper that other mods add stays.
+- **No vanilla copper.** Copper ore targets and copper veins are gone (the vein's granite stays), loot loses the game's copper items and
+  they leave the creative tabs. Recipes that make one of them are left out; recipes that take one take its common tag instead
+  (`c:ingots/copper`, `c:raw_materials/copper`, `c:storage_blocks/copper`, `c:storage_blocks/raw_copper`, `c:ores/copper`), so the spyglass,
+  lightning rod, brush and mods' recipes work with any mod's copper. A recipe that takes a copper item without a common tag (cut copper,
+  bulbs) is left out. Copper that other mods add stays.
 
 Hooks: `SurfaceRules$StateRule.tryApply`, `NoiseChunk.getInterpolatedState` (ore veins), `WorldGenRegion.setBlock` (features),
 `OreFeature`/`ScatteredOreFeature` targets, `StructureStart.placeInChunk` (marks structure placement), `RecipeManager.apply`.

@@ -66,9 +66,10 @@ public final class LegacyConfig {
             # smelt 1:1 in legacy furnaces (deepslate and copper ores count as ores either way).
             oreDictionary.rawOresAsOres = true
 
-            # With the Programmer Art pack on, modern mods' ore textures drawn on the current stone get Programmer Art's stone behind their ore,
-            # matching its vanilla ores (a texture pass over every pack's textures/block/*ore*.png).
-            textures.programmerArtOres = true
+            # Texture style. modern: legacy mods' copies of old vanilla art become the modern textures (modernizeTextures, oreBackgrounds,
+            # textures.modernLeaves). legacy: the reverse, legacy textures keep their old art and modern mods' ores get Programmer Art's
+            # stone behind them. auto (default): legacy while the Programmer Art resource pack is on, modern otherwise.
+            textures.style = auto
 
             # Legacy emulation mode: vanilla 1.21 features that 1.7.10 and 1.12.2 did not have, turned back for every mod (keyed on the c: tags
             # and the game's own world generation, so modern mods' ores follow too). Off by default; each switch below needs it on. New chunks
@@ -414,16 +415,16 @@ public final class LegacyConfig {
     }
 
     public static boolean modernizeTexturesEnabled() {
-        return bool("modernizeTextures", true);
+        return bool("modernizeTextures", true) && !org.kylepitcock.legacyconnector.core.pack.TextureStyle.old();
     }
 
     /** Whether legacy leaf textures that recolour the old vanilla leaves are rebuilt in the modern leaf pattern. */
     public static boolean modernLeavesEnabled() {
-        return bool("textures.modernLeaves", true);
+        return bool("textures.modernLeaves", true) && !org.kylepitcock.legacyconnector.core.pack.TextureStyle.old();
     }
 
     public static boolean oreBackgroundsEnabled() {
-        return bool("oreBackgrounds.enabled", true);
+        return bool("oreBackgrounds.enabled", true) && !org.kylepitcock.legacyconnector.core.pack.TextureStyle.old();
     }
 
     /** Vanilla block texture name (no folder or extension) replacing the given legacy host, or null to keep the old rock. */
@@ -452,9 +453,9 @@ public final class LegacyConfig {
         return string(key, "default");
     }
 
-    /** {@code textures.programmerArtOres} (on): mod ore textures follow the Programmer Art stone (core/emulation/OreTextureSweep). */
-    public static boolean programmerArtOres() {
-        return bool("textures.programmerArtOres", true);
+    /** {@code textures.style}: auto (default), modern or legacy; see core/pack/TextureStyle. */
+    public static String textureStyle() {
+        return string("textures.style", "auto");
     }
 
     /** {@code legacyEmulation.enabled} (off): legacy emulation mode (core/emulation/LegacyEmulation). */

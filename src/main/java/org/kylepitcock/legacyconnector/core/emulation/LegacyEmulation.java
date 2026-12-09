@@ -311,32 +311,106 @@ public final class LegacyEmulation {
 
     // ---------------------------------------------------------------- recipes
 
-    /** The recipe files of a reload without the ones that make or use the game's copper items. */
+    /** The game's copper items that have a common tag, and that tag: an ingredient naming the item takes the tag instead. */
+    private static final Map<String, String> COPPER_TAGS = Map.of(
+            "minecraft:copper_ingot", "c:ingots/copper",
+            "minecraft:raw_copper", "c:raw_materials/copper",
+            "minecraft:copper_block", "c:storage_blocks/copper",
+            "minecraft:raw_copper_block", "c:storage_blocks/raw_copper",
+            "minecraft:copper_ore", "c:ores/copper",
+            "minecraft:deepslate_copper_ore", "c:ores/copper");
+    /** Keys whose value is what a recipe makes, not what it takes. */
+    private static final Set<String> RESULT_KEYS = Set.of("result", "results", "output", "outputs");
+
+    /**
+     * The recipe files of a reload without the game's copper: a recipe that makes one of its copper items is left out; one that takes copper
+     * takes the common tag instead ({@code c:ingots/copper}, ...), so the spyglass, lightning rod, brush and mods' recipes work with any
+     * mod's copper. A recipe that takes a copper item without a common tag (cut copper, bulbs) is left out.
+     */
     public static Map<ResourceLocation, JsonElement> filterRecipes(Map<ResourceLocation, JsonElement> recipes) {
         if (!NO_COPPER || recipes == null) return recipes;
         Set<String> ids = copperIds();
         Map<ResourceLocation, JsonElement> out = new LinkedHashMap<>(recipes.size());
-        int dropped = 0;
+        int dropped = 0, converted = 0;
         for (var e : recipes.entrySet()) {
-            if (mentions(e.getValue(), ids)) dropped++;
-            else out.put(e.getKey(), e.getValue());
+            JsonElement json = e.getValue();
+            if (!mentions(json, ids, false)) {
+                out.put(e.getKey(), json);
+                continue;
+            }
+            if (makesCopper(json, ids)) {
+                dropped++;
+                continue;
+            }
+            JsonElement copy = json.deepCopy();
+            boolean[] unusable = {false};
+            JsonElement rewritten = toTags(copy, ids, unusable);
+            if (unusable[0]) {
+                dropped++;
+            } else {
+                out.put(e.getKey(), rewritten);
+                converted++;
+            }
         }
-        if (dropped > 0) LOG.info("Legacy emulation: {} recipe(s) with the game's copper left out", dropped);
+        if (dropped + converted > 0) {
+            LOG.info("Legacy emulation: {} recipe(s) take the copper tags instead of the game's copper, {} with the game's copper left out", converted, dropped);
+        }
         return out;
     }
 
-    private static boolean mentions(JsonElement json, Set<String> ids) {
+    /** Whether the recipe's result names one of the game's copper items. */
+    private static boolean makesCopper(JsonElement json, Set<String> ids) {
+        if (!(json instanceof JsonObject o)) return false;
+        for (String key : RESULT_KEYS) if (o.has(key) && mentions(o.get(key), ids, false)) return true;
+        return false;
+    }
+
+    /** The ingredients with copper items as their common tags; flags {@code unusable} for copper it cannot express as a tag. */
+    private static JsonElement toTags(JsonElement json, Set<String> ids, boolean[] unusable) {
+        if (json instanceof JsonPrimitive p) {
+            if (p.isString() && ids.contains(p.getAsString())) {
+                // a bare id in a format we do not know (a custom serializer's field): cannot tell how to name a tag there
+                unusable[0] = true;
+            }
+            return json;
+        }
+        if (json instanceof JsonArray a) {
+            for (int i = 0; i < a.size(); i++) a.set(i, toTags(a.get(i), ids, unusable));
+            return a;
+        }
+        if (json instanceof JsonObject o) {
+            if (o.has("item") && o.get("item").isJsonPrimitive()) {
+                String item = o.get("item").getAsString();
+                if (ids.contains(item)) {
+                    String tag = COPPER_TAGS.get(item);
+                    if (tag == null) {
+                        unusable[0] = true;
+                        return o;
+                    }
+                    o.remove("item");
+                    o.addProperty("tag", tag);
+                }
+            }
+            for (var e : o.entrySet()) {
+                if (e.getKey().equals("neoforge:conditions") || e.getKey().equals("conditions") || e.getKey().equals("item")) continue;
+                e.setValue(toTags(e.getValue(), ids, unusable));
+            }
+        }
+        return json;
+    }
+
+    private static boolean mentions(JsonElement json, Set<String> ids, boolean unused) {
         if (json == null) return false;
         if (json instanceof JsonPrimitive p) return p.isString() && ids.contains(p.getAsString());
         if (json instanceof JsonArray a) {
-            for (JsonElement x : a) if (mentions(x, ids)) return true;
+            for (JsonElement x : a) if (mentions(x, ids, unused)) return true;
             return false;
         }
         if (json instanceof JsonObject o) {
             for (var e : o.entrySet()) {
                 // a conditional recipe's conditions name mods and items they test, not ingredients
                 if (e.getKey().equals("neoforge:conditions") || e.getKey().equals("conditions")) continue;
-                if (mentions(e.getValue(), ids)) return true;
+                if (mentions(e.getValue(), ids, unused)) return true;
             }
         }
         return false;

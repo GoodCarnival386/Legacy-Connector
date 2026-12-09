@@ -176,3 +176,11 @@ earlyWindowProvider = "legacyconnector"
 It is FML's own window (`DisplayWindow`, so the window, the hand-over to the game and the loading overlay stay FML's) with what it draws
 replaced (`loader/.../earlywindow/LegacySplashWindow`, `LegacySplashPainter`); the phases are FML's progress meters. If the takeover fails,
 FML's own screen stays and the log says why ("Legacy loading screen unavailable"). The default stays `fmlearlywindow`.
+
+## Old or new style textures (`textures.style`)
+
+`modern` modernizes legacy mods' copies of old vanilla art (`modernizeTextures`), their ore backgrounds (`oreBackgrounds.*`) and leaves
+(`textures.modernLeaves`). `legacy` is the reverse: those passes are skipped, so legacy textures keep their old art, and modern mods' ore
+textures drawn on the modern stone get Programmer Art's stone in its place (`core/emulation/OreTextureSweep`, pixels that equal the modern
+stone at the same place, when at least 30% of the texture does). `auto` (the default) is `legacy` while the Programmer Art resource pack
+is on and `modern` otherwise; switching the pack rebuilds the generated pack with the other style.

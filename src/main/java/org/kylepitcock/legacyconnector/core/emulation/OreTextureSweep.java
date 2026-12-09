@@ -19,7 +19,6 @@ import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.server.packs.resources.IoSupplier;
 import net.minecraft.world.level.block.Block;
-import org.kylepitcock.legacyconnector.core.LegacyConfig;
 import org.kylepitcock.legacyconnector.core.pack.GeneratedPack;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,8 +27,8 @@ import org.slf4j.LoggerFactory;
  * A one-time sweep over modern mods' ore textures ({@code assets/<mod>/textures/block/*ore*.png}, every resource pack in use) that repaints
  * the host rock they were drawn on, pixel by pixel where the texture still shows it:
  * <ul>
- * <li>with the Programmer Art pack on, the current stone becomes Programmer Art's stone, so mods' ores match its vanilla ores
- * ({@code textures.programmerArtOres});</li>
+ * <li>in the old texture style ({@code textures.style}, by default while the Programmer Art pack is on), the modern stone becomes
+ * Programmer Art's stone, so mods' ores match the old vanilla ores;</li>
  * <li>with legacy emulation's {@code noDeepslate}, the deepslate of ores that have no stone version (and now generate in stone) becomes
  * stone.</li>
  * </ul>
@@ -55,7 +54,7 @@ public final class OreTextureSweep implements GeneratedPack.Contributor {
         } catch (RuntimeException | LinkageError e) {
             return;
         }
-        boolean programmerArt = LegacyConfig.programmerArtOres() && repo.getSelectedIds().contains("programmer_art");
+        boolean programmerArt = org.kylepitcock.legacyconnector.core.pack.TextureStyle.old();
         if (!deepslate && !programmerArt) return;
         try {
             BufferedImage stone = vanilla("stone");
