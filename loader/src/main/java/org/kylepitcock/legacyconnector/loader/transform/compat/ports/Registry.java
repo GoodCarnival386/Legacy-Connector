@@ -34,6 +34,7 @@ public final class Registry {
         all.addAll(ReactorCraftFixes.all());
         all.addAll(ShadowWorldFixes.all());
         all.addAll(ChromatiCraftFixes.all());
+        all.addAll(ThaumcraftNeiPluginFixes.all());
         return all;
     }
 }
