@@ -1236,6 +1236,16 @@ public abstract class Entity implements ICommandSender {
         return Vec3.createVectorHelper(v.x, v.y, v.z);
     }
 
+    /**
+     * Data 1.7.10's vanilla spawn packet carried for this entity besides FML's (a fireball's acceleration and shooter); read back on the client by
+     * {@link #mcc$readSpawnExtra}. Nothing by default.
+     */
+    public void mcc$writeSpawnExtra(io.netty.buffer.ByteBuf buf) {
+    }
+
+    public void mcc$readSpawnExtra(io.netty.buffer.ByteBuf buf) {
+    }
+
     public float getCollisionBorderSize() {
         return 0.1F;
     }

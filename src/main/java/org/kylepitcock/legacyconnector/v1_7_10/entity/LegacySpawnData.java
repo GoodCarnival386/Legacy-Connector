@@ -21,6 +21,16 @@ final class LegacySpawnData {
             Class<?> client = legacy == null ? null : LegacyHosts.clientClass(legacy.getClass());
             buf.writeUtf(client == null ? "" : client.getName());
         }
+        // the vanilla spawn packet's own extras (fireballs), length-prefixed like the mod payload
+        var vanilla = org.kylepitcock.legacyconnector.core.network.LegacyBuffers.buffer();
+        try {
+            if (legacy != null) legacy.mcc$writeSpawnExtra(vanilla);
+        } catch (RuntimeException | LinkageError e) {
+            vanilla.clear();
+        }
+        buf.writeVarInt(vanilla.readableBytes());
+        buf.writeBytes(vanilla);
+        vanilla.release();
         IEntityAdditionalSpawnData data = LegacySpawnExtras.of(legacy);
         if (data != null) {
             var payload = org.kylepitcock.legacyconnector.core.network.LegacyBuffers.buffer();
@@ -47,6 +57,15 @@ final class LegacySpawnData {
                 Class<?> cls = LegacyHosts.loadLegacyClass(name);
                 if (cls != null) legacy = LegacyHosts.construct(cls, host, host.mcc$self().level());
             }
+        }
+        int vanillaLength = buf.readVarInt();
+        var vanilla = buf.readBytes(vanillaLength);
+        try {
+            if (legacy != null && vanillaLength > 0) legacy.mcc$readSpawnExtra(vanilla);
+        } catch (RuntimeException | LinkageError e) {
+            LoggerFactory.getLogger("LegacyConnector/Entities").warn("{} failed to read its vanilla spawn data: {}", legacy.getClass().getName(), e.toString());
+        } finally {
+            vanilla.release();
         }
         int length = buf.readVarInt();
         var payload = buf.readBytes(length);
