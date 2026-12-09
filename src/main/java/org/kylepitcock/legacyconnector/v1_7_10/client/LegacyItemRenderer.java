@@ -132,6 +132,7 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
             if (flatInventory) RenderContext.setLighting(false);
             if (context == ItemDisplayContext.GUI) RenderContext.beginSlotItem();
             try {
+                ItemDrawHooks.before(view);
                 renderer.renderItem(type, view, data);
             } finally {
                 if (flatInventory) RenderContext.setLighting(lightingBefore);
