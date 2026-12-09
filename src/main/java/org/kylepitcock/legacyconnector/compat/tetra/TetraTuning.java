@@ -26,7 +26,9 @@ import org.kylepitcock.legacyconnector.compat.MetalCatalog;
  * <li>durability well above its level (1.2 times or more): Stabilizing.</li>
  * <li>a soft metal (below iron's durability at iron level or under): Workable.</li>
  * </ul>
- * Second trait, the first that fits: Unbreaking for a material its own mod made unbreakable (energy tools), Stun for storm words, Backstab
+ * Energized, besides those, for energy tools (a material its own mod made unbreakable) and flux or energy metals: the tool holds Forge
+ * Energy and spends it instead of durability ({@link EnergizedTools}). Second trait, the first that fits: Unbreaking for a material its
+ * own mod made unbreakable, Stun for storm words, Backstab
  * for shadow words, Crushing for a heavy material (damage above its level, speed at or below), Armor Penetration for a netherite-level
  * metal at least as durable as netherite.
  *
@@ -37,6 +39,7 @@ final class TetraTuning {
 
     private static final Pattern FIRE = Pattern.compile(".*(blaze|fire|flame|infern|lava|magma|molten|nether|hellfire|ember).*");
     private static final Pattern STORM = Pattern.compile(".*(thunder|storm|lightning|electr|volt|spark|shock).*");
+    private static final Pattern ENERGY = Pattern.compile(".*(flux|energ|charged|powered).*");
     private static final Pattern SHADOW = Pattern.compile(".*(shadow|dark|sculk|night|umbra|shade|dusk|void).*");
 
     private record Anchor(float damage, int uses, float speed) {}
@@ -100,6 +103,10 @@ final class TetraTuning {
             effects.addProperty("crushing", endgame ? 4 : 2);
         } else if (s.level().equals("netherite") && s.uses() >= a.uses && !category.equals("stone")) {
             effects.addProperty("armorPenetration", 25);
+        }
+        // energy tools (their own mod made them unbreakable because energy paid their wear) and flux or energy metals hold Forge Energy
+        if (s.source().contains("unbreakable") || ENERGY.matcher(n).matches()) {
+            effects.addProperty(EnergizedTools.EFFECT, endgame ? 2 : 1);
         }
         if (effects.size() > 0) o.add("effects", effects);
         if (improvements.size() > 0) o.add("improvements", improvements);

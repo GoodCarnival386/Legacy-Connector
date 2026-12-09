@@ -64,6 +64,7 @@
     "MobAiHookMixin",
     "EnchantmentHelperHookMixin",
     "ItemStackHookMixin",
+    "ItemStackEnergyDurabilityMixin",
     "LivingEntityEffectHooks1201Mixin",
     "EntityForgeCapsMixin",
     "BlockEntityForgeCapsMixin",

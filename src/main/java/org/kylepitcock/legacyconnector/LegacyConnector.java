@@ -362,6 +362,7 @@ public final class LegacyConnector {
         // after the legacy item capabilities: a mod's own bucket with a legacy fluid capability answers through it
         org.kylepitcock.legacyconnector.v1_12_2.bridge.FluidBridge1122.registerCapabilities(event);
         org.kylepitcock.legacyconnector.v1_12_2.bridge.EnergyBridge1122.registerItems(event);
+        org.kylepitcock.legacyconnector.compat.tetra.EnergizedTools.register(event);
         var type = org.kylepitcock.legacyconnector.v1_7_10.bridge.TileEntityBridge.type();
         if (type == null) return;
         event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, type, (be, side) ->

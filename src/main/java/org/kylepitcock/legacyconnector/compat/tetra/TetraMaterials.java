@@ -91,6 +91,9 @@ public final class TetraMaterials implements GeneratedPack.Contributor {
                     lang.addProperty("tetra.material.socket_" + m.name + ".prefix", name);
                 }
             }
+            lang.addProperty("legacyconnector.tetra.energy", "Energy: %s / %s FE");
+            lang.addProperty("tetra.stats.energized", "Energized");
+            lang.addProperty("tetra.stats.energized.tooltip", "Holds Forge Energy and spends it instead of durability while charged");
             put(out, "assets/legacyconnector_tetra/lang/en_us.json", GSON.toJson(lang));
         }
     }
