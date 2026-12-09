@@ -709,6 +709,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             transformer.bundledByOtherVersions(bundledElsewhere);
             var modernLibs = modernRequiredLibraries(loading, legacy, List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2")));
             transformer.modernLibraries(modernLibs);
+            MixinOnlyJars.adopt(legacy, List.of(modsDir, modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2")));
             Map<LegacyVersion, byte[]> modSet = modSetDigests(legacy, bridges, crossVersion, bundledElsewhere, modernLibs);
             Map<LegacyVersion, Map<String, ClassInfo>> peers = new EnumMap<>(LegacyVersion.class);
             Map<LegacyVersion, SynthDemand> demand = new EnumMap<>(LegacyVersion.class);
@@ -1674,6 +1675,10 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         if (modSet != null) md.update(modSet);
         translationSwitches(md, jar);
         org.kylepitcock.legacyconnector.loader.transform.compat.MixinAdmissionPolicy.updateDigest(md, jar);
+        for (var e : jar.adoptedResources.entrySet()) {
+            md.update(("|adopted=" + e.getKey()).getBytes(StandardCharsets.UTF_8));
+            md.update(e.getValue());
+        }
         return md.digest();
     }
 

@@ -245,6 +245,7 @@ public final class LegacyJarTransformer {
             }
         }
         if (jar.version == LegacyVersion.VB1_7_3) stripInstallRoot(classes, other);
+        for (var e : jar.adoptedResources.entrySet()) other.putIfAbsent(e.getKey(), e.getValue());
         return new Contents(classes, other, manifest, new ArrayList<>());
     }
 
@@ -632,6 +633,9 @@ public final class LegacyJarTransformer {
             for (ClassNode node : nodes.values()) potionGuards += PotionIdCeiling.apply(node, version.linkPrefix());
             if (potionGuards > 0) result.notes.add(potionGuards + " potion id guard(s) at 128 raised to the layer's 256");
         }
+        int clientGuards = 0;
+        for (ClassNode node : nodes.values()) clientGuards += ClientOnlyMethodGuard.apply(node, version.linkPrefix());
+        if (clientGuards > 0) result.notes.add(clientGuards + " method(s) that always reach client classes return at once on a dedicated server (single player runs them)");
         int downloaders = 0;
         for (ClassNode node : nodes.values()) downloaders += DependencyLoaderStubs.apply(node);
         if (downloaders > 0) result.notes.add(downloaders + " runtime dependency downloader entry point(s) turned off (Minecraft 1.21.1 ships the libraries)");

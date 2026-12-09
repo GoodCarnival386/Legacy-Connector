@@ -134,6 +134,12 @@ and isolated (today: the DragonAPI crafting/smelting hooks in `CoremodHooks`).
   it uses; 1.7.10: mod classes only, since the 1.7.10 engine patches are what 1.21 does natively). The config is renamed to `legacyconnector.legacy.*`, made
   optional, and loses its refmap, `minVersion` and plugin. A plugin's `getMixins()` is not run; every `@Mixin` class of the config's package that the json does
   not list is a candidate instead, and the target check keeps those whose target mod is installed (what such plugins decide).
+  A jar that only declares mixin configs (Mixin's `TweakClass`, no `@Mod`, no coremod: 1.7.10 mods split this way to load their mixins after their
+  coremod) is skipped like any tweaker, and its configs are given to the jar that holds the config's mixin package (`MixinOnlyJars`).
+- Client calls from common code (`ClientOnlyMethodGuard`): 1.7.10 mods called client helpers from code that runs on both sides (a projectile's trail
+  through `Minecraft.getMinecraft().theWorld`), which worked in single player and crashed a dedicated server. On a dedicated server a `void` method
+  that reaches client classes on every path returns at once, and one that asks for `Minecraft.getMinecraft()` / `FMLClientHandler.instance()` on
+  some paths returns at that call (what it did before still happens). The client runs both unchanged.
 - LaunchWrapper's `Launch.blackboard` / `Launch.classLoader`.
 - Resource URLs: mod jars are served from NeoForge's `union:` file system; mods that list their own jar's files
   (checking for `jar:`/`file:` URLs) get the equivalent `jar:file:` URL.
