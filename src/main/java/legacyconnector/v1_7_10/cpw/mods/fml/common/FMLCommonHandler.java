@@ -35,6 +35,8 @@ public class FMLCommonHandler {
     }
 
     /** Logical side of the calling thread: the integrated server thread counts as SERVER. */
+    private static volatile boolean mcc$toldWorker;
+
     public Side getEffectiveSide() {
         Thread t = Thread.currentThread();
         String name = t.getName();
@@ -44,6 +46,14 @@ public class FMLCommonHandler {
         }
         var server = ServerLifecycleHooks.getCurrentServer();
         if (server != null && server.isSameThread()) return Side.SERVER;
+        // world generation on a generation worker is the server's work (1.7.10/1.12.2 generated on the server thread)
+        if (org.kylepitcock.legacyconnector.core.ServerWork.active()) {
+            if (!mcc$toldWorker) {
+                mcc$toldWorker = true;
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Side").info("Effective side SERVER for world generation on {} (was {})", name, getSide());
+            }
+            return Side.SERVER;
+        }
         return getSide();
     }
 

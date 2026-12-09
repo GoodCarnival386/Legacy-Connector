@@ -133,12 +133,14 @@ public class World implements IBlockAccess {
 
     /** Routes all legacy worlds of the region's level to the region on this thread; returns the previous value. */
     public static LevelAccessor mcc$enterRegion(LevelAccessor region) {
+        org.kylepitcock.legacyconnector.core.ServerWork.enter(); // a legacy chunk provider generating on this thread (see ServerWork)
         LevelAccessor previous = REGION.get();
         REGION.set(region);
         return previous;
     }
 
     public static void mcc$leaveRegion(LevelAccessor previous) {
+        org.kylepitcock.legacyconnector.core.ServerWork.exit();
         if (previous == null) REGION.remove();
         else REGION.set(previous);
     }

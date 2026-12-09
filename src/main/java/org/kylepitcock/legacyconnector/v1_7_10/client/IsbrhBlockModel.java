@@ -239,8 +239,14 @@ public class IsbrhBlockModel extends BakedModelWrapper<BakedModel> {
         // the same handler would draw each other's pass (the overlay twice and the stone never: a see-through block). The legacy
         // client had one render thread, so the calls of one handler are made one at a time (different handlers still run in parallel).
         if (builtIn != null) return captureLocked(handler, level, pos, pass);
-        synchronized (lock) {
-            return captureLocked(handler, level, pos, pass);
+        // the capture lock first, then the handler's monitor: the order every thread uses (RenderContext.holdItemLock)
+        RenderContext.holdCaptureLock();
+        try {
+            synchronized (lock) {
+                return captureLocked(handler, level, pos, pass);
+            }
+        } finally {
+            RenderContext.releaseCaptureLock();
         }
     }
 

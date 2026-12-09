@@ -295,6 +295,29 @@ public final class RenderContext {
 
     private RenderContext() {}
 
+    /**
+     * Takes the capture lock an item frame would take ({@link #beginItem}), before the caller locks a legacy renderer's own monitor. Every
+     * thread takes the two in this order, capture lock first: a GUI item drawn inside another legacy frame already held the capture lock
+     * and then waited for a ChromatiCraft rune handler's monitor that a chunk mesher held while waiting for the capture lock (the client
+     * froze on the ChromatiCraft progress overlay). Returns whether it was taken; pass that to {@link #releaseItemLock}.
+     */
+    public static boolean holdItemLock() {
+        return lockRender(ITEM_LOCK);
+    }
+
+    public static void releaseItemLock(boolean held) {
+        if (held) CAPTURE_LOCK.unlock();
+    }
+
+    /** The chunk mesher's side of {@link #holdItemLock}: the capture lock before a handler's monitor. */
+    public static void holdCaptureLock() {
+        CAPTURE_LOCK.lock();
+    }
+
+    public static void releaseCaptureLock() {
+        CAPTURE_LOCK.unlock();
+    }
+
     private static boolean lockRender() {
         return lockRender(false);
     }

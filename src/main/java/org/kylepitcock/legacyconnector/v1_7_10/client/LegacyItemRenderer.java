@@ -69,9 +69,11 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Render").info("GUI item {} ({}): pose translate ({}, {}, {}) scale ({}, {}, {}), type {}",
                     renderer.getClass().getName(), view.getItem().getClass().getSimpleName(), m.m30(), m.m31(), m.m32(), m.m00(), m.m11(), m.m22(), type);
         }
-        // Lock order handler monitor -> render lock, as the chunk mesher's ISBRH capture takes them (IsbrhBlockModel.capture): taking the
-        // render lock first (beginWorld) and the renderer's monitor second deadlocked with a mesh thread that held the monitor
-        // (placing a Thermal Expansion tesseract froze the client: RenderTesseract is item renderer and block handler at once).
+        // Lock order render lock -> handler monitor on every thread (the chunk mesher's ISBRH capture too, IsbrhBlockModel.capture). A renderer
+        // can be item renderer and block handler at once (Thermal Expansion's RenderTesseract), and an item may be drawn inside another
+        // legacy frame that already holds the render lock: any other order deadlocks with a mesh thread.
+        boolean itemLock = RenderContext.holdItemLock(); // capture lock first, then the renderer's monitor (RenderContext.holdItemLock)
+        try {
         synchronized (renderer) {
         pose.pushPose();
         RenderContext.beginItem(pose, buffers, light, overlay);
@@ -143,6 +145,9 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
             pose.popPose();
         }
         }
+        } finally {
+            RenderContext.releaseItemLock(itemLock);
+        }
     }
 
     /**
@@ -202,7 +207,9 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
         }
         var handler = legacyconnector.v1_7_10.cpw.mods.fml.client.registry.RenderingRegistry.mcc$blockHandler(renderId);
         if (handler == null) return false;
-        synchronized (handler) { // same lock order as renderByItem
+        boolean itemLock = RenderContext.holdItemLock(); // capture lock first, then the renderer's monitor (RenderContext.holdItemLock)
+        try {
+        synchronized (handler) {
         pose.pushPose();
         RenderContext.beginItem(pose, buffers, light, overlay);
         try {
@@ -237,6 +244,9 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
             RenderContext.endItem();
             pose.popPose();
         }
+        }
+        } finally {
+            RenderContext.releaseItemLock(itemLock);
         }
     }
 

@@ -170,6 +170,7 @@ public class World implements IBlockAccess {
 
     /** Routes this thread's access to the level's world through a generation region until {@link #mcc$leaveRegion}; returns the previous one. */
     public static net.minecraft.world.level.WorldGenLevel mcc$enterRegion(net.minecraft.world.level.WorldGenLevel region) {
+        org.kylepitcock.legacyconnector.core.ServerWork.enter(); // a legacy chunk generator on this thread (see ServerWork)
         var previous = REGION.get();
         REGION.set(region);
         if (previous == null) REGIONS.incrementAndGet();
@@ -177,6 +178,7 @@ public class World implements IBlockAccess {
     }
 
     public static void mcc$leaveRegion(net.minecraft.world.level.WorldGenLevel previous) {
+        org.kylepitcock.legacyconnector.core.ServerWork.exit();
         if (previous == null) {
             if (REGION.get() != null) REGIONS.decrementAndGet();
             REGION.remove();

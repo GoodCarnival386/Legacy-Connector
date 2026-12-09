@@ -42,6 +42,7 @@ Back to [Home](Home.md); see also [Entities](Entities.md).
 - **Carts:** a mod cart's legacy `posY` is the modern bottom plus its current `yOffset` field (Traincraft's rolling stock sets 0.65 after the constructor).
 - **Vanilla behaviour constants** (render types, opacity of the vanilla block classes) come from a table generated
   from the 1.7.10 jar (`tools/extract_block_constants.sh`), since the vanilla classes are shells.
+- **Lock order.** The capture lock comes before a legacy renderer's own monitor on every thread (`RenderContext.holdItemLock`/`holdCaptureLock`): chunk meshers capturing a block handler and the render thread drawing the same handler as an item (inside another legacy frame that already holds the capture lock) deadlocked when the order differed.
 - **Vanilla render types of mod blocks** without a handler of their own are drawn by 1.7.10's own dispatcher (`RenderBlocks.renderBlockByRenderType`)
   as a built-in block handler (`VanillaBlockRenderers`): every type it draws is registered (liquids, redstone parts, pistons, cauldrons, brewing
   stands, cocoa, flower pots, beacons, anvils, hoppers, doors, panes, walls, torches, rails...). Only types a generated model draws (cube, plants,

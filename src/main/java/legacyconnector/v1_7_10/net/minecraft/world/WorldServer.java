@@ -66,8 +66,14 @@ public class WorldServer extends World {
         return getSaveHandler().getWorldDirectory();
     }
 
+    /**
+     * 1.7.10: true only when the world has players and every one is fully asleep (slept 100 ticks). An empty world is not asleep: a mod
+     * that skips the night when this holds (CandyCraft sets every world to the next morning) did it on every tick of every world nobody was
+     * in, so the time jumped each tick, /time set did nothing and the sun flickered.
+     */
     public boolean areAllPlayersAsleep() {
-        return mcc$fullLevel() instanceof ServerLevel s && s.players().stream().allMatch(net.minecraft.world.entity.player.Player::isSleeping);
+        return mcc$fullLevel() instanceof ServerLevel s && !s.players().isEmpty()
+                && s.players().stream().allMatch(net.minecraft.world.entity.player.Player::isSleepingLongEnough);
     }
 
     public void resetUpdateEntityTick() {

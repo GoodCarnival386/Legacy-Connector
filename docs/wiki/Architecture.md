@@ -81,6 +81,8 @@ and isolated (today: the DragonAPI crafting/smelting hooks in `CoremodHooks`).
   for clients), as 1.7.10 changed the array only (no neighbour updates, block-added callbacks, packets or relighting). Mods use it for bulk
   placement (MineFactory Reloaded's huge trees): two full block changes per block made that seconds of server time. Blocks with block
   entities, fluids or points of interest, writes off the server thread and generation keep the ordinary path (`RawStorageWrites`).
+- **Generation is server work.** Legacy code run by world generation on a worker thread (C2ME's or the integrated server's pool) sees `FMLCommonHandler.getEffectiveSide()` as SERVER (`core/ServerWork`, a per-thread marker set by the feature, structure-piece and region entry points). 1.7.10 generated on the server thread; answering CLIENT there made mods send their effects to the server as client packets, so every player heard them (ChromatiCraft crystals dinging hundreds of times while a world was created).
+- **`areAllPlayersAsleep`** is false for a world without players, as in 1.7.10: a mod that skips the night when it holds set the time every tick otherwise (`/time set` did nothing and the sun flickered).
 - Integrations with mods that are not installed: methods that need an absent API are replaced by a lazy
   `NoClassDefFoundError`, so the rest of the class still loads (the JVM verifies whole classes at once).
 - Jars downgraded with JVM Downgrader (built for a newer Java, run on Java 8 through stub classes such as

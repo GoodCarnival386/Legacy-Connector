@@ -78,8 +78,13 @@ public final class LegacyStructurePiece extends StructurePiece {
     @Override
     public void postProcess(WorldGenLevel level, StructureManager structureManager, ChunkGenerator generator, RandomSource random, BoundingBox box,
             ChunkPos chunkPos, BlockPos pos) {
-        if (off) return;
-        LegacyStructureRegistry.place(this, level, box, random.nextLong());
+        org.kylepitcock.legacyconnector.core.ServerWork.enter(); // server work on a generation worker (see ServerWork)
+        try {
+            if (off) return;
+            LegacyStructureRegistry.place(this, level, box, random.nextLong());
+        } finally {
+            org.kylepitcock.legacyconnector.core.ServerWork.exit();
+        }
     }
 
     /** Places the piece now (the mod asked for its structures in this chunk). */
