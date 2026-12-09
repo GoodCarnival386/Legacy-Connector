@@ -99,7 +99,8 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
   `python tools/dev/check_shim_members.py --update` and say so in the commit.
 - `tools/dev/run-corpus.sh [dir]` runs the server self test over a whole directory of jars. Run only one server at a time and never compile
   while one runs.
-- Translation results are cached per jar and mod set (`run-*/.legacyconnector/cache`). The key holds the loader build id, the runtime's
+- Translation results are cached per jar and mod set (`run-*/.legacyconnector/cache`). The key holds the loader build id (the compiled
+  loader plus every table under `loader/src/main/resources/legacyconnector`, so a new call, class or library row re-translates too), the runtime's
   digest and the shim index digest, so a rebuilt loader, linker, stubber or shim re-translates by itself and no cache has to be deleted by
   hand. Unused entries are pruned. The runtime's digest is the embedded jar's hash; in a development run, where the runtime comes from its
   build folders, translation reads only the runtime classes that legacy coremods patch against (`LegacyCoreModTransformers.ShimLoader`), so

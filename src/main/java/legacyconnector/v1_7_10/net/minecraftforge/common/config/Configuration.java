@@ -301,6 +301,10 @@ public class Configuration {
                 prop = new Property(prop.getName(), prop.getString(), type);
                 cat.put(key, prop);
             }
+            if (!isChild && type == Property.Type.BOOLEAN) { // a toggle the player never changed follows the mod's current default (core.ConfigDefaults)
+                String follow = org.kylepitcock.legacyconnector.core.ConfigDefaults.follow(file, category, key, prop.getString(), defaultValue);
+                if (follow != null) prop.set(follow);
+            }
             prop.setDefaultValue(defaultValue);
             prop.comment = comment;
             return prop;
@@ -309,10 +313,12 @@ public class Configuration {
             prop.setValue(defaultValue);
             prop.comment = comment;
             cat.put(key, prop);
+            if (!isChild && type == Property.Type.BOOLEAN) org.kylepitcock.legacyconnector.core.ConfigDefaults.created(file, category, key, defaultValue);
             return prop;
         }
         return null;
     }
+
 
     public Property get(String category, String key, String[] defaultValues, String comment, Property.Type type) {
         ConfigCategory cat = getCategory(category);
@@ -661,6 +667,7 @@ public class Configuration {
                 }
             }
             resetChangedState();
+            org.kylepitcock.legacyconnector.core.ConfigDefaults.saved(file);
         } catch (IOException e) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Config").error("Error while saving config {}", fileName, e);
         }

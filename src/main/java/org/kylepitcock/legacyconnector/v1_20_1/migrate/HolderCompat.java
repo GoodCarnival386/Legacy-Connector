@@ -80,6 +80,16 @@ public final class HolderCompat {
         return i.getEffect().value();
     }
 
+    /** {@code ClientboundUpdateMobEffectPacket.getEffect()}: 1.21.1 returns the holder. */
+    public static MobEffect effectOf(net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket p) {
+        return p.getEffect().value();
+    }
+
+    /** {@code ClientboundRemoveMobEffectPacket.getEffect()} (1.20.1 had no level argument): 1.21.1's record holds the holder. */
+    public static MobEffect effectOf(net.minecraft.network.protocol.game.ClientboundRemoveMobEffectPacket p) {
+        return p.effect().value();
+    }
+
     public static boolean hasEffect(LivingEntity e, MobEffect effect) {
         return e.hasEffect(holder(effect));
     }

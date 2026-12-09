@@ -36,4 +36,21 @@ public final class GeckoCompat {
     /** {@code GeckoLib.initialize()}: 4.9 initialises itself as a mod. */
     public static void initialize() {
     }
+
+    /**
+     * {@code GeckoLibNetwork.registerSyncedAnimatable(GeoAnimatable)} (GeckoLib 4.0 to 4.2): 4.9 moved the registration of an animatable
+     * whose animations the server triggers to {@code GeckoLibUtil}.
+     */
+    public static void registerSyncedAnimatable(Object animatable) {
+        try {
+            Class<?> geo = Class.forName("software.bernie.geckolib.animatable.GeoAnimatable", false, animatable.getClass().getClassLoader());
+            Class.forName("software.bernie.geckolib.util.GeckoLibUtil", true, geo.getClassLoader()).getMethod("registerSyncedAnimatable", geo)
+                    .invoke(null, animatable);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            if (e.getCause() instanceof RuntimeException r) throw r;
+            throw new IllegalStateException(e.getCause());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("GeckoLib 4.9 has no GeckoLibUtil.registerSyncedAnimatable", e);
+        }
+    }
 }

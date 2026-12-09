@@ -95,3 +95,14 @@ Memory switches (`perf.*`, see [Performance](Performance.md#memory)); each can b
 See [Performance](Performance.md#client-memory-and-frame-time-switches) for what each `perf.*` switch saves.
 
 Ores (full blocks whose name has `ore` as a word) get a hidden `<name>_deepslate` twin automatically: the same legacy block (drops, hardness, behaviour) with its stone background replaced by deepslate. Where a generator places an ore into deepslate (the deep layer, and the deepslate band just above y=0) the twin is placed instead. Ores with tile entities are not duplicated. The ore texture of the normal block can also sit on a deepslate background (`oreBackgrounds.stone=deepslate`).
+
+## Legacy mods' own config files
+
+Legacy mods keep their Forge `Configuration` files (`config/*.cfg`) as in the original game. One difference: a true/false option the
+player never changed follows the mod's current default. Legacy Connector records, per file, the default each boolean key had when it
+was written (`.legacyconnector/config-defaults/` in the game folder). When a later version of the layer or of a mod changes that default
+(for example an integration that is now on by default, such as Simply Jetpacks' Thermal Expansion packs), a value still equal to the
+old recorded default takes the new one, and the log says so ("was never changed from its old default"). A value the player changed is
+never touched, and only the first read of a key per run counts, so a mod that reads one key with two defaults does not flip it back and
+forth. Numbers and text never follow: a changed numeric default could renumber ids. Files written before the record existed start
+recording from their current values.

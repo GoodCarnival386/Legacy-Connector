@@ -939,7 +939,9 @@ jar {
 def buildIdDir = layout.buildDirectory.dir('generated/buildId')
 def generateBuildId = tasks.register('generateBuildId') {
     def classesDir = sourceSets.main.java.classesDirectory
-    def hierarchy = fileTree('src/main/resources/legacyconnector/legacy')
+    // every translation table the loader ships (legacy/ hierarchies, forward/<version>/ call, class and library rows, ...): a changed row
+    // changes what translation produces, so it must re-translate as a changed class does
+    def hierarchy = fileTree('src/main/resources/legacyconnector')
     def mappings = fileTree(layout.buildDirectory.dir('generated/mappings'))
     dependsOn 'extractMappings'
     inputs.files(classesDir, hierarchy, mappings)

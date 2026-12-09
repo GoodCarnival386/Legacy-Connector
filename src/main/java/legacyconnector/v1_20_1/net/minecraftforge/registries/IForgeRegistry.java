@@ -99,6 +99,15 @@ public interface IForgeRegistry<V> extends Iterable<V> {
         void onValidate(IForgeRegistryInternal<V> owner, RegistryManager stage, int id, ResourceLocation key, V obj);
     }
 
+    /**
+     * Forge 1.20.1: makes a stand-in for an id a save or the server names that is not registered. NeoForge 1.21.1 has no such hook (an
+     * unknown id in a save is dropped), so the builder keeps the factory and never calls it.
+     */
+    @FunctionalInterface
+    interface MissingFactory<V> {
+        V createMissing(ResourceLocation key, boolean isNetwork);
+    }
+
     /** The vanilla registry behind this handle (not part of Forge's API). */
     Registry<V> mcc$registry();
 }

@@ -94,6 +94,11 @@ public class RegistryBuilder<T> {
         return this;
     }
 
+    /** Forge 1.20.1: the factory of stand-ins for unknown ids (see {@link IForgeRegistry.MissingFactory}). */
+    public RegistryBuilder<T> set(IForgeRegistry.MissingFactory<T> factory) {
+        return this;
+    }
+
     public ResourceLocation mcc$name() {
         return registryName;
     }
