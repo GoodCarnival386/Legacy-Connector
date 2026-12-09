@@ -99,6 +99,8 @@ public class LegacyEntityRenderer extends EntityRenderer<Entity> {
                     ? LivingEntityRenderer.getOverlayCoords(l, 0.0F) : OverlayTexture.NO_OVERLAY;
             RenderContext.beginWorld(pose, buffers, light, overlay);
             pose.pushPose();
+            // 1.7.10 drew entities inside RenderGlobal.renderEntities' pass 0: MinecraftForgeClient.getRenderPass() answered 0
+            int previousPass = legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.mcc$swapRenderPass(0);
             try {
                 // the pose is at the entity's feet (modern y), not at the legacy posY: undoing only the feet position lets the
                 // renderer's own translate(x, y, z) put the model at the legacy posY (feet + yShift). Undoing the shifted y too drew
@@ -122,6 +124,7 @@ public class LegacyEntityRenderer extends EntityRenderer<Entity> {
                             total > 1 ? ", later failures are not logged" : "", n >= MAX_FAILURES ? "; it keeps failing and is disabled" : "", total == 1 ? e : null);
                 }
             } finally {
+                legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.mcc$set$renderPass(previousPass);
                 pose.popPose();
                 RenderContext.end();
             }

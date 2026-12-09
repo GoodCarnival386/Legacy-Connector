@@ -90,7 +90,7 @@ public class LegacyBlockEntityRenderer implements BlockEntityRenderer<LegacyBloc
      * a placed pylon was invisible.
      */
     private static void renderPasses(TileEntity te, TileEntitySpecialRenderer renderer, double x, double y, double z, float partialTick) {
-        int previous = legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.renderPass;
+        int previous = legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.mcc$get$renderPass();
         // 1.7.10 renderers often read the raw blockType / blockMetadata fields (not the getters): the fields are filled lazily by the
         // getters, so fill them first (a toy block's renderer cast blockType and dereferenced null)
         te.getBlockType();
@@ -105,11 +105,11 @@ public class LegacyBlockEntityRenderer implements BlockEntityRenderer<LegacyBloc
         try {
             for (int pass = 0; pass < 2; pass++) {
                 if (!te.shouldRenderInPass(pass)) continue;
-                legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.renderPass = pass;
+                legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.mcc$set$renderPass(pass);
                 renderer.renderTileEntityAt(te, x, y, z, partialTick);
             }
         } finally {
-            legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.renderPass = previous;
+            legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.mcc$set$renderPass(previous);
         }
     }
 

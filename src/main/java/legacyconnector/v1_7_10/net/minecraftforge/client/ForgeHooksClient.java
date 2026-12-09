@@ -52,11 +52,34 @@ public class ForgeHooksClient {
         legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureManager.INSTANCE.bindTexture("/terrain.png");
     }
 
-    /** The item/entity render pass legacy renderers query through {@code MinecraftForgeClient.getRenderPass()}. */
+    /**
+     * The entity / tile entity render pass legacy renderers query through {@code MinecraftForgeClient.getRenderPass()}: 0 or 1 while
+     * the world's entities and tile entities are drawn, -1 everywhere else (item renderers then draw every part: ChromatiCraft's
+     * altar item showed only its dish with 0, or only its crystal with a 1 left over from the world). Phantom: read and written
+     * through {@link #mcc$get$renderPass} per thread, so a renderer on another thread can never leave its pass set for the render
+     * thread's GUI items.
+     */
     public static int renderPass = -1;
+    private static final ThreadLocal<int[]> RENDER_PASS = ThreadLocal.withInitial(() -> new int[] {-1});
+
+    public static int mcc$get$renderPass() {
+        return RENDER_PASS.get()[0];
+    }
+
+    public static void mcc$set$renderPass(int pass) {
+        RENDER_PASS.get()[0] = pass;
+    }
+
+    /** Sets this thread's pass and returns the previous one, for the caller to put back in a finally block. */
+    public static int mcc$swapRenderPass(int pass) {
+        int[] p = RENDER_PASS.get();
+        int previous = p[0];
+        p[0] = pass;
+        return previous;
+    }
 
     public static void setRenderPass(int pass) {
-        renderPass = pass;
+        mcc$set$renderPass(pass);
     }
 
     public static int getWorldRenderPass() {

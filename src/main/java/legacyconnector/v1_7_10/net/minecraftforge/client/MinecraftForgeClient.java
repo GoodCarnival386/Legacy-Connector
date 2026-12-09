@@ -40,8 +40,8 @@ public class MinecraftForgeClient {
     public static int getRenderPass() {
         // while a chunk is meshed, block renderers (Reika's pipes) ask for the pass of the chunk render, as 1.7.10's shared variable gave
         int world = ForgeHooksClient.mcc$get$worldRenderPass();
-        int pass = world >= 0 ? world : ForgeHooksClient.renderPass;
-        return pass < 0 ? 0 : pass;
+        // 1.7.10 answered ForgeHooksClient.renderPass as is: -1 outside the world's entity passes (an item renderer draws all its parts)
+        return world >= 0 ? world : ForgeHooksClient.mcc$get$renderPass();
     }
 
     // Forge's private pool of free stencil bits (CoFH Core replaces it reflectively).

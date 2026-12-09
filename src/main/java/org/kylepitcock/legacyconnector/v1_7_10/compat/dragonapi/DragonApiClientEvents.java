@@ -73,14 +73,13 @@ public final class DragonApiClientEvents {
         var pose = new com.mojang.blaze3d.vertex.PoseStack();
         pose.last().pose().set(e.getModelViewMatrix());
         pose.last().normal().set(new org.joml.Matrix3f(e.getModelViewMatrix()));
-        int previousPass = ForgeHooksClient.renderPass;
-        ForgeHooksClient.renderPass = pass; // MinecraftForgeClient.getRenderPass(), as during renderEntities
+        int previousPass = ForgeHooksClient.mcc$swapRenderPass(pass); // MinecraftForgeClient.getRenderPass(), as during renderEntities
         RenderContext.beginWorld(pose, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         try {
             ENTITY_RENDERING_LOOP.send(ev);
         } finally {
             RenderContext.end();
-            ForgeHooksClient.renderPass = previousPass;
+            ForgeHooksClient.mcc$set$renderPass(previousPass);
             buffers.endBatch();
         }
     }
