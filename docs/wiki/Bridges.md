@@ -671,3 +671,14 @@ because it asks for catalysts before recipes), and `onRuntimeAvailable`.
 
 Example: Techguns registers 11 categories (ammo press, metal press, chemistry lab, fabricator, camo bench, charging station,
 reaction chamber, ore drill, blast furnace, grinder, upgrade bench), each with its machine as catalyst and its GUI's click areas.
+
+## Tetra materials for other mods' metals
+
+When Tetra is loaded, `compat/tetra/TetraMaterials` adds a Tetra material for every metal and gem another mod brings: legacy ore
+dictionary names `ingotX`/`gemX` of every hosted mod, and modern items named `x_ingot`, `ingot_x`, `x_gem`, `gem_x`. One material per name
+matches every mod's item of that name (`data/tetra/materials/legacyconnector/<name>.json`). Stats come from the metal's own tool tier: a 1.7.10
+`ToolMaterial` repaired with the ingot or named after it, else the tier of a modern `<metal>_pickaxe`/`_sword`/`_axe`/`_shovel`, else Tetra's
+copper (metals) or a mid gem. They follow Tetra's own scale: attack = tier damage + 3, durability = uses, magic capacity = enchantability x 6,
+tool level and efficiency from the tier, the forging hammer one tier lower. The tint is the item texture's average colour (a grey from the
+name when no texture is found, e.g. a legacy item on a dedicated server). Names Tetra or an add-on already defines, and minecraft items, are
+skipped; names come from a generated lang file (`tetra.material.<name>`).
