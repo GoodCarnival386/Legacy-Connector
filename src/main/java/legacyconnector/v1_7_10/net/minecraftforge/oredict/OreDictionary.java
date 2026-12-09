@@ -24,6 +24,10 @@ public class OreDictionary {
     private static final List<String> idToName = new ArrayList<>();
     private static final Map<String, Integer> nameToId = new HashMap<>();
     private static final List<ArrayList<ItemStack>> idToStack = new ArrayList<>();
+    /** How many stacks registerOre put in each id's list: a list of another size was changed by a mod directly (see getOreIDs). */
+    private static final List<Integer> registeredCount = new ArrayList<>();
+    /** Ore ids per item object and metadata (-1: any metadata), what registerOre put in the lists; getOreIDs reads it. */
+    private static final Map<Item, Map<Integer, List<Integer>>> byItem = new HashMap<>();
     /** Forge's item-key to ore-ids map; mods that replace vanilla blocks read it by reflection. Key: item id | (damage + 1) << 16. */
     private static final Map<Integer, List<Integer>> stackToId = new HashMap<>();
     /** Ore ids registered for an item at any metadata (see getOreIDs). */
@@ -40,6 +44,7 @@ public class OreDictionary {
             id = idToName.size() - 1;
             nameToId.put(name, id);
             idToStack.add(new ArrayList<>());
+            registeredCount.add(0);
         }
         return id;
     }
@@ -52,21 +57,39 @@ public class OreDictionary {
         return idToName.toArray(new String[0]);
     }
 
+    /**
+     * Forge's lookup: the ids registered for the stack's item at any metadata and at its own metadata ({@code stackToId}), in id order.
+     * A mod can change a registration list directly (DragonAPI reaches it through the {@code list} field of {@link #getOres}'s result); an
+     * id whose list no longer has the size registerOre left is decided by scanning that list, as before.
+     */
     public static int[] getOreIDs(ItemStack stack) {
         if (stack == null || stack.getItem() == null) return new int[0];
-        List<Integer> out = new ArrayList<>();
+        java.util.TreeSet<Integer> found = new java.util.TreeSet<>();
+        Map<Integer, List<Integer>> forItem = byItem.get(stack.getItem());
+        if (forItem != null) {
+            List<Integer> any = forItem.get(-1);
+            if (any != null) found.addAll(any);
+            int damage = stack.getItemDamage();
+            List<Integer> exact = damage == WILDCARD_VALUE ? null : forItem.get(damage);
+            if (exact != null) found.addAll(exact);
+        }
+        int itemId = Item.getIdFromItem(stack.getItem());
         for (int i = 0; i < idToStack.size(); i++) {
-            for (ItemStack s : idToStack.get(i)) {
+            ArrayList<ItemStack> list = idToStack.get(i);
+            if (list.size() == registeredCount.get(i)) continue;
+            found.remove(i);
+            for (ItemStack s : list) {
                 if (itemMatches(s, stack, false)) {
-                    out.add(i);
+                    found.add(i);
                     break;
                 }
             }
         }
+        List<Integer> out = new ArrayList<>(found);
         // Names from the modern item's tags (a modern mod's or vanilla's copper in c:ingots/copper). Tags cannot tell metadata apart: a
         // name this item was registered under at some metadata is in the tag of the whole item (Mariculture's materials item carried every
         // one of its subtypes' names, dyes included, on each subtype), and the metadata-exact entries above have already answered for it.
-        java.util.Set<Integer> own = itemToIds.get(Item.getIdFromItem(stack.getItem()));
+        java.util.Set<Integer> own = itemToIds.get(itemId);
         for (String name : OreDictBridge.modernNamesFor(stack)) {
             int id = getOreID(name);
             if (own != null && own.contains(id)) continue;
@@ -86,10 +109,19 @@ public class OreDictionary {
         drainPending();
         ArrayList<ItemStack> backing = idToStack.get(getOreID(name));
         ArrayList<ItemStack> out = new UnmodifiableArrayList<>(backing);
-        for (ItemStack modern : OreDictBridge.modernItemsFor(name)) {
-            boolean dupe = false;
-            for (ItemStack s : out) if (itemMatches(s, modern, false)) dupe = true;
-            if (!dupe) out.add(modern);
+        List<ItemStack> modern = OreDictBridge.modernItemsCached(name);
+        if (modern.isEmpty()) return out;
+        // itemMatches(registered, modern): the same item, at any metadata (wildcard) or at the modern stack's own
+        java.util.Set<Object> wildcard = new java.util.HashSet<>();
+        java.util.Set<Object> exact = new java.util.HashSet<>();
+        for (ItemStack s : out) {
+            if (s == null || s.getItem() == null) continue;
+            if (s.getItemDamage() == WILDCARD_VALUE) wildcard.add(s.getItem());
+            else exact.add(java.util.List.of(s.getItem(), s.getItemDamage()));
+        }
+        for (ItemStack m : modern) {
+            if (m.getItem() == null || wildcard.contains(m.getItem())) continue;
+            if (exact.add(java.util.List.of(m.getItem(), m.getItemDamage()))) out.add(m);
         }
         return out;
     }
@@ -116,8 +148,8 @@ public class OreDictionary {
      */
     public static ArrayList<ItemStack> getOres(String name, boolean alwaysCreateEntry) {
         if (alwaysCreateEntry || name == null || nameToId.containsKey(name)) return getOres(name);
-        List<ItemStack> modern = OreDictBridge.modernItemsFor(name);
-        if (modern == null || modern.isEmpty()) return EMPTY_LIST;
+        List<ItemStack> modern = OreDictBridge.modernItemsCached(name);
+        if (modern.isEmpty()) return EMPTY_LIST;
         return new UnmodifiableArrayList<>(new ArrayList<>(modern));
     }
 
@@ -192,10 +224,14 @@ public class OreDictionary {
         int id = getOreID(name);
         ItemStack copy = ore.copy();
         idToStack.get(id).add(copy);
+        registeredCount.set(id, registeredCount.get(id) + 1);
         int key = Item.getIdFromItem(copy.getItem());
         if (copy.getItemDamage() != WILDCARD_VALUE) key |= (copy.getItemDamage() + 1) << 16;
         List<Integer> ids = stackToId.computeIfAbsent(key, k -> new ArrayList<>());
         if (!ids.contains(id)) ids.add(id);
+        int meta = copy.getItemDamage() == WILDCARD_VALUE ? -1 : copy.getItemDamage();
+        List<Integer> mine = byItem.computeIfAbsent(copy.getItem(), k -> new HashMap<>()).computeIfAbsent(meta, k -> new ArrayList<>());
+        if (!mine.contains(id)) mine.add(id);
         itemToIds.computeIfAbsent(Item.getIdFromItem(copy.getItem()), k -> new java.util.HashSet<>()).add(id);
         OreDictBridge.onRegister(name, copy);
         if (name.length() > 3 && name.startsWith("ore") && Character.isUpperCase(name.charAt(3)) && copy.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBlock ib) {

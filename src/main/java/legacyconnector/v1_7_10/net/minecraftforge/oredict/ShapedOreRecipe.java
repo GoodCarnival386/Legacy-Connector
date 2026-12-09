@@ -119,17 +119,17 @@ public class ShapedOreRecipe implements IRecipe {
      */
     @Override
     public boolean matches(InventoryCrafting inv, World world) {
+        Object[] grid = getInput(); // once per match, not once per offset and mirror (each resolves every ore name)
         for (int x = 0; x <= 3 - width; x++) {
             for (int y = 0; y <= 3 - height; y++) {
-                if (checkMatch(inv, x, y, false)) return true;
-                if (mirrored && checkMatch(inv, x, y, true)) return true;
+                if (checkMatch(inv, grid, x, y, false)) return true;
+                if (mirrored && checkMatch(inv, grid, x, y, true)) return true;
             }
         }
         return false;
     }
 
-    private boolean checkMatch(InventoryCrafting inv, int startX, int startY, boolean mirror) {
-        Object[] grid = getInput();
+    private boolean checkMatch(InventoryCrafting inv, Object[] grid, int startX, int startY, boolean mirror) {
         for (int x = 0; x < 3; x++) {
             for (int y = 0; y < 3; y++) {
                 int subX = x - startX;
@@ -143,7 +143,12 @@ public class ShapedOreRecipe implements IRecipe {
                     if (!OreDictionary.itemMatches(want, slot, false)) return false;
                 } else if (target instanceof java.util.List<?> options) {
                     boolean matched = false;
-                    for (Object o : options) matched |= o instanceof ItemStack item && OreDictionary.itemMatches(item, slot, false);
+                    for (Object o : options) {
+                        if (o instanceof ItemStack item && OreDictionary.itemMatches(item, slot, false)) {
+                            matched = true;
+                            break;
+                        }
+                    }
                     if (!matched) return false;
                 } else if (target == null && slot != null) {
                     return false;

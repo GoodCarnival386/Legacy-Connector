@@ -98,7 +98,18 @@ public final class OreDictBridge {
         return BlockTagMirror.itemsOf(BlockTagMirror.woodBlocks());
     }
 
+    private static final java.util.concurrent.ConcurrentHashMap<String, ResourceLocation> TAG_FOR = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The tag of an ore name (a fixed answer: remembered, since recipes and lookups ask for the same names over and over). */
     public static ResourceLocation tagFor(String oreName) {
+        ResourceLocation known = TAG_FOR.get(oreName);
+        if (known != null) return known;
+        ResourceLocation tag = computeTagFor(oreName);
+        TAG_FOR.putIfAbsent(oreName, tag);
+        return tag;
+    }
+
+    private static ResourceLocation computeTagFor(String oreName) {
         String special = SPECIAL.get(oreName);
         if (special != null) return ResourceLocation.parse(special);
         for (var e : PREFIXES.entrySet()) {
@@ -217,7 +228,19 @@ public final class OreDictBridge {
     }
 
     /** Reverse of {@link #tagFor} for tags that follow a known convention. */
+    private static final java.util.concurrent.ConcurrentHashMap<ResourceLocation, String> ORE_NAME_FOR = new java.util.concurrent.ConcurrentHashMap<>();
+
     public static String oreNameFor(ResourceLocation tag) {
+        String known = ORE_NAME_FOR.get(tag);
+        if (known == null) {
+            String name = computeOreNameFor(tag);
+            known = name == null ? "" : name;
+            ORE_NAME_FOR.putIfAbsent(tag, known);
+        }
+        return known.isEmpty() ? null : known;
+    }
+
+    private static String computeOreNameFor(ResourceLocation tag) {
         for (var e : SPECIAL.entrySet()) if (e.getValue().equals(tag.toString())) return e.getKey();
         String s = tag.toString();
         for (var e : PREFIXES.entrySet()) {
@@ -269,6 +292,31 @@ public final class OreDictBridge {
         List<ItemStack> list = OreDictionary.mcc$registrations().get(name);
         if (list != null) for (ItemStack s : list) if (OreDictionary.itemMatches(s, stack, false)) return true;
         return false;
+    }
+
+    private record ModernItems(int generation, List<ItemStack> items) {}
+
+    private static final java.util.concurrent.ConcurrentHashMap<String, ModernItems> MODERN_ITEMS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static volatile int tagGeneration;
+
+    /** Tags were (re)bound: what {@link #modernItemsCached} remembered is out of date. */
+    public static void tagsChanged() {
+        tagGeneration++;
+        MODERN_ITEMS.clear();
+    }
+
+    /**
+     * {@link #modernItemsFor}, remembered per name until the tags are bound again (OreDictionary.getOres asks for every ore slot of every
+     * recipe a legacy machine or crafting grid checks). The list is shared and unmodifiable; getOres copies it into its result.
+     */
+    public static List<ItemStack> modernItemsCached(String oreName) {
+        if (oreName == null) return List.of();
+        int generation = tagGeneration;
+        ModernItems known = MODERN_ITEMS.get(oreName);
+        if (known != null && known.generation() == generation) return known.items();
+        List<ItemStack> items = List.copyOf(modernItemsFor(oreName));
+        if (generation == tagGeneration) MODERN_ITEMS.put(oreName, new ModernItems(generation, items));
+        return items;
     }
 
     /** Modern items carrying the tag for {@code oreName} (only once tags are bound, i.e. in a running world). */

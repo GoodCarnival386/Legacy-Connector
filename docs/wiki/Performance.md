@@ -256,6 +256,13 @@ AbyssalCraft, Atum, The Midnight, LLibrary, Forgelin) and removed without a swit
     `TextureStitchEvent.Post` (and other layers' stitch-time code) asks for UVs inside that reload: one exception per lookup, and no UVs.
     `core/client/StitchedAtlases` keeps each atlas from `TextureAtlasStitchedEvent` and is the lookup every layer uses.
   Test pack (LOTR, ChromatiCraft, Botania, Artifice, Mariculture and others): "mods loaded" to the last atlas 151 s -> 16 s.
+- Ore dictionary lookups (2026-12-09). `OreDictionary.getOres(name)` looked up the modern items of the name's tag anew on every call (tag name built
+  with a regex, every tagged item wrapped twice) and removed duplicates pair by pair; Forge's ore recipes resolved all their ore slots once per grid
+  offset and mirror (up to 18 times per `matches`), and `getOreIDs` scanned every registered stack. Now the tag of an ore name is computed once, the
+  modern items of a tag are remembered until tags are bound again (`TagsUpdatedEvent`), duplicates go through a set, recipes read their inputs once
+  per match, and `getOreIDs` reads the registrations by item and metadata (a list a mod changed directly is scanned, as before). Results are the same.
+  The registration lists themselves are never cached: mods change them directly. Test pack server, load complete 14.2 s -> 1.1 s (Thermal
+  Expansion's machine recipes 7.8 s -> 0.8 s; MineChem's own recipe search, a separate fix, 6.3 s -> 0.2 s), 13,930 recipes before and after.
 
 ## Measuring and baselines
 
