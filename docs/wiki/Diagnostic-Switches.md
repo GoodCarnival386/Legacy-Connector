@@ -13,7 +13,7 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-148 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+150 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
 ### Debug (25)
 
@@ -45,7 +45,7 @@ How they behave:
 | `legacyconnector.traceHandlers` | string | `unset` | runtime | Part of a legacy event handler name: logs the first 60 runs of matching handlers. |
 | `legacyconnector.traceMessages` | flag | `false` | runtime | Logs the first 400 legacy network messages as they arrive. |
 
-### Test (59)
+### Test (61)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -64,6 +64,8 @@ How they behave:
 | `legacyconnector.boundsSelfTest` | flag | `false` | runtime | Beta 1.7.3 entity bounds self test (also part of the entity self test). |
 | `legacyconnector.clientSelfTest` | string | `unset` | runtime | Any value: client smoke test on the title screen (missing textures and models per mod), then quits. |
 | `legacyconnector.dimTestRadius` | int | `2` | runtime | Radius in chunks of the dimension self test scan. |
+| `legacyconnector.dimensionTour` | flag | `false` | runtime | Visits every dimension as a sprinting player (a moving view-distance chunk ticket) and reports ticks the watchdog would have stopped the server for, then stops the server. |
+| `legacyconnector.dimensionTourSeconds` | int | `75` | runtime | Seconds the dimension tour spends in each dimension. |
 | `legacyconnector.entitySelfTest` | flag | `false` | runtime | Runs the headless server self tests (blocks, items, entities, dimensions, world generation, placement) after the server starts, and enables the per-level census. |
 | `legacyconnector.hotdogPersistenceSelfTest` | flag | `false` | runtime | Beta 1.7.3 roster persistence self test (also part of the entity self test). |
 | `legacyconnector.joinSizeTest` | flag | `false` | runtime | Logs the size of the join payload (also part of the entity self test). |

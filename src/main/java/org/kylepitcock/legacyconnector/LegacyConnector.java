@@ -319,6 +319,7 @@ public final class LegacyConnector {
         org.kylepitcock.legacyconnector.core.ServerTickScript.register(game);
         org.kylepitcock.legacyconnector.core.ServerDevScript.register();
         org.kylepitcock.legacyconnector.core.TickProfile.register(game);
+        org.kylepitcock.legacyconnector.core.DimensionTour.register(game);
         int stopTicks = Flags.AUTOSTOP_TICKS.getInt(0);
         if (stopTicks > 0) {
             int[] ticks = {0};

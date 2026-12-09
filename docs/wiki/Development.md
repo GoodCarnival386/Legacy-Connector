@@ -194,6 +194,15 @@ To run the same check locally with JDK 21, review the [Minecraft EULA](https://a
 `MINECRAFT_EULA=true bash tools/dev/server-smoke.sh`. Each run keeps its world and logs in a fresh directory under
 `build/devtools/server-smoke/`. Use the regression suites below to verify individual legacy mods.
 
+## Dimension tour (would the watchdog have fired?)
+
+`-Dlegacyconnector.dimensionTour=true` on a server run visits every dimension in turn for `legacyconnector.dimensionTourSeconds` (75)
+the way a sprinting player would: a view-distance chunk ticket that moves 5.6 blocks a second in a straight line from spawn (0,0 outside
+the overworld), so chunks generate, load and tick as on a visit. Every gap between two server ticks is timed against the watchdog limit
+(`max-tick-time`, 60 s by default). While one tick runs past 10 s, 30 s and the limit, the server thread's stack is logged. At the end,
+one line per dimension ("longest tick gap", chunks loaded, `ok` or `WOULD WATCHDOG`) and the server stops. Set `max-tick-time=-1` in the
+run's server.properties, so a stall is measured instead of ending the run (`core/DimensionTour`).
+
 ## Regression suites
 
 `tools/dev/verify.sh [--update] [suite ...]` runs the headless server self test unattended over named jar sets and compares the result with a
