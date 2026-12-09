@@ -327,8 +327,10 @@ public final class ItemBridge {
         if (id >= 0) {
             BY_ID.putIfAbsent(id, item);
             IDS.put(item, id);
+            item.mcc$registeredIdPlusOne = id + 1;
         }
         cacheGeneration++;
+        IdCache.invalidate();
     }
 
     /** Bumped whenever LEGACY_OF_MODERN is cleared: answers kept on modern items (perf.itemLookupCache) from before are stale. */
@@ -1486,7 +1488,29 @@ public final class ItemBridge {
         return item != null && item.mcc$vanilla != null ? item.mcc$vanilla.legacyName() : null;
     }
 
-    public static synchronized int idOf(Item item) {
+    /**
+     * The legacy id of an item. Registered ids live on the item too (written with IDS, never removed), and a modern-only item's id is
+     * remembered on it until ids or registries change ({@link IdCache}), so the common cases take no lock. Same answers as
+     * {@link #idOfLocked}, in the same order: the item's own id, its block's registered id, then the modern-only id.
+     */
+    public static int idOf(Item item) {
+        if (item == null) return idOfLocked(null);
+        int registered = item.mcc$registeredIdPlusOne;
+        if (registered != 0) return registered - 1;
+        if (item instanceof ItemBlock ib) {
+            int block = BlockBridge.registeredIdOf(ib.mcc$block());
+            if (block >= 0) return block;
+        }
+        int gen = IdCache.generation();
+        int cached = IdCache.read(item.mcc$modernIdCache, gen);
+        if (cached != Integer.MIN_VALUE) return cached;
+        int id = idOfLocked(item);
+        // only a modern wrapper's answer depends on nothing but the registries and the name tables (IdCache's generation)
+        if (item.mcc$vanilla != null && item.mcc$vanilla.legacyId() < 0) item.mcc$modernIdCache = IdCache.pack(gen, id);
+        return id;
+    }
+
+    private static synchronized int idOfLocked(Item item) {
         Integer id = IDS.get(item);
         if (id != null) return id;
         if (item instanceof ItemBlock ib) {

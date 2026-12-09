@@ -235,7 +235,9 @@ public final class BlockBridge {
             if (id >= 0) {
                 BY_ID.putIfAbsent(id, block);
                 IDS.put(block, id);
+                block.mcc$registeredIdPlusOne = id + 1;
             }
+            IdCache.invalidate();
             return block;
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Cannot create vanilla wrapper " + type + " for " + legacyName, e);
@@ -258,7 +260,9 @@ public final class BlockBridge {
         if (info.legacyId() >= 0) {
             BY_ID.put(info.legacyId(), replacement);
             IDS.put(replacement, info.legacyId());
+            replacement.mcc$registeredIdPlusOne = info.legacyId() + 1;
         }
+        IdCache.invalidate();
         // the world keeps the vanilla block; reading it back answers the replacement, as 1.7.10's id table did after the swap
         // (LOTR's structures compare world.getBlock(...) with Blocks.fence, which now holds its LOTRBlockFenceVanilla)
         MODERN_WRAPPERS.replaceAll((modern, legacy) -> legacy == original ? replacement : legacy);
@@ -452,6 +456,8 @@ public final class BlockBridge {
         }
         BY_ID.put(numeric, block);
         IDS.put(block, numeric);
+        block.mcc$registeredIdPlusOne = numeric + 1;
+        IdCache.invalidate();
         MOD_BLOCKS.add(block);
         VanillaEquivalents.consider(block, legacyName);
         registerDeepVariant(block, adapter, id);
@@ -861,22 +867,26 @@ public final class BlockBridge {
     }
 
     public static int idOf(Block block) {
-        Integer id;
-        synchronized (BlockBridge.class) {
-            id = IDS.get(block);
-        }
-        if (id != null) return id;
-        if (block != null && block.mcc$vanilla == null && RegistryNamespaced.replacedBy(block) instanceof Block original && original != block) return idOf(original);
+        if (block == null) return -1;
+        // registered ids live on the block too (written with IDS, never removed): no lock for the common case
+        int registered = block.mcc$registeredIdPlusOne;
+        if (registered != 0) return registered - 1;
+        if (block.mcc$vanilla == null && RegistryNamespaced.replacedBy(block) instanceof Block original && original != block) return idOf(original);
         // A modern-only block (beehive, bee nest, other modern mods' blocks) gets an id that byId resolves back (its item's
         // where possible, as 1.7.10 ItemBlocks shared their block's id); -1 made Thaumcraft's scans look up a null item.
-        // Looked up outside this class's lock (it takes ItemBridge's).
-        return block != null && block.mcc$vanilla != null && block.mcc$vanilla.legacyId() < 0 ? ItemBridge.modernOnlyBlockId(block) : -1;
+        // Looked up outside this class's lock (it takes ItemBridge's); remembered until ids or registries change (IdCache).
+        if (block.mcc$vanilla == null || block.mcc$vanilla.legacyId() >= 0) return -1;
+        int gen = IdCache.generation();
+        int cached = IdCache.read(block.mcc$modernIdCache, gen);
+        if (cached != Integer.MIN_VALUE) return cached;
+        int id = ItemBridge.modernOnlyBlockId(block);
+        block.mcc$modernIdCache = IdCache.pack(gen, id);
+        return id;
     }
 
     /** The legacy id registered for a block, or -1 (no modern-only id: ItemBridge.idOf uses it and must not recurse). */
-    static synchronized int registeredIdOf(Block block) {
-        Integer id = IDS.get(block);
-        return id == null ? -1 : id;
+    static int registeredIdOf(Block block) {
+        return block == null ? -1 : block.mcc$registeredIdPlusOne - 1;
     }
 
     /** The block registered under a numeric id, without resolving item ids (ItemBridge.byId uses it: the two must not call each other). */

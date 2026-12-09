@@ -45,7 +45,29 @@ public final class LegacyCraftingRecipe implements CraftingRecipe {
         return RecipeBridge.custom(index);
     }
 
+    private record View(CraftingInput input, NonNullList<ItemStack> items, InventoryCrafting inventory) {}
+
+    private static final ThreadLocal<View> LAST_VIEW = new ThreadLocal<>();
+
+    /**
+     * The grid view for an input. The game tests every crafting recipe against the same input, so the last view of this thread is reused
+     * for that input, as long as every slot still holds the input's own stack (a view has no state besides its slots; a recipe that put
+     * something else in one gets a fresh view after it).
+     */
     static InventoryCrafting view(CraftingInput input) {
+        View last = LAST_VIEW.get();
+        if (last != null && last.input() == input && last.items().size() == input.size()) {
+            boolean same = true;
+            for (int i = 0; i < input.size() && same; i++) same = last.items().get(i) == input.getItem(i);
+            if (same) return last.inventory();
+        }
+        NonNullList<ItemStack> items = NonNullList.withSize(input.size(), ItemStack.EMPTY);
+        InventoryCrafting inventory = newView(input, items);
+        LAST_VIEW.set(new View(input, items, inventory));
+        return inventory;
+    }
+
+    private static InventoryCrafting newView(CraftingInput input, NonNullList<ItemStack> items) {
         var menu = new AbstractContainerMenu(null, 0) {
             @Override
             public ItemStack quickMoveStack(Player player, int slot) {
@@ -57,7 +79,6 @@ public final class LegacyCraftingRecipe implements CraftingRecipe {
                 return true;
             }
         };
-        NonNullList<ItemStack> items = NonNullList.withSize(input.size(), ItemStack.EMPTY);
         for (int i = 0; i < items.size(); i++) items.set(i, input.getItem(i));
         return new InventoryCrafting(new TransientCraftingContainer(menu, input.width(), input.height(), items));
     }

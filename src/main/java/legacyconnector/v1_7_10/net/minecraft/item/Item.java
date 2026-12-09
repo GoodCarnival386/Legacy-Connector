@@ -48,6 +48,10 @@ public class Item {
 
     /** Non-null for wrappers of vanilla (or modern-only) items. */
     public org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaInfo mcc$vanilla;
+    /** LC: the legacy id registered for this object, plus one (0: none yet); kept in step with the bridge's id table (lock-free idOf). */
+    public volatile int mcc$registeredIdPlusOne;
+    /** LC: a modern-only id, packed with the {@code IdCache} generation it was computed in (0: none). */
+    public volatile long mcc$modernIdCache;
 
     public Item() {
         this.mcc$vanilla = null;

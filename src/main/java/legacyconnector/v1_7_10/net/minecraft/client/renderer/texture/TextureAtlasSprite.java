@@ -254,8 +254,15 @@ public class TextureAtlasSprite implements IIcon {
 
     // ------------------------------------------------------------------ IIcon
 
+    /** The UVs of this icon with the atlas generation they belong to (one object: meshing threads read it too). */
+    private volatile AtlasUV.Slot mcc$uvSlot;
+
     private float[] uv() {
-        return net.neoforged.fml.loading.FMLEnvironment.dist.isClient() ? AtlasUV.of(iconName) : null;
+        if (!net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return null;
+        AtlasUV.Slot slot = AtlasUV.of(iconName, mcc$uvSlot);
+        if (slot == null) return null;
+        mcc$uvSlot = slot;
+        return slot.uv();
     }
 
     @Override

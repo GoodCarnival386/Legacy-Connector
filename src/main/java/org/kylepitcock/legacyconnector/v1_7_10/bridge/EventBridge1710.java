@@ -120,6 +120,8 @@ public final class EventBridge1710 {
         // the legacy ore names learn the modern ore blocks once the tags are there
         gameBus.addListener(net.neoforged.bus.api.EventPriority.LOW,
                 (net.neoforged.neoforge.event.TagsUpdatedEvent e) -> OreDictBridge.publishModernOres());
+        // registry ids remapped (a client joining a server, or back to the frozen ids): modern-only legacy ids are derived again
+        gameBus.addListener((net.neoforged.neoforge.registries.IdMappingEvent e) -> IdCache.invalidate());
         // before anything else reads the ore dictionary with the new tags
         gameBus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,
                 (net.neoforged.neoforge.event.TagsUpdatedEvent e) -> OreDictBridge.tagsChanged());
