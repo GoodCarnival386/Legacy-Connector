@@ -213,10 +213,31 @@ public class World implements IBlockAccess {
 
     public static void mcc$enterShifted(int shift) {
         SHIFT.get()[0] = shift;
+        SHIFTED_WRITES.remove();
+        SHIFTED_TILES.remove();
     }
 
     public static void mcc$leaveShifted() {
         SHIFT.get()[0] = 0;
+        SHIFTED_WRITES.remove();
+        SHIFTED_TILES.remove();
+    }
+
+    /**
+     * The non-ore writes the shifted pass refuses, kept for that pass only so the generator reads back what it wrote (a structure that sets a
+     * spawner and then fills its tile entity, ebwizardry's obelisks, logged a missing spawner on every rerun). Never placed in the world.
+     */
+    private static final ThreadLocal<java.util.HashMap<Long, BlockState>> SHIFTED_WRITES = new ThreadLocal<>();
+    /** Scratch tile entities of those writes (made by their block, discarded with the pass). */
+    private static final ThreadLocal<java.util.HashMap<Long, TileEntity>> SHIFTED_TILES = new ThreadLocal<>();
+    private static final int SHIFTED_WRITES_MAX = 1 << 16;
+
+    private static void recordShiftedWrite(net.minecraft.core.BlockPos p, BlockState state) {
+        var map = SHIFTED_WRITES.get();
+        if (map == null) SHIFTED_WRITES.set(map = new java.util.HashMap<>());
+        if (map.size() < SHIFTED_WRITES_MAX || map.containsKey(p.asLong())) map.put(p.asLong(), state);
+        var tiles = SHIFTED_TILES.get();
+        if (tiles != null) tiles.remove(p.asLong());
     }
 
     public static void mcc$setRefuseOres(boolean on) {
@@ -540,6 +561,11 @@ public class World implements IBlockAccess {
     }
 
     private BlockState mcc$stateInternal(net.minecraft.core.BlockPos p) {
+        var shiftedWrites = SHIFTED_WRITES.get();
+        if (shiftedWrites != null && shifted()) {
+            BlockState written = shiftedWrites.get(p.asLong());
+            if (written != null) return written;
+        }
         var outside = OUTSIDE_WRITES.get();
         if (outside != null) {
             BlockState written = outside.get(p.asLong());
@@ -633,7 +659,10 @@ public class World implements IBlockAccess {
             return false;
         }
         BlockState modernState = StatesBridge1122.toModern(state);
-        if (refusedByOrePartition(p, modernState)) return false;
+        if (refusedByOrePartition(p, modernState)) {
+            if (shifted()) recordShiftedWrite(p, modernState);
+            return false;
+        }
         modernState = deepslateVariant(p, modernState);
         modernState = joinChest(p, modernState, flags);
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion region) {
@@ -714,7 +743,10 @@ public class World implements IBlockAccess {
             deferOutsideRegion(p, modernState); // vanilla blocks of a template spill past the region like mod blocks
             return false;
         }
-        if (refusedByOrePartition(p, modernState)) return false;
+        if (refusedByOrePartition(p, modernState)) {
+            if (shifted()) recordShiftedWrite(p, modernState);
+            return false;
+        }
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion region) {
             boolean placed = region.setBlock(p, modernState, flags & ~1);
             if (placed) {
@@ -1408,6 +1440,8 @@ public class World implements IBlockAccess {
     @Override
     public TileEntity getTileEntity(BlockPos pos) {
         var p = modern(pos);
+        TileEntity scratch = shiftedTile(p, pos);
+        if (scratch != null) return scratch;
         if (acc() != null && outsideRegion(p)) return deferredTile(p, pos);
         if (acc() == null || unloaded(p)) return null;
         if (acc() instanceof ServerLevel sl && !sl.getServer().isSameThread()) {
@@ -1422,6 +1456,31 @@ public class World implements IBlockAccess {
             return acc() instanceof net.minecraft.server.level.WorldGenRegion ? l.mcc$legacyForGeneration(this) : l.legacy();
         }
         return org.kylepitcock.legacyconnector.v1_12_2.bridge.TileViews1122.view(this, be); // the game's own block entities
+    }
+
+    /** The scratch tile entity of a block the shifted pass wrote (and refused) at {@code p}, or null. */
+    private TileEntity shiftedTile(net.minecraft.core.BlockPos p, BlockPos pos) {
+        var writes = SHIFTED_WRITES.get();
+        if (writes == null || !shifted()) return null;
+        BlockState written = writes.get(p.asLong());
+        if (written == null) return null;
+        var tiles = SHIFTED_TILES.get();
+        if (tiles == null) SHIFTED_TILES.set(tiles = new java.util.HashMap<>());
+        TileEntity known = tiles.get(p.asLong());
+        if (known != null) return known;
+        try {
+            IBlockState state = StatesBridge1122.toLegacy(written);
+            var block = StatesBridge1122.legacyBlock(written);
+            if (state == null || block == null || !block.hasTileEntity(state)) return null;
+            TileEntity te = block.createTileEntity(this, state);
+            if (te == null) return null;
+            te.setWorld(this);
+            te.setPos(pos);
+            tiles.put(p.asLong(), te);
+            return te;
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
     }
 
     /**
