@@ -14,6 +14,8 @@ public enum LoaderFlags {
     /** Set by the loader: legacy libraries replaced by a modern mod (they count as loaded). */
     BRIDGED_MODS("legacyconnector.bridgedMods", Type.STRING, "", Category.INTERNAL, "Set by the loader: legacy libraries replaced by a modern mod (they count as loaded)."),
     /** Set by the loader: ids of the legacy mods and APIs present in the pack. */
+    LEGACY_SPLASH("legacyconnector.legacySplash", Type.FLAG, "false", Category.INTERNAL, "Set by the loader: the legacy-style early loading screen is showing (the runtime's model loading progress follows it)."),
+    SPLASH_SHOTS("legacyconnector.splashShots", Type.PATH, "unset", Category.TEST, "Directory the legacy-style early loading screen saves its frames to (screenshots of the splash)."),
     PRESENT_LEGACY_MODS("legacyconnector.presentLegacyMods", Type.STRING, "", Category.INTERNAL, "Set by the loader: ids of the legacy mods and APIs present in the pack."),
     /** Set by the loader: packages of the legacy APIs found in the jars. */
     LEGACY_API_PACKAGES("legacyconnector.legacyApiPackages", Type.STRING, "", Category.INTERNAL, "Set by the loader: packages of the legacy APIs found in the jars."),

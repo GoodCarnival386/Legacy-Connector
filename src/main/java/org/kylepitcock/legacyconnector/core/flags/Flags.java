@@ -141,6 +141,8 @@ public enum Flags implements Switch {
     GEN_TIMING("legacyconnector.genTiming", Type.FLAG, "false", Category.DEBUG, "1.12.2: logs the time each legacy generator takes per chunk (a line every 20 s while chunks generate)."),
     /** Every 10 s heap and direct memory, every 30 s a per-level entity and chunk census in the log. */
     MEMORY_LOG("legacyconnector.memoryLog", Type.FLAG, "false", Category.DEBUG, "Every 10 s heap and direct memory, every 30 s a per-level entity and chunk census in the log."),
+    /** Client: a frame that takes longer than this many milliseconds in a world is logged with the render and server thread stacks seen while it waited (0 = off). */
+    FRAME_STALL_MS("legacyconnector.frameStallMs", Type.INT, "1000", Category.DEBUG, "Client: a frame that takes longer than this many milliseconds in a world is logged with the render and server thread stacks seen while it waited (0 = off)."),
     /** Logs mean, median, 99th percentile and maximum server tick time and the heap every N ticks (0 = off). */
     MSPT_LOG("legacyconnector.msptLog", Type.INT, "0", Category.DEBUG, "Logs mean, median, 99th percentile and maximum server tick time and the heap every N ticks (0 = off)."),
     /** Logs which legacy particle classes spawn near the camera. */
@@ -186,6 +188,7 @@ public enum Flags implements Switch {
     /** Set by the loader: legacy libraries replaced by a modern mod (they count as loaded). */
     BRIDGED_MODS("legacyconnector.bridgedMods", Type.STRING, "", Category.INTERNAL, "Set by the loader: legacy libraries replaced by a modern mod (they count as loaded)."),
     /** Set by the loader: ids of the legacy mods and APIs present in the pack. */
+    LEGACY_SPLASH("legacyconnector.legacySplash", Type.FLAG, "false", Category.INTERNAL, "Set by the loader: the legacy-style early loading screen is showing (the runtime's model loading progress follows it)."),
     PRESENT_LEGACY_MODS("legacyconnector.presentLegacyMods", Type.STRING, "", Category.INTERNAL, "Set by the loader: ids of the legacy mods and APIs present in the pack."),
     /** Set by the loader: packages of the legacy APIs found in the jars. */
     LEGACY_API_PACKAGES("legacyconnector.legacyApiPackages", Type.STRING, "", Category.INTERNAL, "Set by the loader: packages of the legacy APIs found in the jars."),

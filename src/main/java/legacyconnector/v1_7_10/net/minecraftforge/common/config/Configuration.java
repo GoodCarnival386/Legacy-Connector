@@ -579,6 +579,8 @@ public class Configuration {
         String listName = null;
         List<String> list = null;
         int lineNum = 0;
+        // Forge 1.7.10: an empty file (a new config) has the defined version as its loaded one; mods compare the two without a null check
+        if (lines.isEmpty()) loadedConfigVersion = definedConfigVersion;
         for (String raw : lines) {
             lineNum++;
             String line = raw;

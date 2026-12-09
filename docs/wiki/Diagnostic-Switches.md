@@ -13,9 +13,9 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-151 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+154 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
-### Debug (25)
+### Debug (26)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -32,6 +32,7 @@ How they behave:
 | `legacyconnector.dumpQuads` | flag | `false` | runtime | Dumps the quads captured from legacy block renderers. |
 | `legacyconnector.entityDataDiag` | flag | `false` | runtime | 1.20.1: logs every synched entity data id a mod defines, with the caller. |
 | `legacyconnector.failFast` | flag | `false` | runtime | A legacy mod that throws in a lifecycle phase aborts the load with its exception instead of being logged and skipped. |
+| `legacyconnector.frameStallMs` | int | `1000` | runtime | Client: a frame that takes longer than this many milliseconds in a world is logged with the render and server thread stacks seen while it waited (0 = off). |
 | `legacyconnector.genTiming` | flag | `false` | runtime | 1.12.2: logs the time each legacy generator takes per chunk (a line every 20 s while chunks generate). |
 | `legacyconnector.keepDatagen` | flag | `false` | loader | 1.20.1: keeps the datagen code of a jar in place to measure its unresolved references. |
 | `legacyconnector.mc125.unresolved` | path | `unset` | loader | 1.2.5: writes the unresolved names of the jar translation to this file. |
@@ -45,7 +46,7 @@ How they behave:
 | `legacyconnector.traceHandlers` | string | `unset` | runtime | Part of a legacy event handler name: logs the first 60 runs of matching handlers. |
 | `legacyconnector.traceMessages` | flag | `false` | runtime | Logs the first 400 legacy network messages as they arrive. |
 
-### Test (62)
+### Test (63)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -102,6 +103,7 @@ How they behave:
 | `legacyconnector.shotServer` | string | empty | runtime | host:port of a remote server the screenshot test joins. |
 | `legacyconnector.shotTour` | int | `6` | runtime | Number of stops of the terrain tour. |
 | `legacyconnector.shotWorldType` | string | empty | runtime | World type of the screenshot test world (empty = default). |
+| `legacyconnector.splashShots` | path | `unset` | loader | Directory the legacy-style early loading screen saves its frames to (screenshots of the splash). |
 | `legacyconnector.standinsDir` | path | `unset` | loader | Development runs: folder the stand-in mod jars are read from (there is no distributable jar to embed them). |
 | `legacyconnector.testWindow` | string | `hidden` | runtime | Test clients (screenshot test, client self test): hidden = the window is hidden and never grabs the mouse; visible = a normal window. |
 | `legacyconnector.tileRoundTrip` | string | empty | runtime | place: tile entities with an inventory get a stack and are listed; check: a second run over the same world verifies them. |
@@ -185,7 +187,7 @@ How they behave:
 | `survey.sample` | int | `30` | loader | 1.20.1 mixin survey: number of samples per target. |
 | `triage.tables` | path | `unset` | loader | 1.20.1 mixin triage: directory with the rename tables. |
 
-### Internal (11)
+### Internal (12)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -196,6 +198,7 @@ How they behave:
 | `legacyconnector.forge1201.mods` | string | empty | both | Set by the loader: ids of the 1.20.1 mods translated in place. |
 | `legacyconnector.legacyApiPackages` | string | empty | both | Set by the loader: packages of the legacy APIs found in the jars. |
 | `legacyconnector.legacyApis` | string | empty | loader | Set by the loader: legacy API ids and versions found in the jars. |
+| `legacyconnector.legacySplash` | flag | `false` | both | Set by the loader: the legacy-style early loading screen is showing (the runtime's model loading progress follows it). |
 | `legacyconnector.mc125.active` | string | `unset` | both | Set by the loader to true once a 1.2.5 jar is hosted. |
 | `legacyconnector.missingDependencies` | string | empty | both | Set by the loader: mods with missing dependencies (shown in the load report). |
 | `legacyconnector.presentLegacyMods` | string | empty | both | Set by the loader: ids of the legacy mods and APIs present in the pack. |

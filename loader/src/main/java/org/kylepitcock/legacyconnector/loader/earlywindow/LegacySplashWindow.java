@@ -50,7 +50,7 @@ public class LegacySplashWindow extends DisplayWindow {
         recolour();
         LegacySplashLogos.load();
         // the game side adds Forge 1.12's ModelLoader bars only under this window (ModelLoaderProgress)
-        System.setProperty("legacyconnector.legacySplash", "true");
+        org.kylepitcock.legacyconnector.loader.LoaderFlags.LEGACY_SPLASH.set("true");
         Runnable tick = super.start(mcVersion, forgeVersion);
         // FML's render thread paints its elements itself (render(int) is only the game's overlay): dress the list once FML has made it
         Thread waiter = new Thread(() -> {

@@ -65,6 +65,9 @@ public final class TextureLocations {
     public static ResourceLocation modern(String domain, String path) {
         // "/Reika/RotaryCraft/Textures/GUI/x.png": a class path file, not an asset (an empty path segment is invalid in every pack)
         if (ClasspathTextures.isClasspath(path)) return ClasspathTextures.location(path);
+        // a domain a mod serves through its own manager in domainResourceManagers (DragonAPI's custom_path)
+        ResourceLocation served = ClasspathTextures.modServed(domain, path);
+        if (served != null) return served;
         String ns = Ids.namespace(domain);
         String p = Ids.normalizePath(path);
         if (p.contains("//")) p = p.replaceAll("/{2,}", "/");

@@ -32,7 +32,7 @@ public final class LegacySplashLogos {
     static final int FORGE = 1;
     /** Not a logo: saves the frame drawn so far (last element) when {@code -Dlegacyconnector.splashShots=<dir>} is set. */
     static final int SHOT = 2;
-    static final String SHOTS = System.getProperty("legacyconnector.splashShots");
+    static final String SHOTS = org.kylepitcock.legacyconnector.loader.LoaderFlags.SPLASH_SHOTS.get();
     private static long nextShot;
     private static int shots;
     /** Texture units no FML element uses. */

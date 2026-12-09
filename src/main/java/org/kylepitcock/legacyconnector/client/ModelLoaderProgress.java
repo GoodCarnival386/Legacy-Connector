@@ -13,7 +13,7 @@ import net.neoforged.fml.loading.progress.StartupNotificationManager;
  */
 public final class ModelLoaderProgress {
     private static final int LABEL = 42;
-    private static final boolean ON = Boolean.getBoolean("legacyconnector.legacySplash");
+    private static final boolean ON = org.kylepitcock.legacyconnector.core.flags.Flags.LEGACY_SPLASH.on();
     private static ProgressMeter meter;
     private static String stage;
     private static int total;

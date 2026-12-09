@@ -291,6 +291,18 @@ public class MinecraftServer implements ICommandSender, Runnable {
         return out;
     }
 
+    /**
+     * Phantom: redirected to {@link #mcc$get$tickTimeArray}. 1.7.10's array of the last 100 tick lengths in nanoseconds (slot
+     * {@code tick % 100}); mods average it themselves and index all 100 slots, so a missing array threw on every tick.
+     */
+    @Deprecated
+    public long[] tickTimeArray;
+
+    public static long[] mcc$get$tickTimeArray(MinecraftServer s) {
+        long[] times = s.mcc$server == null ? null : s.mcc$server.getTickTimesNanos();
+        return times != null && times.length >= 100 ? times : new long[100];
+    }
+
     public com.mojang.authlib.GameProfileRepository getGameProfileRepository() {
         return mcc$server == null ? null : mcc$server.getProfileRepository();
     }
