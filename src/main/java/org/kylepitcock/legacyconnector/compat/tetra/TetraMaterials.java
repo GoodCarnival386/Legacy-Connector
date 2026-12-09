@@ -109,7 +109,7 @@ public final class TetraMaterials implements GeneratedPack.Contributor {
         Existing existing = existing();
         List<Metal> out = new ArrayList<>();
         for (Metal m : MetalCatalog.collect(true).values()) {
-            if (existing.keys.contains(m.name)) continue;
+            if (existing.keys.contains(m.name) || !MetalCatalog.toolWorthy(m)) continue;
             m.items.removeIf(i -> existing.items.contains(BuiltInRegistries.ITEM.getKey(i).toString()));
             if (!m.items.isEmpty()) out.add(m);
         }

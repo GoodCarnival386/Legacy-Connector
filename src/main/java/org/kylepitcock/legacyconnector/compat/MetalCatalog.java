@@ -60,7 +60,10 @@ public final class MetalCatalog {
 
     public static final class Metal {
         public final String name;
-        public final boolean gem;
+        /** A gem (by its items' ore dictionary names when they say so): Tetra's gem category and gem stats. */
+        public boolean gem;
+        /** What the items are: "ingot", "gem", or "other" (wood, slime, paper: Tinkers' non-metal materials). */
+        public String kind = "other";
         public final Set<Item> items = new LinkedHashSet<>();
         final List<Supplier<byte[]>> legacyIcons = new ArrayList<>();
         /** The legacy stacks (item, metadata) of the ore dictionary entries: their icons are the ingot's own texture. */
@@ -92,9 +95,68 @@ public final class MetalCatalog {
             m.items.removeIf(i -> BuiltInRegistries.ITEM.getKey(i).getNamespace().equals("minecraft"));
             if (m.items.isEmpty()) continue;
             if (m.stats == null) m.stats = stats(m);
+            m.kind = kind(m);
+            if (!m.kind.equals("other")) m.gem = m.kind.equals("gem");
             out.put(m.name, m);
         }
         return out;
+    }
+
+    /** Lowest durability a material needs to be offered as a tool material (iron's 250 uses). */
+    public static final int MIN_TOOL_USES = 250;
+
+    /**
+     * Whether the metal is worth a tool material of its own: an ingot or gem with real tool stats (a legacy tool material, a modern tier or
+     * a Tinkers' material, not the defaults guessed for a plain ingot) of at least iron's durability. Plain crafting ingots (tin, lead,
+     * signalum) and weak materials stay out of the material lists.
+     */
+    public static boolean toolWorthy(Metal m) {
+        return m.stats != null && !m.kind.equals("other") && !m.stats.source().startsWith("default") && m.stats.uses() >= MIN_TOOL_USES;
+    }
+
+    /** "ingot" or "gem" by the items' ore dictionary names (else their ids), "other" when neither. */
+    static String kind(Metal m) {
+        boolean ingot = false, gem = false;
+        for (Item item : m.items) {
+            try {
+                var legacy = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(new net.minecraft.world.item.ItemStack(item));
+                if (legacy != null && legacy.getItem() != null) {
+                    for (int id : legacyconnector.v1_7_10.net.minecraftforge.oredict.OreDictionary.getOreIDs(legacy)) {
+                        String name = legacyconnector.v1_7_10.net.minecraftforge.oredict.OreDictionary.getOreName(id);
+                        ingot |= name.startsWith("ingot");
+                        gem |= name.startsWith("gem");
+                    }
+                }
+            } catch (RuntimeException | LinkageError ignored) {
+                // not a legacy item
+            }
+            String path = BuiltInRegistries.ITEM.getKey(item).getPath();
+            ingot |= path.contains("ingot");
+            gem |= path.contains("gem");
+            // a mod's ingot without an ore dictionary name (ChromatiCraft's Chromastone ingot): its legacy name says what it is
+            try {
+                var legacy = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(new net.minecraft.world.item.ItemStack(item));
+                if (legacy != null && legacy.getItem() != null) {
+                    String name = String.valueOf(legacy.getItem().getUnlocalizedName(legacy)).toLowerCase(Locale.ROOT);
+                    ingot |= name.contains("ingot");
+                    gem |= name.contains("gem");
+                }
+            } catch (RuntimeException | LinkageError ignored) {
+                // no legacy name
+            }
+        }
+        for (var stack : m.legacyStacks) {
+            try {
+                for (int id : legacyconnector.v1_7_10.net.minecraftforge.oredict.OreDictionary.getOreIDs(stack)) {
+                    String name = legacyconnector.v1_7_10.net.minecraftforge.oredict.OreDictionary.getOreName(id);
+                    ingot |= name.startsWith("ingot");
+                    gem |= name.startsWith("gem");
+                }
+            } catch (RuntimeException | LinkageError ignored) {
+                // next
+            }
+        }
+        return ingot ? "ingot" : gem ? "gem" : "other";
     }
 
     /** Reads the colour again (after the client registered the legacy icons). */
@@ -243,6 +305,8 @@ public final class MetalCatalog {
             Object set = sets.get(field(key, "key"));
             Object item = field(key, "item");
             if (set == null || !(item instanceof legacyconnector.v1_7_10.net.minecraft.item.Item legacy)) continue;
+            // one ingot's worth (value 2): the material's own ingot, gem or plank, not its shards (1), rods or blocks
+            if (intField(key, "value", 2) != 2) continue;
             int damage = intField(key, "damage", 0);
             var modern = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$toModern(
                     new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(legacy, 1, damage == 32767 ? 0 : damage));

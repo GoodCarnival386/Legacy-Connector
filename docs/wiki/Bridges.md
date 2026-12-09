@@ -686,6 +686,12 @@ file of the usual names (`ingotTin.png`, `tin_ingot.png`, `gemRuby.png`) found i
 the name only when none exists. Names Tetra or an add-on already defines, and minecraft items, are
 skipped; names come from a generated lang file (`tetra.material.<name>`).
 
+Only tool-worthy metals become materials (`MetalCatalog.toolWorthy`, also used for Tinkers below): an ingot or gem (by its ore
+dictionary names, its id or its legacy name; wood, slime and other non-metal Tinkers materials stay out) with real tool stats (a legacy
+tool material, a modern tier or a Tinkers material, never the defaults guessed for a plain ingot) and at least iron's 250 uses. Gems get
+Tetra's gem category. Tinkers material items are its Part Builder entries worth one ingot (value 2), so shards, rods and blocks are not
+material items.
+
 ## Tinkers' Construct 1.7.10 materials for other mods' metals
 
 When Tinkers' Construct 1.7.10 runs, `compat/tinkers/TinkersMetals1710` gives it a tool material for every metal and gem of the pack it has

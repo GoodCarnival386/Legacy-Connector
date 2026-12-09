@@ -94,7 +94,7 @@ public final class TinkersMetals1710 {
         }
         List<String> added = new ArrayList<>();
         for (Metal m : MetalCatalog.collect(false).values()) {
-            if (usedNames.contains(key(m.name))) continue;
+            if (usedNames.contains(key(m.name)) || !MetalCatalog.toolWorthy(m)) continue;
             m.items.removeIf(usedItems::contains);
             if (m.items.isEmpty()) continue;
             int id = id(m.name, usedIds);
