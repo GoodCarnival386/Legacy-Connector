@@ -44,7 +44,7 @@ import org.slf4j.LoggerFactory;
  * material per metal name, matching every mod's item of that name, stats taken from the metal's own tool tier (a legacy
  * {@code ToolMaterial} repaired with the ingot or named after it, else a modern tier of a {@code <metal>_pickaxe}/{@code _sword}), else
  * Tetra's copper or a mid gem. The tint is the item texture's average colour. Metals Tetra or its add-ons already have are left alone.
- * Data: {@code data/tetra/materials/legacyconnector/<name>.json}; names: {@code tetra.material.<name>} in a generated lang file.
+ * Data: {@code data/tetra/materials/metal/<name>.json} or {@code gem/<name>.json} (the folders Tetra's modules take materials from); names: {@code tetra.material.<name>} in a generated lang file.
  */
 public final class TetraMaterials implements GeneratedPack.Contributor {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/TetraMaterials");
@@ -61,7 +61,9 @@ public final class TetraMaterials implements GeneratedPack.Contributor {
         List<Metal> all = metals(out);
         if (all.isEmpty()) return;
         if (type == PackType.SERVER_DATA) {
-            for (Metal m : all) put(out, "data/tetra/materials/legacyconnector/" + m.name + ".json", GSON.toJson(material(m)));
+            // in Tetra's category folders: its modules take materials by folder ("tetra:metal/", "tetra:gem/"), so a folder of our own was offered
+            // by no tool or weapon part
+            for (Metal m : all) put(out, "data/tetra/materials/" + (m.gem ? "gem/" : "metal/") + m.name + ".json", GSON.toJson(material(m)));
             LOG.info("Added {} Tetra materials for other mods' metals and gems: {}", all.size(), all.stream().map(m -> m.name + " (" + m.stats.source() + ")").toList());
         } else {
             JsonObject lang = new JsonObject();

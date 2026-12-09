@@ -678,7 +678,7 @@ When Tetra is loaded, `compat/tetra/TetraMaterials` adds a Tetra material for ev
 dictionary names `ingotX`/`gemX` of every hosted mod, modern items named `x_ingot`, `ingot_x`, `x_gem`, `gem_x`, and every Tinkers' Construct
 1.7.10 tool material (its own and add-ons', such as ChromatiCraft's Chromastone: `TConstructRegistry.toolMaterials`, items from `PatternBuilder`,
 Tinkers' durability, mining speed / 100, attack, harvest level and `primaryColor`; these win over an ingot of the same name). One material per name
-matches every mod's item of that name (`data/tetra/materials/legacyconnector/<name>.json`). Stats come from the metal's own tool tier: a 1.7.10
+matches every mod's item of that name (`data/tetra/materials/metal/<name>.json` or `gem/<name>.json`: Tetra's modules take materials by folder, so every part that takes metals or gems offers them). Stats come from the metal's own tool tier: a 1.7.10
 `ToolMaterial` repaired with the ingot or named after it, else the tier of a modern `<metal>_pickaxe`/`_sword`/`_axe`/`_shovel`, else Tetra's
 copper (metals) or a mid gem. They follow Tetra's own scale: attack = tier damage + 3, durability = uses, magic capacity = enchantability x 6,
 tool level and efficiency from the tier, the forging hammer one tier lower. The tint is the ingot's texture's average colour: its icon, its item model's layer0, or (on either side, without icons) a texture
