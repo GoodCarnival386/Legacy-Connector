@@ -13,8 +13,9 @@ import org.kylepitcock.legacyconnector.compat.MetalCatalog;
  *
  * <p>Rebalance: a metal's numbers come from its own mod's scale (Tinkers' durabilities, energy tools' "unbreakable", fast nether metals), so
  * each is clamped around Tetra's own material of the same tool level (iron 5 damage / 250 uses / speed 6, diamond 6 / 1561 / 8, netherite
- * 7.24 / 2031 / 9; stones: Tetra's stone, blackstone, obsidian): durability between half and one and a half times it, damage and speed
- * within a band around it.
+ * 7.24 / 2031 / 9; stones: Tetra's stone, blackstone, obsidian), a little above it: the metal's durability plus a quarter, damage half a
+ * point and speed one step over its own. Below netherite level the result stays near Tetra's (at most 1.5 times its uses, +1 damage, +3
+ * speed); only end-game (netherite-level) materials may go far past it (4 times the uses, +3.5 damage, +10 speed) and get stronger traits.
  *
  * <p>First trait, the first rule that fits:
  * <ul>
@@ -60,42 +61,45 @@ final class TetraTuning {
     /** Rebalances the generated material, adds its traits and picks its texture variant. */
     static void apply(String name, MetalCatalog.Stats s, String category, JsonObject o) {
         Anchor a = anchor(category, s.level());
-        int uses = Math.round(clamp(s.uses(), a.uses * 0.5F, a.uses * 1.5F));
-        float damage = clamp(s.damage() + 3.0F, a.damage - 1.5F, a.damage + 1.0F);
-        float speed = clamp(s.speed(), a.speed - 2.0F, a.speed + 6.0F);
+        // mod materials are meant to be worth the trip: a little above Tetra's own of the same level (more uses, half a point of
+        // damage, a step of speed). Only end-game (netherite-level) materials may go far past Tetra's best.
+        boolean endgame = s.level().equals("netherite");
+        int uses = Math.round(clamp(s.uses() * 1.25F, a.uses * 0.75F, a.uses * (endgame ? 4.0F : 1.5F)));
+        float damage = clamp(s.damage() + 3.5F, a.damage - 1.0F, a.damage + (endgame ? 3.5F : 1.0F));
+        float speed = clamp(s.speed() + 1.0F, a.speed - 1.0F, a.speed + (endgame ? 10.0F : 3.0F));
         o.addProperty("primary", round(damage));
         o.addProperty("durability", Math.max(1, uses));
         o.addProperty("toolEfficiency", round(speed));
 
         String n = name.toLowerCase(Locale.ROOT);
-        boolean high = s.level().equals("diamond") || s.level().equals("netherite");
+        boolean high = s.level().equals("diamond") || endgame;
         boolean heavy = s.damage() + 3.0F >= a.damage + 1.0F && s.speed() <= a.speed;
         boolean precious = s.enchantability() >= 18;
         JsonObject effects = new JsonObject();
         JsonObject improvements = new JsonObject();
         if (n.contains("ender")) {
-            pair(effects, "enderReverb", high ? 6 : 4, 0.3F);
+            pair(effects, "enderReverb", endgame ? 8 : high ? 6 : 4, 0.3F);
         } else if (FIRE.matcher(n).matches()) {
-            pair(effects, "fierySelf", high ? 3 : 2, 0.1F);
+            pair(effects, "fierySelf", endgame ? 4 : high ? 3 : 2, 0.1F);
         } else if (precious) {
             effects.addProperty("intuit", s.enchantability() >= 25 ? 2 : 1);
         } else if (s.speed() >= a.speed + 2.0F) {
-            pair(effects, "criticalStrike", high ? 20 : 10, high ? 2.0F : 1.5F);
+            pair(effects, "criticalStrike", endgame ? 30 : high ? 20 : 10, high ? 2.0F : 1.5F);
         } else if (s.uses() >= a.uses * 1.2F) {
-            effects.addProperty("stabilizing", high ? 15 : 10);
+            effects.addProperty("stabilizing", endgame ? 25 : high ? 15 : 10);
         } else if (s.uses() < 250 && !high) {
             improvements.addProperty("workable", 1);
         }
         if (s.source().contains("unbreakable")) {
             effects.addProperty("unbreaking", 1);
         } else if (STORM.matcher(n).matches()) {
-            pair(effects, "stun", 15, 2.0F);
+            pair(effects, "stun", endgame ? 25 : 15, 2.0F);
         } else if (SHADOW.matcher(n).matches()) {
-            effects.addProperty("backstab", 3);
+            effects.addProperty("backstab", endgame ? 5 : 3);
         } else if (heavy) {
-            effects.addProperty("crushing", 2);
+            effects.addProperty("crushing", endgame ? 4 : 2);
         } else if (s.level().equals("netherite") && s.uses() >= a.uses && !category.equals("stone")) {
-            effects.addProperty("armorPenetration", 15);
+            effects.addProperty("armorPenetration", 25);
         }
         if (effects.size() > 0) o.add("effects", effects);
         if (improvements.size() > 0) o.add("improvements", improvements);
