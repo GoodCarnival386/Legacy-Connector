@@ -10,7 +10,10 @@ import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.IntInsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.Type;
+import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.VarInsnNode;
 
 /** MOD-SPECIFIC FIXES: MineChem (Minechem 5, 1.7.10). */
 final class MinechemFixes {
@@ -276,6 +279,30 @@ final class MinechemFixes {
                     grow(m, 2, 0);
                     return true;
                 }),
+                PortFix.of(P + "utils/Recipe", "The recipe depth search remembers its answers while one pass runs (it walked every recipe tree anew and held the loading screen for minutes in big packs; same numbers)", (c, a) -> {
+                    MethodNode original = null;
+                    for (MethodNode m : c.methods) {
+                        if (m.name.equals("getSize") && m.desc.endsWith("ILjava/util/Map;)I") && m.desc.startsWith("(L") && (m.access & Opcodes.ACC_STATIC) != 0) original = m;
+                        if (m.name.equals(UNCACHED)) return false;
+                    }
+                    if (original == null || find(original, intConst(20)).isEmpty()) return false;
+                    String desc = original.desc;
+                    original.name = UNCACHED;
+                    original.access = (original.access & ~(Opcodes.ACC_PRIVATE | Opcodes.ACC_PROTECTED)) | Opcodes.ACC_PUBLIC | Opcodes.ACC_SYNTHETIC;
+                    original.signature = null;
+                    // a stand-in of the same name and descriptor (the original's own recursion and cullRecipes call it), straight-line code
+                    MethodNode stand = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, "getSize", desc, null, null);
+                    stand.instructions.add(new LdcInsnNode(Type.getObjectType(c.name)));
+                    stand.instructions.add(aload(0));
+                    stand.instructions.add(new VarInsnNode(Opcodes.ILOAD, 1));
+                    stand.instructions.add(aload(2));
+                    stand.instructions.add(hook(HOOKS, "recipeSize", "(Ljava/lang/Class;Ljava/lang/Object;ILjava/util/Map;)I"));
+                    stand.instructions.add(insn(Opcodes.IRETURN));
+                    stand.maxStack = 4;
+                    stand.maxLocals = 3;
+                    c.methods.add(stand);
+                    return true;
+                }),
                 PortFix.of(P + "render/EffectsRenderer", "The Delirium overlay's alpha is clamped to 220 (220 * m - 150 wrapped in the top byte: nearly transparent)", (c, a) -> {
                     MethodNode m = a.method("RenderDelirium");
                     AbstractInsnNode[] r = one(m, ldc(150.0F), op(Opcodes.FSUB), op(Opcodes.F2I), intConst(24), op(Opcodes.ISHL));
@@ -286,6 +313,8 @@ final class MinechemFixes {
     }
 
     private static final String STACK = "net/minecraft/item/ItemStack";
+    /** The name Recipe.getSize gets; MinechemHooks.recipeSize calls it (keep in step). */
+    static final String UNCACHED = "mcc$getSizeUncached";
 
     /** {@code this.<field> += perFrame} -> {@code this.<field> += MinechemHooks.tickStep(this, perTick)}. */
     private static boolean tickStep(MethodNode m, String field, float perFrame, float perTick) {

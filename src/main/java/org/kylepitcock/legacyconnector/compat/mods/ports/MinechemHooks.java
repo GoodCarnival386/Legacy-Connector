@@ -25,6 +25,56 @@ import legacyconnector.v1_7_10.net.minecraftforge.fluids.FluidStack;
 public final class MinechemHooks {
     private MinechemHooks() {}
 
+    private static java.lang.reflect.Method recipeSizeUncached;
+    private static int recipeSizeNesting;
+    @SuppressWarnings("unchecked")
+    private static final java.util.Map<Object, Integer>[] RECIPE_SIZE_MEMO = new java.util.Map[22];
+
+    /**
+     * Recipe.getSize(MapKey, depth, preCull): Minechem walked every recipe of every input down to depth 20 and never remembered an
+     * answer, so cullRecipes at load complete took minutes (or held the loading screen) in a pack with many recipes sharing ingredients.
+     * The answer depends only on the key and the depth while one top-level call runs (neither map changes during it), so it is remembered
+     * for that call; the next one starts empty, since cullRecipes adds to Minechem's recipe map in between. Same numbers as before.
+     */
+    public static synchronized int recipeSize(Class<?> owner, Object key, int depth, java.util.Map<?, ?> preCull) {
+        if (recipeSizeNesting == 0) for (var m : RECIPE_SIZE_MEMO) if (m != null) m.clear();
+        java.util.Map<Object, Integer> memo = null;
+        if (key != null && depth >= 0 && depth < RECIPE_SIZE_MEMO.length) {
+            memo = RECIPE_SIZE_MEMO[depth];
+            if (memo == null) RECIPE_SIZE_MEMO[depth] = memo = new java.util.HashMap<>();
+            Integer known = memo.get(key);
+            if (known != null) return known;
+        }
+        recipeSizeNesting++;
+        int size;
+        try {
+            size = (Integer) recipeSizeMethod(owner).invoke(null, key, depth, preCull);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            if (e.getCause() instanceof RuntimeException r) throw r;
+            if (e.getCause() instanceof Error r) throw r;
+            throw new RuntimeException(e.getCause());
+        } catch (IllegalAccessException e) {
+            throw new RuntimeException(e);
+        } finally {
+            recipeSizeNesting--;
+        }
+        if (memo != null) memo.put(key, size);
+        return size;
+    }
+
+    private static java.lang.reflect.Method recipeSizeMethod(Class<?> owner) {
+        if (recipeSizeUncached == null) {
+            for (var m : owner.getDeclaredMethods()) {
+                if (m.getName().equals("mcc$getSizeUncached")) {
+                    m.setAccessible(true);
+                    recipeSizeUncached = m;
+                }
+            }
+            if (recipeSizeUncached == null) throw new IllegalStateException("Minechem's renamed recipe size method is missing from " + owner.getName());
+        }
+        return recipeSizeUncached;
+    }
+
     /**
      * SynthesisRecipe.add: a recipe without a single ingredient is not registered (1.7.10 registered book, bookshelf and map with empty
      * inputs, which made those items from energy alone). Returns what {@code Map.put} returns.

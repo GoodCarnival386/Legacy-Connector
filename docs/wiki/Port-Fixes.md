@@ -269,6 +269,7 @@ Note: the Alfheim patches were verified with ASJCore and Botania in the jar set.
 - **patched** — Dungeon chests held 10-80 blueprints (1 per entry)
 - **patched** — Journal search was case-sensitive
 - **patched** — Delirium overlay never drew (handler also registered on the Forge bus, drawn once under the HUD, alpha clamped to 220)
+- **patched** — Recipe depth search at load complete (`Recipe.getSize`) walked every recipe tree anew to depth 20 and held the loading screen for minutes in big packs (answers remembered by key and depth during one pass; same numbers)
 
 ## Natura
 
