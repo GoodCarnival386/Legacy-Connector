@@ -33,6 +33,7 @@ public final class Registry {
         all.addAll(RotaryCraftFixes.all());
         all.addAll(ReactorCraftFixes.all());
         all.addAll(ShadowWorldFixes.all());
+        all.addAll(ChromatiCraftFixes.all());
         return all;
     }
 }
