@@ -36,8 +36,32 @@ public final class TinkersMetals1710 {
 
     private TinkersMetals1710() {}
 
+    /** The materials sent, by id, for the client's colour pass. */
+    private static final Map<Integer, Metal> SENT = new java.util.concurrent.ConcurrentHashMap<>();
+
     public static void register() {
         ImcHooks.beforeDelivery(TINKERS, TinkersMetals1710::send);
+        // the client registers the legacy icons while it builds the legacy assets: the ingots' own textures give the final colours then
+        org.kylepitcock.legacyconnector.core.pack.GeneratedPack.addLateContributor((type, out) -> {
+            if (type == net.minecraft.server.packs.PackType.CLIENT_RESOURCES && !SENT.isEmpty()) recolor(out);
+        });
+    }
+
+    /** Tinkers tints parts with {@code ToolMaterial.primaryColor}: set it from the ingot's icon once the icons exist. */
+    private static void recolor(Map<String, java.util.function.Supplier<byte[]>> out) {
+        try {
+            Class<?> registry = Class.forName("tconstruct.library.TConstructRegistry", true, Thread.currentThread().getContextClassLoader());
+            java.lang.reflect.Method get = registry.getMethod("getMaterial", int.class);
+            for (var e : SENT.entrySet()) {
+                Object material = get.invoke(null, e.getKey());
+                if (material == null) continue;
+                java.lang.reflect.Field color = material.getClass().getField("primaryColor");
+                color.setAccessible(true);
+                color.setInt(material, MetalCatalog.recolor(e.getValue(), out) & 0xFFFFFF);
+            }
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            LOG.debug("Could not update the colours of the Tinkers materials", e);
+        }
     }
 
     static void send() {
@@ -89,7 +113,12 @@ public final class TinkersMetals1710 {
             material.setInteger("Reinforced", Math.max(0, s.harvestLevel() - 2));
             material.setString("Style", "");
             material.setInteger("Color", MetalCatalog.colorOf(m, Map.of()) & 0xFFFFFF);
+            // part names read "material.<key>" (and "material.<key>.display"): a 1.7.10 add-on ships them in its lang file
+            String langKey = "material." + m.name;
+            material.setString("localizationString", langKey);
+            legacyconnector.v1_7_10.cpw.mods.fml.common.registry.LanguageRegistry.instance().addStringLocalization(langKey, "en_US", name);
             FMLInterModComms.sendMessage(TINKERS, "addMaterial", material);
+            SENT.put(id, m);
 
             Fluid molten = molten(m.name);
             boolean firstItem = true;

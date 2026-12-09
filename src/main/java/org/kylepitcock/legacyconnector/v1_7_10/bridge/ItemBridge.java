@@ -482,6 +482,7 @@ public final class ItemBridge {
                 BlockBridge.aliasRenamed(BuiltInRegistries.ITEM, derivedVariant(derivedBase, meta), variantId(item, base, meta));
             }
         };
+        GROWERS.put(item, growItem);
         if (discoveryFailed) {
             discoveryFailed = false;
             retryLater(growItem);
@@ -649,6 +650,8 @@ public final class ItemBridge {
 
     /** The metas each item's getSubItems listed while it was registered (not the unlisted ones the layer found itself). */
     private static final Map<Item, TreeSet<Integer>> LISTED_AT_REGISTRATION = new java.util.IdentityHashMap<>();
+    /** Each subtype item's variant registration, run again for subtypes it lists only once every mod has loaded. */
+    private static final Map<Item, Runnable> GROWERS = new java.util.IdentityHashMap<>();
     /** Variants of subtypes their item listed at registration and no longer lists once every mod has loaded. */
     private static final List<net.minecraft.world.item.Item> DROPPED_VARIANTS = new ArrayList<>();
 
@@ -661,10 +664,25 @@ public final class ItemBridge {
      */
     private static void findDroppedSubtypes() {
         int hidden = 0;
+        int grownItems = 0;
+        int before = BuiltInRegistries.ITEM.size();
         for (var e : LISTED_AT_REGISTRATION.entrySet()) {
             Item item = e.getKey();
             java.util.Set<Integer> now = listedNow(item);
             if (now == null || now.isEmpty()) continue; // a list that fails or is empty now proves nothing
+            // subtypes added after the item's mod finished init (another mod's IMC or postInit: materials sent to Tinkers' Construct make
+            // part subtypes of its part items) get their own variants, as 1.7.10 listed them when the creative tabs were filled
+            boolean grows = false;
+            for (int meta : now) grows |= !item.mcc$variants.containsKey(meta);
+            Runnable grower = grows ? GROWERS.get(item) : null;
+            if (grower != null) {
+                try {
+                    grower.run();
+                    grownItems++;
+                } catch (RuntimeException | LinkageError ex) {
+                    LOG.warn("Late subtypes of {} could not be registered", item, ex);
+                }
+            }
             for (int meta : e.getValue()) {
                 // an item lists differently after init for many reasons (charged tools listed charged only, ores listed by config):
                 // only a subtype the item can no longer even name is one it stopped handling
@@ -677,6 +695,8 @@ public final class ItemBridge {
             }
         }
         LISTED_AT_REGISTRATION.clear();
+        GROWERS.clear();
+        if (grownItems > 0) LOG.info("{} item(s) listed subtypes added after their mod's init: {} more item variant(s)", grownItems, BuiltInRegistries.ITEM.size() - before);
         if (hidden > 0) {
             List<String> ids = new ArrayList<>();
             for (var v : DROPPED_VARIANTS) ids.add(String.valueOf(BuiltInRegistries.ITEM.getKey(v)));
@@ -801,6 +821,7 @@ public final class ItemBridge {
             discoveryFailed = false;
             retryLater(growBlockItem);
         }
+        GROWERS.put(item, growBlockItem);
         if (listsLate(item)) lateGrow(growBlockItem);
     }
 

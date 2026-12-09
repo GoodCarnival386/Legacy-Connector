@@ -63,6 +63,8 @@ public final class MetalCatalog {
         public final boolean gem;
         public final Set<Item> items = new LinkedHashSet<>();
         final List<Supplier<byte[]>> legacyIcons = new ArrayList<>();
+        /** The legacy stacks (item, metadata) of the ore dictionary entries: their icons are the ingot's own texture. */
+        final List<legacyconnector.v1_7_10.net.minecraft.item.ItemStack> legacyStacks = new ArrayList<>();
         public Stats stats;
         public Integer color;
 
@@ -93,6 +95,12 @@ public final class MetalCatalog {
             out.put(m.name, m);
         }
         return out;
+    }
+
+    /** Reads the colour again (after the client registered the legacy icons). */
+    public static int recolor(Metal m, Map<String, Supplier<byte[]>> out) {
+        m.color = null;
+        return colorOf(m, out);
     }
 
     /** Fills in the colour of a metal once (generated pack files in {@code out} are searched first). */
@@ -135,6 +143,7 @@ public final class MetalCatalog {
                     var modern = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$toModern(single);
                     if (!modern.isEmpty()) m.items.add(modern.getItem());
                     legacyIcon(m, stack.getItem());
+                    m.legacyStacks.add(single);
                 }
             } catch (RuntimeException | LinkageError e) {
                 // an entry that cannot be resolved is left out
@@ -349,8 +358,26 @@ public final class MetalCatalog {
 
     // ------------------------------------------------------------------ colour
 
-    /** Average colour of the opaque pixels of the first item's texture (layer0 of its item model); a grey from the name otherwise. */
+    /**
+     * Average colour of the opaque pixels of the ingot's texture: a legacy stack's own icon (per metadata, once the client registered the
+     * icons), else layer0 of an item's model, else the texture a legacy item names; a grey from the name otherwise.
+     */
     static int color(Metal m, Map<String, Supplier<byte[]>> out) {
+        for (var stack : m.legacyStacks) {
+            try {
+                var icon = stack.getItem().getIconFromDamage(stack.getItemDamage());
+                String name = icon == null ? null : icon.mcc$modernName();
+                int colon = name == null ? -1 : name.indexOf(':');
+                if (colon <= 0) continue;
+                String ns = name.substring(0, colon), path = name.substring(colon + 1);
+                byte[] png = read("assets/" + ns + "/textures/" + path + ".png", out);
+                if (png == null) png = read("assets/" + ns.toLowerCase(Locale.ROOT) + "/textures/" + path + ".png", out);
+                Integer avg = png == null ? null : average(png);
+                if (avg != null) return avg;
+            } catch (RuntimeException | LinkageError ignored) {
+                // no icon yet (a dedicated server, or before the client registered icons)
+            }
+        }
         for (Item item : m.items) {
             try {
                 ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);

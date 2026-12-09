@@ -698,4 +698,8 @@ materials: ore dictionary `ingotX`/`gemX`, modern `x_ingot`/`x_gem`, stats from 
   shown as the metal's storage block) when nothing melts it yet.
 Material ids are a hash of the name in 1000-9999 (probing past taken ids and other add-ons' pending `addMaterial` messages), so tools keep
 their material when mods are added. Materials Tinkers or an add-on already has, and items already in its Part Builder, are skipped.
+Each material also gets `localizationString` `material.<name>` with its English name registered through `LanguageRegistry` (Tinkers
+names parts "<material> Pickaxe Head" from it), and on the client its colour is read again from the ingot's own icon once the legacy icons
+are registered (`primaryColor`). Part items list their new materials' subtypes only after Tinkers' IMC: the layer registers subtypes an
+item lists once every mod has loaded (`ItemBridge.findDroppedSubtypes`), so those parts are items of their own like the native ones.
 Switch: `bridges.tconstruct1710metals.enabled`.
