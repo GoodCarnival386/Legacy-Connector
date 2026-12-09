@@ -45,7 +45,7 @@ public final class LegacySounds1122 {
             boolean relative = sound.getAttenuationType() == ISound.AttenuationType.NONE;
             // where the point shows in the world: a sound of a block on a ship plays at the ship (see WorldPositions)
             var at = relative ? new net.minecraft.world.phys.Vec3(sound.getXPosF(), sound.getYPosF(), sound.getZPosF())
-                    : org.kylepitcock.legacyconnector.core.WorldPositions.project(net.minecraft.client.Minecraft.getInstance().level, sound.getXPosF(), sound.getYPosF(), sound.getZPosF());
+                    : org.kylepitcock.legacyconnector.core.WorldPositions.projectClient(sound.getXPosF(), sound.getYPosF(), sound.getZPosF());
             instance = new Simple(id, source(sound), sound.getVolume(), sound.getPitch(), sound.canRepeat(),
                     sound.getRepeatDelay(), relative ? SoundInstance.Attenuation.NONE : SoundInstance.Attenuation.LINEAR,
                     at.x, at.y, at.z, relative, entry);
@@ -188,7 +188,7 @@ public final class LegacySounds1122 {
         }
 
         private void copy() {
-            var at = org.kylepitcock.legacyconnector.core.WorldPositions.project(net.minecraft.client.Minecraft.getInstance().level, legacy.getXPosF(), legacy.getYPosF(), legacy.getZPosF());
+            var at = org.kylepitcock.legacyconnector.core.WorldPositions.projectClient(legacy.getXPosF(), legacy.getYPosF(), legacy.getZPosF());
             this.x = at.x;
             this.y = at.y;
             this.z = at.z;

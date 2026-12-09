@@ -56,7 +56,7 @@ public class Particle {
         this.world = worldIn;
         // where the point shows in the world: a particle of a block on a ship spawns at the ship (see WorldPositions)
         if (org.kylepitcock.legacyconnector.core.WorldPositions.active()) {
-            var at = org.kylepitcock.legacyconnector.core.WorldPositions.project(net.minecraft.client.Minecraft.getInstance().level, posXIn, posYIn, posZIn);
+            var at = org.kylepitcock.legacyconnector.core.WorldPositions.projectClient(posXIn, posYIn, posZIn);
             posXIn = at.x;
             posYIn = at.y;
             posZIn = at.z;

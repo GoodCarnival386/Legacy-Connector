@@ -70,6 +70,21 @@ public final class WorldPositions {
         }
     }
 
+    /**
+     * {@link #project(Level, double, double, double)} in the client's level. Shim code calls this instead of passing
+     * {@code Minecraft.getInstance().level} itself: handing a {@code ClientLevel} to a {@code Level} parameter makes the verifier load the
+     * client-only class, which a dedicated server refuses.
+     */
+    public static Vec3 projectClient(double x, double y, double z) {
+        return project(ClientSide.level(), x, y, z);
+    }
+
+    private static final class ClientSide {
+        static Level level() {
+            return net.minecraft.client.Minecraft.getInstance().level;
+        }
+    }
+
     public static Vec3 project(Level level, double x, double y, double z) {
         return projector == null ? new Vec3(x, y, z) : project(level, new Vec3(x, y, z));
     }

@@ -37,7 +37,7 @@ public class EntityFX extends Entity {
         super(world);
         // where the point shows in the world: a particle of a block on a ship spawns at the ship (see WorldPositions)
         if (org.kylepitcock.legacyconnector.core.WorldPositions.active()) {
-            var at = org.kylepitcock.legacyconnector.core.WorldPositions.project(net.minecraft.client.Minecraft.getInstance().level, x, y, z);
+            var at = org.kylepitcock.legacyconnector.core.WorldPositions.projectClient(x, y, z);
             x = at.x;
             y = at.y;
             z = at.z;

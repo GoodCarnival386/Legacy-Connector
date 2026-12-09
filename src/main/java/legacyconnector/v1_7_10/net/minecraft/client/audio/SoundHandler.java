@@ -135,7 +135,7 @@ public class SoundHandler implements legacyconnector.v1_7_10.net.minecraft.clien
                     sound.getRepeatDelay(), SoundInstance.Attenuation.NONE, 0.0D, 0.0D, 0.0D, true, file);
         } else {
             // where the point shows in the world: a sound of a block on a ship plays at the ship (see WorldPositions)
-            var at = org.kylepitcock.legacyconnector.core.WorldPositions.project(net.minecraft.client.Minecraft.getInstance().level, sound.getXPosF(), sound.getYPosF(), sound.getZPosF());
+            var at = org.kylepitcock.legacyconnector.core.WorldPositions.projectClient(sound.getXPosF(), sound.getYPosF(), sound.getZPosF());
             instance = new Simple(event.getLocation(), source, sound.getVolume(), sound.getPitch(), sound.canRepeat(),
                     sound.getRepeatDelay(), SoundInstance.Attenuation.LINEAR, at.x, at.y, at.z, false, file);
         }
@@ -244,7 +244,7 @@ public class SoundHandler implements legacyconnector.v1_7_10.net.minecraft.clien
             this.volume = legacy.getVolume();
             this.pitch = legacy.getPitch();
             if (this.relative) return;
-            var at = org.kylepitcock.legacyconnector.core.WorldPositions.project(net.minecraft.client.Minecraft.getInstance().level, legacy.getXPosF(), legacy.getYPosF(), legacy.getZPosF());
+            var at = org.kylepitcock.legacyconnector.core.WorldPositions.projectClient(legacy.getXPosF(), legacy.getYPosF(), legacy.getZPosF());
             this.x = at.x;
             this.y = at.y;
             this.z = at.z;
