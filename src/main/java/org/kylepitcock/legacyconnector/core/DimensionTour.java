@@ -58,7 +58,12 @@ public final class DimensionTour {
         long limit = server instanceof DedicatedServer ds ? ds.getMaxTickLength() : 60_000L;
         this.limitMillis = limit > 0 ? limit : 60_000L;
         this.radius = Math.max(2, Math.min(12, server.getPlayerList().getViewDistance()));
-        for (ServerLevel l : server.getAllLevels()) levels.add(l);
+        String only = Flags.DIMENSION_TOUR_ONLY.get(null);
+        java.util.Set<String> wanted = only == null || only.isBlank() || only.equals("unset") ? null
+                : new java.util.HashSet<>(java.util.Arrays.asList(only.trim().split("\s*,\s*")));
+        for (ServerLevel l : server.getAllLevels()) {
+            if (wanted == null || wanted.contains(l.dimension().location().toString())) levels.add(l);
+        }
     }
 
     public static void register(IEventBus game) {

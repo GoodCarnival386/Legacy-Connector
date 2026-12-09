@@ -1151,6 +1151,9 @@ public class World implements IBlockAccess {
         if (mcc$aboveLegacyTop(y)) return true;
         if (mcc$aboveDeepLayer(y)) return false;
         BlockState far = mcc$farGenState(x, y, z);
+        // a chunk that is not ready is air, as for getBlock: the level would generate it on the server thread and wait (a world-tick
+        // generator's cluster reaching past the generated chunks stood the server still for seconds each time a player moved)
+        if (far == null && unloaded(x, z)) return true;
         BlockState offThread = far != null ? far : mcc$offThreadState(x, y, z);
         BlockState state = offThread != null ? offThread : lvl().getBlockState(pos(x, y, z));
         return state.isAir() && !mcc$bedrockFloor(x, y, z, state);

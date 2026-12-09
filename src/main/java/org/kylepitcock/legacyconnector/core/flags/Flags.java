@@ -36,6 +36,7 @@ public enum Flags implements Switch {
     /** Visits every dimension as a sprinting player and reports ticks the watchdog would have stopped the server for, then stops it. */
     DIMENSION_TOUR("legacyconnector.dimensionTour", Type.FLAG, "false", Category.TEST, "Visits every dimension as a sprinting player (a moving view-distance chunk ticket) and reports ticks the watchdog would have stopped the server for, then stops the server."),
     /** Seconds the dimension tour spends in each dimension. */
+    DIMENSION_TOUR_ONLY("legacyconnector.dimensionTourOnly", Type.STRING, "unset", Category.TEST, "Comma list of dimension ids the dimension tour visits; unset visits all."),
     DIMENSION_TOUR_SECONDS("legacyconnector.dimensionTourSeconds", Type.INT, "75", Category.TEST, "Seconds the dimension tour spends in each dimension."),
     /** Logs each NEI -> JEI handler's recipe count (fluids, catalysts) and the legacy crafting stations after the block self test. */
     NEI_DUMP("legacyconnector.neiDump", Type.FLAG, "false", Category.TEST, "Logs each NEI -> JEI handler's recipe count (fluids, catalysts) and the legacy crafting stations after the block self test."),
