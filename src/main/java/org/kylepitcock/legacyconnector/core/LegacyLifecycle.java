@@ -123,6 +123,51 @@ public final class LegacyLifecycle {
         LOG.info("Loading {} legacy mod(s): {}", mods.size(), mods);
         org.kylepitcock.legacyconnector.compat.jdk.JdkInternals.exportToLegacyMods();
         long start = System.currentTimeMillis();
+        progressStart(mods.size() * 5);
+        try {
+            runPhases(mods, start);
+        } finally {
+            progressEnd();
+        }
+    }
+
+    /**
+     * The loading screen's bar for the legacy phases. They run inside the last RegisterEvent, so without it the screen kept the name of
+     * that registry (a modded one, such as Veil's {@code shader_buffer}) for the whole legacy load and that mod looked slow.
+     */
+    private static net.neoforged.fml.loading.progress.ProgressMeter progress;
+
+    private static void progressStart(int steps) {
+        try {
+            progress = net.neoforged.fml.loading.progress.StartupNotificationManager.addProgressBar("Legacy mods", Math.max(1, steps));
+        } catch (RuntimeException | LinkageError e) {
+            progress = null;
+        }
+    }
+
+    private static void progressStep(String phase, LegacyModRecord mod) {
+        var meter = progress;
+        if (meter == null) return;
+        try {
+            meter.label("Legacy mods: " + phase + " " + mod.legacyId);
+            meter.increment();
+        } catch (RuntimeException | LinkageError e) {
+            progress = null;
+        }
+    }
+
+    private static void progressEnd() {
+        var meter = progress;
+        progress = null;
+        if (meter == null) return;
+        try {
+            meter.complete();
+        } catch (RuntimeException | LinkageError ignored) {
+            // the screen drops the bar by itself
+        }
+    }
+
+    private static void runPhases(List<LegacyModRecord> mods, long start) {
 
         org.kylepitcock.legacyconnector.api.internal.AddonHost.enter(org.kylepitcock.legacyconnector.api.LegacyPhase.DISCOVERED);
         phase(mods, "construction", m -> LegacyMods.platform(m.version).construct(m));
@@ -253,6 +298,7 @@ public final class LegacyLifecycle {
         long phaseStart = System.nanoTime();
         StringBuilder perMod = new StringBuilder();
         for (LegacyModRecord mod : new ArrayList<>(mods)) {
+            progressStep(name, mod);
             if (FAILED.containsKey(mod)) continue;
             long modStart = System.nanoTime();
             Thread thread = Thread.currentThread();
