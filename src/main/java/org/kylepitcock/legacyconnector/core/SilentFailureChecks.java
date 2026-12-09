@@ -183,7 +183,7 @@ public final class SilentFailureChecks {
         Map<EntityType<?>, String> expectLiving = new LinkedHashMap<>();
         for (var i : org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts.all()) {
             expectLiving.put(i.type(), i.id().toString());
-            if (i.kind() != org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts.Kind.ENTITY) living.put(i.type(), i.id().toString());
+            if (i.kind().living()) living.put(i.type(), i.id().toString());
         }
         for (var i : org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.all()) {
             expectLiving.put(i.type(), i.id().toString());

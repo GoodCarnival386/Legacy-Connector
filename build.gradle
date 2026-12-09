@@ -416,6 +416,13 @@ def checkNameLists = tasks.register('checkNameLists', Exec) {
     commandLine isWin ? ['python', 'tools/dev/check_name_lists.py'] : ['python3', 'tools/dev/check_name_lists.py']
 }
 tasks.named('check') { dependsOn checkNameLists }
+// LegacyProjectileHost is generated from LegacyEntityHost (tools/dev/gen_projectile_host.py): the copy must be current
+def checkProjectileHost = tasks.register('checkProjectileHost', Exec) {
+    outputs.upToDateWhen { false }
+    def isWin = System.getProperty('os.name').toLowerCase().contains('win')
+    commandLine isWin ? ['python', 'tools/dev/gen_projectile_host.py', '--check'] : ['python3', 'tools/dev/gen_projectile_host.py', '--check']
+}
+tasks.named('check') { dependsOn checkProjectileHost }
 sourceSets.main.resources.srcDir(layout.buildDirectory.dir('generated/shimIndex'))
 tasks.named('processResources') {
     dependsOn generateShimIndex

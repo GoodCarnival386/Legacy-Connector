@@ -5,7 +5,9 @@ Back to [Home](Home.md); see also [Rendering](Rendering.md).
 Each legacy entity class a mod registers (`EntityRegistry.registerModEntity` / `registerGlobalEntityID`) becomes a
 modern entity type. As in FML, `registerModEntity` leaves `EntityList`'s name tables alone for a class they already name (a vanilla
 class or one registered before), so `getStringFromID` and `stringToIDMapping` stay consistent (spawner lists sorted by entity id). Its instances are run by a host: a vanilla entity (`PathfinderMob` for living ones, an `Enemy`
-monster for `IMob`s) that constructs the legacy object and forwards ticking, AI, damage, death and drops, sounds,
+monster for `IMob`s, a `Projectile` for arrows, throwables, fireballs and every other `IProjectile`, so modern code that looks
+for projectiles, such as a shield, finds them; `LegacyProjectileHost` is generated from `LegacyEntityHost` by
+`tools/dev/gen_projectile_host.py`, checked by `./gradlew check`) that constructs the legacy object and forwards ticking, AI, damage, death and drops, sounds,
 interaction, saving and spawn data to it. The legacy base classes (`Entity`, `EntityLivingBase`, `EntityLiving`,
 `EntityCreature`, `EntityMob`, `EntityAgeable`, `EntityAnimal`, `EntityTameable`) are real implementations on top of
 the host, so `super` calls compose as on 1.7.10: the legacy AI scheduler (`EntityAITasks`) runs the mod's tasks, the
