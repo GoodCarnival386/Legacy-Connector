@@ -17,6 +17,24 @@ public final class ImcHooks {
 
     private ImcHooks() {}
 
+    private static final List<Runnable> AFTER_LOAD = new CopyOnWriteArrayList<>();
+
+    /** Runs once every legacy mod has finished postInit (all their machine recipe tables are filled). */
+    public static void afterLoad(Runnable hook) {
+        AFTER_LOAD.add(hook);
+    }
+
+    public static void runAfterLoad() {
+        for (Runnable hook : AFTER_LOAD) {
+            try {
+                hook.run();
+            } catch (RuntimeException | LinkageError e) {
+                LoggerFactory.getLogger("LegacyConnector/IMC").warn("After-load hook failed", e);
+            }
+        }
+        AFTER_LOAD.clear();
+    }
+
     public static void beforeDelivery(String legacyModId, Runnable hook) {
         HOOKS.computeIfAbsent(legacyModId.toLowerCase(Locale.ROOT), k -> new CopyOnWriteArrayList<>()).add(hook);
     }

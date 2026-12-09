@@ -704,3 +704,13 @@ names parts "<material> Pickaxe Head" from it), and on the client its colour is 
 are registered (`primaryColor`). Part items list their new materials' subtypes only after Tinkers' IMC: the layer registers subtypes an
 item lists once every mod has loaded (`ItemBridge.findDroppedSubtypes`), so those parts are items of their own like the native ones.
 Switch: `bridges.tconstruct1710metals.enabled`.
+
+## Crushing shared between machines
+
+`compat/machines/Crushing` is a hub for every crusher of the pack. Each machine is an adapter in its mod's own compat package that
+reads and adds recipes through that mod's API: Thermal Expansion 1.7.10's Pulverizer (`PulverizerManager`, `compat/thermalexpansion`),
+RotaryCraft's Grinder (`RecipesGrinder.addAPIRecipe`, `compat/rotarycraft`). Once every legacy mod has finished postInit
+(`ImcHooks.afterLoad`), the hub collects all machines' recipes (one per input; the first registered machine wins), adds the ore dictionary
+rules every crusher mod follows (`oreX` -> 2 `dustX`, `ingotX`/`gemX` -> `dustX`) and gives each machine the recipes for inputs it does not
+take yet. With Create installed, inputs no shipped crushing or milling recipe takes become `create:crushing` recipes in the generated data
+pack (`compat/create/CreateCrushing`). Switch: `bridges.crushing.enabled`.
