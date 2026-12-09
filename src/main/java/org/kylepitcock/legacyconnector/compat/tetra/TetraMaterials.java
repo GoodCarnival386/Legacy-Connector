@@ -93,6 +93,21 @@ public final class TetraMaterials implements GeneratedPack.Contributor {
             }
             lang.addProperty("legacyconnector.tetra.energy", "Energy: %s / %s FE");
             lang.addProperty("tetra.stats.energized", "Energized");
+            String[][] own = {
+                    {"frostbite", "Frostbite", "Slows what it strikes"},
+                    {"venomous", "Venomous", "Poisons what it strikes"},
+                    {"irradiated", "Irradiated", "Withers what it strikes"},
+                    {"prismatic", "Prismatic", "Each strike lays a random short effect on the target"},
+                    {"smiting", "Smiting", "Extra damage to the undead"},
+                    {"vampiric", "Vampiric", "Heals the wielder a share of the damage dealt"},
+                    {"jagged", "Jagged", "Hits harder the more worn it is"},
+                    {"stonebound", "Stonebound", "Mines faster the more worn it is"},
+                    {"regenerating", "Regenerating", "Repairs itself while held"},
+                    {"prosperous", "Prosperous", "Fortune for the blocks it breaks"}};
+            for (String[] t : own) {
+                lang.addProperty("tetra.stats." + t[0], t[1]);
+                lang.addProperty("tetra.stats." + t[0] + ".tooltip", t[2]);
+            }
             lang.addProperty("tetra.stats.energized.tooltip", "Holds Forge Energy and spends it instead of durability while charged");
             put(out, "assets/legacyconnector_tetra/lang/en_us.json", GSON.toJson(lang));
         }
@@ -231,7 +246,7 @@ public final class TetraMaterials implements GeneratedPack.Contributor {
         o.addProperty("toolLevel", "minecraft:" + s.level());
         o.addProperty("toolEfficiency", round(clamp(s.speed(), 1.0F, 30.0F)));
         // on Tetra's scale for its level, with a trait from its stats (TetraTuning)
-        TetraTuning.apply(m.name, s, category, o);
+        TetraTuning.apply(m.name, s, category, m.traits, o);
         JsonObject tints = new JsonObject();
         String hex = String.format(Locale.ROOT, "%06x", m.color & 0xFFFFFF);
         tints.addProperty("glyph", hex);

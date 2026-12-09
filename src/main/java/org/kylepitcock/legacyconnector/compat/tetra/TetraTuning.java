@@ -62,7 +62,7 @@ final class TetraTuning {
     }
 
     /** Rebalances the generated material, adds its traits and picks its texture variant. */
-    static void apply(String name, MetalCatalog.Stats s, String category, JsonObject o) {
+    static void apply(String name, MetalCatalog.Stats s, String category, java.util.Map<String, String> traits, JsonObject o) {
         Anchor a = anchor(category, s.level());
         // mod materials are meant to be worth the trip: a little above Tetra's own of the same level (more uses, half a point of
         // damage, a step of speed). Only end-game (netherite-level) materials may go far past Tetra's best.
@@ -108,6 +108,8 @@ final class TetraTuning {
         if (s.source().contains("unbreakable") || ENERGY.matcher(n).matches()) {
             effects.addProperty(EnergizedTools.EFFECT, endgame ? 2 : 1);
         }
+        personal(n, traits, endgame, s, a, effects, o);
+        if (effects.size() == 0) signature(s, a, endgame, effects);
         if (effects.size() > 0) o.add("effects", effects);
         if (improvements.size() > 0) o.add("improvements", improvements);
 
@@ -120,6 +122,66 @@ final class TetraTuning {
         };
         for (String t : variant) textures.add(t);
         o.add("textures", textures);
+    }
+
+    private static final Pattern FROST = Pattern.compile("(.*_)?ice(_.*)?|.*(frost|cryo|gelid|glacial|snow|frozen|winter|boreal).*");
+    private static final Pattern VENOM = Pattern.compile(".*(venom|poison|toxic|blight|taint|necro|corrupt|plague).*");
+    private static final Pattern RADIANT = Pattern.compile(".*(uranium|plutonium|thorium|radio|cyanite|yellorium|blutonium|ludicrite).*");
+    private static final Pattern HOLY = Pattern.compile(".*(silver|holy|divine|sacred|bless|celest|angel|sanct).*");
+    private static final Pattern BLOOD = Pattern.compile(".*(blood|vampir|sangu|crimson|gore).*");
+    private static final Pattern PRISM = Pattern.compile(".*(chroma|prism|rainbow|spectr|iridesc).*");
+
+    /**
+     * The material's own traits beyond Tetra's stock rules ({@link TetraTraits} implements them), from its data: Tinkers' reinforced
+     * (Unbreaking), stonebound (Stonebound: mines faster as it wears; negative: Jagged, hits harder as it wears) and ability (Writable and
+     * Thaumic gave an extra modifier, here an extra point of integrity; Tasty: Satiating; Holy: Smiting); the word families of its name; and
+     * what its source mod adds to its own material ({@link SourceSpecials}).
+     */
+    private static void personal(String n, java.util.Map<String, String> traits, boolean endgame, MetalCatalog.Stats s, Anchor a,
+            JsonObject effects, JsonObject o) {
+        int lv = endgame ? 2 : 1;
+        if (traits != null) {
+            int reinforced = intOf(traits.get("reinforced"));
+            if (reinforced > 0 && !effects.has("unbreaking")) effects.addProperty("unbreaking", Math.min(3, reinforced));
+            float stonebound = floatOf(traits.get("stonebound"));
+            if (stonebound > 0) effects.addProperty(TetraTraits.STONEBOUND, Math.max(1, Math.round(stonebound)));
+            else if (stonebound < 0) effects.addProperty(TetraTraits.JAGGED, Math.max(1, Math.round(-stonebound)));
+            String ability = traits.getOrDefault("ability", "").toLowerCase(Locale.ROOT);
+            if (ability.contains("writable") || ability.contains("thaumic")) {
+                o.addProperty("integrityGain", (o.has("integrityGain") ? o.get("integrityGain").getAsInt() : 0) + 1);
+            }
+            if (ability.contains("tasty")) effects.addProperty("satiating", 1);
+            if (ability.contains("holy")) effects.addProperty(TetraTraits.SMITING, lv);
+        }
+        String key = FROST.matcher(n).matches() ? TetraTraits.FROSTBITE : VENOM.matcher(n).matches() ? TetraTraits.VENOMOUS
+                : RADIANT.matcher(n).matches() ? TetraTraits.IRRADIATED : HOLY.matcher(n).matches() ? TetraTraits.SMITING
+                : BLOOD.matcher(n).matches() ? TetraTraits.VAMPIRIC : PRISM.matcher(n).matches() ? TetraTraits.PRISMATIC : null;
+        if (key != null && !effects.has(key)) effects.addProperty(key, lv);
+        SourceSpecials.apply(n, traits, effects);
+    }
+
+    /** A material nothing else gave a trait: one from its strongest stat against Tetra's of its level, so no material is plain. */
+    private static void signature(MetalCatalog.Stats s, Anchor a, boolean endgame, JsonObject effects) {
+        float uses = s.uses() / (float) a.uses, speed = s.speed() / a.speed, damage = (s.damage() + 3.0F) / a.damage;
+        if (uses >= speed && uses >= damage) effects.addProperty("stabilizing", endgame ? 15 : 8);
+        else if (speed >= damage) pair(effects, "criticalStrike", endgame ? 20 : 10, 1.5F);
+        else effects.addProperty("crushing", endgame ? 3 : 1);
+    }
+
+    private static int intOf(String v) {
+        try {
+            return v == null ? 0 : Math.round(Float.parseFloat(v));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    private static float floatOf(String v) {
+        try {
+            return v == null ? 0 : Float.parseFloat(v);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 
     /** A gem's socket (as Tetra's socket_diamond, socket_emerald): the gem's own first effect, else extra attack damage as a diamond socket. */

@@ -1,6 +1,5 @@
 package org.kylepitcock.legacyconnector.compat.tetra;
 
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -34,17 +33,14 @@ public final class EnergizedTools {
     static final int COST = 200;
     private static final String KEY = "legacyconnector_energy";
 
-    private static Class<?> modular;
-    private static Method effectLevel;
-    private static Object effect;
-
     private EnergizedTools() {}
 
-    /** Capabilities, the wear hook and the tooltip; nothing without Tetra. */
+    /** Capabilities, the wear hook, the tooltip and the other trait events ({@link TetraTraits}); nothing without Tetra. */
     public static void register(RegisterCapabilitiesEvent event) {
-        if (!net.neoforged.fml.ModList.get().isLoaded("tetra") || !resolve()) return;
+        if (!net.neoforged.fml.ModList.get().isLoaded("tetra") || !TetraTraits.resolve()) return;
+        TetraTraits.install();
         List<Item> items = new ArrayList<>();
-        for (Item item : BuiltInRegistries.ITEM) if (modular.isInstance(item)) items.add(item);
+        for (Item item : BuiltInRegistries.ITEM) if (TetraTraits.modularItem(item)) items.add(item);
         if (items.isEmpty()) return;
         event.registerItem(Capabilities.EnergyStorage.ITEM, (stack, ctx) -> {
             int level = level(stack);
@@ -52,32 +48,11 @@ public final class EnergizedTools {
         }, items.toArray(new Item[0]));
         EnergyDurability.register(EnergizedTools::pay);
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) NeoForge.EVENT_BUS.addListener(EnergizedTools::tooltip);
-        LOG.info("Tetra energized effect: {} modular item type(s) can hold energy", items.size());
-    }
-
-    private static boolean resolve() {
-        if (effectLevel != null) return true;
-        try {
-            ClassLoader loader = EnergizedTools.class.getClassLoader();
-            modular = Class.forName("se.mickelus.tetra.items.modular.IModularItem", false, loader);
-            Class<?> itemEffect = Class.forName("se.mickelus.tetra.effect.ItemEffect", false, loader);
-            effect = itemEffect.getMethod("get", String.class).invoke(null, EFFECT);
-            effectLevel = modular.getMethod("getEffectLevel", ItemStack.class, itemEffect);
-            return true;
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-            LOG.warn("Tetra energized effect unavailable: {}", e.toString());
-            modular = null;
-            return false;
-        }
+        LOG.info("Tetra traits: {} modular item type(s) can hold energy", items.size());
     }
 
     static int level(ItemStack stack) {
-        if (effectLevel == null || stack.isEmpty() || !modular.isInstance(stack.getItem())) return 0;
-        try {
-            return (Integer) effectLevel.invoke(stack.getItem(), stack, effect);
-        } catch (ReflectiveOperationException | RuntimeException e) {
-            return 0;
-        }
+        return TetraTraits.level(stack, EFFECT);
     }
 
     private static boolean pay(ItemStack stack, int amount) {

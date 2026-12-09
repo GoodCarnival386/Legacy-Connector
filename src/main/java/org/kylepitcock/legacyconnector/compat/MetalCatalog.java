@@ -70,6 +70,8 @@ public final class MetalCatalog {
         final List<legacyconnector.v1_7_10.net.minecraft.item.ItemStack> legacyStacks = new ArrayList<>();
         public Stats stats;
         public Integer color;
+        /** Traits the source mod gives the material (Tinkers: reinforced levels, stonebound (negative: jagged), ability name), by name. */
+        public final Map<String, String> traits = new java.util.LinkedHashMap<>();
 
         Metal(String name, boolean gem) {
             this.name = name;
@@ -284,6 +286,17 @@ public final class MetalCatalog {
                         "Tinkers material " + field(tm, "materialName") + unbreakableNote(intField(tm, "durability", 250)));
                 int color = intField(tm, "primaryColor", 0);
                 if (color != 0) m.color = color & 0xFFFFFF;
+                int reinforced = intField(tm, "reinforced", 0);
+                if (reinforced > 0) m.traits.put("reinforced", String.valueOf(reinforced));
+                try {
+                    float stonebound = ((Number) field(tm, "stonebound")).floatValue();
+                    if (stonebound != 0) m.traits.put("stonebound", String.valueOf(stonebound));
+                } catch (RuntimeException | ReflectiveOperationException ignored) {
+                    // no stonebound field
+                }
+                Object ability = field(tm, "ability");
+                if (ability != null && !String.valueOf(ability).isBlank()) m.traits.put("ability", String.valueOf(ability));
+                m.traits.put("source", String.valueOf(field(tm, "materialName")));
                 added++;
             }
             LOG.info("Read {} Tinkers' Construct materials for Tetra", added);
