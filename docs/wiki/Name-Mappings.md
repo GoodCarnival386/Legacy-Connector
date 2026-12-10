@@ -108,6 +108,26 @@ display` drafts one from the English display names of the mod's blocks and items
 | `compat/candycraftmod-block-item.tsv` | CandyCraft's numbered blocks and items (`B12`, `I40`, ...) |
 | `compat/rivalrebels-block-item.tsv` | Rival Rebels' numbered blocks, items and armor (`rivalrebelsblock7`, ...): it names them in code after registration and ships no language file, so own names cannot reach them |
 
+## Modern versions' ids
+
+Modern add-ons and data name a mod's content by its modern version's ids (a Twilight Forest add-on asks for
+`twilightforest:steeleaf_ingot`, a Dungeons Delight recipe for `aether:zanite_gemstone`). `core/ModernNames` gives the legacy items those
+ids as registry aliases, once every legacy mod has registered its content (before the `REGISTERED` phase). Only ids nothing registered are
+added; the legacy ids stay.
+
+- Every item of a shim-hosted legacy mod gets an alias from its English name in its own namespace (`Raw Meef` -> `<mod>:raw_meef`), the way
+  modern mods name their content. A block item's block gets the same alias. Two items of one mod with the same English name get none.
+- A table per modern mod id (`legacyconnector/modern-names/<id>.tsv`, listed in `index.txt`) covers the rest, one row per line, tab
+  separated: `from` names the namespaces of the legacy mods that serve the modern id (Aether Legacy runs as `aether_legacy`; their English
+  names are then aliased in the modern namespace too); `item <modern path> <English name | alternative>` maps a modern id whose path is not
+  the legacy English name (`steeleaf_ingot` <- `Steeleaf`); `tag <path> <modern path | ...>` makes an item tag of the modern version
+  (`twilightforest:fiery_vial`) from those ids, in the generated data pack. Shipped: `twilightforest.tsv`, `aether.tsv`.
+- A modern mod id a table serves in the pack counts as loaded for `neoforge:mod_loaded` data conditions (`ModLoadedConditionLegacyMixin`),
+  so its add-ons' integration recipes load; other shim-hosted ids still do not count (their add-ons' data names ids only the modern
+  version has). A row a table misses only costs that one recipe (logged as an unknown item).
+
+The log line `Modern names: N alias(es) for M legacy mod namespace(s), serving [...]` shows the result.
+
 ## Coverage
 
 | Kind | Covered | Notes |

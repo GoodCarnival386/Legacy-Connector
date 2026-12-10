@@ -221,6 +221,11 @@ public final class LegacyLifecycle {
         for (LegacyPlatform p : LegacyMods.platforms()) p.afterPostInit();
         org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.refreshAll();
         org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.flushPendingOreTwins();
+        try {
+            ModernNames.apply(); // the modern versions' ids for legacy content, while the registries are open
+        } catch (RuntimeException | LinkageError e) {
+            LOG.warn("Modern names failed", e);
+        }
         org.kylepitcock.legacyconnector.api.internal.AddonHost.enter(org.kylepitcock.legacyconnector.api.LegacyPhase.REGISTERED);
         org.kylepitcock.legacyconnector.core.flatten.VanillaFlattening.saveFixedItems();
         LOG.info("Legacy mods loaded in {} ms ({} failed)", System.currentTimeMillis() - start, FAILED.size() - CLIENT_ONLY.size());
