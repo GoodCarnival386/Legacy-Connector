@@ -37,7 +37,31 @@ public final class CoremodNative1122 {
             Map.entry(MC + "client/renderer/EntityRenderer.func_78473_a(F)V#head",
                     "1.21's reach is the block_interaction_range / entity_interaction_range attributes, which follow the game mode on both sides"),
             Map.entry(MC + "server/management/PlayerInteractionManager.func_73076_a(Lnet/minecraft/world/GameType;)V#after:aload 1",
-                    "1.21's reach is the block_interaction_range / entity_interaction_range attributes, which follow the game mode on both sides"));
+                    "1.21's reach is the block_interaction_range / entity_interaction_range attributes, which follow the game mode on both sides"),
+            Map.entry(MC + "client/renderer/tileentity/TileEntityRendererDispatcher.func_180546_a(Lnet/minecraft/tileentity/TileEntity;FI)V#cancel-after:aload 0",
+                    "performance-only: block entity render culling; 1.21 culls block entities by the frustum itself, and its performance mods cull natively"),
+            Map.entry(MC + "client/renderer/EntityRenderer.func_78479_a(FI)V#after:aload 0",
+                    "1.21's Camera already smooths the eye height between ticks (eyeHeightOld lerp), which is what this hook adds"),
+            Map.entry(MC + "client/renderer/EntityRenderer.func_78464_a()V#after:aload 0",
+                    "1.21's Camera.tick already moves the eye height halfway to its target each tick, the other half of the same smoothing"),
+            Map.entry(MC + "world/World.func_72939_s()V#after:aload 3",
+                    "1.21 adds a block entity by its position (LevelChunk.setBlockEntity), so the same pending tile entity is never added twice, which is all this hook prevented"),
+            Map.entry(MC + "client/renderer/entity/Render.func_177071_a(Lnet/minecraft/entity/Entity;Lnet/minecraft/client/renderer/culling/ICamera;DDD)Z#after:aload 1",
+                    "performance-only: entity culling; 1.21 culls entities by the frustum itself, and its performance mods cull natively"),
+            Map.entry(MC + "client/renderer/culling/ClippingHelper.func_78553_b(DDDDDD)Z#replace:func_178624_a([FDDD)D",
+                    "performance-only: a faster frustum test; 1.21 has its own frustum (Frustum.cubeInFrustum)"),
+            Map.entry(MC + "world/chunk/Chunk.func_76623_d()V#after:aload 0",
+                    "1.21 never stores players in a chunk's entity sections, so the bug this hook repaired (players removed with an unloading chunk) cannot happen"),
+            Map.entry(MC + "block/BlockEndPortal.func_176225_a(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;)Z#replace:func_176225_a(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;)Z",
+                    "1.21 TheEndPortalBlockEntity.shouldRenderFace already renders the top and bottom faces, which is what the hook restores"),
+            Map.entry(MC + "block/BlockObserver.func_176213_c(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;)V#replace:func_180650_b(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;Ljava/util/Random;)V",
+                    "1.21 ObserverBlock.onPlace already skips the update when a tick is scheduled (hasScheduledTick), the hook's fix"),
+            Map.entry(MC + "client/gui/GuiLanguage$List.func_148144_a(IZII)V#after:putfield net/minecraft/client/settings/GameSettings.field_74363_ab Ljava/lang/String;",
+                    "performance only (reloads just the language instead of all resources); 1.21 language selection reloads on its own terms"),
+            Map.entry(MC + "server/MinecraftServer.func_71243_i()V#const:-1",
+                    "stores spawn-preparation progress for the mod's own loading bar; 1.21 LevelLoadingScreen shows the spawn-preparation progress natively"),
+            Map.entry(MC + "server/MinecraftServer.func_71222_d()V#after:iinc 5 1",
+                    "same: spawn-preparation progress, shown natively by 1.21 LevelLoadingScreen"));
 
     /** Whether a 1.12.2 place (its key, without an {@code @n} suffix) is one 1.21 handles itself. */
     public static boolean handles(String site) {

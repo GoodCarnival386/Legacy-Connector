@@ -11,6 +11,8 @@ public final class Compat1122 {
     public static void register() {
         FoundryMaterials1122.register();
         org.kylepitcock.legacyconnector.compat.endercore.EnderCoreElytra1122.register();
+        // Fluidlogged API bridge: waterlogged states of hosted fluidloggable blocks draw their dry models (client only)
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.v1_12_2.compat.fluidlogged.client.FluidloggableModels1122.register();
     }
 
     public static void beforePreInit() {

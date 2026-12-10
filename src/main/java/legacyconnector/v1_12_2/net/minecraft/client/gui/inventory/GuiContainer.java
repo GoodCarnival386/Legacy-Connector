@@ -240,6 +240,7 @@ public abstract class GuiContainer extends GuiScreen {
     }
 
     public void mcc$drawForeground(int mouseX, int mouseY) {
+        if (org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.SLOT_OVERLAYS.listed()) org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.fire(org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.SLOT_OVERLAYS, this); // coremod hook site (no-op unless listed): after the slots, before the foreground
         drawGuiContainerForegroundLayer(mouseX, mouseY);
         mcc$post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.GuiContainerEvent.DrawForeground(this, mouseX, mouseY));
         for (var b : buttonList) {

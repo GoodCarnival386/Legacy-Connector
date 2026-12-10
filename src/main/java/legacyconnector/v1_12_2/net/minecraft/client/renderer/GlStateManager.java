@@ -57,6 +57,7 @@ public class GlStateManager {
     }
 
     public static void enableAlpha() {
+        if (org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.ALPHA_ON.listed()) org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.glSwitch(org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.ALPHA_ON); // coremod hook site (no-op unless listed)
         alphaState.alphaTest.setEnabled();
     }
 
@@ -67,10 +68,12 @@ public class GlStateManager {
     }
 
     public static void enableLighting() {
+        if (org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.LIGHTING_ON.listed()) org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.glSwitch(org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.LIGHTING_ON); // coremod hook site (no-op unless listed)
         lightingState.setEnabled();
     }
 
     public static void disableLighting() {
+        if (org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.LIGHTING_OFF.listed()) org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.glSwitch(org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.LIGHTING_OFF); // coremod hook site (no-op unless listed)
         lightingState.setDisabled();
     }
 
@@ -475,6 +478,7 @@ public class GlStateManager {
     }
 
     public static void color(float colorRed, float colorGreen, float colorBlue, float colorAlpha) {
+        if (org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.COLOR_ALPHA.listed()) colorAlpha = org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.colorAlpha(colorAlpha); // coremod hook site (no-op unless listed)
         colorState.red = colorRed;
         colorState.green = colorGreen;
         colorState.blue = colorBlue;

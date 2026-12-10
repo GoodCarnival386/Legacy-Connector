@@ -992,6 +992,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     /** The whole entity as NBT (the modern save of the entity, plus the legacy data of a view). */
     public NBTTagCompound writeToNBT(NBTTagCompound tag) {
+        // coremod hook site (no-op unless listed)
+        org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122.entityNbt(org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122.ENTITY_WRITE, this, tag);
         if (mcc$entity != null) {
             var stack = mcc$nbtStack();
             var context = new EntityNbtContext(this, null, tag.mcc$modern());
@@ -1030,6 +1032,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
                 mcc$popNbtContext(stack);
             }
         }
+        // coremod hook site (no-op unless listed): after the position was set
+        org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122.entityNbt(org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122.ENTITY_READ, this, tag);
         if (!mcc$hosted()) {
             readEntityFromNBT(tag);
             mcc$readCaps(tag);
@@ -1402,6 +1406,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     public void setSize(float width, float height) {
+        // coremod hook site (no-op unless listed)
+        org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122.entitySize(this, width, height);
         mcc$local_width = width;
         mcc$local_height = height;
         var host = mcc$host();

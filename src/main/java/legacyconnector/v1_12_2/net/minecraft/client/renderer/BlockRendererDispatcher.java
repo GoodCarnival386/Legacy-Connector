@@ -39,8 +39,18 @@ public class BlockRendererDispatcher {
 
     public boolean renderBlock(IBlockState state, BlockPos pos, IBlockAccess blockAccess, BufferBuilder bufferBuilderIn) {
         try {
+            var redirectSite = org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122.BLOCK_MESH_REDIRECT; // coremod hook site (no-op unless listed)
+            if (redirectSite.listed() && redirectSite.active()) {
+                Object[] answer = redirectSite.answer(this, state, pos, blockAccess, bufferBuilderIn);
+                if (answer != null && answer[0] instanceof Integer result && (result == 0 || result == 1)) return result == 1;
+            }
+            var specialSite = org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122.BLOCK_MESH_SPECIAL; // coremod hook site (no-op unless listed)
+            if (specialSite.listed() && specialSite.active() && specialSite.cancels(this, state, pos, blockAccess, bufferBuilderIn)) return true;
             IBakedModel model = getModelForState(state);
-            return blockModelRenderer.renderModel(blockAccess, model, state, pos, bufferBuilderIn, true);
+            boolean drawn = blockModelRenderer.renderModel(blockAccess, model, state, pos, bufferBuilderIn, true);
+            var meshedSite = org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122.BLOCK_MESH_MODEL; // coremod hook site (no-op unless listed)
+            if (meshedSite.listed() && meshedSite.active()) meshedSite.fire(blockModelRenderer, blockAccess, model, state, pos, bufferBuilderIn);
+            return drawn;
         } catch (RuntimeException e) {
             org.kylepitcock.legacyconnector.v1_12_2.client.RenderErrors1122.report("meshing a block", e);
             return false;

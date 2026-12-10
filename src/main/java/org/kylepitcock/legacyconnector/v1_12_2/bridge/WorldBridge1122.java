@@ -74,6 +74,11 @@ public final class WorldBridge1122 {
         return new BlockGetterView(getter);
     }
 
+    /** The modern block getter behind a read-only view made by {@link #access}, or null for other block views. */
+    public static net.minecraft.world.level.BlockGetter viewGetter(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess access) {
+        return access instanceof BlockGetterView view ? view.getter : null;
+    }
+
     /** Stable native identity for recursion guards, including short-lived read-only views. */
     static Object accessIdentity(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess access) {
         if (access instanceof BlockGetterView view) return view.getter;

@@ -476,6 +476,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
     }
 
     public void attackTargetEntityWithCurrentItem(Entity target) {
+        // coremod hook site (no-op unless listed): the sweep check of the game's attack (PlayerGame1122Mixin, CoremodSitesGame1122.SWEEPS)
         if (target != null && target.mcc$entity != null) mcc$player().attack(target.mcc$entity);
     }
 
@@ -767,6 +768,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
 
     /** Whether the player shows a skin layer (the client's skin customisation). */
     public boolean isWearing(EnumPlayerModelParts part) {
+        // coremod hook site (no-op unless listed): the game's isModelPartShown (PlayerGame1122Mixin, CoremodSitesGame1122.MODEL_PART_SHOWN)
         return part != null && mcc$player().isModelPartShown(part.mcc$modern());
     }
 
