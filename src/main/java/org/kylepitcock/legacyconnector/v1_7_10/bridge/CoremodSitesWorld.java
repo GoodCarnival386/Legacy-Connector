@@ -255,6 +255,58 @@ public final class CoremodSitesWorld {
         return new legacyconnector.v1_7_10.net.minecraft.network.play.client.C03PacketPlayer(ground);
     }
 
+    /** FoodStats.addExhaustion, first thing: changes the exhaustion added (a transformer's arithmetic: food that lasts longer). Value: exhaustion. */
+    public static final Site EXHAUSTION = CoremodSites.site("food exhaustion added", new Class<?>[] {float.class},
+            "net/minecraft/util/FoodStats.func_75113_a(F)V#head").returns(float.class);
+
+    /** EntityPlayer.canEat, in place of the food stats' needFood: whether the player may eat now. Values: player, ignore hunger. */
+    public static final Site CAN_EAT = CoremodSites.site("player may eat", new Class<?>[] {PLAYER, boolean.class},
+            "net/minecraft/entity/player/EntityPlayer.func_71043_e(Z)Z#replace:func_75121_c()Z").returns(boolean.class);
+
+    /** EntityLightningBolt, where it sets fire: the hook sets the block itself (or leaves it: no fire). Values: world, x, y, z, block (fire). */
+    public static final Site LIGHTNING_FIRE = CoremodSites.site("lightning sets fire", new Class<?>[] {WORLD, int.class, int.class, int.class, BLOCK},
+            "net/minecraft/entity/effect/EntityLightningBolt.<init>(Lnet/minecraft/world/World;DDD)V#replace:func_147449_b(IIILnet/minecraft/block/Block;)Z",
+            "net/minecraft/entity/effect/EntityLightningBolt.<init>(Lnet/minecraft/world/World;DDD)V#replace:func_147449_b(IIILnet/minecraft/block/Block;)Z@2",
+            "net/minecraft/entity/effect/EntityLightningBolt.func_70071_h_()V#replace:func_147449_b(IIILnet/minecraft/block/Block;)Z");
+
+    /** BlockPistonBase's push checks, in place of canPushBlock: whether a piston may move the block. Values: block, world, x, y, z, may destroy. */
+    public static final Site PISTON_PUSH = CoremodSites.site("piston may push a block", new Class<?>[] {BLOCK, WORLD, int.class, int.class, int.class, boolean.class},
+            "net/minecraft/block/BlockPistonBase.func_149696_a(Lnet/minecraft/world/World;IIIII)Z#replace:func_150080_a(Lnet/minecraft/block/Block;Lnet/minecraft/world/World;IIIZ)Z",
+            "net/minecraft/block/BlockPistonBase.func_150077_h(Lnet/minecraft/world/World;IIII)Z#replace:func_150080_a(Lnet/minecraft/block/Block;Lnet/minecraft/world/World;IIIZ)Z",
+            "net/minecraft/block/BlockPistonBase.func_150079_i(Lnet/minecraft/world/World;IIII)Z#replace:func_150080_a(Lnet/minecraft/block/Block;Lnet/minecraft/world/World;IIIZ)Z").returns(boolean.class);
+
+    /** {@link #EXHAUSTION}: the exhaustion after the hooks (server players only; the client never adds exhaustion). */
+    public static float exhaustion(float exhaustion) {
+        if (!EXHAUSTION.active()) return exhaustion;
+        Object r = EXHAUSTION.modify(0, exhaustion);
+        return r instanceof Number n ? n.floatValue() : exhaustion;
+    }
+
+    /** {@link #CAN_EAT}: the hook's answer, or null to leave it to the game. */
+    public static Boolean canEat(net.minecraft.world.entity.player.Player player, boolean canAlwaysEat) {
+        if (!CAN_EAT.active()) return null;
+        Object legacy = EntityBridge.wrap(player);
+        if (legacy == null) return null;
+        Object[] a = CAN_EAT.answer(legacy, canAlwaysEat);
+        return a != null && a[0] instanceof Boolean b ? b : null;
+    }
+
+    /** {@link #LIGHTNING_FIRE}: true when a hook stood in for setting the fire (it set it or chose not to). */
+    public static boolean lightningFire(Level level, BlockPos pos) {
+        if (!LIGHTNING_FIRE.active() || !(level instanceof ServerLevel sl) || !ownThread(sl)) return false;
+        return LIGHTNING_FIRE.stands(legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), pos.getX(), pos.getY(), pos.getZ(),
+                legacyconnector.v1_7_10.net.minecraft.init.Blocks.fire);
+    }
+
+    /** {@link #PISTON_PUSH}: false when a hook refuses a push the game allows (hooks only ever forbid here). */
+    public static boolean pistonMayPush(BlockState state, Level level, BlockPos pos, boolean allowDestroy) {
+        if (!PISTON_PUSH.active() || !(level instanceof ServerLevel sl) || !ownThread(sl)) return true;
+        Object block = BlockBridge.legacyBlock(state);
+        if (block == null) return true;
+        Object[] a = PISTON_PUSH.answer(block, legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), pos.getX(), pos.getY(), pos.getZ(), allowDestroy);
+        return !(a != null && Boolean.FALSE.equals(a[0]));
+    }
+
     /** Initialises the class (the start report counts these places). */
     public static void touch() {}
 
