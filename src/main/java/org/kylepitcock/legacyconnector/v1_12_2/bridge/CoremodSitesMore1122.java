@@ -561,7 +561,18 @@ public final class CoremodSitesMore1122 {
             if (updateCancelled(ENTITY_UPDATE_START, e.getEntity())) e.setCanceled(true);
         });
         if (ENTITY_UPDATE_END.listed()) gameBus.addListener((net.neoforged.neoforge.event.tick.EntityTickEvent.Post e) -> entityFires(ENTITY_UPDATE_END, e.getEntity()));
-        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) Client.touch();
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+            Client.touch();
+            // the other client site classes of 1.12.2 (initialised here so the start report sees their keys)
+            org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122.touch();
+            org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.touch();
+            org.kylepitcock.legacyconnector.v1_12_2.client.CoremodLightmap1122.touch();
+            CoremodSitesModern1122.Client.touch();
+        }
+        CoremodSitesModern1122.touch();
+        CoremodSitesGame1122.touch();
+        CoremodSitesGame1122b.touch();
+        CoremodSitesModern1122b.touch();
     }
 
     /** The client places (their class is initialised on the client only). */

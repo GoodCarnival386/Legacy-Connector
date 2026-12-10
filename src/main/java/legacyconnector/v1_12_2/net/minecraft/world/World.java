@@ -2546,6 +2546,9 @@ public class World implements IBlockAccess {
             if (always) l.spawnParticle(type.getParticleID(), ignoreRange, true, x, y, z, xSpeed, ySpeed, zSpeed, parameters);
             else l.spawnParticle(type.getParticleID(), ignoreRange, x, y, z, xSpeed, ySpeed, zSpeed, parameters);
         }
+        // coremod hook site (no-op unless listed): the tail of 1.12.2's ServerWorldEventHandler.spawnParticle, the server world's own listener
+        if (!always && !isRemote) org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSitesModern1122b.serverParticle(this, type.getParticleID(), ignoreRange, x, y, z,
+                xSpeed, ySpeed, zSpeed, parameters);
         Level live = mcc$liveLevel();
         if (live == null || !live.isClientSide()) return;
         try {

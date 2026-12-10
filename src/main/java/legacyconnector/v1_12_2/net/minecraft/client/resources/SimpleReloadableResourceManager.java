@@ -109,6 +109,10 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
 
     @Override
     public IResource getResource(ResourceLocation location) throws IOException {
+        if (org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.RESOURCE_LOOKUP.listed() && org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.RESOURCE_LOOKUP.active()) { // coremod hook site (no-op unless listed)
+            Object[] answer = org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.RESOURCE_LOOKUP.answer(location); // a hook for a location subclass of its own: null for other locations
+            if (answer != null && answer[0] instanceof IResource resource) return resource;
+        }
         FallbackResourceManager added = domainResourceManagers.get(location.getNamespace());
         if (added != null) {
             try {

@@ -601,7 +601,12 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
     public void refreshResources() {
         if (resourceManager instanceof legacyconnector.v1_12_2.net.minecraft.client.resources.SimpleReloadableResourceManager m) {
             synchronized (defaultResourcePacks) {
-                for (var pack : defaultResourcePacks) if (!m.mcc$has(pack)) m.reloadResourcePack(pack);
+                java.util.List<legacyconnector.v1_12_2.net.minecraft.client.resources.IResourcePack> packs = defaultResourcePacks;
+                if (org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.RESOURCE_PACKS.listed()) { // coremod hook site (no-op unless listed): hooks add packs to 1.12's working list
+                    packs = new java.util.ArrayList<>(defaultResourcePacks);
+                    org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.fire(org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.RESOURCE_PACKS, packs);
+                }
+                for (var pack : packs) if (pack != null && !m.mcc$has(pack)) m.reloadResourcePack(pack);
             }
         }
         if (client()) org.kylepitcock.legacyconnector.v1_12_2.client.Minecraft1122.refreshResources();

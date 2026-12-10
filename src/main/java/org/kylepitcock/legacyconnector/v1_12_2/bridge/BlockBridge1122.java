@@ -105,6 +105,8 @@ public final class BlockBridge1122 {
         } else if (track) {
             modern = entity ? new org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122EntityRailBlock(block, p)
                     : new org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122RailBlock(block, p);
+        } else if ((modern = org.kylepitcock.legacyconnector.v1_12_2.compat.fluidlogged.FluidloggedBridge1122.host(block, p, entity)) != null) {
+            // a block of the bridged 1.12.2 waterlogging API: a modern waterloggable block (compat/fluidlogged)
         } else if (entity) {
             modern = new org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122EntityBlock(block, p);
         } else {

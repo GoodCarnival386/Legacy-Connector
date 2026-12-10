@@ -23,7 +23,11 @@ public final class CompatLibraryBridges {
             // Forestry 4.x's API (1.7.10 bee, machine and backpack addons: Gendustry, Magic Bees, ...) runs on Forestry Community Edition:
             // legacy species, effects, flowers and mutations become modern Forestry content, machine recipes modern recipes (runtime
             // compat/forestry). Forestry CE's own API is also forestry.api, so the legacy one is relocated; a legacy Forestry jar is not loaded.
-            new Bridge("Forestry", "forestry/api/", "forestry", "forestry")),
+            new Bridge("Forestry", "forestry/api/", "forestry", "forestry"),
+            // Fluidlogged API (1.12.2, mod id fluidlogged_api): fluids inside blocks are 1.21.1's own waterlogging. The jar (and its 109 coremod
+            // hooks into the removed 1.12 fluid code) is not loaded; its public API runs on the modern fluid state (shim
+            // legacyconnector/v1_12_2/git/jbredwards/fluidlogged_api/api, runtime v1_12_2/compat/fluidlogged). Toggle bridges.fluidlogged.enabled.
+            new Bridge("fluidlogged_api", "git/jbredwards/fluidlogged_api/api/", null, "fluidlogged")),
             // Forestry 4 internals that add-ons extend or call (Magic Bees' magic apiary and effect ring): exact classes, re-implemented in
             // the shim (legacyconnector/v1_7_10/forestry); the rest of Forestry's internals is not bridged.
             java.util.stream.Stream.of("apiculture/IApiary", "apiculture/inventory/IApiaryInventory", "apiculture/ApiaryBeeListener",

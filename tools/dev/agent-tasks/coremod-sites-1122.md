@@ -44,6 +44,27 @@ Run with `-PcoremodReport` to list every unmapped place in the log.
 | EntityRenderer.renderWorldPass (head) | Quark renderNausea | none: the hook rotates the GL modelview at the start of the world pass; the modern camera rotation is a PoseStack/Matrix built in GameRenderer.renderLevel, not GL state | no equivalent |
 | RenderBoat.doRender, RenderManager.renderEntity (after Render.doRender) | Quark renderBannerOnBoat, renderChain | none: both draw with legacy GL at the matrix of a vanilla renderer and receive the legacy Render/RenderManager; vanilla boats and entities are drawn by modern renderers whose matrix is not exposed as a legacy GL state at those points | no equivalent |
 
+## Round 7: the not-replayable rows made replayable (2026-12-10)
+
+Every NOT_REPLAYABLE row of round 6 was taken up again, grouped by the patched 1.12.2 method; each place is keyed by that method, never by a mod. The triage table now reads:
+
+| State | Hooks |
+|---|---|
+| replayed (a site binds it; 165 before this round, 257 new) | 422 |
+| handled by 1.21 itself (`CoremodNative1122`; 12 before, 12 new) | 24 |
+| bridged: Fluidlogged API is a dependency bridge now, its jar and its coremod are not loaded | 103 |
+| not replayable (reason per row) | 31 |
+
+New site classes, each initialised from `CoremodSitesMore1122.register` so the start report sees their keys: `client/CoremodLightmap1122` (lightmap: sky and colour constants, gamma, End/Nether light, the finished lightmap), `client/CoremodSitesRender1122` and `CoremodSitesRender1122b` (entity, item, player, GUI, GL state, skins, capes, language, splash, text boxes, window), `bridge/CoremodSitesGame1122` and `CoremodSitesGame1122b` (pistons, anvil, enchanting, food, profiler, chests and container sizes, beds, entity size, item use, loot, dungeons, monument, damage sources, villages), `bridge/CoremodSitesModern1122` and `CoremodSitesModern1122b` (network handlers, item entities, camera, renderer, peaceful regeneration, recipe book, sprint, boats, elytra, book tooltips and creative tabs, brewing stack limits, input, boss bars, crosshair, piston heads, options data fix, server particles). The 1.21 mixins are the `*Hook*1122*Mixin`, `*Render1122*Mixin`, `*Game1122*Mixin` and `*Modern1122*Mixin` classes listed in the wiki Mixin-Audit page.
+
+Villages: 1.21 villages are jigsaw villages with neither the 1.12.2 church nor its door helper, so `SinglePoolElementGame1122Mixin` replays the church hook on the village temple templates (`village/<type>/[zombie/]houses/<type>_temple_N`, a legacy Church view facing north whose spot lands beside the temple's brewing stand, else lectern) and the per-biome door hook through a structure processor on `village/...` templates (the answered door keeps facing, half, hinge, open and powered; the template's own door stays when the hook answers 1.12.2's door of that village style).
+
+Fluidlogged API (`compat/fluidlogged`, shim `git/jbredwards/fluidlogged_api/api`): bridged to 1.21 waterlogging. Water only and sources only; a block needs a waterlogged state (legacy blocks get one through the bridge); doors are not waterloggable in 1.21.1, so the 6 door hooks stay documented; legacy world generation does not waterlog.
+
+Still not replayable (31): Fluidlogged door hooks (6); 1.12.2 chunk render objects (RenderChunk, ChunkRenderContainer, ChunkRenderDispatcher: 7, Sodium replaces that pipeline anyway); glint colour (4, the 1.21 glint render type takes no colour); legacy GL camera/projection calls with no 1.21 call (nausea, orientCamera translate, pick-ray rewrite: 3); block fluid render branch and crack sprite (2); halves of method rewrites whose other half is not a hook (item entity movement 3, narrator key 1, workbench tile 1); `Entity.move` event-object hook sharing a key with a void site (1); `CommandEnchant` (Brigadier), the spawner DataFixer walker, the world-selection instance call (3).
+
+Nothing of this round was run in game (the user runs the tests); mixin targets and wrapped-call descriptors were checked by compile, `generateShimIndex` and `check_mixin_wrap_types.py`.
+
 ## Round 6: every hook of a 70-jar 1.12.2 set (2026-12-10)
 
 Hook list made offline, without a game: `tools/dev/coremod-hooks/HookList1122.java` runs each coremod jar's transformers over the 1.12.2 client classes (one jar at a time, with its reviewed dependencies) and records the static hook calls they insert, the same records `CoremodHookScan` writes at load time. 70 jars of the local 1.12.2 set insert hooks: 580 hook calls. `tools/dev/coremod-hooks/Coverage2.java` then initialises every site class and checks, per listed hook, that a site asks for its key and that its parameters, result type and constants bind the way `CoremodSites.bind` does (catches key typos and offered-type mistakes without a game).
