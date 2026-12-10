@@ -6,6 +6,8 @@
   "plugin": "org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin",
   "mixins": [
     "DimensionStorageFolderMixin",
+    "CrashReportTrimMixin",
+    "ItemStackComponentsReentryMixin",
     "SurfaceRuleStateEmulationMixin",
     "NoiseChunkEmulationMixin",
     "OreFeatureEmulationMixin",
