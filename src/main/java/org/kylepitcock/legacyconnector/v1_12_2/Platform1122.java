@@ -616,6 +616,8 @@ public final class Platform1122 implements LegacyPlatform {
                 }
             }
         }
+        // API libraries (an original jar beside its native successor): their holders name the native mod's content
+        org.kylepitcock.legacyconnector.v1_12_2.bridge.ApiLibraryHolders1122.inject();
     }
 
     /** The registry whose entry type the field type is or extends (a holder may be typed by the entry's own class), quietly null if none. */

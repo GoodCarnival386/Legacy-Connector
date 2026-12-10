@@ -43,7 +43,32 @@ public final class ModernNames {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/ModernNames");
     private static final String DIR = "/legacyconnector/modern-names/";
 
-    private record Table(String modern, List<String> from, Map<String, List<String>> items, Map<String, List<String>> tags) {}
+    private record Table(String modern, List<String> from, Map<String, List<String>> items, Map<String, List<String>> tags, Map<String, String> ids) {}
+
+    /**
+     * The modern id an old registry id of a served legacy namespace stands for: the table's {@code id} rows (old path -> modern path, for
+     * names the modern version changed: 1.12.2 Twilight Forest {@code force_field} is {@code violet_force_field}), else the same path in the
+     * modern namespace. Null when no table serves the namespace. Used where legacy code names a native mod's content (API libraries' object
+     * holders, v1_12_2/bridge/ApiLibraryHolders1122).
+     */
+    public static ResourceLocation modernIdOf(String namespace, String path) {
+        if (namespace == null || path == null) return null;
+        String ns = namespace.toLowerCase(Locale.ROOT);
+        for (Table t : cachedTables()) {
+            if (!t.from().contains(ns) && !t.modern().equals(ns)) continue;
+            String p = t.ids().getOrDefault(path.toLowerCase(Locale.ROOT), path.toLowerCase(Locale.ROOT));
+            return ResourceLocation.tryBuild(t.modern(), p);
+        }
+        return null;
+    }
+
+    private static volatile List<Table> cached;
+
+    private static List<Table> cachedTables() {
+        List<Table> t = cached;
+        if (t == null) cached = t = tables();
+        return t;
+    }
 
     /** A legacy item and its English name (lower case). */
     private record Named(ResourceLocation id, String english) {}
@@ -191,6 +216,7 @@ public final class ModernNames {
             List<String> from = new ArrayList<>();
             Map<String, List<String>> items = new LinkedHashMap<>();
             Map<String, List<String>> tags = new LinkedHashMap<>();
+            Map<String, String> ids = new HashMap<>();
             for (String line : body.split("\\R")) {
                 if (line.isBlank() || line.startsWith("#")) continue;
                 String[] c = line.split("\t");
@@ -204,11 +230,14 @@ public final class ModernNames {
                     case "tag" -> {
                         if (c.length >= 3) tags.put(c[1].strip(), List.of(c[2].strip().split("\\s*\\|\\s*")));
                     }
+                    case "id" -> {
+                        if (c.length >= 3) for (String old : c[2].strip().split("\\s*\\|\\s*")) ids.put(old.toLowerCase(Locale.ROOT), c[1].strip());
+                    }
                     default -> LOG.debug("{}: unknown line {}", file, line);
                 }
             }
             if (from.isEmpty()) from.add(modern);
-            out.add(new Table(modern, from, items, tags));
+            out.add(new Table(modern, from, items, tags, ids));
         }
         return out;
     }

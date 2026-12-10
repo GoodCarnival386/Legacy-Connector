@@ -91,7 +91,23 @@ Pack authors must convert the book, its task and reward definitions, and histori
 
 When an addon needs original Java classes that a native mod no longer ships, place a personal copy of the original Forge jar in `mods/1.12.2/api/`. If the native mod has a different ID, set `mods.alias.<legacy-id>=<native-id>` in `config/legacyconnector.properties`. The native provider must be installed and side-by-side libraries enabled. Keep the original jar out of the regular mod folders.
 
-Legacy Connector extracts the classes under each original mod entry point's package into a local library. It relocates those classes and their 1.12.2 callers together. The native mod owns its original packages, resources and lifecycle. The extracted library contains no other original resources, service registrations, automatic subscribers or configuration registrations. The one exception is textures: the jar's `assets/<ns>/textures/**` are extracted to `.legacyconnector/api/assets/` and served as the bottom-most "API library textures" pack, because add-ons draw them (TAIGA's molten fluids and their buckets use `tconstruct:blocks/fluids/molten_metal`); a mod's own copy of the same texture wins. APIs that rely on the old mod's startup callbacks or register data in an old registry still need an adapter. For example, an original Mantle jar supplies Pulsar classes to Natura beside modern Mantle, while Tinkers material addons need a separate integration with the native material registry.
+A 1.12.2 mod jar whose mod id a native mod of the pack already holds (the same mod, ported: Twilight Forest 1.12.2 beside Twilight Forest
+1.21.1) is moved there by itself (loader `NativeSuccessorApis1122`), since both copies cannot hold one mod id; jars a library bridge
+replaces are left to the bridge, and `mods.nativeApi.exclude = id, id` keeps a jar where it is.
+
+Legacy Connector extracts the classes under each original mod entry point's package into a local library. It relocates those classes and their 1.12.2 callers together. The native mod owns its original packages, resources and lifecycle. The extracted library contains no other original resources, service registrations, automatic subscribers or configuration registrations. The one exception is textures: the jar's `assets/<ns>/textures/**` are extracted to `.legacyconnector/api/assets/` and served as the bottom-most "API library textures" pack, because add-ons draw them (TAIGA's molten fluids and their buckets use `tconstruct:blocks/fluids/molten_metal`); a mod's own copy of the same texture wins. The library's object holders (`@GameRegistry.ObjectHolder` classes and fields) hold the native mod's blocks, items and effects of the
+same name (`v1_12_2/bridge/ApiLibraryHolders1122`, run with every holder pass); a native version that renamed something names it in the
+`id` rows of its `modern-names` table (`core/ModernNames`: Twilight Forest's `force_field` is `violet_force_field`, `frosty` is
+`frosted`). A holder typed with the original mod's own class (`BlockTFPortal`) stays null. APIs that rely on the old mod's startup callbacks or register data in an old registry still need an adapter. For example, an original Mantle jar supplies Pulsar classes to Natura beside modern Mantle, while Tinkers material addons need a separate integration with the native material registry.
+
+Twilight Forest 1.12.2 beside Twilight Forest 1.21.1 has such an adapter, for add-ons like Electroblob's Wizardry's Twilight Forest Spell
+Pack (`transform/compat/TwilightForestApi1122`, runtime `compat/twilightforest/TwilightForestNative1122`):
+
+- its proxy is a common proxy whose `spawnParticle` spawns the native particle of the same name on the client;
+- `TFConfig.dimension.dimensionID` is the 1.12 id of the native dimension;
+- its packet channel registers the mod's messages when it is made.
+
+Not covered yet: its shield capability (`CapabilityList.SHIELDS` stays null), so the Spell Pack's Fortification gives no shields.
 
 ## Library decision order
 

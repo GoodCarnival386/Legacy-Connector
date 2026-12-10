@@ -382,6 +382,18 @@ public final class Vanilla1122 {
         return p;
     }
 
+    /** A native mod's effect as a 1.12.2 potion (registered once under its modern id), or null when no effect has that id. */
+    public static synchronized legacyconnector.v1_12_2.net.minecraft.potion.Potion effectForModern(net.minecraft.resources.ResourceLocation id) {
+        if (id == null || !BuiltInRegistries.MOB_EFFECT.containsKey(id)) return null;
+        var key = new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(id.getNamespace(), id.getPath());
+        var known = Registries1122.POTIONS.find(key);
+        if (known != null) return known;
+        var p = new VanillaPotion();
+        p.setRegistryName(id.getNamespace(), id.getPath());
+        Registries1122.POTIONS.registerVanilla(p);
+        return p;
+    }
+
     public static legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment enchantment(String field) {
         var e = new VanillaEnchantment();
         e.setRegistryName("minecraft", field.toLowerCase(java.util.Locale.ROOT));

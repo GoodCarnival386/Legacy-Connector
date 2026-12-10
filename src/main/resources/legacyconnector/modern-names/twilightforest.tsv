@@ -55,3 +55,10 @@ item	ore_map	Blank Maze/Ore Map
 item	alpha_yeti_fur	Alpha Yeti Fur
 item	lamp_of_cinders	Lamp of Cinders
 tag	fiery_vial	fiery_blood|fiery_tears
+# id: modern path, then the old registry paths (1.12.2) the modern version renamed (| between alternatives); used where legacy code names
+# the native mod's content by id (API library object holders). Meta-variant blocks name their first variant.
+id	violet_force_field	force_field
+id	brown_thorns	thorns
+id	pink_castle_rune_brick	castle_rune_brick
+id	raw_ironwood	ironwood_raw
+id	frosted	frosty

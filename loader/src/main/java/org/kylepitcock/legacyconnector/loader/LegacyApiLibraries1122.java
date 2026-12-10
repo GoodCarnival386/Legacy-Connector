@@ -147,6 +147,7 @@ final class LegacyApiLibraries1122 {
             }
         }, 0);
         org.kylepitcock.legacyconnector.loader.transform.compat.TinkersApiBootstrap1122.isolate(nativeId, node);
+        org.kylepitcock.legacyconnector.loader.transform.compat.TwilightForestApi1122.isolate(nativeId, node);
         node.accept(writer);
         return writer.toByteArray();
     }
