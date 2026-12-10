@@ -376,7 +376,9 @@ public final class MetalCatalog {
             if (tm.ordinal() < 5) continue;
             try {
                 var repair = tm.customCraftingMaterial;
-                if (repair != null) {
+                // a repair item with subtypes (Botania's mana resources: manasteel, terrasteel, elementium) names no metal by itself, since
+                // a tool material holds only the item: those are matched by name (Alfheim's rune axe gave manasteel its stats)
+                if (repair != null && !repair.getHasSubtypes()) {
                     var modern = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$toModern(new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(repair, 1, 0));
                     if (!modern.isEmpty() && m.items.contains(modern.getItem())) return legacy(tm, "legacy tool material " + tm.name());
                 }

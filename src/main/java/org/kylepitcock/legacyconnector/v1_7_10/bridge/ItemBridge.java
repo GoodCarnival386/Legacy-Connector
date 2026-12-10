@@ -1020,7 +1020,9 @@ public final class ItemBridge {
     private static List<Integer> discoverMetas(Item item) {
         TreeSet<Integer> metas = new TreeSet<>();
         metas.add(0);
-        if (item.getHasSubtypes() && !retrying && (deferring || inOwnConstructor(item))) {
+        // an item registered by its own constructor is asked again after its mod's init even when it has no subtypes yet: the rest of the
+        // constructor may turn them on (Botania's ItemMod registers itself before setHasSubtypes(true): every ingot, petal and rune was one item)
+        if (!retrying && (item.getHasSubtypes() && deferring || inOwnConstructor(item))) {
             // Forge asked for subtypes when the creative tabs were filled, long after the mod's content existed;
             // some mods' getSubItems read content their preInit has not created yet. An item registered by its own constructor
             // lists its subtypes from fields the rest of the constructor fills (Applied Energistics 1.4.7's materials: every

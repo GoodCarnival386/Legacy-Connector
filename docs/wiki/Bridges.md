@@ -476,7 +476,8 @@ Some mods can only name a subtype once they have fully loaded (RotaryCraft build
 entity list or a language file their own loader reads), so it is registered under its number first. Once every mod has loaded, and again
 when a world starts (the client's languages are loaded then), the layer asks every numbered subtype for its name and keeps the answers in
 `config/legacyconnector/learned-names.txt` (`core/LearnedNames`, English only): from the next start on those subtypes have their names, the number
-an alias. Names a mod built from an error ("Invalid item: java.lang...Exception") are never used. 1.12.2 subtypes are named
+an alias. Names a mod built from an error ("Invalid item: java.lang...Exception") are never used. Every subtype name is kept in that file (a cache, read
+before asking the mod), so an id stays the same on every start, even one where the mod cannot name the subtype. 1.12.2 subtypes are named
 the same way (`ItemBridge1122.subtypeId`, English name from the generated translations). Two unregistered 1.6.4 blocks or items with the same
 name get the class name as suffix (`_v2` only when that is taken too).
 

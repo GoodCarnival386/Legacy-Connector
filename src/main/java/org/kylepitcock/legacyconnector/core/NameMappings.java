@@ -368,6 +368,12 @@ public final class NameMappings {
             if (name != null) {
                 now = ResourceLocation.fromNamespaceAndPath(base.getNamespace(), name);
                 source = source(kind, legacyModId, base.getNamespace(), derivedSub.getPath());
+            } else if (ownNamesOn(kind) && cached(base, derivedSub, taken) != null) {
+                // the name this subtype had on an earlier start (its own, or learned once its mod could name it): ids stay the same
+                // across starts even when the mod cannot name it this time
+                now = cached(base, derivedSub, taken);
+                OWN_IDS.add(now);
+                source = "cached";
             } else if (ownName != null && ownNamesOn(kind)) {
                 String own = own(ownName, derivedSub.getPath(), base.getNamespace(), from.getNamespace(), legacyModId);
                 String key = unlocalized == null ? null : own(() -> {
@@ -391,18 +397,8 @@ public final class NameMappings {
                 if (now != null) {
                     OWN_IDS.add(now);
                     source = "name";
-                }
-            }
-            if (now == null && ownNamesOn(kind)) {
-                // a name this subtype showed on an earlier start, once its mod could name it (LearnedNames)
-                String learned = LearnedNames.get(base.getNamespace(), derivedSub.getPath());
-                if (learned != null && !learned.equals(base.getPath())) {
-                    ResourceLocation id = ResourceLocation.fromNamespaceAndPath(base.getNamespace(), learned);
-                    if (!OWN_IDS.contains(id) && (taken == null || !taken.test(id))) {
-                        now = id;
-                        OWN_IDS.add(now);
-                        source = "learned";
-                    }
+                    // kept, so the subtype keeps this id even on a start where its mod cannot name it (LearnedNames)
+                    LearnedNames.learn(base.getNamespace(), derivedSub.getPath(), now.getPath());
                 }
             }
             if (now == null) {
@@ -416,6 +412,14 @@ public final class NameMappings {
             SUBTYPES.put(memo, now);
             return now;
         }
+    }
+
+    /** The cached name of a numbered subtype (core/LearnedNames) as an id still free, or null. */
+    private static ResourceLocation cached(ResourceLocation base, ResourceLocation derivedSub, java.util.function.Predicate<ResourceLocation> taken) {
+        String c = LearnedNames.get(base.getNamespace(), derivedSub.getPath());
+        if (c == null || c.equals(base.getPath())) return null;
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(base.getNamespace(), c);
+        return OWN_IDS.contains(id) || taken != null && taken.test(id) ? null : id;
     }
 
     /** Old id -> mapped id of the content of a kind renamed so far. */
