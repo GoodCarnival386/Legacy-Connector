@@ -86,6 +86,12 @@ public final class MigrateContext {
         HolderLookup.Provider p = current();
         if (p instanceof RegistryAccess ra) return ra;
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        // The client's own registries on a client thread: holders of the integrated server's (another instance with the same keys)
+        // made client stacks no packet could encode ("Can't find id for ... minecraft:sharpness" when a creative slot was sent)
+        if (FMLEnvironment.dist.isClient() && Client.onRenderThread()) {
+            RegistryAccess ra = Client.registries();
+            if (ra != null) return ra;
+        }
         if (server != null) return server.registryAccess();
         if (FMLEnvironment.dist.isClient()) {
             RegistryAccess ra = Client.registries();
@@ -148,6 +154,10 @@ public final class MigrateContext {
 
     /** Client-only classes stay out of this class's linkage. */
     private static final class Client {
+        static boolean onRenderThread() {
+            return com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread();
+        }
+
         static RegistryAccess registries() {
             var mc = net.minecraft.client.Minecraft.getInstance();
             if (mc == null) return null; // unit tests and early loading: no client instance yet

@@ -242,10 +242,12 @@ public class EnchantmentHelper {
     public static ItemStack addRandomEnchantment(java.util.Random random, ItemStack stack, int level) {
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (stack == null || server == null) return stack;
-        var registry = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+        // the registries of the side this runs on: the integrated server's holders on a client stack cannot be sent in a packet
+        var access = org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext.registries();
+        var registry = access.registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
         var modern = stack.mcc$modern();
         var result = net.minecraft.world.item.enchantment.EnchantmentHelper.enchantItem(net.minecraft.util.RandomSource.create(random.nextLong()),
-                modern, level, server.registryAccess(), registry.getTag(net.minecraft.tags.EnchantmentTags.IN_ENCHANTING_TABLE));
+                modern, level, access, registry.getTag(net.minecraft.tags.EnchantmentTags.IN_ENCHANTING_TABLE));
         if (result != modern) { // a book: vanilla turned this very stack into an enchanted book
             stack.setItem(legacyconnector.v1_7_10.net.minecraft.init.Items.enchanted_book);
             stack.mcc$modern().set(net.minecraft.core.component.DataComponents.STORED_ENCHANTMENTS,

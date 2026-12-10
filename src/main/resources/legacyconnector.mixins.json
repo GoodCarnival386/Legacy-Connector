@@ -77,6 +77,7 @@
     "ItemStackForgeCapsMixin",
     "LevelChunkForgeCapsMixin",
     "ItemStackSaveHolderMixin",
+    "ItemStackStreamHolderMixin",
     "EncoderCacheErrorsMixin",
     "AnvilMenuCostHookMixin",
     "ServerSprintHookMixin",
