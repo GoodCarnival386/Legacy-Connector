@@ -98,6 +98,17 @@ public final class CoremodSitesWorld {
 
     /** The places that are game events rather than code (tilling and trampling come with NeoForge events of their own). */
     static void register(net.neoforged.bus.api.IEventBus gameBus) {
+        if (LOSES_AIR.listed()) {
+            gameBus.addListener((net.neoforged.neoforge.event.entity.living.LivingBreatheEvent e) -> {
+                // the hook answers only "is it in water" (1.7.10's check); water breathing, aquatic mobs and invulnerable players still breathe
+                LivingEntity entity = e.getEntity();
+                Boolean loses = losesAir(entity);
+                if (loses == null) return;
+                if (!loses) e.setCanBreathe(true);
+                else if (!entity.canBreatheUnderwater() && !entity.hasEffect(net.minecraft.world.effect.MobEffects.WATER_BREATHING)
+                        && !(entity instanceof net.minecraft.world.entity.player.Player p && p.getAbilities().invulnerable)) e.setCanBreathe(false);
+            });
+        }
         if (TILL.listed()) {
             gameBus.addListener((net.neoforged.neoforge.event.level.BlockEvent.BlockToolModificationEvent e) -> {
                 if (e.isSimulated() || e.getItemAbility() != net.neoforged.neoforge.common.ItemAbilities.HOE_TILL || !(e.getLevel() instanceof ServerLevel level)) return;
@@ -305,6 +316,80 @@ public final class CoremodSitesWorld {
         if (block == null) return true;
         Object[] a = PISTON_PUSH.answer(block, legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), pos.getX(), pos.getY(), pos.getZ(), allowDestroy);
         return !(a != null && Boolean.FALSE.equals(a[0]));
+    }
+
+    /** ItemBucket.tryPlaceContainedLiquid, in place of setting the liquid: the hook sets it (or refuses). Values: world, x, y, z, block, metadata, flags. */
+    public static final Site BUCKET_PLACE = CoremodSites.site("bucket places its liquid",
+            new Class<?>[] {WORLD, int.class, int.class, int.class, BLOCK, int.class, int.class}, "net/minecraft/item/ItemBucket.func_77875_a(Lnet/minecraft/world/World;III)Z#replace:func_147465_d(IIILnet/minecraft/block/Block;II)Z").returns(boolean.class);
+
+    /** EntityLivingBase.onEntityUpdate, in place of "is the head in water": true makes the entity lose air. Value: the entity. */
+    public static final Site LOSES_AIR = CoremodSites.site("entity loses air", new Class<?>[] {LIVING}, "net/minecraft/entity/EntityLivingBase.func_70030_z()V#replace:func_70055_a(Lnet/minecraft/block/material/Material;)Z").returns(boolean.class);
+
+    /** MobSpawnerBaseLogic.spawnEntity, last thing: a spawner spawned this entity. Values: spawner, entity. */
+    public static final Site SPAWNER_SPAWNED = CoremodSites.site("spawner spawned an entity", new Class<?>[] {SPAWNER, ENTITY}, "net/minecraft/tileentity/MobSpawnerBaseLogic.func_98265_a(Lnet/minecraft/entity/Entity;)Lnet/minecraft/entity/Entity;#tail");
+
+    /** SpawnerAnimals.getRandomSpawningPointInChunk: the height a natural spawn tries. Values: world, x, y, z; returns y. */
+    public static final Site SPAWN_Y = CoremodSites.site("natural spawn height", new Class<?>[] {WORLD, int.class, int.class, int.class}, "net/minecraft/world/SpawnerAnimals.func_151350_a(Lnet/minecraft/world/World;II)Lnet/minecraft/world/ChunkPosition;#after:istore 6")
+            .returns(int.class);
+
+    /** EntityMob.getBlockPathWeight, the light brightness it weighs (monsters seek the dark). Values: brightness, mob; returns brightness. */
+    public static final Site MONSTER_PATH_LIGHT = CoremodSites.site("monster path light weight", new Class<?>[] {float.class, LIVING}, "net/minecraft/entity/monster/EntityMob.func_70783_a(III)F#after:invokevirtual net/minecraft/world/World.func_72801_o(III)F")
+            .returns(float.class);
+
+    /** EntitySpider.findPlayerToAttack, the brightness above which spiders are passive (0.5). Values: threshold, spider, brightness; returns threshold. */
+    public static final Site SPIDER_LIGHT = CoremodSites.site("spider passive above light", new Class<?>[] {float.class, LIVING, float.class}, "net/minecraft/entity/monster/EntitySpider.func_70782_k()Lnet/minecraft/entity/Entity;#after:ldc 0.5")
+            .returns(float.class);
+
+    /** {@link #BUCKET_PLACE}: the hook's answer (whether it placed the liquid), or null to leave it to the game. */
+    public static Boolean bucketPlace(Level level, BlockPos pos, BlockState state, int flags) {
+        if (!BUCKET_PLACE.active() || !(level instanceof ServerLevel sl) || !ownThread(sl)) return null;
+        Object block = BlockBridge.legacyBlock(state);
+        if (block == null) return null;
+        Object[] a = BUCKET_PLACE.answer(legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), pos.getX(), pos.getY(), pos.getZ(), block,
+                BlockBridge.legacyMeta(state), flags);
+        return a != null && a[0] instanceof Boolean b ? b : null;
+    }
+
+    /** {@link #LOSES_AIR}: whether the entity loses air (the hook's answer), or null to leave it to the game. */
+    public static Boolean losesAir(LivingEntity entity) {
+        if (!LOSES_AIR.active() || !(entity.level() instanceof ServerLevel sl) || !ownThread(sl)) return null;
+        Object legacy = EntityBridge.wrap(entity);
+        if (legacy == null) return null;
+        Object[] a = LOSES_AIR.answer(legacy);
+        return a != null && a[0] instanceof Boolean b ? b : null;
+    }
+
+    /** {@link #SPAWNER_SPAWNED} for a spawner block. */
+    public static void spawnerSpawned(ServerLevel level, BlockPos pos, net.minecraft.world.entity.Entity entity) {
+        if (!SPAWNER_SPAWNED.active() || !ownThread(level)) return;
+        var logic = spawner(level, pos);
+        Object legacy = EntityBridge.wrap(entity);
+        if (logic != null && legacy != null) SPAWNER_SPAWNED.fire(logic, legacy);
+    }
+
+    /** {@link #SPAWN_Y}: the position with the hooks' height (the column stays). */
+    public static BlockPos spawnHeight(Level level, BlockPos pos) {
+        if (pos == null || !SPAWN_Y.active() || !(level instanceof ServerLevel sl) || !ownThread(sl)) return pos;
+        Object[] a = SPAWN_Y.answer(legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), pos.getX(), pos.getY(), pos.getZ());
+        return a != null && a[0] instanceof Number n && n.intValue() != pos.getY() ? new BlockPos(pos.getX(), n.intValue(), pos.getZ()) : pos;
+    }
+
+    /** {@link #MONSTER_PATH_LIGHT}: the light cost a monster weighs a position by (1.21's cost is the brightness minus 0.5). */
+    public static float monsterPathCost(LivingEntity mob, float cost) {
+        if (!MONSTER_PATH_LIGHT.active() || !(mob.level() instanceof ServerLevel sl) || !ownThread(sl)) return cost;
+        Object legacy = EntityBridge.wrap(mob);
+        if (legacy == null) return cost;
+        Object r = MONSTER_PATH_LIGHT.modify(0, cost + 0.5F, legacy);
+        return r instanceof Number n ? n.floatValue() - 0.5F : cost;
+    }
+
+    /** {@link #SPIDER_LIGHT}: the brightness above which this spider stays passive. */
+    public static float spiderThreshold(LivingEntity spider, float threshold) {
+        if (!SPIDER_LIGHT.active() || !(spider.level() instanceof ServerLevel sl) || !ownThread(sl)) return threshold;
+        Object legacy = EntityBridge.wrap(spider);
+        if (legacy == null) return threshold;
+        Object r = SPIDER_LIGHT.modify(0, threshold, legacy, spider.getLightLevelDependentMagicValue());
+        return r instanceof Number n ? n.floatValue() : threshold;
     }
 
     /** Initialises the class (the start report counts these places). */
