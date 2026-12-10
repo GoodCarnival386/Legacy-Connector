@@ -956,6 +956,7 @@ public final class CoremodSitesWorld {
      * Keyed to the vanilla place, with what handles it.
      */
     public static final java.util.Map<String, String> NATIVE = java.util.Map.ofEntries(
+            java.util.Map.entry("net/minecraft/world/gen/structure/StructureStrongholdPieces$Stairs2.func_151553_a()Lnet/minecraft/world/ChunkPosition;#replace:func_151553_a()Lnet/minecraft/world/ChunkPosition;", "1.21's eyes of ender fly to the stronghold's portal room"),
             java.util.Map.entry("net/minecraft/block/BlockDirt.func_149643_k(Lnet/minecraft/world/World;III)I#replace:func_72805_g(III)I", "coarse dirt is a 1.21 block with its own drop, item and creative entry"),
             java.util.Map.entry("net/minecraft/block/BlockDirt.func_149644_j(I)Lnet/minecraft/item/ItemStack;#replace:func_149644_j(I)Lnet/minecraft/item/ItemStack;", "coarse dirt is a 1.21 block with its own drop, item and creative entry"),
             java.util.Map.entry("net/minecraft/block/BlockDirt.func_149666_a(Lnet/minecraft/item/Item;Lnet/minecraft/creativetab/CreativeTabs;Ljava/util/List;)V#replace:<init>(Lnet/minecraft/block/Block;II)V", "coarse dirt is a 1.21 block with its own drop, item and creative entry"),
