@@ -60,6 +60,21 @@ public final class ReflectiveEventBus {
         }
     }
 
+    /**
+     * Client hook around the handlers of HUD events (legacy overlays drawn from RenderGameOverlayEvent and RenderTickEvent): it measures where
+     * each handler draws and moves it out of the way of the others (client HudLayout). Null on a server.
+     */
+    public interface HudHook {
+        boolean covers(Class<?> eventClass);
+
+        /** Before one handler runs for a covered event; returns what {@link #exit} needs, or null when it has nothing to undo. */
+        Object enter(Object event, String handler, Object ownerToken);
+
+        void exit(Object token);
+    }
+
+    public static volatile HudHook hudHook;
+
     private record Listener(Object owner, Class<?> eventType, int priority, boolean receiveCanceled, MethodHandle handle, String name, Class<?> generic, Object ownerToken) {}
 
     /** The type argument of a handler's event parameter ({@code Register<Item>} gives Item), or null for raw and wildcard parameters. */
@@ -347,6 +362,8 @@ public final class ReflectiveEventBus {
     /** @return true if the event was canceled */
     public boolean post(Object event) {
         List<Listener> targets = targets(event.getClass());
+        HudHook hud = hudHook;
+        boolean hudEvent = hud != null && hud.covers(event.getClass());
         // indexed: posted for every entity every tick and for HUD elements every frame (no iterator, no lambda per post)
         for (int i = 0, count = targets.size(); i < count; i++) {
             Listener l = targets.get(i);
@@ -354,7 +371,9 @@ public final class ReflectiveEventBus {
             if (!l.receiveCanceled && canceledBefore) continue;
             if (l.generic != null && event instanceof GenericEventType g && g.mcc$genericType() != l.generic) continue;
             Object previousOwner = l.ownerToken == null ? null : adapter.enter(l.ownerToken);
+            Object hudToken = null;
             try {
+                if (hudEvent) hudToken = hud.enter(event, l.name, l.ownerToken);
                 if (TRACE_HANDLERS != null && l.name.contains(TRACE_HANDLERS) && traceCount++ < 60) {
                     LOG.info("[{}] Legacy handler {} runs for {}", name, l.name, event.getClass().getName());
                 }
@@ -385,7 +404,11 @@ public final class ReflectiveEventBus {
                 if (t instanceof Error err && !(t instanceof LinkageError)
                         && !(t instanceof org.spongepowered.asm.mixin.transformer.throwables.IllegalClassLoadError)) throw err;
             } finally {
-                if (l.ownerToken != null) adapter.exit(previousOwner);
+                try {
+                    if (hudToken != null) hud.exit(hudToken);
+                } finally {
+                    if (l.ownerToken != null) adapter.exit(previousOwner);
+                }
             }
         }
         return adapter.isCanceled(event);

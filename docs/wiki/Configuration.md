@@ -104,6 +104,11 @@ See [Performance](Performance.md#client-memory-and-frame-time-switches) for what
 
 Ores (full blocks whose name has `ore` as a word) get a hidden `<name>_deepslate` twin automatically: the same legacy block (drops, hardness, behaviour) with its stone background replaced by deepslate. Where a generator places an ore into deepslate (the deep layer, and the deepslate band just above y=0) the twin is placed instead. Ores with tile entities are not duplicated. The ore texture of the normal block can also sit on a deepslate background (`oreBackgrounds.stone=deepslate`).
 
+## Legacy HUD layout
+
+Where legacy mods' HUD overlays are moved is kept in `config/legacyconnector-hud.json`, edited in game from Options > "Legacy HUD..." (see
+[Rendering](Rendering.md#legacy-hud-overlays-automatic-layout-and-the-editor)).
+
 ## Legacy mods' own config files
 
 Legacy mods keep their Forge `Configuration` files (`config/*.cfg`) as in the original game. One difference: a true/false option the

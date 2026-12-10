@@ -282,6 +282,7 @@
     "LevelChunkHeldFluidHook1122r9DMixin"
   ],
   "client": [
+    "GuiGraphicsHudMeasureMixin",
     "CameraHook1122r8AMixin",
     "GameRendererHook1122r8AMixin",
     "ItemRendererGlintHook1122r8AMixin",

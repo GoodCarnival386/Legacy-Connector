@@ -964,6 +964,9 @@ public final class RenderContext {
     /** {@link #mcc$drawString(GuiGraphics, net.minecraft.client.gui.Font, String, int, int, int, boolean)} for styled text (a legacy font renderer's unicode flag). */
     public static int mcc$drawString(GuiGraphics gui, net.minecraft.client.gui.Font font, net.minecraft.util.FormattedCharSequence text, int x, int y, int argb, boolean shadow) {
         if (!mcc$guiDepthOff()) return gui.drawString(font, text, x, y, argb, shadow);
+        if (org.kylepitcock.legacyconnector.client.hud.HudLayout.measuring) {
+            org.kylepitcock.legacyconnector.client.hud.HudLayout.mark(gui.pose().last().pose(), x, y, x + font.width(text), y + 9);
+        }
         int end = font.drawInBatch(text, x, y, argb, shadow, gui.pose().last().pose(), gui.bufferSource(),
                 net.minecraft.client.gui.Font.DisplayMode.SEE_THROUGH, 0, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
         gui.flush();
@@ -972,6 +975,9 @@ public final class RenderContext {
 
     public static int mcc$drawString(GuiGraphics gui, net.minecraft.client.gui.Font font, String text, int x, int y, int argb, boolean shadow) {
         if (!mcc$guiDepthOff()) return gui.drawString(font, text, x, y, argb, shadow);
+        if (org.kylepitcock.legacyconnector.client.hud.HudLayout.measuring) {
+            org.kylepitcock.legacyconnector.client.hud.HudLayout.mark(gui.pose().last().pose(), x, y, x + font.width(text), y + 9);
+        }
         int end = font.drawInBatch(text, x, y, argb, shadow, gui.pose().last().pose(), gui.bufferSource(),
                 net.minecraft.client.gui.Font.DisplayMode.SEE_THROUGH, 0, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
         gui.flush();
@@ -1377,6 +1383,10 @@ public final class RenderContext {
         }
         PoseStack p = pose(s);
         if (p == null) return;
+        // a legacy HUD handler runs: where it draws (client HudLayout keeps such overlays apart)
+        if (org.kylepitcock.legacyconnector.client.hud.HudLayout.measuring && s.capture == null && gui(s) != null) {
+            org.kylepitcock.legacyconnector.client.hud.HudLayout.markQuad(p.last().pose(), v0, v1, v2, v3);
+        }
         Capture capture = s.capture;
         if (capture != null) {
             org.joml.Matrix4f m = p.last().pose();
