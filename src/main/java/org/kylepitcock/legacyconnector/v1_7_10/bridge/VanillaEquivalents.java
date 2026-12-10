@@ -8,7 +8,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 
 /**
- * Content that old mods added because 1.7.10 lacked it but modern vanilla has (the 1.8 stones of Chisel, Botania and Gany's Surface).
+ * Content that old mods added because 1.7.10 lacked it but modern vanilla has (the 1.8 stones of Chisel, Botania and Gany's Surface; mods'
+ * own mutton, rabbit and beetroot foods, see {@link #considerItem}).
  * A mod block that is one of them stands for the vanilla block: placing, world generation, drops and recipe ingredients/results use the
  * vanilla block and item, so the mod's recipes take and give vanilla stone (its own bricks and chiseled forms are crafted from vanilla
  * andesite) and the world holds one kind of each stone. Its other metadata values (bricks, chiseled, basalt, ...) stay the mod's own.
@@ -90,5 +91,60 @@ public final class VanillaEquivalents {
     public static Item item(Block block, int meta) {
         var modern = block(block, meta);
         return modern == null ? null : modern.asItem();
+    }
+
+    // ---- items: foods 1.7.10 lacked that mods added themselves (mutton, rabbit, beetroot) ----
+
+    /**
+     * Item registry name (without domain and a leading "item.", lower case, underscores dropped) -> modern vanilla item. Only food items
+     * without subtypes or damage count: a mod's mutton is the vanilla mutton, so every vanilla use (smoker and campfire recipes, wolves,
+     * other mods' recipes and tags) takes it, and the world holds one kind of mutton.
+     */
+    private static final Map<String, String> ITEM_BY_NAME = Map.ofEntries(
+            Map.entry("mutton", "minecraft:mutton"), Map.entry("muttonraw", "minecraft:mutton"), Map.entry("rawmutton", "minecraft:mutton"),
+            Map.entry("muttoncooked", "minecraft:cooked_mutton"), Map.entry("cookedmutton", "minecraft:cooked_mutton"),
+            Map.entry("rabbitraw", "minecraft:rabbit"), Map.entry("rawrabbit", "minecraft:rabbit"),
+            Map.entry("rabbitcooked", "minecraft:cooked_rabbit"), Map.entry("cookedrabbit", "minecraft:cooked_rabbit"),
+            Map.entry("rabbitstew", "minecraft:rabbit_stew"),
+            Map.entry("beetroot", "minecraft:beetroot"), Map.entry("beetrootsoup", "minecraft:beetroot_soup"));
+
+    /** Copy on write like {@link #blocks}: legacy item -> vanilla item, and vanilla item -> the first legacy item standing for it. */
+    private static volatile Map<legacyconnector.v1_7_10.net.minecraft.item.Item, Item> items = Map.of();
+    private static volatile Map<Item, legacyconnector.v1_7_10.net.minecraft.item.Item> legacyItems = Map.of();
+
+    /** Called when a mod registers an item under {@code name}; true when it now stands for a vanilla item. */
+    static synchronized boolean considerItem(legacyconnector.v1_7_10.net.minecraft.item.Item item, String name) {
+        if (item == null || name == null || item.mcc$vanilla != null || items.containsKey(item)) return false;
+        if (!(item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemFood) || item.getHasSubtypes() || item.isDamageable()) return false;
+        String key = name.toLowerCase(java.util.Locale.ROOT);
+        int colon = key.indexOf(':');
+        if (colon >= 0) key = key.substring(colon + 1);
+        if (key.startsWith("item.")) key = key.substring("item.".length());
+        key = key.replace("_", "");
+        String vanilla = ITEM_BY_NAME.get(key);
+        if (vanilla == null) return false;
+        var modern = org.kylepitcock.legacyconnector.core.host.HostRegistries.get(BuiltInRegistries.ITEM, ResourceLocation.parse(vanilla));
+        if (modern == null || modern == net.minecraft.world.item.Items.AIR) return false;
+        Map<legacyconnector.v1_7_10.net.minecraft.item.Item, Item> next = new IdentityHashMap<>(items);
+        next.put(item, modern);
+        items = next;
+        if (!legacyItems.containsKey(modern)) {
+            Map<Item, legacyconnector.v1_7_10.net.minecraft.item.Item> back = new IdentityHashMap<>(legacyItems);
+            back.put(modern, item);
+            legacyItems = back;
+        }
+        return true;
+    }
+
+    /** The vanilla item a mod item stands for, or null. */
+    public static Item item(legacyconnector.v1_7_10.net.minecraft.item.Item item) {
+        Map<legacyconnector.v1_7_10.net.minecraft.item.Item, Item> now = items;
+        return now.isEmpty() ? null : now.get(item);
+    }
+
+    /** The mod item legacy code sees for a vanilla item one stands for (the first registered), or null. */
+    public static legacyconnector.v1_7_10.net.minecraft.item.Item legacyItem(Item modern) {
+        Map<Item, legacyconnector.v1_7_10.net.minecraft.item.Item> now = legacyItems;
+        return now.isEmpty() ? null : now.get(modern);
     }
 }

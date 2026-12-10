@@ -471,6 +471,11 @@ public final class ItemBridge {
                 derivedBase, domain, () -> BlockBridge.ownName(item.getUnlocalizedName()), BlockBridge::idTaken, derivedBase.getPath(), name);
         index(legacyName, nextId++, item);
         MOD_ITEMS.add(item);
+        if (VanillaEquivalents.considerItem(item, name)) {
+            // its stacks are the vanilla item from now on, and that vanilla item reads back as this item: drop cached answers
+            LEGACY_OF_MODERN.clear();
+            cacheGeneration++;
+        }
         for (int meta : discoverMetas(item)) {
             LegacyItemAdapter adapter = new LegacyItemAdapter(item, meta, properties(item));
             item.mcc$variants.put(meta, LegacyRegistrar.register(BuiltInRegistries.ITEM, variantId(item, base, meta), adapter));
@@ -1179,6 +1184,8 @@ public final class ItemBridge {
             var vanillaItem = VanillaEquivalents.item(ib.mcc$block(), meta);
             if (vanillaItem != null) return new net.minecraft.world.item.ItemStack(vanillaItem, count);
         }
+        var equivalent = VanillaEquivalents.item(item);
+        if (equivalent != null) return new net.minecraft.world.item.ItemStack(equivalent, count);
         if (item.mcc$variants.isEmpty()) {
             LOG.debug("ItemStack created for unregistered legacy item {}", item);
             var probe = new net.minecraft.world.item.ItemStack(Items.BARRIER, Math.max(count, 1));
@@ -1240,6 +1247,9 @@ public final class ItemBridge {
             Item spawnEgg = BY_NAME.get(SPAWN_EGG);
             if (spawnEgg != null) return spawnEgg;
         }
+        // a vanilla item a mod's own item stands for (a mod's mutton) is that mod item to legacy code, so the mod's own checks still match
+        Item standIn = VanillaEquivalents.legacyItem(modern);
+        if (standIn != null) return standIn;
         Object[] reverse = vanillaReverse(modern);
         if (reverse != null) return (Item) reverse[0];
         ResourceLocation rl = BuiltInRegistries.ITEM.getKey(modern);
@@ -1366,6 +1376,13 @@ public final class ItemBridge {
             return moved;
         }
         if (!(stack.getItem() instanceof LegacyItemHolder holder)) return stack;
+        var standsFor = VanillaEquivalents.item(item);
+        if (standsFor != null) {
+            // a stack made before the item was found to stand for a vanilla item (saved inventories too) becomes that item
+            net.minecraft.world.item.ItemStack moved = stack.transmuteCopy(standsFor, stack.getCount());
+            moved.remove(CompatComponents.legacyMeta());
+            return moved;
+        }
         if (item instanceof ItemBlock ib && ib.mcc$block() != null) {
             // a stack of a mod's 1.8 stone built before the mod named it (Botania's recipes, made before its ore dictionary entries) becomes
             // the vanilla stone it stands for, as stacks made later do
