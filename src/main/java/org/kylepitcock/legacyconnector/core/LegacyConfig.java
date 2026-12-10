@@ -66,6 +66,12 @@ public final class LegacyConfig {
             # smelt 1:1 in legacy furnaces (deepslate and copper ores count as ores either way).
             oreDictionary.rawOresAsOres = true
 
+            # The same thing from different mods counts as one, as packs did with the ore dictionary: a legacy mod's plant, flower, sapling,
+            # leaves, log, planks, food or seed and another mod's (or vanilla's) with the same English name share a tag
+            # (legacyconnector:same/<kind>/<name>), and legacy recipes take any of them. Tools, armor, machines, ores and materials are never
+            # joined (no progression changes). false: each mod's item stays its own.
+            oreDictionary.sameThings = true
+
             # Texture style. modern: legacy mods' copies of old vanilla art become the modern textures (modernizeTextures, oreBackgrounds,
             # textures.modernLeaves). legacy: the reverse, legacy textures keep their old art and modern mods' ores get Programmer Art's
             # stone behind them. auto (default): legacy while the Programmer Art resource pack is on, modern otherwise.
@@ -508,6 +514,14 @@ public final class LegacyConfig {
     /** {@code oreDictionary.rawOresAsOres} (on): raw iron, gold and copper are in the 1.12.2 ore dictionary as oreIron, oreGold, oreCopper (VanillaOres). */
     public static boolean rawOresAsOres() {
         return bool("oreDictionary.rawOresAsOres", true);
+    }
+
+    /**
+     * {@code oreDictionary.sameThings} (on): a legacy mod's plant, sapling, leaves, log, planks, food or seed and another mod's (or vanilla's) with the
+     * same name share a tag, and legacy recipes take any of them (core/recipe/SameThings).
+     */
+    public static boolean sameThings() {
+        return bool("oreDictionary.sameThings", true);
     }
 
     /** Whether legacy block subtypes are flattened into blocks of their own (see BlockFlattening1710). */
