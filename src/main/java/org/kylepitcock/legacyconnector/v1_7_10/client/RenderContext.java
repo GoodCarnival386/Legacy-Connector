@@ -1512,7 +1512,7 @@ public final class RenderContext {
 
     private record Attribs(int mask, boolean texture2d, boolean blend, int blendSrc, int blendDst, boolean legacyDepthTest,
             boolean depthTest, int depthFunc, boolean depthWrite, int colorWrite, boolean lighting, boolean alphaTest, int alphaFunc, float alphaRef, float r, float g, float b, float a,
-            int activeUnit, boolean lightmap) {}
+            int activeUnit, boolean lightmap, ResourceLocation texture, String sheet) {}
 
     private static final int GL_CURRENT_BIT = 0x1, GL_LIGHTING_BIT = 0x40, GL_DEPTH_BUFFER_BIT = 0x100, GL_ENABLE_BIT = 0x2000,
             GL_COLOR_BUFFER_BIT = 0x4000, GL_TEXTURE_BIT = 0x40000;
@@ -1521,7 +1521,7 @@ public final class RenderContext {
         State s = st();
         if (s.attribs.size() >= 16) return; // GL's own limit (GL_STACK_OVERFLOW): a renderer that never pops must not grow it
         s.attribs.push(new Attribs(mask, s.texture2d, s.blend, s.blendSrc, s.blendDst, s.legacyDepthTest, s.depthTest, s.depthFunc, s.depthWrite,
-                s.colorWrite, s.lighting, s.alphaTest, s.alphaFunc, s.alphaRef, s.r, s.g, s.b, s.a, s.activeUnit, s.lightmap));
+                s.colorWrite, s.lighting, s.alphaTest, s.alphaFunc, s.alphaRef, s.r, s.g, s.b, s.a, s.activeUnit, s.lightmap, s.texture, s.sheet));
     }
 
     /** Puts the saved values back through the legacy GL calls, so the real GL state follows the emulated one. */
@@ -1556,6 +1556,12 @@ public final class RenderContext {
         if ((m & GL_CURRENT_BIT) != 0) {
             st.bakeColorDep |= st.bakeColor != 0; // the colour goes back to what it was: what the list drew in between depends on it
             color(s.r(), s.g(), s.b(), s.a());
+        }
+        // GL_TEXTURE_BIT also saves the bound texture: DragonAPI's tooltip pushes every attribute, draws its text (binding the font sheet)
+        // and pops, and ChromatiCraft's Lexicon then drew its book art without binding it again, as the font atlas (a wall of characters)
+        if ((m & GL_TEXTURE_BIT) != 0 && s.texture() != null && !s.texture().equals(st.texture)) {
+            bindTexture(s.texture());
+            st.sheet = s.sheet();
         }
         st.activeUnit = (m & GL_TEXTURE_BIT) != 0 ? s.activeUnit() : current;
     }

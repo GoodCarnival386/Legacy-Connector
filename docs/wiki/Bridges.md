@@ -692,6 +692,13 @@ tool material, a modern tier or a Tinkers material, never the defaults guessed f
 Tetra's gem category. Tinkers material items are its Part Builder entries worth one ingot (value 2), so shards, rods and blocks are not
 material items.
 
+Hides, scales, fibres, bones and rods (Tetra's skin, scale, fibre, bone and rod categories: straps, grips, bindings, bone heads, handles)
+come only from a hand-reviewed list, `legacyconnector/tetra-extra-materials.tsv` (item id, category, tier), not from item names: names
+took Tinkers' parts made of bone (`pickaxehead_bone`), tools (dowsing rods) and fuel cells. A listed item absent from the game is skipped.
+Stats are Tetra's own leather, turtle scute, string, bone or blaze rod, raised by the tier: how much goes into making the item (0 a plain
+drop, 1 a rarer drop or crafted from plain items, 2 crafted from crafted items or by infusion, 3 the end of a crafting chain), or the
+item's rarity if that is higher.
+
 ## Tinkers' Construct 1.7.10 materials for other mods' metals
 
 When Tinkers' Construct 1.7.10 runs, `compat/tinkers/TinkersMetals1710` gives it a tool material for every metal and gem of the pack it has

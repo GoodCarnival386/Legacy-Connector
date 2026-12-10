@@ -9,11 +9,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.regex.Pattern;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
@@ -21,37 +18,33 @@ import org.kylepitcock.legacyconnector.compat.MetalCatalog;
 import org.kylepitcock.legacyconnector.compat.MetalCatalog.Metal;
 
 /**
- * Tetra materials for every mod's hides, scales, fibres, bones and rods (the materials of Tetra's handles, bindings, straps, grips and bone
- * heads; Tetranomicon's categories for other mods' items), found by item name
- * as a Tetra add-on data pack would list them: {@code *_leather}, {@code *_hide}, {@code *_pelt}, {@code *_fur} (skin);
- * {@code *_scale}, {@code *_scute}, {@code *_chitin}, {@code *_carapace} (scale); {@code *_string}, {@code *_twine}, {@code *_thread},
- * {@code *_fiber}, {@code *_rope}, {@code *_sinew}, {@code *_silk}, {@code *_yarn}, {@code *_vine} (fibre); {@code *_bone}, {@code *_horn},
- * {@code *_tusk}, {@code *_tooth}, {@code *_fang}, {@code *_claw} (bone); {@code *_rod} (rod). Their stats are Tetra's own leather, turtle
- * scute and string, scaled by the item's rarity (an epic dragon scale is worth more than a common lizard hide, as Tetra's phantom membrane and
- * dragon sinew are worth more than string). Blocks, armor and single-stack items (tools) are never materials.
+ * Tetra materials for other mods' hides, scales, fibres, bones and rods (the materials of Tetra's handles, bindings, straps, grips and bone
+ * heads; Tetranomicon's categories for other mods' items). Only the hand-reviewed items of legacyconnector/tetra-extra-materials.tsv become
+ * materials (guessing by item name took tool parts made of bone and tools named rods); categories skin, scale, fibre, bone and rod. Their stats are Tetra's own leather, turtle
+ * scute and string, scaled by the listed tier (how much goes into making it) or the item's rarity, whichever is higher, as Tetra's phantom membrane and
+ * dragon sinew are worth more than string.
  */
 final class TetraExtraMaterials {
     private TetraExtraMaterials() {}
 
     /** One category's base material (Tetra's own of that category) and how it is recognised. */
-    record Template(String category, Pattern words, float primary, float secondary, float tertiary, int durability, int integrityGain,
+    record Template(String category, float primary, float secondary, float tertiary, int durability, int integrityGain,
                     int magic, String toolLevel, float efficiency, String requiredTool, String requiredLevel, String[] textures, String source) {}
 
-    /** In match order: a "bone_scale" is a scale, a "horn_string" a fibre. */
+    /** The categories, with Tetra's own material of each as the base. */
     static final Map<String, Template> TEMPLATES = new LinkedHashMap<>();
 
     static {
-        add(new Template("scale", Pattern.compile("(^|_)(scale|scales|scute|scutes|chitin|carapace|plate_scale)$"), 3.8F, 1.5F, 3.0F, 220, 4, 88,
+        add(new Template("scale", 3.8F, 1.5F, 3.0F, 220, 4, 88,
                 null, 0.0F, "cut", "gold", new String[] {"scale", "skin", "crude", "default"}, "like Tetra's turtle scute"));
-        add(new Template("skin", Pattern.compile("(^|_)(leather|hide|hides|pelt|pelts|fur|skin)$"), 3.0F, 2.0F, 4.5F, 198, 4, 90,
+        add(new Template("skin", 3.0F, 2.0F, 4.5F, 198, 4, 90,
                 null, 0.0F, "cut", "gold", new String[] {"skin", "crude", "default"}, "like Tetra's leather"));
-        add(new Template("fibre", Pattern.compile("(^|_)(string|twine|thread|fiber|fibre|fibers|fibres|rope|sinew|silk|yarn|cord|vine|vines)$"), 1.0F,
+        add(new Template("fibre", 1.0F,
                 0.8F, 3.0F, 200, 3, 90, null, 0.0F, "cut", "wood", new String[] {"crude", "default"}, "like Tetra's string"));
         // Tetranomicon's horns, teeth and tusks are bone materials: Tetra's bone (stone level, mines)
-        add(new Template("bone", Pattern.compile("(^|_)(bone|bones|horn|horns|tusk|tusks|tooth|teeth|fang|fangs|claw|claws|antler|antlers|talon|talons)$"),
-                5.0F, 1.9F, 4.5F, 120, 5, 108, "stone", 4.5F, "hammer_dig", "wood", new String[] {"bone", "crude"}, "like Tetra's bone"));
+        add(new Template("bone", 5.0F, 1.9F, 4.5F, 120, 5, 108, "stone", 4.5F, "hammer_dig", "wood", new String[] {"bone", "crude"}, "like Tetra's bone"));
         // rods (handles): between Tetra's stick and blaze rod
-        add(new Template("rod", Pattern.compile("(^|_)(rod|rods)$"), 3.5F, 0.5F, 3.0F, 111, 5, 100, null, 0.0F, "hammer_dig", "wood",
+        add(new Template("rod", 3.5F, 0.5F, 3.0F, 111, 5, 100, null, 0.0F, "hammer_dig", "wood",
                 new String[] {"crude", "default"}, "like Tetra's blaze rod"));
     }
 
@@ -59,43 +52,52 @@ final class TetraExtraMaterials {
         TEMPLATES.put(t.category, t);
     }
 
-    /** The hides, scales and fibres of every mod, keyed by item name (one material per name, all mods' items of that name). */
+    /** The hand-reviewed list (legacyconnector/tetra-extra-materials.tsv): item id, category, tier. */
+    record Listed(ResourceLocation item, String category, int tier) {}
+
+    static List<Listed> listed() {
+        List<Listed> out = new ArrayList<>();
+        try (var in = TetraExtraMaterials.class.getResourceAsStream("/legacyconnector/tetra-extra-materials.tsv")) {
+            if (in == null) return out;
+            for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) {
+                if (line.isBlank() || line.startsWith("#")) continue;
+                String[] f = line.split("\t");
+                ResourceLocation id = ResourceLocation.tryParse(f[0].trim());
+                if (id == null || f.length < 3 || !TEMPLATES.containsKey(f[1].trim())) continue;
+                out.add(new Listed(id, f[1].trim(), Math.max(0, Math.min(3, Integer.parseInt(f[2].trim())))));
+            }
+        } catch (java.io.IOException | RuntimeException e) {
+            return out;
+        }
+        return out;
+    }
+
+    /** The listed hides, scales, fibres, bones and rods that are in the game, keyed by item name (one material per item). */
     static List<TetraMaterials.Entry> collect(Set<String> existingItems, Set<String> taken) {
         Map<String, Metal> found = new TreeMap<>();
         Map<String, Template> kinds = new TreeMap<>();
-        for (Item item : BuiltInRegistries.ITEM) {
-            ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
-            if (id.getNamespace().equals("minecraft") || existingItems.contains(id.toString())) continue;
-            if (item instanceof BlockItem || item instanceof ArmorItem) continue;
+        for (Listed l : listed()) {
+            if (!BuiltInRegistries.ITEM.containsKey(l.item()) || existingItems.contains(l.item().toString())) continue;
+            Item item = BuiltInRegistries.ITEM.get(l.item());
+            Template t = TEMPLATES.get(l.category());
             ItemStack stack;
             try {
                 stack = new ItemStack(item);
-                if (stack.getMaxStackSize() <= 1) continue;
             } catch (RuntimeException | LinkageError e) {
                 continue;
             }
-            String path = id.getPath().toLowerCase(Locale.ROOT);
-            Template t = null;
-            for (Template c : TEMPLATES.values()) {
-                if (c.words.matcher(path).find()) {
-                    t = c;
-                    break;
-                }
-            }
-            if (t == null) continue;
-            String name = taken.contains(path) ? id.getNamespace() + "_" + path : path;
-            if (taken.contains(name)) continue;
+            String path = l.item().getPath().toLowerCase(Locale.ROOT);
+            String name = taken.contains(path) || found.containsKey(path) ? l.item().getNamespace() + "_" + path : path;
+            if (taken.contains(name) || found.containsKey(name)) continue;
             Metal m = MetalCatalog.metal(found, name, false);
             if (m == null) continue;
             m.items.add(item);
             kinds.put(name, t);
-            int bonus = rarityBonus(stack);
-            if (m.stats == null || bonus > m.stats.harvestLevel()) {
-                // harvest level here only carries the rarity step (0 common .. 3 epic) to material()
-                String step = bonus == 0 ? "wood" : bonus == 1 ? "stone" : bonus == 2 ? "iron" : "diamond";
-                m.stats = new MetalCatalog.Stats(Math.round(t.durability * factor(bonus)), 0.0F, 0.0F, 15, step,
-                        t.source + (bonus > 0 ? ", " + stack.getRarity().name().toLowerCase(Locale.ROOT) : ""));
-            }
+            int bonus = Math.max(l.tier(), rarityBonus(stack));
+            // harvest level here only carries the tier (0 plain .. 3 end product) to material()
+            String step = bonus == 0 ? "wood" : bonus == 1 ? "stone" : bonus == 2 ? "iron" : "diamond";
+            m.stats = new MetalCatalog.Stats(Math.round(t.durability * factor(bonus)), 0.0F, 0.0F, 15, step,
+                    t.source + (bonus > 0 ? ", tier " + bonus : ""));
         }
         List<TetraMaterials.Entry> out = new ArrayList<>();
         for (Metal m : found.values()) out.add(new TetraMaterials.Entry(m, kinds.get(m.name).category));
