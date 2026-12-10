@@ -416,6 +416,14 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                                 notSupportedNotes.add(Mc125Jars.reportLine(p.getFileName().toString(), unsupported));
                                 continue;
                             }
+                            if (jar == null && packaged == null && MixinOnlyJars.isMixinOnly(p)) {
+                                // a legacy mod's mixin-config jar (Solaris's solaris-mixins.jar): no classes, so no version of its own; its
+                                // configs go to the jar holding the mixins (MixinOnlyJars.adopt). Claimed so NeoForge's scan of mods/ does not
+                                // warn that it is "not a valid mod file".
+                                context.addLocated(p);
+                                LOG.info("Legacy Connector: {} only declares mixin configs; they are applied with the legacy jar that holds the mixin classes", p.getFileName());
+                                continue;
+                            }
                             if (jar == null && packaged == null && nativeModArchive(p)) nativeModArchives.add(p);
                             if (jar == null && LegacyJarInspector.takeDerivative(p)) {
                                 // a translated jar taken out of a cache: only Legacy Connector itself loads those, from its own cache

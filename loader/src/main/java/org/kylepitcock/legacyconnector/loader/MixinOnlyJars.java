@@ -46,6 +46,26 @@ final class MixinOnlyJars {
         }
     }
 
+    /**
+     * True for a jar that only declares mixin configs (Mixin's tweaker, no coremod, no classes): it is claimed by the legacy locator so
+     * NeoForge's own scan of mods/ does not report it as "not a valid mod file" (its configs are applied by {@link #adopt}).
+     */
+    static boolean isMixinOnly(java.nio.file.Path file) {
+        try (ZipFile zip = new ZipFile(file.toFile())) {
+            ZipEntry mf = zip.getEntry("META-INF/MANIFEST.MF");
+            if (mf == null) return false;
+            var attrs = new java.util.jar.Manifest(zip.getInputStream(mf)).getMainAttributes();
+            String configs = attrs.getValue("MixinConfigs"), tweak = attrs.getValue("TweakClass");
+            if (configs == null || tweak == null || !tweak.toLowerCase(java.util.Locale.ROOT).contains("mixin") || attrs.getValue("FMLCorePlugin") != null) return false;
+            if (zip.getEntry("META-INF/neoforge.mods.toml") != null || zip.getEntry("META-INF/mods.toml") != null) return false;
+            var entries = zip.entries();
+            while (entries.hasMoreElements()) if (entries.nextElement().getName().endsWith(".class")) return false;
+            return true;
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
+    }
+
     private static void adoptFrom(List<LegacyJar> legacy, java.nio.file.Path file, LegacyJar self) {
         try (ZipFile zip = new ZipFile(file.toFile())) {
             ZipEntry mf = zip.getEntry("META-INF/MANIFEST.MF");
