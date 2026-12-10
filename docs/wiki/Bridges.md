@@ -272,7 +272,7 @@ With the modern Patchouli (NeoForge 1.21.1) installed, 1.12.2 mods' Patchouli bo
 ## 1.7.10 fluids in the world
 
 A 1.7.10 fluid block stays a legacy block in the world (its modern fluid exists for tanks, stacks and buckets), so the engine's fluid physics
-do not see it. `LegacyBlockAdapter.entityInside` gives entities in it the motion 1.7.10 gave every block of the water or lava material,
+do not see it. `LegacyBlockCore.entityInside` gives entities in it the motion 1.7.10 gave every block of the water or lava material,
 whatever mod made it: drag 0.8 in water and 0.5 in lava, a fall of 0.02 per tick instead of the normal one, a lift of 0.04 while jumping,
 the block's own flow (`velocityToAddToEntity`, scaled 0.014 as `handleMaterialAcceleration` did), no fall damage, fire put out in water,
 fire and damage in lava. It runs once per entity per tick, skips flying players and water-material plants (those hold vanilla water already),
@@ -536,22 +536,32 @@ the one a mod was seen reading):
 
 ## Mods' tracks (1.7.10)
 
-A block of a class extending `BlockRailBase` (Railcraft's, LOTR's and other mods' tracks) stays a hosted legacy block (its own placement, shape solving,
-drops and rendering), and 1.21's minecarts ride it: where the cart's movement asks whether a block is a rail and reads the rail, a legacy track counts
-and is read through one registered proxy rail (`legacyconnector:legacy_track`, never placed), which answers from the legacy track with Forge's
-`getBasicRailMetadata` (1.7.10's track metadata 0-9 is `RailShape`'s order), `getRailMaxSpeed` and `onMinecartPass` (boosters, detectors,
-launchers). Minecart items place carts on them. Vanilla and modern rails are untouched (`LegacyRails`, `LegacyTrackMinecartMixin`).
+A block of a class extending `BlockRailBase` (Railcraft's, LOTR's and other mods' tracks) is a real 1.21 rail: its host is
+`LegacyRailBlockAdapter`, a `BaseRailBlock` in `minecraft:rails` (block and item tag), so minecarts, minecart items, dispensers, mob pathing,
+vanilla rails next to it and other mods see a rail. It keeps everything else of a hosted legacy block (its own placement, shape solving, drops,
+tile entity and rendering: the host forwards to the same `LegacyBlockCore` as every other legacy block, and falls back to `Block`'s own behaviour,
+never the vanilla rail's). The legacy track answers as the rail (`LegacyRails`): the shape a cart follows is Forge's `getBasicRailMetadata`
+(it may depend on the cart: switch tracks), with the top speed (`getRailMaxSpeed`), the pass callback (`onMinecartPass`: boosters, detectors,
+launchers), `isFlexibleRail` and `canMakeSlopes`. 1.7.10's track metadata 0-9 is `RailShape`'s order (bit 8: the powered flag of tracks that
+cannot curve, which take no curve here either); the state's `shape` property follows the metadata, and a shape vanilla's rail logic gives
+the track (a vanilla rail connecting to it) is written back to the metadata.
+
+**Host classes.** Java gives a class one superclass, so the logic of a hosted 1.7.10 block lives in `LegacyBlockCore`, and its two host classes,
+`LegacyPlainBlockAdapter` (a `Block`) and `LegacyRailBlockAdapter` (a `BaseRailBlock`), with their tile-entity twins `LegacyEntityBlockAdapter` and
+`LegacyEntityRailBlockAdapter` (both `LegacyEntityHost`), forward to it every method the core marks `@HostOverride`. `LegacyBlockAdapter` is the
+interface all of them share (`block()` is the host as a block). The two hosts and `LegacyBlockHostBase` are generated: after changing a
+`@HostOverride` method of the core run `py -3 tools/dev/gen_block_hosts.py` (`LegacyBlockHostsTest` fails until then).
 
 ## Late block properties and mod fluids (1.7.10)
 
 - A block of the water material that is no fluid block (underwater plants, corals) holds a water source, as a waterlogged block does
-  (`LegacyBlockAdapter.getFluidState`; the 1.12.2 host does the same). 1.7.10's flowing water never entered a block of its own material and
+  (`LegacyBlockCore.getFluidState`; the 1.12.2 host does the same). 1.7.10's flowing water never entered a block of its own material and
   entities swam in it; the modern fluid washes out every block that does not block motion and drops it, so each such plant a generator placed in
   the sea came loose when the water beside it updated: thousands of item entities after a few minutes of exploring the oceans, until the server
   froze.
 - Some mods register a block inside `setBlockName` (in a base class) and only then call `setStepSound`, `setHardness`,
   `setResistance`, `setLightLevel` or `setTickRandomly`. The modern block is built at registration, so after preInit and after
-  postInit `LegacyBlockAdapter.refreshAll` writes the late values into the block, its properties and its states (the log
+  postInit `LegacyBlockCore.refreshAll` writes the late values into the block, its properties and its states (the log
   counts the blocks it changed).
 - A mod fluid block has no modern fluid state. A bucket's `FillBucketEvent` is asked with 1.7.10's trace (`World.rayTraceBlocks`,
   which stops on a legacy source block), and an empty bucket that no handler took fills from `FluidContainerRegistry` (the

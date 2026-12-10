@@ -113,7 +113,7 @@ public final class BlockFlattening1710 {
             }
             owner[m] = dropped > 0 && itemsByMeta.containsKey(dropped) ? dropped : 0;
         }
-        ResourceLocation baseId = BuiltInRegistries.BLOCK.getKey(base);
+        ResourceLocation baseId = BuiltInRegistries.BLOCK.getKey(base.block());
         LegacyBlockAdapter[] byMeta = new LegacyBlockAdapter[16];
         List<LegacyBlockAdapter> members = new ArrayList<>();
         for (var e : itemsByMeta.entrySet()) {
@@ -140,7 +140,7 @@ public final class BlockFlattening1710 {
             List<Integer> subtypes = e.getValue();
             int named = subtypes.contains(key) ? key : subtypes.get(0);
             member.setMemberDescription(description(ib, named));
-            net.minecraft.world.item.Item.BY_BLOCK.put(member, item.mcc$variants.get(named));
+            net.minecraft.world.item.Item.BY_BLOCK.put(member.block(), item.mcc$variants.get(named));
             if (enabled) {
                 for (int d : subtypes) ((LegacyBlockItemAdapter) item.mcc$variants.get(d)).setFlattenedBlock(member);
             }

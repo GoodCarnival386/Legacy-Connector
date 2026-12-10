@@ -441,13 +441,12 @@ public final class BlockBridge {
                 derivedId, legacyDomain, () -> ownName(block.getUnlocalizedName()), BlockBridge::idTaken, derivedId.getPath(), name);
         String legacyName = legacyDomain + ":" + name;
 
-        if (block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockRailBase) LegacyRails.ensureProxy(); // carts ride mods' tracks
         LegacyBlockAdapter adapter = (LegacyBlockAdapter) LegacyRegistrar.register(BuiltInRegistries.BLOCK, id, (net.minecraft.world.level.block.Block) LegacyBlockAdapter.create(block));
         if (!id.equals(derivedId)) {
             aliasRenamed(BuiltInRegistries.BLOCK, derivedId, id);
             aliasRenamed(BuiltInRegistries.ITEM, derivedId, id); // its item block keeps the block's id
         }
-        block.mcc$modern = adapter;
+        block.mcc$modern = adapter.block();
         BY_NAME.put(legacyName, block);
         NAMES.put(block, legacyName);
         int numeric = nextId++;
@@ -635,7 +634,7 @@ public final class BlockBridge {
      * deepslate. The twin is the same legacy block (drops, hardness, behaviour), without an item of its own.
      */
     private static void registerDeepVariant(Block block, LegacyBlockAdapter adapter, ResourceLocation id) {
-        if (!isOre(block, id.getPath()) || adapter instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyEntityBlockAdapter) return;
+        if (!isOre(block, id.getPath()) || adapter instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyEntityHost) return;
         registerDeepVariantUnchecked(block, adapter, id);
     }
 
@@ -659,9 +658,9 @@ public final class BlockBridge {
     public static synchronized void oreGeneratedInStone(Block ore, Block target) {
         if (ore == null || target == null || target != legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone) return;
         if (!(ore.mcc$modern instanceof LegacyBlockAdapter adapter) || adapter.deepVariant() != null || adapter.isDeepVariant()
-                || adapter instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyEntityBlockAdapter) return;
+                || adapter instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyEntityHost) return;
         if (!org.kylepitcock.legacyconnector.core.LegacyLifecycle.isRegistrationOpen()) return;
-        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(adapter);
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(adapter.block());
         if (id == null || BuiltInRegistries.BLOCK.containsKey(ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath() + "_deepslate"))) return;
         registerDeepVariantUnchecked(ore, adapter, id);
     }
@@ -675,7 +674,7 @@ public final class BlockBridge {
         Block block = item.mcc$block();
         if (block == null || !(block.mcc$modern instanceof LegacyBlockAdapter adapter) || adapter.deepVariant() != null || adapter.isDeepVariant()) return;
         if (!org.kylepitcock.legacyconnector.core.LegacyLifecycle.isRegistrationOpen()) return;
-        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(adapter);
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(adapter.block());
         if (id == null || BuiltInRegistries.BLOCK.containsKey(ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath() + "_deepslate"))) return;
         try {
             int meta = damage == legacyconnector.v1_7_10.net.minecraftforge.oredict.OreDictionary.WILDCARD_VALUE ? 0 : item.getMetadata(damage) & 15;
@@ -729,8 +728,8 @@ public final class BlockBridge {
 
     private static void considerHiddenOre(Block block, String ns) {
         if (!(block.mcc$modern instanceof LegacyBlockAdapter adapter) || adapter.deepVariant() != null || adapter.isDeepVariant()
-                || adapter instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyEntityBlockAdapter) return;
-        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(adapter);
+                || adapter instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyEntityHost) return;
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(adapter.block());
         if (id == null || !id.getNamespace().equals(ns)) return;
         try {
             if (block.hasTileEntity() || block.getMaterial() != Material.rock || block.getRenderType() != 0) return;

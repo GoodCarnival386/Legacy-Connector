@@ -41,12 +41,16 @@ public final class Data1710 implements GeneratedPack.Contributor {
             // leaf blocks are in minecraft:leaves, which the heightmap of ground-finding legacy code (getTopSolidOrLiquidBlock) skips:
             // without it trees of mods were planted on the canopies of other trees (ExtrabiomesXL, #357)
             if (leaves) tags.computeIfAbsent("minecraft:leaves", k -> new LinkedHashSet<>()).add(BuiltInRegistries.BLOCK.getKey(b.mcc$modern).toString());
+            // mods' tracks are modern rails (LegacyRailBlockAdapter): in minecraft:rails, which minecarts, dispensers and other mods look for
+            boolean track = b.mcc$modern instanceof net.minecraft.world.level.block.BaseRailBlock;
+            if (track) tags.computeIfAbsent("minecraft:rails", k -> new LinkedHashSet<>()).add(BuiltInRegistries.BLOCK.getKey(b.mcc$modern).toString());
             // flattened subtype blocks (BlockFlattening1710): the harvest tool of their own metadata
             if (b.mcc$modern instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter a) {
                 for (var member : a.members()) {
-                    if (leaves) tags.computeIfAbsent("minecraft:leaves", k -> new LinkedHashSet<>()).add(BuiltInRegistries.BLOCK.getKey(member).toString());
+                    if (leaves) tags.computeIfAbsent("minecraft:leaves", k -> new LinkedHashSet<>()).add(BuiltInRegistries.BLOCK.getKey(member.block()).toString());
+                    if (track) tags.computeIfAbsent("minecraft:rails", k -> new LinkedHashSet<>()).add(BuiltInRegistries.BLOCK.getKey(member.block()).toString());
                     try {
-                        tagBlock(b, BuiltInRegistries.BLOCK.getKey(member).toString(), null, member.keyMeta(), tags);
+                        tagBlock(b, BuiltInRegistries.BLOCK.getKey(member.block()).toString(), null, member.keyMeta(), tags);
                     } catch (RuntimeException | LinkageError e) {
                         // a harvest rule that needs a world: the subtype block has no tool tags
                     }
@@ -86,6 +90,13 @@ public final class Data1710 implements GeneratedPack.Contributor {
             }
             String id = BuiltInRegistries.ITEM.getKey(modern).toString();
             for (String g : groups) tags.computeIfAbsent(g, k -> new LinkedHashSet<>()).add(id);
+        }
+        // the items of mods' tracks, as vanilla's rails are in the item tag minecraft:rails
+        for (net.minecraft.world.item.Item modern : BuiltInRegistries.ITEM) {
+            if (modern instanceof net.minecraft.world.item.BlockItem bi && bi.getBlock() instanceof net.minecraft.world.level.block.BaseRailBlock
+                    && bi.getBlock() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter) {
+                tags.computeIfAbsent("minecraft:rails", k -> new LinkedHashSet<>()).add(BuiltInRegistries.ITEM.getKey(modern).toString());
+            }
         }
         for (var e : tags.entrySet()) {
             String[] rl = e.getKey().split(":");
@@ -221,7 +232,7 @@ public final class Data1710 implements GeneratedPack.Contributor {
 
     private static String deepId(Block b) {
         if (!(b.mcc$modern instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter a) || a.deepVariant() == null) return null;
-        return BuiltInRegistries.BLOCK.getKey(a.deepVariant()).toString();
+        return BuiltInRegistries.BLOCK.getKey(a.deepVariant().block()).toString();
     }
 
     @Override

@@ -363,7 +363,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
         if (b.mcc$modern == null) return;
         writeBlockModels(b, BuiltInRegistries.BLOCK.getKey(b.mcc$modern), false, out);
         if (b.mcc$modern instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter a && a.deepVariant() != null) {
-            writeBlockModels(b, BuiltInRegistries.BLOCK.getKey(a.deepVariant()), true, out);
+            writeBlockModels(b, BuiltInRegistries.BLOCK.getKey(a.deepVariant().block()), true, out);
         }
     }
 
@@ -420,7 +420,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
         if (!deepslate && b.mcc$modern instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter base) {
             // flattened subtype blocks (BlockFlattening1710) show the base block's models of the metadata values they hold
             for (var member : base.members()) {
-                ResourceLocation mid = BuiltInRegistries.BLOCK.getKey(member);
+                ResourceLocation mid = BuiltInRegistries.BLOCK.getKey(member.block());
                 int[] metas = member.ownMetas();
                 JsonObject memberVariants = new JsonObject();
                 for (int meta : metas) memberVariants.add(metas.length == 1 ? "" : "meta=" + meta, variants.get("meta=" + meta).deepCopy());
