@@ -68,6 +68,14 @@ public class LegacyBlockAdapter extends net.minecraft.world.level.block.Block {
     public static final IntegerProperty META = IntegerProperty.create("meta", 0, 15);
 
     private final Block legacy;
+
+    /** Doors and fence gates of mods are doors and gates for mob pathing (wooden doors are opened by villagers and zombies). */
+    @Override
+    public net.minecraft.world.level.pathfinder.PathType getBlockPathType(net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.world.level.BlockGetter level, BlockPos pos, @javax.annotation.Nullable net.minecraft.world.entity.Mob mob) {
+        var type = org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyPathing.pathType(legacy, state, level, pos);
+        return type != null ? type : super.getBlockPathType(state, level, pos, mob);
+    }
     /** The deepslate twin of an ore block (same legacy block, deepslate texture), or null; set by BlockBridge. */
     private LegacyBlockAdapter deepVariant;
     private LegacyBlockAdapter deepBase;

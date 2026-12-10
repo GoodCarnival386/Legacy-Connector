@@ -23,7 +23,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class EnchantLevelHookMixin {
     @ModifyReturnValue(method = "getEnchantmentLevel(Lnet/minecraft/core/Holder;Lnet/minecraft/world/entity/LivingEntity;)I", at = @At("RETURN"), require = 0)
     private static int legacyconnector$coremodLevel(int level, Holder<Enchantment> enchantment, LivingEntity entity) {
-        return CoremodSitesWorld.LOOTING.listed() || CoremodSitesWorld.FORTUNE.listed() ? CoremodSitesWorld.enchantLevel(enchantment, entity, level) : level;
+        return CoremodSitesWorld.LOOTING.listed() || CoremodSitesWorld.FORTUNE.listed() || CoremodSitesWorld.PLAYER_KILL.listed() ? CoremodSitesWorld.enchantLevel(enchantment, entity, level) : level;
     }
 
     @Inject(method = "processDurabilityChange", at = @At("HEAD"), cancellable = true, require = 0)

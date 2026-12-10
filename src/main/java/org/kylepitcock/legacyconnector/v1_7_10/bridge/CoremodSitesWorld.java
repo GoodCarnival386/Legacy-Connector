@@ -486,6 +486,7 @@ public final class CoremodSitesWorld {
     /** {@link #LOOTING} or {@link #FORTUNE} for a modern level query of that enchantment. */
     public static int enchantLevel(net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment, @javax.annotation.Nullable net.minecraft.world.entity.Entity entity, int level) {
         if (!(entity instanceof LivingEntity living)) return level;
+        if (NO_LOOTING.get() && enchantment.is(net.minecraft.world.item.enchantment.Enchantments.LOOTING)) return 0;
         if (enchantment.is(net.minecraft.world.item.enchantment.Enchantments.LOOTING)) return enchantLevel(LOOTING, living, level);
         if (enchantment.is(net.minecraft.world.item.enchantment.Enchantments.FORTUNE)) return enchantLevel(FORTUNE, living, level);
         return level;
@@ -763,6 +764,190 @@ public final class CoremodSitesWorld {
         if (legacy == null) return true;
         Object[] a = AGGRO.answer(legacy, legacyconnector.v1_7_10.net.minecraft.util.DamageSource.mcc$wrap(source), amount);
         return a == null || !Boolean.FALSE.equals(a[0]);
+    }
+
+    /** Container.slotClick, at the start: true cancels the click. Values: container, slot, button, mode, player. */
+    public static final Site SLOT_CLICK = CoremodSites.site("container click", new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.inventory.Container.class, int.class, int.class, int.class, PLAYER},
+            "net/minecraft/inventory/Container.func_75144_a(IIILnet/minecraft/entity/player/EntityPlayer;)Lnet/minecraft/item/ItemStack;#head").returns(boolean.class);
+
+    /** Container.slotClick, in place of "may the player take from the slot". Values: slot, player, button; returns the answer. */
+    public static final Site SLOT_TAKE = CoremodSites.site("slot can be taken from", new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.inventory.Slot.class, PLAYER, int.class},
+            "net/minecraft/inventory/Container.func_75144_a(IIILnet/minecraft/entity/player/EntityPlayer;)Lnet/minecraft/item/ItemStack;#replace:func_82869_a(Lnet/minecraft/entity/player/EntityPlayer;)Z").returns(boolean.class);
+
+    /** Slot.putStack, at the start. Values: slot, stack. */
+    public static final Site SLOT_PUT = CoremodSites.site("stack put in slot", new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.inventory.Slot.class, STACK}, "net/minecraft/inventory/Slot.func_75215_d(Lnet/minecraft/item/ItemStack;)V#after:aload 0");
+
+    /** EntityVillager.getRecipes, last thing: the trades a player is offered. Values: trades, player; returns the trades. */
+    public static final Site TRADE_LIST = CoremodSites.site("trades offered to a player", new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.village.MerchantRecipeList.class, PLAYER},
+            "net/minecraft/entity/passive/EntityVillager.func_70934_b(Lnet/minecraft/entity/player/EntityPlayer;)Lnet/minecraft/village/MerchantRecipeList;#tail").returns(legacyconnector.v1_7_10.net.minecraft.village.MerchantRecipeList.class);
+
+    /** MerchantRecipeList.canRecipeBeUsed: the trade the offered items match. Values: trades, item, second item, index; returns the trade (or null). */
+    public static final Site TRADE_MATCH = CoremodSites.site("trade matching", new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.village.MerchantRecipeList.class, STACK, STACK, int.class},
+            "net/minecraft/village/MerchantRecipeList.func_77203_a(Lnet/minecraft/item/ItemStack;Lnet/minecraft/item/ItemStack;I)Lnet/minecraft/village/MerchantRecipe;#replace:func_77398_c()Z").returns(legacyconnector.v1_7_10.net.minecraft.village.MerchantRecipe.class);
+
+    /** {@link #SLOT_CLICK}: true when a hook canceled the click. */
+    public static boolean slotClickCanceled(legacyconnector.v1_7_10.net.minecraft.inventory.Container container, int slot, int button, int mode, net.minecraft.world.entity.player.Player player) {
+        if (!SLOT_CLICK.active()) return false;
+        Object p = EntityBridge.wrap(player);
+        return p != null && SLOT_CLICK.cancels(container, slot, button, mode, p);
+    }
+
+    /** {@link #SLOT_TAKE}: the hooks' answer, or null to ask the slot. */
+    public static Boolean slotTake(legacyconnector.v1_7_10.net.minecraft.inventory.Slot slot, net.minecraft.world.entity.player.Player player) {
+        if (!SLOT_TAKE.active()) return null;
+        Object p = EntityBridge.wrap(player);
+        if (p == null) return null;
+        Object[] a = SLOT_TAKE.answer(slot, p, 0);
+        return a != null && a[0] instanceof Boolean b ? b : null;
+    }
+
+    /** {@link #SLOT_PUT} (the shim's putStack). */
+    public static void slotPut(legacyconnector.v1_7_10.net.minecraft.inventory.Slot slot, legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack) {
+        if (SLOT_PUT.active()) SLOT_PUT.fire(slot, stack);
+    }
+
+    /** {@link #TRADE_LIST} (the shim's getRecipes). */
+    public static legacyconnector.v1_7_10.net.minecraft.village.MerchantRecipeList tradeList(legacyconnector.v1_7_10.net.minecraft.village.MerchantRecipeList list, Object player) {
+        if (!TRADE_LIST.active() || player == null) return list;
+        Object r = TRADE_LIST.modify(0, list, player);
+        return r instanceof legacyconnector.v1_7_10.net.minecraft.village.MerchantRecipeList l ? l : list;
+    }
+
+    /** {@link #TRADE_MATCH}: the hooks' answer (an array holding the trade or null), or null to match as the game does. */
+    public static Object[] tradeMatch(legacyconnector.v1_7_10.net.minecraft.village.MerchantRecipeList list, legacyconnector.v1_7_10.net.minecraft.item.ItemStack buy, legacyconnector.v1_7_10.net.minecraft.item.ItemStack secondBuy, int index) {
+        return TRADE_MATCH.active() ? TRADE_MATCH.answer(list, buy, secondBuy, index) : null;
+    }
+
+    /** PathFinder / EntityAIDoorInteract: whether a block is a wooden door (mobs path through and open it). Value: block; returns the answer. */
+    public static final Site WOODEN_DOOR = CoremodSites.site("block is a wooden door", new Class<?>[] {BLOCK}, "net/minecraft/pathfinding/PathFinder.func_82565_a(Lnet/minecraft/entity/Entity;IIILnet/minecraft/pathfinding/PathPoint;ZZZ)I#after:aload 12", "net/minecraft/pathfinding/PathFinder.func_82565_a(Lnet/minecraft/entity/Entity;IIILnet/minecraft/pathfinding/PathPoint;ZZZ)I#after:aload 12@2", "net/minecraft/entity/ai/EntityAIDoorInteract.func_151503_a(III)Lnet/minecraft/block/BlockDoor;#after:aload 4").returns(boolean.class);
+
+    /** PathFinder: whether a block is a fence gate (passable while open). Value: block; returns the answer. */
+    public static final Site FENCE_GATE = CoremodSites.site("block is a fence gate", new Class<?>[] {BLOCK}, "net/minecraft/pathfinding/PathFinder.func_82565_a(Lnet/minecraft/entity/Entity;IIILnet/minecraft/pathfinding/PathPoint;ZZZ)I#after:aload 12@3").returns(boolean.class);
+
+    /** EntityAINearestAttackableTarget's selector, last thing: whether a candidate may be targeted. Values: answer, task, candidate; returns the answer. */
+    public static final Site TARGET_CANDIDATE = CoremodSites.site("target candidate allowed",
+            new Class<?>[] {boolean.class, legacyconnector.v1_7_10.net.minecraft.entity.ai.EntityAINearestAttackableTarget.class, ENTITY}, "net/minecraft/entity/ai/EntityAINearestAttackableTarget$1.func_82704_a(Lnet/minecraft/entity/Entity;)Z#tail").returns(boolean.class);
+
+    /** EntityAINearestAttackableTarget.shouldExecute, the chosen target. Values: target, task; returns the target. */
+    public static final Site TARGET_CHOSEN = CoremodSites.site("target chosen",
+            new Class<?>[] {LIVING, legacyconnector.v1_7_10.net.minecraft.entity.ai.EntityAINearestAttackableTarget.class}, "net/minecraft/entity/ai/EntityAINearestAttackableTarget.func_75250_a()Z#after:checkcast net/minecraft/entity/EntityLivingBase").returns(LIVING);
+
+    /** EntityPigZombie.attackEntityFrom: whether the pigmen around join in. Values: pigman, attacker, damage source, amount; returns the answer. */
+    public static final Site PIGMEN_JOIN = CoremodSites.site("pigmen anger spreads",
+            new Class<?>[] {LIVING, ENTITY, legacyconnector.v1_7_10.net.minecraft.util.DamageSource.class, float.class}, "net/minecraft/entity/monster/EntityPigZombie.func_70097_a(Lnet/minecraft/util/DamageSource;F)Z#before:ifeq").returns(boolean.class);
+
+    /** {@link #PIGMEN_JOIN}: false when a hook keeps an angry pigman from calling the pigmen around (its last hurt is the attack). */
+    public static boolean pigmenJoin(LivingEntity pigman, float amount) {
+        if (!PIGMEN_JOIN.active() || !(pigman.level() instanceof ServerLevel sl) || !ownThread(sl)) return true;
+        var source = pigman.getLastDamageSource();
+        LivingEntity attacker = pigman.getLastHurtByMob();
+        Object legacy = EntityBridge.wrap(pigman);
+        Object by = attacker == null ? null : EntityBridge.wrap(attacker);
+        if (legacy == null || by == null || source == null) return true;
+        Object[] a = PIGMEN_JOIN.answer(legacy, by, legacyconnector.v1_7_10.net.minecraft.util.DamageSource.mcc$wrap(source), amount);
+        return a == null || !Boolean.FALSE.equals(a[0]);
+    }
+
+    /** Enchantment.canApply: whether an enchantment fits an item. Values: enchantment, stack; returns the answer. Asked for legacy items only. */
+    public static final Site ENCHANT_VALID = CoremodSites.site("enchantment fits item", new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.enchantment.Enchantment.class, STACK}, "net/minecraft/enchantment/Enchantment.func_92089_a(Lnet/minecraft/item/ItemStack;)Z#replace:func_77973_b()Lnet/minecraft/item/Item;").returns(boolean.class);
+
+    /** EntityLivingBase.getTotalArmorValue: the armor points of one worn legacy armor piece. Value: stack; returns the points. */
+    public static final Site ARMOR_PIECE = CoremodSites.site("armor points of a piece", new Class<?>[] {STACK}, "net/minecraft/entity/EntityLivingBase.func_70658_aO()I#replace:func_77973_b()Lnet/minecraft/item/Item;").returns(int.class);
+
+    /** EntityLivingBase.onDeath: whether the kill counts as a player's (looting applies). Values: attacker, damage source; returns the answer. */
+    public static final Site PLAYER_KILL = CoremodSites.site("kill counts for looting", new Class<?>[] {ENTITY, legacyconnector.v1_7_10.net.minecraft.util.DamageSource.class}, "net/minecraft/entity/EntityLivingBase.func_70645_a(Lnet/minecraft/util/DamageSource;)V#before:ifeq").returns(boolean.class);
+
+    /** Entity.handleLavaMovement: whether an entity is in lava. Value: entity; returns the answer. Asked when a mod block is around the entity. */
+    public static final Site IN_LAVA = CoremodSites.site("entity in lava", new Class<?>[] {ENTITY}, "net/minecraft/entity/Entity.func_70058_J()Z#replace:func_72314_b(DDD)Lnet/minecraft/util/AxisAlignedBB;").returns(boolean.class);
+
+    /** EntityArrow.onUpdate: the collision box an arrow sticks in. Values: arrow, world, x, y, z; returns the box (or null). */
+    public static final Site ARROW_BOX = CoremodSites.site("arrow block box", new Class<?>[] {ENTITY, WORLD, int.class, int.class, int.class}, "net/minecraft/entity/projectile/EntityArrow.func_70071_h_()V#replace:func_149668_a(Lnet/minecraft/world/World;III)Lnet/minecraft/util/AxisAlignedBB;")
+            .returns(legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB.class);
+
+    /** EntityFireball / EntityThrowable.onUpdate: the block a projectile's move hits. Values: projectile, from, to; returns the hit (or null). */
+    public static final Site PROJECTILE_TRACE = CoremodSites.site("projectile block trace", new Class<?>[] {ENTITY, legacyconnector.v1_7_10.net.minecraft.util.Vec3.class, legacyconnector.v1_7_10.net.minecraft.util.Vec3.class}, "net/minecraft/entity/projectile/EntityFireball.func_70071_h_()V#replace:func_72933_a(Lnet/minecraft/util/Vec3;Lnet/minecraft/util/Vec3;)Lnet/minecraft/util/MovingObjectPosition;", "net/minecraft/entity/projectile/EntityThrowable.func_70071_h_()V#replace:func_72933_a(Lnet/minecraft/util/Vec3;Lnet/minecraft/util/Vec3;)Lnet/minecraft/util/MovingObjectPosition;")
+            .returns(legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition.class);
+
+    /** EntityArrow.onUpdate: the block an arrow's move hits. Values: arrow, from, to, liquids, ignore boxless blocks, last uncollidable; returns the hit. */
+    public static final Site ARROW_TRACE = CoremodSites.site("arrow block trace",
+            new Class<?>[] {ENTITY, legacyconnector.v1_7_10.net.minecraft.util.Vec3.class, legacyconnector.v1_7_10.net.minecraft.util.Vec3.class, boolean.class, boolean.class, boolean.class}, "net/minecraft/entity/projectile/EntityArrow.func_70071_h_()V#replace:func_147447_a(Lnet/minecraft/util/Vec3;Lnet/minecraft/util/Vec3;ZZZ)Lnet/minecraft/util/MovingObjectPosition;")
+            .returns(legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition.class);
+
+    /** 1.7.10 ids of the vanilla enchantments, by their 1.21 names. */
+    private static final java.util.Map<String, Integer> VANILLA_ENCHANT_IDS = java.util.Map.ofEntries(java.util.Map.entry("protection", 0),
+            java.util.Map.entry("fire_protection", 1), java.util.Map.entry("feather_falling", 2), java.util.Map.entry("blast_protection", 3),
+            java.util.Map.entry("projectile_protection", 4), java.util.Map.entry("respiration", 5), java.util.Map.entry("aqua_affinity", 6),
+            java.util.Map.entry("thorns", 7), java.util.Map.entry("sharpness", 16), java.util.Map.entry("smite", 17), java.util.Map.entry("bane_of_arthropods", 18),
+            java.util.Map.entry("knockback", 19), java.util.Map.entry("fire_aspect", 20), java.util.Map.entry("looting", 21), java.util.Map.entry("efficiency", 32),
+            java.util.Map.entry("silk_touch", 33), java.util.Map.entry("unbreaking", 34), java.util.Map.entry("fortune", 35), java.util.Map.entry("power", 48),
+            java.util.Map.entry("punch", 49), java.util.Map.entry("flame", 50), java.util.Map.entry("infinity", 51), java.util.Map.entry("luck_of_the_sea", 61),
+            java.util.Map.entry("lure", 62));
+
+    /** {@link #ENCHANT_VALID} for a legacy item and a vanilla enchantment: the hooks' answer, or null to leave it to the game. */
+    public static Boolean enchantValid(net.minecraft.world.item.ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
+        if (!ENCHANT_VALID.active()) return null;
+        var key = enchantment.unwrapKey().orElse(null);
+        if (key == null || !"minecraft".equals(key.location().getNamespace())) return null;
+        Integer id = VANILLA_ENCHANT_IDS.get(key.location().getPath());
+        var legacy = id == null ? null : legacyconnector.v1_7_10.net.minecraft.enchantment.Enchantment.enchantmentsList[id];
+        if (legacy == null) return null;
+        Object[] a = ENCHANT_VALID.answer(legacy, legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack));
+        return a != null && a[0] instanceof Boolean b ? b : null;
+    }
+
+    /** {@link #ARMOR_PIECE}: the armor value with each worn legacy armor piece counted at the hooks' points instead of its own. */
+    public static int armorValue(LivingEntity entity, int value) {
+        if (!ARMOR_PIECE.active() || !(entity.level() instanceof ServerLevel sl) || !ownThread(sl)) return value;
+        double delta = 0;
+        for (var slot : net.minecraft.world.entity.EquipmentSlot.values()) {
+            if (!slot.isArmor()) continue;
+            var stack = entity.getItemBySlot(slot);
+            if (stack.isEmpty()) continue;
+            var legacy = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack);
+            if (!(legacy.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemArmor)) continue;
+            Object[] a = ARMOR_PIECE.answer(legacy);
+            if (a == null || !(a[0] instanceof Number n)) continue;
+            double[] own = {0};
+            stack.forEachModifier(slot, (attribute, modifier) -> {
+                if (attribute.is(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR)
+                        && modifier.operation() == net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE) own[0] += modifier.amount();
+            });
+            delta += n.intValue() - own[0];
+        }
+        return delta == 0 ? value : Math.max(0, (int) Math.floor(value + delta));
+    }
+
+    /** Set while a death's loot drops after {@link #PLAYER_KILL} said the kill does not count: looting is 0 then. */
+    public static final ThreadLocal<Boolean> NO_LOOTING = ThreadLocal.withInitial(() -> Boolean.FALSE);
+
+    /** {@link #PLAYER_KILL}: false when a hook says a player's kill does not count for looting (1.7.10 gave looting to player kills only). */
+    public static boolean playerKill(LivingEntity victim, net.minecraft.world.damagesource.DamageSource source) {
+        if (!PLAYER_KILL.active() || !(source.getEntity() instanceof net.minecraft.world.entity.player.Player player)
+                || !(victim.level() instanceof ServerLevel sl) || !ownThread(sl)) return true;
+        Object legacy = EntityBridge.wrap(player);
+        if (legacy == null) return true;
+        Object[] a = PLAYER_KILL.answer(legacy, legacyconnector.v1_7_10.net.minecraft.util.DamageSource.mcc$wrap(source));
+        return a == null || !Boolean.FALSE.equals(a[0]);
+    }
+
+    /** {@link #IN_LAVA}: true when a hook counts an entity among mod blocks as in lava (asked once a tick, only next to mod blocks). */
+    public static boolean inLava(net.minecraft.world.entity.Entity entity) {
+        if (!IN_LAVA.active() || !(entity.level() instanceof ServerLevel sl) || !ownThread(sl)) return false;
+        var box = entity.getBoundingBox().inflate(-0.1, -0.4, -0.1);
+        int x0 = net.minecraft.util.Mth.floor(box.minX), x1 = net.minecraft.util.Mth.floor(box.maxX + 1), y0 = net.minecraft.util.Mth.floor(box.minY),
+                y1 = net.minecraft.util.Mth.floor(box.maxY + 1), z0 = net.minecraft.util.Mth.floor(box.minZ), z1 = net.minecraft.util.Mth.floor(box.maxZ + 1);
+        if ((long) (x1 - x0) * (y1 - y0) * (z1 - z0) > 64) return false;
+        var cursor = new net.minecraft.core.BlockPos.MutableBlockPos();
+        boolean modBlock = false;
+        for (int x = x0; x < x1 && !modBlock; x++) for (int y = y0; y < y1 && !modBlock; y++) for (int z = z0; z < z1 && !modBlock; z++) {
+            if (!sl.isLoaded(cursor.set(x, y, z))) return false;
+            modBlock = sl.getBlockState(cursor).getBlock() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter;
+        }
+        if (!modBlock) return false;
+        Object legacy = EntityBridge.wrap(entity);
+        if (legacy == null) return false;
+        Object[] a = IN_LAVA.answer(legacy);
+        return a != null && Boolean.TRUE.equals(a[0]);
     }
 
     /** Initialises the class (the start report counts these places). */

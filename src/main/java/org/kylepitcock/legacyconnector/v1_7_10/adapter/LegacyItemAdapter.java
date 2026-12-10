@@ -223,6 +223,14 @@ public class LegacyItemAdapter extends net.minecraft.world.item.Item implements 
         return ItemCallbacks.entityItemUpdate(legacy, entity);
     }
 
+    /** 1.7.10 coremods' answer to "does this enchantment fit the item" ({@code CoremodSitesWorld.ENCHANT_VALID}), else the game's. */
+    @Override
+    public boolean supportsEnchantment(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
+        Boolean hooked = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.ENCHANT_VALID.listed()
+                ? org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.enchantValid(stack, enchantment) : null;
+        return hooked != null ? hooked : super.supportsEnchantment(stack, enchantment);
+    }
+
     @Override
     public int getEnchantmentValue(ItemStack stack) {
         return ItemCallbacks.enchantability(legacy, stack);
