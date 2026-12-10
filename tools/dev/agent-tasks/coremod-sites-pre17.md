@@ -115,3 +115,19 @@ three `@IncludeOverride` classes fail with "no interface implements it" and are 
 | b1.7.3 | mechanism | 0 | - | - | base class edits |
 
 No new key: nothing to add beyond round 2.
+
+**Key and table checks with the official client jars** (the coordinator then also placed `client-1.6.4.jar`, `client-1.5.2.jar`, `client-1.4.7.jar`, from
+Mojang's piston-meta manifest, in `test-mods-164/152/147`; their SHA-1s equal `VanillaJar.SHA1S`). Every class of each jar has a `C` line in
+`legacy/<id>/notch.txt` (1.6.4: 1562 of 1562, 1.5.2: 1544 of 1544, 1.4.7: 1408 of 1408), so the scan's SRG names cover the whole game. The method join
+(`PreSeventeenMethods.join`) over every method each version declares:
+
+| MC | Methods | Same id in 1.7.10 | Joined to a new 1.7.10 id | No 1.7.10 counterpart |
+| --- | --- | --- | --- | --- |
+| 1.6.4 | 10892 | 6449 | 1714 | 2729 |
+| 1.5.2 | 10308 | 5659 | 1648 | 3001 |
+| 1.4.7 | 9084 | 5158 | 1310 | 2616 |
+
+Spot checks: `KeyBinding.isPressed` `func_74509_c` -> `func_151468_f`, `Minecraft.displayGuiScreen` `func_71373_a` -> `func_147108_a`, `Block.harvestBlock`
+-> `func_149636_a`. The unmatched ones are mostly classes 1.7 rewrote (`NetHandler`/`NetClientHandler`/`NetServerHandler`, `TcpConnection`, the Realms screen,
+`ChatMessageComponent`) and the numeric-id methods of `World`; a hook there stays "no place yet". Without such a join about 1300 to 1700 methods per version
+(13 to 16%) could never have met a 1.7.10 place.
