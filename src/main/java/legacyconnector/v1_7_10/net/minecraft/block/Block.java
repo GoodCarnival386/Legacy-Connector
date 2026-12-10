@@ -1239,7 +1239,10 @@ public class Block {
     }
 
     public void harvestBlock(World world, EntityPlayer player, int x, int y, int z, int meta) {
+        // coremod hooks of 1.7.10's base harvestBlock (CoremodSitesWorld.HARVEST_START/END); a block's own harvest that calls this one reaches them here
+        org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.harvest(false, this, world, player, x, y, z, meta);
         dropBlockAsItem(world, x, y, z, meta, 0);
+        org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.harvest(true, this, world, player, x, y, z, meta);
     }
 
     public boolean canHarvestBlock(EntityPlayer player, int meta) {

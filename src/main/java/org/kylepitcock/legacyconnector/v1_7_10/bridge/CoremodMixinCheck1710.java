@@ -15,7 +15,7 @@ public final class CoremodMixinCheck1710 {
     private static final String[] COMMON = {
         "net.minecraft.world.inventory.AnvilMenu=legacyconnector$coremodMaxCost",
         "net.minecraft.server.network.ServerGamePacketListenerImpl$1=legacyconnector$coremodAttackArrow",
-        "net.minecraft.world.level.block.Block=legacyconnector$coremodExploded",
+        "net.minecraft.world.level.block.Block=legacyconnector$coremodExploded,legacyconnector$coremodHarvestEnd,legacyconnector$coremodHarvestStart",
         "net.minecraft.world.level.CollisionGetter=legacyconnector$coremodCollisionBoxes",
         "net.minecraft.world.level.block.CrossCollisionBlock=legacyconnector$coremodCrossShape",
         "net.minecraft.world.item.enchantment.EnchantmentHelper=legacyconnector$coremodEnchantability",
