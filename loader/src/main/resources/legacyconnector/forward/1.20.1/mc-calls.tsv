@@ -1260,3 +1260,9 @@ net/minecraft/world/item/Item	getEnchantmentLevel	(Lnet/minecraft/world/item/Ite
 net/minecraft/world/item/ItemStack	appendEnchantmentNames	(Ljava/util/List;Lnet/minecraft/nbt/ListTag;)V	Round17Compat	appendEnchantmentNames
 net/minecraft/world/item/ItemStack	getHideFlags	()I	Round17Compat	hideFlags
 net/minecraft/world/item/ItemStack	shouldShowInTooltip	(ILorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyTooltipPart;)Z	Round17Compat	shouldShowInTooltip
+net/minecraft/advancements/AdvancementHolder	getRewards	()Lnet/minecraft/advancements/AdvancementRewards;	Round18Compat	rewards
+net/minecraft/advancements/AdvancementRewards	serializeToJson	()Lcom/google/gson/JsonElement;	Round18Compat	rewardsToJson
+net/minecraft/client/renderer/LevelRenderer	hasRenderedAllChunks	()Z	=	hasRenderedAllSections
+net/minecraft/commands/arguments/ParticleArgument	readParticle	(Lcom/mojang/brigadier/StringReader;Lnet/minecraft/core/HolderLookup;)Lnet/minecraft/core/particles/ParticleOptions;	Round18Compat	readParticle
+net/minecraft/world/item/trading/MerchantOffers	createFromStream	(Lnet/minecraft/network/FriendlyByteBuf;)Lnet/minecraft/world/item/trading/MerchantOffers;	Round18Compat	offersFromStream
+net/minecraft/world/item/trading/MerchantOffers	writeToStream	(Lnet/minecraft/network/FriendlyByteBuf;)V	Round18Compat	offersToStream
