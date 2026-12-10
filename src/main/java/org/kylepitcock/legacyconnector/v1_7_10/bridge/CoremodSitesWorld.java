@@ -98,6 +98,10 @@ public final class CoremodSitesWorld {
 
     /** The places that are game events rather than code (tilling and trampling come with NeoForge events of their own). */
     static void register(net.neoforged.bus.api.IEventBus gameBus) {
+        if (SPAWN_LIGHT.listed()) gameBus.addListener(CoremodSitesWorld::spawnLight);
+        if (ENTITY_UPDATE.listed()) gameBus.addListener(CoremodSitesWorld::entityUpdate);
+        if (VILLAGER_TRADE.listed()) gameBus.addListener(CoremodSitesWorld::villagerTrade);
+        if (TRACKING_STARTS.listed()) gameBus.addListener(CoremodSitesWorld::trackingStarts);
         if (FIRE_ASPECT.listed()) gameBus.addListener(CoremodSitesWorld::fireAspect);
         if (LOSES_AIR.listed()) {
             gameBus.addListener((net.neoforged.neoforge.event.entity.living.LivingBreatheEvent e) -> {
@@ -538,6 +542,210 @@ public final class CoremodSitesWorld {
         if (level instanceof ServerLevel sl && !ownThread(sl)) return original;
         Object[] a = site.answer(legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), pos.getX(), pos.getY(), pos.getZ());
         return a != null && Boolean.TRUE.equals(a[0]);
+    }
+
+    /** EnchantmentHelper.getSilkTouchModifier, last thing: whether an entity mines with silk touch. Values: answer, entity; returns the answer. */
+    public static final Site SILK_TOUCH = CoremodSites.site("silk touch", new Class<?>[] {boolean.class, LIVING}, "net/minecraft/enchantment/EnchantmentHelper.func_77502_d(Lnet/minecraft/entity/EntityLivingBase;)Z#tail").returns(boolean.class);
+
+    /** EnchantmentProtection.getFireTimeForEntity: the fire protection level that shortens burning. Values: level, entity; returns the level. */
+    public static final Site FIRE_PROTECTION = CoremodSites.site("fire protection level", new Class<?>[] {int.class, ENTITY}, "net/minecraft/enchantment/EnchantmentProtection.func_92093_a(Lnet/minecraft/entity/Entity;I)I#after:invokestatic net/minecraft/enchantment/EnchantmentHelper.func_77511_a(I[Lnet/minecraft/item/ItemStack;)I").returns(int.class);
+
+    /** Entity.isInvisibleToPlayer, in place of "is it invisible". Values: entity, player; returns whether it is invisible to the player. */
+    public static final Site INVISIBLE_TO = CoremodSites.site("invisible to player", new Class<?>[] {ENTITY, PLAYER}, "net/minecraft/entity/Entity.func_98034_c(Lnet/minecraft/entity/player/EntityPlayer;)Z#replace:func_82150_aj()Z").returns(boolean.class);
+
+    /** EntityHorse.moveEntityWithHeading, at the start: false leaves the horse without the rider's steering. Value: the horse. */
+    public static final Site RIDER_CONTROLS = CoremodSites.site("rider controls the mount", new Class<?>[] {LIVING}, "net/minecraft/entity/passive/EntityHorse.func_70612_e(FF)V#after:aload 0").returns(boolean.class);
+
+    /** EntityTrackerEntry.tryStartWachingThis: a player starts seeing an entity. Value: the entity. */
+    public static final Site TRACKING_STARTS = CoremodSites.site("player starts tracking", new Class<?>[] {ENTITY}, "net/minecraft/entity/EntityTrackerEntry.func_73117_b(Lnet/minecraft/entity/player/EntityPlayerMP;)V#after:aload 6");
+
+    /** World.updateEntityWithOptionalForce, before the entity's update: the hook builds an event; posted and canceled, the update is left out. Value: entity. */
+    public static final Site ENTITY_UPDATE = CoremodSites.site("entity update event", new Class<?>[] {ENTITY}, "net/minecraft/world/World.func_72866_a(Lnet/minecraft/entity/Entity;Z)V#after:aload 1", "net/minecraft/world/World.func_72866_a(Lnet/minecraft/entity/Entity;Z)V#after:aload 1@2").returns(Object.class);
+
+    /** The same method, after the update: markers with nothing to do (listed so the start report counts them). */
+    public static final Site ENTITY_UPDATED = CoremodSites.site("entity update event (after)", new Class<?>[0], "net/minecraft/world/World.func_72866_a(Lnet/minecraft/entity/Entity;Z)V#after:invokevirtual net/minecraft/entity/Entity.func_70071_h_()V", "net/minecraft/world/World.func_72866_a(Lnet/minecraft/entity/Entity;Z)V#after:invokevirtual net/minecraft/entity/Entity.func_70098_U()V");
+
+    /** EntityDamageSource's constructor, last thing. Values: source, type, entity. */
+    public static final Site DAMAGE_SOURCE = CoremodSites.site("entity damage source created",
+            new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.util.EntityDamageSource.class, String.class, ENTITY}, "net/minecraft/util/EntityDamageSource.<init>(Ljava/lang/String;Lnet/minecraft/entity/Entity;)V#tail");
+
+    /** EntityDamageSourceIndirect's constructor, last thing. Values: source, type, direct entity, indirect entity. */
+    public static final Site DAMAGE_SOURCE_INDIRECT = CoremodSites.site("indirect damage source created",
+            new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.util.EntityDamageSourceIndirect.class, String.class, ENTITY, ENTITY}, "net/minecraft/util/EntityDamageSourceIndirect.<init>(Ljava/lang/String;Lnet/minecraft/entity/Entity;Lnet/minecraft/entity/Entity;)V#tail");
+
+    /** SlotMerchantResult.onPickupFromSlot: a player took a trade. Values: merchant, player, recipe. */
+    public static final Site VILLAGER_TRADE = CoremodSites.site("villager trade",
+            new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.entity.IMerchant.class, PLAYER, legacyconnector.v1_7_10.net.minecraft.village.MerchantRecipe.class}, "net/minecraft/inventory/SlotMerchantResult.func_82870_a(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/item/ItemStack;)V#after:aload 3");
+
+    /** SpawnerAnimals.findChunksForSpawning, in place of "can this creature type spawn here". Values: creature type, world, x, y, z; returns the answer. */
+    public static final Site CAN_SPAWN_HERE = CoremodSites.site("natural spawn position check",
+            new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType.class, WORLD, int.class, int.class, int.class}, "net/minecraft/world/SpawnerAnimals.func_77192_a(Lnet/minecraft/world/WorldServer;ZZZ)I#replace:func_77190_a(Lnet/minecraft/entity/EnumCreatureType;Lnet/minecraft/world/World;III)Z").returns(boolean.class);
+
+    /** EntityMob.getCanSpawnHere, after the light check. Values: dark enough, mob; returns dark enough. */
+    public static final Site SPAWN_LIGHT = CoremodSites.site("monster spawn light check", new Class<?>[] {boolean.class, LIVING}, "net/minecraft/entity/monster/EntityMob.func_70601_bi()Z#after:invokevirtual net/minecraft/entity/monster/EntityMob.func_70814_o()Z")
+            .returns(boolean.class);
+
+    /** Potion.affectEntity, in place of the damage of an instant harm (or heal on undead) splash. Values: potion, thrower, target, amplifier, strength. */
+    public static final Site SPLASH_DAMAGE = CoremodSites.site("instant potion damage",
+            new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.potion.Potion.class, LIVING, LIVING, int.class, double.class}, "net/minecraft/potion/Potion.func_76402_a(Lnet/minecraft/entity/EntityLivingBase;Lnet/minecraft/entity/EntityLivingBase;ID)V#replace:func_70097_a(Lnet/minecraft/util/DamageSource;F)Z");
+
+    /** BlockSnow.canPlaceBlockAt, the block below: whether snow can lie at a position. Values: world, x, y, z. */
+    public static final Site SNOW_STAYS = CoremodSites.site("snow layer can stay", new Class<?>[] {WORLD, int.class, int.class, int.class}, "net/minecraft/block/BlockSnow.func_149742_c(Lnet/minecraft/world/World;III)Z#replace:func_147439_a(III)Lnet/minecraft/block/Block;")
+            .returns(boolean.class);
+
+    /** EntityLightningBolt's constructor, at the start. Value: the bolt. */
+    public static final Site LIGHTNING_CREATED = CoremodSites.site("lightning bolt created", new Class<?>[] {ENTITY}, "net/minecraft/entity/effect/EntityLightningBolt.<init>(Lnet/minecraft/world/World;DDD)V#after:aload 0");
+
+    /** {@link #SILK_TOUCH}: the tool a block's drops are rolled with (a copy with silk touch added or taken off when a hook says so). */
+    public static net.minecraft.world.item.ItemStack silkTool(ServerLevel level, @javax.annotation.Nullable net.minecraft.world.entity.Entity entity,
+            net.minecraft.world.item.ItemStack tool) {
+        if (!SILK_TOUCH.active() || !(entity instanceof LivingEntity living) || tool == null || !ownThread(level)) return tool;
+        var silk = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .get(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH).orElse(null);
+        Object legacy = EntityBridge.wrap(living);
+        if (silk == null || legacy == null) return tool;
+        boolean has = tool.getEnchantmentLevel(silk) > 0;
+        if (!(SILK_TOUCH.modify(0, has, legacy) instanceof Boolean wants) || wants == has) return tool;
+        net.minecraft.world.item.ItemStack copy = tool.copy();
+        net.minecraft.world.item.enchantment.EnchantmentHelper.updateEnchantments(copy, m -> m.set(silk, wants ? 1 : 0));
+        return copy;
+    }
+
+    /** {@link #FIRE_PROTECTION}: the burning-time factor of an entity (1.7.10 took 15% per level off). */
+    public static double burningFactor(LivingEntity entity, double factor) {
+        if (!FIRE_PROTECTION.active() || !(entity.level() instanceof ServerLevel sl) || !ownThread(sl)) return factor;
+        var fp = sl.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .get(net.minecraft.world.item.enchantment.Enchantments.FIRE_PROTECTION).orElse(null);
+        Object legacy = EntityBridge.wrap(entity);
+        if (fp == null || legacy == null) return factor;
+        int level = 0;
+        for (net.minecraft.world.item.ItemStack armor : entity.getArmorSlots()) level = Math.max(level, armor.getEnchantmentLevel(fp));
+        if (!(FIRE_PROTECTION.modify(0, level, legacy) instanceof Number n) || n.intValue() == level) return factor;
+        double before = Math.max(0.05, 1 - 0.15 * level);
+        return Math.max(0, factor * Math.max(0, 1 - 0.15 * n.intValue()) / before);
+    }
+
+    /** {@link #INVISIBLE_TO}: the hooks' answer, or the game's. */
+    public static boolean invisibleTo(net.minecraft.world.entity.Entity entity, net.minecraft.world.entity.player.Player player, boolean invisible) {
+        if (!INVISIBLE_TO.active() || !sameThread(entity.level())) return invisible;
+        Object e = EntityBridge.wrap(entity);
+        Object p = EntityBridge.wrap(player);
+        if (e == null || p == null) return invisible;
+        Object[] a = INVISIBLE_TO.answer(e, p);
+        return a != null && a[0] instanceof Boolean b ? b : invisible;
+    }
+
+    /** {@link #RIDER_CONTROLS}: whether a mount takes its rider's steering. */
+    public static boolean riderControls(LivingEntity mount) {
+        if (!RIDER_CONTROLS.active() || !sameThread(mount.level())) return true;
+        Object legacy = EntityBridge.wrap(mount);
+        if (legacy == null) return true;
+        Object[] a = RIDER_CONTROLS.answer(legacy);
+        return a == null || !Boolean.FALSE.equals(a[0]);
+    }
+
+    /** Server levels on their own thread, client levels on the client thread (the only thread that touches them). */
+    private static boolean sameThread(Level level) {
+        if (level instanceof ServerLevel sl) return ownThread(sl);
+        return level != null && level.isClientSide;
+    }
+
+    /** {@link #CAN_SPAWN_HERE}: the hooks' answer for a natural spawn position, or the game's. */
+    public static boolean canSpawnHere(ServerLevel level, net.minecraft.world.entity.MobCategory category, BlockPos pos, boolean ok) {
+        if (!CAN_SPAWN_HERE.active() || !ownThread(level)) return ok;
+        legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType type = null;
+        for (legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType t : legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType.values()) if (t.mcc$modern() == category) type = t;
+        if (type == null) return ok;
+        Object[] a = CAN_SPAWN_HERE.answer(type, legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), pos.getX(), pos.getY(), pos.getZ());
+        return a != null && a[0] instanceof Boolean b ? b : ok;
+    }
+
+    /** {@link #SPAWN_LIGHT}: a monster's spawn position check with the hooks' light answer (null: the game decides). */
+    private static void spawnLight(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck e) {
+        if (!(e.getEntity() instanceof net.minecraft.world.entity.monster.Monster mob) || !SPAWN_LIGHT.active() || !(e.getLevel() instanceof ServerLevel sl)
+                || !ownThread(sl)) return;
+        Object legacy = EntityBridge.wrap(mob);
+        if (legacy == null) return;
+        BlockPos pos = mob.blockPosition();
+        boolean dark = net.minecraft.world.entity.monster.Monster.isDarkEnoughToSpawn(sl, pos, mob.getRandom());
+        if (!(SPAWN_LIGHT.modify(0, dark, legacy) instanceof Boolean hooked) || hooked == dark) return;
+        if (!hooked) {
+            e.setResult(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck.Result.FAIL);
+        } else if (sl.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL
+                && net.minecraft.world.entity.Mob.checkMobSpawnRules(mobType(mob), sl, e.getSpawnType(), pos, mob.getRandom())
+                && mob.checkSpawnObstruction(sl)) {
+            e.setResult(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck.Result.SUCCEED);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.Mob> mobType(net.minecraft.world.entity.Mob mob) {
+        return (net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.Mob>) mob.getType();
+    }
+
+    /** {@link #SPLASH_DAMAGE}: true when a hook dealt the damage of an instant potion itself. */
+    public static boolean splashDamage(net.minecraft.world.effect.MobEffect effect, @javax.annotation.Nullable net.minecraft.world.entity.Entity thrower,
+            LivingEntity target, int amplifier, double strength) {
+        if (!SPLASH_DAMAGE.active() || !(target.level() instanceof ServerLevel sl) || !ownThread(sl)) return false;
+        Object potion = PotionBridge.legacyOf(effect);
+        Object t = EntityBridge.wrap(target);
+        Object by = thrower instanceof LivingEntity l ? EntityBridge.wrap(l) : null;
+        return potion != null && t != null && SPLASH_DAMAGE.stands(potion, by, t, amplifier, strength);
+    }
+
+    /** {@link #SNOW_STAYS}: true when a hook lets snow lie where the game would not (additive). */
+    public static boolean snowStays(net.minecraft.world.level.LevelReader reader, BlockPos pos) {
+        if (!SNOW_STAYS.active() || !(reader instanceof Level level) || !sameThread(level)) return false;
+        Object[] a = SNOW_STAYS.answer(legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), pos.getX(), pos.getY(), pos.getZ());
+        return a != null && Boolean.TRUE.equals(a[0]);
+    }
+
+    /** {@link #LIGHTNING_CREATED}. */
+    public static void lightningCreated(net.minecraft.world.entity.Entity bolt) {
+        if (!LIGHTNING_CREATED.active() || !(bolt.level() instanceof ServerLevel sl) || !ownThread(sl)) return;
+        Object legacy = EntityBridge.wrap(bolt);
+        if (legacy != null) LIGHTNING_CREATED.fire(legacy);
+    }
+
+    /** {@link #DAMAGE_SOURCE} (the shim's constructor). */
+    public static void damageSource(legacyconnector.v1_7_10.net.minecraft.util.EntityDamageSource source, String type, Object entity) {
+        if (DAMAGE_SOURCE.active()) DAMAGE_SOURCE.fire(source, type, entity);
+    }
+
+    /** {@link #DAMAGE_SOURCE_INDIRECT} (the shim's constructor). */
+    public static void damageSourceIndirect(legacyconnector.v1_7_10.net.minecraft.util.EntityDamageSourceIndirect source, String type, Object direct, Object indirect) {
+        if (DAMAGE_SOURCE_INDIRECT.active()) DAMAGE_SOURCE_INDIRECT.fire(source, type, direct, indirect);
+    }
+
+    /** {@link #ENTITY_UPDATE}: the hook's event posted on the legacy bus before an entity ticks; canceled, the tick is left out. */
+    private static void entityUpdate(net.neoforged.neoforge.event.tick.EntityTickEvent.Pre e) {
+        var entity = e.getEntity();
+        if (!ENTITY_UPDATE.active() || !sameThread(entity.level())) return;
+        Object legacy = EntityBridge.wrap(entity);
+        if (legacy == null) return;
+        Object[] a = ENTITY_UPDATE.answer(legacy);
+        if (a != null && a[0] instanceof legacyconnector.v1_7_10.cpw.mods.fml.common.eventhandler.Event event
+                && legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event)) e.setCanceled(true);
+    }
+
+    /** {@link #VILLAGER_TRADE} after a player traded with a villager (or a wandering trader). */
+    private static void villagerTrade(net.neoforged.neoforge.event.entity.player.TradeWithVillagerEvent e) {
+        if (!VILLAGER_TRADE.active() || !(e.getEntity().level() instanceof ServerLevel sl) || !ownThread(sl)) return;
+        Object merchant = EntityBridge.wrap(e.getAbstractVillager());
+        Object player = EntityBridge.wrap(e.getEntity());
+        var offer = e.getMerchantOffer();
+        if (!(merchant instanceof legacyconnector.v1_7_10.net.minecraft.entity.IMerchant) || player == null) return;
+        var cost = offer.getCostB();
+        var recipe = new legacyconnector.v1_7_10.net.minecraft.village.MerchantRecipe(legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(offer.getCostA()),
+                cost.isEmpty() ? null : legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(cost), legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(offer.getResult()));
+        VILLAGER_TRADE.fire(merchant, player, recipe);
+    }
+
+    /** {@link #TRACKING_STARTS}. */
+    private static void trackingStarts(net.neoforged.neoforge.event.entity.player.PlayerEvent.StartTracking e) {
+        if (!TRACKING_STARTS.active() || !(e.getTarget().level() instanceof ServerLevel sl) || !ownThread(sl)) return;
+        Object legacy = EntityBridge.wrap(e.getTarget());
+        if (legacy != null) TRACKING_STARTS.fire(legacy);
     }
 
     /** Initialises the class (the start report counts these places). */

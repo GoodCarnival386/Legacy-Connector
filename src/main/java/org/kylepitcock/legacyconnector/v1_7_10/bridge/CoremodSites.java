@@ -180,7 +180,7 @@ public final class CoremodSites {
 
     /** The 40 levels above which the anvil refuses (container and screen). Values: none. */
     public static final Site ANVIL_MAX_COST = site("anvil maximum cost", new Class<?>[0],
-            "net/minecraft/inventory/ContainerRepair.func_82848_d()V#const:40", "net/minecraft/client/gui/GuiRepair.func_146979_b(II)V#const:40").returns(int.class);
+            "net/minecraft/inventory/ContainerRepair.func_82848_d()V#const:40", "net/minecraft/inventory/ContainerRepair.func_82848_d()V#const:40@2", "net/minecraft/client/gui/GuiRepair.func_146979_b(II)V#const:40").returns(int.class);
 
     /** EntityArrow.onUpdate, first thing. Values: the arrow (as an entity: a hook for arrows is only called with the legacy arrow class). */
     public static final Site ARROW_TICK = site("arrow tick", new Class<?>[] {ENTITY},
