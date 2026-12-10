@@ -44,11 +44,11 @@ public final class Crushing {
         boolean add(Recipe recipe);
 
         /**
-         * Whether the machine learns other machines' recipes. False for a machine whose mod already processes ores by its own rules (every
-         * ore it knows, as the mod does): it keeps exactly its mod's recipes, and its recipes still teach the machines that do learn.
+         * Whether the machine learns other machines' recipes. False by default: every machine processes ores by its own mod's rules only
+         * (each mod's ore chain stays the mod's); an adapter may return true for a machine whose mod itself takes other mods' recipes.
          */
         default boolean learns() {
-            return true;
+            return false;
         }
     }
 

@@ -38,6 +38,11 @@ public final class Alloying {
 
         /** Adds the alloy through the mod's API; false when the machine cannot make it (too many inputs, no fluid for an item). */
         boolean add(Alloy alloy);
+
+        /** Whether the machine learns other machines' alloys. False by default: every alloy maker keeps its own mod's alloys only. */
+        default boolean learns() {
+            return false;
+        }
     }
 
     private static final List<Machine> MACHINES = new CopyOnWriteArrayList<>();
@@ -85,6 +90,10 @@ public final class Alloying {
         if (machines.size() < 2) return;
         List<String> report = new ArrayList<>();
         for (Machine m : machines) {
+            if (!m.learns()) {
+                report.add(m.name() + " (own alloys)");
+                continue;
+            }
             int added = 0;
             String home = homes.get(m);
             for (Alloy a : all) {
