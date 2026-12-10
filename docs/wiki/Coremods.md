@@ -16,7 +16,8 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
    When one is, the hook method of the translated mod is bound (parameters by type, to the values the place offers) and applied as cancel, notify, modify or
    replace. A helper of the mod's own at the site (`(ZZ)Z`, `(FF)F`...) combines the hook's answer with the vanilla value.
    - 1.7.10 places: `CoremodSites` (with `CoremodHooks` for the DragonAPI crafting and smelting hooks, which live under `compat/`).
-   - 1.12.2 places: `CoremodSites1122` (declared with 1.12.2 types on the same lists and binding).
+   - 1.12.2 places: `CoremodSites1122` and `CoremodSitesMore1122` (declared with 1.12.2 types on the same lists and binding); 1.12.2 places that 1.21
+     handles itself (performance replacements, fixes of 1.12.2 bugs) are in `CoremodNative1122`, the 1.12.2 half of the `NATIVE` map.
    - 1.6.4, 1.5.2, 1.4.7: the lists are rewritten to 1.7.10 names by `PreSeventeenKeys` (flat `net.minecraft.src` names and the forward class renames;
      methods MCP renumbered for 1.7, most of `Block` and `Item`, are joined to their 1.7.10 SRG id by class, MCP name and descriptor in
      `PreSeventeenMethods`) and replayed by the `CoremodSites` places: OpenBlocks' in-bed check, Xcraft's harvest bracket
@@ -55,9 +56,10 @@ Legacy coremods put N hook(s) into their Minecraft's classes; M hook method(s) a
 
 Measured on the local 1.12.2 set (AppleCore, AutoRegLib, Charm, Quark, RandomThings, server and client): 103 hooks, 53 hook methods at 63 places, 32 places
 without equivalent, no hook failure (`tools/dev/agent-tasks/coremod-sites-1122.md`). Fisk's Heroes on a server: 44 hooks visible, 34 hook methods replayed,
-one place without equivalent. 1.6.4 re-scan (OpenBlocks, OpenModsLib, NEI, Tinkers' Construct; 2026-12-10): 1 hook key, replayed (OpenBlocks' in-bed check);
-1.5.2 and 1.4.7 are counted from earlier records (no official jars to re-scan), 1.2.5 and Beta 1.7.3 have none. Counts of the other sets are in
-`coremod-sites-1710.md` and `coremod-sites-pre17.md`.
+one place without equivalent. Every hook of a 70-jar 1.12.2 set, checked offline (`tools/dev/coremod-hooks/`): 580 hooks, 165 replayed, 12 native,
+403 not replayable, one row each in `tools/dev/agent-tasks/coremod-hooks-1122-triage.tsv`. 1.6.4 re-scan (OpenBlocks, OpenModsLib, NEI, Tinkers' Construct;
+2026-12-10): 1 hook key, replayed (OpenBlocks' in-bed check); 1.5.2 and 1.4.7 are counted from earlier records (no official jars to re-scan), 1.2.5 and
+Beta 1.7.3 have none. Counts of the other sets are in `coremod-sites-1710.md` and `coremod-sites-pre17.md`.
 
 ## What cannot be replayed
 

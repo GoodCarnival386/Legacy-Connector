@@ -43,3 +43,28 @@ Run with `-PcoremodReport` to list every unmapped place in the log.
 | BlockRendererDispatcher.renderBlock | RT renderBlock (light redirector) | none: the hook draws another position's block model into the chunk BufferBuilder; the modern chunk mesher has no per-position model redirect | no equivalent |
 | EntityRenderer.renderWorldPass (head) | Quark renderNausea | none: the hook rotates the GL modelview at the start of the world pass; the modern camera rotation is a PoseStack/Matrix built in GameRenderer.renderLevel, not GL state | no equivalent |
 | RenderBoat.doRender, RenderManager.renderEntity (after Render.doRender) | Quark renderBannerOnBoat, renderChain | none: both draw with legacy GL at the matrix of a vanilla renderer and receive the legacy Render/RenderManager; vanilla boats and entities are drawn by modern renderers whose matrix is not exposed as a legacy GL state at those points | no equivalent |
+
+## Round 6: every hook of a 70-jar 1.12.2 set (2026-12-10)
+
+Hook list made offline, without a game: `tools/dev/coremod-hooks/HookList1122.java` runs each coremod jar's transformers over the 1.12.2 client classes (one jar at a time, with its reviewed dependencies) and records the static hook calls they insert, the same records `CoremodHookScan` writes at load time. 70 jars of the local 1.12.2 set insert hooks: 580 hook calls. `tools/dev/coremod-hooks/Coverage2.java` then initialises every site class and checks, per listed hook, that a site asks for its key and that its parameters, result type and constants bind the way `CoremodSites.bind` does (catches key typos and offered-type mistakes without a game).
+
+The whole table, one row per hook with its state and reason: `coremod-hooks-1122-triage.tsv`.
+
+| State | Hooks |
+|---|---|
+| replayed (a site binds it; 90 before this round, 75 new) | 165 |
+| handled by 1.21 itself (`CoremodNative1122`, reported as native, not missing) | 12 |
+| not replayable (reason per row, classes as in the wiki Coremods page) | 403 |
+
+New places (`CoremodSitesMore1122`, mixins `*Hook1122Mixin`; nothing tested in game yet, the mixin targets and INVOKE targets were checked against the 1.21.1 classes with javap):
+
+- Gravity constants of item, falling block, TNT, minecart, boat, XP orb, arrow, llama spit, shulker bullet and throwable (0.03 only): `Entity.getGravity` return, scaled by answer / 1.12.2 constant; an item gravity hook that moves the entity itself replaces `ItemEntity.applyGravity`.
+- Fire tick delay (`FireBlock.getFireTickDelay` constant 30); block hardness at a position (`BlockStateBase.getDestroySpeed` return); random block ticks (`ServerLevel.tickChunk`); block changed (`Level.setBlock` return); may place (`BlockItem.canPlace`).
+- Mobs and tools changing blocks (grass eating, farming villagers, rabbits raiding, endermen taking blocks, shovel paths), creeper swelling and target, tempting items, mobs that picked up items staying despawnable.
+- Seasons: freezing, snow and rain in a biome with a state object from a hook in the same method (`Biome.shouldFreeze`/`shouldSnow`, `Level.isRainingAt`); client rain/snow temperature and rain particles (`LevelRenderer.tickRain`, `renderSnowAndRain`).
+- Elytra: the flag, the stack worn as an elytra (server, client, update), start-gliding hooks; random teleport allowed (`LivingEntity.randomTeleport`, a refusal counts as a landing in liquid).
+- Item entity damage, item frame use, item use finished, running particles, entity inside a block, armour pieces not counted as worn, open container kept, player no-clip, natural regeneration rule, potion effect particles, splash potion effects, anvil enchantment level cap, post-attack effects of both sides.
+- Player list: world info sent, operator list changed; entity update start/end (`EntityTickEvent`), player update start/end (`ServerPlayer.doTick`).
+- 1.12.2 shim classes: `TileEntity.validate`/`invalidate`, `ContainerFurnace.transferStackInSlot`.
+
+Native (`CoremodNative1122`): per-tick chunk generation limits (2), the scheduled tick hash set, `NBTTagCompound.equals`, ghost-block resend, potion glint, XP orb merging, custom payload size limit (2), reach by game mode (3). Not replayable, by class: fluid inside any block (109), client rendering (136), client GUI (15), client player/input (14), client packet handlers (13), container sizes and stack limit 64 (26), enchantment lists and tables (16), pistons (10), whole call or method replaced (13), mod event objects (11), structure post-generation edits (6), engine internals (13), other legacy objects without counterpart (21).

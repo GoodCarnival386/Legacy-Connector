@@ -14,20 +14,46 @@ public final class CoremodMixinCheck1122 {
     private static final String[] COMMON = {
         "net.minecraft.world.level.SignalGetter=legacyconnector$coremodRedstonePower,legacyconnector$coremodStrongPower",
         "net.minecraft.world.entity.monster.Slime=legacyconnector$coremodSlimeChunk",
-        "net.minecraft.world.entity.LivingEntity=legacyconnector$coremodSlipperiness",
+        "net.minecraft.world.entity.LivingEntity=legacyconnector$coremodSlipperiness,legacyconnector$coremodElytraFlag,legacyconnector$coremodElytraStack,legacyconnector$coremodElytraUpdate,legacyconnector$coremodTeleportStart,legacyconnector$coremodTeleportEnd,legacyconnector$coremodTeleportAllowed,legacyconnector$coremodItemUseFinished,legacyconnector$coremodArmorPieceHidden",
         "net.minecraft.world.entity.player.Inventory=legacyconnector$coremodPlayerDrops",
         "net.minecraft.world.level.levelgen.feature.trunkplacers.TrunkPlacer=legacyconnector$coremodTreeGround",
-        "net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase=legacyconnector$coremodCollision",
+        "net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase=legacyconnector$coremodCollision,legacyconnector$coremodHardness",
         "net.minecraft.world.level.block.entity.BeaconBlockEntity=legacyconnector$coremodBeaconEffects",
         "net.minecraft.world.item.ItemStack=legacyconnector$coremodStackComponent",
         "net.minecraft.world.item.BannerItem=legacyconnector$coremodBannerTooltipLayers",
         "net.neoforged.neoforge.common.extensions.IItemExtension=legacyconnector$coremodEnchantmentFits",
+        "net.minecraft.world.entity.Entity=legacyconnector$coremodGravityConstant1122,legacyconnector$coremodRunningParticles,legacyconnector$coremodInsideBlock",
+        "net.minecraft.world.entity.item.ItemEntity=legacyconnector$coremodItemGravityApplied,legacyconnector$coremodItemEntityHurt",
+        "net.minecraft.world.level.block.FireBlock=legacyconnector$coremodFireTick",
+        "net.minecraft.world.entity.ai.goal.SwellGoal=legacyconnector$coremodCreeperSwells,legacyconnector$coremodCreeperTarget",
+        "net.minecraft.world.entity.decoration.ItemFrame=legacyconnector$coremodItemFrameUsed",
+        "net.minecraft.world.level.biome.Biome=legacyconnector$coremodFreezes,legacyconnector$coremodSnows",
+        "net.minecraft.world.level.Level=legacyconnector$coremodRainsInBiome,legacyconnector$coremodBlockChanged",
+        "net.minecraft.world.entity.ai.goal.EatBlockGoal=legacyconnector$coremodEatAllowed",
+        "net.minecraft.world.entity.ai.behavior.HarvestFarmland=legacyconnector$coremodFarmAllowed",
+        "net.minecraft.world.entity.animal.Rabbit$RaidGardenGoal=legacyconnector$coremodRaidAllowed",
+        "net.minecraft.world.entity.monster.EnderMan$EndermanTakeBlockGoal=legacyconnector$coremodTakeAllowed",
+        "net.minecraft.world.item.ShovelItem=legacyconnector$coremodPathAllowed",
+        "net.minecraft.server.level.ServerLevel=legacyconnector$coremodRandomTick",
+        "net.minecraft.world.entity.player.Player=legacyconnector$coremodElytraStart,legacyconnector$coremodPlayerNoClip,legacyconnector$coremodContainerKept",
+        "net.minecraft.world.item.enchantment.EnchantmentHelper=legacyconnector$coremodPostAttack",
+        "net.minecraft.world.effect.MobEffectInstance=legacyconnector$coremodEffectParticles",
+        "net.minecraft.world.entity.ai.goal.TemptGoal=legacyconnector$coremodTempts",
+        "net.minecraft.world.inventory.AnvilMenu=legacyconnector$coremodAnvilMaxLevel",
+        "net.minecraft.world.entity.Mob=legacyconnector$coremodPickupStart,legacyconnector$coremodPickupKeepsDespawn",
+        "net.minecraft.world.food.FoodData=legacyconnector$coremodNaturalRegeneration",
+        "net.minecraft.server.players.PlayerList=legacyconnector$coremodWorldInfoSent,legacyconnector$coremodOpAdded,legacyconnector$coremodOpRemoved",
+        "net.minecraft.server.level.ServerPlayer=legacyconnector$coremodPlayerUpdateStart,legacyconnector$coremodPlayerUpdateEnd",
+        "net.minecraft.world.item.BlockItem=legacyconnector$coremodMayPlace",
+        "net.minecraft.world.entity.projectile.ThrownPotion=legacyconnector$coremodSplashInstant,legacyconnector$coremodSplashEffect",
     };
     private static final String[] CLIENT = {
         "net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer=legacyconnector$coremodArmorHidden",
         "net.minecraft.client.renderer.entity.EntityRenderDispatcher=legacyconnector$coremodFlame",
         "net.minecraft.client.renderer.entity.layers.ParrotOnShoulderLayer=legacyconnector$coremodShoulderTag,legacyconnector$coremodShoulderTagEnd",
         "net.minecraft.client.renderer.entity.ParrotRenderer=legacyconnector$coremodShoulderTexture",
+        "net.minecraft.client.renderer.LevelRenderer=legacyconnector$coremodRainParticles,legacyconnector$coremodRainRendered",
+        "net.minecraft.client.player.LocalPlayer=legacyconnector$coremodClientElytra",
     };
 
     private CoremodMixinCheck1122() {}
@@ -56,6 +82,6 @@ public final class CoremodMixinCheck1122 {
 
     public static String report(boolean client) {
         Map<String, List<String>> missing = missing(client);
-        return missing.isEmpty() ? "all round 5 coremod mixins applied" : "coremod mixin handlers missing: " + missing;
+        return missing.isEmpty() ? "all coremod mixins (rounds 5 and 6) applied" : "coremod mixin handlers missing: " + missing;
     }
 }

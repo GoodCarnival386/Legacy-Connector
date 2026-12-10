@@ -1407,8 +1407,7 @@ public final class CoremodSites {
                 total, replayed.size(), sites, missing.size(), handled.size());
         if ("full".equals(Flags.COREMOD_HOOKS_REPORT.get())) {
             missing.forEach((site, n) -> LOG.info("  no place yet: {} ({} hook(s): {})", site, n, LISTED.get(site).stream().map(l -> l.owner + "." + l.name).distinct().toList()));
-            handled.forEach((site, n) -> LOG.info("  handled by the modern game: {} ({} hook(s)): {}", site, n, CoremodSitesWorld.NATIVE.entrySet().stream()
-                    .filter(e -> e.getKey().replaceFirst("@\\d+$", "").equals(site)).map(java.util.Map.Entry::getValue).findFirst().orElse("")));
+            handled.forEach((site, n) -> LOG.info("  handled by the modern game: {} ({} hook(s)): {}", site, n, CoremodSitesWorld.nativeReason(site)));
         } else {
             missing.forEach((site, n) -> LOG.debug("  no place yet: {} ({} hook(s))", site, n));
         }
