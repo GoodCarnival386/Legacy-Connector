@@ -15,7 +15,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
@@ -83,12 +82,23 @@ public final class LegacyRecipes1122 {
         return false;
     }
 
-    private static IRecipe legacy(ResourceLocation name) {
-        for (var e : Registries1122.RECIPES.getEntries()) {
-            var key = e.getKey();
-            if (key != null && key.toString().equals(name.toString())) return e.getValue();
+    private static volatile java.util.Map<String, IRecipe> byName;
+    private static volatile int byNameSize = -1;
+
+    /**
+     * The legacy recipe by its 1.12 name. Kept as text: 1.12 names may hold characters a 1.21 ResourceLocation rejects (a track mod's
+     * {@code mod:spike#1$1}). The index is rebuilt when the legacy registry grew (MineTweaker-style late additions).
+     */
+    private static IRecipe legacy(String name) {
+        var entries = Registries1122.RECIPES.getEntries();
+        var map = byName;
+        if (map == null || byNameSize != entries.size()) {
+            var m = new java.util.HashMap<String, IRecipe>();
+            for (var e : entries) if (e.getKey() != null) m.putIfAbsent(e.getKey().toString(), e.getValue());
+            byName = map = m;
+            byNameSize = entries.size();
         }
-        return null;
+        return map.get(name);
     }
 
     /** The grid as the legacy code expects it: a crafting table's 3x3 (or larger), the trimmed input in its upper left. */
@@ -102,11 +112,11 @@ public final class LegacyRecipes1122 {
         return grid;
     }
 
-    private static void failed(ResourceLocation name, Throwable e) {
+    private static void failed(String name, Throwable e) {
         if (failures++ < 5 || failures % 500 == 0) LOG.warn("The 1.12.2 recipe {} failed ({} so far): {}", name, failures, e.toString());
     }
 
-    private static boolean matches(ResourceLocation name, CraftingInput input, Level level) {
+    private static boolean matches(String name, CraftingInput input, Level level) {
         IRecipe r = legacy(name);
         if (r == null || input.isEmpty()) return false;
         try {
@@ -120,7 +130,7 @@ public final class LegacyRecipes1122 {
         }
     }
 
-    private static ItemStack assemble(ResourceLocation name, CraftingInput input) {
+    private static ItemStack assemble(String name, CraftingInput input) {
         IRecipe r = legacy(name);
         if (r == null) return ItemStack.EMPTY;
         try {
@@ -135,9 +145,9 @@ public final class LegacyRecipes1122 {
     private static final class Shaped extends ShapedRecipe {
         private final ShapedRecipePattern pattern;
         private final ItemStack base;
-        private final ResourceLocation name;
+        private final String name;
 
-        Shaped(ShapedRecipePattern pattern, ItemStack base, ResourceLocation name) {
+        Shaped(ShapedRecipePattern pattern, ItemStack base, String name) {
             super("", CraftingBookCategory.MISC, pattern, base, false);
             this.pattern = pattern;
             this.base = base;
@@ -162,9 +172,9 @@ public final class LegacyRecipes1122 {
 
     private static final class Shapeless extends ShapelessRecipe {
         private final ItemStack base;
-        private final ResourceLocation name;
+        private final String name;
 
-        Shapeless(List<Ingredient> ingredients, ItemStack base, ResourceLocation name) {
+        Shapeless(List<Ingredient> ingredients, ItemStack base, String name) {
             super("", CraftingBookCategory.MISC, base, NonNullList.copyOf(ingredients));
             this.base = base;
             this.name = name;
@@ -190,9 +200,9 @@ public final class LegacyRecipes1122 {
         private static final MapCodec<Shaped> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 ShapedRecipePattern.MAP_CODEC.forGetter(r -> r.pattern),
                 ItemStack.STRICT_CODEC.fieldOf("result").forGetter(r -> r.base),
-                ResourceLocation.CODEC.fieldOf("legacy").forGetter(r -> r.name)).apply(i, Shaped::new));
+                com.mojang.serialization.Codec.STRING.fieldOf("legacy").forGetter(r -> r.name)).apply(i, Shaped::new));
         private static final StreamCodec<RegistryFriendlyByteBuf, Shaped> STREAM = StreamCodec.composite(
-                ShapedRecipePattern.STREAM_CODEC, r -> r.pattern, ItemStack.STREAM_CODEC, r -> r.base, ResourceLocation.STREAM_CODEC, r -> r.name,
+                ShapedRecipePattern.STREAM_CODEC, r -> r.pattern, ItemStack.STREAM_CODEC, r -> r.base, ByteBufCodecs.STRING_UTF8, r -> r.name,
                 Shaped::new);
 
         @Override
@@ -210,10 +220,10 @@ public final class LegacyRecipes1122 {
         private static final MapCodec<Shapeless> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Ingredient.CODEC_NONEMPTY.listOf().fieldOf("ingredients").forGetter(r -> (List<Ingredient>) r.getIngredients()),
                 ItemStack.STRICT_CODEC.fieldOf("result").forGetter(r -> r.base),
-                ResourceLocation.CODEC.fieldOf("legacy").forGetter(r -> r.name)).apply(i, Shapeless::new));
+                com.mojang.serialization.Codec.STRING.fieldOf("legacy").forGetter(r -> r.name)).apply(i, Shapeless::new));
         private static final StreamCodec<RegistryFriendlyByteBuf, Shapeless> STREAM = StreamCodec.composite(
                 Ingredient.CONTENTS_STREAM_CODEC.apply(ByteBufCodecs.list()), r -> (List<Ingredient>) r.getIngredients(),
-                ItemStack.STREAM_CODEC, r -> r.base, ResourceLocation.STREAM_CODEC, r -> r.name, Shapeless::new);
+                ItemStack.STREAM_CODEC, r -> r.base, ByteBufCodecs.STRING_UTF8, r -> r.name, Shapeless::new);
 
         @Override
         public MapCodec<Shapeless> codec() {
