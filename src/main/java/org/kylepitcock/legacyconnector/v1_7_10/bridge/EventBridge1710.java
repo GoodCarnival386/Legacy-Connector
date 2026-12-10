@@ -771,6 +771,8 @@ public final class EventBridge1710 {
             else e.setAmount(legacy.amount);
         });
 
+        org.kylepitcock.legacyconnector.v1_7_10.entity.VanillaArrows1710.register(gameBus);
+
         // ---- server lifecycle -> @Mod.EventHandler methods
         gameBus.addListener((ServerAboutToStartEvent e) -> Platform1710.dispatchAll(m -> new FMLServerAboutToStartEvent(MinecraftServer.mcc$wrap(e.getServer()))));
         gameBus.addListener((ServerStartingEvent e) -> Platform1710.dispatchAll(m -> new FMLServerStartingEvent(MinecraftServer.mcc$wrap(e.getServer()))));

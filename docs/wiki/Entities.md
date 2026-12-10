@@ -17,6 +17,13 @@ of that mob (`LegacyTaskGoal`: mutex bits become move/look/jump flags, target ta
 `EntityConstructing` event and `IExtendedEntityProperties` work (also for players), and `addSpawn` entries become
 biome modifiers.
 
+An exact vanilla class a mod constructs itself (`new EntityGhast(world)`, `new EntitySnowball(...)`, `new EntityArrow(world, player, 2.0F)`) is
+not a legacy entity: it is a view of the real modern entity (`VanillaEntities`, 1.12.2 `VanillaEntities1122`), which the game runs, renders and
+saves as vanilla does. Plain arrows that mods' bows, mobs and dispensers shoot are therefore vanilla arrows, under every modern rule (shields,
+impact events, other mods' hit checks); the shim forwards their damage and crit flag, the shooter and pickup rule are set when the arrow
+spawns, and the knockback strength (which a modern arrow takes only from the bow's enchantments) is applied on hit (`VanillaArrows1710`).
+A vanilla or modern mod's arrow handed to 1.7.10 code is an `EntityArrow` there. A mod's own arrow subclass keeps 1.7.10's flight.
+
 On the client, renderers registered with `RenderingRegistry.registerEntityRenderingHandler` draw the entities: the
 legacy `Render`/`RenderLiving` code runs inside a render context that maps its OpenGL matrix and state calls onto
 the modern pose stack and buffers, legacy models (`ModelBase`, `ModelBiped`, `ModelQuadruped`, ...) emit real

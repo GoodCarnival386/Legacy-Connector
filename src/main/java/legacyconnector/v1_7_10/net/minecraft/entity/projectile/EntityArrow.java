@@ -34,6 +34,29 @@ public class EntityArrow extends Entity implements IProjectile {
     private double damage = 2.0D;
     private int knockbackStrength;
 
+    /**
+     * View of a real modern arrow: a vanilla (or modern mod's) arrow handed to legacy code, so it is an {@code EntityArrow} there as in 1.7.10.
+     * An exact {@code EntityArrow} a mod constructs is such a view too (VanillaEntities): the game flies, hits, renders and saves it as a
+     * vanilla arrow, with every modern rule (shields, impact events, other mods' hit checks) in effect. A mod's subclass keeps this class's
+     * 1.7.10 flight.
+     */
+    public EntityArrow(net.minecraft.world.entity.projectile.AbstractArrow modern) {
+        super(modern);
+    }
+
+    /** The modern arrow this object is a view of, or null for a legacy arrow with a host of its own. */
+    private net.minecraft.world.entity.projectile.AbstractArrow mcc$vanilla() {
+        return mcc$entity instanceof net.minecraft.world.entity.projectile.AbstractArrow a ? a : null;
+    }
+
+    /** Before the view's modern arrow joins the level: the shooter and pickup rule the mod set as plain fields. */
+    public void mcc$beforeSpawn() {
+        var a = mcc$vanilla();
+        if (a == null) return;
+        if (shootingEntity != null && shootingEntity.mcc$entity != null) a.setOwner(shootingEntity.mcc$entity);
+        a.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.byOrdinal(Math.max(0, Math.min(2, canBePickedUp)));
+    }
+
     public EntityArrow(World world) {
         super(world);
         renderDistanceWeight = 10.0D;
@@ -361,15 +384,24 @@ public class EntityArrow extends Entity implements IProjectile {
 
     public void setDamage(double damage) {
         this.damage = damage;
+        var a = mcc$vanilla();
+        if (a != null) a.setBaseDamage(damage);
     }
 
     public double getDamage() {
-        return damage;
+        var a = mcc$vanilla();
+        return a != null ? a.getBaseDamage() : damage;
     }
 
+    /** Modern arrows take knockback only from the bow's enchantments: a view keeps it on the arrow (applied by VanillaArrows1710). */
     public void setKnockbackStrength(int strength) {
         knockbackStrength = strength;
+        var a = mcc$vanilla();
+        if (a != null) a.getPersistentData().putInt(mcc$KNOCKBACK, strength);
     }
+
+    /** Persistent-data key of a view's legacy knockback strength. */
+    public static final String mcc$KNOCKBACK = "legacyconnector:knockback";
 
     @Override
     public boolean canAttackWithItem() {
@@ -377,11 +409,18 @@ public class EntityArrow extends Entity implements IProjectile {
     }
 
     public void setIsCritical(boolean critical) {
+        var a = mcc$vanilla();
+        if (a != null) {
+            a.setCritArrow(critical);
+            return;
+        }
         byte flags = dataWatcher.getWatchableObjectByte(16);
         dataWatcher.updateObject(16, (byte) (critical ? flags | 1 : flags & -2));
     }
 
     public boolean getIsCritical() {
+        var a = mcc$vanilla();
+        if (a != null) return a.isCritArrow();
         return (dataWatcher.getWatchableObjectByte(16) & 1) != 0;
     }
 
