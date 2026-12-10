@@ -45,7 +45,7 @@ import org.objectweb.asm.tree.MethodNode;
  */
 public final class CrossVersionFit {
     /** Bump when the result format or the rules change. */
-    private static final String FORMAT = "cross-version-fit 1";
+    private static final String FORMAT = "cross-version-fit 2";
 
     /**
      * @param fit    {@code family:modId} pairs: the mod (of another family) counts as loaded for that family's mods
@@ -88,6 +88,8 @@ public final class CrossVersionFit {
 
         // per family: the other families' mod ids, and the ones some reference does not link to
         Map<LegacyVersion, Map<String, String>> unfit = new EnumMap<>(LegacyVersion.class);
+        // mods a family's jars link to directly; only those can count as loaded (nothing linked = nothing checked)
+        Map<LegacyVersion, Set<String>> linked = new EnumMap<>(LegacyVersion.class);
         Map<String, ClassShape> shapes = new HashMap<>();
         Map<LegacyVersion, List<LegacyJar>> byFamilyView = byFamily;
         Map<LegacyJar, ZipFile> open = new HashMap<>();
@@ -99,9 +101,10 @@ public final class CrossVersionFit {
             for (var e : byFamilyView.entrySet()) {
                 LegacyVersion family = e.getKey();
                 Map<String, String> bad = unfit.computeIfAbsent(family, f -> new LinkedHashMap<>());
+                Set<String> used = linked.computeIfAbsent(family, f -> new HashSet<>());
                 for (LegacyJar j : e.getValue()) {
                     bar.next(j.fileName());
-                    scanJar(j, family, owners, jarOf, shapes, open, bad);
+                    scanJar(j, family, owners, jarOf, shapes, open, bad, used);
                 }
             }
         } finally {
@@ -127,6 +130,9 @@ public final class CrossVersionFit {
                         String id = m.legacyId.toLowerCase(Locale.ROOT);
                         if (own.contains(id)) continue;
                         String why = unfit.get(family).get(id);
+                        // a mod no code of this family links to stays absent: its code would only reach it by reflection or by
+                        // assuming its own version's classes, and neither can be checked here
+                        if (why == null && !linked.get(family).contains(id)) continue;
                         if (why == null) fit.add(family.id() + ":" + id);
                         else notes.add(family.id() + " mods do not see " + m.legacyId + " (" + other.getKey().id() + "): its API differs, " + why);
                     }
@@ -165,7 +171,7 @@ public final class CrossVersionFit {
 
     /** Checks every reference a jar of {@code family} makes to a class of another family; missing members go to {@code bad} by the owning mod ids. */
     private static void scanJar(LegacyJar j, LegacyVersion family, Map<String, LegacyVersion> owners, Map<String, LegacyJar> jarOf,
-            Map<String, ClassShape> shapes, Map<LegacyJar, ZipFile> open, Map<String, String> bad) {
+            Map<String, ClassShape> shapes, Map<LegacyJar, ZipFile> open, Map<String, String> bad, Set<String> used) {
         ZipFile zip = zip(j, open);
         if (zip == null) return;
         var en = zip.entries();
@@ -184,7 +190,16 @@ public final class CrossVersionFit {
             } catch (RuntimeException e) {
                 continue;
             }
-            if (!referencesForeign(reader, bytes, new char[Math.max(16, reader.getMaxStringLength())], family, owners)) continue;
+            char[] buf = new char[Math.max(16, reader.getMaxStringLength())];
+            // a class named in a string constant is reached by reflection (Class.forName, then members by name): unchecked, so that mod stays absent
+            for (String reflected : reflectedForeign(reader, bytes, buf, family, owners)) {
+                LegacyJar target = jarOf.get(reflected);
+                if (target == null) continue;
+                for (LegacyModDecl mod : target.mods)
+                    bad.putIfAbsent(mod.legacyId.toLowerCase(Locale.ROOT), reflected.replace('/', '.') + " is reached by reflection (from "
+                            + entry.getName().replace(".class", "").replace('/', '.') + ")");
+            }
+            if (!referencesForeign(reader, bytes, buf, family, owners)) continue;
             ClassNode node = new ClassNode();
             try {
                 reader.accept(node, ClassReader.SKIP_FRAMES | ClassReader.SKIP_DEBUG);
@@ -206,9 +221,10 @@ public final class CrossVersionFit {
                     } else {
                         continue;
                     }
-                    if (problem == null) continue;
                     LegacyJar target = jarOf.get(owner);
                     if (target == null) continue;
+                    for (LegacyModDecl mod : target.mods) used.add(mod.legacyId.toLowerCase(Locale.ROOT));
+                    if (problem == null) continue;
                     for (LegacyModDecl mod : target.mods)
                         bad.putIfAbsent(mod.legacyId.toLowerCase(Locale.ROOT), problem + " (called from " + node.name.replace('/', '.') + ")");
                 }
@@ -241,6 +257,27 @@ public final class CrossVersionFit {
             if (n != null && foreign(elementClass(n), family, owners)) return true;
         }
         return false;
+    }
+
+    /** Classes of another family named in string constants (dotted or slashed), as internal names. */
+    private static List<String> reflectedForeign(ClassReader reader, byte[] bytes, char[] buf, LegacyVersion family, Map<String, LegacyVersion> owners) {
+        List<String> out = null;
+        for (int i = 1; i < reader.getItemCount(); i++) {
+            int off = reader.getItem(i);
+            if (off <= 0 || bytes[off - 1] != 8) continue; // CONSTANT_String
+            String n;
+            try {
+                n = reader.readUTF8(off, buf);
+            } catch (RuntimeException e) {
+                continue;
+            }
+            if (n == null || n.isEmpty() || n.length() > 200 || n.indexOf(' ') >= 0) continue;
+            String internal = n.replace('.', '/');
+            if (!foreign(internal, family, owners)) continue;
+            if (out == null) out = new ArrayList<>();
+            out.add(internal);
+        }
+        return out == null ? List.of() : out;
     }
 
     // ---- the referenced side ----

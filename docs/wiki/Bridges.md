@@ -134,7 +134,9 @@ translated in place) meet through that modern object. One copy of a mod serves t
 - **Loading screen.** The check below reads every legacy class once, so on a first launch, or after the mod set changes, the early
   loading window shows a bar, "Checking legacy mods across versions (n/total): file". Later launches use the cache and show no bar.
 - **Which other-version mods count as loaded.** For each version, `transform/CrossVersionFit` checks every member its jars call on another
-  version's classes: name, arity, static or not, inherited members included. If all of them exist, that mod counts as loaded for the
+  version's classes: name, arity, static or not, inherited members included. A mod the version's code never links to, or names in a
+  string (reflection: `Class.forName`, members looked up by name), stays absent: that use cannot be checked. If the version links to it and
+  all of the members exist, that mod counts as loaded for the
   version: `Loader.isModLoaded`, `@Optional` and integrations run. If the API was rewritten between the versions, the mod stays absent
   for that version, as before, and the log names one missing member. A rewritten API needs an adapter in `compat/` that feeds the
   other version's registry (Tinkers' Construct 1.12.2 add-ons on 1.7.10 Tinkers is one, see `compat/tinkers/Tinkers1122On1710`). The
