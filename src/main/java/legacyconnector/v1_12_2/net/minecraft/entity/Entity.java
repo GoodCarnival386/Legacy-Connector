@@ -1332,6 +1332,14 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     // ------------------------------------------------------------------ position, size and movement
 
+    /**
+     * A modern caller (another mod's shield or wall, through the projectile host's {@code onHit}) reports that this projectile hit something:
+     * its own impact code runs ({@code onImpact} of throwables and fireballs, an arrow's hit). False: this entity has no impact code.
+     */
+    public boolean mcc$impact(legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult hit) {
+        return false;
+    }
+
     public void setPosition(double x, double y, double z) {
         var m = mcc$entity;
         if (m != null) {

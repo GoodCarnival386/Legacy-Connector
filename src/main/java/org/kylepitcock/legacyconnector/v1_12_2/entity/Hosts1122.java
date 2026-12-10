@@ -42,7 +42,14 @@ public final class Hosts1122 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Entities");
 
     public enum Kind {
-        ENTITY, MOB, MONSTER
+        ENTITY, MOB, MONSTER,
+        /** A non-living projectile ({@code IProjectile}, fireballs): hosted by a modern Projectile ({@link ProjectileHost1122}). */
+        PROJECTILE;
+
+        /** Living kinds get attributes, spawn rules and eggs. */
+        public boolean living() {
+            return this == MOB || this == MONSTER;
+        }
     }
 
     /** {@code translationKey}: the legacy entity name key ("entity.thaumcraft.Firebat.name"). */
@@ -133,7 +140,7 @@ public final class Hosts1122 {
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void registerSpawnEgg(legacyconnector.v1_12_2.net.minecraft.entity.EntityList.EntityEggInfo egg, ResourceLocation id, EntityType<?> type, Kind kind) {
-        if (egg == null || kind == Kind.ENTITY) return;
+        if (egg == null || !kind.living()) return;
         try {
             ResourceLocation eggId = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath() + "_spawn_egg");
             if (BuiltInRegistries.ITEM.containsKey(eggId)) return;
@@ -172,14 +179,21 @@ public final class Hosts1122 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static EntityType.Builder<?> builder(Kind kind, MobCategory category) {
         return switch (kind) {
+            case PROJECTILE -> EntityType.Builder.<ProjectileHost1122>of((t, l) -> new ProjectileHost1122((EntityType) t, l, null), category).sized(0.25F, 0.25F);
             case ENTITY -> EntityType.Builder.<EntityHost1122>of((t, l) -> new EntityHost1122((EntityType) t, l, null), category).sized(0.6F, 1.8F);
             case MOB -> EntityType.Builder.<MobHost1122>of((t, l) -> new MobHost1122((EntityType) t, l, null), category).sized(0.6F, 1.8F);
             case MONSTER -> EntityType.Builder.<MonsterHost1122>of((t, l) -> new MonsterHost1122((EntityType) t, l, null), category).sized(0.6F, 1.8F);
         };
     }
 
+    /** Projectiles of 1.12.2: arrows, throwables and every other {@code IProjectile}, and fireballs (which do not implement it). */
+    static boolean isProjectile(Class<?> cls) {
+        return legacyconnector.v1_12_2.net.minecraft.entity.IProjectile.class.isAssignableFrom(cls)
+                || legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityFireball.class.isAssignableFrom(cls);
+    }
+
     public static Kind kindOf(Class<?> cls) {
-        if (!EntityLivingBase.class.isAssignableFrom(cls)) return Kind.ENTITY;
+        if (!EntityLivingBase.class.isAssignableFrom(cls)) return isProjectile(cls) ? Kind.PROJECTILE : Kind.ENTITY;
         return IMob.class.isAssignableFrom(cls) ? Kind.MONSTER : Kind.MOB;
     }
 
@@ -304,6 +318,7 @@ public final class Hosts1122 {
     private static Host1122 create(EntityType<?> type, Kind kind, Level level, Entity legacy) {
         return switch (kind) {
             case ENTITY -> new EntityHost1122((EntityType) type, level, legacy);
+            case PROJECTILE -> new ProjectileHost1122((EntityType) type, level, legacy);
             case MOB -> new MobHost1122((EntityType) type, level, legacy);
             case MONSTER -> new MonsterHost1122((EntityType) type, level, legacy);
         };
@@ -402,7 +417,7 @@ public final class Hosts1122 {
     public static void onSpawnPlacements(net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent event) {
         for (EntityType<?> type : allTypes()) {
             Info i = BY_TYPE.get(type);
-            if (i == null || i.kind() == Kind.ENTITY) continue;
+            if (i == null || !i.kind().living()) continue;
             boolean monster = i.kind() == Kind.MONSTER;
             @SuppressWarnings({"unchecked", "rawtypes"})
             EntityType<? extends net.minecraft.world.entity.Mob> mobType = (EntityType) type;
@@ -431,7 +446,7 @@ public final class Hosts1122 {
         for (EntityType<?> type : allTypes()) {
             Info i = BY_TYPE.get(type);
             Kind kind = i != null ? i.kind() : FALLBACK.entrySet().stream().filter(e -> e.getValue() == type).map(Map.Entry::getKey).findFirst().orElse(Kind.ENTITY);
-            if (kind == Kind.ENTITY) continue;
+            if (!kind.living()) continue;
             @SuppressWarnings("unchecked")
             EntityType<? extends net.minecraft.world.entity.LivingEntity> living = (EntityType<? extends net.minecraft.world.entity.LivingEntity>) type;
             event.put(living, supplier);
