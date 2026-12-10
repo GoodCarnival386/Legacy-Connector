@@ -567,12 +567,15 @@ public final class CoremodSitesMore1122 {
             org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122.touch();
             org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.touch();
             org.kylepitcock.legacyconnector.v1_12_2.client.CoremodLightmap1122.touch();
+            org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesR8B1122.touch();
+            org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesR8A1122.touch();
             CoremodSitesModern1122.Client.touch();
         }
         CoremodSitesModern1122.touch();
         CoremodSitesGame1122.touch();
         CoremodSitesGame1122b.touch();
         CoremodSitesModern1122b.touch();
+        CoremodSitesR8C1122.touch();
     }
 
     /** The client places (their class is initialised on the client only). */

@@ -21,6 +21,8 @@ public final class Client1122 {
     private Client1122() {}
 
     public static void register(IEventBus modBus) {
+        // coremod hook sites that need mod-bus registrations before the render buffers exist (tinted item glint)
+        CoremodSitesR8A1122.register(modBus);
         // late: after Assets1122, whose OBJ models collect the material textures registered here
         GeneratedPack.addLateContributor((type, out) -> {
             if (type != PackType.CLIENT_RESOURCES || !present()) return;

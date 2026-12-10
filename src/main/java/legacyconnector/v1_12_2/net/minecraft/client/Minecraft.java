@@ -687,8 +687,12 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
     public void updateDisplay() {
     }
 
-    /** 1.12 checked the global keys (F1, F2, F3, F11) after a screen took a key; the game handles them itself. */
+    /**
+     * 1.12's global keys of the keyboard event being handled: the fullscreen and screenshot keys, the coremod hooks of this method and the narrator
+     * key (Ctrl+B). While the game handles the key itself its own global keys have already run and only the hooks run here.
+     */
     public void dispatchKeypresses() {
+        if (client()) org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesR8C1122.dispatchKeypresses(); // coremod hook site (no-op unless listed)
     }
 
     public legacyconnector.v1_12_2.net.minecraft.util.datafix.DataFixer getDataFixer() {
