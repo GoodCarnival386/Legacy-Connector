@@ -254,6 +254,32 @@ above); *engine bridges* map a legacy system onto the 1.21 one it corresponds to
 | Forestry 4 internals addons extend (`IApiary`, `IApiaryInventory`, `ApiaryBeeListener`, `BeeGenome.getSpecies`, `ItemInventory`, `ContainerItemInventory`, `GuiForestry`) | exact-class re-implementations in the shim (Magic Bees' magic apiary and effect ring); item inventories keep Forestry 4's NBT layout, `GuiForestry` draws only the background (no ledgers) |
 
 Trees, butterflies, circuits and farms are not bridged (their managers stay null, as on a Forestry 4 install without those plugins).
+## Legacy pack scripts as data
+
+`core/scripts/LegacyScripts` reads a legacy pack's recipe scripts and turns their recipe statements into modern data: recipes and item tags
+of the generated data pack, and a filter that leaves the recipes they removed out of the recipe list (`RecipeManagerEmulationMixin`).
+No script engine runs and no extra mod is needed; the result is the same in single player and on a server, and `/reload` reads edited
+scripts again.
+
+| Folder | Language | Notes |
+|---|---|---|
+| `legacy-scripts/1.7.10/` (`*.zs`) | MineTweaker 3 ZenScript | items named as 1.7.10 names them |
+| `legacy-scripts/1.12.2/` (`*.zs`) | CraftTweaker 4 ZenScript | skipped while the original CraftTweaker 4 runs them (see below) |
+| `legacy-scripts/groovy/` (`*.groovy`) | GroovyScript | items named as 1.12.2 names them |
+
+Translated statements: crafting (`recipes.addShaped`/`addShapedMirrored`/`addShapeless`, CraftTweaker 4 recipe names, GroovyScript
+`crafting.addShaped`/`addShapeless` and the `shapedBuilder()`/`shapelessBuilder()` chains), crafting removals (by output, by recipe name,
+`removeAll`), furnace (`furnace.addRecipe`, GroovyScript `furnace.add`, removal by output or input) and ore dictionary entries
+(`<ore:x>.add/addAll/remove`, `ore('x').add`, `oreDict.add/remove`: the ore name's item tag). Values: variables (`val`, `var`, `def`),
+`<mod:name:meta>`, `<ore:name>`, `item('mod:name', meta)`, `ore('name')`, `* count`, `a | b` alternatives, lists; matching modifiers
+(`withTag`, `anyDamage`, `reuse`, ...) are read as the plain item. An item is looked up as the script's version names it, then as a
+modern id, so a 1.7.10 script can name a modern mod's item and a modern version's id (Name-Mappings, "Modern versions' ids") works too.
+`<mod:name:*>` means subtype 0. Mod handlers (`mods.*`), loops, functions and other statements are not recipe data the layer can
+express: each is logged with its file and line (`LegacyConnector/Scripts`), and the rest of the file still applies.
+
+Mods' own recipe files need no translation: Reika's custom recipe files (DragonAPI) and NTM's JSON recipe configs are read by the mods
+themselves, and their item lookups by name (`GameRegistry.findItem`/`makeItemStack`, `Item.itemRegistry`, all `ItemBridge.byName`) fall through to modern items as well.
+
 ## CraftTweaker 4 scripts and LootTweaker
 
 Legacy recipe callbacks can exchange items through `CraftTweakerMC.getItemStack` and `getIItemStack`. A Java
