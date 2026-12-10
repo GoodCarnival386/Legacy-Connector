@@ -133,8 +133,34 @@ public class TextureAtlasSprite implements IIcon {
     }
 
     public void loadSprite(BufferedImage[] images, AnimationMetadataSection animation, boolean anisotropic) {
+        mcc$loadFired = false;
+        if (!mcc$loadSprite(images, animation)) return;
+        // 1.7.10 coremods hook the end of this method (CoremodSitesSprite.SPRITE_LOADED): the animation as loaded is kept, so the modern atlas can tell
+        // whether a hook replaced it
+        AnimationMetadataSection loaded = animationMetadata;
+        if (org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesSprite.spriteLoaded(this)) {
+            mcc$loadedAnimation = loaded;
+            mcc$loadFired = true;
+        }
+    }
+
+    /** The animation {@link #loadSprite} left before the sprite-load coremod place ran; {@link #mcc$loadFired}: that place ran for this sprite. */
+    public AnimationMetadataSection mcc$loadedAnimation;
+    public boolean mcc$loadFired;
+
+    /** The sprite's animation (read and set by the sprite-load coremod place, {@code CoremodSitesSprite}). */
+    public AnimationMetadataSection mcc$animation() {
+        return animationMetadata;
+    }
+
+    public void mcc$setAnimation(AnimationMetadataSection animation) {
+        this.animationMetadata = animation;
+    }
+
+    /** The body of {@link #loadSprite}: false when there was no image to load. */
+    private boolean mcc$loadSprite(BufferedImage[] images, AnimationMetadataSection animation) {
         resetSprite();
-        if (images == null || images.length == 0 || images[0] == null) return;
+        if (images == null || images.length == 0 || images[0] == null) return false;
         this.animationMetadata = animation;
         this.width = images[0].getWidth();
         this.height = images[0].getHeight();
@@ -149,7 +175,7 @@ public class TextureAtlasSprite implements IIcon {
         }
         if (animation == null || height <= width || height % width != 0) {
             framesTextureData.add(frame);
-            return;
+            return true;
         }
         // 1.7.10: an animation strip is split into square frames (each mip level too), and a strip without a frame list plays in order
         int frameCount = height / width;
@@ -169,6 +195,7 @@ public class TextureAtlasSprite implements IIcon {
             this.animationMetadata = new AnimationMetadataSection(order, width, width, animation.getFrameTime());
         }
         this.height = width;
+        return true;
     }
 
     /** The size a {@link Stitcher} places: the loaded pixels (a mod's own atlas), else the icon size. */

@@ -42,6 +42,24 @@ public final class CoremodSitesBlockRender {
     public static final Site GRASS_ICON = CoremodSites.site("grass world icon", new Class<?>[] {ICON, BLOCK, ACCESS, int.class, int.class, int.class, int.class},
             "net/minecraft/block/BlockGrass.func_149673_e(Lnet/minecraft/world/IBlockAccess;IIII)Lnet/minecraft/util/IIcon;#tail").returns(ICON);
 
+    /**
+     * RenderBlocks.renderStandardBlockWithColorMultiplier / WithAmbientOcclusion / WithAmbientOcclusionPartial, their {@code BlockGrass.getIconSideOverlay()}
+     * calls (one per side face, @1-@4): the hook answers the tinted overlay drawn over a grass side. The shim draws all three through its standard block
+     * renderer, so one place stands for them. Values: block, world, x, y, z.
+     */
+    public static final Site GRASS_SIDE = CoremodSites.site("grass side overlay icon", new Class<?>[] {BLOCK, ACCESS, int.class, int.class, int.class},
+            "net/minecraft/client/renderer/RenderBlocks.func_147808_b(Lnet/minecraft/block/Block;IIIFFF)Z#replace:func_149990_e()Lnet/minecraft/util/IIcon;",
+            "net/minecraft/client/renderer/RenderBlocks.func_147751_a(Lnet/minecraft/block/Block;IIIFFF)Z#replace:func_149990_e()Lnet/minecraft/util/IIcon;",
+            "net/minecraft/client/renderer/RenderBlocks.func_147736_d(Lnet/minecraft/block/Block;IIIFFF)Z#replace:func_149990_e()Lnet/minecraft/util/IIcon;").returns(ICON);
+
+    /** {@link #GRASS_SIDE}: the overlay icon after the hooks, or {@code overlay} (null answers keep it). */
+    public static legacyconnector.v1_7_10.net.minecraft.util.IIcon grassSideOverlay(legacyconnector.v1_7_10.net.minecraft.util.IIcon overlay,
+            legacyconnector.v1_7_10.net.minecraft.block.Block block, legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z) {
+        if (!GRASS_SIDE.listed() || !legacyRenderThread() || !GRASS_SIDE.active()) return overlay;
+        Object[] a = GRASS_SIDE.answer(block, world, x, y, z);
+        return a != null && a[0] instanceof legacyconnector.v1_7_10.net.minecraft.util.IIcon i ? i : overlay;
+    }
+
     /** BlockLiquid.colorMultiplier, its biome look-up: the hook answers the water colour multiplier. Values: world, x, y, z. */
     public static final Site WATER_COLOR = CoremodSites.site("water colour", new Class<?>[] {ACCESS, int.class, int.class, int.class},
             "net/minecraft/block/BlockLiquid.func_149720_d(Lnet/minecraft/world/IBlockAccess;III)I#replace:func_72807_a(II)Lnet/minecraft/world/biome/BiomeGenBase;")

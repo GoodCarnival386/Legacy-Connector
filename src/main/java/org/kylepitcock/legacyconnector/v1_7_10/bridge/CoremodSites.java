@@ -1386,6 +1386,7 @@ public final class CoremodSites {
             CoremodSitesRender.touch();
             CoremodSitesClientGui.touch();
             CoremodSitesShader.touch();
+            CoremodSitesSprite.touch();
         } // registers the client places too (their classes initialise on first use)
         CoremodSitesWorld.touch(); // the second part of the catalog
         CoremodSitesMobs.touch(); // mobs, sounds, legacy paths, panes

@@ -375,4 +375,65 @@ public final class CoremodSitesClient {
         Object[] a = HOTBAR_KEY.answer(gui, slot, hotbarIndex, keyCode);
         return a == null || !(a[0] instanceof Boolean allowed) || allowed;
     }
+
+    // ------------------------------------------------------------------ client chunk pass (light updates)
+
+    /**
+     * WorldClient.tick: stands in for {@code chunkProvider.unloadQueuedChunks()}, 1.7.10's client relight-check pass. The hook calls that method on the
+     * provider to run it, or leaves it out (a skipped pass). Place: 1.21's client light pass ({@code ClientLevel.pollLightUpdates} in
+     * {@code LevelRenderer.renderLevel}), which works off a queue, so a skipped pass only defers its updates. Values: the client chunk provider.
+     */
+    public static final CoremodSites.Site CLIENT_CHUNK_UPDATES = CoremodSites.site("client chunk updates (light pass)",
+            new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.client.multiplayer.ChunkProviderClient.class},
+            "net/minecraft/client/multiplayer/WorldClient.func_72835_b()V#replace:func_73156_b()Z").returns(boolean.class);
+
+    /** Game ticks a hook may hold the light pass back; after that it runs anyway, so lighting cannot stay stale. */
+    private static final int MAX_SKIPPED_TICKS = 20;
+    /** The light pass a {@link #CLIENT_CHUNK_UPDATES} hook may run (render thread only, while the hook runs). */
+    private static Runnable pendingLight;
+    /** The game time the light pass last ran at (-1: not yet). */
+    private static long lightRanAt = -1L;
+    private static net.minecraft.client.multiplayer.ClientLevel providerLevel;
+    private static legacyconnector.v1_7_10.net.minecraft.client.multiplayer.ChunkProviderClient provider;
+
+    /** {@link #CLIENT_CHUNK_UPDATES}: runs {@code pass} (the 1.21 light pass) through the hooks. */
+    public static void lightUpdates(net.minecraft.client.multiplayer.ClientLevel level, Runnable pass) {
+        if (!CLIENT_CHUNK_UPDATES.active() || level == null) {
+            pass.run();
+            return;
+        }
+        if (providerLevel != level) {
+            providerLevel = level;
+            provider = new legacyconnector.v1_7_10.net.minecraft.client.multiplayer.ChunkProviderClient(legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level));
+            lightRanAt = -1L;
+        }
+        boolean[] ran = {false};
+        Runnable previous = pendingLight;
+        pendingLight = () -> {
+            if (ran[0]) return; // once per pass, however often the hook calls
+            ran[0] = true;
+            pass.run();
+        };
+        try {
+            CLIENT_CHUNK_UPDATES.answer(provider);
+        } finally {
+            pendingLight = previous;
+        }
+        long now = level.getGameTime();
+        if (!ran[0] && (lightRanAt < 0L || now - lightRanAt >= MAX_SKIPPED_TICKS || now < lightRanAt)) pendingLight(pass, ran);
+        if (ran[0]) lightRanAt = now;
+    }
+
+    private static void pendingLight(Runnable pass, boolean[] ran) {
+        ran[0] = true;
+        pass.run();
+    }
+
+    /** The provider's {@code unloadQueuedChunks()}: runs the light pass a {@link #CLIENT_CHUNK_UPDATES} hook stands in for (render thread, inside the hook). */
+    public static boolean runPendingLightUpdates() {
+        Runnable r = pendingLight;
+        if (r == null || !net.minecraft.client.Minecraft.getInstance().isSameThread()) return false;
+        r.run();
+        return true;
+    }
 }
