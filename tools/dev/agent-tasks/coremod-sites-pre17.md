@@ -79,6 +79,16 @@ Unrealistic for a real pack, which has one Minecraft version.)
 
 - A scan that restricts each list to the transformers of that version's jars.
 - Places for pre-1.7 only methods (`World.getBlockId`...) if a mod's hook there ever has a modern meaning.
-- A fresh scan with real 1.6.4/1.5.2/1.4.7 coremod jars (none on the 2026-12-10 machine) to re-count with the method join, which may move further
-  hooks on `Block`/`Item` methods onto existing 1.7.10 places.
+- **Re-scan (open, waits for the user's OK to download).** The round-2 counts above come from the round-1 records, not from a new scan: the 2026-12-10
+  machine has no pre-1.7 coremod jar (no `test-mods-164/-152/-147`, no `test-mods-mcarchive`), and nothing was downloaded. A re-scan with the method join
+  (`./gradlew probeCoremodHooks -Psites=true -PvanillaJar=client-<mc>.jar -PlegacyJar=...`, then a `-PcoremodReport` server run, one version at a time)
+  needs the round-1 set, one folder per version:
+  - 1.6.4: CodeChickenCore, NEI, OpenModsLib + OpenBlocks, Resonant Engine, Universal Electricity, TreeCapitator, IndustrialCraft 2, Tinkers' Construct,
+    Applied Energistics rv14, Evoc, PowerCrystalsCore, CustomPlayerModels, MiscPeripherals.
+  - 1.5.2: CodeChickenCore, NEI, OpenModsLib + OpenBlocks, immibis core + microblocks, CustomPlayerModels.
+  - 1.4.7: CodeChickenCore, NEI, immibis core + microblocks, CustomPlayerModels, BufferFix, Xcraft.
+  - The official client jars `client-1.6.4.jar`, `client-1.5.2.jar`, `client-1.4.7.jar` (`VanillaJar` takes them from a launcher folder or downloads
+    them from Mojang, SHA-1 checked; that download needs the same OK).
+  Expected from the join: further hooks on renumbered `Block`/`Item` methods may land on existing 1.7.10 places; the CustomPlayerModels per-key list
+  should be recorded this time.
 - IC2, TConstruct and AE rv14 (1.6.4) listed in the probe but their transformers changed none of the vanilla classes there (not tried on a server run).
