@@ -314,6 +314,19 @@ mechanics that did not change are merged into the newer one, and mechanics that 
   - Flux goo TC4 places is TC6's flux goo (`VersionTwins.onPlacedBy1710`).
   - TC4's Flux Scrubber also drains TC6's aura flux, one point per cleaning, for the power and charge a cleaned block gives
     (`transform/compat/FluxScrubberLink`).
+- **Thaumcraft research** changed (TC4: aspect research notes on the Research Table; TC6: knowledge and theorycraft), so each
+  Thaumonomicon keeps its own mechanic and both show everything (`compat/thaumcraft/Tc4Tc6Research`, loader
+  `transform/compat/ResearchSyncHooks`):
+  - Every entry of one version (add-ons' included) that the other lacks is mirrored into the other book. It goes in the matching
+    category (TC4 Thaumaturgy is TC6 Auromancy, TC6 Infusion is TC4 Artifice; then same key, then same name), or a category added for
+    it, placed right of the category's own entries, with its parents, icon and text.
+  - The cost is scaled into the other book's research. A mirrored TC6 entry is a TC4 note: theory counts double, observation and each
+    required item or craft count once; up to 3 is complexity 1, up to 8 complexity 2, more is 3. Its aspects are the 3 main aspects
+    of the TC6 category. A mirrored TC4 entry asks TC6 theory equal to TC4's complexity and observation of its aspect total / 5
+    (1 to 3), in the matching TC6 category (Basics for a category TC6 lacks).
+  - Research finished in either version is finished in the other, and on login for earlier progress. The copy skips the other
+    version's completion code, so warp is granted once, by the entry the player researched; a mirror carries its original's warp.
+  - Mirrored entries show text only; their recipes are in JEI/EMI and in their own book.
 - **Placing the newer block** (generic, `VersionTwins.placedBy1710`, from 1.7.10's `World.setBlock`): when 1.7.10 code places a paired
   block without a block entity, the newer version's block is placed. Reading it back, 1.7.10 code sees its own block.
 
