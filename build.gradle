@@ -411,6 +411,13 @@ def checkModSpecific = tasks.register('checkModSpecific', Exec) {
     commandLine isWin ? ['python', 'tools/dev/check_mod_specific.py'] : ['python3', 'tools/dev/check_mod_specific.py']
 }
 tasks.named('check') { dependsOn checkModSpecific }
+// @WrapOperation/@Redirect handlers return exactly the wrapped call's type (javac takes a supertype, Mixin refuses it at boot)
+def checkMixinWrapTypes = tasks.register('checkMixinWrapTypes', Exec) {
+    outputs.upToDateWhen { false }
+    def isWin = System.getProperty('os.name').toLowerCase().contains('win')
+    commandLine isWin ? ['python', 'tools/dev/check_mixin_wrap_types.py'] : ['python3', 'tools/dev/check_mixin_wrap_types.py']
+}
+tasks.named('check') { dependsOn checkMixinWrapTypes }
 // the shipped name mapping lists (core/NameMappings): sorted, no duplicate keys or names, every compat list indexed
 def checkNameLists = tasks.register('checkNameLists', Exec) {
     outputs.upToDateWhen { false }
