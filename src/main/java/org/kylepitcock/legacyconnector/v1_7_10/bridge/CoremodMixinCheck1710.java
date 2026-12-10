@@ -77,6 +77,7 @@ public final class CoremodMixinCheck1710 {
         "net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher=legacyconnector$coremodTileRender",
         "net.minecraft.client.renderer.entity.EntityRenderDispatcher=legacyconnector$coremodEntityRender",
         "net.minecraft.client.renderer.LevelRenderer=legacyconnector$coremodBlockDirty,legacyconnector$coremodBlocksDirty",
+        "net.minecraft.client.renderer.LevelRenderer=legacyconnector$coremodLightUpdates",
         "net.minecraft.client.multiplayer.MultiPlayerGameMode=legacyconnector$coremodSameBreakingTool",
         "net.minecraft.client.multiplayer.ClientLevel=legacyconnector$coremodBlockChangeReceived",
         "net.minecraft.client.gui.screens.inventory.AbstractContainerScreen=legacyconnector$coremodHotbarKey,legacyconnector$coremodSlotDrawEnd,legacyconnector$coremodSlotDrawStart,legacyconnector$coremodSlotStackFakeItem,legacyconnector$coremodSlotStackItem,legacyconnector$coremodSlotStackOverlay",

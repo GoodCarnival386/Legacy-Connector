@@ -97,9 +97,12 @@ With no hook listed at a place every row is the "no mods" row (one field read). 
 - `TextureAtlasSprite.func_147964_a(...)#tail` (ChromatiCraft `onIconLoad`): REPLAYED as `CoremodSitesSprite.SPRITE_LOADED`, at the end of the shim
   `loadSprite` and at the block atlas upload (each legacy icon offered as a legacy sprite view with its frames and a 1.7.10 animation section). A section
   the hook replaced or changed drives the 1.21 sprite ticker with 1.7.10's `updateAnimation` steps (`SpriteContents$Ticker.tickAndUpload`).
-- Still documented (3): the framebuffer shader pass and the world display lists (taken by the coordinator: GLSL 1.20 to core-profile translation in
-  GlCompat), and `WorldClient.func_72835_b #replace:func_73156_b` (ChromatiCraft `interceptClientChunkUpdates`): it skips 1.7.10's per-tick client
-  relight-check pass during rituals; the 1.21 client has no such pass, and skipping its light engine instead would leave changed blocks wrongly lit.
+- `WorldClient.func_72835_b()V#replace:func_73156_b()Z` (ChromatiCraft `interceptClientChunkUpdates`): REPLAYED as
+  `CoremodSitesClient.CLIENT_CHUNK_UPDATES` (round 8c), at 1.21's client light pass (`ClientLevel.pollLightUpdates` in `LevelRenderer.renderLevel`). The hook
+  gets a 1.7.10 `ChunkProviderClient` (new shim class, a view of the client level's chunks) whose `unloadQueuedChunks()` runs the pass; a hook that leaves it
+  out defers the queued light tasks (a Deque, nothing lost), and the pass runs anyway once 20 game ticks went by without it.
+- Still documented (2): the framebuffer shader pass and the world display lists (taken by the coordinator: GLSL 1.20 to core-profile translation in GlCompat).
+  After round 8c: 157 of 245 hook methods replayed, 2 places without an equivalent.
 
 ## Round 8 (the 29 documented 1.7.10 hooks of round 7, each given a 1.21 path where one exists)
 
