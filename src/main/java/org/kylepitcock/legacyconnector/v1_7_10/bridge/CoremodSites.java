@@ -1289,6 +1289,7 @@ public final class CoremodSites {
     public static void register(net.neoforged.bus.api.IEventBus gameBus) {
         if (LISTED.isEmpty()) return;
         reportOnStart(gameBus);
+        CoremodSitesWorld.register(gameBus);
         if (ENTITY_REMOVED.listed()) {
             gameBus.addListener((net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent e) -> {
                 net.minecraft.world.entity.Entity entity = e.getEntity();

@@ -76,6 +76,73 @@ public final class CoremodSitesWorld {
             new Class<?>[] {LIVING, legacyconnector.v1_7_10.net.minecraft.util.DamageSource.class, float.class},
             "net/minecraft/entity/monster/EntityEnderman.func_70097_a(Lnet/minecraft/util/DamageSource;F)Z#before:ifeq").returns(boolean.class);
 
+    private static final Class<?> SPAWNER = legacyconnector.v1_7_10.net.minecraft.tileentity.MobSpawnerBaseLogic.class;
+    private static final Class<?> ENTITY = legacyconnector.v1_7_10.net.minecraft.entity.Entity.class;
+
+    /** ItemHoe.onItemUse, where it sets the tilled farmland: the hook sets it in its place (DragonAPI's till event). Values: world, x, y, z. */
+    public static final Site TILL = CoremodSites.site("hoe tills a block", new Class<?>[] {WORLD, int.class, int.class, int.class},
+            "net/minecraft/item/ItemHoe.func_77648_a(Lnet/minecraft/item/ItemStack;Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/world/World;IIIIFFF)Z"
+                    + "#replace:func_147449_b(IIILnet/minecraft/block/Block;)Z");
+
+    /** BlockFarmland.onFallenUpon, where it turns to dirt: the hook decides and sets it. Values: world, x, y, z, entity, fall distance. */
+    public static final Site TRAMPLE = CoremodSites.site("farmland trampled", new Class<?>[] {WORLD, int.class, int.class, int.class, ENTITY, float.class},
+            "net/minecraft/block/BlockFarmland.func_149746_a(Lnet/minecraft/world/World;IIILnet/minecraft/entity/Entity;F)V#replace:func_147449_b(IIILnet/minecraft/block/Block;)Z");
+
+    /** MobSpawnerBaseLogic.updateSpawner, the spawned mob's getCanSpawnHere: true lets it spawn. Values: mob, spawner. */
+    public static final Site SPAWNER_MOB = CoremodSites.site("spawner: the mob may spawn here", new Class<?>[] {LIVING, SPAWNER},
+            "net/minecraft/tileentity/MobSpawnerBaseLogic.func_98278_g()V#replace:func_70601_bi()Z").returns(boolean.class);
+
+    /** MobSpawnerBaseLogic.isActivated, the player range check: true activates the spawner. Value: spawner. */
+    public static final Site SPAWNER_PLAYER = CoremodSites.site("spawner: a player is near", new Class<?>[] {SPAWNER},
+            "net/minecraft/tileentity/MobSpawnerBaseLogic.func_98279_f()Z#replace:func_98271_a()Lnet/minecraft/world/World;").returns(boolean.class);
+
+    /** The places that are game events rather than code (tilling and trampling come with NeoForge events of their own). */
+    static void register(net.neoforged.bus.api.IEventBus gameBus) {
+        if (TILL.listed()) {
+            gameBus.addListener((net.neoforged.neoforge.event.level.BlockEvent.BlockToolModificationEvent e) -> {
+                if (e.isSimulated() || e.getItemAbility() != net.neoforged.neoforge.common.ItemAbilities.HOE_TILL || !(e.getLevel() instanceof ServerLevel level)) return;
+                BlockState result = e.getFinalState();
+                if (result == null || !result.is(net.minecraft.world.level.block.Blocks.FARMLAND) || !TILL.active()) return;
+                BlockPos pos = e.getPos();
+                // the hook sets the farmland itself (as it did in place of the game's call); the game's own setBlock then sets the same state
+                TILL.stands(legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), pos.getX(), pos.getY(), pos.getZ());
+            });
+        }
+        if (TRAMPLE.listed()) {
+            gameBus.addListener((net.neoforged.neoforge.event.level.BlockEvent.FarmlandTrampleEvent e) -> {
+                if (e.isCanceled() || !(e.getLevel() instanceof ServerLevel level) || !TRAMPLE.active()) return;
+                BlockPos pos = e.getPos();
+                // the hook decides and turns the farmland to dirt itself: the game's own change is left out when it ran
+                if (TRAMPLE.stands(legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), pos.getX(), pos.getY(), pos.getZ(),
+                        e.getEntity() == null ? null : EntityBridge.wrap(e.getEntity()), e.getFallDistance())) e.setCanceled(true);
+            });
+        }
+    }
+
+    /** The legacy view of the spawner block at the position, or null (a minecart spawner, or no block entity). */
+    private static legacyconnector.v1_7_10.net.minecraft.tileentity.MobSpawnerBaseLogic spawner(Level level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.SpawnerBlockEntity host
+                ? new legacyconnector.v1_7_10.net.minecraft.tileentity.MobSpawnerBaseLogic(host) : null;
+    }
+
+    /** {@link #SPAWNER_MOB}: the hook's answer, or null to leave it to the game. */
+    public static Boolean spawnerMobAllowed(net.minecraft.world.entity.Mob mob, ServerLevel level, BlockPos pos) {
+        if (!SPAWNER_MOB.active()) return null;
+        var logic = spawner(level, pos);
+        if (logic == null) return null;
+        Object[] a = SPAWNER_MOB.answer(EntityBridge.wrap(mob), logic);
+        return a != null && a[0] instanceof Boolean b ? b : null;
+    }
+
+    /** {@link #SPAWNER_PLAYER}: the hook's answer, or null to leave it to the game. */
+    public static Boolean spawnerActivated(Level level, BlockPos pos) {
+        if (!(level instanceof ServerLevel sl) || !sl.getServer().isSameThread() || !SPAWNER_PLAYER.active()) return null;
+        var logic = spawner(level, pos);
+        if (logic == null) return null;
+        Object[] a = SPAWNER_PLAYER.answer(logic);
+        return a != null && a[0] instanceof Boolean b ? b : null;
+    }
+
     /** Initialises the class (the start report counts these places). */
     public static void touch() {}
 

@@ -86,6 +86,7 @@
     "LavaFluidFireHookMixin",
     "ServerLevelBlockTickHookMixin",
     "EnderManDodgeHookMixin",
+    "BaseSpawnerHookMixin",
     "EncoderCacheErrorsMixin",
     "AnvilMenuCostHookMixin",
     "ServerSprintHookMixin",
