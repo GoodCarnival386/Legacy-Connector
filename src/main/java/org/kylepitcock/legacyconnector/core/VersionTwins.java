@@ -13,6 +13,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import org.kylepitcock.legacyconnector.api.internal.Convert;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -43,13 +44,34 @@ public final class VersionTwins {
 
     /** Pairs the items; once every legacy mod registered its content. */
     public static synchronized void apply() {
-        Map<String, List<LegacyModRecord>> byClass = new LinkedHashMap<>();
+        // one group per mod: the same main class or the same mod id (a side-by-side copy's "_l1710" suffix aside) joins two records;
+        // the content check in pair() turns down unrelated mods that share an id
+        Map<String, List<LegacyModRecord>> byKey = new LinkedHashMap<>();
+        Map<String, List<LegacyModRecord>> groups = new LinkedHashMap<>();
         for (LegacyModRecord m : LegacyMods.all()) {
-            if (m.mainClassName == null || !LegacyMods.shimHostedId(m.modernId)) continue;
-            byClass.computeIfAbsent(baseClass(m.mainClassName), k -> new ArrayList<>()).add(m);
+            if (!LegacyMods.shimHostedId(m.modernId)) continue;
+            List<LegacyModRecord> group = null;
+            for (String key : keys(m)) {
+                List<LegacyModRecord> g = byKey.get(key);
+                if (g != null && g != group) {
+                    if (group == null) group = g;
+                    else { // two groups this record joins
+                        for (LegacyModRecord x : g) if (!group.contains(x)) group.add(x);
+                        List<LegacyModRecord> merged = group;
+                        byKey.replaceAll((k, v) -> v == g ? merged : v);
+                        groups.values().remove(g);
+                    }
+                }
+            }
+            if (group == null) {
+                group = new ArrayList<>();
+                groups.put(m.modernId, group);
+            }
+            group.add(m);
+            for (String key : keys(m)) byKey.put(key, group);
         }
         int paired = 0;
-        for (List<LegacyModRecord> mods : byClass.values()) {
+        for (List<LegacyModRecord> mods : groups.values()) {
             if (mods.size() < 2) continue;
             mods.sort((a, b) -> compareVersions(a.version, b.version));
             LegacyModRecord newest = mods.get(mods.size() - 1);
@@ -65,26 +87,56 @@ public final class VersionTwins {
         if (paired > 0) LOG.info("Same mod in two versions: {} item(s) shown once", paired);
     }
 
+    private static List<String> keys(LegacyModRecord m) {
+        List<String> keys = new ArrayList<>();
+        if (m.mainClassName != null) keys.add("class:" + baseClass(m.mainClassName));
+        keys.add("id:" + baseId(m.legacyId != null ? m.legacyId : m.modernId));
+        keys.add("id:" + baseId(m.modernId));
+        return keys;
+    }
+
+    /** {@code thaumcraft} for {@code Thaumcraft} and for a side-by-side copy's {@code thaumcraft_l1710}. */
+    static String baseId(String id) {
+        return id.toLowerCase(java.util.Locale.ROOT).replaceFirst("_l[0-9]+$", "");
+    }
+
     private static int pair(LegacyModRecord older, LegacyModRecord newer) {
+        if (older.modernId.equals(newer.modernId)) {
+            LOG.info("{} ({}) and {} ({}) share the registry namespace {}: their items cannot be told apart, not paired", older.legacyId,
+                    older.version, newer.legacyId, newer.version, older.modernId);
+            return 0;
+        }
         Map<String, ResourceLocation> a = byName(older.modernId);
         Map<String, ResourceLocation> b = byName(newer.modernId);
         List<String> same = new ArrayList<>();
         for (String name : a.keySet()) if (b.containsKey(name)) same.add(name);
+        // blocks a mod renamed between versions (legacyconnector/version-twins.tsv): counted and paired like same names
+        Map<String, String> renamed = new LinkedHashMap<>();
+        for (String[] row : RENAMED) {
+            if (!row[0].equals(baseId(older.modernId)) && !row[0].equals(baseId(newer.modernId))) continue;
+            if (a.containsKey(row[1]) && b.containsKey(row[2]) && !same.contains(row[1])) renamed.put(row[1], row[2]);
+        }
         int smaller = Math.min(a.size(), b.size());
-        if (same.size() < MIN_MATCHES || same.size() < smaller * MIN_SHARE) {
+        if (same.size() + renamed.size() < MIN_MATCHES || same.size() + renamed.size() < smaller * MIN_SHARE) {
             LOG.info("{} ({}) and {} ({}) share a main class but only {} of {} item names: not paired", older.legacyId, older.version,
                     newer.legacyId, newer.version, same.size(), smaller);
             return 0;
         }
         String label = older.name() + " " + older.version + " & " + newer.name() + " " + newer.version; // oldest version first
-        for (String name : same) {
+        Map<String, String> all = new LinkedHashMap<>();
+        for (String name : same) all.put(name, name);
+        all.putAll(renamed);
+        int states = 0;
+        for (var e : all.entrySet()) {
+            String name = e.getKey();
             String hidden = a.get(name).toString();
-            String shown = b.get(name).toString();
+            String shown = b.get(e.getValue()).toString();
             SHOWN.put(hidden, shown);
             List<String> both = List.of(shown, hidden);
             GROUP.put(hidden, both);
             GROUP.put(shown, both);
-            Item shownItem = BuiltInRegistries.ITEM.get(b.get(name));
+            Item shownItem = BuiltInRegistries.ITEM.get(b.get(e.getValue()));
+            if (pairStates(BuiltInRegistries.ITEM.get(a.get(name)), older, shownItem, newer)) states++;
             MODS.put(shownItem, label);
             try {
                 org.kylepitcock.legacyconnector.compat.nei.NeiBridge.hideModern(new ItemStack(BuiltInRegistries.ITEM.get(a.get(name))));
@@ -92,9 +144,102 @@ public final class VersionTwins {
                 // no recipe viewer bridge: nothing to hide from
             }
         }
-        LOG.info("{} ({}) and {} ({}) are one mod: {} of {} items paired", older.legacyId, older.version, newer.legacyId, newer.version,
-                same.size(), smaller);
-        return same.size();
+        LOG.info("{} ({}) and {} ({}) are one mod: {} of {} items paired ({} renamed), {} block(s) that count as each other", older.legacyId,
+                older.version, newer.legacyId, newer.version, all.size(), smaller, renamed.size(), states);
+        return all.size();
+    }
+
+    // ------------------------------------------------------------------ blocks
+
+    /** Rows {@code mod, older English name, newer English name} of legacyconnector/version-twins.tsv (lower case). */
+    private static final List<String[]> RENAMED = readRenamed();
+    /** Block states of one version -> the twin state of the other, per version that reads it; only blocks without a block entity. */
+    private static final Map<net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.state.BlockState> AS_1710 =
+            new java.util.IdentityHashMap<>();
+    private static final Map<net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.state.BlockState> AS_1122 =
+            new java.util.IdentityHashMap<>();
+    /** Read without a lock on every block read of legacy code; set once the maps are filled. */
+    public static volatile boolean blocksPaired;
+
+    private static List<String[]> readRenamed() {
+        List<String[]> rows = new ArrayList<>();
+        try (var in = VersionTwins.class.getResourceAsStream("/legacyconnector/version-twins.tsv")) {
+            if (in == null) return rows;
+            for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) {
+                if (line.isBlank() || line.startsWith("#")) continue;
+                String[] p = line.split("\t");
+                if (p.length >= 3) rows.add(new String[] {p[0].strip().toLowerCase(java.util.Locale.ROOT), p[1].strip().toLowerCase(java.util.Locale.ROOT),
+                        p[2].strip().toLowerCase(java.util.Locale.ROOT)});
+            }
+        } catch (java.io.IOException e) {
+            LOG.warn("Could not read version-twins.tsv: {}", e.toString());
+        }
+        return rows;
+    }
+
+    /**
+     * The block states two paired block items place: each version's code reads the other version's block as its own one (a smeltery of
+     * both versions' bricks is whole for either controller). Blocks with a block entity are left alone: the other version's code would
+     * get a tile entity of a class it does not know.
+     */
+    private static boolean pairStates(Item olderItem, LegacyModRecord older, Item newerItem, LegacyModRecord newer) {
+        var x = placedState(olderItem, older.version);
+        var y = placedState(newerItem, newer.version);
+        if (x == null || y == null || x == y || x.hasBlockEntity() || y.hasBlockEntity()) return false;
+        if (!register(x, older.version, y) || !register(y, newer.version, x)) return false;
+        blocksPaired = true;
+        return true;
+    }
+
+    /** {@code state} of {@code version} is read as {@code twin} by the other version's code. */
+    private static boolean register(net.minecraft.world.level.block.state.BlockState state, String version,
+                                    net.minecraft.world.level.block.state.BlockState twin) {
+        String twinVersion = Convert.versionOf(twin).map(v -> v.id()).orElse("");
+        if (twinVersion.startsWith("1.7") || twinVersion.startsWith("1.6") || twinVersion.startsWith("1.5") || twinVersion.startsWith("1.4")) {
+            synchronized (AS_1710) { AS_1710.put(state, twin); }
+        } else if (twinVersion.startsWith("1.12")) {
+            synchronized (AS_1122) { AS_1122.put(state, twin); }
+        } else {
+            return false;
+        }
+        return true;
+    }
+
+    /** The state 1.7.10 code reads for {@code state}: its own twin for a paired block of another version, otherwise the state itself. */
+    public static net.minecraft.world.level.block.state.BlockState as1710(net.minecraft.world.level.block.state.BlockState state) {
+        if (!blocksPaired) return state;
+        var twin = AS_1710.get(state);
+        return twin != null ? twin : state;
+    }
+
+    /** The state 1.12.2 code reads for {@code state}, like {@link #as1710}. */
+    public static net.minecraft.world.level.block.state.BlockState as1122(net.minecraft.world.level.block.state.BlockState state) {
+        if (!blocksPaired) return state;
+        var twin = AS_1122.get(state);
+        return twin != null ? twin : state;
+    }
+
+    /** The modern state a block item of a legacy version places (its block with the metadata of the item's damage), or null. */
+    private static net.minecraft.world.level.block.state.BlockState placedState(Item item, String version) {
+        try {
+            var stack = new ItemStack(item);
+            if (version.startsWith("1.12")) {
+                var legacy = (legacyconnector.v1_12_2.net.minecraft.item.ItemStack) Convert.itemToLegacy(stack, org.kylepitcock.legacyconnector.api.LegacyVersion.V1_12_2);
+                var block = legacyconnector.v1_12_2.net.minecraft.block.Block.getBlockFromItem(legacy.getItem());
+                if (block == null || block == legacyconnector.v1_12_2.net.minecraft.init.Blocks.AIR) return null;
+                return Convert.blockFromLegacy(block, legacy.getItem().getMetadata(legacy.getItemDamage())).orElse(null);
+            }
+            if (version.startsWith("1.7") || version.startsWith("1.6") || version.startsWith("1.5") || version.startsWith("1.4")) {
+                var legacy = (legacyconnector.v1_7_10.net.minecraft.item.ItemStack) Convert.itemToLegacy(stack, org.kylepitcock.legacyconnector.api.LegacyVersion.V1_7_10);
+                if (legacy == null || legacy.getItem() == null) return null;
+                var block = legacyconnector.v1_7_10.net.minecraft.block.Block.getBlockFromItem(legacy.getItem());
+                if (block == null || block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.air) return null;
+                return Convert.blockFromLegacy(block, legacy.getItem().getMetadata(legacy.getItemDamage())).orElse(null);
+            }
+        } catch (RuntimeException | LinkageError e) {
+            // not a block item of that version
+        }
+        return null;
     }
 
     /** The mod's items by English name (lower case); names two of its items share are left out. */
