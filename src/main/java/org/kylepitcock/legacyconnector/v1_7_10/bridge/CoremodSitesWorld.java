@@ -143,6 +143,71 @@ public final class CoremodSitesWorld {
         return a != null && a[0] instanceof Boolean b ? b : null;
     }
 
+    private static final Class<?> STACK = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class;
+    private static final Class<?> SOURCE = legacyconnector.v1_7_10.net.minecraft.util.DamageSource.class;
+
+    /** EnchantmentHelper.func_152377_a, last thing: the melee damage bonus of a weapon against a creature type. Values: bonus, weapon, attribute. */
+    public static final Site MELEE_BONUS = CoremodSites.site("melee damage bonus of a weapon",
+            new Class<?>[] {float.class, STACK, legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureAttribute.class},
+            "net/minecraft/enchantment/EnchantmentHelper.func_152377_a(Lnet/minecraft/item/ItemStack;Lnet/minecraft/entity/EnumCreatureAttribute;)F#tail")
+            .returns(float.class);
+
+    /** EnchantmentHelper.getEnchantmentModifierLiving, last thing: the melee damage bonus against a target. Values: bonus, attacker, target. */
+    public static final Site MELEE_BONUS_LIVING = CoremodSites.site("melee damage bonus against a target", new Class<?>[] {float.class, LIVING, LIVING},
+            "net/minecraft/enchantment/EnchantmentHelper.func_77512_a(Lnet/minecraft/entity/EntityLivingBase;Lnet/minecraft/entity/EntityLivingBase;)F#tail")
+            .returns(float.class);
+
+    /** EnchantmentHelper.getKnockbackModifier, last thing: extra knockback of a melee hit. Values: knockback, attacker, target. */
+    public static final Site MELEE_KNOCKBACK = CoremodSites.site("melee knockback bonus", new Class<?>[] {int.class, LIVING, LIVING},
+            "net/minecraft/enchantment/EnchantmentHelper.func_77507_b(Lnet/minecraft/entity/EntityLivingBase;Lnet/minecraft/entity/EntityLivingBase;)I#tail")
+            .returns(int.class);
+
+    /** EnchantmentHelper.getEnchantmentModifierDamage, last thing: armor's protection points against a source. Values: points, equipment, source. */
+    public static final Site ARMOR_PROTECTION = CoremodSites.site("armor protection against a damage source",
+            new Class<?>[] {int.class, java.lang.reflect.Array.newInstance(STACK, 0).getClass(), SOURCE},
+            "net/minecraft/enchantment/EnchantmentHelper.func_77508_a([Lnet/minecraft/item/ItemStack;Lnet/minecraft/util/DamageSource;)I#tail")
+            .returns(int.class);
+
+    /** The melee attacker of a hit (the entity that swung, not a projectile's owner), or null. */
+    private static LivingEntity meleeAttacker(net.minecraft.world.damagesource.DamageSource source) {
+        return source != null && source.getDirectEntity() instanceof LivingEntity l && source.getEntity() == l ? l : null;
+    }
+
+    /** {@link #MELEE_BONUS}/{@link #MELEE_BONUS_LIVING}: the hit's damage with the hooks' bonus (modern total in, modern total out). */
+    public static float meleeDamage(net.minecraft.world.entity.Entity target, net.minecraft.world.damagesource.DamageSource source, float base, float total) {
+        if (!(MELEE_BONUS.active() || MELEE_BONUS_LIVING.active()) || !(target instanceof LivingEntity victim)) return total;
+        LivingEntity attacker = meleeAttacker(source);
+        if (attacker == null || !(attacker.level() instanceof ServerLevel)) return total;
+        var legacyAttacker = (legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase) EntityBridge.wrap(attacker);
+        var legacyVictim = (legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase) EntityBridge.wrap(victim);
+        if (legacyAttacker == null || legacyVictim == null) return total;
+        // 1.7.10: getEnchantmentModifierLiving(attacker, target) = func_152377_a(held item, target's creature attribute)
+        Object bonus = total - base;
+        if (MELEE_BONUS.active()) bonus = MELEE_BONUS.modify(0, bonus, legacyAttacker.getHeldItem(), legacyVictim.getCreatureAttribute());
+        if (MELEE_BONUS_LIVING.active()) bonus = MELEE_BONUS_LIVING.modify(0, bonus, legacyAttacker, legacyVictim);
+        return bonus instanceof Number n ? base + n.floatValue() : total;
+    }
+
+    /** {@link #MELEE_KNOCKBACK}: the knockback with the hooks' extra levels. */
+    public static float meleeKnockback(net.minecraft.world.entity.Entity target, net.minecraft.world.damagesource.DamageSource source, float base, float total) {
+        if (!MELEE_KNOCKBACK.active() || !(target instanceof LivingEntity victim)) return total;
+        LivingEntity attacker = meleeAttacker(source);
+        if (attacker == null || !(attacker.level() instanceof ServerLevel)) return total;
+        int levels = Math.round(total - base);
+        Object r = MELEE_KNOCKBACK.modify(0, levels, EntityBridge.wrap(attacker), EntityBridge.wrap(victim));
+        return r instanceof Number n ? total + (n.intValue() - levels) : total;
+    }
+
+    /** {@link #ARMOR_PROTECTION}: the protection points with the hooks' (1.7.10 capped them at 25). */
+    public static float armorProtection(LivingEntity entity, net.minecraft.world.damagesource.DamageSource source, float total) {
+        if (!ARMOR_PROTECTION.active() || !(entity.level() instanceof ServerLevel)) return total;
+        var legacy = EntityBridge.wrap(entity);
+        if (legacy == null) return total;
+        int points = Math.round(total);
+        Object r = ARMOR_PROTECTION.modify(0, points, legacy.getLastActiveItems(), legacyconnector.v1_7_10.net.minecraft.util.DamageSource.mcc$wrap(source));
+        return r instanceof Number n ? total + (n.intValue() - points) : total;
+    }
+
     /** Initialises the class (the start report counts these places). */
     public static void touch() {}
 
