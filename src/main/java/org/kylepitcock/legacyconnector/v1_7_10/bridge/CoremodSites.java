@@ -1290,6 +1290,7 @@ public final class CoremodSites {
         if (LISTED.isEmpty()) return;
         reportOnStart(gameBus);
         CoremodSitesWorld.register(gameBus);
+        CoremodSitesMobs.register(gameBus);
         if (ENTITY_REMOVED.listed()) {
             gameBus.addListener((net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent e) -> {
                 net.minecraft.world.entity.Entity entity = e.getEntity();
@@ -1379,8 +1380,13 @@ public final class CoremodSites {
     /** One line: how many of the listed hooks have a place here. */
     private static void report() {
         if (!ready()) return;
-        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) Client.RENDER_PRE.listed(); // registers the client places too (their class initialises on first use)
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+            Client.RENDER_PRE.listed();
+            CoremodSitesClient.touch();
+        } // registers the client places too (their classes initialise on first use)
         CoremodSitesWorld.touch(); // the second part of the catalog
+        CoremodSitesMobs.touch(); // mobs, sounds, legacy paths, panes
+        CoremodSitesGen.touch(); // generation and block updates
         Map<String, Boolean> replayed = new HashMap<>();
         int sites = 0;
         for (Site s : SITES) {
@@ -1467,7 +1473,8 @@ public final class CoremodSites {
                 LOG.debug("Coremod hook {}.{}{} was not found in the translated mod", className, l.name, l.desc);
                 return null;
             }
-            if (result != null && method.getReturnType() != result) {
+            // returns(Object.class): any reference type (a hook that builds an object of its own mod, e.g. an event to post)
+            if (result != null && (result == Object.class ? method.getReturnType().isPrimitive() || method.getReturnType() == void.class : method.getReturnType() != result)) {
                 LOG.debug("Coremod hook {}.{}{} returns {}, this place wants {}", className, l.name, l.desc, method.getReturnType(), result);
                 return null;
             }

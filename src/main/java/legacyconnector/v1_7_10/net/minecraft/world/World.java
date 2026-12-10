@@ -1255,16 +1255,53 @@ public class World implements IBlockAccess {
     }
 
     public int getPrecipitationHeight(int x, int z) {
+        if (org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesGen.PRECIPITATION_STOP.listed() && !inDeepPass()) {
+            int hooked = mcc$precipitationHeightHooked(x, z);
+            if (hooked != Integer.MIN_VALUE) return hooked;
+        }
         return surface(x, z, Heightmap.Types.MOTION_BLOCKING);
+    }
+
+    /**
+     * 1.7.10's Chunk.getPrecipitationHeight with its coremod place (CoremodSitesGen.PRECIPITATION_STOP): down the column from the top
+     * block, the first block the hook says stops rain and snow; the top is one above it. {@code Integer.MIN_VALUE} when no hook is
+     * callable or the chunk is not ready (the plain surface answers then).
+     */
+    private int mcc$precipitationHeightHooked(int x, int z) {
+        if (!org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesGen.PRECIPITATION_STOP.active()) return Integer.MIN_VALUE;
+        LevelAccessor level = lvl();
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, 0, z);
+        if (!mcc$hasChunkAt(p)) return Integer.MIN_VALUE;
+        legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk chunk = mcc$chunkOrNull(x >> 4, z >> 4);
+        if (chunk == null) return Integer.MIN_VALUE;
+        int min = level.getMinBuildHeight();
+        // the top non-air block: generation regions have no primed WORLD_SURFACE heightmap, so they scan from the top of the world
+        int start = level instanceof net.minecraft.server.level.WorldGenRegion ? level.getMaxBuildHeight() - 1
+                : level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+        for (int y = start; y >= min; y--) {
+            var state = level.getBlockState(p.setY(y));
+            if (state.isAir()) continue; // air neither blocks movement nor is liquid: 1.7.10's loop passed it by
+            boolean stops = state.blocksMotion() || !state.getFluidState().isEmpty();
+            Block block = org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.legacyBlock(state);
+            if (block != null) stops = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesGen.precipitationStops(chunk, block, x & 15, legacyY(y), z & 15, stops);
+            if (stops) return legacyY(y + 1);
+        }
+        return legacyY(min);
     }
 
     public boolean canBlockSeeTheSky(int x, int y, int z) {
         if (inDeepPass() && !shiftedPass()) return false; // the deep layer is buried (see mcc$aboveDeepLayer)
         BlockPos p = pos(x, y, z);
+        boolean sky;
         // a chunk being generated has no light yet (the modern engine lights it after the features) and canSeeSky reads the sky light:
         // the heightmap answers, as the legacy height map did (#326: flowers of legacy decorators never generated)
-        if (lvl() instanceof net.minecraft.server.level.WorldGenRegion) return p.getY() >= lvl().getHeight(Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ());
-        return lvl().canSeeSky(p);
+        if (lvl() instanceof net.minecraft.server.level.WorldGenRegion) sky = p.getY() >= lvl().getHeight(Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ());
+        else sky = lvl().canSeeSky(p);
+        // 1.7.10 asked the chunk (Chunk.canBlockSeeTheSky), a coremod place: the hook answers, its default being this answer
+        if (org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesGen.CAN_SEE_SKY.listed()) {
+            sky = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesGen.canSeeSky(this, mcc$chunkOrNull(x >> 4, z >> 4), x, y, z, sky);
+        }
+        return sky;
     }
 
     /** Brightness 0..1 (light level scaled by the dimension's ambient light curve). */
@@ -2742,8 +2779,12 @@ public class World implements IBlockAccess {
     /** A path for the entity to another entity (to its feet), as {@link #getEntityPathToXYZ}. */
     public legacyconnector.v1_7_10.net.minecraft.pathfinding.PathEntity getPathEntityToEntity(Entity entity, Entity target, float distance,
             boolean passOpenDoors, boolean openDoors, boolean avoidWater, boolean swim) {
+        // a coremod that took this method over answers first (1.7.10 never routed this method through getEntityPathToXYZ, so that one's hooks stay out)
+        Object[] hooked = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesMobs.pathToEntity(this, entity, target, distance, passOpenDoors, openDoors,
+                avoidWater, swim);
+        if (hooked != null) return (legacyconnector.v1_7_10.net.minecraft.pathfinding.PathEntity) hooked[0];
         if (target == null) return null;
-        return getEntityPathToXYZ(entity, (int) Math.floor(target.mcc$x()), (int) Math.floor(target.mcc$y()), (int) Math.floor(target.mcc$z()), distance,
+        return mcc$pathToXYZ(entity, (int) Math.floor(target.mcc$x()), (int) Math.floor(target.mcc$y()), (int) Math.floor(target.mcc$z()), distance,
                 passOpenDoors, openDoors, avoidWater, swim);
     }
 
@@ -2984,6 +3025,16 @@ public class World implements IBlockAccess {
      * and swimming abilities (water avoidance is the entity's own). Null for entities that cannot path (not mobs) or on clients.
      */
     public legacyconnector.v1_7_10.net.minecraft.pathfinding.PathEntity getEntityPathToXYZ(Entity entity, int x, int y, int z, float distance,
+            boolean passOpenDoors, boolean openDoors, boolean avoidWater, boolean swim) {
+        // a coremod that took this method over answers first
+        Object[] hooked = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesMobs.pathToXYZ(this, entity, x, y, z, distance, passOpenDoors, openDoors,
+                avoidWater, swim);
+        if (hooked != null) return (legacyconnector.v1_7_10.net.minecraft.pathfinding.PathEntity) hooked[0];
+        return mcc$pathToXYZ(entity, x, y, z, distance, passOpenDoors, openDoors, avoidWater, swim);
+    }
+
+    /** The path search itself, without the coremod place (the shim's PathFinder calls this: a hook that took the world's method over builds one). */
+    public legacyconnector.v1_7_10.net.minecraft.pathfinding.PathEntity mcc$pathToXYZ(Entity entity, int x, int y, int z, float distance,
             boolean passOpenDoors, boolean openDoors, boolean avoidWater, boolean swim) {
         if (entity == null || !(entity.mcc$entity instanceof net.minecraft.world.entity.Mob mob) || !(mob.level() instanceof ServerLevel level)) return null;
         var navigation = new net.minecraft.world.entity.ai.navigation.GroundPathNavigation(mob, level) {
