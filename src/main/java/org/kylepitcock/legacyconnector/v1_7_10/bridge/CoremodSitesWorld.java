@@ -996,9 +996,15 @@ public final class CoremodSitesWorld {
 
     /** Whether a 1.7.10 place (its key, without an {@code @n} suffix) is one 1.21 handles itself. */
     public static boolean handledNatively(String site) {
-        if (NATIVE.containsKey(site)) return true;
-        for (String key : NATIVE.keySet()) if (key.replaceFirst("@\\d+$", "").equals(site)) return true;
-        return false;
+        return nativeReason(site) != null;
+    }
+
+    /** What handles a place natively (1.7.10 places here, 1.12.2 places in {@code CoremodNative1122}), or null. */
+    public static String nativeReason(String site) {
+        String reason = NATIVE.get(site);
+        if (reason != null) return reason;
+        for (java.util.Map.Entry<String, String> e : NATIVE.entrySet()) if (e.getKey().replaceFirst("@\\d+$", "").equals(site)) return e.getValue();
+        return org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodNative1122.reason(site);
     }
 
     /**
