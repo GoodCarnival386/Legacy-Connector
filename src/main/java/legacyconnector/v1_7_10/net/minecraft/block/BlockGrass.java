@@ -99,6 +99,13 @@ public class BlockGrass extends legacyconnector.v1_7_10.net.minecraft.block.Bloc
         }
     }
 
+    /** The icon of a placed block's side; the last thing of 1.7.10's method is a coremod place (CoremodSitesBlockRender.GRASS_ICON). */
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.util.IIcon getIcon(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z, int side) {
+        legacyconnector.v1_7_10.net.minecraft.util.IIcon icon = super.getIcon(world, x, y, z, side);
+        return org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesBlockRender.GRASS_ICON.listed() ? org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesBlockRender.grassIcon(icon, this, world, x, y, z, side) : icon;
+    }
+
     /** The tinted overlay drawn over the dirt of grass sides ({@code grass_side_overlay}). */
     public static legacyconnector.v1_7_10.net.minecraft.util.IIcon getIconSideOverlay() {
         return mcc$vanillaIcon("grass_side_overlay");

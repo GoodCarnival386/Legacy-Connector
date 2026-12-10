@@ -107,7 +107,12 @@ public class LegacyEntityRenderer extends EntityRenderer<Entity> {
                 // every entity with a posY shift (carts: mid-height, 0.65 for Traincraft's stock) yShift too low, wheels in the ground.
                 pose.translate(-x, -yFeet, -z);
                 long quadsBefore = RenderContext.quadCount();
-                renderer.doRender(legacy, x, y, z, Mth.lerp(partialTicks, entity.yRotO, entity.getYRot()), partialTicks);
+                float legacyYaw = Mth.lerp(partialTicks, entity.yRotO, entity.getYRot());
+                // a coremod hook may stand in for this call (RenderManager.renderEntityWithPosYaw's renderer call)
+                if (!org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesRender.ENTITY_RENDER.listed()
+                        || !org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesRender.legacyEntity(renderer, legacy, x, y, z, legacyYaw, partialTicks)) {
+                    renderer.doRender(legacy, x, y, z, legacyYaw, partialTicks);
+                }
                 int logged = LOGGED.merge(renderer.getClass(), 1, Integer::sum);
                 if (logged <= MAX_DRAW_LOGS) {
                     LoggerFactory.getLogger("LegacyConnector/Render").info("Legacy renderer {} drew {} ({}) at {}, {}, {} relative to the camera: {} quads/lines emitted, texture {}",

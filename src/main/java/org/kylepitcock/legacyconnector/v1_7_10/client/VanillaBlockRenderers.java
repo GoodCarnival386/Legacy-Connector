@@ -115,7 +115,7 @@ public final class VanillaBlockRenderers {
             try {
                 block.setBlockBoundsBasedOnState(world, x, y, z);
                 renderer.setRenderBoundsFromBlock(block);
-                return renderer.renderStandardBlock(block, x, y, z);
+                return renderer.mcc$standardBlock(block, x, y, z); // renderBlockByRenderType's call (a coremod place)
             } finally {
                 renderer.setRenderBounds(0.0D, 0.0D, 0.0D, 1.0D, 1.0D, 1.0D);
             }

@@ -76,6 +76,54 @@ public class BiomeGenBase {
     public static final BiomeGenBase mesaPlateau_F = new BiomeGenBase(38).setBiomeName("Mesa Plateau F").setTemperatureRainfall(2.0F, 0.0F).setDisableRain().setColor(11573093);
     public static final BiomeGenBase mesaPlateau = new BiomeGenBase(39).setBiomeName("Mesa Plateau").setTemperatureRainfall(2.0F, 0.0F).setDisableRain().setColor(13274213);
 
+    /** While {@link #mcc$addVanillaMutations} runs: the biomes made are vanilla's (no owning mod). No initializer: it must not be reset after the block below. */
+    private static boolean mcc$vanillaMutations;
+
+    static {
+        mcc$addVanillaMutations();
+    }
+
+    /**
+     * 1.7.10's mutated variants (Sunflower Plains, Flower Forest, Ice Plains Spikes, ...) at base id + 128, as its static initialiser made them: the
+     * hills layer turns a biome into its variant where one is registered ({@code getBiome(id + 128) != null}), mods test those ids, and a mod biome
+     * built on one of them takes it over as in 1.7.10. Each generates as the 1.21 biome its id maps to.
+     */
+    private static void mcc$addVanillaMutations() {
+        mcc$vanillaMutations = true;
+        try {
+            mcc$mutation(plains, "Sunflower Plains");
+            mcc$mutation(desert, null);
+            mcc$mutation(forest, "Flower Forest");
+            mcc$mutation(taiga, null);
+            mcc$mutation(swampland, null);
+            mcc$mutation(icePlains, "Ice Plains Spikes");
+            mcc$mutation(jungle, null);
+            mcc$mutation(jungleEdge, null);
+            mcc$mutation(coldTaiga, null);
+            mcc$mutation(savanna, null);
+            mcc$mutation(savannaPlateau, null);
+            mcc$mutation(mesa, "Mesa (Bryce)");
+            mcc$mutation(mesaPlateau_F, null);
+            mcc$mutation(mesaPlateau, null);
+            mcc$mutation(birchForest, null);
+            mcc$mutation(birchForestHills, null);
+            mcc$mutation(roofedForest, null);
+            mcc$mutation(megaTaiga, "Mega Spruce Taiga");
+            mcc$mutation(extremeHills, null);
+            mcc$mutation(extremeHillsPlus, null);
+            mcc$mutation(megaTaigaHills, "Redwood Taiga Hills M");
+        } finally {
+            mcc$vanillaMutations = false;
+        }
+    }
+
+    private static void mcc$mutation(BiomeGenBase base, String name) {
+        int id = base.biomeID + 128;
+        if (id >= biomeList.length || biomeList[id] != null) return;
+        BiomeGenMutated m = new BiomeGenMutated(id, base);
+        if (name != null) m.biomeName = name;
+    }
+
     /** The vanilla biome statics as they were created, to restore one that a mod left null (see {@link #mcc$restoreVanillaStatics}). */
     private static final java.util.Map<java.lang.reflect.Field, BiomeGenBase> VANILLA = new java.util.LinkedHashMap<>();
 
@@ -167,7 +215,7 @@ public class BiomeGenBase {
 
     public BiomeGenBase(int id, boolean register) {
         var owner = org.kylepitcock.legacyconnector.v1_7_10.LegacyModContainer1710.active();
-        this.mcc$owner = owner == null ? mcc$ownerByCaller() : owner.record().modernId;
+        this.mcc$owner = mcc$vanillaMutations ? null : owner == null ? mcc$ownerByCaller() : owner.record().modernId;
         if (register) id = mcc$resolveIdConflict(id, mcc$owner, getClass());
         this.biomeID = id;
         this.rootHeight = height_Default.rootHeight;

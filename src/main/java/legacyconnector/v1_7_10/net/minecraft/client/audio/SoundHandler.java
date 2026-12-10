@@ -107,7 +107,28 @@ public class SoundHandler implements legacyconnector.v1_7_10.net.minecraft.clien
      * naming a sound file rather than an event (DragonAPI's {@code custom_path:Reika/ChromatiCraft/Sounds/gui4.ogg}) plays
      * that file, found as 1.7.10 found it ({@link LegacySoundFiles}).
      */
+    /** A legacy sound that stands for a modern instance the game already made (the coremod place of the music start: the hook's own playSound plays the game's music). */
+    private ISound mcc$boundSound;
+    private SoundInstance mcc$boundInstance;
+
+    /** Binds a legacy sound to the modern instance its next {@link #playSound} plays (null, null: unbinds). Game thread only. */
+    public void mcc$bind(ISound sound, SoundInstance instance) {
+        mcc$boundSound = sound;
+        mcc$boundInstance = instance;
+        if (sound != null && instance != null) {
+            synchronized (playing) {
+                playing.put(sound, instance);
+            }
+        }
+    }
+
     public SoundInstance mcc$instance(ISound sound) {
+        if (sound != null && sound == mcc$boundSound && mcc$boundInstance != null) {
+            SoundInstance bound = mcc$boundInstance;
+            mcc$boundSound = null;
+            mcc$boundInstance = null;
+            return bound;
+        }
         if (sound == null || sound.getPositionedSoundLocation() == null) return null;
         var location = sound.getPositionedSoundLocation();
         LegacySoundFiles.LegacyFile file = LegacySoundFiles.find(sound, location);
