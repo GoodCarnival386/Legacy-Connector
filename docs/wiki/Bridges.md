@@ -681,7 +681,9 @@ Tinkers' durability, mining speed / 100, attack, harvest level and `primaryColor
 matches every mod's item of that name (`data/tetra/materials/metal/<name>.json` or `gem/<name>.json`: Tetra's modules take materials by folder, so every part that takes metals or gems offers them). Stats come from the metal's own tool tier: a 1.7.10
 `ToolMaterial` repaired with the ingot or named after it, else the tier of a modern `<metal>_pickaxe`/`_sword`/`_axe`/`_shovel`, else Tetra's
 copper (metals) or a mid gem. They follow Tetra's own scale: attack = tier damage + 3, durability = uses, magic capacity = enchantability x 6,
-tool level and efficiency from the tier, the forging hammer one tier lower. The tint is the ingot's texture's average colour: its icon, its item model's layer0, or (on either side, without icons) a texture
+tool level and efficiency from the tier, the forging hammer one tier lower. Materials with a row in `legacyconnector/tetra-material-stats.tsv` take that row's
+hand-tuned stats instead (tier by the cheapest way to get the item across the pack; method and every row's reasoning in
+[Tetra material tuning](Tetra-Material-Tuning)); the server log names the generated materials without a row once. The tint is the ingot's texture's average colour: its icon, its item model's layer0, or (on either side, without icons) a texture
 file of the usual names (`ingotTin.png`, `tin_ingot.png`, `gemRuby.png`) found in an index of every mod file's item textures; a grey from
 the name only when none exists. Names Tetra or an add-on already defines, and minecraft items, are
 skipped; names come from a generated lang file (`tetra.material.<name>`).

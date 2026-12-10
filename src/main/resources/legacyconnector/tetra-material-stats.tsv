@@ -1,0 +1,91 @@
+# Hand-tuned stats of the Tetra materials Legacy Connector generates (compat/tetra). Every value was picked by hand;
+# the method, the reference scale and the recipe research behind each row are in docs/wiki/Tetra-Material-Tuning.md.
+#
+# Rule: a material's tier follows the CHEAPEST way to make or get its item, across every mod in the pack (all recipes,
+# machines, rituals, trades, drops and ore generation), not the stats its own mod gave it. Ranks (column "route"):
+#   R1 overworld common / furnace or basic loss-free alloy    ~ Tetra copper..iron    ttir iron (stone if soft), hammer wood
+#   R2 uncommon ore, a basic machine, early magic             ~ iron+                 ttir iron,   hammer gold
+#   R3 Nether / early mod dimension / rare ore / mid chain    ~ iron..diamond         ttir diamond (iron if weak), hammer stone
+#   R4 mid-late chain, boss-gated area, mid-late magic        ~ diamond               ttir diamond, hammer stone
+#   R5 late game                                              ~ netherite             ttir netherite, hammer iron
+#   R6 endgame (final dimension, boss-gated last material)    ~ netherite+            ttir netherite, hammer diamond
+# Caps: durability <= 2650, efficiency <= 11, primary <= 8.5; never tetra:maxed_forge_hammer.
+#
+# Columns (tab separated):
+#   key            material key (metal/gem/stone name as the generator names it), or, for hides, scales, fibres, bones and rods, the
+#                  ITEM ID of the tetra-extra-materials.tsv row (contains ':'; the generated key is that item's path, or
+#                  namespace_path when two items share a path)
+#   category       Tetra folder: metal, gem, stone, skin, scale, fibre, bone, rod
+#   primary secondary tertiary durability integrityCost integrityGain magicCapacity   Tetra material fields, as written to the JSON
+#   toolLevel      a tier id (minecraft:iron ...), or - for none (written as 0)
+#   toolEfficiency 0 when toolLevel is -
+#   required       requiredTools as tool:tier, e.g. hammer_dig:minecraft:gold or cut:minecraft:gold; - for none
+#   effects        name=level or name=level/strength, ';' separated; - for none. Keys exist in Tetra (ItemEffect) or the layer
+#                  (TetraTraits: frostbite irradiated smiting vampiric jagged stonebound regenerating prosperous; EnergizedTools: energized)
+#   improvements   name=level, ';' separated (Tetra: workable, arrested, hollow); - for none
+#   textures       Tetra texture variants, ',' separated, first wins
+#   route          cheapest way to get it, its rank; research details in the wiki page
+#key	category	primary	secondary	tertiary	durability	integrityCost	integrityGain	magicCapacity	toolLevel	toolEfficiency	required	effects	improvements	textures	route
+bronze	metal	4.8	4	2.8	240	1	5	72	minecraft:iron	5.5	hammer_dig:minecraft:wood	-	-	metal,default	R1: 3 copper + 1 tin -> 4 in a Tinkers smeltery or TE induction smelter (no loss); TF also crafts 4 bronze dust from 3 copper + 1 tin dust; overworld ores
+steel	metal	5.3	3.8	3.2	330	2	5	78	minecraft:iron	6.5	hammer_dig:minecraft:gold	-	-	metal,default	R1: Artifice smelts an iron ingot into steel in a plain furnace; else R2: TE induction smelter iron + 2 coal dust, or Tinkers melts chainmail
+hsla	metal	5.4	3.6	3.4	380	2	5	72	minecraft:iron	6.3	hammer_dig:minecraft:gold	-	-	metal,default	R2: RotaryCraft blast furnace beside lava (600 C): iron ingot + coal (+ gunpowder, sand by chance), no shaft power
+lead	metal	4.8	4.6	2	160	1	4	60	minecraft:stone	4.5	hammer_dig:minecraft:wood	stonebound=1	workable=1	heavy,metal,default	R1: TF lead ore (8 veins of 8, y 10-35), furnace; soft and heavy, TF gave its Tinkers material Stonebound
+silver	metal	4.4	4.2	1.5	150	2	4	108	minecraft:iron	7.5	hammer_dig:minecraft:wood	smiting=1	workable=1	shiny,metal,default	R1-R2: TF silver ore (6 veins of 8, y 5-30), furnace; soft precious metal
+nickel	metal	4.8	3.8	3	300	1	5	72	minecraft:iron	6	hammer_dig:minecraft:gold	-	-	metal,default	R2: TF nickel (ferrous) ore, uncommon (3 veins of 4, y 5-20), furnace; also 10% byproduct of pulverized iron ore
+invar	metal	5	3.6	3.4	420	2	5	72	minecraft:iron	6	hammer_dig:minecraft:gold	-	-	metal,default	R2: 2 iron + 1 nickel -> 3 (TF dust crafting, induction smelter or Tinkers); nickel is the uncommon part
+electrum	metal	3.6	4.4	1.5	96	2	3	126	minecraft:stone	10	hammer_dig:minecraft:wood	stabilizing=10	workable=1	shiny,metal,default	R2: 1 gold + 1 silver -> 2 (TF dust crafting, induction smelter, Tinkers); soft precious alloy like gold
+pig_iron	metal	5	3.8	3	280	2	5	84	minecraft:iron	6	hammer_dig:minecraft:gold	satiating=1	-	metal,default	R2: Tinkers smeltery alloy, per ingot 1 iron + 1 emerald (640 mB) + 80 mB blood; Tinkers material ability Tasty
+thaumium	metal	5	3.6	3	400	2	6	132	minecraft:iron	7	hammer_dig:minecraft:gold	stabilizing=15	-	shiny,metal,default	R2: Thaumcraft crucible, iron ingot + 4 Praecantatio, research THAUMIUM (early alchemy)
+manasteel	metal	5	3.8	3	350	2	5	132	minecraft:iron	6.5	hammer_dig:minecraft:gold	stabilizing=15	-	shiny,metal,default	R2: Botania mana pool, iron ingot + 3000 mana (a pool and a generating flower)
+alumite	metal	5.4	3.6	3.2	600	2	5	90	minecraft:iron	7	hammer_dig:minecraft:gold	-	-	metal,default	R2: Tinkers smeltery alloy 5 aluminium + 2 iron + 2 obsidian -> 3; aluminium ore overworld, obsidian from lava + water in the smeltery
+abyssalnite	metal	5.3	3.6	3.2	480	2	5	84	minecraft:iron	7	hammer_dig:minecraft:gold	-	-	metal,default	R2: AbyssalCraft abyssalnite ore in the overworld Darklands biomes (y 4-31, iron pick), smelted 1:1; AC's own 1261 uses ignored
+platinum	metal	6	3.2	3.2	1100	2	5	102	minecraft:diamond	8	hammer_dig:minecraft:stone	stabilizing=10	-	shiny,metal,default	R3: TF platinum (shiny) ore, rare (1 sparse vein of 3 per chunk, y 5-30) like diamond; or 10% byproduct of pulverized nickel ore
+cobalt	metal	5.8	3.4	3.2	800	2	6	84	minecraft:diamond	9	hammer_dig:minecraft:stone	-	-	metal,default	R3: Tinkers Nether ore (needs a harvest-4 Tinkers pick: alumite, steel), melted in a smeltery or a pyrotheum induction smelter
+ardite	metal	6	4.2	2.6	650	2	6	72	minecraft:diamond	7	hammer_dig:minecraft:stone	stonebound=1	-	heavy,metal,default	R3: Tinkers Nether ore, same gates as cobalt; Tinkers material Stonebound II
+titanium	metal	6	3	3.5	1000	2	7	66	minecraft:diamond	8.5	hammer_dig:minecraft:stone	-	-	shiny,metal,default	R3: Mariculture: rutile (ocean-floor limestone) + magnesium alloyed in the crucible furnace at 1662 C; a mid machine chain
+thauminite	metal	5.8	3.4	3.2	900	2	6	144	minecraft:diamond	8	hammer_dig:minecraft:stone	stabilizing=20	-	shiny,metal,default	R3: Thaumic Bases crucible, thaumium ingot + essentia of 8 aspects -> 8 nuggets; research after Thaumium (not decompiled: jar absent)
+liquified_coralium	metal	6	3.2	3.2	1100	2	6	84	minecraft:diamond	8.5	hammer_dig:minecraft:stone	-	-	metal,default	R3: AbyssalCraft refined coralium ingot: liquified coralium ore smelted 1:1, Abyssal Wasteland only (Gateway Key), needs an abyssalnite pick
+manyullyn	metal	6.8	3.2	3.5	1400	2	7	84	minecraft:diamond	8.5	hammer_dig:minecraft:stone	-	-	heavy,metal,default	R3-R4: Tinkers smeltery alloy 1 cobalt + 1 ardite -> 1: two Nether ingots per ingot
+enderium	metal	6.4	3	3.4	1600	2	6	96	minecraft:diamond	9	hammer_dig:minecraft:stone	janking=2/0.01	-	metal,default	R4: TF enderium dust (2 tin + silver + platinum dust + 1000 mB resonant ender = 4 ender pearls) -> 4, then induction smelter with pyrotheum (Nether blaze)
+mithril	metal	6.5	2.8	3.5	1600	2	7	72	minecraft:diamond	9	hammer_dig:minecraft:stone	-	-	shiny,metal,default	R4: LOTR mithril ore deep in the Misty Mountains (~1 vein per 4 chunks, y 0-16), smelts only in a Dwarven Forge; or dwarven-mine chests. TF mithril ore never generates
+elven_elementium	metal	5.8	3.6	3	1200	2	6	144	minecraft:diamond	8.5	hammer_dig:minecraft:stone	stabilizing=15	-	shiny,metal,default	R4: Botania elven trade, 2 manasteel -> 1, after opening the Alfheim portal (core needs terrasteel, 75k mana)
+terrasteel	metal	6.6	3.4	3.4	1700	2	7	120	minecraft:diamond	9	hammer_dig:minecraft:stone	stabilizing=15	-	shiny,metal,default	R4: Botania terrestrial agglomeration plate (or Alfheim mana infuser): manasteel + mana pearl + mana diamond + 500k mana
+dreadium	metal	6.5	3.2	3.4	1500	2	6	72	minecraft:diamond	9	hammer_dig:minecraft:stone	-	-	heavy,metal,default	R4: AbyssalCraft Dreadlands (Asorah boss, 10k PE ritual): dreadshards from Dreadlands mobs and chests, 1 shard -> 1 ingot in the Transmutator
+ethaxium	metal	7.3	3	3.5	2000	2	7	84	minecraft:netherite	10	hammer_dig:minecraft:iron	-	-	heavy,metal,default	R5: AbyssalCraft: End stone -> ethaxium in the Transmutator, smelt to bricks, 8 bricks + life crystal (crystallizer, Dreadlands) -> 1 ingot
+elvorium	metal	7.2	3.2	3.4	1900	2	7	150	minecraft:netherite	9.5	hammer_dig:minecraft:iron	stabilizing=20	-	shiny,metal,default	R5: Alfheim mana infuser: elementium + pixie dust + dragonstone + 500k mana
+gelid_enderium	metal	7.2	3	3.4	2000	2	7	90	minecraft:netherite	10	hammer_dig:minecraft:iron	energized=1	-	metal,default	R5: Redstone Armory: enderium ingot filled with 1000 mB cryotheum in a transposer; its own tools were unbreakable flux tools -> energized only
+mauftrium	metal	8.2	3	3.6	2500	2	8	150	minecraft:netherite	10.5	hammer_dig:minecraft:diamond	stabilizing=25;armorPenetration=20	-	shiny,metal,default	R6: Alfheim mana infuser: gaia ingot + Muspelheim + Niflheim power ingots + 1M mana (Gaia Guardian, Flugel, Surtr, Thrym bosses)
+coralium	gem	5	2.6	0	600	2	2	72	minecraft:iron	6.5	hammer_dig:minecraft:stone	-	arrested=0	shiny,crude	R1: AbyssalCraft coralium ore, overworld swamps and oceans below y 40, 1-3 gems per ore, iron pick; the gem has no tool material of its own
+azurite	gem	5.2	2.7	0	700	2	2	102	minecraft:iron	7.5	hammer_dig:minecraft:stone	intuit=1	arrested=0	shiny,crude	R3: Shadow World ore in the Shadow dimension (lapis-block portal); its own tool enchantability 25
+umarite	gem	5.8	2.8	0	1000	2	2	72	minecraft:diamond	8	hammer_dig:minecraft:stone	-	arrested=0	shiny,crude	R3: Shadow World ore in the Shadow dimension (cave-wall generator, common there); its own 4000 uses / harvest 10 ignored
+bloodstone	stone	5	4.8	0	600	1	4	90	minecraft:iron	6	hammer_dig:minecraft:stone	vampiric=1	-	grainy,crude,default	R3: Shadow World: only dwarf trades (2 shadow coins) and dwarf-house loot - its ore generator places azurite by mistake
+natura:imp_leather	skin	3.2	2.2	4.5	240	1	4	90	-	0	cut:minecraft:gold	-	-	skin,crude,default	R2 (extra rank 1): Natura imps, Nether, always 2-6, groups of 8-12, breedable
+eternalfrost:pelt	skin	3.2	2.4	4.8	230	1	4	96	-	0	cut:minecraft:gold	-	-	skin,crude,default	R2 (1): Eternal Frost (Freezer dimension) mobs such as the Fury Boar; no recipe
+eternalfrost:stitched_fur	skin	3.5	2.6	5	280	1	5	96	-	0	cut:minecraft:gold	-	-	skin,crude,default	R2 (1): rough wool + pelt + 2 string -> 2; rough wool from 4 pelts or a mammoth
+abyssalcraft:skin	skin	4	2.6	4	360	1	5	102	-	0	cut:minecraft:stone	-	-	skin,crude,default	R3 (2): 8 coralium-plagued flesh + Essence of the Abyssal Wasteland (drain staff, 5000 PE ritual); metas 1-2 (Dreadlands, Omothol) cost more
+candycraftmod:cranfish_scale	scale	3.8	1.6	3.2	220	1	4	90	-	0	cut:minecraft:gold	-	-	scale,skin,crude,default	R2 (1): CandyCraft Cranfish (Candy dimension), 0-2 per fish; 6-8 in Kingslime dungeon chests
+artifice:plaited_string	fibre	1.2	1	3.5	320	1	4	90	-	0	cut:minecraft:wood	-	-	crude,default	R1 (0): 3 string crafted diagonally -> 1
+chromaticraft:nature_fiber	fibre	1	1.4	3	200	1	4	96	-	0	cut:minecraft:wood	-	-	crude,default	R1 (0): breaking Flowivy (overworld mountain biomes) always drops one; the casting table only uses it
+rarm:flux_string	fibre	1.2	1.2	3.2	300	1	4	96	-	0	cut:minecraft:wood	-	-	crude,default	R2 (1-2) if obtainable: transposer, string + 200 mB destabilized redstone. NOT OBTAINABLE as shipped: RArm checks isModLoaded("Thermal Expansion")
+mna:infused_silk	fibre	1.2	1	3.5	350	1	5	120	-	0	cut:minecraft:wood	-	-	crude,default	R2 (1): Mana and Artifice manaweaving tier 1: wool + string + minor focus; base of all MnA cloth
+mna:infused_thread	fibre	1.3	1.1	3.5	420	1	5	126	-	0	cut:minecraft:wood	-	-	crude,default	R2 (1-2): manaweaving tier 2: infused silk + vinteum dust (made from silk, never cheaper)
+mna:runic_silk	fibre	1.4	1.2	3.8	550	1	6	138	-	0	cut:minecraft:stone	stabilizing=10	-	crude,default	R3 (2): manaweaving tier 3: infused silk + 2 metal ritual runes
+magichem:chromatic_silk	fibre	1.5	1.5	4	1000	2	7	150	-	0	cut:minecraft:stone	stabilizing=15	-	crude,default	R5 (4): MnA manaweaving tier 5: infused bolt (12 infused silk) + stardust + moonshine, after a Magichem tier-4 step
+magichem:auroral_silk	fibre	1.6	1.6	4.2	1300	2	8	162	-	0	cut:minecraft:iron	stabilizing=20	-	crude,default	R6 (4+): Magichem sublimation tier 5: all 12 dyed chromatic silks + admixtures
+tconstruct:necrotic_bone	bone	5.5	2.2	4.2	300	1	5	108	minecraft:stone	5	hammer_dig:minecraft:gold	vampiric=1	-	bone,crude	R2 (1): wither skeletons (Nether fortresses), 20% (50% at Looting III), player kills; Tinkers Necrotic modifier = life steal
+eternalfrost:mammoth_tusk	bone	5.8	2.4	3.6	380	1	5	120	minecraft:stone	5	hammer_dig:minecraft:gold	-	-	bone,crude	R2 (1): Eternal Frost mammoths (Freezer dimension) always drop one
+thermalfoundation:blizz_rod	rod	5	0.4	1	111	2	7	108	-	0	hammer_dig:minecraft:wood	frostbite=1	-	metal,default	R1 (0): blizzes (cold, snowy overworld biomes), 0-1 per kill like blaze rods
+thermalfoundation:blitz_rod	rod	5	0.4	1	111	2	7	108	-	0	hammer_dig:minecraft:wood	stun=5/1	-	metal,default	R1 (0): blitzes (plains, sandy biomes), 0-1 per kill
+thermalfoundation:basalz_rod	rod	5	0.4	1	111	2	7	108	-	0	hammer_dig:minecraft:wood	crushing=1	-	metal,default	R1 (0): basalzes (mountain, wasteland biomes), 0-1 per kill
+eternalfrost:glace_rod	rod	5	0.5	1.2	130	2	7	108	-	0	hammer_dig:minecraft:wood	frostbite=1	-	metal,default	R2 (1): an Ice Oven smelts a blaze rod into it (Nether + Freezer frozen cobble); the Glace mob never spawns (spawner name mismatch)
+redstonearsenal:obsidian_rod	rod	5	0.7	1.4	220	2	7	96	-	0	hammer_dig:minecraft:gold	-	-	crude,default	R2 (1): 2 obsidian dust (pulverizer, 1 obsidian -> 4) + blaze powder
+hardcoreenderexpansion:obsidian_rod	rod	5	0.8	1.5	260	2	7	96	-	0	hammer_dig:minecraft:stone	-	-	crude,default	R3 (2): 2 obsidian fragments from Ender Guardians (0-3) or Enchanted Island laboratory chests, HEE's End
+redstonearsenal:flux_infused_obsidian_rod	rod	5.2	0.8	1.5	400	2	8	102	-	0	hammer_dig:minecraft:stone	energized=1	-	metal,default	R3 (2): obsidian rod + 2 flux crystals (diamond filled with destabilized redstone in a transposer); Redstone Arsenal flux tool rod
+rarm:gelid_rod	rod	5.5	0.9	1.6	650	2	8	102	-	0	hammer_dig:minecraft:iron	energized=1	-	metal,default	R4 (3) if obtainable: flux-infused rod + 2 gelid gems (cryotheum). NOT OBTAINABLE as shipped: RArm checks isModLoaded("Thermal Expansion")
+thaumcraft:reed_rod	rod	4	0.5	2	150	2	7	132	-	0	hammer_dig:minecraft:gold	stabilizing=10	-	crude,default	R3 (2): Thaumcraft infusion (INFUSION research): sugar cane + 2 air shards + ~24 essentia; wand core capacity 75
+thaumcraft:blazing_rod	rod	4	0.5	2	150	2	7	132	-	0	hammer_dig:minecraft:gold	stabilizing=10	-	metal,default	R3 (2): infusion of a blaze rod + 2 fire shards + ~24 essentia; capacity 75
+thaumcraft:obsidian_rod	rod	4	0.5	2	150	2	7	132	-	0	hammer_dig:minecraft:gold	stabilizing=10	-	metal,default	R3 (2): infusion of obsidian + 2 earth shards + ~24 essentia; capacity 75
+thaumcraft:icy_rod	rod	4	0.5	2	150	2	7	132	-	0	hammer_dig:minecraft:gold	stabilizing=10	-	metal,default	R3 (2): infusion of ice + 2 water shards + ~24 essentia; capacity 75
+thaumcraft:quartz_rod	rod	4	0.5	2	150	2	7	132	-	0	hammer_dig:minecraft:gold	stabilizing=10	-	metal,default	R3 (2): infusion of nether quartz + 2 order shards + ~24 essentia; capacity 75
+thaumcraft:bone_rod	rod	4	0.5	2	150	2	7	132	-	0	hammer_dig:minecraft:gold	stabilizing=10	-	crude,default	R3 (2): infusion of a bone + 2 entropy shards + ~24 essentia (adds 1 warp); capacity 75
+thaumcraft:silverwood_rod	rod	4.5	0.6	2.2	300	2	8	162	-	0	hammer_dig:minecraft:stone	stabilizing=20	-	crude,default	R4 (3): infusion of a silverwood log (rare magical tree) + all 7 shards + ~63 essentia; capacity 100, the best core

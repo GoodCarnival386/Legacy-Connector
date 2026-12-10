@@ -69,6 +69,7 @@ public final class TetraMaterials implements GeneratedPack.Contributor {
             // offered by no tool or weapon part
             for (Entry e : all) {
                 JsonObject o = TetraExtraMaterials.TEMPLATES.containsKey(e.category()) ? TetraExtraMaterials.material(e) : material(e);
+                TetraStatsTable.apply(e, o); // the hand-tuned row, when there is one
                 put(out, "data/tetra/materials/" + e.category() + "/" + e.m().name + ".json", GSON.toJson(o));
                 if (e.category().equals("gem")) {
                     // a socket of the gem too, as Tetra has for its own gems (socket_diamond, socket_emerald)
@@ -77,6 +78,7 @@ public final class TetraMaterials implements GeneratedPack.Contributor {
                     put(out, "data/tetra/materials/socket/" + e.m().name + ".json", GSON.toJson(TetraTuning.socket(o, e.m().name, hex, high)));
                 }
             }
+            TetraStatsTable.report();
             LOG.info("Added {} Tetra materials for other mods' metals, gems, stones, hides, scales and fibres: {}", all.size(),
                     all.stream().map(e -> e.category() + "/" + e.m().name + " (" + e.m().stats.source() + ")").toList());
         } else {
