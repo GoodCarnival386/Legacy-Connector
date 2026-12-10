@@ -139,10 +139,40 @@ public final class LegacyLifecycle {
 
     private static void progressStart(int steps) {
         try {
+            renameRegistryBars();
             progress = net.neoforged.fml.loading.progress.StartupNotificationManager.addProgressBar("Legacy mods", Math.max(1, steps));
         } catch (RuntimeException | LinkageError e) {
             progress = null;
         }
+    }
+
+    /**
+     * The bars that name the registry whose event the legacy load runs in (NeoForge's and a performance mod's registration bars): while
+     * the legacy mods load they say so, and get their own label back afterwards. Otherwise the last registry's name (a stand-in's
+     * {@code thaumaturge:wand_rod}) sat on the screen for the whole legacy load and looked stuck.
+     */
+    private static final java.util.Map<net.neoforged.fml.loading.progress.ProgressMeter, String> RENAMED = new java.util.IdentityHashMap<>();
+
+    private static void renameRegistryBars() {
+        ResourceLocation last = null;
+        for (ResourceLocation rl : GameData.getRegistrationOrder()) last = rl;
+        if (last == null) return;
+        String name = last.toString();
+        for (var meter : net.neoforged.fml.loading.progress.StartupNotificationManager.getCurrentProgress()) {
+            String text = meter.label() == null ? null : meter.label().getText();
+            if (text == null || !text.contains(name)) continue;
+            RENAMED.put(meter, text);
+            meter.label("Loading legacy mods");
+        }
+    }
+
+    private static void restoreRegistryBars() {
+        try {
+            RENAMED.forEach((meter, text) -> meter.label(text));
+        } catch (RuntimeException | LinkageError ignored) {
+            // cosmetic
+        }
+        RENAMED.clear();
     }
 
     private static void progressStep(String phase, LegacyModRecord mod) {
@@ -157,6 +187,7 @@ public final class LegacyLifecycle {
     }
 
     private static void progressEnd() {
+        restoreRegistryBars();
         var meter = progress;
         progress = null;
         if (meter == null) return;
