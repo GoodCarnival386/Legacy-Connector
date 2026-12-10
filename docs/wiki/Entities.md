@@ -12,7 +12,8 @@ interaction, saving and spawn data to it. The legacy base classes (`Entity`, `En
 `EntityCreature`, `EntityMob`, `EntityAgeable`, `EntityAnimal`, `EntityTameable`) are real implementations on top of
 the host, so `super` calls compose as on 1.7.10: the legacy AI scheduler (`EntityAITasks`) runs the mod's tasks, the
 vanilla AI tasks are backed by the equivalent modern goals, navigation and move/look/jump helpers drive the host's
-own, `DataWatcher` values are synced to clients, legacy attributes map to modern ones, Forge's
+own, tasks a mod adds to a modern mob's view (`tasks.addTask` on a vanilla creeper in a join event or a coremod hook) run as goals
+of that mob (`LegacyTaskGoal`: mutex bits become move/look/jump flags, target tasks the target flag), `DataWatcher` values are synced to clients, legacy attributes map to modern ones, Forge's
 `EntityConstructing` event and `IExtendedEntityProperties` work (also for players), and `addSpawn` entries become
 biome modifiers.
 

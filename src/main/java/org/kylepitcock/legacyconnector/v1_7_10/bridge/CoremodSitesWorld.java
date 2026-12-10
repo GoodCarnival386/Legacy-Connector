@@ -155,6 +155,7 @@ public final class CoremodSitesWorld {
     }
 
     private static final Class<?> STACK = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class;
+    private static final Class<?> ITEM = legacyconnector.v1_7_10.net.minecraft.item.Item.class;
     private static final Class<?> SOURCE = legacyconnector.v1_7_10.net.minecraft.util.DamageSource.class;
 
     /** EnchantmentHelper.func_152377_a, last thing: the melee damage bonus of a weapon against a creature type. Values: bonus, weapon, attribute. */
@@ -390,6 +391,61 @@ public final class CoremodSitesWorld {
         if (legacy == null) return threshold;
         Object r = SPIDER_LIGHT.modify(0, threshold, legacy, spider.getLightLevelDependentMagicValue());
         return r instanceof Number n ? n.floatValue() : threshold;
+    }
+
+    /** EntityCreeper's constructor, after its AI tasks: coremods add tasks of their own (or change the creeper). Values: creeper, world. */
+    public static final Site CREEPER_CREATED = CoremodSites.site("creeper constructed", new Class<?>[] {LIVING, WORLD}, "net/minecraft/entity/monster/EntityCreeper.<init>(Lnet/minecraft/world/World;)V#after:invokevirtual net/minecraft/entity/ai/EntityAITasks.func_75776_a(ILnet/minecraft/entity/ai/EntityAIBase;)V", "net/minecraft/entity/monster/EntityCreeper.<init>(Lnet/minecraft/world/World;)V#tail");
+
+    /** GameRules' constructor, last thing: coremods add rules of their own. Value: the rules. */
+    public static final Site GAME_RULES_CREATED = CoremodSites.site("game rules created",
+            new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.world.GameRules.class}, "net/minecraft/world/GameRules.<init>()V#tail");
+
+    /** MapGenNetherBridge's constructor, last thing: coremods add mobs to the fortress spawn list. Value: the generator. */
+    public static final Site FORTRESS_SPAWNS = CoremodSites.site("fortress spawn list",
+            new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.world.gen.structure.MapGenNetherBridge.class}, "net/minecraft/world/gen/structure/MapGenNetherBridge.<init>()V#tail");
+
+    /** ItemPickaxe.getStrVsBlock, at the start: true makes the pickaxe answer {@link #PICKAXE_SPEED}. Values: pickaxe, stack, block. */
+    public static final Site PICKAXE_TAKES = CoremodSites.site("pickaxe dig speed (whether)", new Class<?>[] {ITEM, STACK, BLOCK}, "net/minecraft/item/ItemPickaxe.func_150893_a(Lnet/minecraft/item/ItemStack;Lnet/minecraft/block/Block;)F#after:aload 2")
+            .returns(boolean.class);
+
+    /** The speed a pickaxe digs at when {@link #PICKAXE_TAKES} said so. Values: pickaxe, stack, block. */
+    public static final Site PICKAXE_SPEED = CoremodSites.site("pickaxe dig speed", new Class<?>[] {ITEM, STACK, BLOCK}, "net/minecraft/item/ItemPickaxe.func_150893_a(Lnet/minecraft/item/ItemStack;Lnet/minecraft/block/Block;)F#after:aload 2@2")
+            .returns(float.class);
+
+    /** {@link #CREEPER_CREATED} for a creeper of a server level (its legacy tasks become goals of the creeper). */
+    public static void creeperCreated(net.minecraft.world.entity.Mob creeper) {
+        if (!CREEPER_CREATED.active() || creeper.level() == null || creeper.level().isClientSide) return;
+        Object legacy = EntityBridge.wrap(creeper);
+        if (legacy != null) CREEPER_CREATED.fire(legacy, legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(creeper.level()));
+    }
+
+    /** {@link #GAME_RULES_CREATED}. */
+    public static void gameRulesCreated(legacyconnector.v1_7_10.net.minecraft.world.GameRules rules) {
+        if (GAME_RULES_CREATED.active()) GAME_RULES_CREATED.fire(rules);
+    }
+
+    /** {@link #FORTRESS_SPAWNS}. */
+    public static void fortressSpawns(legacyconnector.v1_7_10.net.minecraft.world.gen.structure.MapGenNetherBridge generator) {
+        if (FORTRESS_SPAWNS.active()) FORTRESS_SPAWNS.fire(generator);
+    }
+
+    /** {@link #PICKAXE_TAKES} then {@link #PICKAXE_SPEED}: the hooks' dig speed, or null to leave it to the pickaxe. */
+    public static Float pickaxeSpeed(Object pickaxe, Object stack, Object block) {
+        if (pickaxe == null || block == null || !PICKAXE_TAKES.active() || !PICKAXE_SPEED.active()) return null;
+        Object[] takes = PICKAXE_TAKES.answer(pickaxe, stack, block);
+        if (takes == null || !Boolean.TRUE.equals(takes[0])) return null;
+        Object[] speed = PICKAXE_SPEED.answer(pickaxe, stack, block);
+        return speed != null && speed[0] instanceof Number n ? n.floatValue() : null;
+    }
+
+    /** {@link #pickaxeSpeed} for a modern pickaxe (vanilla's, or another mod's) mining a state. */
+    public static float pickaxeSpeed(net.minecraft.world.item.ItemStack stack, BlockState state, float speed) {
+        if (!PICKAXE_TAKES.active()) return speed;
+        Object block = BlockBridge.legacyBlock(state);
+        Object item = ItemBridge.legacyItemOf(stack);
+        if (block == null || !(item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemPickaxe)) return speed;
+        Float f = pickaxeSpeed(item, legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack), block);
+        return f != null ? f : speed;
     }
 
     /** Initialises the class (the start report counts these places). */

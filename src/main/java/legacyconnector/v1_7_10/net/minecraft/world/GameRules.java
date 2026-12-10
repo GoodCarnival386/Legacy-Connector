@@ -41,6 +41,8 @@ public class GameRules {
 
     private GameRules(Level level) {
         this.level = level;
+        // 1.7.10 coremods added their own rules at the end of the constructor
+        org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.gameRulesCreated(this);
     }
 
     /** The rules of a level (one instance per level so mod-created rules persist across calls). */

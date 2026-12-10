@@ -137,6 +137,7 @@ public final class LegacyEntitySpawns {
     }
 
     public static void contribute(Map<String, Supplier<byte[]>> out) {
+        fortressSpawns(out);
         Set<ResourceLocation> generated = new java.util.HashSet<>();
         for (BiomeGenBase b : LegacyBiomes.allModBiomes()) generated.add(b.mcc$modernId());
         int n = 0;
@@ -163,6 +164,30 @@ public final class LegacyEntitySpawns {
             json.add("spawners", spawner);
             byte[] bytes = json.toString().getBytes(StandardCharsets.UTF_8);
             out.put("data/legacyconnector/neoforge/biome_modifier/spawns/" + info.id().getNamespace() + "_" + info.id().getPath() + "_" + (n++) + ".json", () -> bytes);
+        }
+    }
+
+    /** Mod mobs coremods added to the fortress spawn list ({@link CoremodSitesWorld#FORTRESS_SPAWNS}): spawn overrides of the modern fortress. */
+    private static void fortressSpawns(Map<String, Supplier<byte[]>> out) {
+        if (!CoremodSitesWorld.FORTRESS_SPAWNS.listed()) return;
+        int n = 0;
+        for (Object o : new legacyconnector.v1_7_10.net.minecraft.world.gen.structure.MapGenNetherBridge().getSpawnList()) {
+            if (!(o instanceof BiomeGenBase.SpawnListEntry e) || e.itemWeight <= 0) continue;
+            LegacyHosts.Info info = LegacyHosts.info(e.entityClass);
+            if (info == null) continue; // vanilla's own fortress mobs
+            adoptMiscCategory(info.type(), net.minecraft.world.entity.MobCategory.MONSTER);
+            JsonObject json = new JsonObject();
+            json.addProperty("type", "neoforge:add_spawns");
+            json.addProperty("structures", "minecraft:fortress");
+            JsonObject spawner = new JsonObject();
+            spawner.addProperty("type", info.id().toString());
+            spawner.addProperty("weight", e.itemWeight);
+            spawner.addProperty("minCount", Math.max(1, e.minGroupCount));
+            spawner.addProperty("maxCount", Math.max(Math.max(1, e.minGroupCount), e.maxGroupCount));
+            json.add("spawners", spawner);
+            byte[] bytes = json.toString().getBytes(StandardCharsets.UTF_8);
+            out.put("data/legacyconnector/neoforge/structure_modifier/fortress_spawns/" + info.id().getNamespace() + "_" + info.id().getPath() + "_" + (n++) + ".json",
+                    () -> bytes);
         }
     }
 

@@ -311,7 +311,7 @@ public final class Tinkers1122On1710 {
     private static void sendMelting(legacyconnector.v1_7_10.net.minecraft.item.ItemStack item, legacyconnector.v1_7_10.net.minecraft.item.ItemStack block,
             legacyconnector.v1_7_10.net.minecraftforge.fluids.Fluid fluid, int amount, int temperature) {
         var single = item.copy();
-        single.stackSize = 1;
+        legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$set$stackSize(single, 1);
         if (single.getItemDamage() == 32767) single.setItemDamage(0);
         var shown = block.copy();
         if (shown.getItemDamage() == 32767) shown.setItemDamage(0);
