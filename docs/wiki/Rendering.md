@@ -194,3 +194,25 @@ To look at it without watching a launch: set the provider in `run-clienttest/con
 textures drawn on the modern stone get Programmer Art's stone in its place (`core/emulation/OreTextureSweep`, pixels that equal the modern
 stone at the same place, when at least 30% of the texture does). `auto` (the default) is `legacy` while the Programmer Art resource pack
 is on and `modern` otherwise; switching the pack rebuilds the generated pack with the other style.
+
+## Legacy GLSL programs
+
+1.7.10 and 1.12.2 mods compile GLSL 1.10/1.20 programs through GL20/ARB calls (`GlCompat`, routed by the loader). Those programs are kept as
+sources (`compat/jdk/LegacyPrograms`) and, on first use after each link, translated to GLSL 1.50 core (`compat/jdk/LegacyGlsl`): `attribute`/`varying`
+become `in`/`out`, `texture2D` and friends become `texture`, the fixed-function built-ins (`gl_Vertex`, `gl_MultiTexCoord0/1`, `gl_Color`, `gl_Normal`,
+`gl_ModelViewProjectionMatrix`, `gl_NormalMatrix`, `gl_TextureMatrix`, `gl_FrontColor`, `gl_TexCoord`, `gl_FragColor`/`gl_FragData`, fog, lights)
+become attributes and uniforms the layer fills, identifiers that later GLSL made keywords are renamed, and the fixed-function alpha test is kept by
+wrapping the fragment `main`. A program that fails to translate logs once with its numbered source and draws as without a program.
+
+Where the programs draw:
+
+- legacy Tessellator geometry drawn while a program is bound (`LegacyProgramDraw`, position/UV/colour/normal layout);
+- `Framebuffer.framebufferRender` (both versions), the full-screen pass of post-processing shaders; the 1.7.10 `Framebuffer` is backed by a
+  `RenderTarget` like the 1.12.2 one;
+- coremod hooks of 1.7.10's frame blit (`Minecraft.runGameLoop`), world draw (`EntityRenderer.updateCameraAndRender`) and terrain display-list
+  call (`RenderList.callLists`): `CoremodSitesShader`. The terrain hook gets one list id per 1.21 section draw (`SectionLists`); its `glCallList`
+  draws the section buffer with the program it bound, in the block vertex layout (section-local vertices, lightmap on unit 1). This needs vanilla's
+  terrain renderer; Sodium draws terrain itself, so the hook does not run under it.
+
+Test: `./gradlew test --tests '*LegacyGlslTest' -PglslDir=<dir of name.vert/name.frag pairs>` translates, compiles and links every pair with the real
+driver (hidden window).
