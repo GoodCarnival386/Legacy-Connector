@@ -115,6 +115,18 @@ same ids as its native build would clash at registration, which is the open limi
 with modern mods or another version through `CrossVersionPackages`; the unit adds the id isolation there. Per-library overrides: `experimental.sideBySideLibraries.include`/`.exclude`.
 Implementation: `loader/.../SideBySide.java` (plan, relocation), `SideBySidePlanner.java` (decision), `Forge1201Transformer` (1.20.1 application).
 
+## Items later vanilla added
+
+Old mods added items their Minecraft lacked and modern vanilla now has (mutton, rabbit hide, prismarine shards, copper ingots, the 1.8
+stones). Such a mod item stands for the vanilla item: its stacks are the vanilla item in the modern game, so every vanilla use (smoker and
+campfire recipes, wolves, other mods' recipes and tags) takes it, and the vanilla item reads back to the mod's code as the mod's own item, so
+its checks, recipes and trades still match. An item qualifies when its registry name (Beta: its translation key) is the name of a plain
+modern vanilla item its version had no counterpart of ("raw"/"cooked" in either order, an "item" prefix allowed), and it is plain itself:
+no subtypes, no damage, not a block, a food without a potion effect, and no methods of its own beyond looks, names, tooltips and eating.
+Items with behaviour of their own stay the mod's. 1.2.5 to 1.7.10: `v1_7_10/bridge/VanillaEquivalents` (blocks: the 1.8 stones);
+1.12.2: `v1_12_2/bridge/LaterVanilla1122`; Beta: `vb1_7_3/LaterVanillaB173`; shared rule `core/LaterVanillaItems`. 1.20.1 mods are modern
+items already.
+
 ## Mods of different legacy versions together
 
 Every legacy version runs on its own shim, so a 1.12.2 stack is a `legacyconnector.v1_12_2...ItemStack` and a 1.7.10 one a

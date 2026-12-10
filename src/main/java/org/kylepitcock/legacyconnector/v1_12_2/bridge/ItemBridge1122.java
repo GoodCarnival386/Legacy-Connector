@@ -194,6 +194,8 @@ public final class ItemBridge1122 {
         VARIANTS.put(item, variants);
         MOD_ITEMS.add(item);
         Dispensers1122.onItemRegistered(item);
+        // a plain item of later vanilla (a mod's own copper ingot) stands for the vanilla item in stack conversions
+        LaterVanilla1122.consider(item);
     }
 
     /**

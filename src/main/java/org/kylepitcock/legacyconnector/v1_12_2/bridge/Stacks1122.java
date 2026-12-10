@@ -16,6 +16,9 @@ public final class Stacks1122 {
         if (stack == null || stack.isEmpty()) return net.minecraft.world.item.ItemStack.EMPTY;
         Item item = stack.getItem();
         net.minecraft.world.item.Item modern = ItemBridge1122.modern(item, stack.getMetadata());
+        // a mod's own plain item of later vanilla is the vanilla item (LaterVanilla1122)
+        net.minecraft.world.item.Item later = LaterVanilla1122.ITEMS.modern(item);
+        if (later != null) modern = later;
         // Forge's universal bucket (not a registered item): the modern bucket of the fluid in its tag
         if (modern == null && item instanceof legacyconnector.v1_12_2.net.minecraftforge.fluids.UniversalBucket) return FluidBridge1122.modernUniversalBucket(stack);
         if (modern == null) return net.minecraft.world.item.ItemStack.EMPTY;
@@ -280,6 +283,8 @@ public final class Stacks1122 {
 
     /** The legacy item a modern item stands for (null when it has none). */
     private static Item legacyOf(net.minecraft.world.item.Item item) {
+        Item later = LaterVanilla1122.ITEMS.legacy(item);
+        if (later != null) return later;
         if (item instanceof Legacy1122Item i) return i.legacy();
         if (item instanceof Legacy1122BlockItem b) return b.legacy();
         Object[] variant = Vanilla1122.legacyVariant(item);
@@ -329,6 +334,10 @@ public final class Stacks1122 {
         } else if (stack.getItem() instanceof Legacy1122BlockItem b) {
             legacy = b.legacy();
             meta = b.meta();
+        } else if (LaterVanilla1122.ITEMS.legacy(stack.getItem()) != null) {
+            // a vanilla item a mod's own plain item stands for (LaterVanilla1122): that mod item, so the mod's own checks match
+            legacy = LaterVanilla1122.ITEMS.legacy(stack.getItem());
+            meta = 0;
         } else {
             Object[] variant = Vanilla1122.legacyVariant(stack.getItem());
             legacy = variant != null ? (Item) variant[0] : Vanilla1122.legacyOf(stack.getItem());
