@@ -748,6 +748,23 @@ public final class CoremodSitesWorld {
         if (legacy != null) TRACKING_STARTS.fire(legacy);
     }
 
+    /** After a dungeon or structure chest was filled: coremods add to (or change) the chest. Values: the structure (generator or piece), the chest. */
+    public static final Site CHEST_FILLED = CoremodSites.site("structure chest filled",
+            new Class<?>[] {Object.class, legacyconnector.v1_7_10.net.minecraft.inventory.IInventory.class}, "net/minecraft/world/gen/feature/WorldGenDungeons.func_76484_a(Lnet/minecraft/world/World;Ljava/util/Random;III)Z#after:invokestatic net/minecraft/util/WeightedRandomChestContent.func_76293_a(Ljava/util/Random;[Lnet/minecraft/util/WeightedRandomChestContent;Lnet/minecraft/inventory/IInventory;I)V", "net/minecraft/world/gen/structure/StructureComponent.func_74879_a(Lnet/minecraft/world/World;Lnet/minecraft/world/gen/structure/StructureBoundingBox;Ljava/util/Random;III[Lnet/minecraft/util/WeightedRandomChestContent;I)Z#after:invokestatic net/minecraft/util/WeightedRandomChestContent.func_76293_a(Ljava/util/Random;[Lnet/minecraft/util/WeightedRandomChestContent;Lnet/minecraft/inventory/IInventory;I)V", "net/minecraft/world/gen/structure/StructureMineshaftPieces$Corridor.func_74879_a(Lnet/minecraft/world/World;Lnet/minecraft/world/gen/structure/StructureBoundingBox;Ljava/util/Random;III[Lnet/minecraft/util/WeightedRandomChestContent;I)Z#after:invokestatic net/minecraft/util/WeightedRandomChestContent.func_76293_a(Ljava/util/Random;[Lnet/minecraft/util/WeightedRandomChestContent;Lnet/minecraft/inventory/IInventory;I)V");
+
+    /** EntityMob.attackEntityFrom: whether a hurt monster turns on its attacker. Values: mob, damage source, amount; returns the answer. */
+    public static final Site AGGRO = CoremodSites.site("monster turns on its attacker",
+            new Class<?>[] {LIVING, legacyconnector.v1_7_10.net.minecraft.util.DamageSource.class, float.class}, "net/minecraft/entity/monster/EntityMob.func_70097_a(Lnet/minecraft/util/DamageSource;F)Z#after:aload 0", "net/minecraft/entity/monster/EntityPigZombie.func_70097_a(Lnet/minecraft/util/DamageSource;F)Z#before:ifeq@2").returns(boolean.class);
+
+    /** {@link #AGGRO}: false when a hook keeps a hurt monster from taking its attacker as target. */
+    public static boolean aggro(LivingEntity mob, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        if (!AGGRO.active() || !(mob instanceof net.minecraft.world.entity.monster.Monster) || !(mob.level() instanceof ServerLevel sl) || !ownThread(sl)) return true;
+        Object legacy = EntityBridge.wrap(mob);
+        if (legacy == null) return true;
+        Object[] a = AGGRO.answer(legacy, legacyconnector.v1_7_10.net.minecraft.util.DamageSource.mcc$wrap(source), amount);
+        return a == null || !Boolean.FALSE.equals(a[0]);
+    }
+
     /** Initialises the class (the start report counts these places). */
     public static void touch() {}
 
