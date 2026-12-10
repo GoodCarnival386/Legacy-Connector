@@ -107,7 +107,8 @@ public final class HudLayout implements ReflectiveEventBus.HudHook {
     static List<Cluster> clusters = List.of();
 
     // the measurement of the handler that runs now
-    static boolean measuring;
+    /** Read by the draw paths (RenderContext.quad, GuiGraphicsHudMeasureMixin) on every draw: only true inside a legacy HUD handler. */
+    public static boolean measuring;
     private static double minX, minY, maxX, maxY;
     private static final org.joml.Vector4f CORNER = new org.joml.Vector4f();
 
