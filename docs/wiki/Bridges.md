@@ -131,6 +131,8 @@ translated in place) meet through that modern object. One copy of a mod serves t
   methods with the other version's types, so the parent's calls reach its overrides, and its `super(...)` call converts its arguments.
   Calls whose descriptors hold no game types link unchanged. Each family registers its kinds of game object in `CrossVersion1710`,
   `CrossVersion1122` or `CrossVersionB173`.
+- **Loading screen.** The check below reads every legacy class once, so on a first launch, or after the mod set changes, the early
+  loading window shows a bar, "Checking legacy mods across versions (n/total): file". Later launches use the cache and show no bar.
 - **Which other-version mods count as loaded.** For each version, `transform/CrossVersionFit` checks every member its jars call on another
   version's classes: name, arity, static or not, inherited members included. If all of them exist, that mod counts as loaded for the
   version: `Loader.isModLoaded`, `@Optional` and integrations run. If the API was rewritten between the versions, the mod stays absent
@@ -142,11 +144,14 @@ translated in place) meet through that modern object. One copy of a mod serves t
   that registrations are exported to only exist once data packs load. Wildcard metadata stays wildcard.
 - **Inter-mod messages.** An FMLInterModComms message to a mod of another version goes to that version's queue (`CrossImc`). NBT and
   stacks arrive as that version's types; strings, and 1.12.2 resource locations as text, arrive as strings. A message to a 1.20.1 mod
-  goes through NeoForge's `InterModComms`.
+  goes through NeoForge's `InterModComms`. The other way, a 1.20.1 (or any NeoForge) mod sends with `InterModComms.sendTo("<legacy mod id>", ...)`.
+  Legacy mods are NeoForge mods under their modern ids, so the message is queued for them, but their IMC phase ran during registration.
+  At NeoForge's IMC phase `CrossImc.deliverModern` moves those messages to the legacy mod's own queue and dispatches a second IMC event
+  with them, as FML did for messages sent after a mod's IMC phase (`LegacyPlatform.lateInterMod`).
 
 Switch: `legacyconnector.crossVersion=false` turns all of this off (other-version mods are absent again, calls are not rewritten).
 Not covered: a value only reflection hands over (`Method.invoke` with the caller's types), collections of game objects (a `List<ItemStack>`
-parameter passes the list as it is), and messages from a 1.20.1 mod to a legacy mod.
+parameter passes the list as it is).
 
 ## Waila and NEI per legacy version
 

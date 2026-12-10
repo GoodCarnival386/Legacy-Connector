@@ -473,6 +473,12 @@ public final class Platform1122 implements LegacyPlatform {
     }
 
     @Override
+    public void lateInterMod(LegacyModRecord mod) throws Exception {
+        var messages = legacyconnector.v1_12_2.net.minecraftforge.fml.common.event.FMLInterModComms.mcc$drain(mod.legacyId);
+        if (!messages.isEmpty()) dispatch(mod, new legacyconnector.v1_12_2.net.minecraftforge.fml.common.event.FMLInterModComms.IMCEvent(messages));
+    }
+
+    @Override
     public void coreModPhase(String phase) {
         if ("postInit".equals(phase)) {
             injectItemStackHolders(); // Forge reinjects after IMC, before postInit

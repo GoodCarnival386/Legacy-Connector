@@ -378,6 +378,12 @@ public final class Platform1710 implements LegacyPlatform {
     }
 
     @Override
+    public void lateInterMod(LegacyModRecord mod) throws Exception {
+        var messages = FMLInterModComms.mcc$drain(mod.legacyId);
+        if (!messages.isEmpty()) dispatch(mod, new FMLInterModComms.IMCEvent(messages));
+    }
+
+    @Override
     public void postInit(LegacyModRecord mod) throws Exception {
         legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$setState(legacyconnector.v1_7_10.cpw.mods.fml.common.LoaderState.POSTINITIALIZATION);
         try {

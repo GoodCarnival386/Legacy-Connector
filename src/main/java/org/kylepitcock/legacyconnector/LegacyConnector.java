@@ -170,6 +170,8 @@ public final class LegacyConnector {
         org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyFishingLoot.REGISTER.register(modBus);
         org.kylepitcock.legacyconnector.core.emulation.LegacyEmulationLoot.REGISTER.register(modBus);
         modBus.addListener(org.kylepitcock.legacyconnector.core.emulation.LegacyEmulation::onBuildTab);
+        // messages NeoForge (1.20.1) mods send to legacy mods, delivered at NeoForge's IMC phase
+        modBus.addListener(org.kylepitcock.legacyconnector.core.crossversion.CrossImc::deliverModern);
         org.kylepitcock.legacyconnector.core.emulation.LegacyEmulation.init();
         FEATURES.register(modBus);
         CHUNK_GENERATORS.register(modBus);

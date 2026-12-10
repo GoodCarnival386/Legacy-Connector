@@ -89,14 +89,23 @@ public final class CrossVersionFit {
         // per family: the other families' mod ids, and the ones some reference does not link to
         Map<LegacyVersion, Map<String, String>> unfit = new EnumMap<>(LegacyVersion.class);
         Map<String, ClassShape> shapes = new HashMap<>();
+        Map<LegacyVersion, List<LegacyJar>> byFamilyView = byFamily;
         Map<LegacyJar, ZipFile> open = new HashMap<>();
+        // a bar in the early loading window: this reads every legacy class once, which takes a while for a big pack (cached afterwards)
+        int total = 0;
+        for (List<LegacyJar> l : byFamilyView.values()) total += l.size();
+        Bar bar = new Bar(total);
         try {
-            for (var e : byFamily.entrySet()) {
+            for (var e : byFamilyView.entrySet()) {
                 LegacyVersion family = e.getKey();
                 Map<String, String> bad = unfit.computeIfAbsent(family, f -> new LinkedHashMap<>());
-                for (LegacyJar j : e.getValue()) scanJar(j, family, owners, jarOf, shapes, open, bad);
+                for (LegacyJar j : e.getValue()) {
+                    bar.next(j.fileName());
+                    scanJar(j, family, owners, jarOf, shapes, open, bad);
+                }
             }
         } finally {
+            bar.close();
             for (ZipFile z : open.values()) {
                 try {
                     z.close();
@@ -310,6 +319,44 @@ public final class CrossVersionFit {
         }
         open.put(j, z);
         return z;
+    }
+
+    /** The loading window's bar ("Checking legacy mods across versions (3/40): file.jar"); cosmetic, failures ignored. */
+    private static final class Bar {
+        private net.neoforged.fml.loading.progress.ProgressMeter meter;
+        private final int total;
+        private int done;
+
+        Bar(int total) {
+            this.total = total;
+            try {
+                meter = net.neoforged.fml.loading.progress.StartupNotificationManager.addProgressBar("Checking legacy mods across versions", total);
+            } catch (RuntimeException | LinkageError e) {
+                meter = null;
+            }
+        }
+
+        void next(String file) {
+            if (meter == null) return;
+            try {
+                if (done > 0) meter.increment();
+                done++;
+                meter.label("Checking legacy mods across versions (" + Math.min(done, total) + "/" + total + "): " + file);
+            } catch (RuntimeException | LinkageError e) {
+                meter = null;
+            }
+        }
+
+        void close() {
+            if (meter == null) return;
+            try {
+                meter.complete();
+                net.neoforged.fml.loading.progress.StartupNotificationManager.popBar(meter);
+            } catch (RuntimeException | LinkageError ignored) {
+                // cosmetic
+            }
+            meter = null;
+        }
     }
 
     // ---- cache ----

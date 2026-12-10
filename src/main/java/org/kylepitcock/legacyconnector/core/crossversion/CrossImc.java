@@ -11,6 +11,11 @@ import org.kylepitcock.legacyconnector.core.flags.Flags;
  * message now goes to the queue of the target's version, its value converted through the modern object ({@link CrossVersion}): an NBT compound
  * or a stack arrives as the receiving version's type, strings (and 1.12.2 resource locations, as text) as strings. A 1.20.1 mod, translated in
  * place, gets it through NeoForge's own InterModComms.
+ * <p>
+ * The other way, a 1.20.1 mod (or any NeoForge mod) sends with NeoForge's {@code InterModComms.sendTo("<legacy mod's id>", ...)}. Legacy mods
+ * are NeoForge mods under their modern ids, so the message is queued for them, but their legacy IMC phase ran during registration, long before
+ * NeoForge's. At NeoForge's IMC phase ({@link #deliverModern}) those messages go to the legacy mod's own queue and the mod gets a second IMC
+ * event with them, as FML delivered messages sent after its IMC phase.
  */
 public final class CrossImc {
     /** A version's queue: {@code value} is a String, a modern CompoundTag or a modern ItemStack. */
@@ -69,6 +74,44 @@ public final class CrossImc {
         }
         return false;
     }
+
+    /** NeoForge's IMC phase: messages NeoForge mods queued for legacy mods reach them (see the class comment). */
+    public static void deliverModern(net.neoforged.fml.event.lifecycle.InterModProcessEvent event) {
+        if (!CrossVersion.enabled()) return;
+        event.enqueueWork(CrossImc::deliverModernNow);
+    }
+
+    private static void deliverModernNow() {
+        CrossVersion.installAll();
+        for (var record : LegacyMods.all()) {
+            String family = LegacyMods.family(record.version);
+            Sink sink = null;
+            for (Entry e : SINKS) if (e.family.equals(family)) sink = e.sink;
+            if (sink == null) continue; // a 1.20.1 mod reads NeoForge's queue itself
+            List<net.neoforged.fml.InterModComms.IMCMessage> messages = new java.util.ArrayList<>(net.neoforged.fml.InterModComms.getMessages(record.modernId).toList());
+            if (!record.legacyId.equals(record.modernId)) messages.addAll(net.neoforged.fml.InterModComms.getMessages(record.legacyId).toList());
+            if (messages.isEmpty()) continue;
+            for (var m : messages) {
+                Object value;
+                try {
+                    value = portable(m.messageSupplier().get());
+                } catch (RuntimeException | LinkageError e) {
+                    LOG.warn("Legacy Connector: message {} from {} to {} could not be read", m.method(), m.senderModId(), record.legacyId, e);
+                    continue;
+                }
+                if (value != null) sink.deliver(record.legacyId, m.method(), value, m.senderModId());
+            }
+            if (org.kylepitcock.legacyconnector.core.LegacyLifecycle.hasFailed(record) && !org.kylepitcock.legacyconnector.core.LegacyLifecycle.isPartlyLoaded(record)) continue;
+            try {
+                LegacyMods.platform(record.version).lateInterMod(record);
+                LOG.info("Legacy Connector: {} message(s) from NeoForge mods delivered to {}", messages.size(), record.legacyId);
+            } catch (Throwable t) {
+                LOG.warn("Legacy Connector: {} failed handling messages from NeoForge mods", record.legacyId, t);
+            }
+        }
+    }
+
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("Legacy Connector");
 
     private static Object portable(Object value) {
         if (value == null || value instanceof String) return value;
