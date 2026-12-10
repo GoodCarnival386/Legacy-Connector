@@ -145,6 +145,21 @@ class SideOnlyStripperTest implements Opcodes {
     }
 
     @Test
+    void strips1122InstanceClientSignatureOnServer() {
+        // Ender IO's ConduitGeometryUtil (an event subscriber): its client-only instance method kept the class's methods unlistable on a server
+        String prefix = "legacyconnector/v1_12_2/";
+        ClassNode node = new ClassNode(); node.name = "t/Geometry"; node.superName = "java/lang/Object";
+        var method = new org.objectweb.asm.tree.MethodNode(ACC_PUBLIC, "addQuads",
+                "(L" + prefix + "net/minecraft/client/renderer/texture/TextureAtlasSprite;)V", null, null);
+        var annotation = new org.objectweb.asm.tree.AnnotationNode("L" + prefix + "net/minecraftforge/fml/relauncher/SideOnly;");
+        annotation.visitEnum("value", "L" + prefix + "net/minecraftforge/fml/relauncher/Side;", "CLIENT");
+        method.visibleAnnotations = new java.util.ArrayList<>(java.util.List.of(annotation)); node.methods.add(method);
+        node.methods.add(new org.objectweb.asm.tree.MethodNode(ACC_PUBLIC, "common", "()V", null, null));
+        assertEquals(1, SideOnlyStripper.apply(node, prefix, "SERVER"));
+        assertEquals(Set.of("common"), names(node));
+    }
+
+    @Test
     void retains1122ClientMethodOnClient() {
         String prefix = "legacyconnector/v1_12_2/";
         ClassNode node = new ClassNode(); node.name = "t/TextureConsumer"; node.superName = "java/lang/Object";
