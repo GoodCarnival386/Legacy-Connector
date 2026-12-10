@@ -97,20 +97,25 @@ public final class BlockBridge1122 {
         boolean fluid = !entity && (block instanceof legacyconnector.v1_12_2.net.minecraftforge.fluids.BlockFluidBase
                 || block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockLiquid);
         if (fluid) p.liquid().noCollission().replaceable().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY);
-        Legacy1122Block modern;
+        // a mod's track (a legacy BlockRailBase) is a modern rail (Legacy1122RailBlock): minecarts ride it, other mods see a rail
+        boolean track = !fluid && block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockRailBase;
+        net.minecraft.world.level.block.Block modern;
         if (fluid) {
             modern = new org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122FluidBlock(block, p);
+        } else if (track) {
+            modern = entity ? new org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122EntityRailBlock(block, p)
+                    : new org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122RailBlock(block, p);
         } else if (entity) {
             modern = new org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122EntityBlock(block, p);
         } else {
-            modern = new Legacy1122Block(block, p);
+            modern = new org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122PlainBlock(block, p);
         }
         if (LegacyRegistrar.register(BuiltInRegistries.BLOCK, id, modern) != modern) {
             // a duplicate name: the block never became a modern block, so its states must never be placed (StatesBridge1122.toModern answers air)
             block.mcc$modern = null;
             return;
         }
-        if (modern instanceof org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122EntityBlock eb) TileEntityBridge1122.addBlock(eb);
+        if (modern instanceof org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122EntityHost eb) TileEntityBridge1122.addBlock(eb);
         block.mcc$modern = modern;
         synchronized (MODERN) {
             MODERN.put(block, modern);

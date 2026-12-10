@@ -147,6 +147,36 @@ public class LegacyRailBlockAdapter extends BaseRailBlock implements LegacyBlock
         return LegacyRails.synced(rail, state);
     }
 
+    // A legacy track is not waterlogged (its states have no waterlogged property, which BaseRailBlock's SimpleWaterloggedBlock methods read):
+    // flowing water and dispensed fluids wash it away and drop it, as legacy fluids did with a track; a player's bucket pours beside it.
+
+    @Override
+    public boolean canPlaceLiquid(@javax.annotation.Nullable net.minecraft.world.entity.player.Player player, BlockGetter level, BlockPos pos, BlockState state,
+            net.minecraft.world.level.material.Fluid fluid) {
+        return player == null && fluid instanceof net.minecraft.world.level.material.FlowingFluid;
+    }
+
+    @Override
+    public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, net.minecraft.world.level.material.FluidState fluid) {
+        if (level.isClientSide()) return true;
+        if (!fluid.is(net.minecraft.tags.FluidTags.LAVA)) {
+            dropResources(state, level, pos, state.hasBlockEntity() ? level.getBlockEntity(pos) : null);
+        }
+        level.setBlock(pos, fluid.createLegacyBlock(), 3);
+        return true;
+    }
+
+    @Override
+    public net.minecraft.world.item.ItemStack pickupBlock(@javax.annotation.Nullable net.minecraft.world.entity.player.Player player, LevelAccessor level, BlockPos pos,
+            BlockState state) {
+        return net.minecraft.world.item.ItemStack.EMPTY;
+    }
+
+    @Override
+    public java.util.Optional<net.minecraft.sounds.SoundEvent> getPickupSound() {
+        return java.util.Optional.empty();
+    }
+
     @Override
     public net.minecraft.world.level.pathfinder.PathType getBlockPathType(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, @javax.annotation.Nullable net.minecraft.world.entity.Mob mob) {
         LegacyBlockCore c = core;

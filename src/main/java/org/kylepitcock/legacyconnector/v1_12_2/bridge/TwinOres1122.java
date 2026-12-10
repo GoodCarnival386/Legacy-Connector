@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import org.kylepitcock.legacyconnector.core.registry.LegacyRegistrar;
 import org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Block;
+import org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122PlainBlock;
 import org.kylepitcock.legacyconnector.v1_12_2.adapter.TwinOreBlock1122;
 import org.kylepitcock.legacyconnector.v1_12_2.adapter.TwinOreItem1122;
 import org.slf4j.Logger;
@@ -41,7 +42,7 @@ public final class TwinOres1122 {
      * @param metas the stack metadata that are ores
      * @param oreNames the ore dictionary names of those
      */
-    public record Twin(Block legacy, Legacy1122Block base, Legacy1122Block block, Map<Integer, net.minecraft.world.item.Item> items,
+    public record Twin(Block legacy, Legacy1122PlainBlock base, Legacy1122PlainBlock block, Map<Integer, net.minecraft.world.item.Item> items,
             Set<Integer> metas, Set<String> oreNames) {}
 
     private static final Map<net.minecraft.world.level.block.Block, Twin> BY_BASE = new java.util.concurrent.ConcurrentHashMap<>();
@@ -92,12 +93,12 @@ public final class TwinOres1122 {
         for (Block block : BlockBridge1122.modBlocks()) {
             try {
                 var base = BlockBridge1122.modern(block);
-                if (base == null || base.getClass() != Legacy1122Block.class || BY_BASE.containsKey(base)) continue;
+                if (base == null || base.getClass() != org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122PlainBlock.class || BY_BASE.containsKey(base)) continue;
                 ResourceLocation id = BuiltInRegistries.BLOCK.getKey(base);
                 if ("minecraft".equals(id.getNamespace()) || "legacyconnector".equals(id.getNamespace())) continue;
                 if (foreignHost(id.getPath()) || !metas.containsKey(block) && !oreNamed(id.getPath())) continue;
                 if (block.getMaterialLegacy() != Material.ROCK || !block.getDefaultState().isFullCube()) continue;
-                register(block, (Legacy1122Block) base, id, metas.getOrDefault(block, Set.of()), names.getOrDefault(block, Set.of()));
+                register(block, (Legacy1122PlainBlock) base, id, metas.getOrDefault(block, Set.of()), names.getOrDefault(block, Set.of()));
             } catch (RuntimeException | LinkageError e) {
                 LOG.warn("No deepslate variant for {}: {}", block.getRegistryName(), e.toString());
             }
@@ -106,13 +107,13 @@ public final class TwinOres1122 {
                 TWINS.stream().map(t -> BuiltInRegistries.BLOCK.getKey(t.block()).toString()).sorted().limit(40).toList());
     }
 
-    private static void register(Block legacy, Legacy1122Block base, ResourceLocation id, Set<Integer> listed, Set<String> oreNames) {
+    private static void register(Block legacy, Legacy1122PlainBlock base, ResourceLocation id, Set<Integer> listed, Set<String> oreNames) {
         ResourceLocation twinId = id.withSuffix("_deepslate");
         if (BuiltInRegistries.BLOCK.containsKey(twinId)) return;
         BlockBehaviour.Properties p = BlockBehaviour.Properties.ofFullCopy(base).sound(SoundType.DEEPSLATE);
         float hardness = base.defaultDestroyTime();
         if (hardness > 0) p.destroyTime(hardness * 1.5F);
-        Legacy1122Block twin = new TwinOreBlock1122(legacy, p);
+        Legacy1122PlainBlock twin = new TwinOreBlock1122(legacy, p);
         if (LegacyRegistrar.register(BuiltInRegistries.BLOCK, twinId, (net.minecraft.world.level.block.Block) twin) != twin) return;
         Set<Integer> metas = listed.contains(OreDictionary.WILDCARD_VALUE) ? Set.of() : Set.copyOf(listed);
         Map<Integer, net.minecraft.world.item.Item> items = new LinkedHashMap<>();

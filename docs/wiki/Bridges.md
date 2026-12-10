@@ -534,7 +534,7 @@ the one a mod was seen reading):
 - **Spectators:** 1.7.10 had no spectator mode, so legacy code sees a spectator as creative (`capabilities.isCreativeMode`,
   `ItemInWorldManager`, `PlayerControllerMP`): mods spare creative players their hazards (cold, heat, a dimension's curse).
 
-## Mods' tracks (1.7.10)
+## Mods' tracks (1.7.10, 1.12.2)
 
 A block of a class extending `BlockRailBase` (Railcraft's, LOTR's and other mods' tracks) is a real 1.21 rail: its host is
 `LegacyRailBlockAdapter`, a `BaseRailBlock` in `minecraft:rails` (block and item tag), so minecarts, minecart items, dispensers, mob pathing,
@@ -551,6 +551,24 @@ the track (a vanilla rail connecting to it) is written back to the metadata.
 `LegacyEntityRailBlockAdapter` (both `LegacyEntityHost`), forward to it every method the core marks `@HostOverride`. `LegacyBlockAdapter` is the
 interface all of them share (`block()` is the host as a block). The two hosts and `LegacyBlockHostBase` are generated: after changing a
 `@HostOverride` method of the core run `py -3 tools/dev/gen_block_hosts.py` (`LegacyBlockHostsTest` fails until then).
+
+**Not waterlogged.** `BaseRailBlock` is a `SimpleWaterloggedBlock`, whose methods read a `waterlogged` property that legacy tracks do not have
+(water flowing onto a track threw). The rail hosts answer for it instead: flowing water and dispensed fluids wash the track away and drop it, as
+legacy fluids did (lava without a drop), a player's bucket pours beside it, and an empty bucket takes nothing from it.
+
+**1.12.2.** The same, with the 1.12.2 names: a block of a class extending the 1.12.2 `BlockRailBase` is hosted by `Legacy1122RailBlock` (with tile
+entities: `Legacy1122EntityRailBlock`), in `minecraft:rails` (block and item tag, `ToolTags1122`); every other block by `Legacy1122PlainBlock`
+(`Legacy1122EntityBlock`, `Legacy1122FluidBlock` and the deepslate ore twin `TwinOreBlock1122` extend it). The logic is `Legacy1122BlockCore`;
+`Legacy1122Block`, the type all hosts share, is an interface (`block()` is the host as a block, `stateForMeta(meta)` a state of a metadata value
+with its rail shape in line: use it rather than `setValue(META, ...)`), `Legacy1122EntityHost` the one of hosts with tile entities. The hosts and
+`Legacy1122BlockHostBase` come from the same generator (`Legacy1122BlockHostsTest`). The rail answers are `Legacy1122Rails`: the shape a cart
+follows is the track's own Forge `getRailDirection(world, pos, state, cart)` (its `EnumRailDirection`, whose order is `RailShape`'s), with
+`getRailMaxSpeed`, `onMinecartPass`, `isFlexibleRail` and `canMakeSlopes`; tracks that cannot curve are the ones built with `isPowered`. A 1.12
+track keeps its shape in its own state property (`getShapeProperty()`), packed into the metadata by its own `getMetaFromState`: the modern state's
+`shape` follows the shape of the metadata's legacy state, and a shape vanilla's rail logic gives the track is written back through the track's state
+(`withProperty(getShapeProperty(), ...)`, other properties such as powered kept) when its property and metadata can hold it. Block ids, the
+`meta` property and saved states are unchanged; a state saved before tracks were rails takes its `shape` from the metadata at its next shape
+update (carts follow the legacy shape meanwhile).
 
 ## Late block properties and mod fluids (1.7.10)
 

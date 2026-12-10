@@ -255,7 +255,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         java.util.Map<net.minecraft.resources.ResourceLocation, org.kylepitcock.legacyconnector.core.pack.GameResourcesFolderPack.ConvertedBlockstate> translatedExternal = new java.util.HashMap<>();
         for (Block block : Registries1122.BLOCKS.getValues()) {
             if (!(block.mcc$modern instanceof Legacy1122Block modern)) continue;
-            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(modern);
+            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(modern.block());
             boolean translated = false;
             var sourceId = legacyFileId(block, id);
             var externalId = net.minecraft.resources.ResourceLocation.tryBuild(sourceId.getNamespace(), "blockstates/" + sourceId.getPath() + ".json");

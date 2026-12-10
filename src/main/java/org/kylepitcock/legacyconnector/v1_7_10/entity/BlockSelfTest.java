@@ -115,8 +115,8 @@ public final class BlockSelfTest {
                     BlockState state = modernBlock.defaultBlockState();
                     if (modernBlock instanceof LegacyBlockAdapter) {
                         state = state.setValue(LegacyBlockAdapter.META, meta);
-                    } else if (modernBlock instanceof org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Block) {
-                        state = state.setValue(org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Block.META, meta);
+                    } else if (modernBlock instanceof org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Block m) {
+                        state = m.stateForMeta(meta);
                     }
                     level.setBlock(pos, state, 3);
                     if (!level.getBlockState(pos).is(modernBlock)) {
