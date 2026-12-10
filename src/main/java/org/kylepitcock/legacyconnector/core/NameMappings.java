@@ -240,6 +240,8 @@ public final class NameMappings {
         p = p.replaceAll("[./-]+", "_").replaceAll("_+", "_").replaceAll("^_+|_+$", "");
         if (p.length() > 64) p = p.substring(0, 64).replaceAll("_+$", "");
         if (p.isEmpty() || p.equals("null") || numbered(p)) return null;
+        // a name a mod built from a failure ("Invalid item: java.lang.ArrayIndexOutOfBoundsException: Index 4") is no name
+        if (p.contains("exception") || p.contains("java_lang") || p.startsWith("invalid_item")) return null;
         return p;
     }
 
@@ -389,6 +391,18 @@ public final class NameMappings {
                 if (now != null) {
                     OWN_IDS.add(now);
                     source = "name";
+                }
+            }
+            if (now == null && ownNamesOn(kind)) {
+                // a name this subtype showed on an earlier start, once its mod could name it (LearnedNames)
+                String learned = LearnedNames.get(base.getNamespace(), derivedSub.getPath());
+                if (learned != null && !learned.equals(base.getPath())) {
+                    ResourceLocation id = ResourceLocation.fromNamespaceAndPath(base.getNamespace(), learned);
+                    if (!OWN_IDS.contains(id) && (taken == null || !taken.test(id))) {
+                        now = id;
+                        OWN_IDS.add(now);
+                        source = "learned";
+                    }
                 }
             }
             if (now == null) {

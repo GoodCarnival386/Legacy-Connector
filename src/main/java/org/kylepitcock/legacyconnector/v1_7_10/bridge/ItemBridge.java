@@ -648,6 +648,62 @@ public final class ItemBridge {
     public static synchronized void retryFailedDiscovery() {
         retryFailedDiscovery(null);
         findDroppedSubtypes();
+        learnSubtypeNames();
+    }
+
+    /**
+     * Asks every subtype that was registered under a number ({@code <base>_<meta>}, its mod could not name it while loading) for its name
+     * now, and keeps the names it gives (core/LearnedNames): from the next start on it is registered under that name, the number an alias.
+     * Run once every mod has loaded and again when a world starts (the client's languages are loaded by then). English only.
+     */
+    public static synchronized void learnSubtypeNames() {
+        if (!"en_us".equals(net.minecraft.locale.Language.getInstance().getOrDefault("language.code", "en_us"))) return;
+        int learned = 0;
+        for (Item item : new ArrayList<>(MOD_ITEMS)) {
+            if (item.mcc$variants.size() < 2) continue;
+            net.minecraft.world.item.Item first = item.mcc$variants.get(0);
+            ResourceLocation base = first == null ? null : BuiltInRegistries.ITEM.getKey(first);
+            if (base == null) continue;
+            String baseName = null;
+            boolean asked = false;
+            for (var e : item.mcc$variants.entrySet()) {
+                int meta = e.getKey();
+                if (meta == 0) continue;
+                ResourceLocation id = BuiltInRegistries.ITEM.getKey(e.getValue());
+                if (id == null || !id.getPath().equals(base.getPath() + "_" + meta)) continue; // named already
+                String derived = org.kylepitcock.legacyconnector.core.NameMappings.derived(
+                        org.kylepitcock.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM, base).getPath() + "_" + meta;
+                if (org.kylepitcock.legacyconnector.core.LearnedNames.get(base.getNamespace(), derived) != null) continue;
+                if (!asked) {
+                    baseName = learnableName(item, 0);
+                    asked = true;
+                }
+                String name = learnableName(item, meta);
+                if (name == null || name.equals(baseName) || name.equals(base.getPath())) continue;
+                for (String c : new String[] {name, base.getPath() + "_" + name}) {
+                    if (c.length() > 96 || BlockBridge.idTaken(ResourceLocation.fromNamespaceAndPath(base.getNamespace(), c))
+                            || org.kylepitcock.legacyconnector.core.LearnedNames.used(base.getNamespace(), c)) continue;
+                    if (org.kylepitcock.legacyconnector.core.LearnedNames.learn(base.getNamespace(), derived, c)) learned++;
+                    break;
+                }
+            }
+        }
+        org.kylepitcock.legacyconnector.core.LearnedNames.save();
+        if (learned > 0) LOG.info("Learned the names of {} numbered item subtype(s); they are registered under them from the next start on (config/legacyconnector/learned-names.txt)", learned);
+    }
+
+    /** The id path a subtype's own name gives (English name, else display name, else name key), or null. */
+    private static String learnableName(Item item, int meta) {
+        Item outer = discovering;
+        discovering = item;
+        try {
+            String own = BlockBridge.subtypeOwnName(item, meta);
+            return own == null ? null : org.kylepitcock.legacyconnector.core.NameMappings.ownPath(own.replaceFirst("^(item|tile)\\.", ""));
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        } finally {
+            discovering = outer;
+        }
     }
 
     /** The metas each item's getSubItems listed while it was registered (not the unlisted ones the layer found itself). */

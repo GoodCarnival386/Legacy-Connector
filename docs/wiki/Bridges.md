@@ -471,7 +471,12 @@ Subtype ids: every subtype item and member block is named after itself, never `<
 (`getItemStackDisplayName`, formatting dropped) when that differs, for mods that put a colour or tier in front of one shared name key;
 its name key when that differs from damage 0's; then `<base>_<own name>`. The first one that is not the base's id and not taken wins
 (Artifice's `bucket` subtypes are `fuel_bucket`, `creosote_bucket`, `bitumen_bucket`). The numbered id (`bucket_1`) stays an alias, so
-saved worlds, recipes and commands that use it still resolve. Only a subtype nothing tells apart keeps the number. 1.12.2 subtypes are named
+saved worlds, recipes and commands that use it still resolve. Only a subtype nothing tells apart keeps the number.
+Some mods can only name a subtype once they have fully loaded (RotaryCraft builds machine names from its own item tables, others from the
+entity list or a language file their own loader reads), so it is registered under its number first. Once every mod has loaded, and again
+when a world starts (the client's languages are loaded then), the layer asks every numbered subtype for its name and keeps the answers in
+`config/legacyconnector/learned-names.txt` (`core/LearnedNames`, English only): from the next start on those subtypes have their names, the number
+an alias. Names a mod built from an error ("Invalid item: java.lang...Exception") are never used. 1.12.2 subtypes are named
 the same way (`ItemBridge1122.subtypeId`, English name from the generated translations). Two unregistered 1.6.4 blocks or items with the same
 name get the class name as suffix (`_v2` only when that is taken too).
 

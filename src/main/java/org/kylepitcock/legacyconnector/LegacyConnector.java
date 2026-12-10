@@ -292,6 +292,12 @@ public final class LegacyConnector {
             } catch (Throwable t) {
                 LOGGER.debug("legacy dimension names not decided", t);
             }
+            try {
+                // subtypes whose names need the client's languages or a loaded world (core/LearnedNames)
+                org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge.learnSubtypeNames();
+            } catch (Throwable t) {
+                LOGGER.debug("subtype names not learned", t);
+            }
             org.kylepitcock.legacyconnector.core.NameMappings.writeResolved(
                     net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get().resolve("legacyconnector").resolve("names.txt"));
         });
