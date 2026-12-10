@@ -675,7 +675,9 @@ public final class Platform1122 implements LegacyPlatform {
         // multiblocks the mods made in preInit (before their blocks were modern blocks) go to the modern Patchouli now
         if (org.kylepitcock.legacyconnector.compat.patchouli.PatchouliBooks1122.active()) org.kylepitcock.legacyconnector.compat.patchouli.PatchouliApi1122.flush();
         PlacementSelfTest1122.register();
+        org.kylepitcock.legacyconnector.compat.Compat1122.beforeFluids();
         org.kylepitcock.legacyconnector.v1_12_2.bridge.FluidBridge1122.register();
+        org.kylepitcock.legacyconnector.compat.Compat1122.afterFluids();
         org.kylepitcock.legacyconnector.v1_12_2.bridge.TileEntityBridge1122.registerType();
         if (net.neoforged.fml.ModList.get().isLoaded("curios")) org.kylepitcock.legacyconnector.compat.curios.CuriosBaubles1122.registerItems();
         org.kylepitcock.legacyconnector.compat.waila.Waila1122.processPlugins();

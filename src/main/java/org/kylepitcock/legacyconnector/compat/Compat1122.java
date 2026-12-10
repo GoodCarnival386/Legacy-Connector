@@ -15,6 +15,17 @@ public final class Compat1122 {
 
     public static void beforePreInit() {
         FoundryFluids1122.bind();
+        org.kylepitcock.legacyconnector.compat.tinkers.Tinkers1122On1710.createFluidHolders();
         FoundryClientApi1122.initialize();
+    }
+
+    /** After every legacy postInit, before the 1.12.2 fluids get modern fluids. */
+    public static void beforeFluids() {
+        org.kylepitcock.legacyconnector.compat.tinkers.Tinkers1122On1710.bindFluidHolders();
+    }
+
+    /** After the 1.12.2 fluids got modern fluids (the end of the 1.12.2 afterPostInit). */
+    public static void afterFluids() {
+        org.kylepitcock.legacyconnector.compat.tinkers.Tinkers1122On1710.copyRegistrations();
     }
 }

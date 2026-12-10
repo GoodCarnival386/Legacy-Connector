@@ -50,8 +50,12 @@ final class LegacyApiLibraries1122 {
         String nativeId = LibraryBridges.alias(id);
         boolean duplicate = units.stream().anyMatch(u -> u.modId().equals(id))
                 || jars.stream().anyMatch(j -> j.version == source.version && j.mods.stream().anyMatch(m -> m.modernId().equals(id)));
-        if (!modern.contains(nativeId) || duplicate) {
-            LOG.warn("Legacy Connector: skipping {} API: native {} present={}, legacy copy present={}", id, nativeId, modern.contains(nativeId), duplicate);
+        // the provider: a native mod of that id, or a legacy jar of another version that stands in for it (Tinkers' Construct 1.7.10 for
+        // the 1.12.2 add-ons' Tinkers API)
+        boolean provided = modern.contains(nativeId)
+                || jars.stream().anyMatch(j -> j.version != source.version && j.hasMods() && j.mods.stream().anyMatch(m -> m.modernId().equals(nativeId)));
+        if (!provided || duplicate) {
+            LOG.warn("Legacy Connector: skipping {} API: provider {} present={}, legacy copy present={}", id, nativeId, provided, duplicate);
             return;
         }
         Set<String> roots = new TreeSet<>();

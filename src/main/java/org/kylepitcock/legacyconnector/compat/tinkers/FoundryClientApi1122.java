@@ -13,12 +13,17 @@ public final class FoundryClientApi1122 {
     private FoundryClientApi1122() {}
 
     public static void initialize() {
-        if (!ModList.get().isLoaded("modernfoundry") || !FMLEnvironment.dist.isClient()) return;
-        initialize("modernfoundry", true, Thread.currentThread().getContextClassLoader(), CLIENT_PROXY);
+        if (!FMLEnvironment.dist.isClient()) return;
+        if (ModList.get().isLoaded("modernfoundry")) {
+            initialize("modernfoundry", true, Thread.currentThread().getContextClassLoader(), CLIENT_PROXY);
+        } else if (ModList.get().isLoaded("tconstruct")) {
+            // Tinkers' Construct 1.7.10 standing in for 1.12.2 (Tinkers1122On1710): the same API-only client setup
+            initialize("tconstruct", true, Thread.currentThread().getContextClassLoader(), CLIENT_PROXY);
+        }
     }
 
     static boolean initialize(String nativeId, boolean client, ClassLoader loader, String proxyName) {
-        if (!client || !"modernfoundry".equals(nativeId)) return false;
+        if (!client || !"modernfoundry".equals(nativeId) && !"tconstruct".equals(nativeId)) return false;
         try {
             Class<?> proxy = Class.forName(proxyName, true, loader);
             // The upstream preInit path calls initClient first, but that also registers legacy model loaders.
@@ -27,7 +32,7 @@ public final class FoundryClientApi1122 {
             Object materials = proxy.getField("RenderMaterials").get(null);
             if (materials != null) return false;
             proxy.getMethod("initRenderMaterials").invoke(null);
-            LOG.info("Initialized original TConstruct client API for Modern Foundry addons");
+            LOG.info("Initialized original TConstruct client API for add-ons ({} provides the content)", nativeId);
             return true;
         } catch (ClassNotFoundException absent) {
             // no 1.12.2 Tinkers' Construct in the mod set (a 1.7.10 pack with Modern Foundry): nothing to initialize
