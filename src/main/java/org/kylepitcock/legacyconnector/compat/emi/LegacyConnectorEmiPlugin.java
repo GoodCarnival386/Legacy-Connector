@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import legacyconnector.v1_7_10.codechicken.nei.recipe.TemplateRecipeHandler;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
@@ -69,9 +70,26 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
         legacyComparisons(registry);
         List<Category> lookupOnly = new ArrayList<>();
         int categories = 0, recipes = 0;
+        Map<String, Category> tableGroups = tableGroups();
         for (TemplateRecipeHandler handler : NeiBridge.templateHandlers()) {
             try {
                 List<NeiBridge.Recipe> listed = NeiBridge.recipes(handler);
+                Category group = tableGroups.get(NeiBridge.keyName(handler));
+                if (group != null && !listed.isEmpty()) {
+                    // one of a mod's many tables: its recipes join the mod's crafting category, each with its table(s) under the result
+                    if (group.registered == 0) {
+                        registry.addCategory(group);
+                        categories++;
+                        for (ItemStack catalyst : group.catalysts) if (!catalyst.isEmpty()) registry.addWorkstation(group, EmiStack.of(catalyst));
+                    }
+                    group.registered++;
+                    List<ItemStack> tables = NeiBridge.tables(handler);
+                    for (NeiBridge.Recipe r : listed) {
+                        registry.addRecipe(new Recipe(group, r, tables));
+                        recipes++;
+                    }
+                    continue;
+                }
                 Category c = category(handler, listed);
                 if (c == null) continue;
                 registry.addCategory(c);
@@ -171,6 +189,58 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
         return sb.toString();
     }
 
+    /** A mod with at least this many table categories of its own shows them as one ("LOTR Crafting"). */
+    private static final int TABLE_GROUP_MIN = 3;
+
+    /**
+     * A mod with many crafting tables of its own (The Lord of the Rings' fifty faction tables) would fill the category tabs with one tab per
+     * table: their recipes become one category per mod, "<mod> Crafting", with every table as a workstation and each recipe's own table(s)
+     * shown under its result. Keyed by handler key name; a mod with fewer tables keeps a category per table.
+     */
+    private static Map<String, Category> tableGroups() {
+        Map<String, List<TemplateRecipeHandler>> byMod = new java.util.LinkedHashMap<>();
+        for (TemplateRecipeHandler handler : NeiBridge.templateHandlers()) {
+            try {
+                List<ItemStack> tables = NeiBridge.tables(handler);
+                if (tables == null || tables.isEmpty()) continue;
+                String ns = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(tables.get(0).getItem()).getNamespace();
+                byMod.computeIfAbsent(ns, k -> new ArrayList<>()).add(handler);
+            } catch (RuntimeException | LinkageError e) {
+                // stays a category of its own
+            }
+        }
+        Map<String, Category> out = new java.util.HashMap<>();
+        for (var e : byMod.entrySet()) {
+            if (e.getValue().size() < TABLE_GROUP_MIN) continue;
+            TemplateRecipeHandler first = e.getValue().get(0);
+            List<ItemStack> all = new ArrayList<>();
+            int height = HEIGHT;
+            for (TemplateRecipeHandler h : e.getValue()) {
+                for (ItemStack t : NeiBridge.tables(h)) if (all.stream().noneMatch(x -> ItemStack.isSameItemSameComponents(x, t))) all.add(t.copyWithCount(1));
+                try {
+                    List<NeiBridge.Recipe> listed = NeiBridge.recipes(h);
+                    NeiBridge.measurePageStep(h, listed);
+                    height = Math.max(height, height(h, listed));
+                    for (NeiBridge.Recipe r : listed) height = Math.max(height, tableRowY(r) + 18);
+                } catch (RuntimeException | LinkageError ignored) {
+                    // the standard height
+                }
+            }
+            String mod = NeiBridge.modNameOf(first);
+            Component title = Component.literal((mod != null ? mod : e.getKey()) + " Crafting");
+            Category group = new Category(ResourceLocation.fromNamespaceAndPath(e.getKey(), "nei_tables"), EmiStack.of(all.get(0)), title, first, all, height);
+            for (TemplateRecipeHandler h : e.getValue()) out.put(NeiBridge.keyName(h), group);
+            LOG.info("NEI -> EMI: {} table categories of {} shown as one, \"{}\"", e.getValue().size(), e.getKey(), title.getString());
+        }
+        return out;
+    }
+
+    /** Where a grouped recipe's table row goes: under its first result. */
+    private static int tableRowY(NeiBridge.Recipe r) {
+        if (r.outputs().isEmpty()) return 0;
+        return r.outputs().get(0).y() - NeiBridge.pageShift(r) + 18;
+    }
+
     private static Category category(TemplateRecipeHandler handler, List<NeiBridge.Recipe> recipes) {
         NeiBridge.Presentation shown = NeiBridge.present(handler, recipes);
         if (!shown.listed()) return null;
@@ -204,6 +274,8 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
         final TemplateRecipeHandler handler;
         final List<ItemStack> catalysts;
         final int height;
+        /** Handlers whose recipes joined this category (a mod's table group). */
+        int registered;
 
         Category(ResourceLocation id, EmiStack icon, Component title, TemplateRecipeHandler handler, List<ItemStack> catalysts, int height) {
             super(id, icon);
@@ -233,9 +305,17 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
         private final List<EmiStack> outputs = new ArrayList<>();
         private final List<EmiIngredient> catalysts = new ArrayList<>();
 
+        /** The tables this recipe is made at, shown under its result (a mod's table group); empty otherwise. */
+        private final List<ItemStack> tables;
+
         Recipe(Category category, NeiBridge.Recipe recipe) {
+            this(category, recipe, null);
+        }
+
+        Recipe(Category category, NeiBridge.Recipe recipe, List<ItemStack> tables) {
             this.category = category;
             this.recipe = recipe;
+            this.tables = tables == null ? List.of() : tables;
             for (NeiBridge.Slot s : recipe.inputs()) inputs.add(ingredient(s));
             for (NeiBridge.Slot s : recipe.outputs()) outputs.addAll(ingredient(s).getEmiStacks());
             // what a machine merely needs or shows (fuel, a catalyst): shown, and found under its "uses" as the JEI half does
@@ -293,6 +373,13 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
             for (NeiBridge.Slot s : recipe.inputs()) slot(widgets, s, false);
             for (NeiBridge.Slot s : recipe.outputs()) slot(widgets, s, true);
             for (NeiBridge.Slot s : recipe.others()) slot(widgets, s, false).catalyst(true);
+            if (!tables.isEmpty() && !recipe.outputs().isEmpty()) {
+                // the table(s) this recipe is made at, under its result (cycling when several tables share the list)
+                List<EmiStack> stations = new ArrayList<>();
+                for (ItemStack t : tables) stations.add(EmiStack.of(t));
+                NeiBridge.Slot out = recipe.outputs().get(0);
+                widgets.addSlot(stations.size() == 1 ? stations.get(0) : EmiIngredient.of(stations), out.x() - 1, tableRowY(recipe) - 1).catalyst(true);
+            }
             if (h != null) widgets.addTooltip((mouseX, mouseY) -> tooltip(h, mouseX, mouseY), 0, 0, WIDTH, category.height);
         }
 

@@ -157,6 +157,8 @@ public final class EntityBridge {
         // the level object only (entity lookup, host creation); the entity is added through world.mcc$level(), the generation region while generating
         Level level = world.mcc$levelObject();
         if (level == null) return false;
+        // a mod's own plain arrow entity is shot as a vanilla arrow (ModArrows1710)
+        if (org.kylepitcock.legacyconnector.v1_7_10.entity.ModArrows1710.replace(entity, level)) return true;
         if (entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityArrow arrow) arrow.mcc$beforeSpawn();
         if (entity.mcc$entity == null) {
             // Constructed without a world (or before the world was known): give it a host now.

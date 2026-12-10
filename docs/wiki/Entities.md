@@ -23,6 +23,11 @@ saves as vanilla does. Plain arrows that mods' bows, mobs and dispensers shoot a
 impact events, other mods' hit checks); the shim forwards their damage and crit flag, the shooter and pickup rule are set when the arrow
 spawns, and the knockback strength (which a modern arrow takes only from the bow's enchantments) is applied on hit (`VanillaArrows1710`).
 A vanilla or modern mod's arrow handed to 1.7.10 code is an `EntityArrow` there. A mod's own arrow subclass keeps 1.7.10's flight.
+A mod's own plain arrow is a vanilla arrow too (`ModArrows1710`): a projectile class of a mod (`IProjectile`, not an `EntityArrow`)
+whose registered name, without the prefix all of that mod's entity names share, is just "arrow" (QuiverBow's `projectilechevsky_Arrow`)
+spawns as a vanilla arrow, with the shooter (`shootingEntity`), the damage it deals at its launch speed (`damage`), `knockbackStrength`,
+fire (`fireDuration` or burning) and pickup (`canBePickedUp`, none when the mod says nothing) taken from the fields 1.7.10's arrow named so.
+Its own impact code no longer runs (QuiverBow's arrows broke glass panes); differently named arrows (sabot, explosive) stay the mod's.
 
 On the client, renderers registered with `RenderingRegistry.registerEntityRenderingHandler` draw the entities: the
 legacy `Render`/`RenderLiving` code runs inside a render context that maps its OpenGL matrix and state calls onto

@@ -838,6 +838,40 @@ public final class Assets1710 implements GeneratedPack.Contributor {
         }
     }
 
+    /**
+     * Makes the particle texture of an item that something else draws and that has no icon (a library's sprite sheets): the texture's id,
+     * after writing it to {@code out}, or null when the source does not know the item.
+     */
+    @FunctionalInterface
+    public interface ItemParticleSource {
+        String particle(Item item, int meta, Map<String, Supplier<byte[]>> out);
+    }
+
+    private static final java.util.List<ItemParticleSource> PARTICLE_SOURCES = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** Adds a source of particle textures for items drawn without an icon (see {@link ItemParticleSource}). */
+    public static void addItemParticleSource(ItemParticleSource source) {
+        if (!PARTICLE_SOURCES.contains(source)) PARTICLE_SOURCES.add(source);
+    }
+
+    /**
+     * The particle texture (eating, breaking) of an item drawn by an item renderer: its icon, else what a particle source makes of it,
+     * else the missing texture.
+     */
+    private static String particleOf(Item item, int meta, IIcon icon, Map<String, Supplier<byte[]>> out) {
+        String name = nameOf(icon);
+        if (!placeholder(name)) return name;
+        for (ItemParticleSource source : PARTICLE_SOURCES) {
+            try {
+                String made = source.particle(item, meta, out);
+                if (made != null) return made;
+            } catch (RuntimeException | LinkageError ignored) {
+                // the next source
+            }
+        }
+        return name;
+    }
+
     private static void itemModels(Item item, Map<String, Supplier<byte[]>> out) {
         for (var e : item.mcc$variants.entrySet()) {
             int meta = e.getKey();
@@ -873,7 +907,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
                 // (an item renderer that draws a 3D block in slots keeps the side lighting; the icon it falls back to is flat)
                 if (!inventoryBlockRenderer(item, meta)) model.addProperty("gui_light", "front");
                 JsonObject tex = new JsonObject();
-                tex.addProperty("particle", nameOf(icon));
+                tex.addProperty("particle", particleOf(item, meta, icon, out));
                 model.add("textures", tex);
             } else if (item instanceof ItemBlock ib && icon != null && ib.mcc$block().getItemIconName() != null) {
                 // 1.7.10's RenderItem drew an ItemBlock in 3D only from the block atlas (getSpriteNumber 0); a block that names an item icon

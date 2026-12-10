@@ -709,6 +709,8 @@ public final class NeiBridge {
             namespaces.addAll(siblingNamespaces(ownerType, owner));
             if (resultNamespace != null && !resultNamespace.equals("minecraft")) namespaces.add(resultNamespace);
             net.minecraft.world.item.ItemStack match = bestMatch(namespaces, title, ownerType.getSimpleName(), java.util.Set.of());
+            // no name matches: the block whose tile entity is named for the process ("Arcane Infusion": the Runic Matrix, TileInfusionMatrix)
+            if (match == null) match = tileMatch(namespaces, title);
             if (match != null) catalysts.add(match);
         }
         if (catalysts.isEmpty()) {
@@ -797,6 +799,18 @@ public final class NeiBridge {
         for (net.minecraft.world.item.ItemStack st : stations) catalysts.add(st.copyWithCount(1));
         String ns = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(catalysts.get(0).getItem()).getNamespace();
         return new Presentation(!ns.equals("minecraft") ? ns : owner != null ? owner : "legacyconnector", title, catalysts, true);
+    }
+
+    /**
+     * The tables of a handler showing one of a mod's own table recipe lists ({@link Owned#mcc$stations}); null for any other handler.
+     */
+    public static List<net.minecraft.world.item.ItemStack> tables(TemplateRecipeHandler handler) {
+        return handler instanceof Owned o ? o.mcc$stations() : null;
+    }
+
+    /** The shown name of the legacy mod a handler is of; null when unknown. */
+    public static String modNameOf(TemplateRecipeHandler handler) {
+        return modName(keyClass(handler));
     }
 
     /** The shown name of the legacy mod whose classes a class is in (as {@link #ownerNamespace} finds it). */
@@ -958,6 +972,60 @@ public final class NeiBridge {
             if (best != null) return best.stack().copyWithCount(1);
         }
         return null;
+    }
+
+    /**
+     * The block of a mod whose tile entity's class is named for the handler's title, when no block or item name is: a machine's shown name
+     * often names the device ("Runic Matrix") while its tile class and the recipes name the process ("TileInfusionMatrix", "Arcane
+     * Infusion"). Scored by the title's words in the class name, its last word (the process: "infusion" of "Arcane Infusion") counting
+     * double; ties go to the first block listed. Only blocks of the given mods are asked, and only when names found nothing.
+     */
+    private static net.minecraft.world.item.ItemStack tileMatch(java.util.Collection<String> namespaces, String title) {
+        List<String> titleWords = words(title, true);
+        if (titleWords.isEmpty()) return null;
+        String head = titleWords.get(titleWords.size() - 1);
+        List<ItemStack> items = legacyconnector.v1_7_10.codechicken.nei.ItemList.items;
+        if (items == null) return null;
+        for (String ns : namespaces) {
+            net.minecraft.world.item.ItemStack best = null;
+            int bestScore = 0;
+            for (ItemStack s : items) {
+                try {
+                    if (!(s.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBlock ib)) continue;
+                    net.minecraft.world.item.ItemStack m = s.mcc$modern();
+                    if (m.isEmpty() || !net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(m.getItem()).getNamespace().equals(ns)) continue;
+                    String tile = TILE_NAMES.computeIfAbsent(ib.mcc$block().getClass().getName() + "@" + s.getItemDamage(), k -> tileName(ib, s.getItemDamage()));
+                    if (tile.isEmpty()) continue;
+                    java.util.Set<String> tileWords = new java.util.HashSet<>(words(tile, true));
+                    int score = 0;
+                    for (String t : titleWords) if (tileWords.stream().anyMatch(w -> contains(w, t))) score += t.equals(head) ? 2 : 1;
+                    if (score > bestScore) {
+                        bestScore = score;
+                        best = m.copyWithCount(1);
+                    }
+                } catch (RuntimeException | LinkageError e) {
+                    // the next block
+                }
+            }
+            if (best != null && bestScore >= 2) return best;
+        }
+        return null;
+    }
+
+    private static final Map<String, String> TILE_NAMES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The simple class name of the tile entity a block makes for a metadata, without its "Tile"/"TileEntity" prefix; "" for none. */
+    private static String tileName(legacyconnector.v1_7_10.net.minecraft.item.ItemBlock ib, int damage) {
+        try {
+            var block = ib.mcc$block();
+            int meta = ib.getMetadata(damage) & 15;
+            if (!block.hasTileEntity(meta)) return "";
+            Object te = block.createTileEntity(null, meta);
+            if (te == null) return "";
+            return te.getClass().getSimpleName().replaceFirst("^Tile(Entity)?", "");
+        } catch (RuntimeException | LinkageError e) {
+            return ""; // a tile entity that needs a world to be made
+        }
     }
 
     /** Whether a candidate's word is a title word or, glued from several, holds it (words of four letters and more). */

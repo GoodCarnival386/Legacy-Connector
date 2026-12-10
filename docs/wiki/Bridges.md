@@ -418,7 +418,8 @@ Every `TemplateRecipeHandler` a mod registers through its `NEI*Config` plugin be
 (`<mod>:nei_<handler class>`, 166 pixels wide like NEI's recipe area; 65 high, or 130 for handlers that show one
 recipe a page). Its title is the handler's `getRecipeName()` (translated when it is a key); its icon and catalysts are the
 machines that run it: the stacks registered with NEI's `API.addRecipeCatalyst`, else the mod's block or item whose name best
-matches the title and the handler's class name, else the vanilla machine of the `crafting`/`smelting`/`brewing` ids. `<mod>` (the
+matches the title and the handler's class name, else the mod's block whose tile entity class is named for the title ("Arcane
+Infusion": the Runic Matrix, `TileInfusionMatrix`; the title's last word counts double), else the vanilla machine of the `crafting`/`smelting`/`brewing` ids. `<mod>` (the
 mod JEI names) is the machine's mod, else the mod whose jar holds the handler, else the mod most of its results come from. Its recipes are the ones the handler lists for its overlay id and the ids of its transfer rectangles; JEI's
 "recipes / uses of this item" ask the handler with `loadCraftingRecipes("item", stack)` / `loadUsageRecipes("item", stack)`, as
 NEI did. Each recipe keeps the handler instance that loaded it and its index there, and JEI's `draw` runs the handler's own
@@ -427,6 +428,10 @@ NEI did. Each recipe keeps the handler instance that loaded it and its index the
 gauges, progress bars, temperatures, text. `TemplateRecipeHandler` implements NEI's defaults (`drawBackground`: region
 (5, 11, 166x65) of `getGuiTexture()`; `drawForeground`: rebinds it, then `drawExtras`; `drawProgressBar` in its eight
 directions); `cycleticks` follows the clock, so progress bars animate. A handler whose drawing throws is logged once.
+
+A mod with three or more crafting tables of its own (The Lord of the Rings' faction tables) gets one category for all of them in EMI,
+`<mod>:nei_tables`, titled "<mod name> Crafting", with every table as a workstation; each recipe shows the table it is made at (cycling
+through them when several tables share a list) in a slot under its result.
 
 Texture names: `getGuiTexture()` is a legacy location string. Domain-qualified names (`witchery:textures/gui/distiller.png`)
 map like any legacy texture. Reika's handlers return class path files (`/Reika/RotaryCraft/Textures/GUI/blastfurngui.png`) and
