@@ -90,6 +90,8 @@ public class BlockCauldron extends Block {
 
     @Override
     public int getRenderType() {
+        // coremod place (CoremodSitesBlockRender.CAULDRON_RENDER_TYPE): the constant 24 a hook answers in its stead
+        if (org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesBlockRender.CAULDRON_RENDER_TYPE.listed()) return org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesBlockRender.renderType(org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesBlockRender.CAULDRON_RENDER_TYPE, this, 24);
         return 24;
     }
 

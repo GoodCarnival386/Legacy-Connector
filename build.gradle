@@ -338,6 +338,8 @@ tasks.named('test', Test) {
     useJUnitPlatform { excludeTags 'actual-mod' }
     // ShimClientTypesTest: ./gradlew test --tests '*ShimClientTypesTest' -Dshim.client.update=true rewrites tools/dev/shim-client-baseline.txt (shrinking only)
     if (System.getProperty('shim.client.update') != null) systemProperty 'shim.client.update', System.getProperty('shim.client.update')
+    // LegacyGlslTest.compilesWithTheDriver: ./gradlew test --tests '*LegacyGlslTest' -PglslDir=<folder of name.vert/name.frag pairs> (hidden GL 3.2 core window)
+    if (project.hasProperty('glslDir')) systemProperty 'legacyconnector.glslDir', project.file(project.property('glslDir')).absolutePath
 }
 
 // Local original jars are developer-supplied fixtures, never a dependency of check/build or release packaging.

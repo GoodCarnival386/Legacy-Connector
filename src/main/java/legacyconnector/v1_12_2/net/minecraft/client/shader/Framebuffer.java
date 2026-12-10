@@ -184,6 +184,10 @@ public class Framebuffer {
     /** Draws the colour texture over the whole window (a mod's loading screen, a blurred copy). */
     public void framebufferRenderExt(int width, int height, boolean disableBlend) {
         if (mcc$target == null || !renderThread()) return;
+        // with a legacy shader program bound: drawn through it (post-processing passes), see LegacyProgramDraw
+        float u = framebufferTextureWidth > 0 ? (float) framebufferWidth / framebufferTextureWidth : 1.0F;
+        float v = framebufferTextureHeight > 0 ? (float) framebufferHeight / framebufferTextureHeight : 1.0F;
+        if (org.kylepitcock.legacyconnector.v1_7_10.client.LegacyProgramDraw.fullscreen(mcc$target.getColorTextureId(), width, height, u, v)) return;
         mcc$target.blitToScreen(width, height, disableBlend);
     }
 }

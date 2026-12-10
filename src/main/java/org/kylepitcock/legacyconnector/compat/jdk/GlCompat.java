@@ -7,7 +7,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  * Legacy shader entry points. 1.7.10 mods write GLSL for the fixed-function pipeline (gl_Vertex, gl_ModelViewMatrix)
  * which the modern core profile cannot compile, and set shaders up on loading threads that have no OpenGL context,
  * where a driver call would abort the JVM. Shaders are therefore virtual: creation hands out ids that never reach the
- * driver and compile/link report success, so mods carry on (their effect simply is not applied).
+ * driver and compile/link report success, so mods carry on. {@link LegacyPrograms} keeps what they set up and, on the render thread,
+ * translates a bound program to the core profile and draws with it ({@code LegacyProgramDraw}).
  */
 public final class GlCompat {
     private static final AtomicInteger NEXT = new AtomicInteger(0x20000000);
@@ -16,20 +17,22 @@ public final class GlCompat {
     private GlCompat() {}
 
     public static int glCreateShader(int type) {
-        return NEXT.getAndIncrement();
+        return LegacyPrograms.createShader(type);
     }
 
     public static void glShaderSource(int shader, ByteBuffer source) {
+        LegacyPrograms.shaderSource(shader, source);
     }
 
     public static void glShaderSource(int shader, CharSequence source) {
+        LegacyPrograms.shaderSource(shader, source);
     }
 
     public static void glCompileShader(int shader) {
     }
 
     public static int glGetShader(int shader, int pname) {
-        return pname == COMPILE_STATUS || pname == LINK_STATUS || pname == VALIDATE_STATUS || pname == OBJECT_COMPILE_STATUS_ARB ? 1 : 0;
+        return pname == OBJECT_COMPILE_STATUS_ARB ? 1 : LegacyPrograms.query(shader, pname);
     }
 
     public static int glGetShaderi(int shader, int pname) {
@@ -63,13 +66,15 @@ public final class GlCompat {
     }
 
     public static int glCreateProgram() {
-        return NEXT.getAndIncrement();
+        return LegacyPrograms.createProgram();
     }
 
     public static void glAttachShader(int program, int shader) {
+        LegacyPrograms.attach(program, shader);
     }
 
     public static void glLinkProgram(int program) {
+        LegacyPrograms.link(program);
     }
 
     public static void glValidateProgram(int program) {
@@ -80,20 +85,23 @@ public final class GlCompat {
     }
 
     public static String glGetProgramInfoLog(int program, int maxLength) {
-        return "";
+        return LegacyPrograms.infoLog(program);
     }
 
     public static void glUseProgram(int program) {
+        LegacyPrograms.use(program);
     }
 
     public static void glDeleteShader(int shader) {
+        LegacyPrograms.deleteShader(shader);
     }
 
     public static void glDeleteProgram(int program) {
+        LegacyPrograms.deleteProgram(program);
     }
 
     public static int glGetUniformLocation(int program, CharSequence name) {
-        return -1;
+        return LegacyPrograms.uniformLocation(program, name);
     }
 
     public static void glBindAttribLocation(int program, int index, CharSequence name) {
@@ -105,9 +113,11 @@ public final class GlCompat {
     }
 
     public static void glShaderSourceARB(int shader, ByteBuffer source) {
+        LegacyPrograms.shaderSource(shader, source);
     }
 
     public static void glShaderSourceARB(int shader, CharSequence source) {
+        LegacyPrograms.shaderSource(shader, source);
     }
 
     public static void glCompileShaderARB(int shader) {
@@ -118,7 +128,7 @@ public final class GlCompat {
     }
 
     public static String glGetInfoLogARB(int object, int maxLength) {
-        return "";
+        return LegacyPrograms.infoLog(object);
     }
 
     public static int glCreateProgramObjectARB() {
@@ -126,29 +136,35 @@ public final class GlCompat {
     }
 
     public static void glAttachObjectARB(int program, int shader) {
+        LegacyPrograms.attach(program, shader);
     }
 
     public static void glLinkProgramARB(int program) {
+        LegacyPrograms.link(program);
     }
 
     public static void glValidateProgramARB(int program) {
     }
 
     public static void glUseProgramObjectARB(int program) {
+        LegacyPrograms.use(program);
     }
 
     public static void glDeleteObjectARB(int object) {
+        LegacyPrograms.deleteObject(object);
     }
 
     public static int glGetUniformLocationARB(int program, CharSequence name) {
-        return -1;
+        return LegacyPrograms.uniformLocation(program, name);
     }
 
     // The rest of what mods call around shaders (OpenMods, CoFH, Mystcraft): virtual too, and never a driver call from a loading thread.
     public static void glDetachShader(int program, int shader) {
+        LegacyPrograms.detach(program, shader);
     }
 
     public static void glDetachObjectARB(int program, int shader) {
+        LegacyPrograms.detach(program, shader);
     }
 
     public static void glEnableVertexAttribArray(int index) {
@@ -230,119 +246,157 @@ public final class GlCompat {
     public static void glVertexAttribPointerBuffer(int index, int size, boolean normalized, int stride, java.nio.FloatBuffer data) {
     }
 
-    // Uniform uploads: shaders are virtual, so there is nothing to set them on.
+    // Uniform uploads: kept on the bound legacy program and set on its real program when it draws (LegacyPrograms.bind).
     public static void glUniform1fARB(int a0, float a1) {
+        LegacyPrograms.uniform(a0, new float[] {a1}, 1);
     }
 
     public static void glUniform1f(int a0, float a1) {
+        LegacyPrograms.uniform(a0, new float[] {a1}, 1);
     }
 
     public static void glUniform1iARB(int a0, int a1) {
+        LegacyPrograms.uniform(a0, new int[] {a1}, 1);
     }
 
     public static void glUniform1i(int a0, int a1) {
+        LegacyPrograms.uniform(a0, new int[] {a1}, 1);
     }
 
     public static void glUniform1ARBvf(int a0, java.nio.FloatBuffer a1) {
+        LegacyPrograms.uniform(a0, LegacyPrograms.floats(a1), 1);
     }
 
     public static void glUniform1vf(int a0, java.nio.FloatBuffer a1) {
+        LegacyPrograms.uniform(a0, LegacyPrograms.floats(a1), 1);
     }
 
     public static void glUniform1ARBvi(int a0, java.nio.IntBuffer a1) {
+        LegacyPrograms.uniform(a0, LegacyPrograms.ints(a1), 1);
     }
 
     public static void glUniform1vi(int a0, java.nio.IntBuffer a1) {
+        LegacyPrograms.uniform(a0, LegacyPrograms.ints(a1), 1);
     }
 
     public static void glUniform2fARB(int a0, float a1, float a2) {
+        LegacyPrograms.uniform(a0, new float[] {a1, a2}, 2);
     }
 
     public static void glUniform2f(int a0, float a1, float a2) {
+        LegacyPrograms.uniform(a0, new float[] {a1, a2}, 2);
     }
 
     public static void glUniform2iARB(int a0, int a1, int a2) {
+        LegacyPrograms.uniform(a0, new int[] {a1, a2}, 2);
     }
 
     public static void glUniform2i(int a0, int a1, int a2) {
+        LegacyPrograms.uniform(a0, new int[] {a1, a2}, 2);
     }
 
     public static void glUniform2ARBvf(int a0, java.nio.FloatBuffer a1) {
+        LegacyPrograms.uniform(a0, LegacyPrograms.floats(a1), 2);
     }
 
     public static void glUniform2vf(int a0, java.nio.FloatBuffer a1) {
+        LegacyPrograms.uniform(a0, LegacyPrograms.floats(a1), 2);
     }
 
     public static void glUniform2ARBvi(int a0, java.nio.IntBuffer a1) {
+        LegacyPrograms.uniform(a0, LegacyPrograms.ints(a1), 2);
     }
 
     public static void glUniform2vi(int a0, java.nio.IntBuffer a1) {
+        LegacyPrograms.uniform(a0, LegacyPrograms.ints(a1), 2);
     }
 
     public static void glUniform3fARB(int a0, float a1, float a2, float a3) {
+        LegacyPrograms.uniform(a0, new float[] {a1, a2, a3}, 3);
     }
 
     public static void glUniform3f(int a0, float a1, float a2, float a3) {
+        LegacyPrograms.uniform(a0, new float[] {a1, a2, a3}, 3);
     }
 
     public static void glUniform3iARB(int a0, int a1, int a2, int a3) {
+        LegacyPrograms.uniform(a0, new int[] {a1, a2, a3}, 3);
     }
 
     public static void glUniform3i(int a0, int a1, int a2, int a3) {
+        LegacyPrograms.uniform(a0, new int[] {a1, a2, a3}, 3);
     }
 
     public static void glUniform3ARBvf(int a0, java.nio.FloatBuffer a1) {
+        LegacyPrograms.uniform(a0, LegacyPrograms.floats(a1), 3);
     }
 
     public static void glUniform3vf(int a0, java.nio.FloatBuffer a1) {
+        LegacyPrograms.uniform(a0, LegacyPrograms.floats(a1), 3);
     }
 
     public static void glUniform3ARBvi(int a0, java.nio.IntBuffer a1) {
+        LegacyPrograms.uniform(a0, LegacyPrograms.ints(a1), 3);
     }
 
     public static void glUniform3vi(int a0, java.nio.IntBuffer a1) {
+        LegacyPrograms.uniform(a0, LegacyPrograms.ints(a1), 3);
     }
 
     public static void glUniform4fARB(int a0, float a1, float a2, float a3, float a4) {
+        LegacyPrograms.uniform(a0, new float[] {a1, a2, a3, a4}, 4);
     }
 
     public static void glUniform4f(int a0, float a1, float a2, float a3, float a4) {
+        LegacyPrograms.uniform(a0, new float[] {a1, a2, a3, a4}, 4);
     }
 
     public static void glUniform4iARB(int a0, int a1, int a2, int a3, int a4) {
+        LegacyPrograms.uniform(a0, new int[] {a1, a2, a3, a4}, 4);
     }
 
     public static void glUniform4i(int a0, int a1, int a2, int a3, int a4) {
+        LegacyPrograms.uniform(a0, new int[] {a1, a2, a3, a4}, 4);
     }
 
     public static void glUniform4ARBvf(int a0, java.nio.FloatBuffer a1) {
+        LegacyPrograms.uniform(a0, LegacyPrograms.floats(a1), 4);
     }
 
     public static void glUniform4vf(int a0, java.nio.FloatBuffer a1) {
+        LegacyPrograms.uniform(a0, LegacyPrograms.floats(a1), 4);
     }
 
     public static void glUniform4ARBvi(int a0, java.nio.IntBuffer a1) {
+        LegacyPrograms.uniform(a0, LegacyPrograms.ints(a1), 4);
     }
 
     public static void glUniform4vi(int a0, java.nio.IntBuffer a1) {
+        LegacyPrograms.uniform(a0, LegacyPrograms.ints(a1), 4);
     }
 
     public static void glUniformMatrix2ARB(int a0, boolean a1, java.nio.FloatBuffer a2) {
+        LegacyPrograms.uniformMatrix(a0, a1, a2, 2);
     }
 
     public static void glUniformMatrix2(int a0, boolean a1, java.nio.FloatBuffer a2) {
+        LegacyPrograms.uniformMatrix(a0, a1, a2, 2);
     }
 
     public static void glUniformMatrix3ARB(int a0, boolean a1, java.nio.FloatBuffer a2) {
+        LegacyPrograms.uniformMatrix(a0, a1, a2, 3);
     }
 
     public static void glUniformMatrix3(int a0, boolean a1, java.nio.FloatBuffer a2) {
+        LegacyPrograms.uniformMatrix(a0, a1, a2, 3);
     }
 
     public static void glUniformMatrix4ARB(int a0, boolean a1, java.nio.FloatBuffer a2) {
+        LegacyPrograms.uniformMatrix(a0, a1, a2, 4);
     }
 
     public static void glUniformMatrix4(int a0, boolean a1, java.nio.FloatBuffer a2) {
+        LegacyPrograms.uniformMatrix(a0, a1, a2, 4);
     }
 
     /** LWJGL 2's Util.translateGLErrorString: the name of a GL error code. */

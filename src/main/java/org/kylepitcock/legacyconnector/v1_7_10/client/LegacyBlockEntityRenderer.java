@@ -107,7 +107,11 @@ public class LegacyBlockEntityRenderer implements BlockEntityRenderer<LegacyBloc
                 if (!te.shouldRenderInPass(pass)) continue;
                 legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.mcc$set$renderPass(pass);
                 RenderContext.color(1.0F, 1.0F, 1.0F, 1.0F); // renderTileEntity reset the colour for every pass
-                renderer.renderTileEntityAt(te, x, y, z, partialTick);
+                // a coremod hook may stand in for this call (TileEntityRendererDispatcher.renderTileEntityAt's renderer call)
+                if (!org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesRender.TILE_RENDER.listed()
+                        || !org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesRender.legacyTile(renderer, te, x, y, z, partialTick)) {
+                    renderer.renderTileEntityAt(te, x, y, z, partialTick);
+                }
             }
         } finally {
             legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.mcc$set$renderPass(previous);

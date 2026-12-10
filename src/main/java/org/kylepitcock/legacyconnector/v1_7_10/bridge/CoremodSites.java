@@ -1383,10 +1383,15 @@ public final class CoremodSites {
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
             Client.RENDER_PRE.listed();
             CoremodSitesClient.touch();
+            CoremodSitesRender.touch();
+            CoremodSitesClientGui.touch();
+            CoremodSitesShader.touch();
         } // registers the client places too (their classes initialise on first use)
         CoremodSitesWorld.touch(); // the second part of the catalog
         CoremodSitesMobs.touch(); // mobs, sounds, legacy paths, panes
         CoremodSitesGen.touch(); // generation and block updates
+        CoremodSitesServer.touch(); // biome mutation, zombie data, server loop, crafting table
+        CoremodSitesBlockRender.touch(); // legacy block rendering (its client classes are only named inside methods)
         Map<String, Boolean> replayed = new HashMap<>();
         int sites = 0;
         for (Site s : SITES) {

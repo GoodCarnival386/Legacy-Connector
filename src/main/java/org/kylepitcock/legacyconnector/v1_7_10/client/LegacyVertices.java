@@ -290,6 +290,8 @@ public final class LegacyVertices {
 
     public static void emit(Snapshot s) {
         RenderContext.State st = RenderContext.state();
+        // a legacy shader program is bound: drawn now with it (see LegacyProgramDraw), not batched into the modern render types
+        if (st.capture == null && LegacyProgramDraw.draw(st, s)) return;
         // corners without a colour of their own take the current one (applied as they are written, see RenderContext.color)
         st.drawColor = RenderContext.argbQuiet(st) & 0xFFFFFFFFL;
         st.drawColorSet = true;

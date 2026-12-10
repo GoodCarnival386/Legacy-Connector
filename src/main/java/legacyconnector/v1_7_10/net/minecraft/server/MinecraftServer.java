@@ -170,8 +170,12 @@ public class MinecraftServer implements ICommandSender, Runnable {
         return mcc$server == null ? 16 : mcc$server.getSpawnProtectionRadius();
     }
 
-    /** One server tick: the host game runs its own loop, so a mod calling it changes nothing. */
+    /**
+     * One server tick: the host game runs its own loop, so a mod calling it changes nothing, except a coremod hook that stands in for the loop's
+     * tick call (coremod place {@code CoremodSitesServer.SERVER_TICK}): its call runs that tick.
+     */
     public void tick() {
+        org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesServer.runPendingTick();
     }
 
     /** The build height limit (the level's maximum build height). */
