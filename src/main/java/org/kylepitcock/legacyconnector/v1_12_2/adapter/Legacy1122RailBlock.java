@@ -67,7 +67,7 @@ public class Legacy1122RailBlock extends BaseRailBlock implements Legacy1122Bloc
 
     @Override
     public void mcc$registerDefaultState(BlockState state) {
-        registerDefaultState(state);
+        registerDefaultState(state.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, false));
     }
 
     @Override
@@ -78,7 +78,7 @@ public class Legacy1122RailBlock extends BaseRailBlock implements Legacy1122Bloc
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<net.minecraft.world.level.block.Block, BlockState> builder) {
         Legacy1122BlockCore.defineStates(builder);
-        builder.add(Legacy1122Rails.SHAPE);
+        builder.add(Legacy1122Rails.SHAPE, net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED);
     }
 
     private static final com.mojang.serialization.MapCodec<BaseRailBlock> CODEC = com.mojang.serialization.MapCodec.unit(() -> {
@@ -130,46 +130,26 @@ public class Legacy1122RailBlock extends BaseRailBlock implements Legacy1122Bloc
         return Legacy1122Rails.slopes(rail, level, pos);
     }
 
-    /** Block's own placement (the legacy track's item places it and its code shapes it), not the vanilla rail's. */
+    /**
+     * Block's own placement (the legacy track's item places it and its code shapes it), not the vanilla rail's; waterlogged in water, as a
+     * vanilla rail is.
+     */
     @Override
     public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext context) {
-        return defaultBlockState();
+        return defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED,
+                context.getLevel().getFluidState(context.getClickedPos()).getType() == net.minecraft.world.level.material.Fluids.WATER);
     }
 
-    /** Block's own (no waterlogging), with the shape brought in line with the metadata (states saved before tracks were rails). */
+    /**
+     * Block's own, with the shape brought in line with the metadata (states saved before tracks were rails); a waterlogged track keeps its
+     * water flowing, as a vanilla rail does. Bucket and flowing-water handling are BaseRailBlock's (SimpleWaterloggedBlock).
+     */
     @Override
     protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-        return Legacy1122Rails.synced(rail, state);
-    }
-
-    // A legacy track is not waterlogged (its states have no waterlogged property, which BaseRailBlock's SimpleWaterloggedBlock methods read):
-    // flowing water and dispensed fluids wash it away and drop it, as legacy fluids did with a track; a player's bucket pours beside it.
-
-    @Override
-    public boolean canPlaceLiquid(@javax.annotation.Nullable net.minecraft.world.entity.player.Player player, BlockGetter level, BlockPos pos, BlockState state,
-            net.minecraft.world.level.material.Fluid fluid) {
-        return player == null && fluid instanceof net.minecraft.world.level.material.FlowingFluid;
-    }
-
-    @Override
-    public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, net.minecraft.world.level.material.FluidState fluid) {
-        if (level.isClientSide()) return true;
-        if (!fluid.is(net.minecraft.tags.FluidTags.LAVA)) {
-            dropResources(state, level, pos, state.hasBlockEntity() ? level.getBlockEntity(pos) : null);
+        if (state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED)) {
+            level.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
         }
-        level.setBlock(pos, fluid.createLegacyBlock(), 3);
-        return true;
-    }
-
-    @Override
-    public net.minecraft.world.item.ItemStack pickupBlock(@javax.annotation.Nullable net.minecraft.world.entity.player.Player player, LevelAccessor level, BlockPos pos,
-            BlockState state) {
-        return net.minecraft.world.item.ItemStack.EMPTY;
-    }
-
-    @Override
-    public java.util.Optional<net.minecraft.sounds.SoundEvent> getPickupSound() {
-        return java.util.Optional.empty();
+        return Legacy1122Rails.synced(rail, state);
     }
 
     @Override
@@ -303,7 +283,7 @@ public class Legacy1122RailBlock extends BaseRailBlock implements Legacy1122Bloc
     protected net.minecraft.world.level.material.FluidState getFluidState(BlockState state) {
         Legacy1122BlockCore c = core;
         if (c == null) {
-            return net.minecraft.world.level.material.Fluids.EMPTY.defaultFluidState();
+            return state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED) ? net.minecraft.world.level.material.Fluids.WATER.getSource(false) : net.minecraft.world.level.material.Fluids.EMPTY.defaultFluidState();
         }
         return c.getFluidState(state);
     }
@@ -580,7 +560,7 @@ public class Legacy1122RailBlock extends BaseRailBlock implements Legacy1122Bloc
 
     @Override
     public net.minecraft.world.level.material.FluidState mcc$super$getFluidState(BlockState state) {
-        return net.minecraft.world.level.material.Fluids.EMPTY.defaultFluidState();
+        return state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED) ? net.minecraft.world.level.material.Fluids.WATER.getSource(false) : net.minecraft.world.level.material.Fluids.EMPTY.defaultFluidState();
     }
 
     @Override

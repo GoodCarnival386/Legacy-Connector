@@ -277,6 +277,10 @@ public final class LegacyBlockCore {
             // a mod's track is a modern rail (minecarts, dispensers, mob pathing and other mods see it as one)
             return te ? new LegacyEntityRailBlockAdapter(legacy, p) : new LegacyRailBlockAdapter(legacy, p);
         }
+        if (LegacyWaterlogging.waterloggable(legacy)) {
+            // a mod's stairs, slab, fence, ladder... waterlogs as its vanilla counterpart does
+            return te ? new LegacyWaterloggedEntityBlockAdapter(legacy, p) : new LegacyWaterloggedBlockAdapter(legacy, p);
+        }
         return te ? new LegacyEntityBlockAdapter(legacy, p) : new LegacyPlainBlockAdapter(legacy, p);
     }
 

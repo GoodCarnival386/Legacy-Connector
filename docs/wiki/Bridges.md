@@ -279,6 +279,16 @@ the block's own flow (`velocityToAddToEntity`, scaled 0.014 as `handleMaterialAc
 fire and damage in lava. It runs once per entity per tick, skips flying players and water-material plants (those hold vanilla water already),
 and other liquid materials get no motion, as in 1.7.10. Swimming poses, the underwater fog and drowning are not emulated.
 
+## Waterlogging of legacy blocks
+
+1.7.10 had no waterlogging. A legacy block whose vanilla base class waterlogs in 1.21 (stairs, half slabs, fences, walls, panes and bars,
+ladders, trapdoors, signs, chests, ender chests, leaves; `LegacyWaterlogging.waterloggable`) gets a waterloggable host
+(`LegacyWaterloggedBlockAdapter`, `LegacyWaterloggedEntityBlockAdapter`: the vanilla `waterlogged` property, buckets and flowing water
+through `SimpleWaterloggedBlock`). Legacy tracks waterlog through their rail host (1.7.10 and 1.12.2, `gen_block_hosts.py`). Every other
+legacy block keeps a plain host, which flowing water washes away. Legacy writes (`World.setBlock`, `setBlockMetadataWithNotify`) set the
+property from the water source at the position, so a metadata change keeps the water and a generator's stairs in the sea are waterlogged,
+as modern structures place them. Blockstate files key variants by `meta` only, which matches the waterlogged states too.
+
 ## 1.12.2 fluids
 
 `FluidBridge1122` registers every Forge 1.12.2 `Fluid` the way a 1.21.1 mod adds a fluid. Each one gets a `FluidType` (density, viscosity

@@ -977,6 +977,8 @@ public class World implements IBlockAccess {
         state = deepslateOre(state, p);
         if (!org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(lvl(), p, state)) return false; // into a modern structure
         state = mcc$pairDoorHalves(p, state);
+        // a waterloggable block written into water holds it (a generator's stairs in the sea, a mod's ladder placed underwater), as modern placement does
+        state = org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyWaterlogging.inWater(state, lvl(), p);
         // 1.7.10 (Chunk.func_150807_a) did nothing and returned false for the block and metadata already there. The modern call would get the
         // same answer, but under NeoForge's block snapshot capture (bone meal, item use) it adds a snapshot and removes it again with a linear
         // search, so a generator rewriting its own blocks (a huge tree laying leaves over leaves) turned quadratic and stalled the server.
@@ -1126,7 +1128,8 @@ public class World implements IBlockAccess {
             return false;
         }
         BlockState current = lvl().getBlockState(p);
-        BlockState next = mcc$pairDoorHalves(p, BlockBridge.withMeta(current, meta));
+        // a metadata change (a stair turned, a trapdoor opened) keeps the water of a waterlogged block
+        BlockState next = org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyWaterlogging.inWater(mcc$pairDoorHalves(p, BlockBridge.withMeta(current, meta)), lvl(), p);
         if (next == current) return false;
         if (!org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(lvl(), p, next)) return false;
         return lvl().setBlock(p, next, flags);
