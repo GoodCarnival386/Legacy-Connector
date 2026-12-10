@@ -43,7 +43,12 @@ public final class GeneratedPack implements PackResources {
 
     private final PackLocationInfo location;
     private final PackType type;
-    private final TreeMap<String, Supplier<byte[]>> files = new TreeMap<>();
+    /**
+     * The pack's files. Several generators write the same tag file (the 1.7.10 and 1.12.2 tool tags both write {@code minecraft:pickaxes},
+     * {@code enchantable/mining}, {@code mineable/pickaxe}, ...): a tag file written twice holds the values of both ({@link TagFileMap}),
+     * so one legacy version's tags no longer replace another's.
+     */
+    private final TreeMap<String, Supplier<byte[]>> files = new TagFileMap();
 
     private GeneratedPack(PackLocationInfo location, PackType type, boolean recipes) {
         this(location, type, recipes, false);
@@ -278,5 +283,54 @@ public final class GeneratedPack implements PackResources {
 
     @Override
     public void close() {
+    }
+
+    /** A file map that unions the values of a tag file written more than once, instead of keeping only one copy. */
+    static final class TagFileMap extends TreeMap<String, Supplier<byte[]>> {
+        static boolean isTag(String path) {
+            return path.startsWith("data/") && path.contains("/tags/") && path.endsWith(".json");
+        }
+
+        @Override
+        public Supplier<byte[]> put(String key, Supplier<byte[]> value) {
+            Supplier<byte[]> old = super.get(key);
+            if (old == null || value == null || !isTag(key)) return super.put(key, value);
+            return super.put(key, union(old, value));
+        }
+
+        @Override
+        public Supplier<byte[]> merge(String key, Supplier<byte[]> value, java.util.function.BiFunction<? super Supplier<byte[]>, ? super Supplier<byte[]>, ? extends Supplier<byte[]>> fn) {
+            if (!isTag(key)) return super.merge(key, value, fn);
+            Supplier<byte[]> old = super.get(key);
+            Supplier<byte[]> merged = old == null ? value : union(old, value);
+            super.put(key, merged);
+            return merged;
+        }
+
+        static Supplier<byte[]> union(Supplier<byte[]> a, Supplier<byte[]> b) {
+            return () -> {
+                byte[] x = a.get(), y = b.get();
+                try {
+                    com.google.gson.JsonObject jx = com.google.gson.JsonParser.parseString(new String(x, StandardCharsets.UTF_8)).getAsJsonObject();
+                    com.google.gson.JsonObject jy = com.google.gson.JsonParser.parseString(new String(y, StandardCharsets.UTF_8)).getAsJsonObject();
+                    com.google.gson.JsonObject out = new com.google.gson.JsonObject();
+                    boolean replace = (jx.has("replace") && jx.get("replace").getAsBoolean()) || (jy.has("replace") && jy.get("replace").getAsBoolean());
+                    out.addProperty("replace", replace);
+                    com.google.gson.JsonArray values = new com.google.gson.JsonArray();
+                    Set<String> seen = new HashSet<>();
+                    for (com.google.gson.JsonObject j : List.of(jx, jy)) {
+                        if (!j.has("values")) continue;
+                        for (com.google.gson.JsonElement v : j.getAsJsonArray("values")) {
+                            String id = v.isJsonObject() ? v.getAsJsonObject().get("id").getAsString() : v.getAsString();
+                            if (seen.add(id)) values.add(v);
+                        }
+                    }
+                    out.add("values", values);
+                    return out.toString().getBytes(StandardCharsets.UTF_8);
+                } catch (RuntimeException e) {
+                    return y; // not a tag file after all: the later copy, as before
+                }
+            };
+        }
     }
 }
