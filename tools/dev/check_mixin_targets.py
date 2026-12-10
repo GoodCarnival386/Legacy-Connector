@@ -121,26 +121,39 @@ for line in out.splitlines():
         meth[2].append(line)
 
 problems = 0
+
+
+def report(msg):
+    global problems
+    print(msg)
+    problems += 1
+
+
 for fn, targets, injs in mixins:
     for t in targets:
         if t.startswith("?") or t not in code:
-            print(f"{fn}: target class not found: {t}")
-            problems += 1
+            report(f"{fn}: target class not found: {t}")
+    known = [t for t in targets if t in code]
     for kind, methods, tg, line in injs:
-        for t in targets:
-            if t not in code:
-                continue
-            bodies = []
+        # Mixin applies a selector list per target class: each class needs at least one matching selector, and a selector that matches
+        # in no target class at all is a mistake; a selector missing from some of the classes is normal for multi-target mixins.
+        bodies = {}
+        matched = set()
+        for t in known:
             for ms in methods or []:
                 name = re.match(r"[\w$<>]+", ms).group(0)
                 desc = ms[len(name):]
                 cands = [m for m in code[t].get(name, []) if not desc or m[1] == desc]
-                if not cands:
-                    print(f"{fn}:{line} @{kind}: method {ms} not in {t}")
-                    problems += 1
-                bodies += ["\n".join(m[2]) for m in cands]
-            if not bodies:
-                continue
+                if cands:
+                    matched.add(ms)
+                    bodies.setdefault(t, []).extend("\n".join(m[2]) for m in cands)
+        for ms in methods or []:
+            if ms not in matched and known:
+                report(f"{fn}:{line} @{kind}: method {ms} not in {', '.join(known)}")
+        for t in known:
+            if methods and t not in bodies and matched:
+                report(f"{fn}:{line} @{kind}: none of {methods} in {t}")
+        for t, bs in bodies.items():
             for tgt, ordinal in tg:
                 mt = re.match(r"L([\w/$]+);([\w$<>]+)(:?)(.*)$", tgt)
                 if not mt:
@@ -150,12 +163,10 @@ for fn, targets, injs in mixins:
                 own = t.replace(".", "/") == owner
                 short = needle[len(owner) + 1:]
                 pat = re.escape(needle) + ("|(?:Method|Field) " + re.escape(short) + r"(?=\s|$)" if own else "")
-                n = max(len(re.findall(pat, b)) for b in bodies)
+                n = max(len(re.findall(pat, b)) for b in bs)
                 if n == 0:
-                    print(f"{fn}:{line} @{kind} in {methods}: target {tgt} not referenced")
-                    problems += 1
+                    report(f"{fn}:{line} @{kind} in {methods} of {t}: target {tgt} not referenced")
                 elif ordinal >= 0 and n <= ordinal:
-                    print(f"{fn}:{line} @{kind} in {methods}: ordinal {ordinal} of {tgt}, only {n} found")
-                    problems += 1
+                    report(f"{fn}:{line} @{kind} in {methods} of {t}: ordinal {ordinal} of {tgt}, only {n} found")
 print(f"{len(mixins)} coremod hook mixins, {sum(len(i) for _, _, i in mixins)} injectors, {problems} problems")
 sys.exit(1 if problems else 0)
