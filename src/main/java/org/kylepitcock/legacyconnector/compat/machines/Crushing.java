@@ -17,7 +17,8 @@ import org.slf4j.LoggerFactory;
  * crush. Machine adapters ({@link Machine}, one per mod under its own compat package) say what their machine crushes and how to add a
  * recipe to it, through the mod's own API. Once every legacy mod has loaded, the hub gathers every machine's recipes, adds the two
  * rules every crusher mod follows for each metal that has an ore and a dust in the ore dictionary (ore -> 2 dust, ingot -> dust), and
- * gives each machine the recipes for inputs it does not take yet. Modern machines fed from data packs read {@link #all()}.
+ * gives each machine the recipes for inputs it does not take yet, with its own mod's items as outputs ({@link OwnItems}). Modern machines
+ * fed from data packs read {@link #all()}.
  * Switch: {@code bridges.crushing.enabled}.
  */
 public final class Crushing {
@@ -75,9 +76,14 @@ public final class Crushing {
         }
         // one recipe per input (by item and metadata): the first machine that has one wins, the ore dictionary rules come last
         Map<String, Recipe> byInput = new LinkedHashMap<>();
+        Map<Machine, String> homes = new java.util.IdentityHashMap<>();
         for (Machine m : machines) {
             try {
-                for (Recipe r : m.recipes()) if (valid(r)) byInput.putIfAbsent(key(r.input()), r);
+                List<Recipe> own = m.recipes();
+                List<ItemStack> outputs = new ArrayList<>();
+                for (Recipe r : own) if (valid(r)) outputs.add(r.output());
+                homes.put(m, OwnItems.home(outputs));
+                for (Recipe r : own) if (valid(r)) byInput.putIfAbsent(key(r.input()), r);
             } catch (RuntimeException | LinkageError e) {
                 LOG.warn("Could not read the recipes of {}", m.name(), e);
             }
@@ -88,9 +94,11 @@ public final class Crushing {
         List<String> report = new ArrayList<>();
         for (Machine m : machines) {
             int added = 0;
+            String home = homes.get(m);
             for (Recipe r : all) {
                 try {
-                    if (!m.accepts(r.input()) && m.add(r)) added++;
+                    // the machine's own mod's items come out (its dust, not the first registered mod's)
+                    if (!m.accepts(r.input()) && m.add(new Recipe(r.input(), OwnItems.fit(r.output(), home), OwnItems.fit(r.secondary(), home), r.chance(), r.source()))) added++;
                 } catch (RuntimeException | LinkageError e) {
                     LOG.debug("{} refused {}", m.name(), r, e);
                 }

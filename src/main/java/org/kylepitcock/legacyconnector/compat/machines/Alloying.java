@@ -16,7 +16,8 @@ import org.slf4j.LoggerFactory;
  * Cross-machine alloying, the counterpart of {@link Crushing}: every alloy maker of the pack (an induction smelter, a smeltery, a heated
  * mixer) learns the alloys the others make. Adapters ({@link Machine}) live in each mod's compat package and use the mod's own API.
  * After every legacy mod's postInit the hub gathers the machines' alloys (one per output item; the first registered machine wins) and
- * gives each machine the alloys it does not make yet. Modern machines fed from data packs read {@link #all()}.
+ * gives each machine the alloys it does not make yet, with its own mod's ingot as output ({@link OwnItems}). Modern machines fed from data
+ * packs read {@link #all()}.
  * Switch: {@code bridges.alloying.enabled}.
  */
 public final class Alloying {
@@ -68,9 +69,14 @@ public final class Alloying {
             }
         }
         Map<String, Alloy> byOutput = new LinkedHashMap<>();
+        Map<Machine, String> homes = new java.util.IdentityHashMap<>();
         for (Machine m : machines) {
             try {
-                for (Alloy a : m.recipes()) if (valid(a)) byOutput.putIfAbsent(key(a), a);
+                List<Alloy> own = m.recipes();
+                List<ItemStack> outputs = new ArrayList<>();
+                for (Alloy a : own) if (valid(a)) outputs.add(a.output());
+                homes.put(m, OwnItems.home(outputs));
+                for (Alloy a : own) if (valid(a)) byOutput.putIfAbsent(key(a), a);
             } catch (RuntimeException | LinkageError e) {
                 LOG.warn("Could not read the alloys of {}", m.name(), e);
             }
@@ -80,9 +86,12 @@ public final class Alloying {
         List<String> report = new ArrayList<>();
         for (Machine m : machines) {
             int added = 0;
+            String home = homes.get(m);
             for (Alloy a : all) {
                 try {
-                    if (!m.accepts(a) && m.add(a)) added++;
+                    // the machine's own mod's ingot comes out, not the first registered mod's
+                    Alloy fitted = new Alloy(a.inputs(), OwnItems.fit(a.output(), home), a.source());
+                    if (!m.accepts(a) && !m.accepts(fitted) && m.add(fitted)) added++;
                 } catch (RuntimeException | LinkageError e) {
                     LOG.debug("{} refused {}", m.name(), a, e);
                 }

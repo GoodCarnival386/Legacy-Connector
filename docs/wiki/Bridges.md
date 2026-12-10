@@ -847,7 +847,10 @@ reads and adds recipes through that mod's API: Thermal Expansion 1.7.10's Pulver
 RotaryCraft's Grinder (`RecipesGrinder.addAPIRecipe`, `compat/rotarycraft`). Once every legacy mod has finished postInit
 (`ImcHooks.afterLoad`), the hub collects all machines' recipes (one per input; the first registered machine wins), adds the ore dictionary
 rules every crusher mod follows (`oreX` -> 2 `dustX`, `ingotX`/`gemX` -> `dustX`) and gives each machine the recipes for inputs it does not
-take yet. With Create installed, inputs no shipped crushing or milling recipe takes become `create:crushing` recipes in the generated data
+take yet. A shared recipe makes the receiving machine's own mod's items (`compat/machines/OwnItems`): each output is swapped for that mod's item
+under the same ore dictionary name (the Grinder gives RotaryCraft's own dust, the Pulverizer Thermal Foundation's), where the mod has one;
+inputs, vanilla items and outputs the mod has no counterpart of stay. The mod is the one whose items the machine's own recipes make most.
+The same holds for shared alloys. With Create installed, inputs no shipped crushing or milling recipe takes become `create:crushing` recipes in the generated data
 pack (`compat/create/CreateCrushing`). Switch: `bridges.crushing.enabled`.
 
 ## Alloys shared between machines
