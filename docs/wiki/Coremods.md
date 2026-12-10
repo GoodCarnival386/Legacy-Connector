@@ -17,8 +17,12 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
    replace. A helper of the mod's own at the site (`(ZZ)Z`, `(FF)F`...) combines the hook's answer with the vanilla value.
    - 1.7.10 places: `CoremodSites` (with `CoremodHooks` for the DragonAPI crafting and smelting hooks, which live under `compat/`).
    - 1.12.2 places: `CoremodSites1122` (declared with 1.12.2 types on the same lists and binding).
-   - 1.6.4, 1.5.2, 1.4.7: the lists are rewritten to 1.7.10 class names by `PreSeventeenKeys` (flat `net.minecraft.src` names and the forward renames) and
-     replayed by the `CoremodSites` places. Only the in-bed check of OpenBlocks is hit so far (`tools/dev/agent-tasks/coremod-sites-pre17.md`).
+   - 1.6.4, 1.5.2, 1.4.7: the lists are rewritten to 1.7.10 names by `PreSeventeenKeys` (flat `net.minecraft.src` names and the forward class renames;
+     methods MCP renumbered for 1.7, most of `Block` and `Item`, are joined to their 1.7.10 SRG id by class, MCP name and descriptor in
+     `PreSeventeenMethods`) and replayed by the `CoremodSites` places: OpenBlocks' in-bed check, Xcraft's harvest bracket
+     (`tools/dev/agent-tasks/coremod-sites-pre17.md`).
+   - 1.2.5 and Beta 1.7.3 have no coremods (FML's loading plugins came with 1.3.2); their jar mods' edited game classes are whole-class replacements,
+     dropped and reported (see [Limits](#limits)).
 3. **Structural additions.** An interface that a transformer adds to a Minecraft class and that is a class of a mod jar, with the instance methods the
    transformer added, becomes a generated mixin on the shim class (`CoremodAdditionMixins` writes it into the jar before translation). Added instance
    fields live in `CoremodState`, per game object (shim chunk and world views are made per lookup, so a field on the view would be lost). Not applied:
@@ -73,7 +77,8 @@ Each class below is a reason for "no equivalent"; examples are real sites.
   The 1.7.10 places whose hooks were only performance replacements or fixes of 1.7.10's bugs and limits are listed in `CoremodSitesWorld.NATIVE`
   with what handles them (1.21 itself, or the shim where it stands in for the 1.7.10 class); the start-up line counts them as handled, not missing,
   and the full report lists each one.
-- **Pre-1.7 only methods** such as `Block.<init>` with the numeric id (an id clash reporter): the id facade has no clashes to report.
+- **Pre-1.7 only methods** with no single 1.7.10 counterpart (`World.getBlockId`, a 1.6.4 method whose 1.7.10 version takes other arguments). The numeric-id
+  clash reporter in `Block.<init>(int, Material)` is in `NATIVE`: the id facade has no clashes to report.
 - **Data model differences** where the hook edits legacy data (the enchantment list above, the peaceful regeneration constants as event objects).
 
 The per-site reasons are in the state files, so a site found there is not worth re-investigating without new information.

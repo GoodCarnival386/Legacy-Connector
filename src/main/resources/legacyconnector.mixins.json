@@ -137,6 +137,7 @@
     "PlayerFoodOwnerMixin",
     "PlayerExhaustionHookMixin",
     "BlockHarvestExhaustionHookMixin",
+    "BlockHarvestHookMixin",
     "HungerEffectExhaustionHookMixin",
     "ShulkerBoxInsertHookMixin",
     "ShulkerBoxEntityInsertHookMixin",

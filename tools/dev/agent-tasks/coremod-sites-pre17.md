@@ -1,4 +1,4 @@
-# Coremod hook replay for 1.6.4, 1.5.2 and 1.4.7
+# Coremod hook replay for 1.6.4, 1.5.2, 1.4.7, 1.2.5 and Beta 1.7.3
 
 Status (2026-11-15): the three lists are replayed through the 1.7.10 engine (`CoremodSites`); no new places were needed for the jars on the test machine.
 
@@ -23,8 +23,8 @@ IC2 (1.6.4), TConstruct (1.6.4), AE rv14, Evoc, PowerCrystalsCore, immibis core/
 | MC | Transformer | Site (1.7.10 names) | Hook | Place |
 | --- | --- | --- | --- | --- |
 | 1.6.4, 1.5.2 | OpenBlocks `OpenBlocksClassTransformer` | `EntityPlayer.func_71065_l()Z#after:aload 0` | `openblocks.Hooks.isInBed(EntityPlayer)Z` | `CoremodSites.IN_BED` (replayed) |
-| 1.6.4 | NEI `NEITransformer` | `Block.<init>(ILMaterial;)V#replace:<init>()V` | `IDConflictReporter.blockConstructed(Block,I)` | none: reports block id clashes, the id facade has none |
-| 1.4.7 | Xcraft `OreTransformer` | `Block.func_71893_a(...)V#after:aload 2` and `#tail` | `OreHarvest.begin/end` | none: a vein-mining mod's own bracket around breaking, no modern place |
+| 1.6.4 | NEI `NEITransformer` | `Block.<init>(ILMaterial;)V#replace:<init>()V` | `IDConflictReporter.blockConstructed(Block,I)` | `CoremodSitesWorld.NATIVE` (2026-12-10): block ids are registry names, the id facade hands out ids that never clash |
+| 1.4.7 | Xcraft `OreTransformer` | `Block.func_71893_a(...)V#after:aload 2` and `#tail` (joined to 1.7.10 `func_149636_a`) | `OreHarvest.begin/end` | `CoremodSitesWorld.HARVEST_START` / `HARVEST_END` (2026-12-10, `BlockHarvestHookMixin` on `Block.playerDestroy` + the shim's base `Block.harvestBlock`) |
 | 1.4.7, 1.5.2, 1.6.4 | CustomPlayerModels (client) | `RenderPlayer`, `EntityRenderer`, `TileEntitySkullRenderer`, `GuiScreen` GL and screen calls | `CPMASMClientHooks.*` | none (client rendering of a skin mod) |
 | 1.6.4 | Evoc, PowerCrystalsCore, Resonant, OpenModsLib `MapGenStructure`, NEI GUI classes | inline rewrites, added methods, no static hook call | - | nothing to replay (structure list only) |
 
@@ -37,8 +37,48 @@ yet"; "A coremod hook failed": 0. (22 counts a hook once per version list; the m
 over every pre-1.7 vanilla jar, since one coremod class loader serves the three versions: a 1.4.7 mod's hooks are listed under 1.5.2 and 1.6.4 as well.
 Unrealistic for a real pack, which has one Minecraft version.)
 
+## Round 2 (2026-12-10): renumbered methods, 1.2.5 and Beta 1.7.3
+
+- **Renumbered methods.** MCP renumbered most of `Block` and `Item` for 1.7 (`Block.harvestBlock`: `func_71893_a` in 1.4.7 to 1.6.4, `func_149636_a` in
+  1.7.10; `BlockFire.updateTick` `func_71847_b` -> `func_149674_a`), so a pre-1.7 hook there never met the 1.7.10 place of the same method.
+  `loader/.../mapping/PreSeventeenMethods` (called first by `PreSeventeenKeys.toSeventeen`) joins every `[owner.]func_N(desc)` of a site key to the
+  1.7.10 id by class (forward class renames), MCP name (the version's `methods.csv` and the forward member renames) and descriptor, from the
+  `legacy/<id>/notch.txt` tables of both versions. It rewrites only when exactly one 1.7.10 method matches; an id that exists unchanged in the 1.7.10 class
+  stays, and a pre-1.7-only method (`Block.<init>(I...)`, `BlockFire.func_71932_i(World,III)` whose 1.7.10 counterpart takes a `ForgeDirection`) stays
+  and is reported as before. Checked offline on the tables: `Block.func_71893_a` (1.6.4 and the flat 1.4.7 name) -> `func_149636_a`,
+  `BlockFire.func_71847_b` -> `func_149674_a`; `EntityPlayer.func_71065_l`, `Item.func_77648_a`, `World.func_72835_b`, `replace:func_70097_a` unchanged.
+- **New place:** `CoremodSitesWorld.HARVEST_START` (`Block.func_149636_a ... #after:aload 2`, where the base harvest loads the player for the mining stat)
+  and `HARVEST_END` (`#tail`). Values: block, world, player, x, y, z, metadata. Modern place: `Block.playerDestroy` head/tail (`BlockHarvestHookMixin`;
+  vanilla blocks and legacy blocks that keep the base harvest; the metadata comes from the broken state since the block is gone by then) and the shim's
+  `Block.harvestBlock` (a legacy block's own harvest that calls the base one). Exactly one of the two runs per harvest. 1.7.10 lists reach it too.
+- **NATIVE:** NEI's `Block.<init>(ILMaterial;)V#replace:<init>()V` id clash reporter.
+- **1.2.5 and Beta 1.7.3: 0 hooks by mechanism.** Neither era had coremods: FML's loading plugins (`IFMLLoadingPlugin`, class transformers) arrived
+  with FML for 1.3.2; Forge 3.x (1.2.5) and ModLoader / Forge 1.0 (Beta) had none, and the loader scans no list for them (`LegacyModLocator`: 1.7.10,
+  1.6.4, 1.5.2, 1.4.7, 1.12.2). Their equivalent, jar mods' edited game classes ("base class edits"), are whole-class replacements, dropped and reported
+  ("Dropped N modified Minecraft class(es)", [Legacy-1.2.5](../../../docs/wiki/Legacy-1.2.5.md), [Legacy-b1.7.3](../../../docs/wiki/Legacy-b1.7.3.md));
+  class "the transformer replaces or empties a whole method / whole-class replacements" of [Coremods](../../../docs/wiki/Coremods.md). A 1.2.5 jar renamed
+  to 1.4.7 carries no coremod either. Beta rule (shared legacy APIs, original callbacks, never by mod identity) is untouched: nothing here is Beta-specific.
+- **Counts.** No pre-1.7 coremod jar is on the 2026-12-10 machine, so nothing was re-scanned; the counts are those of the round-1 lists above, re-sorted.
+  Round 1's server run (the three versions' jars together, each version's transformers run over every pre-1.7 vanilla jar) counted 22 hooks, 1 replayed,
+  19 places without equivalent; the per-key list of CPM was not recorded, only its four classes.
+
+  | MC | Hook transformers with static calls | Replayed | Native | No equivalent (documented class) |
+  | --- | --- | --- | --- | --- |
+  | 1.6.4 | OpenBlocks (in bed), NEI (`Block.<init>`), CPM (client) | OpenBlocks: `IN_BED` | NEI id clash reporter | CPM: legacy GL state / player model posing |
+  | 1.5.2 | OpenBlocks (in bed), CPM | OpenBlocks: `IN_BED` | - | CPM, same |
+  | 1.4.7 | Xcraft (2 keys, harvest bracket), CPM | Xcraft: `HARVEST_START` / `HARVEST_END` (new) | - | CPM, same |
+  | 1.2.5 | none: no coremod mechanism | - | - | base class edits: whole-class replacements |
+  | b1.7.3 | none: no coremod mechanism | - | - | base class edits: whole-class replacements |
+
+  Every recorded pre-1.7 key is now replayed, native or in a documented class. CPM's places (`RenderPlayer`, `EntityRenderer`, `TileEntitySkullRenderer`,
+  `GuiScreen` GL and screen calls) are client-rendering hooks of a skin mod that hand over the legacy GL matrix and model: class "legacy GL state and vertex
+  buffers". The round-1 entries without static hook calls (Evoc, PowerCrystalsCore, Resonant, OpenModsLib, NEI GUI classes, CodeChickenCore, TreeCapitator,
+  BufferFix, immibis) stay "nothing to replay".
+
 ## Left
 
 - A scan that restricts each list to the transformers of that version's jars.
-- Places for pre-1.7 only methods (`Block.<init>` with the id, `World.getBlockId`...) if a mod's hook there ever has a modern meaning.
+- Places for pre-1.7 only methods (`World.getBlockId`...) if a mod's hook there ever has a modern meaning.
+- A fresh scan with real 1.6.4/1.5.2/1.4.7 coremod jars (none on the 2026-12-10 machine) to re-count with the method join, which may move further
+  hooks on `Block`/`Item` methods onto existing 1.7.10 places.
 - IC2, TConstruct and AE rv14 (1.6.4) listed in the probe but their transformers changed none of the vanilla classes there (not tried on a server run).

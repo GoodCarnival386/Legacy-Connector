@@ -42,6 +42,20 @@ public final class CoremodSitesWorld {
             SET_BLOCK + "#after:putfield net/minecraft/world/chunk/Chunk.field_76643_l Z",
             SET_META + "#after:putfield net/minecraft/tileentity/TileEntity.field_145847_g I");
 
+    private static final String HARVEST = "net/minecraft/block/Block.func_149636_a(Lnet/minecraft/world/World;Lnet/minecraft/entity/player/EntityPlayer;IIII)V";
+
+    /**
+     * Block.harvestBlock (the base method: blocks that keep it or call it from their own), first thing, where it loads the player to award the mining stat:
+     * mods that bracket a player's harvest (vein miners, drop collectors) start here. Also reached by the 1.4.7 to 1.6.4 lists, whose {@code func_71893_a}
+     * the loader joins to this id. Values: block, world, player, x, y, z, metadata.
+     */
+    public static final Site HARVEST_START = CoremodSites.site("block harvested by a player: start",
+            new Class<?>[] {BLOCK, WORLD, PLAYER, int.class, int.class, int.class, int.class}, HARVEST + "#after:aload 2");
+
+    /** The same, last thing (after the drops). Values: block, world, player, x, y, z, metadata. */
+    public static final Site HARVEST_END = CoremodSites.site("block harvested by a player: end",
+            new Class<?>[] {BLOCK, WORLD, PLAYER, int.class, int.class, int.class, int.class}, HARVEST + "#tail");
+
     /** EntityEnderman.shouldAttackPlayer, where it checks for a pumpkin: true when the player counts as masked. Values: player, enderman. */
     public static final Site ENDER_MASK = CoremodSites.site("enderman: the player is masked", new Class<?>[] {PLAYER, LIVING},
             "net/minecraft/entity/monster/EntityEnderman.func_70821_d(Lnet/minecraft/entity/player/EntityPlayer;)Z#replace:func_77973_b()Lnet/minecraft/item/Item;")
@@ -992,6 +1006,8 @@ public final class CoremodSitesWorld {
             java.util.Map.entry("net/minecraft/world/chunk/Chunk.func_150807_a(IIILnet/minecraft/block/Block;I)Z#replace:func_76615_h(III)V@2", "1.21's light engine relights changed blocks"),
             java.util.Map.entry("net/minecraft/world/biome/BiomeGenBase.func_150560_b(Lnet/minecraft/world/World;Ljava/util/Random;[Lnet/minecraft/block/Block;[BIID)V#head", "1.21 profiles generation itself (JFR, /debug)"),
             java.util.Map.entry("net/minecraft/world/biome/BiomeGenBase.func_150560_b(Lnet/minecraft/world/World;Ljava/util/Random;[Lnet/minecraft/block/Block;[BIID)V#tail", "1.21 profiles generation itself (JFR, /debug)"),
+            // pre-1.7 only (1.4.7 to 1.6.4 lists, classes renamed to 1.7.10's): a numeric-id clash reporter in the id-taking Block constructor
+            java.util.Map.entry("net/minecraft/block/Block.<init>(ILnet/minecraft/block/material/Material;)V#replace:<init>()V", "blocks are registered by name in 1.21; the layer's numeric-id facade hands out ids that never clash"),
             java.util.Map.entry("net/minecraft/item/crafting/CraftingManager.func_92103_a(Lnet/minecraft/item/ItemStack;[Ljava/lang/Object;)Lnet/minecraft/item/crafting/ShapedRecipes;#replace:<init>(Lnet/minecraft/item/Item;)V", "ore dictionary names in shaped recipes are taken by the shim"));
 
     /** Whether a 1.7.10 place (its key, without an {@code @n} suffix) is one 1.21 handles itself. */
@@ -1142,6 +1158,24 @@ public final class CoremodSitesWorld {
         if (!ENDER_DODGE.active()) return null;
         Object[] a = ENDER_DODGE.answer(EntityBridge.wrap(enderman), legacyconnector.v1_7_10.net.minecraft.util.DamageSource.mcc$wrap(source), amount);
         return a != null && a[0] instanceof Boolean b ? b : null;
+    }
+
+    /** {@link #HARVEST_START} / {@link #HARVEST_END} from the modern game's {@code Block.playerDestroy} (vanilla blocks, legacy blocks that keep the base harvest). */
+    public static void harvest(boolean end, Level level, Player player, BlockPos pos, BlockState state) {
+        Site site = end ? HARVEST_END : HARVEST_START;
+        if (!site.active() || !(level instanceof ServerLevel)) return;
+        Object block = BlockBridge.legacyBlock(state);
+        if (!(block instanceof legacyconnector.v1_7_10.net.minecraft.block.Block b)) return;
+        legacyconnector.v1_7_10.net.minecraft.world.World world = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level);
+        harvest(end, b, world, (legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer) EntityBridge.wrap(player), pos.getX(), pos.getY(), pos.getZ(),
+                BlockBridge.legacyMeta(state)); // the block is already gone from the world here: its metadata comes from the broken state
+    }
+
+    /** The same from the shim's {@code Block.harvestBlock} (a legacy block's own harvest that calls the base one). */
+    public static void harvest(boolean end, legacyconnector.v1_7_10.net.minecraft.block.Block block, legacyconnector.v1_7_10.net.minecraft.world.World world,
+            legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, int x, int y, int z, int meta) {
+        Site site = end ? HARVEST_END : HARVEST_START;
+        if (site.active()) site.fire(block, world, player, x, y, z, meta);
     }
 
     /** {@link #LAVA_FIRE}: the hook's answer, or null to leave it to the game. */

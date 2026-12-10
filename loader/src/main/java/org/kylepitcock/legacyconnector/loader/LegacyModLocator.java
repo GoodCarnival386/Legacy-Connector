@@ -979,6 +979,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             if ("false".equalsIgnoreCase(LibraryBridges.readConfig(modsDir).getProperty("perf.releaseLoaderData", "true").trim())) return;
             org.kylepitcock.legacyconnector.loader.synth.SynthCaches.release();
             org.kylepitcock.legacyconnector.loader.mapping.McpMappings.releaseCaches();
+            org.kylepitcock.legacyconnector.loader.mapping.PreSeventeenMethods.releaseCaches();
             org.kylepitcock.legacyconnector.loader.transform.Hierarchy.releaseCaches();
             HASHED.clear();
         } catch (RuntimeException | LinkageError e) {
