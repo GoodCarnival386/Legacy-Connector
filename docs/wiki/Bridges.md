@@ -265,6 +265,13 @@ mechanics that did not change are merged into the newer one, and mechanics that 
   after postInit. A recipe 1.12.2 already has for the same input, cast or alloy result stays 1.12.2's. 1.7.10 items that have a 1.12.2
   twin become the 1.12.2 item, and 1.7.10 molten fluids become the 1.12.2 fluid of the same name (`iron.molten` becomes `iron`). Mixed
   smelteries built from both versions' bricks work because paired blocks count as each other.
+- **Ender IO 1.7.10 and 1.12.2** both run (the 1.12.2 copy keeps the `enderio` id). The machine recipes work the same way in both
+  (inputs with slots and multipliers, outputs with chances and experience, an energy cost, the SAG Mill bonus type), so
+  `compat/enderio/EnderIOMachineMerge` merges every 1.7.10 SAG Mill, Alloy Smelter, Slice'n'Splice and Vat recipe into the 1.12.2
+  machine after postInit. This covers 1.7.10's XML configs and what other mods sent it. The recipes are open to every machine tier
+  (`RecipeLevel.IGNORE`); 1.12.2's own recipe for the same input wins; an ore dictionary input becomes one recipe per item (SAG Mill) or
+  its first item (multi-input machines); fluids map by name. Grinding balls, conduits and capacitors are paired items
+  (core/VersionTwins).
 - **Thaumcraft 4 and 6**: the arcane tables work differently, so TC6's Arcane Workbench also makes TC4's arcane recipes, each paid its own
   mod's way (loader `transform/compat/ArcaneTableMerge`, runtime `compat/thaumcraft/Tc4ArcaneInTc6`).
   - A grid TC6 has no recipe for is matched by TC4 itself, including TC4's research check.

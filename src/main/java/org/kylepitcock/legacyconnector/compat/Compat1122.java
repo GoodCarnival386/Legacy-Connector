@@ -32,5 +32,6 @@ public final class Compat1122 {
     public static void afterFluids() {
         org.kylepitcock.legacyconnector.compat.tinkers.Tinkers1122On1710.copyRegistrations();
         org.kylepitcock.legacyconnector.compat.tinkers.TinkersSmelteryMerge.apply(); // 1.7.10 smeltery recipes into the 1.12.2 smeltery
+        org.kylepitcock.legacyconnector.compat.enderio.EnderIOMachineMerge.apply(); // 1.7.10 machine recipes into the 1.12.2 machines
     }
 }
