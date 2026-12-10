@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.Unique;
 /**
  * A stack's {@code getComponents} that re-enters itself answers with the stack's own components. Mods hook this method and code it calls
  * (an enchantment helper whose hook reads the same stack's components again), and two such hooks can call each other without end:
- * a stack overflow the moment the stack is read (Quark's ancient tomes with Enchiridion's enchantment categories, on the world list).
+ * a stack overflow the moment the stack is read (one mod's stored-enchantment lookup inside another's enchantment category check).
  * The wrapper sits around every mod's hook of the method, so the outer call still runs them all; only the nested call on the same stack
  * skips them. A plain field, not a thread local: this method runs for every stack read, and a stack read on two threads at once only
  * means the second read sees the stack's own components.
