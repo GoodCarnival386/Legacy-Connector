@@ -140,7 +140,7 @@ public final class VersionTwins {
             MODS.put(shownItem, label);
             try {
                 org.kylepitcock.legacyconnector.compat.nei.NeiBridge.hideModern(new ItemStack(BuiltInRegistries.ITEM.get(a.get(name))));
-            } catch (RuntimeException | LinkageError e) {
+            } catch (RuntimeException | LinkageError ex) {
                 // no recipe viewer bridge: nothing to hide from
             }
         }
