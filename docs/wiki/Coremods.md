@@ -26,7 +26,11 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
      dropped and reported (see [Limits](#limits)).
 3. **Structural additions.** An interface that a transformer adds to a Minecraft class and that is a class of a mod jar, with the instance methods the
    transformer added, becomes a generated mixin on the shim class (`CoremodAdditionMixins` writes it into the jar before translation). Added instance
-   fields live in `CoremodState`, per game object (shim chunk and world views are made per lookup, so a field on the view would be lost). Not applied:
+   fields live in `CoremodFields`, per game object (shim chunk and world views are made per lookup, so a field on the view would be lost): the loader
+   (`CoremodAddedFields`) turns every direct read and write of such a field in the mod set into a `CoremodFields` call, a constructor initialiser of the
+   field (`new X()` or a constant, column 6 of `coremod-structure-<mc>.txt`) is applied on first read, and reflection (`getDeclaredField`/`getField`
+   through `ReflectionCompat`, the 1.12.2 `ReflectionHelper`) returns a stand-in `Field` over the same storage. The hook list's column 6 names the
+   added field a hook's result is stored into. Not applied:
    static members, constructors, and added methods without an interface (`tools/dev/agent-tasks/coremod-structural-additions.md` has the table).
 4. **Guard.** `CoremodHookGuard` reads a hook's own leading checks (`if (entity == null) return false`, `if (!(entity instanceof X)) return false`) and skips
    the call, and the work of building legacy views for it, when the hook would return at once. It exists for hot places such as collision boxes.
@@ -56,8 +60,8 @@ Legacy coremods put N hook(s) into their Minecraft's classes; M hook method(s) a
 
 Measured on the local 1.12.2 set (AppleCore, AutoRegLib, Charm, Quark, RandomThings, server and client): 103 hooks, 53 hook methods at 63 places, 32 places
 without equivalent, no hook failure (`tools/dev/agent-tasks/coremod-sites-1122.md`). Fisk's Heroes on a server: 44 hooks visible, 34 hook methods replayed,
-one place without equivalent. Every hook of a 70-jar 1.12.2 set, checked offline (`tools/dev/coremod-hooks/`): 580 hooks, 446 replayed, 24 native,
-103 bridged (Fluidlogged API, see `Bridges`), 7 not replayable, one row each in `tools/dev/agent-tasks/coremod-hooks-1122-triage.tsv`. 1.6.4 re-scan (OpenBlocks, OpenModsLib, NEI, Tinkers' Construct;
+one place without equivalent. Every hook of a 70-jar 1.12.2 set, checked offline (`tools/dev/coremod-hooks/`): 580 hooks, 452 replayed, 25 native,
+103 bridged (Fluidlogged API, see `Bridges`), none left documented, one row each in `tools/dev/agent-tasks/coremod-hooks-1122-triage.tsv`. 1.6.4 re-scan (OpenBlocks, OpenModsLib, NEI, Tinkers' Construct;
 2026-12-10): 1 hook key, replayed (OpenBlocks' in-bed check); 1.5.2 and 1.4.7 are counted from earlier records (no official jars to re-scan), 1.2.5 and
 Beta 1.7.3 have none. Counts of the other sets are in `coremod-sites-1710.md` and `coremod-sites-pre17.md`.
 

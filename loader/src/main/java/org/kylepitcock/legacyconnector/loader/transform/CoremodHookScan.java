@@ -137,11 +137,21 @@ public final class CoremodHookScan {
                 Files.deleteIfExists(file);
                 return;
             }
+            // a hook whose result the transformer stores into a field it added to the class: the sixth column names that field's state key (CoremodFields)
+            java.util.Set<String> addedFields;
+            try {
+                addedFields = CoremodAddedFields.keys(changes);
+            } catch (RuntimeException e) {
+                addedFields = java.util.Set.of();
+            }
             StringBuilder text = new StringBuilder();
             for (CoremodHookDiscovery.Hook h : hooks) {
                 // pre-1.7 lists name 1.7.10's classes: the run time's places (CoremodSites) are keyed by those (PreSeventeenKeys)
                 text.append(PreSeventeenKeys.toSeventeen(mc, h.site())).append('\t').append(h.owner()).append('\t').append(h.name()).append('\t')
-                        .append(PreSeventeenKeys.toSeventeen(mc, h.desc())).append('\t').append(h.combineOp()).append('\n');
+                        .append(PreSeventeenKeys.toSeventeen(mc, h.desc())).append('\t').append(h.combineOp());
+                String store = h.store();
+                if (!store.isEmpty() && addedFields.contains(store)) text.append('\t').append(store);
+                text.append('\n');
             }
             Files.createDirectories(file.getParent());
             Files.writeString(file, text, StandardCharsets.UTF_8);
@@ -167,8 +177,20 @@ public final class CoremodHookScan {
             Files.deleteIfExists(file);
             return;
         }
+        // an added instance field the transformer initialises in a constructor it patched: its initialiser is a sixth column (the run time's CoremodFields reads it)
+        Map<String, String> inits;
+        try {
+            inits = CoremodAddedFields.initializers(changes);
+        } catch (RuntimeException e) {
+            inits = Map.of();
+        }
         StringBuilder text = new StringBuilder();
-        for (CoremodHookDiscovery.Addition a : out.values()) text.append(a).append('\n');
+        for (CoremodHookDiscovery.Addition a : out.values()) {
+            text.append(a);
+            String init = a.kind().equals("field") ? inits.get(a.className() + "." + a.name() + ":" + a.desc()) : null;
+            if (init != null && !init.isEmpty()) text.append('\t').append(init);
+            text.append('\n');
+        }
         Files.createDirectories(file.getParent());
         Files.writeString(file, text, StandardCharsets.UTF_8);
         LOG.info("Legacy Connector: legacy coremods added {} interface(s), field(s) and method(s) to {} of Minecraft {}'s classes (listed in {}; interfaces of mod jars and their accessors are applied as mixins)",

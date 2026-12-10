@@ -61,7 +61,9 @@ public final class CoremodNative1122 {
             Map.entry(MC + "server/MinecraftServer.func_71243_i()V#const:-1",
                     "stores spawn-preparation progress for the mod's own loading bar; 1.21 LevelLoadingScreen shows the spawn-preparation progress natively"),
             Map.entry(MC + "server/MinecraftServer.func_71222_d()V#after:iinc 5 1",
-                    "same: spawn-preparation progress, shown natively by 1.21 LevelLoadingScreen"));
+                    "same: spawn-preparation progress, shown natively by 1.21 LevelLoadingScreen"),
+            Map.entry(MC + "block/BlockDoor.func_176208_a(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/entity/player/EntityPlayer;)V#replace:func_175698_g(Lnet/minecraft/util/math/BlockPos;)Z@2",
+                    "dead in patched 1.12 too: the same transformer replaced its isCreativeMode condition with iconst_0; 1.21's creative break removes the half through removeBlock, which keeps a held fluid (HeldFluids1122)"));
 
     /** Whether a 1.12.2 place (its key, without an {@code @n} suffix) is one 1.21 handles itself. */
     public static boolean handles(String site) {

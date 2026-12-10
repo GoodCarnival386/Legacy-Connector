@@ -325,6 +325,9 @@ public final class ReflectionCompat {
             }
             Field notch = notchField(owner, name, true);
             if (notch != null) return notch;
+            // a field a legacy coremod's transformer added to this game class: a stand-in over the per-object coremod state
+            Field added = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodFields.reflect(owner, name, true);
+            if (added != null) return added;
             throw e;
         }
     }
@@ -343,6 +346,8 @@ public final class ReflectionCompat {
             }
             Field notch = notchField(owner, name, false);
             if (notch != null) return notch;
+            Field added = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodFields.reflect(owner, name, false);
+            if (added != null) return added;
             throw e;
         }
     }
@@ -429,6 +434,10 @@ public final class ReflectionCompat {
     }
 
     public static void setInt(Field field, Object target, int value) throws IllegalAccessException {
+        if (org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodFields.isSlot(field)) {
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodFields.reflectSet(field, target, value);
+            return;
+        }
         if (field.equals(MODIFIERS_PLACEHOLDER)) {
             if (target instanceof Field f) setModifierBits(f, value);
             return;
@@ -442,6 +451,10 @@ public final class ReflectionCompat {
     }
 
     public static void set(Field field, Object target, Object value) throws IllegalAccessException {
+        if (org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodFields.isSlot(field)) {
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodFields.reflectSet(field, target, value);
+            return;
+        }
         if (value == null && target == null && field.getDeclaringClass().getName().startsWith("legacyconnector.") && NULLED_STATICS.incrementAndGet() <= 5) {
             // a mod clearing a game static (Biomes O' Plenty's vanilla biomes): name who did it
             StackTraceElement[] st = new Throwable().getStackTrace();
@@ -462,6 +475,10 @@ public final class ReflectionCompat {
     }
 
     public static void setBoolean(Field field, Object target, boolean value) throws IllegalAccessException {
+        if (org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodFields.isSlot(field)) {
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodFields.reflectSet(field, target, value);
+            return;
+        }
         try {
             field.setBoolean(target, value);
         } catch (IllegalAccessException e) {
@@ -470,6 +487,10 @@ public final class ReflectionCompat {
     }
 
     public static void setLong(Field field, Object target, long value) throws IllegalAccessException {
+        if (org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodFields.isSlot(field)) {
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodFields.reflectSet(field, target, value);
+            return;
+        }
         try {
             field.setLong(target, value);
         } catch (IllegalAccessException e) {
@@ -479,6 +500,10 @@ public final class ReflectionCompat {
     }
 
     public static void setFloat(Field field, Object target, float value) throws IllegalAccessException {
+        if (org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodFields.isSlot(field)) {
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodFields.reflectSet(field, target, value);
+            return;
+        }
         try {
             field.setFloat(target, value);
         } catch (IllegalAccessException e) {
@@ -488,6 +513,10 @@ public final class ReflectionCompat {
     }
 
     public static void setDouble(Field field, Object target, double value) throws IllegalAccessException {
+        if (org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodFields.isSlot(field)) {
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodFields.reflectSet(field, target, value);
+            return;
+        }
         try {
             field.setDouble(target, value);
         } catch (IllegalAccessException e) {
@@ -592,6 +621,7 @@ public final class ReflectionCompat {
     }
 
     public static Object get(Field field, Object target) throws IllegalAccessException {
+        if (org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodFields.isSlot(field)) return org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodFields.reflectGet(field, target);
         java.lang.reflect.Method getter = virtualAccessor(field, false);
         if (getter != null) return invokeVirtual(getter, field, target);
         if (target instanceof FieldSync sync) sync.mcc$beforeFieldRead(field);

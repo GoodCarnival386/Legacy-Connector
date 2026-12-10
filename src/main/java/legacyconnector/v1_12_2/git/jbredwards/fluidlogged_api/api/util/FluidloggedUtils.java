@@ -29,7 +29,8 @@ import org.kylepitcock.legacyconnector.v1_12_2.compat.fluidlogged.FluidloggedBri
  * The 1.12.2 library API's entry points, on 1.21.1's own fluid states. Reads answer the modern fluid of the block (a waterlogged block's water);
  * writes waterlog or drain the block the way the game does ({@code BlockStateProperties.WATERLOGGED}), after the library's event and the block's
  * own {@link IFluidloggable#onFluidChange} callback, so mods' rules still decide. What 1.21.1 cannot hold is refused (false), never faked:
- * a fluid other than water, a flowing (non-source) fluid, a block without a waterlogged state, and draining water that is part of the block
+ * a fluid other than water, a flowing (non-source) fluid, a block without a waterlogged state (except doors, whose water is kept beside the
+ * block: {@code HeldFluids1122}), and draining water that is part of the block
  * itself (seagrass, kelp, bubble columns). The library's own chunk storage, flow code and rendering are not used: fluids flow, render and
  * collide through the modern game.
  */

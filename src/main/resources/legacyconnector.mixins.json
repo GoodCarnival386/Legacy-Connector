@@ -15,6 +15,8 @@
     "MinecraftServerLevelAliasMixin",
     "AdvancementAnnouncementAchievementMixin",
     "InventoryAdvancementHook1122Mixin",
+    "DoorBlockHook1122r9DMixin",
+    "CraftingMenuHook1122r9EMixin",
     "EnchantCommandHook1122r8CMixin",
     "EntityMoveEventHook1122r8CMixin",
     "ItemEntityHook1122r8CMixin",
@@ -276,7 +278,8 @@
     "perf.ItemSlotMixin",
     "perf.LevelChunkStaticTickerMixin",
     "BowItemLegacyLooseMixin",
-    "CollisionContextOfNullMixin"
+    "CollisionContextOfNullMixin",
+    "LevelChunkHeldFluidHook1122r9DMixin"
   ],
   "client": [
     "CameraHook1122r8AMixin",
@@ -401,7 +404,9 @@
     "LegacyGlStringsMixin",
     "CustomHeadLayerLegacyArmorMixin",
     "BlockExpressionModelMixin",
-    "SoundEngineWrappedSoundMixin"
+    "SoundEngineWrappedSoundMixin",
+    "RenderChunkRegionHeldFluidHook1122r9DMixin",
+    "SectionCompilerHeldFluidHook1122r9DMixin"
   ],
   "legacyconnector_guarded": [
     "ConfigValueUnloadedMixin",

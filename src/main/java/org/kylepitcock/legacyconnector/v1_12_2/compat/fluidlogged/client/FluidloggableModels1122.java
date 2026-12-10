@@ -18,6 +18,7 @@ public final class FluidloggableModels1122 {
 
     /** Runs after the 1.12.2 model wrapping (Client1122's ModifyBakingResult handler, normal priority). */
     public static void register() {
+        FluidloggedBridge1122.install(); // the client copies of the water doors hold (HeldFluids1122) need their receiver before a world loads
         net.neoforged.fml.ModList.get().getModContainerById(org.kylepitcock.legacyconnector.LegacyConnector.MOD_ID).ifPresent(container -> {
             var bus = container.getEventBus();
             if (bus != null) bus.addListener(EventPriority.LOWEST, ModelEvent.ModifyBakingResult.class, FluidloggableModels1122::onModifyBaking);
