@@ -1294,6 +1294,11 @@ public final class ItemBridge {
     }
 
     /** modern vanilla item -> {legacy wrapper, meta}; built from every vanilla legacy name at metadata 0-15. */
+    /** Whether a modern vanilla item has a 1.7.10 counterpart (VanillaEquivalents: only items 1.7.10 lacked can stand for a mod's own). */
+    static boolean hasLegacyVanilla(net.minecraft.world.item.Item modern) {
+        return vanillaReverse(modern) != null;
+    }
+
     private static Object[] vanillaReverse(net.minecraft.world.item.Item modern) {
         Object[] subtype = SUBTYPE_REVERSE.get(modern);
         if (subtype != null) return subtype;

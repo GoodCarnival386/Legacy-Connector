@@ -9,7 +9,7 @@ import net.minecraft.world.item.Item;
 
 /**
  * Content that old mods added because 1.7.10 lacked it but modern vanilla has (the 1.8 stones of Chisel, Botania and Gany's Surface; mods'
- * own mutton, rabbit and beetroot foods, see {@link #considerItem}).
+ * own plain items of later vanilla, such as mutton or rabbit hide, see {@link #considerItem}).
  * A mod block that is one of them stands for the vanilla block: placing, world generation, drops and recipe ingredients/results use the
  * vanilla block and item, so the mod's recipes take and give vanilla stone (its own bricks and chiseled forms are crafted from vanilla
  * andesite) and the world holds one kind of each stone. Its other metadata values (bricks, chiseled, basalt, ...) stay the mod's own.
@@ -93,38 +93,42 @@ public final class VanillaEquivalents {
         return modern == null ? null : modern.asItem();
     }
 
-    // ---- items: foods 1.7.10 lacked that mods added themselves (mutton, rabbit, beetroot) ----
-
-    /**
-     * Item registry name (without domain and a leading "item.", lower case, underscores dropped) -> modern vanilla item. Only food items
-     * without subtypes or damage count: a mod's mutton is the vanilla mutton, so every vanilla use (smoker and campfire recipes, wolves,
-     * other mods' recipes and tags) takes it, and the world holds one kind of mutton.
-     */
-    private static final Map<String, String> ITEM_BY_NAME = Map.ofEntries(
-            Map.entry("mutton", "minecraft:mutton"), Map.entry("muttonraw", "minecraft:mutton"), Map.entry("rawmutton", "minecraft:mutton"),
-            Map.entry("muttoncooked", "minecraft:cooked_mutton"), Map.entry("cookedmutton", "minecraft:cooked_mutton"),
-            Map.entry("rabbitraw", "minecraft:rabbit"), Map.entry("rawrabbit", "minecraft:rabbit"),
-            Map.entry("rabbitcooked", "minecraft:cooked_rabbit"), Map.entry("cookedrabbit", "minecraft:cooked_rabbit"),
-            Map.entry("rabbitstew", "minecraft:rabbit_stew"),
-            Map.entry("beetroot", "minecraft:beetroot"), Map.entry("beetrootsoup", "minecraft:beetroot_soup"));
+    // ---- items: plain items 1.7.10 lacked that mods added themselves (mutton, rabbit hide, prismarine shards, copper ingots, ...) ----
 
     /** Copy on write like {@link #blocks}: legacy item -> vanilla item, and vanilla item -> the first legacy item standing for it. */
     private static volatile Map<legacyconnector.v1_7_10.net.minecraft.item.Item, Item> items = Map.of();
     private static volatile Map<Item, legacyconnector.v1_7_10.net.minecraft.item.Item> legacyItems = Map.of();
 
-    /** Called when a mod registers an item under {@code name}; true when it now stands for a vanilla item. */
+    /** Normalized name (lower case, no underscores) -> plain vanilla item that 1.7.10 did not have; built on first use. */
+    private static Map<String, Item> newVanilla;
+
+    /**
+     * Methods a mod item may declare and still be the plain vanilla item: looks, names, tooltips, creative listing, and eating (a vanilla
+     * food is eaten by the game itself). Anything else (right click, use on blocks, ticking in the inventory, ...) is the mod's own
+     * behaviour, and the item stays the mod's.
+     */
+    private static final java.util.Set<String> COSMETIC = java.util.Set.of("registerIcons", "getIconFromDamage", "getIcon", "getIconIndex",
+            "getUnlocalizedName", "getItemStackDisplayName", "addInformation", "getSubItems", "getCreativeTab", "getCreativeTabs", "getRarity",
+            "hasEffect", "getColorFromItemStack", "requiresMultipleRenderPasses", "getRenderPasses", "getSpriteNumber", "getIconFromDamageForRenderPass",
+            "onEaten", "onFoodEaten", "getMaxItemUseDuration", "getItemUseAction", "toString");
+
+    /**
+     * Called when a mod registers an item under {@code name}; true when it now stands for a vanilla item. The item must be plain (no
+     * subtypes, no damage, a food without a potion effect, only {@link #COSMETIC} methods of its own), and its name must be the name of a
+     * plain modern vanilla item that 1.7.10 did not have ({@code muttonRaw}, {@code cookedMutton}, {@code rabbit_hide},
+     * {@code prismarineShard}); then the mod's item is the vanilla item, so every vanilla use (smoker and campfire recipes, wolves, other
+     * mods' recipes and tags) takes it and the world holds one kind of it.
+     */
     static synchronized boolean considerItem(legacyconnector.v1_7_10.net.minecraft.item.Item item, String name) {
         if (item == null || name == null || item.mcc$vanilla != null || items.containsKey(item)) return false;
-        if (!(item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemFood) || item.getHasSubtypes() || item.isDamageable()) return false;
-        String key = name.toLowerCase(java.util.Locale.ROOT);
-        int colon = key.indexOf(':');
-        if (colon >= 0) key = key.substring(colon + 1);
-        if (key.startsWith("item.")) key = key.substring("item.".length());
-        key = key.replace("_", "");
-        String vanilla = ITEM_BY_NAME.get(key);
-        if (vanilla == null) return false;
-        var modern = org.kylepitcock.legacyconnector.core.host.HostRegistries.get(BuiltInRegistries.ITEM, ResourceLocation.parse(vanilla));
-        if (modern == null || modern == net.minecraft.world.item.Items.AIR) return false;
+        if (item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBlock || item.getHasSubtypes() || item.isDamageable()) return false;
+        if (item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemFood food && food.mcc$hasPotionEffect()) return false;
+        Item modern = null;
+        for (String key : nameKeys(name)) {
+            modern = newVanilla().get(key);
+            if (modern != null) break;
+        }
+        if (modern == null || !plain(item.getClass())) return false;
         Map<legacyconnector.v1_7_10.net.minecraft.item.Item, Item> next = new IdentityHashMap<>(items);
         next.put(item, modern);
         items = next;
@@ -132,6 +136,56 @@ public final class VanillaEquivalents {
             Map<Item, legacyconnector.v1_7_10.net.minecraft.item.Item> back = new IdentityHashMap<>(legacyItems);
             back.put(modern, item);
             legacyItems = back;
+        }
+        return true;
+    }
+
+    /** The registry name as keys: "lotr:item.muttonRaw" -> muttonraw, mutton; cooked forms also as cooked + name. */
+    private static java.util.List<String> nameKeys(String name) {
+        String key = name.toLowerCase(java.util.Locale.ROOT);
+        int colon = key.indexOf(':');
+        if (colon >= 0) key = key.substring(colon + 1);
+        if (key.startsWith("item.")) key = key.substring("item.".length());
+        key = key.replace("_", "").replace(".", "");
+        java.util.List<String> out = new java.util.ArrayList<>(4);
+        out.add(key);
+        if (key.startsWith("item") && key.length() > 4) out.add(key.substring(4));
+        for (String k : java.util.List.copyOf(out)) {
+            if (k.endsWith("raw") && k.length() > 3) out.add(k.substring(0, k.length() - 3));
+            if (k.startsWith("raw") && k.length() > 3) out.add(k.substring(3));
+            if (k.endsWith("cooked") && k.length() > 6) out.add("cooked" + k.substring(0, k.length() - 6));
+        }
+        return out;
+    }
+
+    private static Map<String, Item> newVanilla() {
+        if (newVanilla != null) return newVanilla;
+        Map<String, Item> out = new java.util.HashMap<>();
+        for (var e : BuiltInRegistries.ITEM.entrySet()) {
+            ResourceLocation id = e.getKey().location();
+            Item modern = e.getValue();
+            // plain items only (no block, tool, armour or item with code of its own), and only ones 1.7.10 had no counterpart of
+            if (!"minecraft".equals(id.getNamespace()) || modern.getClass() != Item.class) continue;
+            if (ItemBridge.hasLegacyVanilla(modern)) continue;
+            out.put(id.getPath().replace("_", ""), modern);
+        }
+        newVanilla = out;
+        return out;
+    }
+
+    /** True when the mod's classes between the item and the layer's own item classes declare only cosmetic methods. */
+    private static boolean plain(Class<?> cls) {
+        for (Class<?> c = cls; c != null && c != Object.class; c = c.getSuperclass()) {
+            if (c.getName().startsWith("legacyconnector.")) return true; // the layer's own Item/ItemFood
+            try {
+                for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
+                    if (m.isSynthetic() || m.isBridge() || java.lang.reflect.Modifier.isStatic(m.getModifiers())) continue;
+                    if (m.getName().startsWith("mcc$")) continue;
+                    if (!COSMETIC.contains(m.getName())) return false;
+                }
+            } catch (LinkageError e) {
+                return false;
+            }
         }
         return true;
     }
