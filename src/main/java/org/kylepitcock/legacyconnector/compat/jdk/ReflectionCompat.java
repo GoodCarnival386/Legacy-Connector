@@ -196,8 +196,57 @@ public final class ReflectionCompat {
             }
             java.lang.reflect.Method notch = notchMethod(owner, name, true, types);
             if (notch != null) return notch;
+            java.lang.reflect.Method near = shimNear(owner, name, true, types);
+            if (near != null) return near;
             throw e;
         }
+    }
+
+    /**
+     * A reflective method lookup on a class of the layer's legacy API (shim or synthesized) that found nothing under the exact signature: a shim
+     * method of that name whose parameters take the requested types (the shim declared a wider type than the original) stands in when it is the
+     * only one. Whatever still misses is logged once per member, so every FML/Forge internal a mod reaches by reflection shows up in the log
+     * and gets added to the shim under its original name and signature.
+     */
+    private static final java.util.Set<String> REPORTED_GAPS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    private static java.lang.reflect.Method shimNear(Class<?> owner, String name, boolean declared, Class<?>[] types) {
+        if (owner == null || name == null || !owner.getName().startsWith("legacyconnector")) return null;
+        Class<?>[] want = types == null ? new Class<?>[0] : types;
+        java.lang.reflect.Method found = null;
+        int matches = 0;
+        for (java.lang.reflect.Method m : declared ? owner.getDeclaredMethods() : owner.getMethods()) {
+            if (!m.getName().equals(name) || m.getParameterCount() != want.length || m.isBridge()) continue;
+            Class<?>[] have = m.getParameterTypes();
+            boolean ok = true;
+            for (int i = 0; i < want.length && ok; i++) ok = want[i] == null || boxed(have[i]).isAssignableFrom(boxed(want[i]));
+            if (ok) {
+                found = m;
+                matches++;
+            }
+        }
+        if (matches == 1) return found;
+        StringBuilder sig = new StringBuilder(owner.getName()).append('.').append(name).append('(');
+        for (int i = 0; i < want.length; i++) sig.append(i == 0 ? "" : ",").append(want[i] == null ? "?" : want[i].getName());
+        sig.append(')');
+        if (REPORTED_GAPS.add(sig.toString())) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Reflection").warn(
+                    "A legacy mod looks up {} by reflection; the layer's legacy API does not have it yet", sig);
+        }
+        return null;
+    }
+
+    private static Class<?> boxed(Class<?> c) {
+        if (!c.isPrimitive()) return c;
+        if (c == int.class) return Integer.class;
+        if (c == boolean.class) return Boolean.class;
+        if (c == long.class) return Long.class;
+        if (c == float.class) return Float.class;
+        if (c == double.class) return Double.class;
+        if (c == byte.class) return Byte.class;
+        if (c == short.class) return Short.class;
+        if (c == char.class) return Character.class;
+        return Void.class;
     }
 
     private static final String[] LEGACY_ROOTS = {"net.minecraft.", "net.minecraftforge.", "cpw.mods.fml."};
@@ -383,6 +432,8 @@ public final class ReflectionCompat {
             }
             java.lang.reflect.Method notch = notchMethod(owner, name, false, types);
             if (notch != null) return notch;
+            java.lang.reflect.Method near = shimNear(owner, name, false, types);
+            if (near != null) return near;
             throw e;
         }
     }

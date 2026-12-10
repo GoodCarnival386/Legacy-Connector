@@ -86,7 +86,11 @@ public final class LegacyDependencies {
      */
     public static List<Problem> check(List<LegacyJar> jars, Set<String> present, List<LibraryBridges.Bridge> active, boolean client) {
         Map<String, String> versions = new LinkedHashMap<>();
-        for (LegacyJar j : jars) for (LegacyModDecl m : j.mods) versions.putIfAbsent(m.legacyId.toLowerCase(Locale.ROOT), m.version);
+        // per legacy version: a mod id two versions share (EnderCore 1.7.10 and 1.12.2) is checked against the copy of the dependent's own version
+        for (LegacyJar j : jars) for (LegacyModDecl m : j.mods) {
+            versions.putIfAbsent(j.version.family() + ":" + m.legacyId.toLowerCase(Locale.ROOT), m.version);
+            versions.putIfAbsent(m.legacyId.toLowerCase(Locale.ROOT), m.version);
+        }
         List<Problem> out = new ArrayList<>();
         for (LegacyJar jar : jars) {
             for (LegacyModDecl mod : jar.mods) {
@@ -95,7 +99,7 @@ public final class LegacyDependencies {
                     if (dep.kind().endsWith("client") && !client || dep.kind().endsWith("server") && client) continue;
                     String id = dep.id().toLowerCase(Locale.ROOT);
                     if (BUILTIN.contains(id) || present.contains(id) || present.contains(LibraryBridges.alias(dep.id()).toLowerCase(Locale.ROOT))) {
-                        String have = versions.get(id);
+                        String have = versions.getOrDefault(jar.version.family() + ":" + id, versions.get(id));
                         if (have != null && tooOld(have, dep.range())) {
                             out.add(new Problem(mod, dep, displayName(mod) + " wants " + dep.id() + " " + dep.range() + " but " + have + " is installed", false));
                         }

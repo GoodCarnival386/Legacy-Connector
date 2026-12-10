@@ -178,6 +178,13 @@ translated in place) meet through that modern object. One copy of a mod serves t
   Legacy mods are NeoForge mods under their modern ids, so the message is queued for them, but their IMC phase ran during registration.
   At NeoForge's IMC phase `CrossImc.deliverModern` moves those messages to the legacy mod's own queue and dispatches a second IMC event
   with them, as FML did for messages sent after a mod's IMC phase (`LegacyPlatform.lateInterMod`).
+  Both shims also carry FML's private IMC members under FML's names and signatures (`enqueueMessage(Object, String, IMCMessage)`,
+  `enqueueStartupMessage`, `IMCMessage(String, Object)`, `IMCMessage.setSender`): mod APIs (the MineFactory Reloaded API copy many mods bundle)
+  reach them by reflection to send a value of any type.
+- **Reflection on the legacy API.** A `getDeclaredMethod`/`getMethod` lookup on a shim or synthesized class that finds nothing under the exact
+  signature takes the only shim method of that name whose parameters accept the requested types; anything still missing is logged once per
+  member ("A legacy mod looks up ... by reflection", logger `LegacyConnector/Reflection`), so every FML or Forge internal that mods reach
+  by reflection shows up in the log, and the shim can then get it under its original name.
 
 Switch: `legacyconnector.crossVersion=false` turns all of this off (other-version mods are absent again, calls are not rewritten).
 Not covered: a value only reflection hands over (`Method.invoke` with the caller's types), collections of game objects (a `List<ItemStack>`

@@ -386,17 +386,51 @@ public final class ForgeApi1201 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static DeferredHolder drRegister(DeferredRegister register, String name, Supplier supplier) {
         return register.register(name, () -> {
-            Object value = supplier.get();
-            if (value == null) throw new NullPointerException("The supplier of " + register.getRegistryKey().location() + " entry '" + name + "' returned null");
+            Object value;
+            try {
+                value = supplier.get();
+                if (value == null) throw new NullPointerException("The supplier of " + register.getRegistryKey().location() + " entry '" + name + "' returned null");
+            } catch (RuntimeException | LinkageError ex) {
+                value = standIn(register.getRegistryKey(), register.getNamespace() + ":" + name, ex);
+            }
             return value instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> m ? m.codec() : value;
         });
+    }
+
+    /**
+     * A 1.20.1 registry entry whose constructor fails on 1.21.1 (a vanilla constructor that changed, a feature the host lacks): NeoForge would fail the
+     * whole RegisterEvent, roll every registry back and stop the game, and the mod's later entries that read this one would fail too ("unbound value").
+     * A block or an item gets a plain stand-in under its id instead, so the rest of the mod and the pack load; the failure is logged once. Other
+     * registries rethrow: no neutral stand-in exists for them.
+     */
+    static Object standIn(net.minecraft.resources.ResourceKey<?> registry, String id, Throwable why) {
+        Object stub = null;
+        if (registry.equals(net.minecraft.core.registries.Registries.BLOCK)) {
+            stub = new net.minecraft.world.level.block.Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of());
+        } else if (registry.equals(net.minecraft.core.registries.Registries.ITEM)) {
+            stub = new net.minecraft.world.item.Item(new net.minecraft.world.item.Item.Properties());
+        }
+        if (stub == null) {
+            if (why instanceof RuntimeException r) throw r;
+            if (why instanceof Error e) throw e;
+            throw new IllegalStateException(why);
+        }
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").error(
+                "Legacy Connector: {} entry {} could not be created on 1.21.1, a plain stand-in keeps its id so the rest of the mod loads: {}",
+                registry.location(), id, why.toString(), why);
+        return stub;
     }
 
     /** RegisterEvent also accepts legacy codecs for host registries whose entries became map codecs. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void registerEventValue(RegisterEvent event, net.minecraft.resources.ResourceKey key, ResourceLocation id, Supplier supplier) {
         event.register(key, id, () -> {
-            Object value = supplier.get();
+            Object value;
+            try {
+                value = supplier.get();
+            } catch (RuntimeException | LinkageError ex) {
+                return standIn(key, String.valueOf(id), ex);
+            }
             if (!(value instanceof com.mojang.serialization.Codec<?> codec)) return value;
             if (key.equals(net.minecraft.core.registries.Registries.BIOME_SOURCE)
                     || key.equals(net.minecraft.core.registries.Registries.CHUNK_GENERATOR)

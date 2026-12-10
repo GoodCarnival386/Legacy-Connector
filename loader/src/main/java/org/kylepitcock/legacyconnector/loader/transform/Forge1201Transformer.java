@@ -239,6 +239,20 @@ public final class Forge1201Transformer {
         return name;
     }
 
+    /** A Forge class named in a JavaScript coremod: its NeoForge 1.21.1 class (the coremod patches the real class, never a shim facade). */
+    String mapScriptClass(String name) {
+        if (!name.startsWith("net/minecraftforge/")) return name;
+        String direct = classRenames.get(name);
+        if (direct != null) return direct;
+        int dollar = name.indexOf('$');
+        if (dollar > 0) {
+            String outer = classRenames.get(name.substring(0, dollar));
+            if (outer != null) return outer + name.substring(dollar);
+        }
+        for (String[] move : PACKAGE_MOVES) if (name.startsWith(move[0])) return move[1] + name.substring(move[0].length());
+        return name;
+    }
+
     /** A class of an isolated library that this jar does not define: the library tables of the native build do not apply to it. */
     private boolean isForeignIsolated(String owner) {
         return owner != null && !plan.isEmpty() && !ownClasses.contains(owner) && plan.mapClass(VER, owner) != null;
@@ -1001,6 +1015,8 @@ public final class Forge1201Transformer {
                 if (n.indexOf('/') < 0 && n.endsWith(".json") && looksLikeMixinConfig(e.getValue())) cfgRename.put(n, SideBySide.mixinConfigName(n, suffix));
             }
         }
+        java.util.Set<String> coremodScripts = JsCoremods1201.scripts(other.get("META-INF/coremods.json"));
+        int coremodsConverted = 0;
         for (var e : other.entrySet()) {
             String name = e.getKey();
             if (LegacyJarTransformer.isSignatureFile(name)) continue;
@@ -1048,9 +1064,15 @@ public final class Forge1201Transformer {
                 if (!plan.isEmpty()) json = relocateMixinConfig(json, ownUnit);
                 data = Mixin1201.config(json, mixinStats.droppedClasses, null).getBytes(StandardCharsets.UTF_8);
                 name = cfgRename.getOrDefault(name, name);
+            } else if (coremodScripts.contains(name)) {
+                String script = new String(data, StandardCharsets.UTF_8);
+                String converted = JsCoremods1201.convert(script, this::mapScriptClass, srg);
+                if (!converted.equals(script)) coremodsConverted++;
+                data = converted.getBytes(StandardCharsets.UTF_8);
             }
             outResources.put(name, data);
         }
+        if (coremodsConverted > 0) result.notes.add("JavaScript coremods: " + coremodsConverted + " script(s) use NeoForge's ASMAPI, NeoForge class names and Mojang member names");
         if (!plan.isEmpty()) {
             outResources = new LinkedHashMap<>(plan.rewriteResources(VER, outResources));
             if (ownUnit) dropDanglingProviders(outResources, outClasses.keySet());
