@@ -51,7 +51,7 @@ public final class CoremodProjectiles {
     }
 
     /** The block hit of a projectile's move: the hooks' hit when it is another block or side than the game's (or none). */
-    public static HitResult trace(Entity projectile, Vec3 from, Vec3 to, HitResult hit, boolean arrow) {
+    public static BlockHitResult trace(Entity projectile, Vec3 from, Vec3 to, BlockHitResult hit, boolean arrow) {
         var site = arrow ? CoremodSitesWorld.ARROW_TRACE : CoremodSitesWorld.PROJECTILE_TRACE;
         if (!site.active() || !own(projectile)) return hit;
         Object legacy = EntityBridge.wrap(projectile);
@@ -60,15 +60,14 @@ public final class CoremodProjectiles {
         var b = legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(to.x, to.y, to.z);
         Object[] answer = arrow ? site.answer(legacy, a, b, false, true, false) : site.answer(legacy, a, b);
         if (answer == null) return hit;
-        boolean missed = hit.getType() == HitResult.Type.MISS || !(hit instanceof BlockHitResult);
+        boolean missed = hit.getType() == HitResult.Type.MISS;
         if (!(answer[0] instanceof MovingObjectPosition mop) || mop.typeOfHit != MovingObjectPosition.MovingObjectType.BLOCK) {
             if (answer[0] != null || missed) return hit; // an entity hit is the game's own entity check
-            var at = ((BlockHitResult) hit);
-            return BlockHitResult.miss(to, at.getDirection(), at.getBlockPos());
+            return BlockHitResult.miss(to, hit.getDirection(), hit.getBlockPos());
         }
         Direction side = Direction.from3DDataValue(mop.sideHit);
         BlockPos pos = new BlockPos(mop.blockX, mop.blockY, mop.blockZ);
-        if (!missed && ((BlockHitResult) hit).getBlockPos().equals(pos) && ((BlockHitResult) hit).getDirection() == side) return hit;
+        if (!missed && hit.getBlockPos().equals(pos) && hit.getDirection() == side) return hit;
         Vec3 location = mop.hitVec != null ? new Vec3(mop.hitVec.xCoord, mop.hitVec.yCoord, mop.hitVec.zCoord) : Vec3.atCenterOf(pos);
         return new BlockHitResult(location, side, pos, false);
     }
