@@ -1389,6 +1389,7 @@ public final class CoremodSites {
             for (Bound b : s.hooks) replayed.put(b.name, true);
         }
         Map<String, Integer> missing = new TreeMap<>();
+        Map<String, Integer> handled = new TreeMap<>();
         int total = 0;
         Map<String, Boolean> seen = new HashMap<>();
         for (List<Listed> list : LISTED.values()) {
@@ -1396,13 +1397,18 @@ public final class CoremodSites {
                 String name = l.owner.replace('/', '.') + "." + l.name + l.desc;
                 if (seen.put(l.site + name, true) != null) continue;
                 total++;
-                if (!replayed.containsKey(name)) missing.merge(l.site, 1, Integer::sum);
+                if (replayed.containsKey(name)) continue;
+                if (CoremodSitesWorld.handledNatively(l.site)) handled.merge(l.site, 1, Integer::sum);
+                else missing.merge(l.site, 1, Integer::sum);
             }
         }
         LOG.info("Legacy coremods put {} hook(s) into their Minecraft's classes; {} hook method(s) are replayed at {} place(s) of the modern game, {} place(s) have no "
-                + "equivalent yet (features of those mods that depend on them do nothing)", total, replayed.size(), sites, missing.size());
+                + "equivalent yet (features of those mods that depend on them do nothing), {} place(s) are performance or bug-fix patches the modern game handles itself",
+                total, replayed.size(), sites, missing.size(), handled.size());
         if ("full".equals(Flags.COREMOD_HOOKS_REPORT.get())) {
             missing.forEach((site, n) -> LOG.info("  no place yet: {} ({} hook(s): {})", site, n, LISTED.get(site).stream().map(l -> l.owner + "." + l.name).distinct().toList()));
+            handled.forEach((site, n) -> LOG.info("  handled by the modern game: {} ({} hook(s)): {}", site, n, CoremodSitesWorld.NATIVE.entrySet().stream()
+                    .filter(e -> e.getKey().replaceFirst("@\\d+$", "").equals(site)).map(java.util.Map.Entry::getValue).findFirst().orElse("")));
         } else {
             missing.forEach((site, n) -> LOG.debug("  no place yet: {} ({} hook(s))", site, n));
         }

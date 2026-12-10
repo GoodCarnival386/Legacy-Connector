@@ -950,6 +950,76 @@ public final class CoremodSitesWorld {
         return a != null && Boolean.TRUE.equals(a[0]);
     }
 
+    /**
+     * 1.7.10 places whose coremod hooks were performance replacements or fixes of 1.7.10's own bugs and limits, which 1.21 (or the shim, where it
+     * stands in for the 1.7.10 class) already handles: the game's own behaviour runs there, and the start report lists them as handled, not missing.
+     * Keyed to the vanilla place, with what handles it.
+     */
+    public static final java.util.Map<String, String> NATIVE = java.util.Map.ofEntries(
+            java.util.Map.entry("net/minecraft/block/BlockDirt.func_149643_k(Lnet/minecraft/world/World;III)I#replace:func_72805_g(III)I", "coarse dirt is a 1.21 block with its own drop, item and creative entry"),
+            java.util.Map.entry("net/minecraft/block/BlockDirt.func_149644_j(I)Lnet/minecraft/item/ItemStack;#replace:func_149644_j(I)Lnet/minecraft/item/ItemStack;", "coarse dirt is a 1.21 block with its own drop, item and creative entry"),
+            java.util.Map.entry("net/minecraft/block/BlockDirt.func_149666_a(Lnet/minecraft/item/Item;Lnet/minecraft/creativetab/CreativeTabs;Ljava/util/List;)V#replace:<init>(Lnet/minecraft/block/Block;II)V", "coarse dirt is a 1.21 block with its own drop, item and creative entry"),
+            java.util.Map.entry("net/minecraft/block/BlockDirt.func_149692_a(I)I#const:0", "coarse dirt is a 1.21 block with its own drop, item and creative entry"),
+            java.util.Map.entry("net/minecraft/block/BlockFence.func_149825_a(Lnet/minecraft/block/Block;)Z#const:1", "pressure plates stand on fence posts in 1.21"),
+            java.util.Map.entry("net/minecraft/block/BlockTrapDoor.func_149707_d(Lnet/minecraft/world/World;IIII)Z#replace:func_147439_a(III)Lnet/minecraft/block/Block;", "trapdoors need no supporting block in 1.21"),
+            java.util.Map.entry("net/minecraft/block/BlockTrapDoor.func_150119_a(Lnet/minecraft/block/Block;)Z#replace:func_76218_k()Z", "trapdoors need no supporting block in 1.21"),
+            java.util.Map.entry("net/minecraft/block/BlockStaticLiquid.func_149674_a(Lnet/minecraft/world/World;IIILjava/util/Random;)V#replace:nextInt(I)I", "lava and water ticks in 1.21 never load chunks"),
+            java.util.Map.entry("net/minecraft/entity/EntityList.<clinit>()V#tail", "1.21 has spawn eggs for every mob and its own lightning entity"),
+            java.util.Map.entry("net/minecraft/entity/monster/EntityEnderman.<clinit>()V#head", "endermen pick up what the enderman_holdable tag holds"),
+            java.util.Map.entry("net/minecraft/init/Bootstrap$11.func_82487_b(Lnet/minecraft/dispenser/IBlockSource;Lnet/minecraft/item/ItemStack;)Lnet/minecraft/item/ItemStack;#replace:equals(Ljava/lang/Object;)Z", "1.21's dispenser behaviours"),
+            java.util.Map.entry("net/minecraft/inventory/ContainerEnchantment.<init>(Lnet/minecraft/entity/player/InventoryPlayer;Lnet/minecraft/world/World;III)V#tail", "1.21's enchanting table only takes lapis in its lapis slot"),
+            java.util.Map.entry("net/minecraft/nbt/NBTTagByteArray.toString()Ljava/lang/String;#head", "1.21 writes byte arrays as SNBT"),
+            java.util.Map.entry("net/minecraft/util/EntityDamageSource.func_151519_b(Lnet/minecraft/entity/EntityLivingBase;)Lnet/minecraft/util/IChatComponent;#after:aload 0", "1.21's death messages name the weapon"),
+            java.util.Map.entry("net/minecraft/stats/StatList.<clinit>()V#tail", "1.21's statistics registry"),
+            java.util.Map.entry("net/minecraft/stats/StatList.func_151176_b(Lnet/minecraft/entity/EntityList$EntityEggInfo;)Lnet/minecraft/stats/StatBase;#after:aload 0", "1.21's statistics registry"),
+            java.util.Map.entry("net/minecraft/stats/StatList.func_151177_a(Ljava/lang/String;)Lnet/minecraft/stats/StatBase;#after:checkcast net/minecraft/stats/StatBase", "1.21's statistics registry"),
+            java.util.Map.entry("net/minecraft/stats/StatList.func_151178_a()V#head", "1.21's statistics registry"),
+            java.util.Map.entry("net/minecraft/stats/StatList.func_151182_a(Lnet/minecraft/entity/EntityList$EntityEggInfo;)Lnet/minecraft/stats/StatBase;#after:aload 0", "1.21's statistics registry"),
+            java.util.Map.entry("net/minecraft/entity/item/EntityItem.func_85054_d()V#replace:func_72314_b(DDD)Lnet/minecraft/util/AxisAlignedBB;", "1.21 merges nearby dropped items itself"),
+            java.util.Map.entry("net/minecraft/inventory/Container.func_75135_a(Lnet/minecraft/item/ItemStack;IIZ)Z#const:1", "legacy containers' shift-click follows 1.21's rules (slot limits and validity)"),
+            java.util.Map.entry("net/minecraft/item/crafting/FurnaceRecipes.<init>()V#tail", "furnace recipes go through the shim's list into 1.21's recipe manager"),
+            java.util.Map.entry("net/minecraft/item/crafting/FurnaceRecipes.func_151394_a(Lnet/minecraft/item/ItemStack;Lnet/minecraft/item/ItemStack;F)V#replace:put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;", "furnace recipes go through the shim's list into 1.21's recipe manager"),
+            java.util.Map.entry("net/minecraft/item/crafting/FurnaceRecipes.func_151395_a(Lnet/minecraft/item/ItemStack;)Lnet/minecraft/item/ItemStack;#replace:entrySet()Ljava/util/Set;", "furnace recipes go through the shim's list into 1.21's recipe manager"),
+            java.util.Map.entry("net/minecraft/item/crafting/FurnaceRecipes.func_151395_a(Lnet/minecraft/item/ItemStack;)Lnet/minecraft/item/ItemStack;#replace:next()Ljava/lang/Object;", "furnace recipes go through the shim's list into 1.21's recipe manager"),
+            java.util.Map.entry("net/minecraft/item/crafting/FurnaceRecipes.func_151398_b(Lnet/minecraft/item/ItemStack;)F#replace:entrySet()Ljava/util/Set;", "furnace recipes go through the shim's list into 1.21's recipe manager"),
+            java.util.Map.entry("net/minecraft/item/crafting/FurnaceRecipes.func_151398_b(Lnet/minecraft/item/ItemStack;)F#replace:next()Ljava/lang/Object;", "furnace recipes go through the shim's list into 1.21's recipe manager"),
+            java.util.Map.entry("net/minecraft/item/crafting/FurnaceRecipes.func_77599_b()Ljava/util/Map;#head", "furnace recipes go through the shim's list into 1.21's recipe manager"),
+            java.util.Map.entry("net/minecraft/item/crafting/FurnaceRecipes.func_77599_b()Ljava/util/Map;#head@2", "furnace recipes go through the shim's list into 1.21's recipe manager"),
+            java.util.Map.entry("net/minecraft/potion/PotionAttackDamage.func_111183_a(ILnet/minecraft/entity/ai/attributes/AttributeModifier;)D#const:1", "1.21's Strength adds attack damage per level"),
+            java.util.Map.entry("net/minecraft/util/ChunkCoordinates.hashCode()I#const:8", "the shim's coordinate hash spreads well"),
+            java.util.Map.entry("net/minecraft/world/chunk/Chunk.func_150807_a(IIILnet/minecraft/block/Block;I)Z#replace:func_76615_h(III)V", "1.21's light engine relights changed blocks"),
+            java.util.Map.entry("net/minecraft/world/chunk/Chunk.func_150807_a(IIILnet/minecraft/block/Block;I)Z#replace:func_76615_h(III)V@2", "1.21's light engine relights changed blocks"),
+            java.util.Map.entry("net/minecraft/world/biome/BiomeGenBase.func_150560_b(Lnet/minecraft/world/World;Ljava/util/Random;[Lnet/minecraft/block/Block;[BIID)V#head", "1.21 profiles generation itself (JFR, /debug)"),
+            java.util.Map.entry("net/minecraft/world/biome/BiomeGenBase.func_150560_b(Lnet/minecraft/world/World;Ljava/util/Random;[Lnet/minecraft/block/Block;[BIID)V#tail", "1.21 profiles generation itself (JFR, /debug)"),
+            java.util.Map.entry("net/minecraft/item/crafting/CraftingManager.func_92103_a(Lnet/minecraft/item/ItemStack;[Ljava/lang/Object;)Lnet/minecraft/item/crafting/ShapedRecipes;#replace:<init>(Lnet/minecraft/item/Item;)V", "ore dictionary names in shaped recipes are taken by the shim"));
+
+    /** Whether a 1.7.10 place (its key, without an {@code @n} suffix) is one 1.21 handles itself. */
+    public static boolean handledNatively(String site) {
+        if (NATIVE.containsKey(site)) return true;
+        for (String key : NATIVE.keySet()) if (key.replaceFirst("@\\d+$", "").equals(site)) return true;
+        return false;
+    }
+
+    /**
+     * ServerConfigurationManager.serverUpdateMountedMovingPlayer, in place of the player's chunk update: hooks may skip it (stop loading chunks
+     * around a player). Values: player manager, player. The modern game does the update; the hook only decides whether it happens.
+     */
+    public static final Site PLAYER_CHUNKS = CoremodSites.site("player chunk view update",
+            new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.server.management.PlayerManager.class, PLAYER}, "net/minecraft/server/management/ServerConfigurationManager.func_72358_d(Lnet/minecraft/entity/player/EntityPlayerMP;)V#replace:func_72685_d(Lnet/minecraft/entity/player/EntityPlayerMP;)V");
+
+    /** {@link #PLAYER_CHUNKS}: false when a hook skipped the update it replaced. */
+    public static boolean playerChunksUpdate(ServerLevel level, net.minecraft.server.level.ServerPlayer player) {
+        if (!PLAYER_CHUNKS.active() || !ownThread(level)) return true;
+        Object legacy = EntityBridge.wrap(player);
+        if (legacy == null) return true;
+        var updated = legacyconnector.v1_7_10.net.minecraft.server.management.PlayerManager.MCC_UPDATED;
+        updated.set(Boolean.FALSE);
+        Object[] a = PLAYER_CHUNKS.answer(new legacyconnector.v1_7_10.net.minecraft.server.management.PlayerManager(level), legacy);
+        boolean ran = updated.get();
+        updated.set(Boolean.FALSE);
+        return a == null || ran;
+    }
+
     /** Initialises the class (the start report counts these places). */
     public static void touch() {}
 

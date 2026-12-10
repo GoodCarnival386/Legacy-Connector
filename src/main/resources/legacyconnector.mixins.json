@@ -120,6 +120,7 @@
     "ArrowCollisionHookMixin",
     "ArmorKillLavaHookMixin",
     "InLavaHookMixin",
+    "PlayerChunksHookMixin",
     "LivingEntityHurtAccess",
     "MobGoalsAccess",
     "EncoderCacheErrorsMixin",
