@@ -14,7 +14,7 @@ import legacyconnector.v1_7_10.net.minecraftforge.oredict.OreDictionary;
  * an output is swapped for that mod's item under one of its ore dictionary names, with the same count. Inputs stay as they are, so the
  * machine still takes every mod's ores; vanilla items and outputs the mod has no counterpart of stay too.
  */
-final class OwnItems {
+public final class OwnItems {
     private OwnItems() {}
 
     /** The mod (lower case) that owns most of these outputs, vanilla left out; null when none is known. */
@@ -36,7 +36,7 @@ final class OwnItems {
     }
 
     /** {@code s}, or the home mod's own item of the same ore dictionary entry with the same count. */
-    static ItemStack fit(ItemStack s, String home) {
+    public static ItemStack fit(ItemStack s, String home) {
         if (s == null || s.getItem() == null || home == null) return s;
         String own = owner(s);
         if (own == null || own.equals(home) || own.equals("minecraft")) return s;
@@ -56,7 +56,8 @@ final class OwnItems {
         return s;
     }
 
-    private static String owner(ItemStack s) {
+    /** The mod (lower case) that registered the stack's item, or null. */
+    public static String owner(ItemStack s) {
         if (s == null || s.getItem() == null) return null;
         try {
             var id = GameRegistry.findUniqueIdentifierFor(s.getItem());

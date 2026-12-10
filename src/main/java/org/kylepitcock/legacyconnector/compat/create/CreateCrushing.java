@@ -13,11 +13,14 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.neoforged.fml.ModList;
 import org.kylepitcock.legacyconnector.compat.machines.Crushing;
+import org.kylepitcock.legacyconnector.compat.machines.OwnItems;
 import org.kylepitcock.legacyconnector.core.pack.GeneratedPack;
 
 /**
  * Create's crushing wheels learn what the legacy crushers crush: every {@link Crushing#all()} recipe whose input Create has no crushing
- * or milling recipe for becomes a {@code create:crushing} recipe in the generated data pack (input = the legacy stack's modern item).
+ * or milling recipe for becomes a {@code create:crushing} recipe in the generated data pack (input = the legacy stack's modern item). An ore
+ * Create has a crushed ore of crushes like Create's own ores (crushed ore, 75 % another, 75 % an experience nugget); other recipes give the
+ * input's own mod's items where it has them ({@link OwnItems}), not the first registered crusher's.
  */
 public final class CreateCrushing {
     private static final Pattern ITEM = Pattern.compile("\"item\"\\s*:\\s*\"([^\"]+)\"");
@@ -31,14 +34,28 @@ public final class CreateCrushing {
             int n = 0;
             for (Crushing.Recipe r : Crushing.all()) {
                 String in = id(r.input());
-                String main = id(r.output());
-                if (in == null || main == null || taken.contains(in)) continue;
+                if (in == null || taken.contains(in)) continue;
+                StringBuilder json;
+                String crushed = crushedOre(r.input());
+                if (crushed != null) {
+                    // an ore Create has a crushed ore of crushes like Create's own ores: crushed ore, 75 % another, 75 % an experience nugget
+                    json = new StringBuilder("{\"type\":\"create:crushing\",\"ingredients\":[{\"item\":\"").append(in)
+                            .append("\"}],\"processing_time\":250,\"results\":[").append(result(crushed, 1, 1f)).append(',')
+                            .append(result(crushed, 1, 0.75f)).append(',').append(result("create:experience_nugget", 1, 0.75f));
+                } else {
+                    // otherwise the ore's own mod's items where it has them (its dust), not the first registered crusher's
+                    String home = OwnItems.owner(r.input());
+                    var output = OwnItems.fit(r.output(), home);
+                    String main = id(output);
+                    if (main == null) continue;
+                    json = new StringBuilder("{\"type\":\"create:crushing\",\"ingredients\":[{\"item\":\"").append(in)
+                            .append("\"}],\"processing_time\":").append(legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$get$stackSize(output) > 1 ? 250 : 150).append(",\"results\":[")
+                            .append(result(main, legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$get$stackSize(output), 1f));
+                    var secondary = OwnItems.fit(r.secondary(), home);
+                    String second = secondary == null ? null : id(secondary);
+                    if (second != null && r.chance() > 0) json.append(',').append(result(second, legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$get$stackSize(secondary), r.chance() / 100f));
+                }
                 taken.add(in);
-                StringBuilder json = new StringBuilder("{\"type\":\"create:crushing\",\"ingredients\":[{\"item\":\"").append(in)
-                        .append("\"}],\"processing_time\":").append(legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$get$stackSize(r.output()) > 1 ? 250 : 150).append(",\"results\":[")
-                        .append(result(main, legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$get$stackSize(r.output()), 1f));
-                String second = r.secondary() == null ? null : id(r.secondary());
-                if (second != null && r.chance() > 0) json.append(',').append(result(second, legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$get$stackSize(r.secondary()), r.chance() / 100f));
                 json.append("]}");
                 byte[] bytes = json.toString().getBytes(StandardCharsets.UTF_8);
                 String path = in.replace(':', '/').toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9/._-]", "_");
@@ -47,6 +64,22 @@ public final class CreateCrushing {
             }
             if (n > 0) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Create").info("{} crushing recipe(s) of legacy machines added to Create", n);
         });
+    }
+
+    /** {@code create:crushed_raw_<metal>} when the stack is an {@code ore<Metal>} and Create (or an add-on) has that crushed ore. */
+    private static String crushedOre(legacyconnector.v1_7_10.net.minecraft.item.ItemStack legacy) {
+        try {
+            for (int id : legacyconnector.v1_7_10.net.minecraftforge.oredict.OreDictionary.getOreIDs(legacy)) {
+                String name = legacyconnector.v1_7_10.net.minecraftforge.oredict.OreDictionary.getOreName(id);
+                if (name == null || !name.startsWith("ore") || name.length() <= 3 || !Character.isUpperCase(name.charAt(3))) continue;
+                String metal = name.substring(3).replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase(Locale.ROOT);
+                ResourceLocation crushed = ResourceLocation.tryBuild("create", "crushed_raw_" + metal);
+                if (crushed != null && BuiltInRegistries.ITEM.containsKey(crushed)) return crushed.toString();
+            }
+        } catch (RuntimeException | LinkageError e) {
+            // no ore dictionary entry
+        }
+        return null;
     }
 
     private static String result(String id, int count, float chance) {

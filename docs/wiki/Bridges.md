@@ -851,7 +851,8 @@ take yet. A shared recipe makes the receiving machine's own mod's items (`compat
 under the same ore dictionary name (the Grinder gives RotaryCraft's own dust, the Pulverizer Thermal Foundation's), where the mod has one;
 inputs, vanilla items and outputs the mod has no counterpart of stay. The mod is the one whose items the machine's own recipes make most.
 The same holds for shared alloys. With Create installed, inputs no shipped crushing or milling recipe takes become `create:crushing` recipes in the generated data
-pack (`compat/create/CreateCrushing`). Switch: `bridges.crushing.enabled`.
+pack (`compat/create/CreateCrushing`): an ore Create has a crushed ore of (`ore<Metal>` -> `create:crushed_raw_<metal>`) crushes like Create's own ores
+(crushed ore, 75 % another, 75 % an experience nugget), any other input gives its own mod's items where that mod has them. Switch: `bridges.crushing.enabled`.
 
 ## Alloys shared between machines
 
