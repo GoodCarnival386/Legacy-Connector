@@ -98,6 +98,7 @@ public final class CoremodSitesWorld {
 
     /** The places that are game events rather than code (tilling and trampling come with NeoForge events of their own). */
     static void register(net.neoforged.bus.api.IEventBus gameBus) {
+        if (FIRE_ASPECT.listed()) gameBus.addListener(CoremodSitesWorld::fireAspect);
         if (LOSES_AIR.listed()) {
             gameBus.addListener((net.neoforged.neoforge.event.entity.living.LivingBreatheEvent e) -> {
                 // the hook answers only "is it in water" (1.7.10's check); water breathing, aquatic mobs and invulnerable players still breathe
@@ -446,6 +447,97 @@ public final class CoremodSitesWorld {
         if (block == null || !(item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemPickaxe)) return speed;
         Float f = pickaxeSpeed(item, legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack), block);
         return f != null ? f : speed;
+    }
+
+    /** EnchantmentHelper.getLootingModifier, last thing: the looting level an entity kills with. Values: level, entity; returns the level. */
+    public static final Site LOOTING = CoremodSites.site("looting level", new Class<?>[] {int.class, LIVING}, "net/minecraft/enchantment/EnchantmentHelper.func_77519_f(Lnet/minecraft/entity/EntityLivingBase;)I#tail").returns(int.class);
+
+    /** EnchantmentHelper.getFortuneModifier, last thing: the fortune level an entity mines with. Values: level, entity; returns the level. */
+    public static final Site FORTUNE = CoremodSites.site("fortune level", new Class<?>[] {int.class, LIVING}, "net/minecraft/enchantment/EnchantmentHelper.func_77517_e(Lnet/minecraft/entity/EntityLivingBase;)I#tail").returns(int.class);
+
+    /** EnchantmentHelper.getFireAspectModifier, last thing: the fire aspect level of a melee hit. Values: level, attacker; returns the level. */
+    public static final Site FIRE_ASPECT = CoremodSites.site("fire aspect level", new Class<?>[] {int.class, LIVING}, "net/minecraft/enchantment/EnchantmentHelper.func_90036_a(Lnet/minecraft/entity/EntityLivingBase;)I#tail").returns(int.class);
+
+    /** ItemStack.attemptDamageItem, in place of unbreaking's check: true spares the item one point of damage. Values: stack, unbreaking level, random. */
+    public static final Site SPARES_DAMAGE = CoremodSites.site("unbreaking spares damage", new Class<?>[] {STACK, int.class, java.util.Random.class}, "net/minecraft/item/ItemStack.func_96631_a(ILjava/util/Random;)Z#replace:func_92097_a(Lnet/minecraft/item/ItemStack;ILjava/util/Random;)Z")
+            .returns(boolean.class);
+
+    /** BlockFence.canConnectFenceTo: whether a fence connects to the block at a position. Values: world, x, y, z. */
+    public static final Site FENCE_CONNECTS = CoremodSites.site("fence connects", new Class<?>[] {WORLD, int.class, int.class, int.class}, "net/minecraft/block/BlockFence.func_149826_e(Lnet/minecraft/world/IBlockAccess;III)Z#replace:func_147439_a(III)Lnet/minecraft/block/Block;")
+            .returns(boolean.class);
+
+    /** BlockWall.canConnectWallTo: whether a wall connects to the block at a position. Values: world, x, y, z. */
+    public static final Site WALL_CONNECTS = CoremodSites.site("wall connects", new Class<?>[] {WORLD, int.class, int.class, int.class}, "net/minecraft/block/BlockWall.func_150091_e(Lnet/minecraft/world/IBlockAccess;III)Z#replace:func_147439_a(III)Lnet/minecraft/block/Block;")
+            .returns(boolean.class);
+
+    /** An enchantment level of an entity, through one of the level sites (null site: the level as it is). */
+    private static int enchantLevel(Site site, LivingEntity entity, int level) {
+        if (site == null || !site.active() || !(entity.level() instanceof ServerLevel sl) || !ownThread(sl)) return level;
+        Object legacy = EntityBridge.wrap(entity);
+        if (legacy == null) return level;
+        Object r = site.modify(0, level, legacy);
+        return r instanceof Number n ? Math.max(0, n.intValue()) : level;
+    }
+
+    /** {@link #LOOTING} or {@link #FORTUNE} for a modern level query of that enchantment. */
+    public static int enchantLevel(net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment, @javax.annotation.Nullable net.minecraft.world.entity.Entity entity, int level) {
+        if (!(entity instanceof LivingEntity living)) return level;
+        if (enchantment.is(net.minecraft.world.item.enchantment.Enchantments.LOOTING)) return enchantLevel(LOOTING, living, level);
+        if (enchantment.is(net.minecraft.world.item.enchantment.Enchantments.FORTUNE)) return enchantLevel(FORTUNE, living, level);
+        return level;
+    }
+
+    /** {@link #FIRE_ASPECT} after a melee hit landed: more fire sets the target burning longer, less cuts the burning the hit gave. */
+    private static void fireAspect(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post e) {
+        var source = e.getSource();
+        if (!(source.getEntity() instanceof LivingEntity attacker) || source.getDirectEntity() != attacker || !(attacker.level() instanceof ServerLevel sl)) return;
+        var holder = sl.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .get(net.minecraft.world.item.enchantment.Enchantments.FIRE_ASPECT).orElse(null);
+        if (holder == null) return;
+        int level = attacker.getMainHandItem().getEnchantmentLevel(holder);
+        int hooked = enchantLevel(FIRE_ASPECT, attacker, level);
+        if (hooked == level) return;
+        LivingEntity target = e.getEntity();
+        if (hooked > level) target.igniteForSeconds(hooked * 4);
+        else target.setRemainingFireTicks(Math.min(target.getRemainingFireTicks(), hooked * 80));
+    }
+
+    /** {@link #SPARES_DAMAGE}: the damage left after the hooks spared points of it, or -1 to leave it to the game (no hook answered). */
+    public static int sparedDamage(ServerLevel level, net.minecraft.world.item.ItemStack stack, int damage) {
+        if (!SPARES_DAMAGE.active() || !ownThread(level) || damage <= 0) return -1;
+        var holder = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .get(net.minecraft.world.item.enchantment.Enchantments.UNBREAKING).orElse(null);
+        int unbreaking = holder == null ? 0 : stack.getEnchantmentLevel(holder);
+        Object legacy = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack);
+        java.util.Random random = new java.util.Random(level.getRandom().nextLong());
+        int left = 0;
+        for (int i = 0; i < damage; i++) {
+            Object[] a = SPARES_DAMAGE.answer(legacy, unbreaking, random);
+            if (a == null || !(a[0] instanceof Boolean spared)) return -1;
+            if (!spared) left++;
+        }
+        return left;
+    }
+
+    /** The neighbour a fence or wall is about to ask about (set by the sturdy-face check the game runs just before). */
+    private static final ThreadLocal<Object[]> NEIGHBOUR = new ThreadLocal<>();
+
+    /** Records the neighbour of the next connection check. */
+    public static void neighbour(net.minecraft.world.level.BlockGetter getter, BlockPos pos) {
+        NEIGHBOUR.set(getter instanceof Level ? new Object[] {getter, pos} : null);
+    }
+
+    /** {@link #FENCE_CONNECTS} / {@link #WALL_CONNECTS}: the game's answer, or true when a hook connects to the recorded neighbour. */
+    public static boolean connects(boolean wall, boolean original) {
+        Object[] n = NEIGHBOUR.get();
+        NEIGHBOUR.remove();
+        Site site = wall ? WALL_CONNECTS : FENCE_CONNECTS;
+        if (original || n == null || !site.active()) return original;
+        Level level = (Level) n[0];
+        BlockPos pos = (BlockPos) n[1];
+        if (level instanceof ServerLevel sl && !ownThread(sl)) return original;
+        Object[] a = site.answer(legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), pos.getX(), pos.getY(), pos.getZ());
+        return a != null && Boolean.TRUE.equals(a[0]);
     }
 
     /** Initialises the class (the start report counts these places). */
