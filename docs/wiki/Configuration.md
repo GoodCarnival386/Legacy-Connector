@@ -97,6 +97,7 @@ Memory switches (`perf.*`, see [Performance](Performance.md#memory)); each can b
 | `perf.shareItemModels` | `true` | Legacy items with identical generated item models keep one baked model (off by itself with ModernFix) |
 | `perf.packSpill` | `true` | Generated pack files move from the heap to one scratch file under `.legacyconnector/pack-spill` once read |
 | `perf.cacheTextureLocations` | `true` | A legacy mod texture location remembers the modern location it binds |
+| `debug.dumpPacks` | empty (off) | Writes every generated resource and data pack (models, blockstates, textures, recipes, tags, ...) to `<folder>/<pack id>_assets` or `_data` each time it is built, replacing the previous dump. A folder path, or `true` for `.legacyconnector/pack-dump` in the game folder. The JVM flag `-Dlegacyconnector.dumpPacks=<folder or true>` does the same and wins over the file |
 
 See [Performance](Performance.md#client-memory-and-frame-time-switches) for what each `perf.*` switch saves.
 

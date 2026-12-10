@@ -80,6 +80,7 @@ public final class GeneratedPack implements PackResources {
         } finally {
             BUILDING.decrementAndGet();
         }
+        dump();
         if (SPILL && !files.isEmpty()) {
             PackSpill spill = new PackSpill(location.id());
             files.replaceAll((path, data) -> spill.wrap(data));
@@ -283,6 +284,38 @@ public final class GeneratedPack implements PackResources {
 
     @Override
     public void close() {
+    }
+
+    /** {@code debug.dumpPacks}: writes this pack's files to {@code <folder>/<pack id>/}, replacing the previous dump of the same pack. */
+    private void dump() {
+        java.nio.file.Path root = org.kylepitcock.legacyconnector.core.LegacyConfig.dumpPacksDir();
+        if (root == null || files.isEmpty()) return;
+        java.nio.file.Path dir = root.resolve(location.id().replaceAll("[^A-Za-z0-9._-]", "_") + (type == PackType.SERVER_DATA ? "_data" : "_assets"));
+        int written = 0;
+        try {
+            if (java.nio.file.Files.isDirectory(dir)) {
+                try (var walk = java.nio.file.Files.walk(dir)) {
+                    for (java.nio.file.Path p : (Iterable<java.nio.file.Path>) walk.sorted(java.util.Comparator.reverseOrder())::iterator) java.nio.file.Files.deleteIfExists(p);
+                }
+            }
+            for (var e : files.entrySet()) {
+                java.nio.file.Path out = dir.resolve(e.getKey()).normalize();
+                if (!out.startsWith(dir)) continue;
+                byte[] bytes;
+                try {
+                    bytes = e.getValue().get();
+                } catch (RuntimeException ex) {
+                    continue;
+                }
+                if (bytes == null) continue;
+                java.nio.file.Files.createDirectories(out.getParent());
+                java.nio.file.Files.write(out, bytes);
+                written++;
+            }
+            LoggerFactory.getLogger("LegacyConnector/Pack").info("Dumped {} generated file(s) to {}", written, dir.toAbsolutePath());
+        } catch (java.io.IOException | RuntimeException e) {
+            LoggerFactory.getLogger("LegacyConnector/Pack").warn("Could not dump the generated pack to {}: {}", dir.toAbsolutePath(), e.toString());
+        }
     }
 
     /** A file map that unions the values of a tag file written more than once, instead of keeping only one copy. */

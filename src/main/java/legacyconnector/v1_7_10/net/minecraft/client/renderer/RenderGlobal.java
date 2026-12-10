@@ -70,13 +70,36 @@ public class RenderGlobal {
             mc.execute(() -> mcc$dirty(x1, y1, z1, x2, y2, z2));
             return;
         }
-        var renderer = mc.levelRenderer;
-        if (renderer != null) renderer.setBlocksDirty(x1, y1, z1, x2, y2, z2);
+        mcc$setDirty(x1, y1, z1, x2, y2, z2);
     }
 
     public void markBlocksForUpdate(int x1, int y1, int z1, int x2, int y2, int z2) {
-        var renderer = net.minecraft.client.Minecraft.getInstance().levelRenderer;
-        if (renderer != null) renderer.setBlocksDirty(x1, y1, z1, x2, y2, z2);
+        mcc$setDirty(x1, y1, z1, x2, y2, z2);
+    }
+
+    /**
+     * Marks the range dirty, cut to the rendered area: 1.7.10 only had renderers inside the view distance, so a range wider than that
+     * (DragonAPI's rerenderAllChunksLazily marks 512 blocks around the player, about 65,000 sections, on every ChromatiCraft progression
+     * packet) touched only those. The modern view area wraps coordinates outside it onto the same sections, so the whole range froze the
+     * client for seconds while dirtying the same sections again and again; the cut range rebuilds exactly the sections that change.
+     */
+    private static void mcc$setDirty(int x1, int y1, int z1, int x2, int y2, int z2) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        var renderer = mc.levelRenderer;
+        if (renderer == null) return;
+        var level = mc.level;
+        if (level != null) {
+            var cam = mc.gameRenderer.getMainCamera().getBlockPosition();
+            int reach = (mc.options.getEffectiveRenderDistance() + 1) * 16;
+            x1 = Math.max(x1, cam.getX() - reach);
+            x2 = Math.min(x2, cam.getX() + reach);
+            z1 = Math.max(z1, cam.getZ() - reach);
+            z2 = Math.min(z2, cam.getZ() + reach);
+            y1 = Math.max(y1, level.getMinBuildHeight());
+            y2 = Math.min(y2, level.getMaxBuildHeight() - 1);
+            if (x1 > x2 || y1 > y2 || z1 > z2) return;
+        }
+        renderer.setBlocksDirty(x1, y1, z1, x2, y2, z2);
     }
 
     /** Rebuilds every chunk's geometry (mods call it after changing how their blocks draw, e.g. a config toggle). */

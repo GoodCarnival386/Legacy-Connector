@@ -684,6 +684,20 @@ public final class LegacyConfig {
         return perf("cacheTextureLocations", true);
     }
 
+    /**
+     * {@code debug.dumpPacks} (JVM flag {@code -Dlegacyconnector.dumpPacks=<folder>}, which wins): every generated resource and data pack is
+     * written to {@code <folder>/<pack id>/} each time it is built (assets, recipes, tags, ...), for checking what the layer generated.
+     * {@code true} means {@code .legacyconnector/pack-dump} in the game folder; empty or {@code false}: off (default).
+     */
+    public static java.nio.file.Path dumpPacksDir() {
+        String v = System.getProperty("legacyconnector.dumpPacks");
+        if (v == null || v.isBlank()) v = string("debug.dumpPacks", "");
+        v = v.trim();
+        if (v.isEmpty() || v.equalsIgnoreCase("false")) return null;
+        if (v.equalsIgnoreCase("true")) return java.nio.file.Path.of(".legacyconnector", "pack-dump");
+        return java.nio.file.Path.of(v);
+    }
+
     /** Generated pack files move to a disk file once read instead of staying in memory for the session. */
     public static boolean perfPackSpill() {
         return perf("packSpill", true);
