@@ -8,7 +8,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.kylepitcock.legacyconnector.mixinplugin.CoremodHook;
 import org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodProjectiles;
@@ -33,8 +33,8 @@ public abstract class ArrowCollisionHookMixin {
 
     @WrapOperation(method = "tick", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/Level;clip(Lnet/minecraft/world/level/ClipContext;)Lnet/minecraft/world/phys/BlockHitResult;"), require = 0)
-    private HitResult legacyconnector$coremodTrace(Level level, ClipContext context, Operation<HitResult> original) {
-        HitResult hit = original.call(level, context);
+    private BlockHitResult legacyconnector$coremodTrace(Level level, ClipContext context, Operation<BlockHitResult> original) {
+        BlockHitResult hit = original.call(level, context);
         return CoremodSitesWorld.ARROW_TRACE.listed() ? CoremodProjectiles.trace((AbstractArrow) (Object) this, context.getFrom(), context.getTo(), hit, true) : hit;
     }
 }
