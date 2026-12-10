@@ -12,9 +12,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * 1.12.2 Tinkers' Construct next to its modern successor (Modern Foundry) or next to Tinkers' Construct 1.7.10. The original mod is not run: its jar is taken out of the list of
+ * 1.12.2 Tinkers' Construct next to its modern successor (Modern Foundry). The original mod is not run: its jar is taken out of the list of
  * mods to translate and moved into {@code mods/1.12.2/api/}, where it serves add-ons as an API-only library (see the wiki, "Original 1.12.2
- * APIs alongside a native replacement"). Labelled, isolated and easy to remove; keyed by mod id.
+ * APIs alongside a native replacement"). Next to Tinkers' Construct 1.7.10 both run side by side (the 1.12.2 copy keeps the id, the newer
+ * version wins), and core/VersionTwins makes their same blocks count as one. Labelled, isolated and easy to remove; keyed by mod id.
  */
 public final class TinkersApiRelocation1122 {
     private static final Logger LOG = LoggerFactory.getLogger("Legacy Connector");
@@ -26,11 +27,9 @@ public final class TinkersApiRelocation1122 {
     /** Removes a 1.12.2 Tinkers' Construct jar from {@code legacy} when the modern successor is installed and moves it to the api folder. */
     public static void apply(Path modsDir, List<LegacyJar> legacy, Set<String> modernIds) {
         boolean foundry = modernIds != null && modernIds.contains(NATIVE_ID);
-        // Tinkers' Construct 1.7.10 in the pack stands in for 1.12.2 the same way (the user's choice of the original mod over Modern Foundry)
-        boolean original1710 = legacy.stream().anyMatch(j -> j.version == LegacyVersion.V1_7_10 && j.hasMods()
-                && j.mods.stream().anyMatch(m -> LEGACY_ID.equals(m.modernId())));
-        if (!foundry && !original1710) return;
-        String provider = foundry ? "Modern Foundry" : "Tinkers' Construct 1.7.10";
+        // next to Tinkers' Construct 1.7.10 both versions run (user, 2026-12-10: both smelteries, unified); only Modern Foundry replaces it
+        if (!foundry) return;
+        String provider = "Modern Foundry";
         Path apiDir = modsDir.resolve("1.12.2").resolve("api");
         for (LegacyJar jar : List.copyOf(legacy)) {
             if (jar.version != LegacyVersion.V1_12_2 || !jar.hasMods() || jar.mods.stream().noneMatch(m -> LEGACY_ID.equals(m.modernId()))) continue;

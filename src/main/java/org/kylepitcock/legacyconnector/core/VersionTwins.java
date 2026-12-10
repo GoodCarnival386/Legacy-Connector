@@ -96,7 +96,7 @@ public final class VersionTwins {
     }
 
     /** {@code thaumcraft} for {@code Thaumcraft} and for a side-by-side copy's {@code thaumcraft_l1710}. */
-    static String baseId(String id) {
+    public static String baseId(String id) {
         return id.toLowerCase(java.util.Locale.ROOT).replaceFirst("_l[0-9]+$", "");
     }
 

@@ -22,7 +22,7 @@ installed (the same idea as Connector Extras bridging Trinkets to Curios):
 | MixinBooter 1.12.2 (`zone.rong.mixinbooter`) | NeoForge’s Mixin runtime | The shim exposes early and late loader interfaces, the configuration context and the hijacker API. Legacy Connector selects mixin resources during translation. MixinBooter’s dynamic queue and hijacking callbacks are not executed by that selector. |
 | GTNH Mixins API (`com.gtnewhorizon.gtnhmixins`: `IEarlyMixinLoader`, `ILateMixinLoader`, `LateMixin`, the `IMixins`/`ITransformers` catalogues and their builders; 90+ GTNH mods implement it) | none (the library is an engine mod, never loaded) | Always on (`bridges.gtnhmixins.enabled=false` leaves the references unresolved): the API lives in the 1.7.10 shim so the mods link and load; the layer does not apply their 1.7.10 mixins, so the catalogues only report which classes apply. |
 | Tinkers' Construct add-ons (1.12.2) | [Modern Foundry](https://www.curseforge.com/minecraft/mc-mods/modern-foundry) | Add-ons' Tinkers API calls (`TinkerFluids`, materials, the client render API) are bound to Modern Foundry's equivalents; the original Tinkers API classes come from the 1.12.2 Tinkers' Construct jar in `mods/1.12.2/api/`. If that jar is found anywhere in `mods` while Modern Foundry is installed, it is not loaded as a mod: Legacy Connector moves it to `mods/1.12.2/api/` (kept if a copy is already there) and maps the `tconstruct` id to `modernfoundry` (`mods.alias.tconstruct` overrides it) ([setup](#original-1122-apis-alongside-a-native-replacement)). Materials added through the old material registry still need their own integration. |
-| Tinkers' Construct add-ons (1.12.2) without Modern Foundry | **Tinkers' Construct 1.7.10** | When the pack runs the original Tinkers 1.7.10, the 1.12.2 Tinkers and Mantle jars go in `mods/1.12.2/api/` as API libraries (a 1.12.2 Tinkers jar found in `mods` is moved there). `compat/tinkers/Tinkers1122On1710` makes the API's `TinkerFluids` holders the 1.7.10 fluids (`iron` is `iron.molten`), and after postInit sends every add-on material (head stats on 1.7.10's scale, part builder items, part casting), melting, alloy, casting and fuel recipe to Tinkers 1.7.10 through its IMC handler and smeltery API. Not carried over: 1.12.2 traits, modifiers and tools built on 1.12.2's tool classes. |
+| Tinkers' Construct add-ons (1.12.2) without Modern Foundry | **Tinkers' Construct 1.7.10** | Only when the 1.12.2 Tinkers jar is placed in `mods/1.12.2/api/` by hand (next to Tinkers 1.7.10 the full 1.12.2 Tinkers now runs side by side, see "One mod in two versions"): the 1.12.2 Tinkers and Mantle jars go in `mods/1.12.2/api/` as API libraries (a 1.12.2 Tinkers jar found in `mods` is moved there). `compat/tinkers/Tinkers1122On1710` makes the API's `TinkerFluids` holders the 1.7.10 fluids (`iron` is `iron.molten`), and after postInit sends every add-on material (head stats on 1.7.10's scale, part builder items, part casting), melting, alloy, casting and fuel recipe to Tinkers 1.7.10 through its IMC handler and smeltery API. Not carried over: 1.12.2 traits, modifiers and tools built on 1.12.2's tool classes. |
 | MixinBooter API (1.12.2: `zone.rong.mixinbooter`) | **NeoForge's Mixin** | Coremods that enqueue mixins through MixinBooter run on the mixin engine NeoForge already has; the MixinBooter jar is not loaded |
 | CraftTweaker 1.12 API (`crafttweaker.api`) | **CraftTweaker** (native) | Legacy add-on commands run in the native command tree; legacy ingredients and item stacks convert to native ones, and legacy actions go through native CraftTweaker |
 | Thaumcraft 6 API (1.12.2) | **Thaumaturge** | TC6 addons link against a local TC6 API backed by the native mod (aspects, recipes, ancient stone and tile stairs) |
@@ -254,6 +254,23 @@ above); *engine bridges* map a legacy system onto the 1.21 one it corresponds to
 | Forestry 4 internals addons extend (`IApiary`, `IApiaryInventory`, `ApiaryBeeListener`, `BeeGenome.getSpecies`, `ItemInventory`, `ContainerItemInventory`, `GuiForestry`) | exact-class re-implementations in the shim (Magic Bees' magic apiary and effect ring); item inventories keep Forestry 4's NBT layout, `GuiForestry` draws only the background (no ledgers) |
 
 Trees, butterflies, circuits and farms are not bridged (their managers stay null, as on a Forestry 4 install without those plugins).
+## One mod in two versions: the newer block, both mechanics
+
+When a pack runs a mod in two legacy versions, the newer version's block is the one kept (core/VersionTwins hides the older item and
+makes recipes give the newer one; see Name-Mappings, "One mod in two versions"). What the older version did there is added to it:
+mechanics that did not change are merged into the newer one, and mechanics that changed are added beside it.
+
+- **Tinkers' Construct 1.7.10 and 1.12.2** both run (the 1.12.2 copy keeps the `tconstruct` id). The smeltery works the same way in both,
+  so `compat/tinkers/TinkersSmelteryMerge` merges 1.7.10's melting, table and basin casting, alloys and fuels into the 1.12.2 smeltery
+  after postInit. A recipe 1.12.2 already has for the same input, cast or alloy result stays 1.12.2's. 1.7.10 items that have a 1.12.2
+  twin become the 1.12.2 item, and 1.7.10 molten fluids become the 1.12.2 fluid of the same name (`iron.molten` becomes `iron`). Mixed
+  smelteries built from both versions' bricks work because paired blocks count as each other.
+- **Thaumcraft 4 and 6**: the arcane tables work differently, so TC6's Arcane Workbench also makes TC4's arcane recipes, each paid its own
+  mod's way (loader `transform/compat/ArcaneTableMerge`, runtime `compat/thaumcraft/Tc4ArcaneInTc6`).
+  - A grid TC6 has no recipe for is matched by TC4 itself, including TC4's research check.
+  - The craft's aspect vis (with TC4's discounts) comes out of a TC4 wand in the player's inventory. The result shows only while a wand
+    can pay. TC6's aura and crystals are not touched.
+
 ## Legacy pack scripts as data
 
 `core/scripts/LegacyScripts` reads a legacy pack's recipe scripts and turns their recipe statements into modern data: recipes and item tags

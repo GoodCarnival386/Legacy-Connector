@@ -63,6 +63,10 @@ public final class Tinkers1122On1710 {
     /** Whether the stand-in applies: the relocated 1.12.2 API is present, Tinkers 1.7.10 is loaded, Modern Foundry is not. */
     private static boolean active() {
         if (ModList.get() != null && ModList.get().isLoaded("modernfoundry")) return false;
+        // the original 1.12.2 Tinkers runs as a mod (beside 1.7.10): its own registry and fluids serve the add-ons
+        for (var m : org.kylepitcock.legacyconnector.core.LegacyMods.all()) {
+            if ("1.12.2".equals(m.version) && "tconstruct".equals(org.kylepitcock.legacyconnector.core.VersionTwins.baseId(m.modernId))) return false;
+        }
         ClassLoader loader = Thread.currentThread().getContextClassLoader();
         try {
             Class.forName(API + "library.TinkerRegistry", false, loader);
