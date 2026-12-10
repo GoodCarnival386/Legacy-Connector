@@ -20,7 +20,10 @@ import org.spongepowered.asm.mixin.injection.At;
  * matrix is put back where the loop resets the offset. With Sodium this method does not draw the sections and nothing fires. A no-op without such a hook.
  */
 @CoremodHook
-@Mixin(LevelRenderer.class)
+// Priority above the default 1000: a performance renderer may @Overwrite this method at the default priority, and Mixin refuses (a fatal
+// error, the game does not start) an injector into a method another mixin of equal or higher priority merged; applied after it, the injector
+// finds nothing in the replacement body (require = 0) and the hook simply does not run there.
+@Mixin(value = LevelRenderer.class, priority = 1500)
 public abstract class LevelRendererSectionHook1122r8BMixin {
     @WrapOperation(method = "renderSectionLayer", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection;getOrigin()Lnet/minecraft/core/BlockPos;"), require = 0)

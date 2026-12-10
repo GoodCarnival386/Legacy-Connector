@@ -15,7 +15,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * {@code setBlocksDirty} its markBlockRangeForRenderUpdate (the range and one around it). A no-op without such a hook.
  */
 @CoremodHook
-@Mixin(LevelRenderer.class)
+// Priority above the default 1000: a performance renderer may @Overwrite this method at the default priority, and Mixin refuses (a fatal
+// error, the game does not start) an injector into a method another mixin of equal or higher priority merged; applied after it, the injector
+// finds nothing in the replacement body (require = 0) and the hook simply does not run there.
+@Mixin(value = LevelRenderer.class, priority = 1500)
 public abstract class ClientRenderSectionsHookMixin {
     @Inject(method = "setBlockDirty(Lnet/minecraft/core/BlockPos;Z)V", at = @At("HEAD"), require = 0)
     private void legacyconnector$coremodBlockDirty(BlockPos pos, boolean mainThread, CallbackInfo ci) {

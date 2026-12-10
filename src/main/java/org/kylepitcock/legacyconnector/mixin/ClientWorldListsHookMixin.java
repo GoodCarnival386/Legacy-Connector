@@ -22,7 +22,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * vanilla's {@code renderSectionLayer} is offered to the hooks as one list id ({@link SectionLists}). No-op without such hooks.
  */
 @CoremodHook
-@Mixin(LevelRenderer.class)
+// Priority above the default 1000: a performance renderer may @Overwrite this method at the default priority, and Mixin refuses (a fatal
+// error, the game does not start) an injector into a method another mixin of equal or higher priority merged; applied after it, the injector
+// finds nothing in the replacement body (require = 0) and the hook simply does not run there.
+@Mixin(value = LevelRenderer.class, priority = 1500)
 public abstract class ClientWorldListsHookMixin {
     @Unique private static RenderType legacyconnector$layer;
     @Unique private static double legacyconnector$camX, legacyconnector$camY, legacyconnector$camZ;
