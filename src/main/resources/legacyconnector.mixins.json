@@ -200,7 +200,9 @@
     "ConfigValueUnloadedMixin",
     "CreativeTabDuplicateMixin",
     "ItemSupportsEnchantmentHookMixin",
-    "BlockExplosionResistanceHook1122Mixin"
+    "BlockExplosionResistanceHook1122Mixin",
+    "ClientExtensionsDuplicateMixin",
+    "AddReloadListenerEventGuardMixin"
   ],
   "injectors": {
     "defaultRequire": 1
