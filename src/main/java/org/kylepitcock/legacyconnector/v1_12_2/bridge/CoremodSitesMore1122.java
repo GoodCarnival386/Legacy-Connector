@@ -576,6 +576,8 @@ public final class CoremodSitesMore1122 {
         CoremodSitesGame1122b.touch();
         CoremodSitesModern1122b.touch();
         CoremodSitesR8C1122.touch();
+        CoremodSitesR9E1122.touch();
+        CoremodSitesR9D1122.touch();
     }
 
     /** The client places (their class is initialised on the client only). */

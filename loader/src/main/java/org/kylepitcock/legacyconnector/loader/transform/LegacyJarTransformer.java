@@ -152,6 +152,9 @@ public final class LegacyJarTransformer {
             c.classes.replaceAll((name, bytes) -> name.startsWith("META-INF/") ? bytes : patcher.patch(jar, name, bytes));
             // what coremods added to Minecraft's classes (interfaces and their accessors) becomes mixins on the shim classes, translated with the jar
             CoremodAdditionMixins.addTo(jar, c.classes, shim);
+            // direct reads and writes of the fields coremods added to Minecraft's classes (hook classes, rewritten bodies) go to the same per-object state
+            int fieldAccesses = CoremodAddedFields.rewrite(jar, c.classes, shim);
+            if (fieldAccesses > 0) c.notes.add(fieldAccesses + " access(es) of fields legacy coremods added to Minecraft's classes read and write the per-object coremod state");
         }
         // 1.12.2 mixins on vanilla classes: their @Shadow fields become accesses of the vanilla class, translated like the mod's own code
         if (jar.version == LegacyVersion.V1_12_2) c.notes.addAll(LegacyMixinConfigs.retargetShadowFields(c.classes));

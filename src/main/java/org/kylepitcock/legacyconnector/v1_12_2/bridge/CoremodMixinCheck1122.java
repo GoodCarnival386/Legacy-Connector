@@ -76,6 +76,8 @@ public final class CoremodMixinCheck1122 {
         "net.minecraft.world.item.ElytraItem=legacyconnector$coremodModernElytraChestTaken",
         "net.minecraft.recipebook.ServerPlaceRecipe=legacyconnector$coremodModernRecipeSlot,legacyconnector$coremodModernRecipeStackLimit",
         "net.minecraft.server.commands.EnchantCommand=legacyconnector$coremodR8cEnchant",
+        "net.minecraft.world.inventory.CraftingMenu=legacyconnector$coremodR9eWorkbenchMade",
+        "net.minecraft.world.level.block.DoorBlock=legacyconnector$coremodR9dDoorUsed,legacyconnector$coremodR9dDoorToggled,legacyconnector$coremodR9dDoorPowered,legacyconnector$coremodR9dLowerHalfBroken,legacyconnector$coremodR9dPartnerBelow,legacyconnector$coremodR9dHalfShape",
     };
     private static final String[] CLIENT = {
         "net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer=legacyconnector$coremodArmorHidden",

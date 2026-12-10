@@ -44,6 +44,27 @@ Run with `-PcoremodReport` to list every unmapped place in the log.
 | EntityRenderer.renderWorldPass (head) | Quark renderNausea | none: the hook rotates the GL modelview at the start of the world pass; the modern camera rotation is a PoseStack/Matrix built in GameRenderer.renderLevel, not GL state | no equivalent |
 | RenderBoat.doRender, RenderManager.renderEntity (after Render.doRender) | Quark renderBannerOnBoat, renderChain | none: both draw with legacy GL at the matrix of a vanilla renderer and receive the legacy Render/RenderManager; vanilla boats and entities are drawn by modern renderers whose matrix is not exposed as a legacy GL state at those points | no equivalent |
 
+## Round 9: the last 7 (2026-12-10)
+
+The 7 rows round 8 left documented. Triage now: 452 replayed, 25 native, 103 bridged,
+0 not replayable. Compiled separately; the offline checks pass (`check_mod_specific`, `check_mixin_wrap_types`,
+`check_mixin_targets`, `gen_block_hosts --check`). The Coverage2 scan reads compiled classes, so it was not rerun for this round.
+
+- Doors (`bridge/CoremodSitesR9D1122`, `DoorBlockHook1122r9DMixin`; 5 SITE, 1 NATIVE): `notifyDoorFluids` after the `setBlock` of
+  `DoorBlock.useWithoutItem`/`setOpen`/`neighborChanged`; the two `setBlockToAirNoUpdate` keys at `playerWillDestroy` (head, and the wrapped
+  `DoublePlantBlock.preventDropFromBottomPart`); the third (`@2`) is dead code in patched 1.12 too (the transformer replaced its creative check with
+  `iconst_0`) and native. These fire when the Fluidlogged jar is loaded (bridge off). With the bridge on, `HeldFluids1122` keeps a fluid beside
+  blocks without a waterlogged state (one copy-on-write map per chunk behind a global "anything held" flag; read through
+  `LevelChunk.getFluidState`, `RenderChunkRegion`/`SectionCompiler` and Sodium's `ChunkBuilderMeshingTask`/`LevelSlice`; saved with the chunk,
+  synced by a payload), and the bridge runs the hook bodies itself. Not covered: buckets filling/draining a door, light through held water, held
+  lava (refused).
+- Workbench (`bridge/CoremodSitesR9E1122`, `CraftingMenuHook1122r9EMixin`; SITE): the hook runs in the shim `ContainerWorkbench` and at the end of
+  1.21 `CraftingMenu`'s constructor (level and position from `ContainerLevelAccess`); its answer goes into the field its transformer adds to the
+  container, now real storage (see the wiki Coremods page, "Structural additions": `CoremodAddedFields` + `CoremodFields`, direct and reflective
+  access). The same transformer's other edits are not hooks and are not replayed: the crafting table becoming a tile entity provider (1.21's
+  `CraftingTableBlock` is no `EntityBlock`, so on a vanilla table the hook answers null) and its body rewrites of the container.
+- Coremod-added fields also unblock round 8's chunk-render hook classes that read fields their transformer added to `RenderChunk`/`BufferBuilder`.
+
 ## Round 8: the last documented rows (2026-12-10)
 
 The 31 rows round 7 left documented were taken up again ("Fix."): 24 now replay, 7 stay documented. Triage: 446 replayed, 24 native,

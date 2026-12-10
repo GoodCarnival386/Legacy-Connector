@@ -31,8 +31,13 @@ import org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122;
  * .fluidlogged_api.api}) is answered from the modern fluid state, and mod blocks implementing its {@link IFluidloggable} are hosted by a
  * waterloggable modern block ({@link FluidloggableBlock1122}). Nothing of the library's flow or render code is re-implemented.
  *
+ * <p>Doors, which the library filled too (its {@code BlockDoor} hooks keep and notify that water) and which have no waterlogged state on 1.21.1,
+ * keep their water beside the block ({@link org.kylepitcock.legacyconnector.v1_12_2.bridge.HeldFluids1122}: per-chunk, saved, sent to the
+ * clients, read by the game's fluid lookups and the chunk renderers); the library's door hooks are carried out by the bridge itself
+ * ({@code CoremodSitesR9D1122}), since its jar is not loaded.</p>
+ *
  * <p>What 1.21.1 cannot hold is refused, not faked: only water, only sources, only blocks with a waterlogged state (vanilla's waterloggables,
- * modern mods' and the hosted {@link IFluidloggable} blocks); water that is part of a block (seagrass, kelp, bubble columns) cannot be
+ * modern mods' and the hosted {@link IFluidloggable} blocks) or doors; water that is part of a block (seagrass, kelp, bubble columns) cannot be
  * drained out of it.</p>
  */
 public final class FluidloggedBridge1122 {
@@ -50,10 +55,28 @@ public final class FluidloggedBridge1122 {
      * legacy block has one), or null for every other block. Called by BlockBridge1122 before it picks a plain host.
      */
     public static net.minecraft.world.level.block.Block host(Block legacy, BlockBehaviour.Properties properties, boolean entity) {
+        install(); // block registration runs before any world loads, on both sides
         if (!(legacy instanceof IFluidloggable)) return null;
         FluidloggableBlock1122 host = entity ? new FluidloggableEntityBlock1122(legacy, properties) : new FluidloggableBlock1122(legacy, properties);
         HOSTS.add(host);
         return host;
+    }
+
+    private static volatile boolean installed;
+
+    /**
+     * Turns the held-water storage of doors on (its saving, the client copies), when the library is bridged (its id is among the loader's
+     * bridged mods). Called on both sides before worlds load: from the 1.12.2 registration ({@link #host}), the client's model registration and
+     * {@code Compat1122.register}. Cheap and idempotent.
+     */
+    public static void install() {
+        if (installed) return;
+        installed = true;
+        boolean bridged = false;
+        for (String id : org.kylepitcock.legacyconnector.core.flags.Flags.BRIDGED_MODS.get("").split(",")) {
+            if ("fluidlogged_api".equalsIgnoreCase(id.trim())) bridged = true;
+        }
+        if (bridged) org.kylepitcock.legacyconnector.v1_12_2.bridge.HeldFluids1122.install();
     }
 
     public static List<FluidloggableBlock1122> hosts() {
@@ -107,10 +130,23 @@ public final class FluidloggedBridge1122 {
         }
         if (state == null) return FluidState.EMPTY;
         var fluid = state.getFluidState();
-        if (fluid.isEmpty()) return FluidState.EMPTY;
+        if (fluid.isEmpty()) return fromModern(held(access, pos)); // a door's water, kept beside the block
         // the block is the fluid (a liquid block, or what legacy code reads as water: seagrass, a water-material plant)
         if (legacyconnector.v1_12_2.git.jbredwards.fluidlogged_api.api.util.FluidloggedUtils.isFluid(StatesBridge1122.toLegacy(state))) return FluidState.EMPTY;
         return fromModern(fluid);
+    }
+
+    /** The water a door holds at a legacy position of a block view (HeldFluids1122), or null. */
+    private static net.minecraft.world.level.material.FluidState held(IBlockAccess access, BlockPos pos) {
+        if (!org.kylepitcock.legacyconnector.v1_12_2.bridge.HeldFluids1122.any()) return null;
+        try {
+            World w = world(access);
+            if (w != null && w.mcc$access() instanceof Level level) return org.kylepitcock.legacyconnector.v1_12_2.bridge.HeldFluids1122.at(level, pos.mcc$modern());
+            var getter = WorldBridge1122.viewGetter(access);
+            return getter == null ? null : getter.getFluidState(pos.mcc$modern());
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     /** The legacy fluid state of a modern one. */
@@ -138,11 +174,14 @@ public final class FluidloggedBridge1122 {
         return !fluid.isEmpty() && fluid.isValid() && FluidRegistry.WATER.equals(fluid.getFluid());
     }
 
-    /** Whether a block the library's callbacks do not cover is waterloggable on 1.21.1 (its modern block has a waterlogged state). */
+    /**
+     * Whether a block the library's callbacks do not cover holds water on 1.21.1: its modern block has a waterlogged state, or it is a door (kept
+     * beside the block, HeldFluids1122).
+     */
     public static boolean modernWaterloggable(IBlockState legacy) {
         try {
             BlockState modern = StatesBridge1122.toModern(legacy);
-            return modern.hasProperty(BlockStateProperties.WATERLOGGED);
+            return modern.hasProperty(BlockStateProperties.WATERLOGGED) || org.kylepitcock.legacyconnector.v1_12_2.bridge.HeldFluids1122.accepts(modern);
         } catch (RuntimeException | LinkageError e) {
             return false;
         }
@@ -157,7 +196,7 @@ public final class FluidloggedBridge1122 {
     public static boolean apply(World world, BlockPos pos, FluidState target, int flags) {
         if (world == null || pos == null || target == null || world.mcc$access() == null) return false;
         BlockState state = world.mcc$stateAtLegacy(pos);
-        if (!state.hasProperty(BlockStateProperties.WATERLOGGED)) return false;
+        if (!state.hasProperty(BlockStateProperties.WATERLOGGED)) return applyHeld(world, pos, state, target);
         boolean wet = state.getValue(BlockStateProperties.WATERLOGGED);
         if (target.isEmpty()) {
             if (!wet) return false;
@@ -170,6 +209,18 @@ public final class FluidloggedBridge1122 {
             level.scheduleTick(pos.mcc$modern(), Fluids.WATER, Fluids.WATER.getTickDelay(level));
         }
         return placed;
+    }
+
+    /**
+     * A block without a waterlogged state: a door keeps its water beside the block (HeldFluids1122, which gives the water its tick, tells the
+     * neighbours and the clients); other blocks refuse.
+     */
+    private static boolean applyHeld(World world, BlockPos pos, BlockState state, FluidState target) {
+        if (!org.kylepitcock.legacyconnector.v1_12_2.bridge.HeldFluids1122.accepts(state) || !(world.mcc$access() instanceof Level level)) return false;
+        install();
+        if (target.isEmpty()) return org.kylepitcock.legacyconnector.v1_12_2.bridge.HeldFluids1122.drain(level, pos.mcc$modern());
+        if (!canBeHeldInBlocks(target) || !target.isSource()) return false;
+        return org.kylepitcock.legacyconnector.v1_12_2.bridge.HeldFluids1122.hold(level, pos.mcc$modern(), Fluids.WATER.getSource(false));
     }
 
     public static void relight(World world, BlockPos pos) {
