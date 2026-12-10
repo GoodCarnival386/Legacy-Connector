@@ -94,6 +94,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         {"ItemSupportsEnchantmentHookMixin", "net.neoforged.neoforge.common.extensions.IItemExtension"},
         {"BlockExplosionResistanceHook1122Mixin", "net.neoforged.neoforge.common.extensions.IBlockExtension"},
         {"ClientExtensionsDuplicateMixin", "net.neoforged.neoforge.client.extensions.common.ClientExtensionsManager"},
+        {"AddReloadListenerEventGuardMixin", "net.neoforged.neoforge.event.AddReloadListenerEvent"},
     };
 
     static boolean isLoaded(String className) {
