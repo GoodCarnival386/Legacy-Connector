@@ -88,6 +88,7 @@
     "EnderManDodgeHookMixin",
     "BaseSpawnerHookMixin",
     "EnchantmentHelperLegacyHookMixin",
+    "ServerGamePacketActivityHookMixin",
     "EncoderCacheErrorsMixin",
     "AnvilMenuCostHookMixin",
     "ServerSprintHookMixin",

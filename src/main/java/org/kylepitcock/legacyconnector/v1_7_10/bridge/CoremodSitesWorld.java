@@ -208,6 +208,53 @@ public final class CoremodSitesWorld {
         return r instanceof Number n ? total + (n.intValue() - points) : total;
     }
 
+    /**
+     * NetHandlerPlayServer's packet handlers, first thing: the player did something (activity trackers such as an AFK tracker). Values: the
+     * player's connection handler, the packet (a legacy packet of the kind the handler takes; movement packets carry their position).
+     */
+    public static final Site PLAYER_PACKET = CoremodSites.site("player sent an action packet",
+            new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.network.NetHandlerPlayServer.class, legacyconnector.v1_7_10.net.minecraft.network.Packet.class},
+            "net/minecraft/network/NetHandlerPlayServer.func_147358_a(Lnet/minecraft/network/play/client/C0CPacketInput;)V#after:aload 0",
+            "net/minecraft/network/NetHandlerPlayServer.func_147347_a(Lnet/minecraft/network/play/client/C03PacketPlayer;)V#after:aload 0",
+            "net/minecraft/network/NetHandlerPlayServer.func_147345_a(Lnet/minecraft/network/play/client/C07PacketPlayerDigging;)V#after:aload 0",
+            "net/minecraft/network/NetHandlerPlayServer.func_147346_a(Lnet/minecraft/network/play/client/C08PacketPlayerBlockPlacement;)V#after:aload 0",
+            "net/minecraft/network/NetHandlerPlayServer.func_147355_a(Lnet/minecraft/network/play/client/C09PacketHeldItemChange;)V#after:aload 1",
+            "net/minecraft/network/NetHandlerPlayServer.func_147354_a(Lnet/minecraft/network/play/client/C01PacketChatMessage;)V#after:aload 0",
+            "net/minecraft/network/NetHandlerPlayServer.func_147350_a(Lnet/minecraft/network/play/client/C0APacketAnimation;)V#after:aload 0",
+            "net/minecraft/network/NetHandlerPlayServer.func_147357_a(Lnet/minecraft/network/play/client/C0BPacketEntityAction;)V#after:aload 0",
+            "net/minecraft/network/NetHandlerPlayServer.func_147340_a(Lnet/minecraft/network/play/client/C02PacketUseEntity;)V#after:aload 0",
+            "net/minecraft/network/NetHandlerPlayServer.func_147356_a(Lnet/minecraft/network/play/client/C0DPacketCloseWindow;)V#after:aload 0",
+            "net/minecraft/network/NetHandlerPlayServer.func_147351_a(Lnet/minecraft/network/play/client/C0EPacketClickWindow;)V#after:aload 0",
+            "net/minecraft/network/NetHandlerPlayServer.func_147338_a(Lnet/minecraft/network/play/client/C11PacketEnchantItem;)V#after:aload 0",
+            "net/minecraft/network/NetHandlerPlayServer.func_147344_a(Lnet/minecraft/network/play/client/C10PacketCreativeInventoryAction;)V#after:aload 0",
+            "net/minecraft/network/NetHandlerPlayServer.func_147339_a(Lnet/minecraft/network/play/client/C0FPacketConfirmTransaction;)V#after:aload 0",
+            "net/minecraft/network/NetHandlerPlayServer.func_147343_a(Lnet/minecraft/network/play/client/C12PacketUpdateSign;)V#after:aload 0");
+
+    /** A packet kind the shim has no class for (chat, swing, enchanting button, creative slot): what the hooks ask about it is its kind. */
+    private static final class OtherPacket extends legacyconnector.v1_7_10.net.minecraft.network.Packet {
+    }
+
+    /** {@link #PLAYER_PACKET} for a packet the server thread handles now; {@code legacyPacket} builds the legacy view (null: a packet of no shim kind). */
+    public static void playerPacket(net.minecraft.server.level.ServerPlayer player, java.util.function.Supplier<Object> legacyPacket) {
+        if (!PLAYER_PACKET.active() || player == null || !player.server.isSameThread()) return;
+        Object legacy = EntityBridge.wrap(player);
+        if (!(legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP mp)) return;
+        Object packet = legacyPacket == null ? null : legacyPacket.get();
+        PLAYER_PACKET.fire(new legacyconnector.v1_7_10.net.minecraft.network.NetHandlerPlayServer(mp), packet == null ? new OtherPacket() : packet);
+    }
+
+    /** The legacy view of a movement packet (C04 position, C05 look, C06 both, C03 on-ground only). */
+    public static Object movePacket(net.minecraft.world.entity.Entity player, net.minecraft.network.protocol.game.ServerboundMovePlayerPacket p) {
+        double x = p.getX(player.getX()), y = p.getY(player.getY()), z = p.getZ(player.getZ());
+        float yaw = p.getYRot(player.getYRot()), pitch = p.getXRot(player.getXRot());
+        boolean ground = p.isOnGround();
+        if (p.hasPosition() && p.hasRotation())
+            return new legacyconnector.v1_7_10.net.minecraft.network.play.client.C03PacketPlayer.C06PacketPlayerPosLook(x, y, y + 1.62D, z, yaw, pitch, ground);
+        if (p.hasPosition()) return new legacyconnector.v1_7_10.net.minecraft.network.play.client.C03PacketPlayer.C04PacketPlayerPosition(x, y, y + 1.62D, z, ground);
+        if (p.hasRotation()) return new legacyconnector.v1_7_10.net.minecraft.network.play.client.C03PacketPlayer.C05PacketPlayerLook(yaw, pitch, ground);
+        return new legacyconnector.v1_7_10.net.minecraft.network.play.client.C03PacketPlayer(ground);
+    }
+
     /** Initialises the class (the start report counts these places). */
     public static void touch() {}
 
