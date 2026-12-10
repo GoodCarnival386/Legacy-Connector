@@ -44,6 +44,32 @@ Run with `-PcoremodReport` to list every unmapped place in the log.
 | EntityRenderer.renderWorldPass (head) | Quark renderNausea | none: the hook rotates the GL modelview at the start of the world pass; the modern camera rotation is a PoseStack/Matrix built in GameRenderer.renderLevel, not GL state | no equivalent |
 | RenderBoat.doRender, RenderManager.renderEntity (after Render.doRender) | Quark renderBannerOnBoat, renderChain | none: both draw with legacy GL at the matrix of a vanilla renderer and receive the legacy Render/RenderManager; vanilla boats and entities are drawn by modern renderers whose matrix is not exposed as a legacy GL state at those points | no equivalent |
 
+## Round 8: the last documented rows (2026-12-10)
+
+The 31 rows round 7 left documented were taken up again ("Fix."): 24 now replay, 7 stay documented. Triage: 446 replayed, 24 native,
+103 bridged (Fluidlogged API), 7 not replayable. Offline scan (Coverage2): 443 bind; 3 bind at runtime only (two through older 1.7.10 sites,
+one through a mod's own ResourceLocation subclass).
+
+- Client rendering (`client/CoremodSitesR8A1122`, mixins `*Hook1122r8AMixin`): glint colour through our own tinted glint render types and
+  shader (`TintedGlint1122`, `assets/legacyconnector/shaders/core/tinted_glint.*`, set up only when a glint colour hook is listed; off under an
+  Iris pack), on the shim's `renderEffect` and 1.21's item foil buffers; the shim's `renderBlockDamage` made real and offered at 1.21's crack
+  pass; a fluid branch in the shim's `renderBlock`; nausea at `GameRenderer.renderLevel`'s view transform; pick ray at `GameRenderer.pick`;
+  camera offset at `Camera.setup`'s pull-back `move`.
+- Chunk rendering (`client/CoremodSitesR8B1122`, mixins `*Hook1122r8BMixin`): legacy `RenderChunk`/`CompiledChunk`/`ChunkCompileTaskGenerator`/
+  `RegionRenderCacheBuilder` views cached per 1.21 section; pre-render per section and layer at `LevelRenderer.renderSectionLayer` (translations
+  join CHUNK_OFFSET), section moved at `RenderSection.setOrigin`, post-render and upload per layer of a compile (quads hooks add are appended
+  to the 1.21 mesh), resort before 1.21's resort. Under Sodium these 1.21 methods do not run and the hooks do not fire. Hook classes that
+  reflect on fields their own transformer adds to RenderChunk/BufferBuilder bind but fail (the loader does not add coremod-added fields).
+- Gameplay (`bridge/` and `client/CoremodSitesR8C1122`, mixins `*Hook1122r8CMixin`): item physics replayed as a whole rewrite (gravity and
+  fluid motion answered by the hook, vertical drag and bounce removed, post and lava hooks) only while its hooks are listed; `Entity.move`
+  event object (cancel, mover type, x/y/z read generically); `/enchant` through a shim `CommandEnchant` view around 1.21's `EnchantCommand`;
+  the spawner DataFixer walker on the layer's legacy data fixer; `Minecraft.dispatchKeypresses` made real at `KeyboardHandler.keyPress`
+  (a hook that toggles the narrator suppresses the game's own Ctrl+B for that press); the world-selection getter and its draw call.
+
+Still documented (7): the 6 Fluidlogged door hooks (1.21.1 `DoorBlock` has no WATERLOGGED state and the bridge keeps no fluid storage of its
+own; adding the state would change every vanilla door) and `ContainerWorkbench.<init>` (the hook answers a crafting-table tile entity that the
+same mod adds through a body rewrite that is not a hook; 1.21's crafting table has no block entity).
+
 ## Round 7: the not-replayable rows made replayable (2026-12-10)
 
 Every NOT_REPLAYABLE row of round 6 was taken up again, grouped by the patched 1.12.2 method; each place is keyed by that method, never by a mod. The triage table now reads:

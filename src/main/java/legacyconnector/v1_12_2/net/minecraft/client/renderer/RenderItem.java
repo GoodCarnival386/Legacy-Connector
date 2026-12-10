@@ -269,9 +269,17 @@ public class RenderItem implements legacyconnector.v1_12_2.net.minecraft.client.
         mcc$quads(model, net.minecraft.client.renderer.Sheets.translucentItemSheet(), color);
     }
 
-    /** The enchantment glint over a model. */
+    /**
+     * The enchantment glint over a model. 1.12.2 drew it in the colour -8372020 (both passes), which coremods answered instead; another colour draws
+     * the tinted glint (TintedGlint1122), as the game's own item glint does then.
+     */
     public void renderEffect(IBakedModel model) {
-        mcc$quads(model, net.minecraft.client.renderer.RenderType.glint(), -1);
+        // coremod hook site (no-op unless listed): the glint colour hooks (CoremodSitesR8A1122.GLINT_TINT)
+        int color = org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesR8A1122.glintColor();
+        net.minecraft.client.renderer.RenderType tinted = org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesR8A1122.vanillaGlint(color) ? null
+                : org.kylepitcock.legacyconnector.v1_12_2.client.TintedGlint1122.tinted(net.minecraft.client.renderer.RenderType.glint(), RenderContext.buffers());
+        if (tinted != null) mcc$quads(model, tinted, color | 0xFF000000);
+        else mcc$quads(model, net.minecraft.client.renderer.RenderType.glint(), -1);
     }
 
     private void mcc$quads(IBakedModel model, net.minecraft.client.renderer.RenderType type, int color) {
