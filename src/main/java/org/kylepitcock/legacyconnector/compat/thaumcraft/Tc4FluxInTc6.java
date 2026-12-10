@@ -3,7 +3,7 @@ package org.kylepitcock.legacyconnector.compat.thaumcraft;
 import java.lang.reflect.Method;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import org.kylepitcock.legacyconnector.api.LegacyVersion;
 import org.kylepitcock.legacyconnector.api.internal.Convert;
@@ -77,13 +77,13 @@ public final class Tc4FluxInTc6 {
     }
 
     /** TC4 flux gas: its level as aura flux of the chunk; nothing is placed. */
-    private static BlockState gasPlaced(Level level, BlockPos pos, BlockState state) {
+    private static BlockState gasPlaced(LevelAccessor level, BlockPos pos, BlockState state) {
         Method m = pollute;
         if (m == null) return state;
-        if (!(level instanceof ServerLevel)) return null; // generation: no gas in a world whose flux is aura flux
+        if (!(level instanceof ServerLevel server)) return null; // generation: no gas in a world whose flux is aura flux
         int amount = org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.legacyMeta(state) + 1;
         try {
-            m.invoke(null, Convert.worldToLegacy(level, LegacyVersion.V1_12_2),
+            m.invoke(null, Convert.worldToLegacy(server, LegacyVersion.V1_12_2),
                     new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ()), (float) amount, true);
             return null;
         } catch (ReflectiveOperationException | RuntimeException e) {

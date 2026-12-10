@@ -223,7 +223,7 @@ public final class VersionTwins {
     @FunctionalInterface
     public interface Placement {
         /** The state to place instead (null: place nothing; the handler did what the block stood for). */
-        net.minecraft.world.level.block.state.BlockState place(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos,
+        net.minecraft.world.level.block.state.BlockState place(net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos,
                                                                net.minecraft.world.level.block.state.BlockState state);
     }
 
@@ -238,7 +238,7 @@ public final class VersionTwins {
      * The state 1.7.10 code really places: the newer version's twin of a paired block (the newer block is the one kept; 1.7.10 code
      * reading it back sees its own block, {@link #as1710}), or what a registered placement makes of it; null to place nothing.
      */
-    public static net.minecraft.world.level.block.state.BlockState placedBy1710(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos,
+    public static net.minecraft.world.level.block.state.BlockState placedBy1710(net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos,
                                                                               net.minecraft.world.level.block.state.BlockState state) {
         if (state == null || !blocksPaired && PLACEMENTS.isEmpty()) return state;
         Placement placement = PLACEMENTS.get(state.getBlock());
