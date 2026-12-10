@@ -56,6 +56,29 @@ public final class OwnItems {
         return s;
     }
 
+    /** Ore-processing stages: inputs under these ore dictionary prefixes are processed by each mod's own rules only, never shared. */
+    private static final String[] ORE_STAGES = {"ore", "cluster", "crushed", "dirtyGravel", "purified", "reduced", "clump", "shard", "crystal"};
+
+    /**
+     * Whether the stack is an ore or an ore-processing intermediate (an ore dictionary name {@code ore<X>}, {@code cluster<X>},
+     * {@code crushed<X>}, ... for a material X): ore processing stays local to each mod's own machines.
+     */
+    public static boolean isOre(ItemStack s) {
+        if (s == null || s.getItem() == null) return false;
+        try {
+            for (int id : OreDictionary.getOreIDs(s)) {
+                String name = OreDictionary.getOreName(id);
+                if (name == null) continue;
+                for (String stage : ORE_STAGES) {
+                    if (name.length() > stage.length() && name.startsWith(stage) && Character.isUpperCase(name.charAt(stage.length()))) return true;
+                }
+            }
+        } catch (RuntimeException | LinkageError e) {
+            // unknown: not an ore
+        }
+        return false;
+    }
+
     /** The mod (lower case) that registered the stack's item, or null. */
     public static String owner(ItemStack s) {
         if (s == null || s.getItem() == null) return null;

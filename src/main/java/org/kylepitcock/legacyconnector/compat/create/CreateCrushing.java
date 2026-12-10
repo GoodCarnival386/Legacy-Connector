@@ -13,13 +13,15 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.neoforged.fml.ModList;
 import org.kylepitcock.legacyconnector.compat.machines.Crushing;
+import org.kylepitcock.legacyconnector.compat.machines.OwnItems;
 import org.kylepitcock.legacyconnector.core.pack.GeneratedPack;
 
 /**
  * Create's crushing wheels learn what the legacy crushers crush: every {@link Crushing#all()} recipe whose input Create has no crushing
- * or milling recipe for becomes a {@code create:crushing} recipe in the generated data pack, by Create's own rule only: a legacy ore
+ * or milling recipe for becomes a {@code create:crushing} recipe in the generated data pack. Ore processing stays local: a legacy ore
  * Create has a crushed ore of ({@code ore<Metal>} -> {@code create:crushed_raw_<metal>}) crushes like Create's own ores (crushed ore,
- * 75 % another, 75 % an experience nugget); nothing else is added (other mods' crushing results are not Create's rules).
+ * 75 % another, 75 % an experience nugget), other ores are left out ({@link OwnItems#isOre}); everything else gives the input's own
+ * mod's items where it has them ({@link OwnItems}).
  */
 public final class CreateCrushing {
     private static final Pattern ITEM = Pattern.compile("\"item\"\\s*:\\s*\"([^\"]+)\"");
@@ -42,7 +44,19 @@ public final class CreateCrushing {
                             .append("\"}],\"processing_time\":250,\"results\":[").append(result(crushed, 1, 1f)).append(',')
                             .append(result(crushed, 1, 0.75f)).append(',').append(result("create:experience_nugget", 1, 0.75f));
                 } else {
-                    continue; // Create's own rule covers only the ores it has a crushed ore of
+                    // ore processing stays local: an ore Create has no crushed ore of is not Create's to process
+                    if (OwnItems.isOre(r.input())) continue;
+                    // anything else gives the input's own mod's items where it has them (its dust), not the first registered crusher's
+                    String home = OwnItems.owner(r.input());
+                    var output = OwnItems.fit(r.output(), home);
+                    String main = id(output);
+                    if (main == null) continue;
+                    json = new StringBuilder("{\"type\":\"create:crushing\",\"ingredients\":[{\"item\":\"").append(in)
+                            .append("\"}],\"processing_time\":").append(legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$get$stackSize(output) > 1 ? 250 : 150).append(",\"results\":[")
+                            .append(result(main, legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$get$stackSize(output), 1f));
+                    var secondary = OwnItems.fit(r.secondary(), home);
+                    String second = secondary == null ? null : id(secondary);
+                    if (second != null && r.chance() > 0) json.append(',').append(result(second, legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$get$stackSize(secondary), r.chance() / 100f));
                 }
                 taken.add(in);
                 json.append("]}");

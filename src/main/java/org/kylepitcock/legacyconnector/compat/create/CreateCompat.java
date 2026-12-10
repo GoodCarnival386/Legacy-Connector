@@ -36,7 +36,7 @@ public final class CreateCompat {
         BlockMovementChecks.registerMovementAllowedCheck(CreateCompat::movementAllowed);
         BlockMovementChecks.registerBrittleCheck(CreateCompat::brittle);
         CreateCrushing.register();
-        // Create's mixer keeps Create's own alloys (brass): legacy machines' alloys are not its rules (CreateAlloying stays unregistered)
+        CreateAlloying.register();
         LOG.info("Create found: legacy blocks follow their piston rules on contraptions");
     }
 

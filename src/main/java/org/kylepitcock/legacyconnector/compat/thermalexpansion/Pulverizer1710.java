@@ -20,11 +20,7 @@ public final class Pulverizer1710 implements Crushing.Machine {
         OwnOreRules1710.register();
     }
 
-    /** TE's own rules cover every ore and dust of the ore dictionary ({@link OwnOreRules1710}); other machines' recipes are not its own. */
-    @Override
-    public boolean learns() {
-        return false;
-    }
+
 
     private Class<?> manager() throws ClassNotFoundException {
         if (manager == null) manager = Class.forName(MANAGER, true, Thread.currentThread().getContextClassLoader());

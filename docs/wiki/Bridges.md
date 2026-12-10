@@ -840,26 +840,31 @@ are registered (`primaryColor`). Part items list their new materials' subtypes o
 item lists once every mod has loaded (`ItemBridge.findDroppedSubtypes`), so those parts are items of their own like the native ones.
 Off by default: Tinkers keeps its own materials and those its add-ons send; `compat.tconstruct1710metals = true` in the config turns it on.
 
-## Crushing and alloying: each mod's own rules
+## Crushing and alloying shared between machines; ore processing stays each mod's own
 
-Every ore processor of the pack processes ores by its own mod's rules only; no machine takes another mod's recipes or results.
+Machines learn each other's recipes, but ore processing is never shared: an input that is an ore or an ore-processing intermediate (an
+ore dictionary name `ore<X>`, `cluster<X>`, `crushed<X>`, `dirtyGravel<X>`, `purified<X>`, `reduced<X>`, `clump<X>`, `shard<X>`,
+`crystal<X>`; `OwnItems.isOre`) is processed by each mod's own rules only.
 
 `compat/machines/Crushing` collects every crusher's recipes through adapters in each mod's compat package: Thermal Expansion 1.7.10's
 Pulverizer (`PulverizerManager`, `compat/thermalexpansion`) and RotaryCraft's Grinder (`RecipesGrinder`, `compat/rotarycraft`). Once every
 legacy mod has finished postInit (`ImcHooks.afterLoad`), `all()` holds them (one per input, first registered machine wins) plus the ore
-dictionary rules (`oreX` -> 2 `dustX`, `ingotX`/`gemX` -> `dustX`). Machines do not learn each other's recipes (`Machine.learns()`, false by
-default; `OwnItems` fits an output to the receiving mod's items should an adapter ever opt in):
+dictionary rules (`oreX` -> 2 `dustX`, `ingotX`/`gemX` -> `dustX`), and each machine (`Machine.learns()`, true by default) gets the
+non-ore recipes for inputs it does not take yet. A shared recipe makes the receiving machine's own mod's items (`compat/machines/OwnItems`):
+each output is swapped for that mod's item under the same ore dictionary name, where the mod has one. Ores, per mod:
 
-- RotaryCraft's Grinder: base RotaryCraft rules (every ore RotaryCraft knows -> 3 of its flakes; no ingots but its own).
-- Thermal Expansion: its own ore/dust rules (Pulverizer: ore -> 2 dust, ingot -> dust; Induction Smelter: ore + sand -> ingots) over every
-  ore dictionary name, run again by `compat/thermalexpansion/OwnOreRules1710` once every mod has loaded, so ores registered after TE's own
-  pass get them too.
+- RotaryCraft's Grinder: base RotaryCraft rules (every ore RotaryCraft knows -> 3 of its flakes).
+- Thermal Expansion: its own ore/dust rules (Pulverizer: ore -> 2 dust; Induction Smelter: ore + sand -> ingots) over every ore dictionary
+  name, run again by `compat/thermalexpansion/OwnOreRules1710` once every mod has loaded, so ores registered after TE's own pass get them.
 - Create (`compat/create/CreateCrushing`): a legacy ore Create has a crushed ore of (`ore<Metal>` -> `create:crushed_raw_<metal>`) crushes
-  like Create's own ores (crushed ore, 75 % another, 75 % an experience nugget); nothing else is added.
+  like Create's own ores (crushed ore, 75 % another, 75 % an experience nugget); other ores get no Create recipe. Non-ore inputs no
+  shipped crushing or milling recipe takes become `create:crushing` recipes giving the input's own mod's items.
 
 Switch: `bridges.crushing.enabled`.
 
-`compat/machines/Alloying` collects alloy makers' alloys the same way (Thermal Expansion 1.7.10's Induction Smelter, `SmelterManager`;
-Tinkers' Construct 1.7.10's smeltery, `Smeltery.getAlloyList`). Each keeps its own mod's alloys (`Machine.learns()` false by default), and
-Create's mixer keeps Create's own (`compat/create/CreateAlloying`, which turned legacy alloys into heated `create:mixing` recipes, is not
-registered). Switch: `bridges.alloying.enabled`.
+`compat/machines/Alloying` does the same for alloy makers (one alloy per output and input set, first registered machine wins): Thermal
+Expansion 1.7.10's Induction Smelter (`SmelterManager`; recipes with a flux input, i.e. ore smelting with sand, stay its own; two inputs
+only), Tinkers' Construct 1.7.10's smeltery (`Smeltery.getAlloyList`: a fluid mix counts as an item alloy when every fluid casts into an
+ingot at 144 mB, reduced to whole ingots; item alloys are added with `addAlloyMixing` when every ingot melts). With Create, alloys whose
+output no shipped mixing recipe makes become heated `create:mixing` recipes, with ingot/dust inputs as common tags
+(`compat/create/CreateAlloying`). Switch: `bridges.alloying.enabled`.

@@ -44,11 +44,11 @@ public final class Crushing {
         boolean add(Recipe recipe);
 
         /**
-         * Whether the machine learns other machines' recipes. False by default: every machine processes ores by its own mod's rules only
-         * (each mod's ore chain stays the mod's); an adapter may return true for a machine whose mod itself takes other mods' recipes.
+         * Whether the machine learns other machines' recipes (true by default). Ore processing is never shared ({@link OwnItems#isOre}):
+         * every machine processes ores by its own mod's rules; it learns the rest (ingot -> dust, bones, crops, ...).
          */
         default boolean learns() {
-            return false;
+            return true;
         }
     }
 
@@ -108,6 +108,7 @@ public final class Crushing {
             int added = 0;
             String home = homes.get(m);
             for (Recipe r : all) {
+                if (OwnItems.isOre(r.input())) continue; // ore processing stays each mod's own
                 try {
                     // the machine's own mod's items come out (its dust, not the first registered mod's)
                     if (!m.accepts(r.input()) && m.add(new Recipe(r.input(), OwnItems.fit(r.output(), home), OwnItems.fit(r.secondary(), home), r.chance(), r.source()))) added++;

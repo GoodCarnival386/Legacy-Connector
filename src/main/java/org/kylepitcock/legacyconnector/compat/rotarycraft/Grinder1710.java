@@ -26,15 +26,6 @@ public final class Grinder1710 implements Crushing.Machine {
         return grinder;
     }
 
-    /**
-     * Base RotaryCraft rules only: the Grinder turns every ore RotaryCraft knows (vanilla, DragonAPI's mod ores) into 3 of its flakes and
-     * crushes no ingots but its own; other mods' ingot -> dust and unknown ores are not its recipes.
-     */
-    @Override
-    public boolean learns() {
-        return false;
-    }
-
     @Override
     public String name() {
         return "RotaryCraft Grinder";

@@ -39,9 +39,9 @@ public final class Alloying {
         /** Adds the alloy through the mod's API; false when the machine cannot make it (too many inputs, no fluid for an item). */
         boolean add(Alloy alloy);
 
-        /** Whether the machine learns other machines' alloys. False by default: every alloy maker keeps its own mod's alloys only. */
+        /** Whether the machine learns other machines' alloys (true by default; alloys are not ore processing). */
         default boolean learns() {
-            return false;
+            return true;
         }
     }
 
