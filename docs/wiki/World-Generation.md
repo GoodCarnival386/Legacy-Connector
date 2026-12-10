@@ -281,6 +281,12 @@ no house's place), and handlers that only add vanilla's own 1.7.10 houses (Witch
 village has its own. Witchery's `TownWallMode`/`TownKeepMode` and cluster settings apply as in 1.7.10. Limits: the wall's block
 entity keeps the paths in memory only (as in 1.7.10), so a chunk saved before it ticked gets no wall, and the wall reads chunks
 that are not loaded as air.
+Water in a village that got legacy buildings is bearded: legacy components build anywhere around the village (walls, fences, outer
+paths) and their ground scans stop only at solid ground, so across a modern river (much deeper than 1.7.10's) they built down on the
+river bed, under the water. The village area (streets plus 11 blocks, legacy pieces plus 1) gets one `legacy_marker` piece per 8-block
+tile of water, its bottom at the water surface (more of them, up to 6, for deeper water: the fill fades with depth and the pieces add up);
+the noise step then builds land under them with the village's own terrain adaptation (vanilla: `beard_thin`), as it does under
+vanilla's houses. Marker pieces place nothing.
 **1.6.4, 1.5.2 and 1.4.7 village buildings** (the `v1_6_4` forward layer) ride the 1.7.10 path unchanged: those versions call the same
 `VillagerRegistry.registerVillageCreationHandler`, the loader renames `ComponentVillage`/`ComponentVillageStartPiece`/`StructureVillagePieceWeight` (flat
 `net.minecraft.src` names in 1.4.7) to the 1.7.10 `StructureVillagePieces` classes, and the components' int-id building calls (`placeBlockAtCurrentPosition`,
