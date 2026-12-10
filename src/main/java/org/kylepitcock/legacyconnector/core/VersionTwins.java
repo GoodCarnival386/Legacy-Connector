@@ -219,6 +219,41 @@ public final class VersionTwins {
         return twin != null ? twin : state;
     }
 
+    /** What happens instead when 1.7.10 code places a block whose mechanic moved to the newer version. */
+    @FunctionalInterface
+    public interface Placement {
+        /** The state to place instead (null: place nothing; the handler did what the block stood for). */
+        net.minecraft.world.level.block.state.BlockState place(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos,
+                                                               net.minecraft.world.level.block.state.BlockState state);
+    }
+
+    private static final Map<net.minecraft.world.level.block.Block, Placement> PLACEMENTS = new ConcurrentHashMap<>();
+
+    /** Registers what a 1.7.10 block's placement becomes (a compat class of a mod in two versions). */
+    public static void onPlacedBy1710(net.minecraft.world.level.block.Block older, Placement placement) {
+        PLACEMENTS.put(older, placement);
+    }
+
+    /**
+     * The state 1.7.10 code really places: the newer version's twin of a paired block (the newer block is the one kept; 1.7.10 code
+     * reading it back sees its own block, {@link #as1710}), or what a registered placement makes of it; null to place nothing.
+     */
+    public static net.minecraft.world.level.block.state.BlockState placedBy1710(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos,
+                                                                              net.minecraft.world.level.block.state.BlockState state) {
+        if (state == null || !blocksPaired && PLACEMENTS.isEmpty()) return state;
+        Placement placement = PLACEMENTS.get(state.getBlock());
+        if (placement != null) {
+            try {
+                return placement.place(level, pos, state);
+            } catch (RuntimeException | LinkageError e) {
+                LOG.debug("Placement of {} by its newer version failed: {}", state, e.toString());
+                return state;
+            }
+        }
+        var newer = AS_1122.get(state);
+        return newer != null ? newer : state;
+    }
+
     /** The modern state a block item of a legacy version places (its block with the metadata of the item's damage), or null. */
     private static net.minecraft.world.level.block.state.BlockState placedState(Item item, String version) {
         try {

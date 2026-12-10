@@ -270,6 +270,18 @@ mechanics that did not change are merged into the newer one, and mechanics that 
   - A grid TC6 has no recipe for is matched by TC4 itself, including TC4's research check.
   - The craft's aspect vis (with TC4's discounts) comes out of a TC4 wand in the player's inventory. The result shows only while a wand
     can pay. TC6's aura and crystals are not touched.
+- **Thaumcraft warp** works the same way in both versions, so it is one pool, TC6's (loader `transform/compat/WarpPoolMerge`, runtime
+  `compat/thaumcraft/Tc4WarpInTc6`). TC4's warp getters and setters use TC6's warp of the player: permanent is `PERMANENT`, sticky is
+  `NORMAL`, temporary is `TEMPORARY`. Both versions' warp events share TC6's counter, so together they fire no more often than one
+  version alone. A player's earlier TC4 warp is added to TC6's on first use. Without TC6, TC4 keeps its own.
+- **Thaumcraft flux** changed: TC4 leaves flux gas and goo blocks, TC6 keeps a flux value in each chunk's aura. The two are linked through
+  TC6 (`compat/thaumcraft/Tc4FluxInTc6`):
+  - Flux gas TC4 places adds its level to TC6's aura flux instead of standing in the world.
+  - Flux goo TC4 places is TC6's flux goo (`VersionTwins.onPlacedBy1710`).
+  - TC4's Flux Scrubber also drains TC6's aura flux, one point per cleaning, for the power and charge a cleaned block gives
+    (`transform/compat/FluxScrubberLink`).
+- **Placing the newer block** (generic, `VersionTwins.placedBy1710`, from 1.7.10's `World.setBlock`): when 1.7.10 code places a paired
+  block without a block entity, the newer version's block is placed. Reading it back, 1.7.10 code sees its own block.
 
 ## Legacy pack scripts as data
 

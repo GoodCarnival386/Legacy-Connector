@@ -22,5 +22,6 @@ public final class Compat1710 {
         org.kylepitcock.legacyconnector.compat.betterquesting.QuestBookBridge.register();
         org.kylepitcock.legacyconnector.compat.hqm.HqmBridge.register();
         org.kylepitcock.legacyconnector.compat.thaumcraft.Tc4NeiAllResearch.register();
+        org.kylepitcock.legacyconnector.compat.thaumcraft.Tc4FluxInTc6.register(); // TC4 flux is TC6 aura flux when both run
     }
 }
