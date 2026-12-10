@@ -84,6 +84,23 @@ Timing (`tools/dev/coremod-sites-1710-probe2.js`, dev class `CoremodHotPathBench
 
 With no hook listed at a place every row is the "no mods" row (one field read). The block collision shape was the one place whose listed cost mattered (a call for every block of every path search); the guard takes it from 69/96 to 13/35 ns. The other listed costs are the legacy views a hook needs (`setBlock` +180 ns, targeting +65 ns, Chroma's whole-method hook +7 microseconds per region), which the hooks' own bytecode does not make decidable: Fisk's `replaceSetBlock`/`skipSetBlock` take the world and block first, the target hook builds a list. Left as is.
 
+## Round 8b (grass side overlay, sprite load callback)
+
+| | hooks | hook methods replayed | places with no equivalent (hooks) | native places |
+|---|---|---|---|---|
+| round 8 | 245 | 154 | 7 (7) | 42 |
+| round 8b | 245 | 156 | 3 (3) | 42 |
+
+- `RenderBlocks.func_147808_b / func_147751_a / func_147736_d #replace:func_149990_e()` (DragonAPI `GrassIconEvent.fireSide`): REPLAYED as
+  `CoremodSitesBlockRender.GRASS_SIDE`. The shim standard block renderer now draws 1.7.10's fancy-grass side pass: grass sides untinted, then the tinted
+  `grass_side_overlay` (the hook's answer) over every side whose icon is `grass_side`. The three 1.7.10 renderers are one shim renderer, so one place.
+- `TextureAtlasSprite.func_147964_a(...)#tail` (ChromatiCraft `onIconLoad`): REPLAYED as `CoremodSitesSprite.SPRITE_LOADED`, at the end of the shim
+  `loadSprite` and at the block atlas upload (each legacy icon offered as a legacy sprite view with its frames and a 1.7.10 animation section). A section
+  the hook replaced or changed drives the 1.21 sprite ticker with 1.7.10's `updateAnimation` steps (`SpriteContents$Ticker.tickAndUpload`).
+- Still documented (3): the framebuffer shader pass and the world display lists (taken by the coordinator: GLSL 1.20 to core-profile translation in
+  GlCompat), and `WorldClient.func_72835_b #replace:func_73156_b` (ChromatiCraft `interceptClientChunkUpdates`): it skips 1.7.10's per-tick client
+  relight-check pass during rituals; the 1.21 client has no such pass, and skipping its light engine instead would leave changed blocks wrongly lit.
+
 ## Round 8 (the 29 documented 1.7.10 hooks of round 7, each given a 1.21 path where one exists)
 
 | | hooks | hook methods replayed | places with no equivalent (hooks) | native places |
