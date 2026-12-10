@@ -76,7 +76,7 @@ public final class VersionTwins {
                     newer.legacyId, newer.version, same.size(), smaller);
             return 0;
         }
-        String label = newer.name() + " " + newer.version + " & " + older.name() + " " + older.version;
+        String label = older.name() + " " + older.version + " & " + newer.name() + " " + newer.version; // oldest version first
         for (String name : same) {
             String hidden = a.get(name).toString();
             String shown = b.get(name).toString();

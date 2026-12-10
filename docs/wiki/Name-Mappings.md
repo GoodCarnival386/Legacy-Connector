@@ -140,7 +140,7 @@ A pack can run the same mod in two legacy versions (a 1.7.10 jar and a 1.12.2 ja
   turned down.
 - The newer version's item is the one shown: the older one is hidden from JEI and EMI, data pack recipes of both versions make the shown
   item and take either (`RecipeBridge`, `RecipeBridge1122`), and its tooltip names both versions
-  (`Electroblob's Wizardry 1.12.2 & Electroblob's Wizardry 1.7.10`). Both items stay registered, so worlds and each mod's own code
+  (oldest version first: `Electroblob's Wizardry 1.7.10 & Electroblob's Wizardry 1.12.2`). Both items stay registered, so worlds and each mod's own code
   (its machines check their own items) keep working; creative tabs still list both.
 
 ## Coverage
