@@ -164,6 +164,8 @@ public final class RenderContext {
         boolean flatGuiQuad;
         /** Set while a quad the legacy code gave no normal is emitted (LegacyVertices). */
         boolean noOwnNormal;
+        /** Set while RenderBlocks draws a standard block's faces (see {@link Capture#smooth}). */
+        boolean standardFaces;
         boolean armorLayering;
         final ArrayDeque<Attribs> attribs = new ArrayDeque<>();
         int matrixMode = GL_MODELVIEW;
@@ -244,6 +246,17 @@ public final class RenderContext {
         private ResourceLocation[] textures = new ResourceLocation[16];
         /** The 1.4.7 sprite sheet path bound when each quad was drawn (null: none; the quad's UVs are atlas UVs). */
         private String[] sheets = new String[16];
+        /** Whether each quad was drawn by RenderBlocks' standard block (the faces 1.7.10 lit with smooth lighting; see {@link #smooth}). */
+        private boolean[] smooth = new boolean[16];
+
+        /**
+         * Whether quad {@code q} came from {@code RenderBlocks.renderStandardBlock}, the only faces 1.7.10 lit with smooth lighting (ambient
+         * occlusion). A face a renderer drew itself ({@code renderFaceYPos} and the like, or raw vertices) was lit flat, by the brightness it
+         * set: Thaumcraft's warded glass drew its faces so, and under modern AO a wall of it showed each block as a shaded square.
+         */
+        public boolean smooth(int q) {
+            return smooth[q];
+        }
 
         public String sheet(int q) {
             return sheets[q];
@@ -282,9 +295,18 @@ public final class RenderContext {
             if (quads + 1 > textures.length) {
                 textures = java.util.Arrays.copyOf(textures, textures.length * 2);
                 sheets = java.util.Arrays.copyOf(sheets, sheets.length * 2);
+                smooth = java.util.Arrays.copyOf(smooth, smooth.length * 2);
             }
             return quads++;
         }
+    }
+
+    /** Marks the faces drawn until the matching call with false as a standard block's (smooth lit in 1.7.10); returns the previous value. */
+    public static boolean standardFaces(boolean on) {
+        State s = st();
+        boolean was = s.standardFaces;
+        s.standardFaces = on;
+        return was;
     }
 
     static State state() {
@@ -1360,6 +1382,7 @@ public final class RenderContext {
             org.joml.Matrix4f m = p.last().pose();
             int q = capture.add();
             capture.textures[q] = s.texture;
+            capture.smooth[q] = s.standardFaces;
             // a quad whose UVs came from an atlas icon is drawn against the atlas whatever sheet is bound by name: mapping its UVs as positions in the
             // sheet lands on a wrong tile (leaves drawn by renderStandardBlock next to a fruit overlay drawn by tile index of the block's sheet)
             boolean atlas = defaultSheets && (atlasUv(v0) || atlasUv(v1) || atlasUv(v2) || atlasUv(v3));

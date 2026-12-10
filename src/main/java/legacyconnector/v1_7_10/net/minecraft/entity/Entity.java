@@ -1056,7 +1056,34 @@ public abstract class Entity implements ICommandSender {
     }
 
     public String getCommandSenderName() {
+        if (mcc$entity instanceof org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHost && !mcc$entity.hasCustomName()) {
+            String inherited = mcc$inheritedVanillaName(getClass());
+            if (inherited != null) return inherited;
+        }
         return mcc$entity == null ? getClass().getSimpleName() : mcc$entity.getName().getString();
+    }
+
+    private static final java.util.Map<Class<?>, java.util.Optional<net.minecraft.world.entity.EntityType<?>>> INHERITED_NAMES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * The name of a legacy entity no one registered (a mod spawns a plain {@code EntityArrow}, or a subclass it never registered): 1.7.10
+     * named it by its class's EntityList entry, so a vanilla class (or the nearest vanilla class it extends, before any registered mod class)
+     * takes the modern vanilla type's name ("Arrow") instead of the Java class name ("EntityArrow"). Null for a registered entity or one
+     * with no vanilla ancestor.
+     */
+    private static String mcc$inheritedVanillaName(Class<?> cls) {
+        return INHERITED_NAMES.computeIfAbsent(cls, c -> {
+            var registry = legacyconnector.v1_7_10.cpw.mods.fml.common.registry.EntityRegistry.instance();
+            for (Class<?> k = c; k != null && Entity.class.isAssignableFrom(k); k = k.getSuperclass()) {
+                if (registry.lookupModSpawn(k, false) != null) return java.util.Optional.empty();
+                String legacyName = EntityList.classToStringMapping.get(k);
+                if (legacyName == null) continue;
+                var type = legacyconnector.v1_7_10.net.minecraft.tileentity.MobSpawnerBaseLogic.typeFor(legacyName);
+                if (type == null || !"minecraft".equals(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(type).getNamespace())) return java.util.Optional.empty();
+                return java.util.Optional.<net.minecraft.world.entity.EntityType<?>>of(type);
+            }
+            return java.util.Optional.empty();
+        }).map(t -> t.getDescription().getString()).orElse(null);
     }
 
     public IChatComponent getFormattedCommandSenderName() {

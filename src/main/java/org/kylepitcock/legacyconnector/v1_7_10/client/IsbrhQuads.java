@@ -106,8 +106,11 @@ final class IsbrhQuads {
                         Float.intBitsToFloat(data[i * 8 + 2]), Float.intBitsToFloat(data[i * 8 + 4]), Float.intBitsToFloat(data[i * 8 + 5])));
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/ISBRH").info("quad {} sheet {} sprite {} coloured {}{}", dir, sheet, quadSprite.contents().name(), coloured, sb);
             }
-            if (!coloured) out.add(new BakedQuad(data, -1, dir, quadSprite, true));
-            else out.add(new BakedQuad(data, -1, dir, quadSprite, unshade != 1.0F, uniform));
+            // Ambient occlusion only on a standard block's faces, which 1.7.10 lit smoothly (Capture.smooth); faces a renderer drew itself
+            // were lit flat (warded glass walls showed every block as a shaded square under AO)
+            boolean ao = capture.smooth(q);
+            if (!coloured) out.add(new BakedQuad(data, -1, dir, quadSprite, true, ao));
+            else out.add(new BakedQuad(data, -1, dir, quadSprite, unshade != 1.0F, uniform && ao));
         }
         return out;
     }
