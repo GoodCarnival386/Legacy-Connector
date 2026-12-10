@@ -42,9 +42,13 @@ public class FMLInterModComms {
     }
 
     private static boolean enqueue(String modId, IMCMessage message) {
-        if (!Loader.isModLoaded(modId)) return false;
         var active = LegacyModContainer1710.active();
-        message.sender = active == null ? "unknown" : active.getModId();
+        String sender = active == null ? "unknown" : active.getModId();
+        // a mod of another legacy version (or a 1.20.1 mod) reads its own version's queue
+        if (org.kylepitcock.legacyconnector.core.crossversion.CrossImc.elsewhere(modId, "1.7.10"))
+            return org.kylepitcock.legacyconnector.core.crossversion.CrossImc.forward("1.7.10", modId, message.key, message.value, sender);
+        if (!Loader.isModLoaded(modId)) return false;
+        message.sender = sender;
         QUEUE.computeIfAbsent(modId.toLowerCase(java.util.Locale.ROOT), k -> new ArrayList<>()).add(message);
         return true;
     }
@@ -54,6 +58,17 @@ public class FMLInterModComms {
         if (c == null) return com.google.common.collect.ImmutableList.of();
         List<IMCMessage> list = QUEUE.remove(c.getModId().toLowerCase(java.util.Locale.ROOT));
         return list == null ? com.google.common.collect.ImmutableList.of() : com.google.common.collect.ImmutableList.copyOf(list);
+    }
+
+    /** A message a mod of another legacy version sent to {@code modId} (see CrossImc): a String, a modern CompoundTag or a modern ItemStack. */
+    public static void mcc$receive(String modId, String key, Object value, String sender) {
+        Object v = value;
+        if (value instanceof net.minecraft.nbt.CompoundTag tag) v = new NBTTagCompound(tag);
+        else if (value instanceof net.minecraft.world.item.ItemStack stack) v = ItemStack.mcc$wrap(stack);
+        if (v == null) return;
+        IMCMessage message = new IMCMessage(key, v);
+        message.sender = sender;
+        QUEUE.computeIfAbsent(modId.toLowerCase(java.util.Locale.ROOT), k -> new ArrayList<>()).add(message);
     }
 
     /** The messages waiting for a mod (a copy; nothing is taken). */

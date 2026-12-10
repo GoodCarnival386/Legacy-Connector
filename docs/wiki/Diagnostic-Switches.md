@@ -13,7 +13,7 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-156 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+158 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
 ### Debug (27)
 
@@ -127,12 +127,13 @@ How they behave:
 | `legacyconnector.sharedCache` | path | `unset` | loader | Directory of a translation cache shared by several game directories or worktrees (read through on a local miss, published to after a translation); env LEGACYCONNECTOR_SHARED_CACHE is the fallback. |
 | `legacyconnector.translationThreads` | int | `0` | loader | Threads translating jars at once (0 = automatic). |
 
-### Compat (16)
+### Compat (17)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
 | `legacyconnector.bridges` | string | empty | loader | Comma list of library bridges to force on (replacement mod does not have to be present). |
 | `legacyconnector.chromaticraftEndWarmup` | toggle | `true` | runtime | ChromatiCraft compat: false stops generating the End arrival chunk at server start (the mod's one-time End setup then runs on the first End visit). |
+| `legacyconnector.crossVersion` | toggle | `true` | both | false turns off the bridge between legacy versions: calls from one version's mods into another version's classes (game objects converted), the shared ore dictionary and inter-mod messages, and other-version mods whose API links counting as loaded. |
 | `legacyconnector.forge1201` | string | `unset` | loader | true or false: 1.20.1 hosting on or off, wins over the config key. |
 | `legacyconnector.forge1201.softlink` | string | `true` | loader | false: references to missing 1.21.1 symbols fail at link time instead of becoming stand-ins (wins over the config key). |
 | `legacyconnector.inPlaceGuard` | toggle | `true` | runtime | false turns off the guard that keeps legacy in-place generators (huts, towers, dungeons) out of modern structures. |
@@ -189,7 +190,7 @@ How they behave:
 | `survey.sample` | int | `30` | loader | 1.20.1 mixin survey: number of samples per target. |
 | `triage.tables` | path | `unset` | loader | 1.20.1 mixin triage: directory with the rename tables. |
 
-### Internal (12)
+### Internal (13)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -197,6 +198,7 @@ How they behave:
 | `legacyconnector.coremodHooks` | string | `unset` | both | Set by the loader: files that list the coremod hook sites. |
 | `legacyconnector.coremodMixinRequests` | path | `unset` | both | Set by the loader: current-run original coremod mixin requests. |
 | `legacyconnector.coremodTransformEvidence` | path | `unset` | both | Set by the loader: current-run legacy coremod transform evidence. |
+| `legacyconnector.crossVersionMods` | string | empty | both | Set by the loader: family:modId pairs, mods of another legacy version whose API the family's mods link to (they count as loaded for them). |
 | `legacyconnector.forge1201.mods` | string | empty | both | Set by the loader: ids of the 1.20.1 mods translated in place. |
 | `legacyconnector.legacyApiPackages` | string | empty | both | Set by the loader: packages of the legacy APIs found in the jars. |
 | `legacyconnector.legacyApis` | string | empty | loader | Set by the loader: legacy API ids and versions found in the jars. |

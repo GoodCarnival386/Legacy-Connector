@@ -96,6 +96,14 @@ public final class LegacyJarTransformer {
 
     private java.util.Map<LegacyVersion, java.util.Set<String>> bundledByOtherVersions = java.util.Map.of();
 
+    /** Class to the family whose jars alone hold it, for calls into other versions' classes ({@link CrossVersionCalls}). */
+    private java.util.Map<String, LegacyVersion> crossVersionOwners = java.util.Map.of();
+
+    public LegacyJarTransformer crossVersionOwners(java.util.Map<String, LegacyVersion> owners) {
+        this.crossVersionOwners = owners;
+        return this;
+    }
+
     /**
      * Per version, the names of the classes that jars of the OTHER legacy versions hold. A 1.7.10 mod probing for an optional API (Thermal Expansion's
      * {@code Class.forName("buildcraft.api.tools.IToolWrench")}) must not have its use of it stubbed as absent when a 1.4.7 mod of the same game bundles it:
@@ -709,6 +717,19 @@ public final class LegacyJarTransformer {
         int downgraded = 0;
         for (ClassNode node : nodes.values()) downgraded += JvmDowngraderStubs.apply(node);
         if (downgraded > 0) result.notes.add(downgraded + " JVM Downgrader stub call(s) turned back into the Java 21 methods they replace");
+        // calls into classes only another legacy version's mods hold link through the cross-version bridge (game objects converted)
+        int crossCalls = 0, crossBridges = 0, crossSupers = 0, crossSkipped = 0;
+        for (ClassNode node : nodes.values()) {
+            CrossVersionCalls.Result r = CrossVersionCalls.apply(node, version, crossVersionOwners, hierarchy, shim);
+            if (r.bridges() > 0) hierarchy.addLocal(ClassInfo.of(node));
+            crossCalls += r.calls();
+            crossBridges += r.bridges();
+            crossSupers += r.superConstructors();
+            crossSkipped += r.skipped();
+        }
+        if (crossCalls + crossBridges + crossSupers > 0) result.notes.add(crossCalls + " call(s) into other legacy versions' classes linked through the cross-version bridge, "
+                + crossBridges + " bridge method(s) for overrides of their classes, " + crossSupers + " super constructor call(s) converted");
+        if (crossSkipped > 0) result.notes.add(crossSkipped + " call(s) into other legacy versions' classes could not be bridged (class file too old or unusual shape)");
         int absent = 0;
         for (ClassNode node : nodes.values()) absent += AbsentDependencyStubber.apply(node, hierarchy, result.links);
         if (absent > 0) result.notes.add(absent + " method(s) use mods that are not installed; they throw NoClassDefFoundError if called");

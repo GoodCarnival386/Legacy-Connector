@@ -114,8 +114,9 @@ public class Loader {
         for (ModContainer c : MCC$CORE_CONTAINERS) if (modname.equals(c.getModId())) return true;
         String lower = modname.toLowerCase(Locale.ROOT);
         if (lower.equals("forge") || lower.equals("fml") || lower.equals("mcp") || lower.equals("minecraft")) return true;
-        // a mod of the same name for another legacy version is not this one (its integration would crash on it)
-        if (LegacyMods.onlyOtherVersions(modname, "1.12.2")) return false;
+        // a mod of the same name for another legacy version is not this one (its integration would crash on it), unless its API is the same there:
+        // then every call links through the cross-version bridge
+        if (LegacyMods.onlyOtherVersions(modname, "1.12.2")) return LegacyMods.crossVersionLinkable(modname, "1.12.2");
         var record = LegacyMods.byLegacyId(modname);
         if (record != null) {
             // a mod that crashed while constructing or in preInit is disabled and its content hidden: other mods' integration skips it

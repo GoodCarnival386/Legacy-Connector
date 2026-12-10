@@ -53,15 +53,33 @@ public class OreDictionary {
         return id >= 0 && id < ID_TO_NAME.size() ? ID_TO_NAME.get(id) : "Unknown";
     }
 
-    public static synchronized String[] getOreNames() {
-        return ID_TO_NAME.toArray(new String[0]);
+    public static String[] getOreNames() {
+        // names other legacy versions registered (CrossOreDict) get ids here too; looked up outside the lock, as the other versions lock theirs
+        for (String name : org.kylepitcock.legacyconnector.v1_12_2.bridge.CrossVersion1122.foreignOreNames()) getOreID(name);
+        synchronized (OreDictionary.class) {
+            return ID_TO_NAME.toArray(new String[0]);
+        }
     }
 
-    public static synchronized boolean doesOreNameExist(String name) {
-        return NAME_TO_ID.containsKey(name);
+    public static boolean doesOreNameExist(String name) {
+        synchronized (OreDictionary.class) {
+            if (NAME_TO_ID.containsKey(name)) return true;
+        }
+        return org.kylepitcock.legacyconnector.v1_12_2.bridge.CrossVersion1122.foreignOreNames().contains(name);
     }
 
-    public static synchronized int[] getOreIDs(ItemStack stack) {
+    public static int[] getOreIDs(ItemStack stack) {
+        int[] own = ownOreIDs(stack);
+        if (stack == null || stack.isEmpty()) return own;
+        java.util.Set<String> foreign = org.kylepitcock.legacyconnector.v1_12_2.bridge.CrossVersion1122.foreignOreNames(stack);
+        if (foreign.isEmpty()) return own;
+        java.util.LinkedHashSet<Integer> ids = new java.util.LinkedHashSet<>();
+        for (int id : own) ids.add(id);
+        for (String name : foreign) ids.add(getOreID(name));
+        return ids.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    private static synchronized int[] ownOreIDs(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return new int[0];
         List<Integer> ids = new ArrayList<>();
         for (int oreId = 0; oreId < idToStack.size(); oreId++) {
@@ -77,14 +95,18 @@ public class OreDictionary {
         return out;
     }
 
-    public static synchronized NonNullList<ItemStack> getOres(String name) {
+    public static NonNullList<ItemStack> getOres(String name) {
         return getOres(name, true);
     }
 
-    public static synchronized NonNullList<ItemStack> getOres(String name, boolean alwaysCreateEntry) {
+    public static NonNullList<ItemStack> getOres(String name, boolean alwaysCreateEntry) {
         NonNullList<ItemStack> out = NonNullList.create();
-        Integer id = alwaysCreateEntry ? Integer.valueOf(getOreID(name)) : NAME_TO_ID.get(name);
-        if (id != null) for (ItemStack s : idToStack.get(id)) if (!s.isEmpty()) out.add(s);
+        synchronized (OreDictionary.class) {
+            Integer id = alwaysCreateEntry ? Integer.valueOf(getOreID(name)) : NAME_TO_ID.get(name);
+            if (id != null) for (ItemStack s : idToStack.get(id)) if (!s.isEmpty()) out.add(s);
+        }
+        // what other legacy versions registered under the name (CrossOreDict), as 1.12.2 stacks; outside the lock (the other versions lock theirs)
+        org.kylepitcock.legacyconnector.v1_12_2.bridge.CrossVersion1122.addForeignOres(name, out);
         return out;
     }
 
@@ -121,6 +143,7 @@ public class OreDictionary {
             for (ItemStack have : idToStack.get(id)) if (ItemStack.areItemsEqual(have, ore)) return;
             idToStack.get(id).add(ore.copy());
         }
+        org.kylepitcock.legacyconnector.core.crossversion.CrossOreDict.changed("1.12.2");
         MinecraftForge.EVENT_BUS.post(new OreRegisterEvent(name, ore));
     }
 

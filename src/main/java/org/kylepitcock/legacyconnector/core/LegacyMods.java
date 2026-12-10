@@ -315,6 +315,27 @@ public final class LegacyMods {
         return other;
     }
 
+    /**
+     * Whether a mod that only another legacy version has still counts as loaded for {@code version}'s mods: the loader found that every member their
+     * jars call on its classes exists (CrossVersionFit), so the calls link through the cross-version bridge. A mod whose API was rewritten between
+     * the versions stays absent for them, as do mods that failed to load.
+     */
+    public static boolean crossVersionLinkable(String id, String version) {
+        if (id == null || "false".equalsIgnoreCase(org.kylepitcock.legacyconnector.core.flags.Flags.CROSS_VERSION.get())) return false;
+        String want = family(version) + ":" + id.toLowerCase(Locale.ROOT);
+        boolean listed = false;
+        for (String pair : org.kylepitcock.legacyconnector.core.flags.Flags.CROSS_VERSION_MODS.get("").split(",")) {
+            if (pair.equals(want)) {
+                listed = true;
+                break;
+            }
+        }
+        if (!listed) return false;
+        LegacyModRecord record = byLegacyId(id);
+        return record == null || !org.kylepitcock.legacyconnector.core.LegacyLifecycle.hasFailed(record)
+                || org.kylepitcock.legacyconnector.core.LegacyLifecycle.isPartlyLoaded(record);
+    }
+
     /** True when at least one loaded legacy mod runs on the platform family of {@code version} (see {@link #family}). */
     public static synchronized boolean hasFamily(String version) {
         String wanted = family(version);

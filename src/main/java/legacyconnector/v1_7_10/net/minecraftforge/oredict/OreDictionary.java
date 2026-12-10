@@ -54,6 +54,7 @@ public class OreDictionary {
     }
 
     public static String[] getOreNames() {
+        for (String name : org.kylepitcock.legacyconnector.v1_7_10.bridge.CrossVersion1710.foreignOreNames()) getOreID(name);
         return idToName.toArray(new String[0]);
     }
 
@@ -95,6 +96,10 @@ public class OreDictionary {
             if (own != null && own.contains(id)) continue;
             if (!out.contains(id)) out.add(id);
         }
+        for (String name : org.kylepitcock.legacyconnector.v1_7_10.bridge.CrossVersion1710.foreignOreNames(stack)) {
+            int id = getOreID(name);
+            if (!out.contains(id)) out.add(id);
+        }
         return out.stream().mapToInt(Integer::intValue).toArray();
     }
 
@@ -110,6 +115,8 @@ public class OreDictionary {
         ArrayList<ItemStack> backing = idToStack.get(getOreID(name));
         ArrayList<ItemStack> out = new UnmodifiableArrayList<>(backing);
         List<ItemStack> modern = OreDictBridge.modernItemsCached(name);
+        // what other legacy versions registered under the name (CrossOreDict), as 1.7.10 stacks
+        org.kylepitcock.legacyconnector.v1_7_10.bridge.CrossVersion1710.addForeignOres(name, out);
         if (modern.isEmpty()) return out;
         // itemMatches(registered, modern): the same item, at any metadata (wildcard) or at the modern stack's own
         java.util.Set<Object> wildcard = new java.util.HashSet<>();
@@ -148,9 +155,9 @@ public class OreDictionary {
      */
     public static ArrayList<ItemStack> getOres(String name, boolean alwaysCreateEntry) {
         if (alwaysCreateEntry || name == null || nameToId.containsKey(name)) return getOres(name);
-        List<ItemStack> modern = OreDictBridge.modernItemsCached(name);
-        if (modern.isEmpty()) return EMPTY_LIST;
-        return new UnmodifiableArrayList<>(new ArrayList<>(modern));
+        ArrayList<ItemStack> out = new UnmodifiableArrayList<>(new ArrayList<>(OreDictBridge.modernItemsCached(name)));
+        org.kylepitcock.legacyconnector.v1_7_10.bridge.CrossVersion1710.addForeignOres(name, out);
+        return out.isEmpty() ? EMPTY_LIST : out;
     }
 
     /** Forge registered the vanilla ores here; the layer registers them from the modern tags on first lookup. */
@@ -165,7 +172,7 @@ public class OreDictionary {
     }
 
     public static boolean doesOreNameExist(String name) {
-        return nameToId.containsKey(name);
+        return nameToId.containsKey(name) || org.kylepitcock.legacyconnector.v1_7_10.bridge.CrossVersion1710.foreignOreNames().contains(name);
     }
 
     public static boolean containsMatch(boolean strict, ItemStack[] inputs, ItemStack... targets) {
@@ -234,6 +241,7 @@ public class OreDictionary {
         if (!mine.contains(id)) mine.add(id);
         itemToIds.computeIfAbsent(Item.getIdFromItem(copy.getItem()), k -> new java.util.HashSet<>()).add(id);
         OreDictBridge.onRegister(name, copy);
+        org.kylepitcock.legacyconnector.core.crossversion.CrossOreDict.changed("1.7.10");
         if (name.startsWith("stone") && copy.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBlock stone && copy.getItemDamage() != WILDCARD_VALUE) {
             // a mod's 1.8 stone (stoneAndesite, stoneGranitePolished, ...) stands for the vanilla one
             org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaEquivalents.considerOre(name, stone.mcc$block(), copy.getItemDamage());

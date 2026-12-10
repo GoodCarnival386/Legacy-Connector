@@ -115,6 +115,39 @@ same ids as its native build would clash at registration, which is the open limi
 with modern mods or another version through `CrossVersionPackages`; the unit adds the id isolation there. Per-library overrides: `experimental.sideBySideLibraries.include`/`.exclude`.
 Implementation: `loader/.../SideBySide.java` (plan, relocation), `SideBySidePlanner.java` (decision), `Forge1201Transformer` (1.20.1 application).
 
+## Mods of different legacy versions together
+
+Every legacy version runs on its own shim, so a 1.12.2 stack is a `legacyconnector.v1_12_2...ItemStack` and a 1.7.10 one a
+`legacyconnector.v1_7_10...ItemStack`, both views of a modern stack. Mods of all versions (Beta 1.7.3, 1.2.5 to 1.7.10, 1.12.2, and 1.20.1
+translated in place) meet through that modern object. One copy of a mod serves the mods of every version; nothing needs a second copy.
+
+- **Calls into another version's classes.** A class only another version's jars hold is linked to as it is (`CrossVersionPackages` keeps
+  shared packages apart). When the call's descriptor holds the caller's game types (stack, item, block, block state, world, entity, NBT
+  compound, fluid stack, tile entity), the loader (`transform/CrossVersionCalls`) turns it into `invokedynamic`, linked at first call by
+  `core.crossversion.CrossCalls`. The member is found by name, arity and convertible types. Each argument and the result go through
+  `CrossVersion.convert`: to the modern object, then to the other version's view (or kept modern for a 1.20.1 mod). Class files older than
+  Java 7 (most 1.7.10 mods) cannot hold `invokedynamic`; they get a generated static helper that hands the boxed arguments to
+  `CrossCalls.invoke`. Constructor calls become factory calls. A class that extends or implements another version's class gets bridge
+  methods with the other version's types, so the parent's calls reach its overrides, and its `super(...)` call converts its arguments.
+  Calls whose descriptors hold no game types link unchanged. Each family registers its kinds of game object in `CrossVersion1710`,
+  `CrossVersion1122` or `CrossVersionB173`.
+- **Which other-version mods count as loaded.** For each version, `transform/CrossVersionFit` checks every member its jars call on another
+  version's classes: name, arity, static or not, inherited members included. If all of them exist, that mod counts as loaded for the
+  version: `Loader.isModLoaded`, `@Optional` and integrations run. If the API was rewritten between the versions, the mod stays absent
+  for that version, as before, and the log names one missing member. A rewritten API needs an adapter in `compat/` that feeds the
+  other version's registry (Tinkers' Construct 1.12.2 add-ons on 1.7.10 Tinkers is one, see `compat/tinkers/Tinkers1122On1710`). The
+  result is cached in `.legacyconnector/cache/cross-version-fit.txt` and reaches the runtime as `legacyconnector.crossVersionMods`.
+- **One ore dictionary.** Each version keeps its own lists, but `getOres`, `getOreIDs`, `getOreNames` and `doesOreNameExist` also answer
+  with what the other versions registered (`core.crossversion.CrossOreDict`), converted, from the first registration on. The modern tags
+  that registrations are exported to only exist once data packs load. Wildcard metadata stays wildcard.
+- **Inter-mod messages.** An FMLInterModComms message to a mod of another version goes to that version's queue (`CrossImc`). NBT and
+  stacks arrive as that version's types; strings, and 1.12.2 resource locations as text, arrive as strings. A message to a 1.20.1 mod
+  goes through NeoForge's `InterModComms`.
+
+Switch: `legacyconnector.crossVersion=false` turns all of this off (other-version mods are absent again, calls are not rewritten).
+Not covered: a value only reflection hands over (`Method.invoke` with the caller's types), collections of game objects (a `List<ItemStack>`
+parameter passes the list as it is), and messages from a 1.20.1 mod to a legacy mod.
+
 ## Waila and NEI per legacy version
 
 The bridged package roots are the same on every version (`mcp/mobius/waila/`, `codechicken/nei/`, `codechicken/lib/`, `baubles/`); a bridge
