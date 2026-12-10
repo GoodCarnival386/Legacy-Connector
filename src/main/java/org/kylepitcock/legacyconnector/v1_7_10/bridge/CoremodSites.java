@@ -1379,6 +1379,7 @@ public final class CoremodSites {
     private static void report() {
         if (!ready()) return;
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) Client.RENDER_PRE.listed(); // registers the client places too (their class initialises on first use)
+        CoremodSitesWorld.touch(); // the second part of the catalog
         Map<String, Boolean> replayed = new HashMap<>();
         int sites = 0;
         for (Site s : SITES) {
