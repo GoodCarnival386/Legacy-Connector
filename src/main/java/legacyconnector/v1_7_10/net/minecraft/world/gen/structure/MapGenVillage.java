@@ -32,4 +32,24 @@ public class MapGenVillage extends MapGenStructure {
     protected StructureStart getStructureStart(int x, int z) {
         return null;
     }
+
+    /**
+     * A village's start. Modern villages are laid out by the modern game; this stands for one of them (its start chunk) where legacy code asks about
+     * the village it builds in (per-village building chances). It holds no pieces.
+     */
+    public static class Start extends StructureStart {
+        private boolean hasMoreThanTwoComponents = true;
+
+        public Start() {
+        }
+
+        public Start(legacyconnector.v1_7_10.net.minecraft.world.World world, java.util.Random rand, int chunkX, int chunkZ, int size) {
+            super(chunkX, chunkZ);
+        }
+
+        @Override
+        public boolean isSizeableStructure() {
+            return hasMoreThanTwoComponents;
+        }
+    }
 }

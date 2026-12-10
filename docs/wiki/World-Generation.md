@@ -268,6 +268,8 @@ vanilla makes it (its pools are not changed): the buildings become extra pieces 
 (`legacyconnector:legacy_village_building`), beside its streets with the front to the road, on free and dry ground only (a plot
 touching any other piece is skipped). How many: the share mod buildings had in a 1.7.10 village (their weights against vanilla's 91),
 counted against the village's own houses, and each building at most as often per village as 1.7.10 allowed (`villagePiecesLimit`).
+When a coremod replaced 1.7.10's village piece list (DragonAPI gives its buildings a per-village chance from the village's start chunk), that list is
+built for each village (a legacy `MapGenVillage.Start` at the modern village's start chunk), and a building it leaves out is not added there.
 Each added piece also carries the village's streets and other pieces, which its legacy component sees in 1.7.10's component
 list: streets as `Path`s, buildings as one-block `Path` strips along their street (code that takes the village's extent from its
 paths then covers the modern buildings, which reach deeper than 1.7.10's). This is how Witchery's town walls come back: its

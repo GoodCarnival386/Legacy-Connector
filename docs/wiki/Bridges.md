@@ -534,6 +534,14 @@ the one a mod was seen reading):
 - **Spectators:** 1.7.10 had no spectator mode, so legacy code sees a spectator as creative (`capabilities.isCreativeMode`,
   `ItemInWorldManager`, `PlayerControllerMP`): mods spare creative players their hazards (cold, heat, a dimension's curse).
 
+## Mods' tracks (1.7.10)
+
+A block of a class extending `BlockRailBase` (Railcraft's, LOTR's and other mods' tracks) stays a hosted legacy block (its own placement, shape solving,
+drops and rendering), and 1.21's minecarts ride it: where the cart's movement asks whether a block is a rail and reads the rail, a legacy track counts
+and is read through one registered proxy rail (`legacyconnector:legacy_track`, never placed), which answers from the legacy track with Forge's
+`getBasicRailMetadata` (1.7.10's track metadata 0-9 is `RailShape`'s order), `getRailMaxSpeed` and `onMinecartPass` (boosters, detectors,
+launchers). Minecart items place carts on them. Vanilla and modern rails are untouched (`LegacyRails`, `LegacyTrackMinecartMixin`).
+
 ## Late block properties and mod fluids (1.7.10)
 
 - A block of the water material that is no fluid block (underwater plants, corals) holds a water source, as a waterlogged block does

@@ -1021,6 +1021,36 @@ public final class CoremodSitesWorld {
         return a == null || ran;
     }
 
+    /**
+     * MapGenVillage.Start, in place of the village's piece list: the weighted buildings a village may get (DragonAPI filters mods' buildings by a
+     * per-village chance). Values: random, size, the village's start; returns the list.
+     */
+    public static final Site VILLAGE_PIECES = CoremodSites.site("village piece list",
+            new Class<?>[] {java.util.Random.class, int.class, legacyconnector.v1_7_10.net.minecraft.world.gen.structure.MapGenVillage.Start.class}, "net/minecraft/world/gen/structure/MapGenVillage$Start.<init>(Lnet/minecraft/world/World;Ljava/util/Random;III)V#replace:func_75084_a(Ljava/util/Random;I)Ljava/util/List;").returns(java.util.List.class);
+
+    /** The hooked piece list of the village being decorated (computed once per village: the buildings of one village ask in turn). */
+    private static final ThreadLocal<Object[]> VILLAGE_LIST = new ThreadLocal<>();
+
+    /** {@link #VILLAGE_PIECES} for the village whose start is at that chunk, or null without an answer. */
+    public static java.util.List<?> villagePieces(java.util.Random rand, int chunkX, int chunkZ) {
+        if (!VILLAGE_PIECES.active()) return null;
+        long key = net.minecraft.world.level.ChunkPos.asLong(chunkX, chunkZ);
+        Object[] cached = VILLAGE_LIST.get();
+        if (cached != null && (long) cached[0] == key && cached[1] == rand) return (java.util.List<?>) cached[2];
+        Object[] a = VILLAGE_PIECES.answer(rand, 0, new legacyconnector.v1_7_10.net.minecraft.world.gen.structure.MapGenVillage.Start(null, rand, chunkX, chunkZ, 0));
+        java.util.List<?> list = a != null && a[0] instanceof java.util.List<?> l ? l : null;
+        VILLAGE_LIST.set(new Object[] {key, rand, list});
+        return list;
+    }
+
+    /** EntityMinecart.updateOnTrack: whether the track boosts the cart (a powered rail). Values: cart, x, y, z, block, flag; returns the flag. */
+    public static final Site RAIL_POWERED = CoremodSites.site("track boosts the cart",
+            new Class<?>[] {ENTITY, int.class, int.class, int.class, BLOCK, boolean.class}, "net/minecraft/entity/item/EntityMinecart.func_145821_a(IIIDDLnet/minecraft/block/Block;I)V#after:aload 8").returns(boolean.class);
+
+    /** EntityMinecart.updateOnTrack: whether the track brakes the cart (an unpowered powered rail). Values as {@link #RAIL_POWERED}. */
+    public static final Site RAIL_DEPOWERED = CoremodSites.site("track brakes the cart",
+            new Class<?>[] {ENTITY, int.class, int.class, int.class, BLOCK, boolean.class}, "net/minecraft/entity/item/EntityMinecart.func_145821_a(IIIDDLnet/minecraft/block/Block;I)V#after:aload 8@2").returns(boolean.class);
+
     /** Initialises the class (the start report counts these places). */
     public static void touch() {}
 

@@ -121,6 +121,8 @@
     "ArmorKillLavaHookMixin",
     "InLavaHookMixin",
     "PlayerChunksHookMixin",
+    "LegacyTrackMinecartMixin",
+    "LegacyTrackMinecartItemMixin",
     "LivingEntityHurtAccess",
     "MobGoalsAccess",
     "EncoderCacheErrorsMixin",

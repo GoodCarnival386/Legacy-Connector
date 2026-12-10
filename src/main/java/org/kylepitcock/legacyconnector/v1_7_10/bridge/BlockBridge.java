@@ -441,6 +441,7 @@ public final class BlockBridge {
                 derivedId, legacyDomain, () -> ownName(block.getUnlocalizedName()), BlockBridge::idTaken, derivedId.getPath(), name);
         String legacyName = legacyDomain + ":" + name;
 
+        if (block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockRailBase) LegacyRails.ensureProxy(); // carts ride mods' tracks
         LegacyBlockAdapter adapter = (LegacyBlockAdapter) LegacyRegistrar.register(BuiltInRegistries.BLOCK, id, (net.minecraft.world.level.block.Block) LegacyBlockAdapter.create(block));
         if (!id.equals(derivedId)) {
             aliasRenamed(BuiltInRegistries.BLOCK, derivedId, id);

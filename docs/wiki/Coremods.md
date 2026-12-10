@@ -39,7 +39,7 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
 One line at start-up (all versions together):
 
 ```
-Legacy coremods put N hook(s) into their Minecraft's classes; M hook method(s) are replayed at K place(s) of the modern game, J place(s) have no equivalent yet
+Legacy coremods put N hook(s) into their Minecraft's classes; M hook method(s) are replayed at K place(s) of the modern game, J place(s) have no equivalent yet, H place(s) are performance or bug-fix patches the modern game handles itself
 ```
 
 - N: static hook calls the transformers inserted (a hook counts once per version list).
@@ -70,6 +70,9 @@ Each class below is a reason for "no equivalent"; examples are real sites.
 - **Per-packet interception.** SpaceCore's `Packet.processPacket` heads (93 sites): legacy packets travel in the layer's own payload, vanilla ones are
   modern types.
 - **Engine fixes the modern game does natively.** CoFH Core's stacking, collision-box and texture-tick patches; the 1.7.10 engine problem no longer exists.
+  The 1.7.10 places whose hooks were only performance replacements or fixes of 1.7.10's bugs and limits are listed in `CoremodSitesWorld.NATIVE`
+  with what handles them (1.21 itself, or the shim where it stands in for the 1.7.10 class); the start-up line counts them as handled, not missing,
+  and the full report lists each one.
 - **Pre-1.7 only methods** such as `Block.<init>` with the numeric id (an id clash reporter): the id facade has no clashes to report.
 - **Data model differences** where the hook edits legacy data (the enchantment list above, the peaceful regeneration constants as event objects).
 
