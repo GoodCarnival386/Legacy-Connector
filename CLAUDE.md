@@ -47,7 +47,8 @@ holding the hand-written shim under `src/main/java/legacyconnector/v1_7_10`, bri
 
 - Use JDK 21 (`export JAVA_HOME=$(/usr/libexec/java_home -v 21)` on macOS); the default JDK 26 fails with
   "Unsupported class file major version 70".
-- `./gradlew compileJava --rerun` (compileJava is non-incremental: the shim access widener rewrites class files), then
+- `./gradlew compileJava` (incremental: javac's output stays unwidened; `widenShimClasses` widens a copy in `build/classes/java/widened`, which
+  is the main source set's classes; `--rerun` only forces a full recompile), then
   `./gradlew generateShimIndex`. The latter catches "phantom field access" errors: shim code must read legacy fields
   that exist only as virtual fields through the `mcc$get$`/`mcc$set$` accessors. After moving source files, compare the
   count of `src/main/java/**/*.java` with the classes under `build/classes` (Gradle can silently drop moved classes).

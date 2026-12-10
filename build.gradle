@@ -8,6 +8,12 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.148'
 }
 
+// The main source set's classes are the widened copy of javac's output (task widenShimClasses, defined with compileJava below), set
+// before anything reads them. javac's own output stays unwidened, so compiles are incremental.
+def widenedClasses = layout.buildDirectory.dir('classes/java/widened')
+(sourceSets.main.output.classesDirs as ConfigurableFileCollection).setFrom(widenedClasses)
+(sourceSets.main.output.classesDirs as ConfigurableFileCollection).builtBy('widenShimClasses')
+
 // The root project is the *runtime* half of MC Compatibility: a normal NeoForge mod that contains the
 // re-implemented legacy APIs (the "shim", packages legacyconnector.v1_7_10 / legacyconnector.v1_12_2) and the bridges
 // that connect them to NeoForge. The :loader project is the service-layer half that translates jars.
@@ -457,10 +463,11 @@ tasks.named('processResources') {
 // Compile-only "legacy API" jars that look like the original Forge/Minecraft API to a Java 8 compiler.
 ['1_7_10', '1_12_2'].each { ver ->
     tasks.register("legacyApiStubs${ver}", JavaExec) {
-        dependsOn tasks.named('compileJava')
+        dependsOn tasks.named('widenShimClasses')
         classpath = configurations.loaderTools
         mainClass = 'org.kylepitcock.legacyconnector.loader.shim.LegacyApiStubGenerator'
-        def classDir = sourceSets.main.java.classesDirectory
+        // the widened classes: the stubs show the shim public, as the legacy API was to mods
+        def classDir = widenedClasses
         def out = layout.buildDirectory.file("legacy-api/legacy-api-${ver}.jar")
         inputs.dir classDir
         outputs.file out
@@ -948,22 +955,45 @@ interface InjectedExecOps {
     org.gradle.process.ExecOperations getExecOps()
 }
 
+// The file operations build steps use (Gradle 9 removed Project.sync / Project.copy outside tasks' own APIs).
+interface InjectedFileOps {
+    @javax.inject.Inject
+    org.gradle.api.file.FileSystemOperations getFs()
+}
+
 // Legacy mods were compiled with FML access transformers applied to Minecraft; the shim mirrors that by making its
 // classes and members public and non-final after compilation (see ShimAccessWidener).
-tasks.named('compileJava', JavaCompile) {
-    dependsOn ':loader:classes'
-    // The widener rewrites the compiled classes in place; an incremental compile would read them back (widened) as sources' dependencies.
-    options.incremental = false
+// javac's own output (build/classes/java/main) stays as compiled, so compileJava is incremental: a change recompiles the changed
+// sources and what depends on them, not all ~6,900 files. widenShimClasses copies that output to build/classes/java/widened and widens
+// the copy; the main source set's classes (runs, jars, the shim index, every task reading sourceSets.main.output) are that copy.
+// (Widening javac's output in place made an incremental compile read widened classes back as its sources' dependencies.)
+def widenShimClasses = tasks.register('widenShimClasses') {
+    group = 'build'
+    description = 'Copies the compiled classes and makes the shim public and non-final (ShimAccessWidener).'
+    def compiled = tasks.named('compileJava', JavaCompile).flatMap { it.destinationDirectory }
     // Through a configuration of this project: Gradle 9 refuses to resolve another project's configuration directly.
     def loaderClasspath = configurations.loaderTools
-    dependsOn loaderClasspath
+    inputs.dir(compiled).withPropertyName('compiled')
+    inputs.files(loaderClasspath).withPropertyName('widener')
+    outputs.dir(widenedClasses)
+    def fileOps = project.objects.newInstance(InjectedFileOps).fs
     def execOps = project.objects.newInstance(InjectedExecOps).execOps // Gradle 9 removed project.javaexec
+    def java21 = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
     doLast {
+        def out = widenedClasses.get().asFile
+        fileOps.sync {
+            from compiled
+            into out
+        }
         execOps.javaexec {
-            executable = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }.get().executablePath.asFile.absolutePath
+            executable = java21.get().executablePath.asFile.absolutePath
             classpath = loaderClasspath
             mainClass = 'org.kylepitcock.legacyconnector.loader.shim.ShimAccessWidener'
-            args destinationDirectory.get().asFile.absolutePath
+            args out.absolutePath
         }
     }
+}
+tasks.named('classes') { dependsOn widenShimClasses }
+tasks.named('compileJava', JavaCompile) {
+    dependsOn ':loader:classes'
 }
