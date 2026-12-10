@@ -104,6 +104,17 @@ public final class NeiBridge {
         PositionedStack result = h.getResultStack(i);
         List<Slot> inputs = slots(h.getIngredientStacks(i));
         List<Slot> outputs = slots(result == null ? List.of() : List.of(withRenderedItem(result)));
+        // A stack a handler lists among its ingredients but draws in or right of the result's column is a by-product (RotaryCraft's extractor
+        // lists its bonus item, tungsten flakes from tungsten solution, there): an output, so looking the item up finds the recipe
+        if (result != null) {
+            List<Slot> kept = new ArrayList<>(inputs.size());
+            List<Slot> extra = new ArrayList<>(outputs);
+            for (Slot s : inputs) (s.x() >= result.relx ? extra : kept).add(s);
+            if (extra.size() > outputs.size()) {
+                inputs = kept;
+                outputs = extra;
+            }
+        }
         if (i < h.arecipes.size() && h.arecipes.get(i) instanceof FluidSlots f) {
             inputs = new ArrayList<>(inputs);
             outputs = new ArrayList<>(outputs);

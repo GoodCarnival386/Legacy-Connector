@@ -93,9 +93,28 @@ public final class ModArrows1710 {
         if (name.length() >= prefix.length() && name.regionMatches(true, 0, prefix, 0, prefix.length())) name = name.substring(prefix.length());
         String lower = name.toLowerCase(Locale.ROOT);
         if (lower.startsWith(ns + "_") || lower.startsWith(ns + ".")) lower = lower.substring(ns.length() + 1);
-        boolean arrow = lower.replaceAll("[^a-z0-9]", "").equals("arrow");
+        boolean arrow = lower.replaceAll("[^a-z0-9]", "").equals("arrow") || groupArrow(ns, info.fallbackName());
         if (arrow) LOG.info("{} ({}) is a plain arrow: it is shot as a vanilla arrow", info.fallbackName(), cls.getName());
         return arrow;
+    }
+
+    /**
+     * A name whose last part is "arrow" ("projectilechevsky_arrow") under a prefix that is the mod's id or that another of the mod's entity names
+     * shares ("projectilechevsky_bolt"): the mod's projectiles named as a group, beside entities named otherwise (a turret), so that
+     * {@link #sharedPrefix} over all of them is empty.
+     */
+    private static boolean groupArrow(String ns, String name) {
+        int cut = -1;
+        for (int k = name.length() - 1; k >= 0 && cut < 0; k--) if ("_.:-".indexOf(name.charAt(k)) >= 0) cut = k;
+        if (cut <= 0 || !name.substring(cut + 1).replaceAll("[^A-Za-z0-9]", "").equalsIgnoreCase("arrow")) return false;
+        String head = name.substring(0, cut + 1);
+        if (head.substring(0, head.length() - 1).equalsIgnoreCase(ns)) return true;
+        for (LegacyHosts.Info i : LegacyHosts.all()) {
+            String other = i.fallbackName();
+            if (other == null || other.equals(name) || !i.id().getNamespace().equals(ns)) continue;
+            if (other.length() > head.length() && other.regionMatches(true, 0, head, 0, head.length())) return true;
+        }
+        return false;
     }
 
     /** The prefix all entity names of a mod share, up to a separator ("projectile_" of "projectile_Arrow", "projectile_Bolt"). */
