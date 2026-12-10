@@ -55,7 +55,9 @@ Legacy coremods put N hook(s) into their Minecraft's classes; M hook method(s) a
 
 Measured on the local 1.12.2 set (AppleCore, AutoRegLib, Charm, Quark, RandomThings, server and client): 103 hooks, 53 hook methods at 63 places, 32 places
 without equivalent, no hook failure (`tools/dev/agent-tasks/coremod-sites-1122.md`). Fisk's Heroes on a server: 44 hooks visible, 34 hook methods replayed,
-one place without equivalent. Counts of the other sets are in `coremod-sites-1710.md` and `coremod-sites-pre17.md`.
+one place without equivalent. 1.6.4 re-scan (OpenBlocks, OpenModsLib, NEI, Tinkers' Construct; 2026-12-10): 1 hook key, replayed (OpenBlocks' in-bed check);
+1.5.2 and 1.4.7 are counted from earlier records (no official jars to re-scan), 1.2.5 and Beta 1.7.3 have none. Counts of the other sets are in
+`coremod-sites-1710.md` and `coremod-sites-pre17.md`.
 
 ## What cannot be replayed
 
