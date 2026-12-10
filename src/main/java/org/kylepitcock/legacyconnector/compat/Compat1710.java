@@ -19,6 +19,7 @@ public final class Compat1710 {
         org.kylepitcock.legacyconnector.compat.rotarycraft.Grinder1710.register();
         org.kylepitcock.legacyconnector.compat.thermalexpansion.InductionSmelter1710.register();
         org.kylepitcock.legacyconnector.compat.tinkers.SmelteryAlloys1710.register();
+        org.kylepitcock.legacyconnector.compat.enderio.EnderIOHubMachines.register(); // SAG Mills and Alloy Smelters of both versions
         org.kylepitcock.legacyconnector.compat.betterquesting.QuestBookBridge.register();
         org.kylepitcock.legacyconnector.compat.hqm.HqmBridge.register();
         org.kylepitcock.legacyconnector.compat.thaumcraft.Tc4NeiAllResearch.register();

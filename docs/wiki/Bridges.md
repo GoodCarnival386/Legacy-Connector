@@ -272,11 +272,22 @@ mechanics that did not change are merged into the newer one, and mechanics that 
   (`RecipeLevel.IGNORE`); 1.12.2's own recipe for the same input wins; an ore dictionary input becomes one recipe per item (SAG Mill) or
   its first item (multi-input machines); fluids map by name. Grinding balls, conduits and capacitors are paired items
   (core/VersionTwins).
+  - The Enchanter takes 1.7.10's recipes for enchantments the 1.12.2 Enchanter has no recipe for (enchantments match by translation
+    key). The Soul Binder takes 1.7.10's plain recipes (an item and a soul make an item; what other mods add) whose output 1.12.2
+    does not make; 1.7.10 entity names become 1.12.2 ids. Ender IO's special soul binder recipes exist in 1.12.2 already.
+  - Both versions' SAG Mills and Alloy Smelters also join the pack's shared crushers and alloy makers (see "Crushing and alloying shared
+    between machines" below; `compat/enderio/EnderIOHubMachines`).
 - **Thaumcraft 4 and 6**: the arcane tables work differently, so TC6's Arcane Workbench also makes TC4's arcane recipes, each paid its own
   mod's way (loader `transform/compat/ArcaneTableMerge`, runtime `compat/thaumcraft/Tc4ArcaneInTc6`).
   - A grid TC6 has no recipe for is matched by TC4 itself, including TC4's research check.
   - The craft's aspect vis (with TC4's discounts) comes out of a TC4 wand in the player's inventory. The result shows only while a wand
     can pay. TC6's aura and crystals are not touched.
+- **Thaumcraft crucible and infusion** (loader `transform/compat/CrucibleInfusionMerge`, runtime `compat/thaumcraft/Tc4CrucibleInTc6`):
+  - The crucible works the same way in both versions, so TC6's crucible also makes TC4's crucible recipes. When TC6 has no recipe,
+    TC4 matches the catalyst and the crucible's aspects itself (with its research check); aspects match by name.
+  - Infusion changed (TC6's stabilizers and instability rules), so TC6's matrix runs TC4's infusion recipes TC6's way: TC4's result,
+    essentia and instability, TC6's process. TC4 recipes whose result is an NBT change, and TC4's infusion enchanting, stay TC4's.
+  - A TC4 recipe asking for an aspect TC6 removed cannot be made in TC6's crucible or matrix.
 - **Thaumcraft warp** works the same way in both versions, so it is one pool, TC6's (loader `transform/compat/WarpPoolMerge`, runtime
   `compat/thaumcraft/Tc4WarpInTc6`). TC4's warp getters and setters use TC6's warp of the player: permanent is `PERMANENT`, sticky is
   `NORMAL`, temporary is `TEMPORARY`. Both versions' warp events share TC6's counter, so together they fire no more often than one
@@ -909,7 +920,10 @@ ore dictionary name `ore<X>`, `cluster<X>`, `crushed<X>`, `dirtyGravel<X>`, `pur
 `crystal<X>`; `OwnItems.isOre`) is processed by each mod's own rules only.
 
 `compat/machines/Crushing` collects every crusher's recipes through adapters in each mod's compat package: Thermal Expansion 1.7.10's
-Pulverizer (`PulverizerManager`, `compat/thermalexpansion`) and RotaryCraft's Grinder (`RecipesGrinder`, `compat/rotarycraft`). Once every
+Pulverizer (`PulverizerManager`, `compat/thermalexpansion`), RotaryCraft's Grinder (`RecipesGrinder`, `compat/rotarycraft`) and Ender IO's
+SAG Mills of both versions (`compat/enderio/EnderIOHubMachines`; the 1.12.2 machine's stacks go through the modern item both versions
+share). Alloy makers, `compat/machines/Alloying`: Thermal Expansion's Induction Smelter, the Tinkers smeltery and Ender IO's Alloy Smelters of
+both versions. Once every
 legacy mod has finished postInit (`ImcHooks.afterLoad`), `all()` holds them (one per input, first registered machine wins) plus the ore
 dictionary rules (`oreX` -> 2 `dustX`, `ingotX`/`gemX` -> `dustX`), and each machine (`Machine.learns()`, true by default) gets the
 non-ore recipes for inputs it does not take yet. A shared recipe makes the receiving machine's own mod's items (`compat/machines/OwnItems`):

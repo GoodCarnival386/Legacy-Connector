@@ -1,6 +1,9 @@
 package org.kylepitcock.legacyconnector.compat.enderio;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.Map;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -60,6 +63,8 @@ public final class EnderIOMachineMerge {
             m.manyToOne(instance(loader, old + "alloy.AlloyRecipeManager"), instance(loader, neu + "alloysmelter.AlloyRecipeManager"), true);
             m.manyToOne(instance(loader, old + "slicensplice.SliceAndSpliceRecipeManager"), instance(loader, neu + "slicensplice.SliceAndSpliceRecipeManager"), false);
             m.vat(instance(loader, old + "vat.VatRecipeManager"), instance(loader, neu + "vat.VatRecipeManager"));
+            m.enchanter(oldPrefix);
+            m.soulBinder(oldPrefix);
             LOG.info("Ender IO 1.7.10 machine recipes merged into Ender IO 1.12.2: {} added, {} kept as 1.12.2 has its own, {} left out (no 1.12.2 item or fluid)",
                     m.added, m.kept, m.failed);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
@@ -199,6 +204,141 @@ public final class EnderIOMachineMerge {
             add.invoke(neu, recipe);
             added++;
         }
+    }
+
+    private Object registry12() throws ReflectiveOperationException {
+        return Class.forName(newPrefix + "crazypants.enderio.base.recipe.MachineRecipeRegistry", true, loader).getField("instance").get(null);
+    }
+
+    private Map<?, ?> machine12(String machineField) throws ReflectiveOperationException {
+        Object registry = registry12();
+        String machine = (String) registry.getClass().getField(machineField).get(null);
+        return (Map<?, ?>) registry.getClass().getMethod("getRecipesForMachine", String.class).invoke(registry, machine);
+    }
+
+    /** Every 1.7.10 machine recipe of these classes, from its registry (keyed by machine name, then uid). */
+    private List<Object> recipes1710(String oldPrefix, String type) throws ReflectiveOperationException {
+        Class<?> wanted = Class.forName(oldPrefix + type, true, loader);
+        Object registry = Class.forName(oldPrefix + "crazypants.enderio.machine.MachineRecipeRegistry", true, loader).getField("instance").get(null);
+        List<Object> out = new ArrayList<>();
+        for (Field f : registry.getClass().getDeclaredFields()) {
+            if (!Map.class.isAssignableFrom(f.getType()) || Modifier.isStatic(f.getModifiers())) continue;
+            f.setAccessible(true);
+            for (Object perMachine : ((Map<?, ?>) f.get(registry)).values()) {
+                if (!(perMachine instanceof Map<?, ?> byUid)) continue;
+                for (Object r : byUid.values()) if (r != null && r.getClass() == wanted) out.add(r);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Enchanter: a 1.7.10 recipe (an item per level for an enchantment) for an enchantment the 1.12.2 Enchanter has no recipe for becomes a
+     * 1.12.2 one. Enchantments match by their translation key (vanilla's are the same in both versions).
+     */
+    private void enchanter(String oldPrefix) throws ReflectiveOperationException {
+        Class<?> manager = Class.forName(oldPrefix + "crazypants.enderio.machine.enchanter.EnchanterRecipeManager", true, loader);
+        Object old = manager.getMethod("getInstance").invoke(null);
+        Set<Object> known = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (Object r : machine12("ENCHANTER").values()) known.add(r.getClass().getMethod("getEnchantment").invoke(r));
+        Class<?> things = Class.forName(newPrefix + "com.enderio.core.common.util.stackable.Things", true, loader);
+        Class<?> recipe = Class.forName(newPrefix + "crazypants.enderio.base.recipe.enchanter.EnchanterRecipe", true, loader);
+        Object registry = registry12();
+        for (Object r : (List<?>) old.getClass().getMethod("getRecipes").invoke(old)) {
+            Object ench = r.getClass().getMethod("getEnchantment").invoke(r);
+            var newer = ench instanceof legacyconnector.v1_7_10.net.minecraft.enchantment.Enchantment e ? enchantment1122(e.getName()) : null;
+            Object in = r.getClass().getMethod("getInput").invoke(r);
+            Object stack = newer == null || in == null ? null : newer(in.getClass().getMethod("getInput").invoke(in));
+            if (stack == null) {
+                failed++;
+                continue;
+            }
+            if (!known.add(newer)) {
+                kept++;
+                continue;
+            }
+            int perLevel = Math.max(1, (Integer) r.getClass().getMethod("getItemsPerLevel").invoke(r));
+            Object input = things.getConstructor().newInstance();
+            things.getMethod("add", STACK12).invoke(input, stack);
+            Object made = recipe.getConstructor(level12, things, int.class, legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.class, double.class)
+                    .newInstance(ignore, input, perLevel, newer, 1.0D);
+            registry.getClass().getMethod("registerRecipe", Class.forName(newPrefix + "crazypants.enderio.base.recipe.IMachineRecipe", true, loader))
+                    .invoke(registry, made);
+            added++;
+        }
+    }
+
+    private static legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment enchantment1122(String translationKey) {
+        if (translationKey == null) return null;
+        for (var e : legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.REGISTRY) {
+            if (e != null && translationKey.equals(e.getName())) return e;
+        }
+        return null;
+    }
+
+    /**
+     * Soul Binder: a plain 1.7.10 recipe (an item and a captured soul make an item; what other mods add) whose output the 1.12.2 Soul
+     * Binder does not make becomes a 1.12.2 one. Ender IO's own special recipes (spawners, reanimation, crystals) exist in 1.12.2 already.
+     */
+    private void soulBinder(String oldPrefix) throws ReflectiveOperationException {
+        Set<String> made12 = new HashSet<>();
+        for (Object r : machine12("SOULBINDER").values()) {
+            try {
+                made12.add(itemKey(Convert.itemFromLegacy(r.getClass().getMethod("getOutputStack").invoke(r))));
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                // a dynamic recipe without one output
+            }
+        }
+        Class<?> basic = Class.forName(newPrefix + "crazypants.enderio.base.recipe.soul.BasicSoulBinderRecipe", true, loader);
+        Class<?> location = legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation.class;
+        Object registry = registry12();
+        var register = registry.getClass().getMethod("registerRecipe", Class.forName(newPrefix + "crazypants.enderio.base.recipe.IMachineRecipe", true, loader));
+        for (Object r : recipes1710(oldPrefix, "crazypants.enderio.machine.soul.BasicSoulBinderRecipe")) {
+            Class<?> c = r.getClass();
+            Object in = newer(c.getMethod("getInputStack").invoke(r));
+            Object out = newer(c.getMethod("getOutputStack").invoke(r));
+            if (in == null || out == null) {
+                failed++;
+                continue;
+            }
+            if (!made12.add(itemKey(Convert.itemFromLegacy(out)))) {
+                kept++;
+                continue;
+            }
+            List<?> souls = (List<?>) c.getMethod("getSupportedSouls").invoke(r);
+            Object names = java.lang.reflect.Array.newInstance(location, souls.size());
+            for (int i = 0; i < souls.size(); i++) java.lang.reflect.Array.set(names, i, new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(soul(String.valueOf(souls.get(i)))));
+            int energy = (Integer) c.getMethod("getEnergyRequired").invoke(r);
+            int levels = (Integer) c.getMethod("getExperienceLevelsRequired").invoke(r);
+            String uid = "legacyconnector_1710_" + c.getMethod("getUid").invoke(r);
+            Object made = basic.getConstructor(STACK12, STACK12, int.class, int.class, String.class, level12, names.getClass())
+                    .newInstance(in, out, energy, levels, uid, ignore, names);
+            register.invoke(registry, made);
+            added++;
+        }
+    }
+
+    private static String itemKey(net.minecraft.world.item.ItemStack s) {
+        return s == null || s.isEmpty() ? "" : net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).toString();
+    }
+
+    /** 1.7.10 entity names (what the Soul Binder stores) as 1.12.2 entity ids. */
+    private static final Map<String, String> VANILLA_SOULS = Map.ofEntries(
+            Map.entry("PigZombie", "zombie_pigman"), Map.entry("CaveSpider", "cave_spider"), Map.entry("LavaSlime", "magma_cube"),
+            Map.entry("WitherBoss", "wither"), Map.entry("EnderDragon", "ender_dragon"), Map.entry("MushroomCow", "mooshroom"),
+            Map.entry("SnowMan", "snowman"), Map.entry("Ozelot", "ocelot"), Map.entry("VillagerGolem", "villager_golem"),
+            Map.entry("EntityHorse", "horse"), Map.entry("Skeleton", "skeleton"), Map.entry("Zombie", "zombie"));
+
+    static String soul(String legacy) {
+        String mapped = VANILLA_SOULS.get(legacy);
+        if (mapped != null) return "minecraft:" + mapped;
+        int dot = legacy.indexOf('.');
+        if (dot > 0) return legacy.substring(0, dot).toLowerCase(java.util.Locale.ROOT) + ":" + snake(legacy.substring(dot + 1));
+        return "minecraft:" + snake(legacy);
+    }
+
+    private static String snake(String name) {
+        return name.replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase(java.util.Locale.ROOT);
     }
 
     /** A vat recipe by its fluids: input fluid name and output fluid name. */
