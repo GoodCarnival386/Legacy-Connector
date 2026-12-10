@@ -80,7 +80,9 @@ public class Framebuffer {
         framebufferWidth = framebufferTextureWidth = width;
         framebufferHeight = framebufferTextureHeight = height;
         if (mcc$isMain || !renderThread() || width <= 0 || height <= 0) return;
-        if (mcc$target == null) mcc$target = new TextureTarget(width, height, useDepth, Minecraft.ON_OSX);
+        // through Object: an implicit TextureTarget -> RenderTarget upcast makes the verifier load both client classes to check the subtype (a
+        // dedicated server refuses that when it loads this class); a checkcast is only resolved when it runs
+        if (mcc$target == null) mcc$target = (RenderTarget) (Object) new TextureTarget(width, height, useDepth, Minecraft.ON_OSX);
         else if (mcc$target.width != width || mcc$target.height != height) mcc$target.resize(width, height, Minecraft.ON_OSX);
         mcc$target.setClearColor(framebufferColor[0], framebufferColor[1], framebufferColor[2], framebufferColor[3]);
         mcc$sync();

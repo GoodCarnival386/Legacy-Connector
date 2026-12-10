@@ -21,6 +21,8 @@ public enum Flags implements Switch {
     SELF_TEST_FAIL_FAST("legacyconnector.selfTestFailFast", Type.FLAG, "false", Category.TEST, "A failed silent-failure check during the self test throws instead of only being logged."),
     /** Any value: a dedicated server generates the client assets anyway (1.12.2, Beta 1.7.3) so the self test can check them. */
     ASSETS_SELF_TEST("legacyconnector.assetsSelfTest", Type.STRING, "unset", Category.TEST, "Any value: a dedicated server generates the client assets anyway (1.12.2, Beta 1.7.3) so the self test can check them."),
+    /** Folder of name.vert/name.frag legacy GLSL pairs that LegacyGlslTest translates, compiles and links with the real driver (hidden window); unset skips that test (gradle -PglslDir=...). */
+    GLSL_DIR("legacyconnector.glslDir", Type.STRING, "unset", Category.TEST, "Folder of name.vert/name.frag legacy GLSL pairs that LegacyGlslTest translates, compiles and links with the real driver (hidden window); unset skips that test (gradle -PglslDir=...)."),
     /** Comma list of 1.12.2 client proxy classes the server self test runs first, so their blockstate mappers and model registrations exist. */
     ASSETS_CLIENT_PROXIES("legacyconnector.assetsClientProxies", Type.STRING, "unset", Category.TEST, "Comma list of 1.12.2 client proxy classes the server self test runs first, so their blockstate mappers and model registrations exist."),
     /** Stops the server after this many ticks (0 = never). */

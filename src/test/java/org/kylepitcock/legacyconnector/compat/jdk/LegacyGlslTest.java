@@ -112,7 +112,7 @@ class LegacyGlslTest {
      */
     @Test
     void compilesWithTheDriver() throws Exception {
-        String dir = System.getProperty("legacyconnector.glslDir");
+        String dir = org.kylepitcock.legacyconnector.core.flags.Flags.GLSL_DIR.get();
         if (dir == null) return;
         List<String> failures = GlslDriverCheck.run(Path.of(dir));
         if (Files.isDirectory(Path.of(dir))) assertTrue(failures.isEmpty(), String.join("\n\n", failures));
