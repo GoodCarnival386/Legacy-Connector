@@ -42,7 +42,11 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylepitcock.le
         if (legacy == null && !createFailed) {
             try {
                 if (pending != null) {
-                    legacy = TileEntityBridge.createAndLoad(new NBTTagCompound(pending));
+                    // the object a generator set up before this chunk was written mid-generation (GenerationTiles), else from the saved data
+                    net.minecraft.world.level.Level in = level != null ? level
+                            : fallback != null && fallback.mcc$level() instanceof net.minecraft.server.level.WorldGenRegion r ? r.getLevel() : null;
+                    TileEntity kept = in == null ? null : GenerationTiles.take(in, worldPosition, pending.getString("id"));
+                    legacy = kept != null ? kept : TileEntityBridge.createAndLoad(new NBTTagCompound(pending));
                     pending = null;
                 }
                 if (legacy == null && (level != null || fallback != null)) {
@@ -175,7 +179,10 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylepitcock.le
     @Override
     public void setLevel(Level level) {
         super.setLevel(level);
-        if (legacy != null) legacy.setWorldObj(World.mcc$wrap(level));
+        if (legacy != null) {
+            GenerationTiles.forget(level, worldPosition, legacy);
+            legacy.setWorldObj(World.mcc$wrap(level));
+        }
         if (level instanceof net.minecraft.server.level.ServerLevel) {
             LIVE.add(this);
             listenForSaves();
@@ -430,6 +437,8 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylepitcock.le
             }, te, net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(getType()), getBlockPos().toShortString());
             if (fresh != null) lastGood = fresh;
             if (lastGood != null) tag.put("legacy", lastGood);
+            // saved from a chunk still generating (no level yet): the object keeps what its NBT does not carry (GenerationTiles)
+            if (level == null) GenerationTiles.keep(worldPosition, te);
         } else if (pending != null) {
             tag.put("legacy", pending);
         }

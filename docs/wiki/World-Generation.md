@@ -252,8 +252,24 @@ does not change: the same generator builds at the same places in the same decora
 - Cost: one block read per legacy write while a generator runs (the replaced block), and per chunk one empty structure check per
   generator. `/locate` with spacing 1 reads every chunk's saved structure data out to the nearest find (vanilla's own path; slow only
   when nothing is found within the radius).
-- Limits: one id per generator (a generator that builds several kinds of structure, like ChromatiCraft's dungeon generator, finds the
-  nearest of any kind); runs undone by `InPlaceStructureGuard` are not recorded; generators without a placed feature (registered after
+- Structure classes (`core/worldgen/LegacyStructureClasses`, 1.7.10 family: `v1_7_10/bridge/StructureClasses1710`): one generator
+  usually builds several kinds of structure, each by a class of its own. Every class of a legacy mod built on `WorldGenerator` itself
+  (not on the API's tree, plant, ore or lake generators) or on `StructureComponent` (not village houses) is a structure of its own,
+  `<mod>:legacy/<class>` (`ComponentWitchHut` -> `witch_hut`, `WorldGenMound` -> `mound`; generator string `class:<name>` in the
+  structure file). The classes come from the mods' jars (FML's scan data, followed up to the first API class), so the ids exist before
+  the data pack is built; a world generator class counts only when its code builds like a structure (it places or reads tile entities,
+  names chest loot, or writes blocks from 12 or more places; plant and ore generators loop over a few writes). A recorded build goes
+  to the outermost such class on the stack when the run made its first non-natural block (one stack walk per run that builds), else
+  to the generator's own id. The list is logged ("N legacy structure class(es) are structures of their own ...").
+- `/place structure` (`LegacyPlace`, set by `PlaceCommandLegacyStructureMixin` for the command's thread only, so chunk generation and
+  `/locate` never start one): a structure class is built where the command stands, under its mod's lock, as its generator builds it:
+  a world generator by its no-argument (or `boolean notify`) constructor and `generate` at that position; a component by a constructor
+  of the usual stand-alone forms (`(Random, x, z)`, `(direction, Random, x, z)`, `(Random, x, y, z)`, `(direction, Random, x, y, z)`),
+  continued by `buildComponent` and built whole. A legacy `MapGenStructure` made modern (`<mod>:legacy/<name>` of the section above)
+  lays out its start at the command's chunk without its own spacing check (`MapGenStructure.mcc$startAt`). Not placeable: a
+  generator's own id (running the whole generator again would also add its ores and plants), components that take other constructor
+  forms, and a structure that refuses the ground there (as it would in its own generation; logged "built nothing").
+- Limits: a generator that builds without classes of its own (ChromatiCraft's dungeon generator) keeps one id for all it builds; runs undone by `InPlaceStructureGuard` are not recorded; generators without a placed feature (registered after
   the data was built) and mod dimensions are not observed; 1.12.2 generators are not observed yet (their world does not report writes).
   Thresholds: `-Dlegacyconnector.locatable.buildMin`, `...madeMin`. Off: `structures.locatable=false` ([Configuration](Configuration.md)),
   which keeps the structures defined without biomes (so recorded starts still load) and records nothing.
@@ -278,9 +294,13 @@ the paths of the list it was given (each path widened by 20 blocks along it and 
 wall stands outside the village with gaps at its streets. Handlers are told apart by handler class and component class (Witchery's
 district registers one handler class for its wall, keep, watchtowers and town clusters), small components are added too (they take
 no house's place), and handlers that only add vanilla's own 1.7.10 houses (Witchery's town clusters) are left out, as the modern
-village has its own. Witchery's `TownWallMode`/`TownKeepMode` and cluster settings apply as in 1.7.10. Limits: the wall's block
-entity keeps the paths in memory only (as in 1.7.10), so a chunk saved before it ticked gets no wall, and the wall reads chunks
-that are not loaded as air.
+village has its own. Witchery's `TownWallMode`/`TownKeepMode` and cluster settings apply as in 1.7.10. The wall's block
+entity keeps the paths in memory only, not in its NBT (as in 1.7.10, which decorated loaded chunks only). A modern chunk is generated
+ahead and may be written to disk before it loads, so a legacy tile entity saved from a chunk that is still generating is kept as the
+object it is (`v1_7_10/adapter/GenerationTiles`, up to 512 per level, oldest dropped) and is the tile entity again when its chunk
+loads, if the saved data names the same tile entity; this applies to every legacy tile entity a generator or village piece set up in
+memory. Limits: a wall post saved and then dropped from that list, or left over a server restart before its chunk loaded, still
+gets no wall; the wall reads chunks that are not loaded as air.
 Water in a village that got legacy buildings is bearded: legacy components build anywhere around the village (walls, fences, outer
 paths) and their ground scans stop only at solid ground, so across a modern river (much deeper than 1.7.10's) they built down on the
 river bed, under the water. The village area (streets plus 11 blocks, legacy pieces plus 1) gets one `legacy_marker` piece per 8-block

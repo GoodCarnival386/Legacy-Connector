@@ -54,6 +54,8 @@ public final class WorldGenBridge {
             LegacyWorldGenFeature.addDecorator(WorldGenBridge::decorate);
             // the 1.7.10 world reports every write to InPlaceStructureGuard: what the generators build becomes locatable
             org.kylepitcock.legacyconnector.core.worldgen.LegacyGenerators.addObservableSource(WorldGenBridge::features);
+            // the structure classes inside those generators are structures of their own (/locate tells them apart, /place builds them)
+            StructureClasses1710.register();
             org.kylepitcock.legacyconnector.core.worldgen.LegacyGeneratorStructures.addNaturalBlocks(WorldGenBridge::naturalLegacyBlock);
         }
     }
