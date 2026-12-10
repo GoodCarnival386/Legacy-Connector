@@ -261,6 +261,10 @@ public final class LegacyConnector {
         GeneratedPack.addRecipeContributor((type, out) -> {
             if (type == net.minecraft.server.packs.PackType.SERVER_DATA) org.kylepitcock.legacyconnector.vb1_7_3.RecipesB173.generate(out);
         });
+        // last of the recipe contributors: the same thing from different mods shares a tag, and the legacy recipes above take any of it
+        org.kylepitcock.legacyconnector.v1_7_10.bridge.SameThings1710.register();
+        org.kylepitcock.legacyconnector.v1_12_2.bridge.SameThings1122.register();
+        GeneratedPack.addRecipeContributor(org.kylepitcock.legacyconnector.core.recipe.SameThings::contribute);
 
         IEventBus game = NeoForge.EVENT_BUS;
         // translated 1.20.1 mods read enchantments in their tags-updated handlers: the registries of that reload are the ones to read from (before the server exists)

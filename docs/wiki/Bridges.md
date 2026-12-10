@@ -571,6 +571,14 @@ track keeps its shape in its own state property (`getShapeProperty()`), packed i
 `meta` property and saved states are unchanged; a state saved before tracks were rails takes its `shape` from the metadata at its next shape
 update (carts follow the legacy shape meanwhile).
 
+A 1.12 mod's own minecart (hosted by `EntityHost1122`; a track mod may also swap every vanilla cart for its own on spawn) runs 1.12.2's
+Forge-patched rail physics from the shim's `EntityMinecart`, as 1.7.10 mod carts run 1.7.10's: `onUpdate` (gravity, rail or derailed movement,
+turning, picking up mobs, cart pushes, `MinecartUpdateEvent`), `moveAlongTrack` (slopes, rider push, golden rail brake and boost,
+`onMinecartPass`), `moveMinecartOnRail` capped by `getMaxSpeed()` (the rail's `getRailMaxSpeed`, then `getCurrentCartSpeedCapOnRail`, 1.2 at
+most), drag (0.96, 0.997 with a rider), Forge's air speed/drag settings and the cart-to-cart collision. Each step is a method the mod's cart may
+override; `MATRIX` (the rail shapes' end points) is public, since mods' own `moveAlongTrack` reads it. A vanilla rail answers by its modern shape,
+a mod's track through its own hooks. Views of game carts keep the modern cart's physics.
+
 ## Late block properties and mod fluids (1.7.10)
 
 - A block of the water material that is no fluid block (underwater plants, corals) holds a water source, as a waterlogged block does

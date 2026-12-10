@@ -51,6 +51,12 @@ public final class SideOnlyStripper {
         return (n.contains("subitems") || n.contains("subblocks") || n.contains("subtypes")) && !namesClientClass(m);
     }
 
+    /** A method named like a subtype listing ({@code addSubItems}, {@code getSubBlocks}, ...). */
+    private static boolean subtypeNamed(MethodNode m) {
+        String n = m.name.toLowerCase(java.util.Locale.ROOT);
+        return n.contains("subitems") || n.contains("subblocks") || n.contains("subtypes");
+    }
+
     /** True when the method's descriptor or code names a type of a {@code client} package (the game's, Forge's, FML's or the mod's own). */
     private static boolean namesClientClass(MethodNode m) {
         if (m.desc.contains("/client/") || m.signature != null && m.signature.contains("/client/")) return true;
@@ -138,15 +144,20 @@ public final class SideOnlyStripper {
         int before = node.fields.size() + node.methods.size();
         List<MethodNode> removed = new ArrayList<>();
         if (modernForge) {
-            // Client-only static signatures can make common interfaces unlinkable on a server.
+            // Client-only signatures can make common classes unlinkable on a server (and their methods unlistable).
             // Retain instance subtype callbacks for matching client/server registry IDs; the broader
-            // Forge stripping policy needs a subtype-discovery mechanism independent of client methods.
+            // Forge stripping policy (methods without client types, fields) needs a subtype-discovery mechanism independent of client methods.
             String annotation = "L" + shimPrefix + "net/minecraftforge/fml/relauncher/SideOnly;";
             Set<String> descriptors = Set.of(annotation);
             node.methods.removeIf(m -> {
                 boolean clientTypeInSignature = m.desc.contains("L" + shimPrefix + "net/minecraft/client/")
                         || m.desc.contains("L" + shimPrefix + "net/minecraftforge/client/");
-                boolean remove = "SERVER".equals(side) && (m.access & Opcodes.ACC_STATIC) != 0 && clientTypeInSignature
+                // Instance methods too (FML's SideTransformer removed them): an event subscriber class with a client-only
+                // instance method (Ender IO's ConduitGeometryUtil.addModeConnectorQuads(..., TextureAtlasSprite, ...)) cannot have
+                // its methods listed on a server, so registering its handlers failed and the whole mod was taken for client-only.
+                // Subtype listings stay whatever their signature (registry parity with the clients).
+                boolean keptInstance = (m.access & Opcodes.ACC_STATIC) == 0 && (listsSubtypes(m) || subtypeNamed(m));
+                boolean remove = "SERVER".equals(side) && !keptInstance && clientTypeInSignature
                         && (otherSide(m.visibleAnnotations, descriptors, side) || otherSide(m.invisibleAnnotations, descriptors, side));
                 if (remove) removed.add(m);
                 return remove;

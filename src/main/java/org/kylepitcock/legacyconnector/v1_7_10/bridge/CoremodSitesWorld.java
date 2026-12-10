@@ -428,8 +428,8 @@ public final class CoremodSitesWorld {
             .returns(boolean.class);
 
     /** The speed a pickaxe digs at when {@link #PICKAXE_TAKES} said so. Values: pickaxe, stack, block. */
-    public static final Site PICKAXE_SPEED = CoremodSites.site("pickaxe dig speed", new Class<?>[] {ITEM, STACK, BLOCK}, "net/minecraft/item/ItemPickaxe.func_150893_a(Lnet/minecraft/item/ItemStack;Lnet/minecraft/block/Block;)F#after:aload 2@2")
-            .returns(float.class);
+    public static final Site PICKAXE_SPEED = CoremodSites.site("pickaxe dig speed", new Class<?>[] {ITEM, STACK, BLOCK}, "net/minecraft/item/ItemPickaxe.func_150893_a(Lnet/minecraft/item/ItemStack;Lnet/minecraft/block/Block;)F#after:aload 2")
+            .returns(float.class); // the base key lists both hooks of the place; a bare "@2" key never matched (listed keys drop the repeat number), so the speed hook was never bound
 
     /** {@link #CREEPER_CREATED} for a creeper of a server level (its legacy tasks become goals of the creeper). */
     public static void creeperCreated(net.minecraft.world.entity.Mob creeper) {
@@ -769,7 +769,7 @@ public final class CoremodSitesWorld {
 
     /** EntityMob.attackEntityFrom: whether a hurt monster turns on its attacker. Values: mob, damage source, amount; returns the answer. */
     public static final Site AGGRO = CoremodSites.site("monster turns on its attacker",
-            new Class<?>[] {LIVING, legacyconnector.v1_7_10.net.minecraft.util.DamageSource.class, float.class}, "net/minecraft/entity/monster/EntityMob.func_70097_a(Lnet/minecraft/util/DamageSource;F)Z#after:aload 0", "net/minecraft/entity/monster/EntityPigZombie.func_70097_a(Lnet/minecraft/util/DamageSource;F)Z#before:ifeq@2").returns(boolean.class);
+            new Class<?>[] {LIVING, legacyconnector.v1_7_10.net.minecraft.util.DamageSource.class, float.class}, "net/minecraft/entity/monster/EntityMob.func_70097_a(Lnet/minecraft/util/DamageSource;F)Z#after:aload 0", "net/minecraft/entity/monster/EntityPigZombie.func_70097_a(Lnet/minecraft/util/DamageSource;F)Z#before:ifeq").returns(boolean.class);
 
     /** {@link #AGGRO}: false when a hook keeps a hurt monster from taking its attacker as target. */
     public static boolean aggro(LivingEntity mob, net.minecraft.world.damagesource.DamageSource source, float amount) {
@@ -833,10 +833,10 @@ public final class CoremodSitesWorld {
     }
 
     /** PathFinder / EntityAIDoorInteract: whether a block is a wooden door (mobs path through and open it). Value: block; returns the answer. */
-    public static final Site WOODEN_DOOR = CoremodSites.site("block is a wooden door", new Class<?>[] {BLOCK}, "net/minecraft/pathfinding/PathFinder.func_82565_a(Lnet/minecraft/entity/Entity;IIILnet/minecraft/pathfinding/PathPoint;ZZZ)I#after:aload 12", "net/minecraft/pathfinding/PathFinder.func_82565_a(Lnet/minecraft/entity/Entity;IIILnet/minecraft/pathfinding/PathPoint;ZZZ)I#after:aload 12@2", "net/minecraft/entity/ai/EntityAIDoorInteract.func_151503_a(III)Lnet/minecraft/block/BlockDoor;#after:aload 4").returns(boolean.class);
+    public static final Site WOODEN_DOOR = CoremodSites.site("block is a wooden door", new Class<?>[] {BLOCK}, "=net/minecraft/pathfinding/PathFinder.func_82565_a(Lnet/minecraft/entity/Entity;IIILnet/minecraft/pathfinding/PathPoint;ZZZ)I#after:aload 12", "=net/minecraft/pathfinding/PathFinder.func_82565_a(Lnet/minecraft/entity/Entity;IIILnet/minecraft/pathfinding/PathPoint;ZZZ)I#after:aload 12@2", "net/minecraft/entity/ai/EntityAIDoorInteract.func_151503_a(III)Lnet/minecraft/block/BlockDoor;#after:aload 4").returns(boolean.class);
 
     /** PathFinder: whether a block is a fence gate (passable while open). Value: block; returns the answer. */
-    public static final Site FENCE_GATE = CoremodSites.site("block is a fence gate", new Class<?>[] {BLOCK}, "net/minecraft/pathfinding/PathFinder.func_82565_a(Lnet/minecraft/entity/Entity;IIILnet/minecraft/pathfinding/PathPoint;ZZZ)I#after:aload 12@3").returns(boolean.class);
+    public static final Site FENCE_GATE = CoremodSites.site("block is a fence gate", new Class<?>[] {BLOCK}, "=net/minecraft/pathfinding/PathFinder.func_82565_a(Lnet/minecraft/entity/Entity;IIILnet/minecraft/pathfinding/PathPoint;ZZZ)I#after:aload 12@3").returns(boolean.class);
 
     /** EntityAINearestAttackableTarget's selector, last thing: whether a candidate may be targeted. Values: answer, task, candidate; returns the answer. */
     public static final Site TARGET_CANDIDATE = CoremodSites.site("target candidate allowed",
@@ -1006,8 +1006,20 @@ public final class CoremodSitesWorld {
             java.util.Map.entry("net/minecraft/world/chunk/Chunk.func_150807_a(IIILnet/minecraft/block/Block;I)Z#replace:func_76615_h(III)V@2", "1.21's light engine relights changed blocks"),
             java.util.Map.entry("net/minecraft/world/biome/BiomeGenBase.func_150560_b(Lnet/minecraft/world/World;Ljava/util/Random;[Lnet/minecraft/block/Block;[BIID)V#head", "1.21 profiles generation itself (JFR, /debug)"),
             java.util.Map.entry("net/minecraft/world/biome/BiomeGenBase.func_150560_b(Lnet/minecraft/world/World;Ljava/util/Random;[Lnet/minecraft/block/Block;[BIID)V#tail", "1.21 profiles generation itself (JFR, /debug)"),
+            // gameplay round 7
+            java.util.Map.entry("net/minecraft/entity/Entity.func_70091_d(DDD)V#replace:func_72945_a(Lnet/minecraft/entity/Entity;Lnet/minecraft/util/AxisAlignedBB;)Ljava/util/List;", "speed patch: a copy of the block-box gathering of moveEntity that leaves out entity boxes for entities that cannot be pushed; 1.21 movement asks only for entities that are solid to others"),
+            // client round 7
+            java.util.Map.entry("net/minecraft/client/gui/GuiChat.<clinit>()V#tail", "1.21 chat opens local files through its own open_file click action; untrusted links stay http(s) on purpose"),
+            java.util.Map.entry("net/minecraft/client/renderer/InventoryEffectRenderer.func_147044_g()V#after:aload 0", "GL blend state fix for the effect list; 1.21's effect list sets its own blend state"),
+            java.util.Map.entry("net/minecraft/client/network/NetHandlerPlayClient.func_147275_a(Lnet/minecraft/network/play/server/S18PacketEntityTeleport;)V#replace:func_149451_c()I", "1.21's client skips server teleports of entities it controls itself (isControlledByLocalInstance, ridden mounts)"),
+            java.util.Map.entry("net/minecraft/client/network/NetHandlerPlayClient.func_147259_a(Lnet/minecraft/network/play/server/S14PacketEntity;)V#replace:func_149062_c()B", "1.21's client skips server moves of entities it controls itself (isControlledByLocalInstance, ridden mounts)"),
+            java.util.Map.entry("net/minecraft/client/entity/EntityClientPlayerMP.func_110318_g()V#replace:func_110319_bJ()F", "1.21 sends the riding jump for any PlayerRideableJumping vehicle (no horse cast to crash on)"),
+            java.util.Map.entry("net/minecraft/client/audio/SoundManager.<init>(Lnet/minecraft/client/audio/SoundHandler;Lnet/minecraft/client/settings/GameSettings;)V#replace:newArrayList()Ljava/util/ArrayList;", "1.21's sound engine skips unknown and empty sounds instead of failing on null"),
             // pre-1.7 only (1.4.7 to 1.6.4 lists, classes renamed to 1.7.10's): a numeric-id clash reporter in the id-taking Block constructor
             java.util.Map.entry("net/minecraft/block/Block.<init>(ILnet/minecraft/block/material/Material;)V#replace:<init>()V", "blocks are registered by name in 1.21; the layer's numeric-id facade hands out ids that never clash"),
+            // worldgen round 7
+            java.util.Map.entry("net/minecraft/world/WorldServer.func_147454_a(IIILnet/minecraft/block/Block;II)V#replace:func_149674_a(Lnet/minecraft/world/World;IIILjava/util/Random;)V",
+                    "1.21 has no immediate scheduled-tick mode: the tick is queued and runs at ServerLevel.tickBlock, where SCHEDULED_TICK replays the hook"),
             java.util.Map.entry("net/minecraft/item/crafting/CraftingManager.func_92103_a(Lnet/minecraft/item/ItemStack;[Ljava/lang/Object;)Lnet/minecraft/item/crafting/ShapedRecipes;#replace:<init>(Lnet/minecraft/item/Item;)V", "ore dictionary names in shaped recipes are taken by the shim"));
 
     /** Whether a 1.7.10 place (its key, without an {@code @n} suffix) is one 1.21 handles itself. */
@@ -1067,11 +1079,11 @@ public final class CoremodSitesWorld {
 
     /** EntityMinecart.updateOnTrack: whether the track boosts the cart (a powered rail). Values: cart, x, y, z, block, flag; returns the flag. */
     public static final Site RAIL_POWERED = CoremodSites.site("track boosts the cart",
-            new Class<?>[] {ENTITY, int.class, int.class, int.class, BLOCK, boolean.class}, "net/minecraft/entity/item/EntityMinecart.func_145821_a(IIIDDLnet/minecraft/block/Block;I)V#after:aload 8").returns(boolean.class);
+            new Class<?>[] {ENTITY, int.class, int.class, int.class, BLOCK, boolean.class}, "=net/minecraft/entity/item/EntityMinecart.func_145821_a(IIIDDLnet/minecraft/block/Block;I)V#after:aload 8").returns(boolean.class);
 
     /** EntityMinecart.updateOnTrack: whether the track brakes the cart (an unpowered powered rail). Values as {@link #RAIL_POWERED}. */
     public static final Site RAIL_DEPOWERED = CoremodSites.site("track brakes the cart",
-            new Class<?>[] {ENTITY, int.class, int.class, int.class, BLOCK, boolean.class}, "net/minecraft/entity/item/EntityMinecart.func_145821_a(IIIDDLnet/minecraft/block/Block;I)V#after:aload 8@2").returns(boolean.class);
+            new Class<?>[] {ENTITY, int.class, int.class, int.class, BLOCK, boolean.class}, "=net/minecraft/entity/item/EntityMinecart.func_145821_a(IIIDDLnet/minecraft/block/Block;I)V#after:aload 8@2").returns(boolean.class);
 
     /** Initialises the class (the start report counts these places). */
     public static void touch() {}

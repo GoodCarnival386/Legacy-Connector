@@ -75,6 +75,8 @@ public class BlockGrass extends legacyconnector.v1_7_10.net.minecraft.block.Bloc
             super.updateTick(world, x, y, z, random);
             return;
         }
+        // a coremod place (CoremodSitesGen.GRASS_SPREAD): a hook runs the grass tick in 1.7.10's stead
+        if (world != null && !world.isRemote && org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesGen.spreadTick(world, x, y, z, random, this)) return;
         mcc$grassTick(world, x, y, z, random, legacyconnector.v1_7_10.net.minecraft.init.Blocks.dirt);
     }
 
