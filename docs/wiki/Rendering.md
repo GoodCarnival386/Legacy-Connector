@@ -163,6 +163,16 @@ Not covered: entity (mob) textures (their layouts changed), animated textures (w
 sheets of 1.5.2/1.6.4 mods that have no vanilla counterpart. Offline report: `./gradlew checkLegacyMod -PlegacyJar=... -PkeepDir=<dir>`
 keeps the translated jars, then `./gradlew textureReport -PlegacyJar=<dir>/a.translated.jar`. Pictures: `docs/screenshots/modernize/`.
 
+## The player's eye in legacy rendering (1.7.10)
+
+1.7.10's client player stood at eye level: its `posY` is the feet plus 1.62 (and `yOffset` 1.62), and legacy renderers place things
+relative to it (particle renderers that set their own camera offset from the viewer, world-space effects translated by `-posY`). The
+modern camera lowers the eye when the player sneaks (1.27), swims or crawls (0.4) or sleeps; with `posY` kept at 1.62 everything those
+renderers drew sank by the difference (ChromatiCraft's particles dropped when the player pressed shift). So during each frame's world
+render (from the sky stage to the end of `RenderWorldLastEvent`) the local player's `posY` and `yOffset` follow the camera's own eye height
+(`EntityPlayerSP.mcc$pinEye`, set in `RenderEvents1710`), the same value for every legacy renderer; outside it, and before every client tick,
+they are 1.62 again for game logic.
+
 ## Legacy loading screen (early window)
 
 The loader jar also offers FML's early loading window dressed as the Forge loading screen of 1.7.10 and 1.12.2: a white page, the old
