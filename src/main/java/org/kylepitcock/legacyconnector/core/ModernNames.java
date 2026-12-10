@@ -149,7 +149,7 @@ public final class ModernNames {
     }
 
     /** The legacy item's English name (lower case) from its mod's own translations, or null. */
-    private static String english(Item item, String namespace) {
+    static String english(Item item, String namespace) {
         try {
             LegacyVersion version = VersionLookup.ofNamespace(namespace).orElse(null);
             if (version == null || version == LegacyVersion.V1_20_1) return null;

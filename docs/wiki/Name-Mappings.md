@@ -128,6 +128,21 @@ added; the legacy ids stay.
 
 The log line `Modern names: N alias(es) for M legacy mod namespace(s), serving [...]` shows the result.
 
+## One mod in two versions
+
+A pack can run the same mod in two legacy versions (a 1.7.10 jar and a 1.12.2 jar of Electroblob's Wizardry, ids `wizardry` and
+`ebwizardry`). `core/VersionTwins` treats the same item of both as one, right after the modern names:
+
+- Mods are the same when their main class is (relocation prefixes aside). Ids decide nothing: unrelated mods share ids (the legacy
+  Enchiridion and the modern one), and mods change ids between versions.
+- Their items are paired by English name, and only when the two versions really hold the same content: at least 5 matching names and at
+  least 30 % of the smaller mod's items. A name two items of one mod share pairs nothing. The log names every pair and every mod pair
+  turned down.
+- The newer version's item is the one shown: the older one is hidden from JEI and EMI, data pack recipes of both versions make the shown
+  item and take either (`RecipeBridge`, `RecipeBridge1122`), and its tooltip names both versions
+  (`Electroblob's Wizardry 1.12.2 & Electroblob's Wizardry 1.7.10`). Both items stay registered, so worlds and each mod's own code
+  (its machines check their own items) keep working; creative tabs still list both.
+
 ## Coverage
 
 | Kind | Covered | Notes |

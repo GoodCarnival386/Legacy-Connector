@@ -226,6 +226,11 @@ public final class LegacyLifecycle {
         } catch (RuntimeException | LinkageError e) {
             LOG.warn("Modern names failed", e);
         }
+        try {
+            VersionTwins.apply(); // one mod in two legacy versions: its same items shown once
+        } catch (RuntimeException | LinkageError e) {
+            LOG.warn("Version twins failed", e);
+        }
         org.kylepitcock.legacyconnector.api.internal.AddonHost.enter(org.kylepitcock.legacyconnector.api.LegacyPhase.REGISTERED);
         org.kylepitcock.legacyconnector.core.flatten.VanillaFlattening.saveFixedItems();
         LOG.info("Legacy mods loaded in {} ms ({} failed)", System.currentTimeMillis() - start, FAILED.size() - CLIENT_ONLY.size());

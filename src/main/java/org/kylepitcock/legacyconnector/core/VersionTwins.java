@@ -1,0 +1,154 @@
+package org.kylepitcock.legacyconnector.core;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * One mod in two legacy versions of the pack (a 1.7.10 jar and a 1.12.2 jar of the same mod): the same block or item of both versions
+ * is one thing. Mods are the same when their main class is the same (relocation prefixes aside); ids are not trusted, since unrelated
+ * mods share ids and one mod changes its id between versions. Their items are paired by English name, and only when enough of them
+ * match (the two versions really hold the same content), never by name alone.
+ *
+ * <p>For each pair the newer version's item is shown: the older one is hidden from JEI and EMI, recipes the data pack holds make the
+ * shown one and take either, and the shown one's tooltip names both versions. Both items stay registered (worlds and each mod's own
+ * code keep theirs).
+ */
+public final class VersionTwins {
+    private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/VersionTwins");
+    /** Pairs below this many matching names, or below this share of the smaller mod's items, are not the same content. */
+    private static final int MIN_MATCHES = 5;
+    private static final double MIN_SHARE = 0.3;
+
+    /** Hidden item -> shown item, and every item of a pair -> both (modern ids). */
+    private static final Map<String, String> SHOWN = new ConcurrentHashMap<>();
+    private static final Map<String, List<String>> GROUP = new ConcurrentHashMap<>();
+    /** Shown item -> the mods of the pair, in version order ("Electroblob's Wizardry 1.7.10"). */
+    private static final Map<Item, String> MODS = new ConcurrentHashMap<>();
+    private static boolean listening;
+
+    private VersionTwins() {}
+
+    /** Pairs the items; once every legacy mod registered its content. */
+    public static synchronized void apply() {
+        Map<String, List<LegacyModRecord>> byClass = new LinkedHashMap<>();
+        for (LegacyModRecord m : LegacyMods.all()) {
+            if (m.mainClassName == null || !LegacyMods.shimHostedId(m.modernId)) continue;
+            byClass.computeIfAbsent(baseClass(m.mainClassName), k -> new ArrayList<>()).add(m);
+        }
+        int paired = 0;
+        for (List<LegacyModRecord> mods : byClass.values()) {
+            if (mods.size() < 2) continue;
+            mods.sort((a, b) -> compareVersions(a.version, b.version));
+            LegacyModRecord newest = mods.get(mods.size() - 1);
+            for (LegacyModRecord older : mods.subList(0, mods.size() - 1)) {
+                if (older.version != null && older.version.equals(newest.version)) continue; // two jars of one version: not this
+                paired += pair(older, newest);
+            }
+        }
+        if (paired > 0 && !listening) {
+            listening = true;
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(VersionTwins::tooltip);
+        }
+        if (paired > 0) LOG.info("Same mod in two versions: {} item(s) shown once", paired);
+    }
+
+    private static int pair(LegacyModRecord older, LegacyModRecord newer) {
+        Map<String, ResourceLocation> a = byName(older.modernId);
+        Map<String, ResourceLocation> b = byName(newer.modernId);
+        List<String> same = new ArrayList<>();
+        for (String name : a.keySet()) if (b.containsKey(name)) same.add(name);
+        int smaller = Math.min(a.size(), b.size());
+        if (same.size() < MIN_MATCHES || same.size() < smaller * MIN_SHARE) {
+            LOG.info("{} ({}) and {} ({}) share a main class but only {} of {} item names: not paired", older.legacyId, older.version,
+                    newer.legacyId, newer.version, same.size(), smaller);
+            return 0;
+        }
+        String label = newer.name() + " " + newer.version + " & " + older.name() + " " + older.version;
+        for (String name : same) {
+            String hidden = a.get(name).toString();
+            String shown = b.get(name).toString();
+            SHOWN.put(hidden, shown);
+            List<String> both = List.of(shown, hidden);
+            GROUP.put(hidden, both);
+            GROUP.put(shown, both);
+            Item shownItem = BuiltInRegistries.ITEM.get(b.get(name));
+            MODS.put(shownItem, label);
+            try {
+                org.kylepitcock.legacyconnector.compat.nei.NeiBridge.hideModern(new ItemStack(BuiltInRegistries.ITEM.get(a.get(name))));
+            } catch (RuntimeException | LinkageError e) {
+                // no recipe viewer bridge: nothing to hide from
+            }
+        }
+        LOG.info("{} ({}) and {} ({}) are one mod: {} of {} items paired", older.legacyId, older.version, newer.legacyId, newer.version,
+                same.size(), smaller);
+        return same.size();
+    }
+
+    /** The mod's items by English name (lower case); names two of its items share are left out. */
+    private static Map<String, ResourceLocation> byName(String namespace) {
+        Map<String, ResourceLocation> out = new HashMap<>();
+        Set<String> doubled = new java.util.HashSet<>();
+        for (var entry : BuiltInRegistries.ITEM.entrySet()) {
+            ResourceLocation id = entry.getKey().location();
+            if (!id.getNamespace().equals(namespace)) continue;
+            String english = ModernNames.english(entry.getValue(), namespace);
+            if (english == null) continue;
+            if (out.putIfAbsent(english, id) != null) doubled.add(english);
+        }
+        doubled.forEach(out::remove);
+        return out;
+    }
+
+    /** {@code a.b.Main} for {@code legacyconnector_relocated.v1_7_10.a.b.Main}. */
+    private static String baseClass(String name) {
+        return name.replaceFirst("^legacyconnector_relocated\\.[^.]+\\.", "");
+    }
+
+    private static int compareVersions(String a, String b) {
+        String[] x = (a == null ? "" : a).split("[^0-9]+");
+        String[] y = (b == null ? "" : b).split("[^0-9]+");
+        for (int i = 0; i < Math.max(x.length, y.length); i++) {
+            int p = i < x.length && !x[i].isEmpty() ? Integer.parseInt(x[i]) : 0;
+            int q = i < y.length && !y[i].isEmpty() ? Integer.parseInt(y[i]) : 0;
+            if (p != q) return Integer.compare(p, q);
+        }
+        return 0;
+    }
+
+    /** Ingredient item ids: each paired item also takes its twin. */
+    public static void widen(Set<String> ids) {
+        if (GROUP.isEmpty()) return;
+        for (String id : new ArrayList<>(ids)) {
+            List<String> both = GROUP.get(id);
+            if (both != null) ids.addAll(both);
+        }
+    }
+
+    /** A recipe result: a hidden twin becomes the shown item (same count and components). */
+    public static ItemStack result(ItemStack stack) {
+        if (SHOWN.isEmpty() || stack.isEmpty()) return stack;
+        String shown = SHOWN.get(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+        if (shown == null) return stack;
+        Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(shown));
+        ItemStack out = new ItemStack(item.builtInRegistryHolder(), stack.getCount(), stack.getComponentsPatch());
+        return out.isEmpty() ? stack : out;
+    }
+
+    private static void tooltip(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) {
+        String label = MODS.get(e.getItemStack().getItem());
+        if (label != null) e.getToolTip().add(Component.literal(label).withStyle(ChatFormatting.BLUE, ChatFormatting.ITALIC));
+    }
+}
