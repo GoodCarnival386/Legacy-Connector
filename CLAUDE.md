@@ -61,8 +61,8 @@ holding the hand-written shim under `src/main/java/legacyconnector/v1_7_10`, bri
   compile while one runs (per worktree; parallel workers each use their own worktree and `VERIFY_PORT_BASE`); kill a stale server of your
   own by its PID. `pkill -9 -f "serverSubTestRunProgramArg[s]"` kills every worktree's servers: use it only when no other worker or session runs one.
 - Translation results are cached per jar and mod set (`run-*/.legacyconnector/cache`). The key holds the loader build id, the runtime (the
-  embedded jar's hash; in development runs the runtime class files that legacy coremods read during translation, listed in
-  `cache/runtime-reads.txt`, or the whole build folders from `fml.modFolders` until a translating launch has written that list) and the shim index,
+  runtime class files that legacy coremods read during translation, listed in `cache/runtime-reads.txt`, from the embedded jar or the
+  development build folders; the whole jar / `fml.modFolders` folders until a translating launch has written that list) and the shim index,
   so a rebuilt loader, linker, stubber or shim re-translates by itself, and a runtime rebuild that no coremod reads keeps the cache; deleting
   the cache by hand is not needed.
 - Scripted client scenarios (real window, unattended): `tools/dev/verify-client.sh [scenario ...]`, scenarios in `tools/dev/verify/scenarios/*.txt` (verbs, `expect <regex> :: <JavaScript>`, `shot`, `logabsent`); results and screenshots in `build/devtools/verify-client/`; see wiki Development, "Client scenarios".

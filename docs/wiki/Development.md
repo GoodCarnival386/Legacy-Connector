@@ -105,13 +105,14 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
 - Translation results are cached per jar and mod set (`run-*/.legacyconnector/cache`). The key holds the loader build id (the compiled
   loader plus every table under `loader/src/main/resources/legacyconnector`, so a new call, class or library row re-translates too), the runtime's
   digest and the shim index digest, so a rebuilt loader, linker, stubber or shim re-translates by itself and no cache has to be deleted by
-  hand. Unused entries are pruned. The runtime's digest is the embedded jar's hash; in a development run, where the runtime comes from its
-  build folders, translation reads only the runtime classes that legacy coremods patch against (`LegacyCoreModTransformers.ShimLoader`), so
-  a translating launch records those entries in `cache/runtime-reads.txt` (`RuntimeReads`; a union over mod sets, kept by the pruning) and
-  later launches hash just those files (logged as "development runtime keyed on the N class files legacy coremods read", tens of ms). A
-  runtime rebuild that touches none of them keeps every cached jar. Without the list (a new cache folder) the whole `legacyconnector%%<dir>`
-  entries of `fml.modFolders` are hashed as before ("development runtime hashed", about 1.3 s); the launch that writes the list and the one
-  after it translate again, once.
+  hand. Unused entries are pruned. Translation reads only the runtime classes that legacy coremods patch against
+  (`LegacyCoreModTransformers.ShimLoader`) besides the shim index, so a translating launch records those entries in
+  `cache/runtime-reads.txt` (`RuntimeReads`; a union over mod sets, kept by the pruning) and later launches hash just those entries, from the
+  embedded runtime jar in a game ("runtime keyed on the N class files legacy coremods read") or from the build folders in a development run
+  ("development runtime keyed on ..."), tens of ms. A new build that changes none of them and no shim member keeps every cached jar (before,
+  every game build re-translated all legacy jars, about 2 minutes for an 85-jar pack). Without the list (a new cache folder) the whole
+  embedded jar is hashed, or in a development run the `legacyconnector%%<dir>` entries of `fml.modFolders` ("development runtime hashed",
+  about 1.3 s); the launch that writes the list and the one after it translate again, once.
 - **API-only libraries beside native 1.12.2 replacements.** Put the original Forge 1.12.2 API jar under `mods/1.12.2/api/` and set
   `mods.alias.<legacy-id>=<native-id>` in `config/legacyconnector.properties` (for example, `mods.alias.tconstruct=modernfoundry`). The
   loader isolates classes under each declared mod's main package, strips Forge entrypoint/config annotations, and exposes the original

@@ -1693,7 +1693,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         md.update(fileDigest(jar.existing()));
         if ("false".equals(LoaderFlags.FORGE1201_SOFTLINK.get())) md.update("nosoftlink".getBytes(StandardCharsets.UTF_8));
         md.update(LOADER_DIGEST);
-        // Any change to the embedded runtime (shim code, bridges) re-translates: no cache can outlive the build that wrote it.
+        // The runtime as translation sees it: the class files legacy coremods read (runtimeDigest); its shim surface is indexDigest.
         if (runtimeDigest != null) md.update(runtimeDigest);
         if (indexDigest != null) md.update(indexDigest);
         if (modSet != null) md.update(modSet);
@@ -1758,12 +1758,48 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 return null;
             }
             byte[] bytes = in.readAllBytes();
-            runtimeDigest = SplitPackageResolver.sha256().digest(bytes);
-            String hash = HexFormat.of().formatHex(runtimeDigest).substring(0, 16);
+            byte[] whole = SplitPackageResolver.sha256().digest(bytes);
+            String hash = HexFormat.of().formatHex(whole).substring(0, 16);
             Path target = cacheDir.resolve("legacyconnector-runtime-" + hash + ".jar");
             if (!Files.exists(target)) Files.write(target, bytes);
+            // like a development run: the key holds what translation reads of the runtime (RuntimeReads), not the whole jar, so a new
+            // build whose shim index and coremod-visible classes are unchanged keeps every translation (each build used to re-translate all)
+            embeddedRuntime = true;
+            runtimeDigest = embeddedRuntimeReadsDigest(cacheDir, target, whole);
             return target;
         }
+    }
+
+    /** Whether the runtime is the jar embedded in the loader (a game launch), not development build folders. */
+    private static volatile boolean embeddedRuntime;
+
+    /**
+     * Cache key for the embedded runtime: as {@link #devRuntimeReadsDigest}, the content (or absence) of the entries earlier translations read
+     * ({@code RuntimeReads}), here from the runtime jar; the shim index is keyed on its own. Without a record yet, the whole jar ({@code whole}).
+     */
+    static byte[] embeddedRuntimeReadsDigest(Path cacheDir, Path runtimeJar, byte[] whole) {
+        Path list = cacheDir.resolve(RUNTIME_READS);
+        if (!Files.isRegularFile(list)) return whole;
+        long started = System.nanoTime();
+        MessageDigest md = SplitPackageResolver.sha256();
+        md.update("runtime-reads".getBytes(StandardCharsets.UTF_8));
+        int n = 0;
+        try (ZipFile zip = new ZipFile(runtimeJar.toFile())) {
+            for (String line : Files.readAllLines(list, StandardCharsets.UTF_8).stream().filter(l -> !l.isBlank()).sorted().toList()) {
+                boolean probe = line.startsWith("?");
+                var e = zip.getEntry(probe ? line.substring(1) : line);
+                md.update(line.getBytes(StandardCharsets.UTF_8));
+                if (e == null || e.isDirectory()) md.update((byte) 0);
+                else if (probe) md.update((byte) 1);
+                else try (InputStream in = zip.getInputStream(e)) { md.update(in.readAllBytes()); }
+                n++;
+            }
+        } catch (IOException | RuntimeException e) {
+            LOG.debug("Legacy Connector: cannot read {}; the whole runtime counts", list, e);
+            return whole;
+        }
+        LOG.info("Legacy Connector: runtime keyed on the {} class files legacy coremods read ({} ms)", n, (System.nanoTime() - started) / 1_000_000);
+        return md.digest();
     }
 
     /** The runtime entries earlier translations read ({@code RuntimeReads}), one per line, kept in the cache folder. */
@@ -1806,7 +1842,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
 
     /** Adds this launch's {@code RuntimeReads} to the record (a union: entries of other mod sets stay). */
     private static void saveRuntimeReads(Path cacheDir) {
-        if (LoaderFlags.RUNTIME_CLASSES.get() == null || !translatedThisLaunch) return;
+        if ((LoaderFlags.RUNTIME_CLASSES.get() == null && !embeddedRuntime) || !translatedThisLaunch) return;
         var reads = org.kylepitcock.legacyconnector.loader.transform.RuntimeReads.entries();
         Path list = cacheDir.resolve(RUNTIME_READS);
         try {
