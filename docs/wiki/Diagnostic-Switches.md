@@ -13,9 +13,9 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-154 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+155 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
-### Debug (26)
+### Debug (27)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -29,6 +29,7 @@ How they behave:
 | `legacyconnector.debugIcons` | string | `unset` | runtime | 1.7.10: logs icon lookups of block classes whose name contains this text. |
 | `legacyconnector.debugItemBounds` | flag | `false` | runtime | Logs the inventory bounds of each block item handler once (also on with the LC_DEBUG environment variable). |
 | `legacyconnector.debugItems` | string | `unset` | runtime | 1.12.2: any value logs the mod items registered at start. |
+| `legacyconnector.dumpPacks` | string | `unset` | runtime | A folder, or true for .legacyconnector/pack-dump: every generated resource and data pack is written there when built (wins over debug.dumpPacks in legacyconnector.properties). |
 | `legacyconnector.dumpQuads` | flag | `false` | runtime | Dumps the quads captured from legacy block renderers. |
 | `legacyconnector.entityDataDiag` | flag | `false` | runtime | 1.20.1: logs every synched entity data id a mod defines, with the caller. |
 | `legacyconnector.failFast` | flag | `false` | runtime | A legacy mod that throws in a lifecycle phase aborts the load with its exception instead of being logged and skipped. |

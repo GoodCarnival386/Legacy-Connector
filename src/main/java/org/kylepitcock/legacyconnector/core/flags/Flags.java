@@ -148,6 +148,8 @@ public enum Flags implements Switch {
     /** Logs which legacy particle classes spawn near the camera. */
     PARTICLE_DEBUG("legacyconnector.particleDebug", Type.FLAG, "false", Category.DEBUG, "Logs which legacy particle classes spawn near the camera."),
     /** Logs every legacy sound handed to the sound engine. */
+    /** A folder, or true: every generated pack is written there when built (wins over debug.dumpPacks). */
+    DUMP_PACKS("legacyconnector.dumpPacks", Type.STRING, "unset", Category.DEBUG, "A folder, or true for .legacyconnector/pack-dump: every generated resource and data pack is written there when built (wins over debug.dumpPacks in legacyconnector.properties)."),
     SOUND_DEBUG("legacyconnector.soundDebug", Type.FLAG, "false", Category.DEBUG, "Logs every legacy sound handed to the sound engine."),
     /** Part of a legacy event handler name: logs the first 60 runs of matching handlers. */
     TRACE_HANDLERS("legacyconnector.traceHandlers", Type.STRING, "unset", Category.DEBUG, "Part of a legacy event handler name: logs the first 60 runs of matching handlers."),

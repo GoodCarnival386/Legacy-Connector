@@ -690,7 +690,7 @@ public final class LegacyConfig {
      * {@code true} means {@code .legacyconnector/pack-dump} in the game folder; empty or {@code false}: off (default).
      */
     public static java.nio.file.Path dumpPacksDir() {
-        String v = System.getProperty("legacyconnector.dumpPacks");
+        String v = org.kylepitcock.legacyconnector.core.flags.Flags.DUMP_PACKS.get();
         if (v == null || v.isBlank()) v = string("debug.dumpPacks", "");
         v = v.trim();
         if (v.isEmpty() || v.equalsIgnoreCase("false")) return null;
