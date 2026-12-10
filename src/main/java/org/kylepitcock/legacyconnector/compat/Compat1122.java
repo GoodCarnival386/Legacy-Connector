@@ -10,6 +10,7 @@ public final class Compat1122 {
 
     public static void register() {
         FoundryMaterials1122.register();
+        org.kylepitcock.legacyconnector.compat.endercore.EnderCoreElytra1122.register();
     }
 
     public static void beforePreInit() {
