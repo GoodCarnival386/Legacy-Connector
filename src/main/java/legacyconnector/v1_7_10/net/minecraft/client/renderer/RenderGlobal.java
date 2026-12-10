@@ -35,6 +35,13 @@ public class RenderGlobal {
     @Deprecated
     public legacyconnector.v1_7_10.net.minecraft.client.Minecraft mc;
 
+    /**
+     * 1.7.10 drew the chunk display lists of a render pass here; the modern level renderer draws the sections itself, so nothing is left to do (a
+     * coremod hook that stands in for this call runs at the modern pass, CoremodSitesRender.CHUNK_PASS, and then calls it).
+     */
+    public void renderAllRenderLists(int pass, double partialTicks) {
+    }
+
     public static legacyconnector.v1_7_10.net.minecraft.client.multiplayer.WorldClient mcc$get$theWorld(RenderGlobal self) {
         return legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$theWorld(legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft());
     }

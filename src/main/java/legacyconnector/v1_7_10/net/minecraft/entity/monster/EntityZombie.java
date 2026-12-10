@@ -216,4 +216,18 @@ public class EntityZombie extends EntityMob {
     public boolean isAIEnabled() {
         return true;
     }
+
+    /**
+     * 1.7.10's zombie spawn data: whether the zombie spawns as a child ({@code field_142048_a}) and as a villager ({@code field_142046_b}). In 1.21 this
+     * is the baby/jockey ZombieGroupData; coremod hooks get this view of it (coremod place {@code CoremodSitesServer.ZOMBIE_GROUP}).
+     */
+    public static class GroupData implements legacyconnector.v1_7_10.net.minecraft.entity.IEntityLivingData {
+        public boolean field_142048_a;
+        public boolean field_142046_b;
+
+        public GroupData(boolean child, boolean villager) {
+            this.field_142048_a = child;
+            this.field_142046_b = villager;
+        }
+    }
 }

@@ -15,6 +15,8 @@ public class GameSettings {
     public float gammaSetting = 0.0F;
     public int thirdPersonView = 0;
     public boolean hideGUI = false;
+    /** 1.7.10's cloud switch (with renderDistanceChunks >= 4 it decided shouldRenderClouds); copied from the modern options by the coremod place of that method. */
+    public boolean clouds = true;
     public boolean showDebugInfo = false;
     public String language = "en_US";
     public boolean advancedItemTooltips = false;

@@ -330,6 +330,18 @@ public class RenderBlocks {
         return renderStandardBlockWithColorMultiplier(block, x, y, z, (c >> 16 & 255) / 255.0F, (c >> 8 & 255) / 255.0F, (c & 255) / 255.0F);
     }
 
+    /**
+     * renderBlockByRenderType's standard block (render type 0): a coremod hook may draw it in its stead (CoremodSitesBlockRender.STANDARD_BLOCK).
+     * Also used by the layer's per-position standard block handler, which stands for that dispatch.
+     */
+    public boolean mcc$standardBlock(Block block, int x, int y, int z) {
+        if (org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesBlockRender.STANDARD_BLOCK.listed()) {
+            Boolean drawn = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesBlockRender.standardBlock(this, block, x, y, z);
+            if (drawn != null) return drawn;
+        }
+        return renderStandardBlock(block, x, y, z);
+    }
+
     public boolean renderStandardBlockWithColorMultiplier(Block block, int x, int y, int z, float r, float g, float b) {
         Tessellator t = Tessellator.mcc$get$instance();
         long saved = t.mcc$colorState();
@@ -935,7 +947,7 @@ public class RenderBlocks {
             block.setBlockBoundsBasedOnState(this.blockAccess, i, j, k);
             this.setRenderBoundsFromBlock(block);
             if (l == 0) {
-                return this.renderStandardBlock(block, i, j, k);
+                return this.mcc$standardBlock(block, i, j, k);
             } else if (l == 4) {
                 return this.renderBlockLiquid(block, i, j, k);
             } else if (l == 31) {
@@ -4448,10 +4460,10 @@ public class RenderBlocks {
             double d6 = 0.001F;
             if (this.renderAllFaces || flag) {
                 flag2 = true;
-                IIcon iicon = this.getBlockIconFromSideAndMetadata(block, 1, i1);
+                IIcon iicon = this.mcc$liquidIcon(block, 1, i1, i, j, k);
                 float f7 = (float)BlockLiquid.getFlowDirection(this.blockAccess, i, j, k, material);
                 if (f7 > -999.0F) {
-                    iicon = this.getBlockIconFromSideAndMetadata(block, 2, i1);
+                    iicon = this.mcc$liquidIcon(block, 2, i1, i, j, k);
                 }
 
                 d2 -= d6;
@@ -4527,7 +4539,7 @@ public class RenderBlocks {
                     l1++;
                 }
 
-                IIcon iicon1 = this.getBlockIconFromSideAndMetadata(block, k1 + 2, i1);
+                IIcon iicon1 = this.mcc$liquidIcon(block, k1 + 2, i1, i, j, k);
                 if (this.renderAllFaces || aboolean[k1]) {
                     double d9;
                     double d11;
@@ -4590,6 +4602,15 @@ public class RenderBlocks {
             this.renderMaxY = d1;
             return flag2;
         }
+    }
+
+    /** The icon of a liquid face: its metadata icon, or a coremod hook's world icon there (CoremodSitesBlockRender.LIQUID_ICON). */
+    private IIcon mcc$liquidIcon(Block block, int side, int meta, int x, int y, int z) {
+        if (org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesBlockRender.LIQUID_ICON.listed()) {
+            IIcon icon = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesBlockRender.liquidIcon(this, block, side, meta, x, y, z);
+            if (icon != null) return icon;
+        }
+        return this.getBlockIconFromSideAndMetadata(block, side, meta);
     }
 
     public float getLiquidHeight(int i, int j, int k, Material material) {
