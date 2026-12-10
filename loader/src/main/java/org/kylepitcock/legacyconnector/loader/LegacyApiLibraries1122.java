@@ -91,6 +91,7 @@ final class LegacyApiLibraries1122 {
                     out.closeEntry();
                 }
             }
+            extractTextures(path, workDir.resolve("assets"));
             if (!Files.exists(jarPath) || Files.mismatch(tmp, jarPath) != -1) {
                 Files.move(tmp, jarPath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             }
@@ -103,6 +104,33 @@ final class LegacyApiLibraries1122 {
         jars.add(api);
         units.add(new SideBySide.Unit(source.version, id, id, roots, api.versionEvidence));
         LOG.info("Legacy Connector: isolated {} API packages {} for native {}", id, roots, nativeId);
+    }
+
+    /**
+     * The API jar's textures ({@code assets/<ns>/textures/**}), extracted to {@code <work dir>/assets/<ns>/textures/**}: the library itself is classes only
+     * and no mod, so no resource pack covers it, but add-ons name its textures (TAIGA's molten fluids draw {@code tconstruct:blocks/fluids/molten_metal}).
+     * The runtime serves the folder as a pack (GameResourcesFolderPack, "API library textures"). Files already there with the same size are kept.
+     */
+    private static void extractTextures(Path source, Path assets) throws IOException {
+        int written = 0;
+        try (ZipFile zip = new ZipFile(source.toFile())) {
+            for (var entry : zip.stream().toList()) {
+                String name = entry.getName();
+                if (entry.isDirectory() || !name.startsWith("assets/") || name.contains("..")) continue;
+                String rel = name.substring("assets/".length());
+                int slash = rel.indexOf('/');
+                if (slash <= 0 || !rel.startsWith("textures/", slash + 1)) continue;
+                Path target = assets.resolve(rel).normalize();
+                if (!target.startsWith(assets)) continue;
+                if (Files.isRegularFile(target) && Files.size(target) == entry.getSize()) continue;
+                Files.createDirectories(target.getParent());
+                try (var in = zip.getInputStream(entry)) {
+                    Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
+                }
+                written++;
+            }
+        }
+        if (written > 0) LOG.info("Legacy Connector: extracted {} texture file(s) of API library {} for the add-ons that draw them", written, source.getFileName());
     }
 
     private static byte[] removeEntrypoints(byte[] bytes, String nativeId) {
