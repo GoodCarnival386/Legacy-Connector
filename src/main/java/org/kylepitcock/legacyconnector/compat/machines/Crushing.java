@@ -42,6 +42,14 @@ public final class Crushing {
 
         /** Adds a recipe through the mod's API; false when the mod refused it. */
         boolean add(Recipe recipe);
+
+        /**
+         * Whether the machine learns other machines' recipes. False for a machine whose mod already processes ores by its own rules (every
+         * ore it knows, as the mod does): it keeps exactly its mod's recipes, and its recipes still teach the machines that do learn.
+         */
+        default boolean learns() {
+            return true;
+        }
     }
 
     private static final List<Machine> MACHINES = new CopyOnWriteArrayList<>();
@@ -93,6 +101,10 @@ public final class Crushing {
         if (machines.isEmpty()) return;
         List<String> report = new ArrayList<>();
         for (Machine m : machines) {
+            if (!m.learns()) {
+                report.add(m.name() + " (own rules)");
+                continue;
+            }
             int added = 0;
             String home = homes.get(m);
             for (Recipe r : all) {
