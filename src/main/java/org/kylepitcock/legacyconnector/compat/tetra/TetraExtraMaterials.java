@@ -52,7 +52,7 @@ final class TetraExtraMaterials {
         TEMPLATES.put(t.category, t);
     }
 
-    /** The hand-reviewed list (legacyconnector/tetra-extra-materials.tsv): item id, category, tier. */
+    /** The hand-reviewed list (legacyconnector/tetra-extra-materials.tsv): item id, category, tier (method rank + source difficulty). */
     record Listed(ResourceLocation item, String category, int tier) {}
 
     static List<Listed> listed() {
@@ -63,8 +63,13 @@ final class TetraExtraMaterials {
                 if (line.isBlank() || line.startsWith("#")) continue;
                 String[] f = line.split("\t");
                 ResourceLocation id = ResourceLocation.tryParse(f[0].trim());
-                if (id == null || f.length < 3 || !TEMPLATES.containsKey(f[1].trim())) continue;
-                out.add(new Listed(id, f[1].trim(), Math.max(0, Math.min(3, Integer.parseInt(f[2].trim())))));
+                if (id == null || f.length < 4 || !TEMPLATES.containsKey(f[1].trim())) continue;
+                int method = switch (f[2].trim()) {
+                    case "machine" -> 1;
+                    case "ritual" -> 2;
+                    default -> 0; // drop, craft
+                };
+                out.add(new Listed(id, f[1].trim(), Math.max(0, Math.min(4, method + Integer.parseInt(f[3].trim())))));
             }
         } catch (java.io.IOException | RuntimeException e) {
             return out;
@@ -94,8 +99,8 @@ final class TetraExtraMaterials {
             m.items.add(item);
             kinds.put(name, t);
             int bonus = Math.max(l.tier(), rarityBonus(stack));
-            // harvest level here only carries the tier (0 plain .. 3 end product) to material()
-            String step = bonus == 0 ? "wood" : bonus == 1 ? "stone" : bonus == 2 ? "iron" : "diamond";
+            // harvest level here only carries the tier (0 plain .. 4 end of a long chain) to material()
+            String step = bonus == 0 ? "wood" : bonus == 1 ? "stone" : bonus == 2 ? "iron" : bonus == 3 ? "diamond" : "netherite";
             m.stats = new MetalCatalog.Stats(Math.round(t.durability * factor(bonus)), 0.0F, 0.0F, 15, step,
                     t.source + (bonus > 0 ? ", tier " + bonus : ""));
         }
@@ -109,12 +114,13 @@ final class TetraExtraMaterials {
         return r == Rarity.EPIC ? 3 : r == Rarity.RARE ? 2 : r == Rarity.UNCOMMON ? 1 : 0;
     }
 
-    /** Durability multiplier by rarity: Tetra's phantom membrane and dragon sinew (1150) are about 5.75 times string. */
+    /** Durability multiplier by tier: Tetra's phantom membrane and dragon sinew (1150) are about 5.75 times string. */
     private static float factor(int bonus) {
         return switch (bonus) {
             case 1 -> 1.75F;
             case 2 -> 3.0F;
             case 3 -> 5.5F;
+            case 4 -> 7.5F;
             default -> 1.0F;
         };
     }
@@ -130,14 +136,14 @@ final class TetraExtraMaterials {
         o.addProperty("secondary", t.secondary + 0.2F * bonus);
         o.addProperty("tertiary", t.tertiary + 0.5F * bonus);
         o.addProperty("durability", m.stats.uses());
-        o.addProperty("integrityCost", bonus >= 2 ? 2 : 1);
+        o.addProperty("integrityCost", bonus >= 4 ? 3 : bonus >= 2 ? 2 : 1);
         o.addProperty("integrityGain", t.integrityGain + bonus);
         o.addProperty("magicCapacity", t.magic - 2 * bonus);
         if (t.toolLevel == null) {
             o.addProperty("toolLevel", 0);
             o.addProperty("toolEfficiency", 0);
         } else {
-            o.addProperty("toolLevel", "minecraft:" + (bonus >= 2 ? "iron" : t.toolLevel));
+            o.addProperty("toolLevel", "minecraft:" + (bonus >= 4 ? "diamond" : bonus >= 2 ? "iron" : t.toolLevel));
             o.addProperty("toolEfficiency", t.efficiency + bonus);
         }
         JsonObject tints = new JsonObject();
@@ -154,7 +160,7 @@ final class TetraExtraMaterials {
         material.add("items", items);
         o.add("material", material);
         JsonObject required = new JsonObject();
-        required.addProperty(t.requiredTool, "minecraft:" + (bonus >= 2 ? "iron" : t.requiredLevel));
+        required.addProperty(t.requiredTool, "minecraft:" + (bonus >= 4 ? "diamond" : bonus >= 2 ? "iron" : t.requiredLevel));
         o.add("requiredTools", required);
         return o;
     }

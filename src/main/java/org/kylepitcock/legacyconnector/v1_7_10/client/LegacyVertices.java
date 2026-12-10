@@ -323,6 +323,7 @@ public final class LegacyVertices {
         float[] normals = c.normals();
         boolean gui = RenderContext.gui(st) != null;
         st.flatGuiQuad = !s.hasNormal && gui;
+        st.noOwnNormal = !s.hasNormal;
         try {
             for (int q = 0, n = corners.length / 4; q < n; q++) {
                 float fx, fy, fz;
@@ -355,6 +356,7 @@ public final class LegacyVertices {
             }
         } finally {
             st.flatGuiQuad = false;
+            st.noOwnNormal = false;
         }
     }
 
@@ -593,10 +595,12 @@ public final class LegacyVertices {
             }
         }
         st.flatGuiQuad = !s.hasNormal() && gui;
+        st.noOwnNormal = !s.hasNormal() && own == null;
         try {
             RenderContext.quad(st, a, b, c, d, fx, fy, fz);
         } finally {
             st.flatGuiQuad = false;
+            st.noOwnNormal = false;
         }
     }
 }

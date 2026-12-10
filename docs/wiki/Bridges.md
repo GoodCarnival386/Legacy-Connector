@@ -693,11 +693,12 @@ Tetra's gem category. Tinkers material items are its Part Builder entries worth 
 material items.
 
 Hides, scales, fibres, bones and rods (Tetra's skin, scale, fibre, bone and rod categories: straps, grips, bindings, bone heads, handles)
-come only from a hand-reviewed list, `legacyconnector/tetra-extra-materials.tsv` (item id, category, tier), not from item names: names
-took Tinkers' parts made of bone (`pickaxehead_bone`), tools (dowsing rods) and fuel cells. A listed item absent from the game is skipped.
-Stats are Tetra's own leather, turtle scute, string, bone or blaze rod, raised by the tier: how much goes into making the item (0 a plain
-drop, 1 a rarer drop or crafted from plain items, 2 crafted from crafted items or by infusion, 3 the end of a crafting chain), or the
-item's rarity if that is higher.
+come only from a hand-reviewed list, `legacyconnector/tetra-extra-materials.tsv` (item id, category, method, source), not from item
+names: names took Tinkers' parts made of bone (`pickaxehead_bone`), tools (dowsing rods), fuel cells and machine parts. A listed item absent
+from the game is skipped. Stats are Tetra's own leather, turtle scute, string, bone or blaze rod, raised by a tier of 0 to 4: the method
+(a drop or a crafting table recipe +0, a mod machine +1, a ritual, infusion or alchemy +2) plus how hard the ingredients or the source are
+(0 overworld and common .. 3 late game), or the item's rarity if that is higher. Each tier step adds attack, speed, durability (x1.75 ..
+x7.5), integrity and tool level, and lowers magic capacity.
 
 ## Tinkers' Construct 1.7.10 materials for other mods' metals
 

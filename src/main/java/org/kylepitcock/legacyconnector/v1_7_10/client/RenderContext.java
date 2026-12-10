@@ -162,6 +162,8 @@ public final class RenderContext {
         long quadCount;
         double[] bounds;
         boolean flatGuiQuad;
+        /** Set while a quad the legacy code gave no normal is emitted (LegacyVertices). */
+        boolean noOwnNormal;
         boolean armorLayering;
         final ArrayDeque<Attribs> attribs = new ArrayDeque<>();
         int matrixMode = GL_MODELVIEW;
@@ -1473,7 +1475,11 @@ public final class RenderContext {
             // #152). A normal straight up, not turned by the pose, takes the full diffuse light; the lightmap above still applies.
             // In a slot the item lights (flat or 3D) are not the world's: there an unlit draw faces halfway between them, which takes
             // the full light under either. Straight up it took only the ambient light (Reika's sprite-sheet items at 40 % brightness).
-            if (!s.lighting && gui(s) == null) {
+            // GL lighting on in a slot, for a quad without a normal of its own: 1.7.10 lit it with GL's current normal, facing the
+            // viewer, which GUI item lighting lit almost fully (0.84); the face normal under the modern item lights drew it at half
+            // (ChromatiCraft's info fragments drawn after their research icon, which leaves GUI item lighting on, came out dark)
+            if (s.lighting && s.noOwnNormal && s.slotNormal != null && gui(s) == null) vc.setNormal(s.slotNormal[0], s.slotNormal[1], s.slotNormal[2]);
+            else if (!s.lighting && gui(s) == null) {
                 float[] n = s.slotNormal;
                 if (n != null) vc.setNormal(n[0], n[1], n[2]);
                 else vc.setNormal(0.0F, 1.0F, 0.0F);

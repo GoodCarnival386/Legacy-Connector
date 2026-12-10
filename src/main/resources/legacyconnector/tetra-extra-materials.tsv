@@ -1,43 +1,50 @@
 # Hand-reviewed Tetra materials of other mods' hides, scales, fibres, bones and rods (compat/tetra/TetraExtraMaterials).
 # Only the items listed here become materials; an item that is absent from the game is skipped. Reviewed one by one: tool parts made
-# of a material (Tinkers' pickaxehead_bone ...), tools (dowsing rods), fuel cells and powders are not materials and are not listed.
-# tier: how much is put into making it, 0 = a plain drop or harvest (Tetra's own leather, scute, string, bone, blaze rod), 1 = a rarer
-# drop or crafted from plain items, 2 = crafted from crafted items or by a magic process, 3 = an end product of a crafting chain.
-# The item's rarity can raise the tier, never lower it.
-# item id	category	tier	note
+# of a material (Tinkers' pickaxehead_bone ...), tools (dowsing rods), fuel cells, machine parts and powders are not materials.
+#
+# Two columns rank the stats; their sum is the tier (0 .. 4, capped), and the item's rarity can raise it, never lower it:
+#   method: how it is made or obtained
+#     drop     a mob drop or a harvest                                      +0
+#     craft    a crafting table recipe                                      +0
+#     machine  a mod machine (pulverizer, transposer, casting table, ...)   +1
+#     ritual   a magic process (infusion altar, alchemy, a ritual)          +2
+#   source: how hard its ingredients (or the mob/place it drops from) are to get
+#     0 overworld, common   1 the Nether, a mod dimension or a rarer mob   2 mid-game materials   3 late-game materials
+# Tier 0 matches Tetra's own material of the category (leather, turtle scute, string, bone, blaze rod).
+#
+# item id	category	method	source	note
 # skins
-natura:imp_leather	skin	0	imp drop
-eternalfrost:pelt	skin	0	mob drop
-eternalfrost:stitched_fur	skin	1	pelt + rough wool + string
-abyssalcraft:skin	skin	2	8 coralium flesh + an essence
+natura:imp_leather	skin	drop	1	Natura imps, Nether only
+eternalfrost:pelt	skin	drop	1	Eternal Frost dimension mobs
+eternalfrost:stitched_fur	skin	craft	2	pelts + rough wool + string, all from the Eternal Frost dimension
+abyssalcraft:skin	skin	craft	3	8 coralium-plagued flesh + essence of the Abyssal Wasteland (its dimension's boss-area drops)
 # scales
-candycraftmod:cranfish_scale	scale	0	fish drop
+candycraftmod:cranfish_scale	scale	drop	1	CandyCraft dimension fish
 # fibres
-artifice:plaited_string	fibre	1	3 string
-chromaticraft:nature_fiber	fibre	1	ChromatiCraft crafting item
-rarm:flux_string	fibre	2	string infused with flux
-mna:infused_thread	fibre	1	Mana and Artifice thread
-mna:infused_silk	fibre	2	made from infused thread
-mna:runic_silk	fibre	2	runed infused silk
-magichem:chromatic_silk	fibre	1	dyed silk
-magichem:auroral_silk	fibre	2	alchemical silk
+artifice:plaited_string	fibre	craft	1	3 string braided (three times the material)
+chromaticraft:nature_fiber	fibre	machine	1	ChromatiCraft casting table, plant matter
+rarm:flux_string	fibre	machine	2	string filled with destabilized redstone in a fluid transposer
+mna:infused_thread	fibre	ritual	0	Mana and Artifice: string infused with mana
+mna:infused_silk	fibre	ritual	1	woven from infused thread
+mna:runic_silk	fibre	ritual	2	infused silk inscribed with runes
+magichem:chromatic_silk	fibre	ritual	0	Magichem: silk dyed through alchemy
+magichem:auroral_silk	fibre	ritual	2	Magichem: high alchemy silk
 # bones
-tconstruct:necrotic_bone	bone	1	wither skeleton drop
-eternalfrost:mammoth_tusk	bone	1	mammoth drop
+tconstruct:necrotic_bone	bone	drop	2	wither skeletons (Nether fortresses), a rare drop
+eternalfrost:mammoth_tusk	bone	drop	2	mammoths, a large Eternal Frost mob
 # rods
-thermalfoundation:blizz_rod	rod	0	blizz drop, like a blaze rod
-thermalfoundation:blitz_rod	rod	0	blitz drop, like a blaze rod
-thermalfoundation:basalz_rod	rod	0	basalz drop, like a blaze rod
-eternalfrost:glace_rod	rod	0	glace drop, like a blaze rod
-hardcoreenderexpansion:obsidian_rod	rod	1	obsidian fragments
-redstonearsenal:obsidian_rod	rod	1	pulverized obsidian + blaze powder
-rivalrebels:rod	rod	1	steel, shaped with pliers
-redstonearsenal:flux_infused_obsidian_rod	rod	2	obsidian rod + flux crystals
-rarm:gelid_rod	rod	3	flux-infused obsidian rod + gelid gems
-thaumcraft:reed_rod	rod	2	wand core, infusion
-thaumcraft:blazing_rod	rod	2	wand core, infusion
-thaumcraft:obsidian_rod	rod	2	wand core, infusion
-thaumcraft:icy_rod	rod	2	wand core, infusion
-thaumcraft:quartz_rod	rod	2	wand core, infusion
-thaumcraft:bone_rod	rod	2	wand core, infusion
-thaumcraft:silverwood_rod	rod	3	wand core, infusion from silverwood
+thermalfoundation:blizz_rod	rod	drop	0	blizzes (cold biomes), as a blaze rod from blazes
+thermalfoundation:blitz_rod	rod	drop	0	blitzes (deserts)
+thermalfoundation:basalz_rod	rod	drop	0	basalzes (mountains)
+eternalfrost:glace_rod	rod	drop	1	glaces, Eternal Frost dimension
+hardcoreenderexpansion:obsidian_rod	rod	craft	1	obsidian fragments (Hardcore Ender Expansion End drops)
+redstonearsenal:obsidian_rod	rod	craft	1	pulverized obsidian (a pulverizer) + blaze powder
+redstonearsenal:flux_infused_obsidian_rod	rod	craft	3	obsidian rod + flux crystals (destabilized redstone crystallized in a transposer)
+rarm:gelid_rod	rod	machine	3	flux-infused obsidian rod + gelid gems (cryotheum, late Thermal)
+thaumcraft:reed_rod	rod	ritual	1	Thaumcraft wand core: infusion altar
+thaumcraft:blazing_rod	rod	ritual	1	wand core: infusion with blaze rods
+thaumcraft:obsidian_rod	rod	ritual	1	wand core: infusion with obsidian
+thaumcraft:icy_rod	rod	ritual	1	wand core: infusion with ice
+thaumcraft:quartz_rod	rod	ritual	1	wand core: infusion with nether quartz
+thaumcraft:bone_rod	rod	ritual	1	wand core: infusion with bone
+thaumcraft:silverwood_rod	rod	ritual	2	wand core: infusion from silverwood (rare magical tree), the best wand core
