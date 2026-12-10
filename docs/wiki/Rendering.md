@@ -166,7 +166,7 @@ keeps the translated jars, then `./gradlew textureReport -PlegacyJar=<dir>/a.tra
 ## Legacy loading screen (early window)
 
 The loader jar also offers FML's early loading window dressed as the Forge loading screen of 1.7.10 and 1.12.2: a white page, the old
-Mojang logo in the middle, Forge's animated anvil in the bottom right corner, the memory bar and the progress bars in red. Turn it on in
+Mojang logo in the middle, Forge's animated anvil in the bottom right corner, the memory bar and the progress bars in black. Turn it on in
 `config/fml.toml`:
 
 ```toml
@@ -174,9 +174,15 @@ earlyWindowProvider = "legacyconnector"
 ```
 
 The window itself is FML's (`DisplayWindow`: the window, bars, memory bar, font, the hand-over to the game and the loading overlay).
-`loader/.../earlywindow/LegacySplashWindow` sets FML's colour schemes before the window starts (the light one white and red, the dark
-Mojang Studios background one black and red) and swaps two of FML's elements for `LegacySplashLogos`: the old Mojang logo where FML draws
-the Mojang Studios one, Forge's anvil where FML draws its fox. The old Mojang logo is Mojang's art and is not shipped: it is read from the
+`loader/.../earlywindow/LegacySplashWindow` sets FML's colour schemes before the window starts (the light one white and black, the dark
+Mojang Studios background one black and white) and swaps FML's elements for its own: the old Mojang logo where FML draws the Mojang Studios
+one (NeoForge's loading overlay, which adds that logo when the game's first resource reload starts, is kept from adding it on top), Forge's
+anvil in the bottom right corner where FML draws its fox (FML's NeoForge version line is left out), and `LegacySplashBars` for FML's memory
+and progress bars: three quarters of the window wide (FML's are a fixed 400 pixels), and above FML's two progress bars a first one with the
+legacy FML stage ("Construction 1/7", "PreInit 2/7", "Init 3/7", "IMC 4/7", "PostInit 5/7", "LoadComplete 6/7", "Available 7/7"). Legacy
+mods' own phases give their stage; NeoForge's steps are mapped onto them (mod construction: Construction; registry initialization, config
+loading, registration: PreInit; common and sided setup: Init; IMC: IMC; complete loading: LoadComplete; registry lock: Available), and the
+stage never goes back (legacy mods load inside NeoForge's registration step). The old Mojang logo is Mojang's art and is not shipped: it is read from the
 player's own Minecraft 1.12.2 (else 1.7.10) client jar wherever a launcher keeps it (the same lookup as the coremod hooks, without the
 download); without one, FML's Mojang Studios logo stays. Forge's anvil (`legacyconnector/earlywindow/forge.png`, from Forge 1.12.2) is
 LGPL 2.1 and ships with its notice. Under this window the game also shows Forge 1.12's "ModelLoader" bars for 1.21.1's model loading

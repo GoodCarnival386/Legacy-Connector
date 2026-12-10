@@ -23,6 +23,7 @@ import org.slf4j.LoggerFactory;
  * 512 wide in the middle of its 640x480 page; its white background is left out, so it sits on the page in either colour scheme;</li>
  * <li>Forge's animated anvil ({@code forge.png}, 32 frames of 128x128, shipped with Legacy Connector under Forge's LGPL), in the bottom right
  * corner where Forge drew it.</li>
+ * <li>(not logos) the bars, {@link LegacySplashBars}.</li>
  * </ul>
  * Images are read on the main thread when the window starts and uploaded on the render thread the first time they are drawn.
  */
@@ -32,6 +33,9 @@ public final class LegacySplashLogos {
     static final int FORGE = 1;
     /** Not a logo: saves the frame drawn so far (last element) when {@code -Dlegacyconnector.splashShots=<dir>} is set. */
     static final int SHOT = 2;
+    /** Not logos: the memory bar and the progress bars ({@link LegacySplashBars}). */
+    static final int MEMORY = 3;
+    static final int BARS = 4;
     static final String SHOTS = org.kylepitcock.legacyconnector.loader.LoaderFlags.SPLASH_SHOTS.get();
     private static long nextShot;
     private static int shots;
@@ -108,6 +112,7 @@ public final class LegacySplashLogos {
             shot();
             return true;
         }
+        if (kind == MEMORY || kind == BARS) return LegacySplashBars.paint(kind, ctx, frame);
         if (broken || IMAGES[kind] == null) return true;
         try {
             paint0(kind, ctx);
@@ -138,8 +143,8 @@ public final class LegacySplashLogos {
             Image image = IMAGES[FORGE];
             int frames = Math.max(1, image.height() / FORGE_FRAME);
             int index = (int) ((System.nanoTime() / FORGE_FRAME_NANOS) % frames);
-            // above FML's version line in the corner, where FML draws its fox
-            float size = FORGE_FRAME * page, x = w - size, y = h - size - 24F * page;
+            // in the bottom right corner, as Forge drew it (FML's version line, which it stood on, is left out)
+            float size = FORGE_FRAME * page, x = w - size, y = h - size;
             float v0 = index / (float) frames, v1 = (index + 1) / (float) frames;
             QuadHelper.loadQuad(buffer, x, x + size, y, y + size, 0F, 1F, v0, v1, 0xFFFFFFFF);
         }

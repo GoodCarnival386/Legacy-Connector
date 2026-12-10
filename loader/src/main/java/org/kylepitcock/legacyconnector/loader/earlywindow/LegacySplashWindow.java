@@ -15,12 +15,14 @@ import org.slf4j.LoggerFactory;
 
 /**
  * FML's own early loading window dressed as the Forge loading screen of 1.7.10 and 1.12.2: a white page, the old Mojang logo in the
- * middle, Forge's animated anvil in the bottom right corner, the memory bar and the progress bars in red. Chosen in {@code config/fml.toml}
+ * middle, Forge's animated anvil in the bottom right corner, the memory bar and wide progress bars in black, the first of them the legacy
+ * FML stage ({@link LegacySplashBars}), and no version line. Chosen in {@code config/fml.toml}
  * with {@code earlyWindowProvider = "legacyconnector"}; the default stays FML's own window.
  *
  * <p>The window, its bars, memory bar, font, the hand-over to the game and the loading overlay are FML's ({@link DisplayWindow}); this
- * sets FML's colour schemes (the light one white and red, the dark Mojang Studios background one black and red), puts the old Mojang logo
- * where FML would draw the Mojang Studios one, and Forge's logo where FML draws its fox ({@link LegacySplashLogos}). The old Mojang logo is
+ * sets FML's colour schemes (the light one white and black, the dark Mojang Studios background one black and white), puts the old Mojang
+ * logo where FML would draw the Mojang Studios one (and keeps NeoForge's loading overlay from adding that one on top, {@link #addMojangTexture}),
+ * Forge's logo where FML draws its fox ({@link LegacySplashLogos}), and its own bars where FML draws its memory and progress bars. The old Mojang logo is
  * Mojang's art and is not shipped: it is read from the player's own Minecraft 1.12.2 or 1.7.10 client jar (where a launcher keeps it); without
  * one, FML's Mojang Studios logo stays. Forge's logo is Forge's (LGPL 2.1, shipped with its notice). If anything of it fails, FML's own
  * screen stays.
@@ -33,8 +35,6 @@ public class LegacySplashWindow extends DisplayWindow {
     public static final String NAME = "legacyconnector";
 
     private static final int[] PAGE = {255, 255, 255};
-    /** Mojang's red (FML's own red scheme's background, the colour of the 1.12.2 bars' text logo). */
-    private static final int[] RED = {239, 50, 61};
     private static final int[] BLACK = {0, 0, 0};
 
     private volatile boolean dressed;
@@ -96,6 +96,16 @@ public class LegacySplashWindow extends DisplayWindow {
         super.render(alpha);
     }
 
+    /**
+     * NeoForge's loading overlay hands the game's Mojang Studios logo to the window when the game's first resource reload starts; with the
+     * old logo already drawn, both showed at once. The old logo stays alone; without it, FML's logo comes as usual.
+     */
+    @Override
+    public void addMojangTexture(int textureId) {
+        if (LegacySplashLogos.hasMojang() && !failed) return;
+        super.addMojangTexture(textureId);
+    }
+
     /** Sets FML's two colour schemes before its window starts. */
     private static void recolour() {
         try {
@@ -104,9 +114,9 @@ public class LegacySplashWindow extends DisplayWindow {
             background.setAccessible(true);
             foreground.setAccessible(true);
             background.set(ColourScheme.RED, colour(PAGE));
-            foreground.set(ColourScheme.RED, colour(RED));
+            foreground.set(ColourScheme.RED, colour(BLACK));
             background.set(ColourScheme.BLACK, colour(BLACK));
-            foreground.set(ColourScheme.BLACK, colour(RED));
+            foreground.set(ColourScheme.BLACK, colour(PAGE));
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             LOG.warn("Legacy loading screen colours unavailable, FML's own stay: {}", e.toString());
         }
@@ -117,9 +127,9 @@ public class LegacySplashWindow extends DisplayWindow {
     }
 
     /**
-     * Once FML has made its elements (on its render thread): Forge's logo takes the fox's place, the old Mojang logo goes first. FML's list
-     * is {@code [fox, log messages, version, performance, progress bars]} (a squirrel in front of them on April 1st), so the fox is the fifth
-     * from the end.
+     * Once FML has made its elements (on its render thread): Forge's logo takes the fox's place, the old Mojang logo goes first, the version
+     * line goes, and the bars become {@link LegacySplashBars}'. FML's list is {@code [fox, log messages, version, performance, progress bars]}
+     * (a squirrel in front of them on April 1st), so the fox is the fifth from the end.
      */
     @SuppressWarnings("unchecked")
     private synchronized void dress() {
@@ -132,7 +142,13 @@ public class LegacySplashWindow extends DisplayWindow {
             Thread.sleep(50); // FML adds the squirrel right after making the list
             // a new list swapped in whole: FML's render thread may be walking the old one
             List<RenderElement> elements = new java.util.ArrayList<>((List<RenderElement>) f.get(this));
-            if (LegacySplashLogos.hasForge()) elements.set(elements.size() - 5, newElement(LegacySplashLogos.FORGE));
+            int end = elements.size();
+            if (LegacySplashBars.init(this)) {
+                elements.set(end - 1, newElement(LegacySplashLogos.BARS));
+                elements.set(end - 2, newElement(LegacySplashLogos.MEMORY));
+            }
+            if (LegacySplashLogos.hasForge()) elements.set(end - 5, newElement(LegacySplashLogos.FORGE));
+            elements.remove(end - 3); // FML's "<minecraft>-<neoforge>" version line
             if (LegacySplashLogos.hasMojang()) elements.add(0, newElement(LegacySplashLogos.MOJANG));
             if (LegacySplashLogos.SHOTS != null) elements.add(newElement(LegacySplashLogos.SHOT));
             f.set(this, elements);
