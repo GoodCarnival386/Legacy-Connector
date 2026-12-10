@@ -4,6 +4,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
@@ -58,6 +60,21 @@ public final class CoremodSitesWorld {
     public static final Site LAVA_FIRE = CoremodSites.site("lava sets a block on fire", new Class<?>[] {BLOCK, WORLD, int.class, int.class, int.class},
             "net/minecraft/block/BlockStaticLiquid.func_149817_o(Lnet/minecraft/world/World;III)Z#replace:func_147439_a(III)Lnet/minecraft/block/Block;")
             .returns(boolean.class);
+
+    private static final String TICK = "#replace:func_149674_a(Lnet/minecraft/world/World;IIILjava/util/Random;)V";
+
+    /** WorldServer's random block ticks: the hook stands in for the block's tick (DragonAPI's block-tick event). Values: block, world, x, y, z, random. */
+    public static final Site RANDOM_TICK = CoremodSites.site("random block tick", new Class<?>[] {BLOCK, WORLD, int.class, int.class, int.class, java.util.Random.class},
+            "net/minecraft/world/WorldServer.func_147456_g()V" + TICK).named("NATURAL");
+
+    /** WorldServer's scheduled block ticks, the same (legacy blocks only: a modern block's scheduled tick is no legacy updateTick). */
+    public static final Site SCHEDULED_TICK = CoremodSites.site("scheduled block tick", new Class<?>[] {BLOCK, WORLD, int.class, int.class, int.class, java.util.Random.class},
+            "net/minecraft/world/WorldServer.func_72955_a(Z)Z" + TICK).named("SCHEDULED");
+
+    /** EntityEnderman.attackEntityFrom, where it decides to dodge by teleporting (indirect hits): true dodges. Values: enderman, source, amount. */
+    public static final Site ENDER_DODGE = CoremodSites.site("enderman dodges a hit by teleporting",
+            new Class<?>[] {LIVING, legacyconnector.v1_7_10.net.minecraft.util.DamageSource.class, float.class},
+            "net/minecraft/entity/monster/EntityEnderman.func_70097_a(Lnet/minecraft/util/DamageSource;F)Z#before:ifeq").returns(boolean.class);
 
     /** Initialises the class (the start report counts these places). */
     public static void touch() {}
@@ -129,6 +146,27 @@ public final class CoremodSitesWorld {
         Object r = APPLY_EFFECT.modify(0, legacy, EntityBridge.wrap(entity));
         if (r == legacy || !(r instanceof legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect changed)) return effect;
         return changed.mcc$modern();
+    }
+
+    /** {@link #RANDOM_TICK} / {@link #SCHEDULED_TICK}: true when a hook ran the tick (the game's own call is then left out). */
+    public static boolean blockTick(boolean scheduled, ServerLevel level, BlockPos pos, BlockState state) {
+        Site site = scheduled ? SCHEDULED_TICK : RANDOM_TICK;
+        if (!site.active()) return false;
+        // legacy blocks (their updateTick is the tick), and vanilla blocks' random ticks (the view's updateTick runs randomTick); a modern mod's
+        // block, or a vanilla scheduled tick, keeps the game's own call
+        boolean legacy = state.getBlock() instanceof LegacyBlockAdapter;
+        Object block = BlockBridge.legacyBlock(state);
+        if (!(block instanceof legacyconnector.v1_7_10.net.minecraft.block.Block b)) return false;
+        if (!legacy && (scheduled || b.mcc$vanilla == null || !BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace().equals("minecraft"))) return false;
+        return site.stands(b, legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), pos.getX(), pos.getY(), pos.getZ(),
+                new java.util.Random(level.random.nextLong()));
+    }
+
+    /** {@link #ENDER_DODGE}: the hook's answer (dodge or not), or null to leave it to the game. */
+    public static Boolean enderDodges(LivingEntity enderman, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        if (!ENDER_DODGE.active()) return null;
+        Object[] a = ENDER_DODGE.answer(EntityBridge.wrap(enderman), legacyconnector.v1_7_10.net.minecraft.util.DamageSource.mcc$wrap(source), amount);
+        return a != null && a[0] instanceof Boolean b ? b : null;
     }
 
     /** {@link #LAVA_FIRE}: the hook's answer, or null to leave it to the game. */
