@@ -169,7 +169,7 @@ the sub-test directory, and `-PcoremodReport` to list the places without equival
   (a mixin that does not apply throws there) and drives what a server can reach. Run:
   `./gradlew runServerSubTest -PsubTestDir=run-cm -PserverTickScript=<abs path of the script> [-PautostopTicks=1500]`. With no player in the world,
   chunks only tick when forced: the 1.12.2 probe calls `level.setChunkForced(0, 0, true)` first.
-- `./gradlew probeCoremodHooks -PlegacyJar=a.jar,b.jar [-Psites=true] [-PvanillaJar=client-<mc>.jar]` lists what each coremod's transformers change; results
+- `./gradlew probeCoremodHooks -PlegacyJar=a.jar,b.jar [-Psites=true] [-PvanillaJar=client-<mc>.jar] [-PforgeJar=forge-<ver>-universal.jar]` (with -PforgeJar the classes are scanned as Forge patched them, as at run time) lists what each coremod's transformers change; results
   go to `tools/dev/agent-tasks/coremod-sites-*.md` and `coremod-structural-additions.md`.
 - Gameplay probes of single issues, in the same style (`-PserverTickScript`, optionally `-PserverTickScriptFrom=<tick>`; they load `lib.js` or
   `lib-reika.js` of their folder): `tools/dev/server-scripts/traincraft-diagonal.js`, `traincraft-slope.js`, `traincraft-fluids.js` (Traincraft, #105) and

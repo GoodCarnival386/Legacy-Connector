@@ -8,7 +8,14 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
 ## How it works
 
 1. **Record (loader, on a cache-miss translation).** Each coremod's ASM transformer is run against its own Minecraft's original classes (the official client
-   jar, see `coremods.vanillaJar` and `coremods.downloadVanilla` in [Configuration](Configuration.md); without that jar nothing is recorded). The loader diffs
+   jar, see `coremods.vanillaJar` and `coremods.downloadVanilla` in [Configuration](Configuration.md); without that jar nothing is recorded), **as Forge
+   patched them**: coremods were written against Forge's classes, and a patch whose target is Forge-added code (a Forge method, a call Forge inserted)
+   throws on a plain vanilla class. DragonAPI and ChromatiCraft then drop every patch of that class (on 1.7.10's `EntityRenderer` that lost the world
+   draw, night vision and far clip hooks). `ForgeJar` takes the Forge universal jar of the legacy version (1.7.10: 10.13.4.1614, 1.12.2: 14.23.5.2860)
+   from a launcher's libraries or downloads it once from Forge's Maven (same `coremods.downloadVanilla` switch, only the exact file by SHA-1), and
+   `ForgeBinPatches` applies its `binpatches.pack.lzma` (LZMA, Pack200 through the game's Commons Compress, GDiff per class) to the client classes
+   before the scan; the result is cached in `.legacyconnector/vanilla/forge-<version>-binpatches.jar`. Without that jar the classes are scanned
+   unpatched, as before. The loader diffs
    every method before and after and records each static hook call the transformer inserted, with a **site key**
    (`<class>.<method><desc>#head-cancel | tail | const:<v> | replace:<call> | after:<insn> | cancel-after:<insn>`), in
    `.legacyconnector/cache/coremod-hooks-<mc>.txt`. Classes, fields and methods a transformer *adds* are recorded in `coremod-structure-<mc>.txt`.
@@ -93,7 +100,7 @@ The per-site reasons are in the state files, so a site found there is not worth 
 
 ## Adding a place
 
-1. Find the site: `./gradlew probeCoremodHooks -PlegacyJar=a.jar,b.jar [-Psites=true] [-PvanillaJar=client-<mc>.jar] [-PsrgZip=srg.zip]` lists what each
+1. Find the site: `./gradlew probeCoremodHooks -PlegacyJar=a.jar,b.jar [-Psites=true] [-PvanillaJar=client-<mc>.jar] [-PforgeJar=forge-<ver>-universal.jar]` lists what each
    transformer changes (added static members are marked). The `-PcoremodReport` server log lists what the running game could not place.
 2. Find the equivalent spot of 1.21.1 and write a mixin there (`src/main/java/org/kylepitcock/legacyconnector/mixin`, injected with `require = 0`; its
    handler is named `legacyconnector$coremod...`). The handler asks the site (`SITE.listed()`) before doing any work, so a pack without the hook pays one

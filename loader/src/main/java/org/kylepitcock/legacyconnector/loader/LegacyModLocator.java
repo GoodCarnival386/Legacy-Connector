@@ -697,7 +697,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                                 Path list = coremodHooks.get(mc);
                                 if (list == null) continue;
                                 Path vanilla = org.kylepitcock.legacyconnector.loader.transform.VanillaJar.find(gameDir, LibraryBridges.readConfig(modsDir), mc);
-                                if (vanilla != null) org.kylepitcock.legacyconnector.loader.transform.CoremodHookScan.write(transformers, vanilla, list, mc);
+                                if (vanilla != null) org.kylepitcock.legacyconnector.loader.transform.CoremodHookScan.write(transformers, vanilla,
+                                        org.kylepitcock.legacyconnector.loader.transform.ForgeJar.patches(gameDir, LibraryBridges.readConfig(modsDir), mc), list, mc);
                             }
                         }
                     }

@@ -716,7 +716,8 @@ tasks.register('verifyClasses', JavaExec) {
     } as CommandLineArgumentProvider)
 }
 
-// What legacy coremods do to Minecraft's own classes: ./gradlew probeCoremodHooks -PlegacyJar=a.jar,b.jar [-PvanillaJar=client-1.7.10.jar] [-PsrgZip=srg.zip]
+// What legacy coremods do to Minecraft's own classes: ./gradlew probeCoremodHooks -PlegacyJar=a.jar,b.jar [-PvanillaJar=client-1.7.10.jar] [-PforgeJar=forge-universal.jar]
+// (with -PforgeJar the classes are shown as Forge patched them, as the run time scan does)
 // (defaults: build/devtools/mcp/client1710.jar and srg1710.zip, fetched by tools/fetch_devtools.sh)
 tasks.register('probeCoremodHooks', JavaExec) {
     dependsOn tasks.named('classes')
@@ -727,7 +728,7 @@ tasks.register('probeCoremodHooks', JavaExec) {
     if (project.findProperty('sites')) systemProperty 'legacyconnector.probe.sites', project.findProperty('sites').toString()
     argumentProviders.add({
         def mcp = rootProject.file('build/devtools/mcp')
-        [(project.findProperty('vanillaJar') ?: new File(mcp, 'client1710.jar')).toString(), (project.findProperty('srgZip') ?: new File(mcp, 'srg1710.zip')).toString(),
+        [(project.findProperty('vanillaJar') ?: new File(mcp, 'client1710.jar')).toString(), (project.findProperty('forgeJar') ?: '-').toString(),
          layout.buildDirectory.dir('coremod-probe').get().asFile.absolutePath] + (project.findProperty('legacyJar') ?: '').toString().split(',').findAll { it }
     } as CommandLineArgumentProvider)
 }

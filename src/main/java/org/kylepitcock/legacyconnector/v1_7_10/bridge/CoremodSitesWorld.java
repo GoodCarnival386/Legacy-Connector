@@ -602,7 +602,9 @@ public final class CoremodSitesWorld {
 
     /** Potion.affectEntity, in place of the damage of an instant harm (or heal on undead) splash. Values: potion, thrower, target, amplifier, strength. */
     public static final Site SPLASH_DAMAGE = CoremodSites.site("instant potion damage",
-            new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.potion.Potion.class, LIVING, LIVING, int.class, double.class}, "net/minecraft/potion/Potion.func_76402_a(Lnet/minecraft/entity/EntityLivingBase;Lnet/minecraft/entity/EntityLivingBase;ID)V#replace:func_70097_a(Lnet/minecraft/util/DamageSource;F)Z");
+            new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.potion.Potion.class, LIVING, LIVING, int.class, double.class}, "net/minecraft/potion/Potion.func_76402_a(Lnet/minecraft/entity/EntityLivingBase;Lnet/minecraft/entity/EntityLivingBase;ID)V#replace:func_70097_a(Lnet/minecraft/util/DamageSource;F)Z",
+            // the same replacement on Forge's Potion (the scan names it by the call the hook left in place)
+            "net/minecraft/potion/Potion.func_76402_a(Lnet/minecraft/entity/EntityLivingBase;Lnet/minecraft/entity/EntityLivingBase;ID)V#replace:func_70691_i(F)V");
 
     /** BlockSnow.canPlaceBlockAt, the block below: whether snow can lie at a position. Values: world, x, y, z. */
     public static final Site SNOW_STAYS = CoremodSites.site("snow layer can stay", new Class<?>[] {WORLD, int.class, int.class, int.class}, "net/minecraft/block/BlockSnow.func_149742_c(Lnet/minecraft/world/World;III)Z#replace:func_147439_a(III)Lnet/minecraft/block/Block;")
@@ -998,6 +1000,10 @@ public final class CoremodSitesWorld {
             java.util.Map.entry("net/minecraft/item/crafting/FurnaceRecipes.func_151395_a(Lnet/minecraft/item/ItemStack;)Lnet/minecraft/item/ItemStack;#replace:next()Ljava/lang/Object;", "furnace recipes go through the shim's list into 1.21's recipe manager"),
             java.util.Map.entry("net/minecraft/item/crafting/FurnaceRecipes.func_151398_b(Lnet/minecraft/item/ItemStack;)F#replace:entrySet()Ljava/util/Set;", "furnace recipes go through the shim's list into 1.21's recipe manager"),
             java.util.Map.entry("net/minecraft/item/crafting/FurnaceRecipes.func_151398_b(Lnet/minecraft/item/ItemStack;)F#replace:next()Ljava/lang/Object;", "furnace recipes go through the shim's list into 1.21's recipe manager"),
+            java.util.Map.entry("net/minecraft/item/crafting/FurnaceRecipes.func_151395_a(Lnet/minecraft/item/ItemStack;)Lnet/minecraft/item/ItemStack;#head", "furnace recipes go through the shim's list into 1.21's recipe manager"),
+            java.util.Map.entry("net/minecraft/item/crafting/FurnaceRecipes.func_151395_a(Lnet/minecraft/item/ItemStack;)Lnet/minecraft/item/ItemStack;#head@2", "furnace recipes go through the shim's list into 1.21's recipe manager"),
+            java.util.Map.entry("net/minecraft/item/crafting/FurnaceRecipes.func_151398_b(Lnet/minecraft/item/ItemStack;)F#head", "furnace recipes go through the shim's list into 1.21's recipe manager"),
+            java.util.Map.entry("net/minecraft/item/crafting/FurnaceRecipes.func_151398_b(Lnet/minecraft/item/ItemStack;)F#replace:func_77973_b()Lnet/minecraft/item/Item;", "furnace recipes go through the shim's list into 1.21's recipe manager"),
             java.util.Map.entry("net/minecraft/item/crafting/FurnaceRecipes.func_77599_b()Ljava/util/Map;#head", "furnace recipes go through the shim's list into 1.21's recipe manager"),
             java.util.Map.entry("net/minecraft/item/crafting/FurnaceRecipes.func_77599_b()Ljava/util/Map;#head@2", "furnace recipes go through the shim's list into 1.21's recipe manager"),
             java.util.Map.entry("net/minecraft/potion/PotionAttackDamage.func_111183_a(ILnet/minecraft/entity/ai/attributes/AttributeModifier;)D#const:1", "1.21's Strength adds attack damage per level"),

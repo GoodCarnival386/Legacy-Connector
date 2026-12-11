@@ -41,6 +41,15 @@ public final class CoremodHookScan {
 
     /** Every change the transformers make to the classes of {@code vanillaJar}. */
     public static List<Change> changes(LegacyCoreModTransformers transformers, Path vanillaJar, String mc) throws IOException {
+        return changes(transformers, vanillaJar, mc, ForgeBinPatches.NONE);
+    }
+
+    /**
+     * Every change the transformers make to the classes of {@code vanillaJar} as {@code forge} patched them: legacy coremods were written
+     * against Forge's Minecraft (its added methods and calls), and a patch that misses its target makes some coremods drop every other
+     * patch of that class.
+     */
+    public static List<Change> changes(LegacyCoreModTransformers transformers, Path vanillaJar, String mc, ForgeBinPatches forge) throws IOException {
         NotchNames notch = NotchNames.get(mc);
         Map<String, byte[]> vanilla = new TreeMap<>();
         Map<String, String[]> supers = new HashMap<>();
@@ -52,16 +61,23 @@ public final class CoremodHookScan {
                 String name = e.getName().substring(0, e.getName().length() - 6);
                 if (name.contains("/") && !name.startsWith("net/minecraft/")) continue;
                 try (InputStream in = zip.getInputStream(e)) {
-                    byte[] bytes = in.readAllBytes();
-                    vanilla.put(name, bytes);
-                    ClassReader r = new ClassReader(bytes);
-                    String[] ifaces = r.getInterfaces();
-                    String[] sup = new String[ifaces.length + 1];
-                    sup[0] = r.getSuperName();
-                    System.arraycopy(ifaces, 0, sup, 1, ifaces.length);
-                    supers.put(name, sup);
+                    vanilla.put(name, forge.apply(name, in.readAllBytes()));
                 }
             }
+        }
+        // classes Forge adds to Minecraft's own packages
+        for (String added : forge.addedClasses()) {
+            if (added.contains("/") && !added.startsWith("net/minecraft/") || vanilla.containsKey(added)) continue;
+            byte[] bytes = forge.apply(added, new byte[0]);
+            if (bytes.length > 0) vanilla.put(added, bytes);
+        }
+        for (var v : vanilla.entrySet()) {
+            ClassReader r = new ClassReader(v.getValue());
+            String[] ifaces = r.getInterfaces();
+            String[] sup = new String[ifaces.length + 1];
+            sup[0] = r.getSuperName();
+            System.arraycopy(ifaces, 0, sup, 1, ifaces.length);
+            supers.put(v.getKey(), sup);
         }
         Remapper srg = new Remapper() {
             @Override
@@ -127,9 +143,13 @@ public final class CoremodHookScan {
      * the mods load as before, without their hooks in Minecraft's classes.
      */
     public static void write(LegacyCoreModTransformers transformers, Path vanillaJar, Path file, String mc) {
+        write(transformers, vanillaJar, ForgeBinPatches.NONE, file, mc);
+    }
+
+    public static void write(LegacyCoreModTransformers transformers, Path vanillaJar, ForgeBinPatches forge, Path file, String mc) {
         try {
             long start = System.nanoTime();
-            List<Change> changes = changes(transformers, vanillaJar, mc);
+            List<Change> changes = changes(transformers, vanillaJar, mc, forge);
             List<CoremodHookDiscovery.Hook> hooks = hooks(changes);
             CoremodAdditionMixins.record(mc, changes);
             writeStructure(changes, file.resolveSibling(file.getFileName().toString().replace("coremod-hooks-", "coremod-structure-")), mc);
