@@ -147,6 +147,7 @@ public final class LegacyConnector {
         org.kylepitcock.legacyconnector.core.DirectMemoryGuard.start();
         org.kylepitcock.legacyconnector.core.LegacyLogFilter.install();
         org.kylepitcock.legacyconnector.core.EntityCensus.register();
+        org.kylepitcock.legacyconnector.core.ExitWatchdog.install();
         org.kylepitcock.legacyconnector.core.problems.LegacyProblems.register(modBus);
         org.kylepitcock.legacyconnector.core.LegacyCrashInfo.register();
         org.kylepitcock.legacyconnector.core.scripts.LegacyScripts.register(); // legacy pack scripts as data pack recipes and tags

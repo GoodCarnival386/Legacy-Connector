@@ -37,6 +37,7 @@ How they behave:
 | `legacyconnector.genTiming` | flag | `false` | runtime | 1.12.2: logs the time each legacy generator takes per chunk (a line every 20 s while chunks generate). |
 | `legacyconnector.keepDatagen` | flag | `false` | loader | 1.20.1: keeps the datagen code of a jar in place to measure its unresolved references. |
 | `legacyconnector.mc125.unresolved` | path | `unset` | loader | 1.2.5: writes the unresolved names of the jar translation to this file. |
+| `legacyconnector.exitGraceSeconds` | int | `20` | runtime | Seconds the process may stay alive after the game called `System.exit` (a shutdown hook that never returns); then the threads go to `logs/legacyconnector-exit-threads.txt` and the JVM is halted. 0 = off. A game still stopping 120 s after it was asked to quit also writes that file (nothing is stopped then). |
 | `legacyconnector.memoryLog` | flag | `false` | runtime | Every 10 s heap and direct memory, every 30 s a per-level entity and chunk census in the log. |
 | `legacyconnector.msptLog` | int | `0` | runtime | Logs mean, median, 99th percentile and maximum server tick time and the heap every N ticks (0 = off). |
 | `legacyconnector.particleDebug` | flag | `false` | runtime | Logs which legacy particle classes spawn near the camera. |
