@@ -209,6 +209,10 @@ public class World implements BlockView {
     private BlockState state(int x, int y, int z) {
         var access=mcc$access();
         if(access==null)return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        // below the world, as Beta had it: one bedrock layer, air under it; unbounded downward scans in a floorless world (void, sky,
+        // a moving contraption's sub-level) end there instead of freezing the game (same rule as the 1.7.10 and 1.12.2 worlds)
+        int min=access.getMinBuildHeight();
+        if(y<min)return y==min-1?net.minecraft.world.level.block.Blocks.BEDROCK.defaultBlockState():net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
         var pending=org.kylepitcock.legacyconnector.vb1_7_3.WorldGenWritesB173.pending(this,pos(x,y,z));if(pending!=null)return pending;
         var terrain=missingTerrain(x,z);if(terrain!=null){var value=terrain.read(x,y,z);if(value==null)throw new SpawnRegionUnavailable();return value;}
         requireRegionChunk(x>>4,z>>4);return access.getBlockState(pos(x,y,z));
