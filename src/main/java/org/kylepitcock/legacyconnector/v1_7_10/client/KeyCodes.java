@@ -109,11 +109,17 @@ public final class KeyCodes {
     private KeyCodes() {}
 
     public static int toGlfw(int lwjgl2) {
-        return lwjgl2 > 0 && lwjgl2 < TO_GLFW.length ? TO_GLFW[lwjgl2] : GLFW.GLFW_KEY_UNKNOWN;
+        int glfw = lwjgl2 > 0 && lwjgl2 < TO_GLFW.length ? TO_GLFW[lwjgl2] : GLFW.GLFW_KEY_UNKNOWN;
+        return keyboard(glfw) ? glfw : GLFW.GLFW_KEY_UNKNOWN;
+    }
+
+    /** A GLFW keyboard key (space and up); a mouse button value (0-7) of a mouse-bound mapping is none, and asking GLFW for it is an error. */
+    private static boolean keyboard(int glfw) {
+        return glfw >= GLFW.GLFW_KEY_SPACE && glfw <= GLFW.GLFW_KEY_LAST;
     }
 
     public static int fromGlfw(int glfw) {
-        if (glfw <= 0) return 0;
+        if (!keyboard(glfw)) return 0;
         Integer known = FROM_GLFW.get(glfw);
         return known != null ? known : allocate(glfw);
     }
