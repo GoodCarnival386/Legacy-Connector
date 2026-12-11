@@ -216,6 +216,15 @@ translated in place) meet through that modern object. One copy of a mod serves t
   per call); entries a mod replaces go to their slots on `markDirty` or `syncSlotToClients`.
 - **1.20.1 advancements built in code.** `new Advancement(id, parent, display, rewards, criteria, requirements, telemetry)` builds the
   1.21.1 record in its holder (`AdvancementCompat.newAdvancement`).
+- **Field of view.** `EntityRenderer.getFOVModifier` (1.7.10 and 1.12, which mods call by reflection) answers with the FOV the modern
+  renderer projects the world with (`GameRenderer.getFov`: smoothed over ticks, the FOV Effects setting, NeoForge's FOV event). Mods that
+  draw with a projection of their own (cloud layers, sky blocks) then stay in place against the terrain when the FOV changes.
+- **Mods' own game rules (1.7.10).** Rules a mod creates with `addGameRule` are shared by every dimension of the server, as 1.7.10's
+  were. The modern `/gamerule` cannot reach them, so a mod's rule named after a vanilla one (`<prefix>_doWeatherCycle`, ...) also
+  answers false while that vanilla rule is off: `/gamerule doWeatherCycle false` stops a mod's own weather cycle (seasonal rain
+  events that set the overworld's rain on their own timer).
+- **Derived world info (1.12.2).** `DerivedWorldInfo` ignores every write, as 1.12's did; a mod dimension's subclass no longer writes
+  the overworld's weather and time.
 - **Which legacy mods count as loaded.** The loader's list of legacy mods on disk names each jar's version family
   (`1.12.2:twilightforest`); `Loader.isModLoaded` of a family answers true for its own family's mods, bridged libraries and declared
   APIs, and a mod of another family only when its API links there (the cross-version fit). Before, a 1.12.2 jar or API library counted

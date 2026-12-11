@@ -91,6 +91,11 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
     private legacyconnector.v1_12_2.net.minecraft.client.gui.MapItemRenderer mcc$mapItemRenderer;
 
     /** The map renderer (maps in item frames, held maps and map tooltips), drawing through the modern one. */
+    /** 1.12's (private) field of view in degrees, which mods call by reflection: the one the modern renderer projects the world with. */
+    public float getFOVModifier(float partialTicks, boolean useFOVSetting) {
+        return org.kylepitcock.legacyconnector.client.LegacyFov.degrees(partialTicks, useFOVSetting);
+    }
+
     public legacyconnector.v1_12_2.net.minecraft.client.gui.MapItemRenderer getMapItemRenderer() {
         if (mcc$mapItemRenderer == null) mcc$mapItemRenderer = new legacyconnector.v1_12_2.net.minecraft.client.gui.MapItemRenderer(mc == null ? null : mc.getTextureManager());
         return mcc$mapItemRenderer;
