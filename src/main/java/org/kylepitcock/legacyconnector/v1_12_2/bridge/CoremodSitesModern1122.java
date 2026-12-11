@@ -329,9 +329,8 @@ public final class CoremodSitesModern1122 {
                     legacyconnector.v1_12_2.net.minecraft.client.particle.Particle.interpPosY, legacyconnector.v1_12_2.net.minecraft.client.particle.Particle.interpPosZ};
             setRenderPosition(manager, origin);
             var buffers = mc.renderBuffers().bufferSource();
-            var pose = new com.mojang.blaze3d.vertex.PoseStack();
-            pose.last().pose().set(modelView);
-            pose.last().normal().set(new org.joml.Matrix3f(modelView));
+            // mid-frame (destroyProgress): RenderSystem's model-view already holds the camera rotation
+            var pose = org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.stagePose(modelView);
             pose.translate(origin.x - cam.x, origin.y - cam.y, origin.z - cam.z);
             var frustum = new legacyconnector.v1_12_2.net.minecraft.client.renderer.culling.Frustum();
             frustum.setPosition(origin.x, origin.y, origin.z);

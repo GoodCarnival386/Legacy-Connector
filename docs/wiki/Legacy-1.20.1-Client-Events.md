@@ -52,8 +52,9 @@ Added by this audit (22 call rewrite rows and their helpers in `ForgeApiTailClie
 1. **`RenderLevelStageEvent.getPoseStack()`: semantics, not a signature.** In 1.20.1 the pose stack of every stage carried the camera rotation (`LevelRenderer.renderLevel` applied it to the
    stack before the event); in 1.21.1 `getPoseStack()` is an identity stack and the rotation is `getModelViewMatrix()`. A mod that renders world-space geometry in a stage
    (selection boxes, outlines, line renderers) translates by the camera position on the stack it gets and now draws rotated against the view. Proposal: a call rewrite row
-   `RenderLevelStageEvent.getPoseStack()` to a helper that returns, per event instance (cache the last event), a fresh `PoseStack` whose last pose is `getModelViewMatrix()` (normal =
-   inverse transpose of its upper 3x3), never the shared stack (vanilla keeps using that one after the event). Not implemented: only a client with a mod that renders in a stage can show
+   `RenderLevelStageEvent.getPoseStack()` to a helper that returns, per event instance (cache the last event), a fresh `PoseStack` from `RenderContext.stagePose(getModelViewMatrix())` (the event's
+   model-view minus what RenderSystem's model-view already holds: between LevelRenderer's push and pop of the frustum matrix, AFTER_ENTITIES to the block layers, the
+   rotation is in RenderSystem already, and `getModelViewMatrix()` alone turned drawings twice), never the shared stack (vanilla keeps using that one after the event). Not implemented: only a client with a mod that renders in a stage can show
    whether the extra matrix is right (the projection matrix also changed place: it is a separate argument of the event in both versions). `Stage` itself has every 1.20.1 constant.
 2. **`RegisterTextureAtlasSpriteLoadersEvent`** (custom `ITextureAtlasSpriteLoader`s for atlas entries) has no 1.21.1 class: texture loading moved to data-driven `SpriteSource`s. Proposal: a
    facade event and `ITextureAtlasSpriteLoader` interface in the shim so the mod loads, registrations recorded and logged once, atlas sprites that name such a loader loaded as plain sprites; only
