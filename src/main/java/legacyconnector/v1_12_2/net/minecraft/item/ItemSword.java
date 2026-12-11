@@ -52,6 +52,12 @@ public class ItemSword extends Item {
         return true;
     }
 
+    /** 1.12.2: a sword harvests cobwebs. */
+    @Override
+    public boolean canHarvestBlock(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+        return state != null && state.getBlock() == legacyconnector.v1_12_2.net.minecraft.init.Blocks.WEB;
+    }
+
     @Override
     public float getDestroySpeed(ItemStack stack, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
         if (state.getBlock() == legacyconnector.v1_12_2.net.minecraft.init.Blocks.WEB) return 15.0F;

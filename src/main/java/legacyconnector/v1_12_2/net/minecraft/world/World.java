@@ -1483,6 +1483,7 @@ public class World implements IBlockAccess {
             // in a generation region the block entity has no level yet: the generator's world makes the tile entity it fills
             return acc() instanceof net.minecraft.server.level.WorldGenRegion ? l.mcc$legacyForGeneration(this) : l.legacy();
         }
+        if (be == null) return org.kylepitcock.legacyconnector.v1_12_2.bridge.TileViews1122.blockView(this, acc(), p); // a note block, a flower pot
         return org.kylepitcock.legacyconnector.v1_12_2.bridge.TileViews1122.view(this, be); // the game's own block entities
     }
 

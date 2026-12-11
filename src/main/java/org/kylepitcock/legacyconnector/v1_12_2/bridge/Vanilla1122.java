@@ -107,6 +107,8 @@ public final class Vanilla1122 {
                 BLOCK_REVERSE.putIfAbsent(modern, b);
             }
         }
+        // 1.12.2's own answers of the block (after the binding: its hardness, resistance and light are 1.12.2's, not the modern block's)
+        b.mcc$vanilla(VanillaTable1122.block(legacy));
         Registries1122.BLOCKS.registerVanilla(b);
         return b;
     }
@@ -186,6 +188,7 @@ public final class Vanilla1122 {
         if (existing != null) return existing;
         if (i.getRegistryName() == null) i.setRegistryName("minecraft", legacy);
         if (hasVanillaItemSubtypes(legacy)) i.setHasSubtypes(true);
+        if (i.mcc$vanilla == null) i.mcc$vanilla(VanillaTable1122.item(legacy));
         if (modern != null) {
             i.mcc$modern = modern;
             ITEM_REVERSE.putIfAbsent(modern, i);
@@ -905,12 +908,16 @@ public final class Vanilla1122 {
 
         @Override
         public int getLightValue(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+            var t = mcc$vanilla == null ? null : mcc$vanilla.integer(mcc$vmeta(state), "light");
+            if (t != null) return t;
             var m = modernState();
             return m == null ? super.getLightValue(state) : m.getLightEmission();
         }
 
         @Override
         public boolean isOpaqueCube(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+            var t = mcc$vanilla == null ? null : mcc$vanilla.bool(mcc$vmeta(state), "opaque");
+            if (t != null) return t;
             var m = modernState();
             return m == null ? super.isOpaqueCube(state)
                     : m.canOcclude() && m.isSolidRender(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO);
@@ -922,6 +929,8 @@ public final class Vanilla1122 {
          */
         @Override
         public int getLightOpacity(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+            var t = mcc$vanilla == null ? null : mcc$vanilla.integer(mcc$vmeta(state), "opacity");
+            if (t != null) return t;
             var m = modernState();
             if (m == null) return super.getLightOpacity(state);
             if (m.is(net.minecraft.world.level.block.Blocks.WATER) || m.is(net.minecraft.world.level.block.Blocks.ICE)) return 3;
@@ -931,17 +940,22 @@ public final class Vanilla1122 {
 
         @Override
         public boolean isFullCube(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+            var t = mcc$vanilla == null ? null : mcc$vanilla.bool(mcc$vmeta(state), "full");
+            if (t != null) return t;
             var m = modernState();
             return m == null ? super.isFullCube(state) : m.isCollisionShapeFullBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO);
         }
 
         @Override
         public float getExplosionResistance(legacyconnector.v1_12_2.net.minecraft.entity.Entity exploder) {
+            if (mcc$vanilla != null && mcc$vanilla.get("resist") != null) return super.getExplosionResistance(exploder); // 1.12.2's resistance field
             return mcc$modern instanceof net.minecraft.world.level.block.Block b ? b.getExplosionResistance() : super.getExplosionResistance(exploder);
         }
 
         @Override
         public legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType getRenderType(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+            var t = mcc$vanilla == null ? null : mcc$vanilla.constant(mcc$vmeta(state), "render", legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType.class);
+            if (t != null) return t;
             var m = modernState();
             if (m == null) return super.getRenderType(state);
             if (m.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) return legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType.LIQUID;

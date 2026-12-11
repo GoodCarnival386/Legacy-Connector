@@ -7,7 +7,8 @@ import legacyconnector.v1_12_2.net.minecraft.potion.Potion;
  * 1.12.2's beacon: the effects it can give per pyramid level and the pyramid level it has. A beacon of the game is seen through a view
  * reading the modern beacon's level.
  */
-public class TileEntityBeacon extends TileEntity implements org.kylepitcock.legacyconnector.v1_12_2.bridge.TileViews1122.Refreshable {
+public class TileEntityBeacon extends TileEntity implements org.kylepitcock.legacyconnector.v1_12_2.bridge.TileViews1122.Refreshable,
+        legacyconnector.v1_12_2.net.minecraft.inventory.IInventory {
     public static final Potion[][] EFFECTS_LIST = new Potion[][] {{MobEffects.SPEED, MobEffects.HASTE}, {MobEffects.RESISTANCE, MobEffects.JUMP_BOOST},
             {MobEffects.STRENGTH}, {MobEffects.REGENERATION}};
     private int levels = -1;
@@ -56,6 +57,54 @@ public class TileEntityBeacon extends TileEntity implements org.kylepitcock.lega
             return 0;
         }
     }
+
+    // ------------------------------------------------------------------ IInventory: the payment slot of 1.12.2's beacon
+    // (the modern beacon keeps its payment in the open menu only, so a view's slot is its own and starts empty)
+
+    private legacyconnector.v1_12_2.net.minecraft.item.ItemStack payment = legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY;
+    private String customName;
+
+    @Override public int getSizeInventory() { return 1; }
+    @Override public boolean isEmpty() { return payment.isEmpty(); }
+    @Override public legacyconnector.v1_12_2.net.minecraft.item.ItemStack getStackInSlot(int index) {
+        return index == 0 ? payment : legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY;
+    }
+    @Override public legacyconnector.v1_12_2.net.minecraft.item.ItemStack decrStackSize(int index, int count) {
+        if (index != 0 || payment.isEmpty() || count <= 0) return legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY;
+        if (count >= payment.getCount()) {
+            var out = payment;
+            payment = legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY;
+            return out;
+        }
+        return payment.splitStack(count);
+    }
+    @Override public legacyconnector.v1_12_2.net.minecraft.item.ItemStack removeStackFromSlot(int index) {
+        if (index != 0) return legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY;
+        var out = payment;
+        payment = legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY;
+        return out;
+    }
+    @Override public void setInventorySlotContents(int index, legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+        if (index == 0) payment = stack == null ? legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY : stack;
+    }
+    @Override public int getInventoryStackLimit() { return 1; }
+    @Override public boolean isUsableByPlayer(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
+        if (world == null || world.getTileEntity(pos) != this) return false;
+        return player != null && player.getDistanceSq(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) <= 64.0D;
+    }
+    @Override public void openInventory(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {}
+    @Override public void closeInventory(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {}
+    @Override public boolean isItemValidForSlot(int index, legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+        return index == 0 && stack != null && !stack.isEmpty() && stack.getItem().isBeaconPayment(stack);
+    }
+    @Override public void setField(int id, int value) {
+        if (id == 0) levels = value;
+    }
+    @Override public int getFieldCount() { return 3; }
+    @Override public void clear() { payment = legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY; }
+    @Override public String getName() { return hasCustomName() ? customName : "container.beacon"; }
+    @Override public boolean hasCustomName() { return customName != null && !customName.isEmpty(); }
+    public void setName(String name) { customName = name; }
 
     /** The coloured parts of the beam (a mod's beacon fills them in its update; a view reads the modern beacon's). */
     private final java.util.List<BeamSegment> beamSegments = new java.util.ArrayList<>();
