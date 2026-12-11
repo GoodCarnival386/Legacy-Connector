@@ -96,7 +96,11 @@ public final class BlockBridge1122 {
         // a fluid block (Forge's BlockFluidBase or a mod's BlockLiquid): a liquid the modern fluid of its Forge fluid is bound to later (FluidBridge1122)
         boolean fluid = !entity && (block instanceof legacyconnector.v1_12_2.net.minecraftforge.fluids.BlockFluidBase
                 || block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockLiquid);
-        if (fluid) p.liquid().noCollission().replaceable().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY);
+        // a BlockFluidBase that is not its fluid's own block (a plant or fixture that is that fluid, as underwater plants subclassing the
+        // mod's water block): a solid block holding the fluid, as kelp and seagrass hold water (FluidBridge1122 binds the fluid state);
+        // only the fluid's own block is the collisionless, replaceable liquid
+        boolean holder = fluid && fluidHolder(block);
+        if (fluid && !holder) p.liquid().noCollission().replaceable().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY);
         // a mod's track (a legacy BlockRailBase) is a modern rail (Legacy1122RailBlock): minecarts ride it, other mods see a rail
         boolean track = !fluid && block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockRailBase;
         net.minecraft.world.level.block.Block modern;
@@ -121,6 +125,18 @@ public final class BlockBridge1122 {
         block.mcc$modern = modern;
         synchronized (MODERN) {
             MODERN.put(block, modern);
+        }
+    }
+
+    /** A Forge fluid block of a fluid whose own block is another block: it holds the fluid instead of being it. */
+    private static boolean fluidHolder(Block block) {
+        if (!(block instanceof legacyconnector.v1_12_2.net.minecraftforge.fluids.BlockFluidBase base)) return false;
+        try {
+            var f = base.getFluid();
+            var own = f == null ? null : f.getBlock();
+            return own != null && own != block;
+        } catch (RuntimeException | LinkageError e) {
+            return false;
         }
     }
 

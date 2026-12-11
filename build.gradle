@@ -183,7 +183,7 @@ neoForge {
             if (project.hasProperty('testWindow')) systemProperty 'legacyconnector.testWindow', project.property('testWindow')
             if (project.hasProperty('standinsDir')) systemProperty 'legacyconnector.standinsDir', project.file(project.property('standinsDir')).absolutePath
             // -Pmappings125: host the 1.2.5 jars of mods/1.2.5 (needs the join table in the loader, see docs/wiki/Legacy-1.2.5.md)
-            ['shotWorldType', 'shotMods', 'shotBlocksPerMod', 'shotItemsPerMod', 'shotTour', 'shotSeed', 'shotScenario', 'shotLoadWorld', 'shotRenderDistance', 'shotBlocks', 'shotItems', 'shotEntities', 'shotMetas', 'shotCommands', 'debugIcons', 'debugAssets', 'debugAsm'].each { p ->
+            ['shotWorldType', 'shotMods', 'shotBlocksPerMod', 'shotItemsPerMod', 'shotTour', 'shotSeed', 'shotScenario', 'shotLoadWorld', 'shotRenderDistance', 'shotBlocks', 'shotItems', 'shotEntities', 'shotMetas', 'shotCommands', 'debugIcons', 'debugAssets', 'debugAsm', 'renderOracle', 'renderOracleDir'].each { p ->
                 if (project.hasProperty(p)) systemProperty 'legacyconnector.' + p, project.property(p)
             }
             if (project.hasProperty('shotWidth') && project.hasProperty('shotHeight')) {

@@ -194,6 +194,17 @@ public final class Platform1122 implements LegacyPlatform {
         boolean client = FMLEnvironment.dist.isClient();
         List<String[]> targets = new ArrayList<>();
         for (var a : found) targets.add(new String[] {a.clazz().getClassName(), a.memberName()});
+        // the mod class can live outside the mod's own jar (a package several jars carry is merged into one shared jar), where its scan
+        // does not reach: its own @SidedProxy fields are read from the class
+        Class<?> main = mod.instance != null ? mod.instance.getClass() : mod.mainClass;
+        if (main != null) {
+            for (Field f : main.getDeclaredFields()) {
+                if (!f.isAnnotationPresent(SidedProxy.class)) continue;
+                boolean known = false;
+                for (String[] t : targets) known |= t[0].equals(main.getName()) && t[1].equals(f.getName());
+                if (!known) targets.add(new String[] {main.getName(), f.getName()});
+            }
+        }
         for (var t : targets) {
             Class<?> owner;
             try {
@@ -683,6 +694,7 @@ public final class Platform1122 implements LegacyPlatform {
         // multiblocks the mods made in preInit (before their blocks were modern blocks) go to the modern Patchouli now
         if (org.kylepitcock.legacyconnector.compat.patchouli.PatchouliBooks1122.active()) org.kylepitcock.legacyconnector.compat.patchouli.PatchouliApi1122.flush();
         PlacementSelfTest1122.register();
+        OracleSelfTest1122.register();
         org.kylepitcock.legacyconnector.compat.Compat1122.beforeFluids();
         org.kylepitcock.legacyconnector.v1_12_2.bridge.FluidBridge1122.register();
         org.kylepitcock.legacyconnector.compat.Compat1122.afterFluids();

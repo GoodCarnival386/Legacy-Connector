@@ -25,6 +25,10 @@ public final class LegacyMixinRegistration {
         return false;
     }
 
+    /** {@code MixinBootstrap.init()} of a LaunchWrapper plugin: Mixin is already running under NeoForge, so there is nothing to start. */
+    public static void init() {
+    }
+
     public static void addConfiguration(String config) {
         if (!alreadyRegistered(config)) Mixins.addConfiguration(config);
     }

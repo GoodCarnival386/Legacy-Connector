@@ -34,6 +34,8 @@ public class Legacy1122FluidBlock extends Legacy1122PlainBlock implements Bucket
     private volatile FluidState[] fluidByMeta;
     private volatile int[] lightByMeta;
     private volatile Fluid fluid;
+    /** A holder: a block of its own (model, shape, collision) whose fluid state is the fluid, as a waterlogged block or kelp. */
+    private volatile boolean holder;
     private int pickupFailures;
 
     public Legacy1122FluidBlock(Block legacy, Properties properties) {
@@ -47,13 +49,24 @@ public class Legacy1122FluidBlock extends Legacy1122PlainBlock implements Bucket
         this.fluidByMeta = byMeta;
     }
 
-    /** The legacy fluid this block holds, or null while unbound. */
+    /** Binds a block that holds the fluid without being its block: only the fluid state per metadata, the block stays as drawn and shaped. */
+    public void mcc$bindHolder(Fluid legacyFluid, FluidState[] byMeta) {
+        this.fluid = legacyFluid;
+        this.holder = true;
+        this.fluidByMeta = byMeta;
+    }
+
+    /** The legacy fluid this block is the block of, or null while unbound or when it only holds the fluid. */
     public Fluid mcc$fluid() {
-        return fluidByMeta == null ? null : fluid;
+        return fluidByMeta == null || holder ? null : fluid;
+    }
+
+    public boolean mcc$holder() {
+        return holder;
     }
 
     private boolean bound() {
-        return fluidByMeta != null;
+        return fluidByMeta != null && !holder;
     }
 
     @Override

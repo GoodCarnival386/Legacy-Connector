@@ -41,7 +41,7 @@ public final class ForestryBridge {
     /** Whether the bridge runs: the "forestry" bridge is enabled and modern Forestry is installed. */
     public static boolean active() {
         try {
-            return LegacyConfig.bridgeEnabled("forestry") && ModList.get() != null && ModList.get().isLoaded("forestry");
+            return LegacyConfig.bridgeEnabled("forestry") && org.kylepitcock.legacyconnector.core.NativeMods.isLoaded("forestry");
         } catch (RuntimeException e) {
             return false;
         }

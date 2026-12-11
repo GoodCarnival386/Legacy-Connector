@@ -264,9 +264,36 @@ public final class ScreenEvents1122 {
         return false;
     }
 
+    /** Mod subclasses of stand-in screens shown as the modern screen (see {@code ClientGui1122.adoptedStandIn}), by that screen. */
+    private static final Map<Screen, GuiScreen> ADOPTED = new WeakHashMap<>();
+
+    static void adopt(Screen modern, GuiScreen legacy) {
+        synchronized (VIEWS) {
+            ADOPTED.put(modern, legacy);
+        }
+    }
+
+    /** The adopted subclass sets itself up at the modern screen's size; the buttons it adds go onto the modern screen, pressed through it. */
+    private static void addAdoptedButtons(ScreenEvent.Init.Post e, Screen screen, GuiScreen adopted) {
+        try {
+            adopted.mcc$initView(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft(), screen.width, screen.height);
+            adopted.mcc$buttons().clear();
+            adopted.initGui();
+        } catch (RuntimeException | LinkageError ex) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Gui").warn("{} could not set up its buttons: {}", adopted.getClass().getName(), ex.toString());
+            return;
+        }
+        for (GuiButton b : new ArrayList<>(adopted.mcc$buttons())) e.addListener(new ButtonWidget(adopted, b, true));
+    }
+
     private static void onInit(ScreenEvent.Init.Post e) {
         Screen screen = e.getScreen();
         if (legacyHost(screen)) return; // their InitGuiEvents are posted by GuiScreen.setWorldAndResolution
+        GuiScreen adopted;
+        synchronized (VIEWS) {
+            adopted = ADOPTED.get(screen);
+        }
+        if (adopted != null) addAdoptedButtons(e, screen, adopted);
         // a listener of Pre or Post does not count as one of the base class
         if (!wants(GuiScreenEvent.InitGuiEvent.Pre.class) && !wants(GuiScreenEvent.InitGuiEvent.Post.class)) return;
         List<ButtonWidget> widgets = new ArrayList<>();
@@ -495,6 +522,8 @@ public final class ScreenEvents1122 {
     private static final class ButtonWidget extends AbstractWidget implements org.kylepitcock.legacyconnector.client.LegacyWidgets.Added {
         private final GuiScreen view;
         private GuiButton button;
+        /** A button of an adopted subclass: pressed through its own actionPerformed, as the screen it came from did. */
+        private final boolean own;
 
         @Override
         public boolean mcc$shown() {
@@ -502,9 +531,14 @@ public final class ScreenEvents1122 {
         }
 
         ButtonWidget(GuiScreen view, GuiButton button) {
+            this(view, button, false);
+        }
+
+        ButtonWidget(GuiScreen view, GuiButton button, boolean own) {
             super(button.x, button.y, button.width, button.height, Component.literal(button.displayString == null ? "" : button.displayString));
             this.view = view;
             this.button = button;
+            this.own = own;
         }
 
         @Override
@@ -535,6 +569,15 @@ public final class ScreenEvents1122 {
         @Override
         public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) {
             if (mouseButton != 0 || !button.mousePressed(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft(), (int) mouseX, (int) mouseY)) return false;
+            if (own) {
+                button.playPressSound(legacyconnector.v1_12_2.net.minecraft.client.audio.SoundHandler.mcc$INSTANCE);
+                try {
+                    view.mcc$actionPerformed(button);
+                } catch (RuntimeException | LinkageError ex) {
+                    org.slf4j.LoggerFactory.getLogger("LegacyConnector/Gui").warn("{} failed to handle its button: {}", view.getClass().getName(), ex.toString());
+                }
+                return true;
+            }
             var pre = new GuiScreenEvent.ActionPerformedEvent.Pre(view, button, view.mcc$buttons());
             var screen = net.minecraft.client.Minecraft.getInstance().screen;
             if (post(pre)) return true;

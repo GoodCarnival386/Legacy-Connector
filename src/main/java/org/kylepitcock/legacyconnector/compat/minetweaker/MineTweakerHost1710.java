@@ -70,7 +70,7 @@ public final class MineTweakerHost1710 {
         if (present == null) {
             boolean p;
             try {
-                p = net.neoforged.fml.ModList.get() != null && net.neoforged.fml.ModList.get().isLoaded("crafttweaker");
+                p = org.kylepitcock.legacyconnector.core.NativeMods.isLoaded("crafttweaker");
             } catch (RuntimeException | LinkageError e) {
                 p = false;
             }

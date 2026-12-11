@@ -102,7 +102,7 @@ public final class FluidBridge1122 {
 
     /** Registers a modern fluid for every 1.12.2 fluid (call while registries are open, after the mods registered theirs). */
     public static synchronized void register() {
-        int flowing = 0, buckets = 0;
+        int flowing = 0, buckets = 0, holders = 0;
         for (var e : FluidRegistry.getRegisteredFluids().entrySet()) {
             String name = e.getKey();
             if (MODERN.containsKey(name)) continue;
@@ -135,6 +135,7 @@ public final class FluidBridge1122 {
                         if (BuiltInRegistries.FLUID.containsKey(flowingId)) flowingId = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath() + "_flowing");
                         LegacyRegistrar.register(BuiltInRegistries.FLUID, flowingId, binding.flowing);
                         binding.bind(legacy);
+                        holders += binding.bindHolders(legacy);
                         NAMES.put(binding.flowing, name);
                         FLOWING.put(name, new Fluid[] {binding.source, binding.flowing});
                         modern = binding.source;
@@ -155,7 +156,8 @@ public final class FluidBridge1122 {
             NAMES.put(modern, name);
         }
         registered = true;
-        LOG.info("Registered {} 1.12.2 fluid(s) as modern fluids ({} placed in the world as fluids, {} with buckets)", MODERN.size(), flowing, buckets);
+        LOG.info("Registered {} 1.12.2 fluid(s) as modern fluids ({} placed in the world as fluids, {} with buckets, {} other block(s) holding them)",
+                MODERN.size(), flowing, buckets, holders);
     }
 
     /** Whether the legacy fluid is lava in 1.12 terms: its block's material is {@code Material.LAVA} (what burns, slows and lights entities there). */
@@ -755,6 +757,37 @@ public final class FluidBridge1122 {
             }
             if (sourceMeta < 0) sourceMeta = 0;
             block.mcc$bind(fluid, byMeta, light);
+        }
+
+        /**
+         * The other fluid blocks of the fluid (their {@code getFluid()} is it, the fluid's block is this one) hold its states by their own
+         * levels: in water, swimmable, and broken to the fluid, as vanilla's water plants. Returns how many.
+         */
+        int bindHolders(legacyconnector.v1_12_2.net.minecraftforge.fluids.Fluid fluid) {
+            int n = 0;
+            for (var legacy : BlockBridge1122.modBlocks()) {
+                if (legacy == block.legacy() || !(legacy instanceof BlockFluidBase base)) continue;
+                try {
+                    if (base.getFluid() != fluid) continue;
+                } catch (RuntimeException | LinkageError e) {
+                    continue;
+                }
+                if (!(BlockBridge1122.modern(legacy) instanceof Legacy1122FluidBlock other) || other.mcc$fluid() != null || other.mcc$holder()) continue;
+                int quanta = Math.max(1, base.getQuantaPerBlock());
+                FluidState[] table = new FluidState[16];
+                for (int meta = 0; meta < 16; meta++) {
+                    int level = level(legacy, meta);
+                    if (legacy instanceof BlockFluidFinite) {
+                        int remaining = level + 1;
+                        table[meta] = remaining >= quanta ? source.getSource(false) : flowing.getFlowing(amount(remaining, quanta), false);
+                    } else {
+                        table[meta] = level == 0 ? source.getSource(false) : flowing.getFlowing(amount(Math.max(1, quanta - level), quanta), false);
+                    }
+                }
+                other.mcc$bindHolder(fluid, table);
+                n++;
+            }
+            return n;
         }
 
         private static int amount(int remaining, int quanta) {

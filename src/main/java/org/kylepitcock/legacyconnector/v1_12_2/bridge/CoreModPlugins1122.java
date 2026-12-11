@@ -71,11 +71,15 @@ public final class CoreModPlugins1122 {
                     if (a.annotationType().getSimpleName().equals("SortingIndex")) index = (Integer) a.annotationType().getMethod("value").invoke(a);
                 }
                 constructed.add(new Object[] {name, plugin, index});
-            } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+            } catch (Throwable e) {
+                if (e instanceof VirtualMachineError vm) throw vm;
                 LOG.warn("Legacy coremod {} could not be constructed: {}", name, why(e));
             }
         }
         constructed.sort(Comparator.comparingInt(o -> (Integer) o[2]));
+        List<String> names = new ArrayList<>();
+        for (Object[] o : constructed) names.add((String) o[0]);
+        LOG.info("1.12.2 coremod plugins: {} announced, {} constructed: {}", classes.size(), constructed.size(), names);
         // FML collected the container classes during coremod setup and constructed them during mod discovery.
         Map<String, Class<?>> containers = new LinkedHashMap<>();
         for (Object[] o : constructed) {
@@ -145,7 +149,8 @@ public final class CoreModPlugins1122 {
             }
             Method getContainer = find(plugin.getClass(), "getModContainerClass");
             return getContainer == null ? null : (String) getContainer.invoke(plugin);
-        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+        } catch (Throwable e) {
+            if (e instanceof VirtualMachineError vm) throw vm;
             LOG.warn("Legacy coremod {} failed during setup: {}", name, why(e));
             return null;
         }
@@ -169,7 +174,8 @@ public final class CoreModPlugins1122 {
             ModContainer container = type.getConstructor().newInstance();
             if (container instanceof DummyModContainer dummy && dummy.mcc$source == null) dummy.mcc$source = sourceOf(plugin);
             Loader.mcc$addCoreModContainer(container);
-        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+        } catch (Throwable e) {
+            if (e instanceof VirtualMachineError vm) throw vm;
             LOG.warn("Legacy coremod {} could not create its container {}: {}", plugin.getName(), name, why(e));
         }
     }

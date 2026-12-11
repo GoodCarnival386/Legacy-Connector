@@ -5,6 +5,11 @@ package legacyconnector.v1_12_2.net.minecraft.client.settings;
  * set too); the key bindings wrap the game's own key mappings.
  */
 public class GameSettings {
+    /**
+     * 1.12's options file (private there): mods read it by reflection for settings of their own kept in it (PotionCore reads its key
+     * bindings' inverted flags). It is the game's options.txt, which holds the same {@code name:value} lines.
+     */
+    private java.io.File optionsFile = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().resolve("options.txt").toFile();
     @Deprecated
     public int thirdPersonView;
     @Deprecated

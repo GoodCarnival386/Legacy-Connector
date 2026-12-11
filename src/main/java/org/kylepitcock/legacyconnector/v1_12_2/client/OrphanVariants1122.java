@@ -242,7 +242,7 @@ public final class OrphanVariants1122 {
     }
 
     private static JsonObject read(String path) {
-        try (var in = Thread.currentThread().getContextClassLoader().getResourceAsStream(path)) {
+        try (var in = org.kylepitcock.legacyconnector.core.pack.ModAssetIndex.open(path, Thread.currentThread().getContextClassLoader())) {
             if (in == null) return null;
             JsonElement root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8));
             return root.isJsonObject() ? root.getAsJsonObject() : null;

@@ -126,7 +126,25 @@ public final class Fluids1122 {
 
         @Override
         public int getTintColor(FluidState state, BlockAndTintGetter getter, BlockPos pos) {
-            return getTintColor();
+            int base = getTintColor();
+            // 1.12 mods tint their fluid in the world through the fluid block's colour handler (biome-dependent swamp water, ...);
+            // the fluid's own colour is often plain white. The handler's colour, times the fluid's, is what the block showed.
+            if (state == null || getter == null || pos == null) return base;
+            try {
+                int block = net.minecraft.client.Minecraft.getInstance().getBlockColors().getColor(state.createLegacyBlock(), getter, pos, 0);
+                if (block == -1) return base;
+                return multiply(base, block | 0xFF000000);
+            } catch (RuntimeException | LinkageError e) {
+                return base;
+            }
+        }
+
+        private static int multiply(int a, int b) {
+            int alpha = (a >>> 24) & 0xFF;
+            int r = ((a >> 16) & 0xFF) * ((b >> 16) & 0xFF) / 255;
+            int g = ((a >> 8) & 0xFF) * ((b >> 8) & 0xFF) / 255;
+            int bl = (a & 0xFF) * (b & 0xFF) / 255;
+            return alpha << 24 | r << 16 | g << 8 | bl;
         }
 
         @Override
