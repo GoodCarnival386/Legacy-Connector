@@ -207,6 +207,15 @@ translated in place) meet through that modern object. One copy of a mod serves t
 - **Repeated stack traces.** Legacy mods often catch an error in code that runs every tick and call `printStackTrace()` (a tile
   entity's update loop), which floods the log when the error repeats. The loader sends those calls to `ThrowableCompat`, which prints the
   same trace (exception class and top frames) in full three times, then one line at 10, 100, 1000... repeats with the count.
+- **Sign text from structure generators (1.7.10).** Generators write `signText` straight after placing a sign and never mark it changed
+  (the sign was the tile entity itself on 1.7.10). Sign views handed out during a generation step are written back to their modern signs
+  when the outermost step ends; a sign without a level yet gets the text on the block entity alone.
+- **Mod fences (1.7.10).** `BlockFence` has 1.7.10's fence shape for mods' fences that extend it: a post with a bar to each connected
+  side, collision 1.5 blocks high, not opaque, render type 11, and connections to fence gates. Vanilla fences keep the modern shape.
+- **Baubles' slot array.** `InventoryBaubles.stackList` mirrors the Curios slots when the inventory is made (`PlayerHandler` makes one
+  per call); entries a mod replaces go to their slots on `markDirty` or `syncSlotToClients`.
+- **1.20.1 advancements built in code.** `new Advancement(id, parent, display, rewards, criteria, requirements, telemetry)` builds the
+  1.21.1 record in its holder (`AdvancementCompat.newAdvancement`).
 - **Which legacy mods count as loaded.** The loader's list of legacy mods on disk names each jar's version family
   (`1.12.2:twilightforest`); `Loader.isModLoaded` of a family answers true for its own family's mods, bridged libraries and declared
   APIs, and a mod of another family only when its API links there (the cross-version fit). Before, a 1.12.2 jar or API library counted

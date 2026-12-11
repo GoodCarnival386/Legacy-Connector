@@ -243,6 +243,7 @@ public final class TileEntityBridge {
                 linkDoubleChest(world, pos, chest);
             } else if (view instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntitySign sign) {
                 sign.mcc$refresh();
+                if (world.mcc$level() instanceof net.minecraft.server.level.WorldGenRegion || World.mcc$inRegion()) sign.mcc$generated();
             } else if (view instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityFurnace furnace) {
                 furnace.mcc$refresh();
             }

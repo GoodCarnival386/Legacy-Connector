@@ -141,8 +141,15 @@ public class World implements IBlockAccess {
 
     public static void mcc$leaveRegion(LevelAccessor previous) {
         org.kylepitcock.legacyconnector.core.ServerWork.exit();
+        // sign text written during the step (structure generators set signText and never mark the sign changed)
+        if (previous == null) legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntitySign.mcc$flushGenerated();
         if (previous == null) REGION.remove();
         else REGION.set(previous);
+    }
+
+    /** True while a generation step runs on this thread ({@link #mcc$enterRegion}). */
+    public static boolean mcc$inRegion() {
+        return REGION.get() != null;
     }
 
     private LevelAccessor lvl() {
