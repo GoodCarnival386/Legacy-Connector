@@ -470,6 +470,10 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylepitcock.le
             if (s35 instanceof legacyconnector.v1_6_4.net.minecraft.network.packet.Packet132TileEntityData) tag.putBoolean("mcc$164", true);
             return tag;
         }
+        if (p instanceof S35PacketUpdateTileEntity s35) {
+            CompoundTag tag = s35.mcc$subclassTag();
+            if (tag != null) return tag;
+        }
         // an FML "tiny packet" (Packet131MapData with a mod): it travels on the layer's tiny channel like a custom payload, so the mod's ITinyPacketHandler gets it
         if (p instanceof legacyconnector.v1_6_4.net.minecraft.network.packet.Packet131MapData tiny && tiny.mcc$modId != null) {
             p = org.kylepitcock.legacyconnector.v1_6_4.bridge.Network164.tiny(tiny);
@@ -638,6 +642,19 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylepitcock.le
         }
         TileEntity te = legacy();
         if (te == null) return;
+        if (tag.contains("mcc$s35")) {
+            // a mod's own tile update packet (DragonAPI's sync of changed keys): rebuilt and handed to the tile as the mod sent it
+            try {
+                S35PacketUpdateTileEntity packet = S35PacketUpdateTileEntity.mcc$readSubclass(tag, te.getClass().getClassLoader(),
+                        worldPosition.getX(), worldPosition.getY(), worldPosition.getZ());
+                if (packet != null) te.onDataPacket(NetworkManager.MCC_DUMMY, packet);
+            } catch (java.io.IOException | RuntimeException | LinkageError e) {
+                if (DELIVERY_FAILURES.incrementAndGet() <= 10) {
+                    org.slf4j.LoggerFactory.getLogger("LegacyConnector/TileEntities").warn("{} failed to handle its update packet", te.getClass().getName(), e);
+                }
+            }
+            return;
+        }
         int type = tag.getInt("mcc$type");
         CompoundTag copy = tag.copy();
         copy.remove("mcc$type");

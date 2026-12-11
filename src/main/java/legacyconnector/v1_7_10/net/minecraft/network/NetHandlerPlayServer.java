@@ -53,7 +53,14 @@ public class NetHandlerPlayServer implements legacyconnector.v1_7_10.net.minecra
     public void sendPacket(Packet packet) {
         var player = playerEntity.mcc$serverPlayer();
         if (player.connection == null) return;
-        if (packet instanceof legacyconnector.v1_7_10.net.minecraft.network.play.server.S35PacketUpdateTileEntity s35 && s35.getNbtCompound() != null) {
+        if (packet instanceof legacyconnector.v1_7_10.net.minecraft.network.play.server.S35PacketUpdateTileEntity s35 && s35.getNbtCompound() == null) {
+            // a mod's own tile update packet with its own wire format (DragonAPI's periodic sync of changed keys)
+            net.minecraft.nbt.CompoundTag tag = s35.mcc$subclassTag();
+            if (tag == null) return;
+            var be = player.level().getBlockEntity(new net.minecraft.core.BlockPos(s35.getX(), s35.getY(), s35.getZ()));
+            if (be == null) return;
+            player.connection.send(net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(be, (b, registries) -> tag));
+        } else if (packet instanceof legacyconnector.v1_7_10.net.minecraft.network.play.server.S35PacketUpdateTileEntity s35 && s35.getNbtCompound() != null) {
             var pos = new net.minecraft.core.BlockPos(s35.getX(), s35.getY(), s35.getZ());
             var be = player.level().getBlockEntity(pos);
             if (be == null) return;
