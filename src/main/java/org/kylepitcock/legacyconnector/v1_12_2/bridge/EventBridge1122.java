@@ -345,7 +345,15 @@ public final class EventBridge1122 {
             if (player == null) return;
             var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock(player, hand(e.getHand()),
                     pos(e.getPos()), face(e.getFace()), vec(e.getHitVec().getLocation()));
-            if (post(event)) {
+            // handlers that trace the player's look on the server see the click's aim, as onBlockActivated does (ClickAim)
+            AutoCloseable aim = org.kylepitcock.legacyconnector.core.ClickAim.begin(e.getEntity(), e.getHitVec().getLocation());
+            boolean canceled;
+            try {
+                canceled = post(event);
+            } finally {
+                org.kylepitcock.legacyconnector.core.ClickAim.end(aim);
+            }
+            if (canceled) {
                 e.setCanceled(true);
                 e.setCancellationResult(result(event.getCancellationResult()));
                 return;

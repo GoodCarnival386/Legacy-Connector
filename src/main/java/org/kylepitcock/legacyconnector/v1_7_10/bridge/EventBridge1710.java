@@ -224,7 +224,13 @@ public final class EventBridge1710 {
             var p = e.getPos();
             PlayerInteractEvent legacy = new PlayerInteractEvent(player(e.getEntity()), PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK,
                     p.getX(), p.getY(), p.getZ(), e.getFace() == null ? -1 : e.getFace().get3DDataValue(), World.mcc$wrap(e.getLevel()));
-            forge().post(legacy);
+            // handlers that trace the player's look on the server see the click's aim, as onBlockActivated does (ClickAim)
+            AutoCloseable aim = org.kylepitcock.legacyconnector.core.ClickAim.begin(e.getEntity(), e.getHitVec() == null ? null : e.getHitVec().getLocation());
+            try {
+                forge().post(legacy);
+            } finally {
+                org.kylepitcock.legacyconnector.core.ClickAim.end(aim);
+            }
             if (legacy.isCanceled()) e.setCanceled(true);
             e.setUseBlock(tri(legacy.useBlock));
             e.setUseItem(tri(legacy.useItem));
