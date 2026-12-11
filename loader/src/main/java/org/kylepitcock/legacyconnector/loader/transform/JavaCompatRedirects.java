@@ -397,6 +397,13 @@ public final class JavaCompatRedirects {
         INVOKES.put(owner + "." + name + desc, new MethodInsnNode(Opcodes.INVOKESTATIC, target, targetName, desc, false));
     }
 
+    /** A JDK throwable, or a class named like one (a mod's own exception type): the static helper takes a Throwable. */
+    private static boolean isThrowableType(String owner) {
+        if (owner.equals("java/lang/Thread")) return false;
+        return owner.startsWith("java/") && (owner.endsWith("Exception") || owner.endsWith("Error") || owner.endsWith("Throwable"))
+                || !owner.startsWith("java/") && (owner.endsWith("Exception") || owner.endsWith("Error"));
+    }
+
     /** @return number of rewritten call sites */
     public static int apply(ClassNode node) {
         if (runsOutsideTheGame(node.name)) return 0;
@@ -405,6 +412,16 @@ public final class JavaCompatRedirects {
             InsnList insns = method.instructions;
             for (AbstractInsnNode insn = insns.getFirst(); insn != null; insn = insn.getNext()) {
                 if (insn instanceof MethodInsnNode call && typedToArray(method, call)) {
+                    count++;
+                    continue;
+                }
+                if (insn instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKEVIRTUAL && call.name.equals("printStackTrace")
+                        && call.desc.equals("()V") && isThrowableType(call.owner)) {
+                    // a legacy mod printing the same stack trace every tick (a tile entity's caught error) floods the log: the trace prints a few
+                    // times, then once per power of ten with the count (ThrowableCompat)
+                    MethodInsnNode replacement = new MethodInsnNode(Opcodes.INVOKESTATIC, COMPAT + "ThrowableCompat", "printStackTrace", "(Ljava/lang/Throwable;)V", false);
+                    insns.set(call, replacement);
+                    insn = replacement;
                     count++;
                     continue;
                 }

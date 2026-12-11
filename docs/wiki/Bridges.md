@@ -185,6 +185,9 @@ translated in place) meet through that modern object. One copy of a mod serves t
   signature takes the only shim method of that name whose parameters accept the requested types; anything still missing is logged once per
   member ("A legacy mod looks up ... by reflection", logger `LegacyConnector/Reflection`), so every FML or Forge internal that mods reach
   by reflection shows up in the log, and the shim can then get it under its original name.
+- **Repeated stack traces.** Legacy mods often catch an error in code that runs every tick and call `printStackTrace()` (a tile
+  entity's update loop), which floods the log when the error repeats. The loader sends those calls to `ThrowableCompat`, which prints the
+  same trace (exception class and top frames) in full three times, then one line at 10, 100, 1000... repeats with the count.
 
 Switch: `legacyconnector.crossVersion=false` turns all of this off (other-version mods are absent again, calls are not rewritten).
 Not covered: a value only reflection hands over (`Method.invoke` with the caller's types), collections of game objects (a `List<ItemStack>`
