@@ -825,6 +825,10 @@ public class World implements IBlockAccess {
         }
         BlockState own = ownState(x, y, z);
         if (own != null) return BlockBridge.legacyBlock(own);
+        // Below the world: 1.7.10 worlds all had a bedrock floor, and legacy code scans down "while the block lets light through" with no
+        // lower bound (ChromatiCraft's Artificial Sky). A world without a floor (a void or sky world, a moving contraption's sub-level)
+        // never ended such a scan and froze the game; below the lowest build height the floor is bedrock, the bound those scans relied on.
+        if (y < lvl().getMinBuildHeight()) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.bedrock;
         BlockState far = mcc$farGenState(x, y, z);
         if (far == null && unloaded(x, z) || mcc$aboveLegacyTop(y)) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.air;
         if (mcc$aboveDeepLayer(y)) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone;
