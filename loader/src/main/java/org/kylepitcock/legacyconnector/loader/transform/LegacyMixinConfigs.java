@@ -48,6 +48,17 @@ final class LegacyMixinConfigs {
 
     /** As {@link #apply(LegacyJar, Map, Map, Hierarchy)}; every mixin class that is not applied is added to {@code droppedOut} (dotted names), when given. */
     static List<String> apply(LegacyJar jar, Map<String, byte[]> other, Map<String, ClassNode> nodes, Hierarchy hierarchy, java.util.Set<String> droppedOut) {
+        return apply(jar, other, nodes, hierarchy, droppedOut, java.util.function.UnaryOperator.identity());
+    }
+
+    /**
+     * As above, with the translation's class renaming ({@code classMap}, internal names): the mixin classes moved with their package (default
+     * package, relocated roots, a package another version's jar or a native mod also defines), so the config's {@code package} and
+     * {@code plugin} must name the moved classes. Unmoved, the mixins were not found in the translated classes and all dropped, or Mixin
+     * loaded the same-named classes of the other copy.
+     */
+    static List<String> apply(LegacyJar jar, Map<String, byte[]> other, Map<String, ClassNode> nodes, Hierarchy hierarchy, java.util.Set<String> droppedOut,
+            java.util.function.UnaryOperator<String> classMap) {
         List<String> notes = new ArrayList<>();
         List<String> candidates = new ArrayList<>();
         for (var e : other.entrySet()) {
@@ -68,6 +79,16 @@ final class LegacyMixinConfigs {
                     continue;
                 }
                 String pkg = cfg.get("package").getAsString().replace('.', '/') + "/";
+                String movedPkg = movedPackage(cfg, pkg, classMap);
+                if (!movedPkg.equals(pkg)) {
+                    pkg = movedPkg;
+                    cfg.addProperty("package", pkg.substring(0, pkg.length() - 1).replace('/', '.'));
+                }
+                if (cfg.has("plugin") && cfg.get("plugin").isJsonPrimitive()) {
+                    String plugin = cfg.get("plugin").getAsString().replace('.', '/');
+                    String moved = classMap.apply(plugin);
+                    if (moved != null && !moved.equals(plugin)) cfg.addProperty("plugin", moved.replace('/', '.'));
+                }
                 // 1.7.10: only mixins on mod classes. The 1.7.10 engine classes are the layer's own translation of the API (their
                 // bodies are not the game's), and the engine patches of 1.7.10 mixin mods (spawning, respawn, chunk loading) are
                 // what 1.21 does natively.
@@ -154,6 +175,21 @@ final class LegacyMixinConfigs {
      * {@code @Mixin} class of the config's package that no section lists joins "mixins"; the target check below keeps the ones whose
      * target class is in the mod set, which is what such plugins decide.
      */
+    /** The package the config's mixin classes are in after the translation: the renaming of its first listed mixin, minus the mixin's own name. */
+    private static String movedPackage(JsonObject cfg, String pkg, java.util.function.UnaryOperator<String> classMap) {
+        for (String section : new String[] {"mixins", "client", "server"}) {
+            if (!cfg.has(section) || !cfg.get(section).isJsonArray()) continue;
+            for (JsonElement m : cfg.getAsJsonArray(section)) {
+                if (!m.isJsonPrimitive()) continue;
+                String rel = m.getAsString().replace('.', '/');
+                String moved = classMap.apply(pkg + rel);
+                if (moved != null && moved.endsWith("/" + rel) && !moved.equals(pkg + rel)) return moved.substring(0, moved.length() - rel.length());
+                return pkg;
+            }
+        }
+        return pkg;
+    }
+
     private static void addPluginMixins(JsonObject cfg, String pkg, Map<String, ClassNode> nodes) {
         java.util.Set<String> listed = new java.util.HashSet<>();
         for (String section : new String[] {"mixins", "client", "server"}) {

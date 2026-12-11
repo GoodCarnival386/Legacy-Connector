@@ -142,22 +142,37 @@ final class LegacyApiLibraries1122 {
         int written = 0;
         try (ZipFile zip = new ZipFile(source.toFile())) {
             for (var entry : zip.stream().toList()) {
-                String name = entry.getName();
-                if (entry.isDirectory() || !name.startsWith("assets/") || name.contains("..")) continue;
-                String rel = name.substring("assets/".length());
-                int slash = rel.indexOf('/');
-                if (slash <= 0 || !rel.startsWith("textures/", slash + 1)) continue;
-                Path target = assets.resolve(rel).normalize();
-                if (!target.startsWith(assets)) continue;
-                if (Files.isRegularFile(target) && Files.size(target) == entry.getSize()) continue;
-                Files.createDirectories(target.getParent());
+                if (entry.isDirectory()) continue;
                 try (var in = zip.getInputStream(entry)) {
-                    Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
+                    written += extractTexture(entry.getName(), entry.getSize(), in, assets);
                 }
-                written++;
+            }
+            // textures of the ContainedDeps jars nested in the library, as its classes
+            for (String nested : containedDeps(zip)) {
+                ZipEntry dep = zip.getEntry(nested);
+                if (dep == null) dep = zip.getEntry("META-INF/libraries/" + nested);
+                if (dep == null) continue;
+                try (var in = new java.util.zip.ZipInputStream(zip.getInputStream(dep))) {
+                    for (ZipEntry e; (e = in.getNextEntry()) != null; ) if (!e.isDirectory()) written += extractTexture(e.getName(), -1, in, assets);
+                }
             }
         }
         if (written > 0) LOG.info("Legacy Connector: extracted {} texture file(s) of API library {} for the add-ons that draw them", written, source.getFileName());
+    }
+
+    /** One entry: copied when it is {@code assets/<ns>/textures/**} and not already there with the same size; 1 when written. */
+    private static int extractTexture(String name, long size, java.io.InputStream in, Path assets) throws IOException {
+        if (!name.startsWith("assets/") || name.contains("..")) return 0;
+        String rel = name.substring("assets/".length());
+        int slash = rel.indexOf('/');
+        if (slash <= 0 || !rel.startsWith("textures/", slash + 1)) return 0;
+        Path target = assets.resolve(rel).normalize();
+        if (!target.startsWith(assets)) return 0;
+        byte[] bytes = in.readAllBytes();
+        if (Files.isRegularFile(target) && Files.size(target) == (size >= 0 ? size : bytes.length)) return 0;
+        Files.createDirectories(target.getParent());
+        Files.write(target, bytes);
+        return 1;
     }
 
     private static byte[] removeEntrypoints(byte[] bytes, String nativeId) {
