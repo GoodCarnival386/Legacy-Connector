@@ -828,4 +828,9 @@ Open: a cache that survived `rm -rf .legacyconnector/cache` made a test game loa
   the cause once (`LegacyConnector/Registry`). Other registries still fail: they have no neutral stand-in.
 - **`=args` rows take float constants** (`8.0F`) for a parameter 1.21.1 added that 1.20.1 hard-wired in the super call:
   `WitherRoseBlock(MobEffect, Properties)` becomes `WitherRoseBlock(Holder, 8.0F, Properties)`.
+- **Static `@Invoker`s of removed methods follow the call table.** A static invoker of a Minecraft method that 1.21.1 lacks
+  (`PotionBrewing.addMix` moved to the brewing builder) used to be skipped by Mixin, and its call sites then failed with
+  `NoSuchMethodError ...$md$...`. When `mc-calls.tsv` redirects plain calls of that method to a static helper with the same descriptor, the
+  invoker's body now calls the helper, its call sites go to the helper directly, and the interface leaves its mixin config. An invoker
+  without a value targets `invokeFoo`/`callFoo` as `foo`, as Mixin does.
 
