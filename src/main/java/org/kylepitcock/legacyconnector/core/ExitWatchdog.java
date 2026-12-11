@@ -37,7 +37,7 @@ public final class ExitWatchdog {
     public static synchronized void install() {
         if (installed) return;
         installed = true;
-        long grace = Long.getLong("legacyconnector.exitGraceSeconds", 20L);
+        long grace = org.kylepitcock.legacyconnector.core.flags.Flags.EXIT_GRACE_SECONDS.getInt(20);
         if (grace > 0) {
             Runtime.getRuntime().addShutdownHook(new Thread(() -> daemon("LegacyConnector exit watchdog", () -> {
                 sleep(grace * 1000L);

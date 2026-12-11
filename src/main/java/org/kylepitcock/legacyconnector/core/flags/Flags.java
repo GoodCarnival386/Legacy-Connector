@@ -210,6 +210,8 @@ public enum Flags implements Switch {
     MC125_ACTIVE("legacyconnector.mc125.active", Type.STRING, "unset", Category.INTERNAL, "Set by the loader to true once a 1.2.5 jar is hosted."),
     /** Set by the loader: SERVER or CLIENT, answered to coremods asking for the side. */
     SIDE("legacyconnector.side", Type.STRING, "unset", Category.INTERNAL, "Set by the loader: SERVER or CLIENT, answered to coremods asking for the side."),
+    /** Seconds the process may stay alive after System.exit before the exit watchdog dumps the threads and halts it (0 = off). */
+    EXIT_GRACE_SECONDS("legacyconnector.exitGraceSeconds", Type.INT, "20", Category.WORKAROUND, "Seconds the process may stay alive after the game called System.exit (a shutdown hook that never returns); then the threads go to logs/legacyconnector-exit-threads.txt and the JVM is halted (0 = off). A game still stopping 120 s after it was asked to quit also writes that file, without stopping anything."),
     /** true: legacy renderers take the capture lock (the loader sets it when a jar has a render library with static state). */
     RENDER_LOCK("legacyconnector.renderLock", Type.FLAG, "unset", Category.WORKAROUND, "true: legacy renderers take the capture lock (the loader sets it when a jar has a render library with static state).");
 
