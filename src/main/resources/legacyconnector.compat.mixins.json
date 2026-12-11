@@ -23,7 +23,10 @@
     "KubeJSConsoleExecutorShutdownRaceMixin",
     "UniDictIeIntegrationGuardMixin",
     "UniversalTweaksDimensionUnloadMixin",
-    "SableRegionCacheLockMixin"
+    "SableRegionCacheLockMixin",
+    "PehkuiEntityBoxCacheMixin",
+    "PehkuiScaleDataCacheMixin",
+    "PehkuiInteractionBoxScaleMixin"
   ],
   "client": [
     "BetterQuestingStencilBootstrapMixin",
