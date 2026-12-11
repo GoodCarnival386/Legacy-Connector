@@ -50,7 +50,7 @@ public enum LoaderFlags {
     /** Directory of a translation cache shared by several game directories or worktrees (read through on a local miss, published to after a translation); env LEGACYCONNECTOR_SHARED_CACHE is the fallback. */
     SHARED_CACHE("legacyconnector.sharedCache", Type.PATH, "unset", Category.PERF, "Directory of a translation cache shared by several game directories or worktrees (read through on a local miss, published to after a translation); env LEGACYCONNECTOR_SHARED_CACHE is the fallback."),
     /** Threads translating jars at once (0 = automatic). */
-    TRANSLATION_THREADS("legacyconnector.translationThreads", Type.INT, "0", Category.PERF, "Threads translating jars at once (0 = automatic)."),
+    TRANSLATION_THREADS("legacyconnector.translationThreads", Type.INT, "0", Category.PERF, "Threads translating jars at once (0 = automatic: the cores but two, one per 768 MB of heap, at most 10; the largest jars start first)."),
     /** Vanilla client jar of a legacy version (key written with the version without dots, for example vanilla1122); default: config coremods.vanillaJar or the launcher's copy. */
     VANILLA_JAR("legacyconnector.vanilla<mc>", Type.PATH, "unset", Category.COMPAT, "Vanilla client jar of a legacy version (key written with the version without dots, for example vanilla1122); default: config coremods.vanillaJar or the launcher's copy."),
     /** Folder with the bundled-library layout used instead of the embedded resources. */

@@ -795,7 +795,16 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             TranslationPool pool = new TranslationPool(transformer, TranslationPool.defaultThreads(uncached));
             if (uncached > 1) {
                 progress.step("reading all legacy jars");
-                for (LegacyJar jar : legacy) {
+                // largest first: the longest translations start at once instead of after the small ones, so the last one no longer runs alone
+                List<LegacyJar> bySize = new ArrayList<>(legacy);
+                bySize.sort(java.util.Comparator.comparingLong((LegacyJar j) -> {
+                    try {
+                        return Files.size(j.path);
+                    } catch (IOException | RuntimeException e) {
+                        return 0L;
+                    }
+                }).reversed());
+                for (LegacyJar jar : bySize) {
                     if (skipReason(jar) != null || LibraryBridges.replacing(jar, bridges) != null || LibraryBridges.obsoleteReason(jar) != null) continue;
                     Path out = proofScratch.getOrDefault(jar, cacheDir.resolve(cacheName(jar, modSet.get(jar.version))));
                     if (Files.exists(out) && Files.exists(out.resolveSibling(out.getFileName() + ".synth.txt"))) continue;
