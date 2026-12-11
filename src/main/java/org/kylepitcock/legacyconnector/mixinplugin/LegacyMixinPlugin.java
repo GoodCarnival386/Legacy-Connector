@@ -221,6 +221,8 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
 
         @Override
         public void preApply(ITargetClassContext context) {
+            // the first mixin application: Mixin is in its DEFAULT phase, classes loaded from now on get their mixins
+            org.kylepitcock.legacyconnector.core.perf.ClassPreloader.start(LegacyMixinPlugin.class);
             try {
                 String name = context.getClassNode().name;
                 boolean legacy = isLegacy(name);

@@ -69,23 +69,89 @@ public final class GeneratedPack implements PackResources {
         List<Contributor> all = new java.util.ArrayList<>(recipes ? RECIPE_CONTRIBUTORS : CONTRIBUTORS);
         if (!recipes) all.addAll(LATE_CONTRIBUTORS);
         BUILDING.incrementAndGet();
+        StringBuilder slow = new StringBuilder();
+        long started = System.nanoTime();
         try {
             for (Contributor c : all) {
+                long t = System.nanoTime();
                 try {
                     c.contribute(type, files);
                 } catch (RuntimeException | LinkageError e) {
                     LoggerFactory.getLogger("LegacyConnector/Pack").error("Generated pack contributor {} failed", c, e);
                 }
+                long ms = (System.nanoTime() - t) / 1_000_000;
+                if (ms >= 100) slow.append(' ').append(contributorName(c)).append('=').append(ms);
             }
         } finally {
             BUILDING.decrementAndGet();
         }
+        if (type == PackType.CLIENT_RESOURCES && !recipes) addLegacyAtlasFolders(files);
+        LoggerFactory.getLogger("LegacyConnector/Pack").info("[LegacyConnector/Perf] {} pack built in {} ms; contributors over 100 ms:{}",
+                type == PackType.SERVER_DATA ? "data" : "asset", (System.nanoTime() - started) / 1_000_000, slow.isEmpty() ? " none" : slow);
         dump();
         if (SPILL && !files.isEmpty()) {
             PackSpill spill = new PackSpill(location.id());
             files.replaceAll((path, data) -> spill.wrap(data));
         }
-        LoggerFactory.getLogger("LegacyConnector/Pack").info("Generated {} {} file(s) for legacy mods", files.size(), type == PackType.SERVER_DATA ? "data" : "asset");
+        LoggerFactory.getLogger("LegacyConnector/Pack").info("Generated {} {} file(s) for legacy mods (opened by {})", files.size(),
+                type == PackType.SERVER_DATA ? "data" : "asset", openedBy());
+    }
+
+    /** A contributor's class, or for a lambda the class that declared it (its name up to "$$Lambda"). */
+    /**
+     * The legacy texture folders ({@code textures/blocks}, {@code textures/items}) join the modern block atlas as directory sources, once.
+     * Translated jars used to carry these sources each; the atlas merges the configuration of every pack, so a pack with a hundred
+     * legacy jars listed every pack two hundred times while the resources reloaded (seconds, on one thread).
+     */
+    private static void addLegacyAtlasFolders(Map<String, Supplier<byte[]>> out) {
+        String path = "assets/minecraft/atlases/blocks.json";
+        Supplier<byte[]> existing = out.get(path);
+        com.google.gson.JsonObject atlas;
+        try {
+            atlas = existing == null ? new com.google.gson.JsonObject()
+                    : com.google.gson.JsonParser.parseString(new String(existing.get(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (RuntimeException e) {
+            LoggerFactory.getLogger("LegacyConnector/Pack").warn("The generated block atlas configuration could not be read; the legacy folders are added to a new one", e);
+            atlas = new com.google.gson.JsonObject();
+        }
+        com.google.gson.JsonArray sources = atlas.has("sources") ? atlas.getAsJsonArray("sources") : new com.google.gson.JsonArray();
+        com.google.gson.JsonArray merged = new com.google.gson.JsonArray();
+        for (String folder : new String[] {"blocks", "items"}) {
+            com.google.gson.JsonObject dir = new com.google.gson.JsonObject();
+            dir.addProperty("type", "directory");
+            dir.addProperty("source", folder);
+            dir.addProperty("prefix", folder + "/");
+            merged.add(dir);
+        }
+        for (var s : sources) if (!merged.contains(s)) merged.add(s);
+        atlas.add("sources", merged);
+        byte[] bytes = atlas.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        out.put(path, () -> bytes);
+    }
+
+    private static String contributorName(Contributor c) {
+        String n = c.getClass().getName();
+        int lambda = n.indexOf("$$Lambda");
+        if (lambda >= 0) n = n.substring(0, lambda);
+        return n.substring(n.lastIndexOf('.') + 1);
+    }
+
+    /**
+     * The game code that opened the pack (the first frames outside this class and the pack machinery): every build translates all legacy
+     * assets or data again, so an unexpected extra build shows in the log with its cause.
+     */
+    private static String openedBy() {
+        try {
+            return StackWalker.getInstance().walk(frames -> frames
+                    .filter(f -> !f.getClassName().startsWith("org.kylepitcock.legacyconnector.core.pack.")
+                            && !f.getClassName().startsWith("net.minecraft.server.packs.")
+                            && !f.getClassName().startsWith("java.") && !f.getClassName().startsWith("jdk."))
+                    .limit(3)
+                    .map(f -> f.getClassName().substring(f.getClassName().lastIndexOf('.') + 1) + "." + f.getMethodName())
+                    .collect(java.util.stream.Collectors.joining(" < ")));
+        } catch (RuntimeException e) {
+            return "?";
+        }
     }
 
     /** perf.packSpill: file contents leave the heap once read (see PackSpill). */

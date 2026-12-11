@@ -62,6 +62,7 @@ public final class LegacyMods {
         }
         MODS.add(mod);
         orderCache = null;
+        families = null;
         BY_LEGACY_ID.put(mod.legacyId.toLowerCase(Locale.ROOT), mod);
     }
 
@@ -328,15 +329,36 @@ public final class LegacyMods {
      */
     public static boolean presentOnDisk(String id, String version) {
         if (id == null) return false;
+        java.util.List<String[]> entries = presentEntries().get(id.toLowerCase(Locale.ROOT));
+        if (entries == null) return false;
         String fam = family(version);
-        for (String entry : org.kylepitcock.legacyconnector.core.flags.Flags.PRESENT_LEGACY_MODS.get("").split(",")) {
+        for (String[] entry : entries) {
+            // entry: {family or null, id as spelled}
+            if (entry[0] == null || entry[0].equals(fam) || crossVersionLinkable(entry[1], version)) return true;
+        }
+        return false;
+    }
+
+    private static volatile String presentRaw;
+    private static volatile Map<String, java.util.List<String[]>> presentParsed = Map.of();
+
+    /**
+     * The loader's list of legacy mods on disk ({@code family:id,...}) by lower-case id, parsed once per value: {@link #presentOnDisk} is
+     * asked on name lookups, thousands of times while mods load, and split the whole list each time.
+     */
+    private static Map<String, java.util.List<String[]>> presentEntries() {
+        String raw = org.kylepitcock.legacyconnector.core.flags.Flags.PRESENT_LEGACY_MODS.get("");
+        if (raw.equals(presentRaw)) return presentParsed;
+        Map<String, java.util.List<String[]>> parsed = new HashMap<>();
+        for (String entry : raw.split(",")) {
             if (entry.isEmpty()) continue;
             int colon = entry.indexOf(':');
             String entryId = colon < 0 ? entry : entry.substring(colon + 1);
-            if (!entryId.equalsIgnoreCase(id)) continue;
-            if (colon < 0 || entry.substring(0, colon).equals(fam) || crossVersionLinkable(entryId, version)) return true;
+            parsed.computeIfAbsent(entryId.toLowerCase(Locale.ROOT), k -> new ArrayList<>()).add(new String[] {colon < 0 ? null : entry.substring(0, colon), entryId});
         }
-        return false;
+        presentParsed = parsed;
+        presentRaw = raw;
+        return parsed;
     }
 
     /** The ids {@link #presentOnDisk} answers true for, as the loader spelled them. */
@@ -368,10 +390,21 @@ public final class LegacyMods {
     }
 
     /** True when at least one loaded legacy mod runs on the platform family of {@code version} (see {@link #family}). */
-    public static synchronized boolean hasFamily(String version) {
-        String wanted = family(version);
-        for (LegacyModRecord mod : MODS) if (family(mod.version).equals(wanted)) return true;
-        return false;
+    public static boolean hasFamily(String version) {
+        java.util.Set<String> known = families;
+        if (known == null) known = families();
+        return known.contains(family(version));
+    }
+
+    /** The platform families of the loaded mods, recomputed after a mod is added ({@link #hasFamily} is asked on every ore lookup). */
+    private static volatile java.util.Set<String> families;
+
+    private static synchronized java.util.Set<String> families() {
+        java.util.Set<String> known = new java.util.HashSet<>();
+        for (LegacyModRecord mod : MODS) known.add(family(mod.version));
+        known = java.util.Set.copyOf(known);
+        families = known;
+        return known;
     }
 
     /**

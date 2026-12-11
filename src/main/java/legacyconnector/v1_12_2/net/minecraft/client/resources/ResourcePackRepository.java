@@ -194,14 +194,40 @@ public class ResourcePackRepository {
     private static final class ModernAccess {
         final net.minecraft.server.packs.repository.Pack pack;
         private net.minecraft.server.packs.PackResources resources;
+        /** Whether {@link #resources} was opened here (and is closed here), not borrowed from the game's resource manager. */
+        private boolean owned;
 
         ModernAccess(net.minecraft.server.packs.repository.Pack pack) {
             this.pack = pack;
         }
 
+        /**
+         * The pack's resources: the instance the game's resource manager has open when the pack is loaded, else one opened here. Opening a
+         * pack builds it again, and a generated pack (the translated legacy assets) is rebuilt in full: a mod that scans the pack list at
+         * load (Dynamic Surroundings looks for its manifest in every pack) cost a whole asset translation per scan, run while the reload
+         * it raced was baking models.
+         */
         private synchronized net.minecraft.server.packs.PackResources resources() {
-            if (resources == null) resources = pack.open();
+            if (owned && resources != null) return resources;
+            // borrowed: asked again each time, since a later reload closes the instance it replaces
+            var live = loaded(pack.getId());
+            if (live != null) {
+                resources = live;
+                return live;
+            }
+            resources = pack.open();
+            owned = true;
             return resources;
+        }
+
+        private static net.minecraft.server.packs.PackResources loaded(String id) {
+            try {
+                var mc = net.minecraft.client.Minecraft.getInstance();
+                if (mc == null) return null;
+                return mc.getResourceManager().listPacks().filter(p -> p.packId().equals(id)).findFirst().orElse(null);
+            } catch (RuntimeException e) {
+                return null;
+            }
         }
 
         private net.minecraft.server.packs.resources.IoSupplier<InputStream> supplier(String name) {
@@ -272,7 +298,7 @@ public class ResourcePackRepository {
 
         synchronized void close() {
             if (resources != null) {
-                resources.close();
+                if (owned) resources.close(); // a borrowed instance belongs to the game's resource manager
                 resources = null;
             }
         }

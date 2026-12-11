@@ -334,12 +334,12 @@ public class Minecraft {
     }
 
     public void refreshResources() {
-        mc().reloadResourcePacks();
+        org.kylepitcock.legacyconnector.core.client.LegacyResourceRefresh.request();
     }
 
     /** Reloads the resource packs at the end of the tick (mods ask for it from anywhere; the reload itself runs on the render thread). */
     public void scheduleResourcesRefresh() {
-        mc().execute(() -> mc().reloadResourcePacks());
+        org.kylepitcock.legacyconnector.core.client.LegacyResourceRefresh.request();
     }
 
     /** Whether the game runs on a 64-bit Java. */

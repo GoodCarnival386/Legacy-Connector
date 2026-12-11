@@ -359,7 +359,9 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             // launcher services (a shaded Mixin, as many 1.12.2 mods have) must go: NeoForge's early scan of mods/ itself
             // loads such jars as launcher services before anything can translate them, and the game stops.
             // mods/b1.7.3/: Beta 1.7.3 ModLoader/Forge mods (BetaJars)
-            for (Path dir : List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2"), modsDir.resolve("1.20.1"), modsDir.resolve(BetaJars.FOLDER), modsDir.resolve(Mc125Jars.FOLDER))) {
+            List<Path> modDirs = List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2"), modsDir.resolve("1.20.1"), modsDir.resolve(BetaJars.FOLDER), modsDir.resolve(Mc125Jars.FOLDER));
+            prefetchInspections(modDirs, context);
+            for (Path dir : modDirs) {
                 if (!Files.isDirectory(dir)) continue;
                 try (Stream<Path> files = Files.list(dir)) {
                     for (Path p0 : files.filter(f -> isModArchive(f))
@@ -393,7 +395,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                             }
                             Path packaged = packagedMod(p, gameDir.resolve(".legacyconnector").resolve("nested"));
                             if (packaged == null) packaged = unwrapRootFolder(p, gameDir.resolve(".legacyconnector").resolve("nested"));
-                            LegacyJar jar = LegacyJarInspector.inspect(packaged != null ? packaged : p);
+                            LegacyJar jar = inspectPrefetched(packaged != null ? packaged : p);
                             if (jar != null && !Mc125Jars.enabled() && jar.sourceVersion != LegacyVersion.V1_2_5 && dir.getFileName().toString().equals(Mc125Jars.FOLDER)) {
                                 // mods/1.2.5 holds 1.2.5 jars only: with the experiment off they are reported, never half-loaded
                                 context.addLocated(p);
@@ -1927,6 +1929,51 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         if (!any) return null;
         LOG.info("Legacy Connector: development runtime hashed for the translation cache in {} ms", (System.nanoTime() - started) / 1_000_000);
         return md.digest();
+    }
+
+    /** Inspections of the mod archives started in parallel by {@link #prefetchInspections}; each is taken once. */
+    private static final java.util.concurrent.ConcurrentHashMap<Path, java.util.concurrent.Future<LegacyJar>> PREFETCHED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Starts {@link LegacyJarInspector#inspect} of every mod archive on all cores. Reading the archives one at a time (class headers,
+     * annotations, a pack of a few hundred jars) kept the launcher busy for seconds before anything else could happen; the loop over
+     * the folders still decides everything in its own order and only takes the finished result.
+     */
+    private static void prefetchInspections(List<Path> dirs, ILaunchContext context) {
+        PREFETCHED.clear();
+        List<Path> archives = new ArrayList<>();
+        for (Path dir : dirs) {
+            if (!Files.isDirectory(dir)) continue;
+            try (Stream<Path> files = Files.list(dir)) {
+                files.filter(f -> isModArchive(f) && !context.isLocated(f)).forEach(archives::add);
+            } catch (IOException | RuntimeException e) {
+                // listed again by the loop, which reports it
+            }
+        }
+        if (archives.size() < 4) return;
+        int threads = Math.max(1, Math.min(archives.size(), Runtime.getRuntime().availableProcessors() - 1));
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(threads, r -> {
+            Thread t = new Thread(r, "Legacy Connector jar inspection");
+            t.setDaemon(true);
+            return t;
+        });
+        for (Path archive : archives) PREFETCHED.put(archive, pool.submit(() -> LegacyJarInspector.inspect(archive)));
+        pool.shutdown();
+    }
+
+    /** The prefetched inspection of an archive, or a fresh one (another path, or the prefetch failed: the error is the plain call's). */
+    private static LegacyJar inspectPrefetched(Path path) throws IOException {
+        java.util.concurrent.Future<LegacyJar> pending = PREFETCHED.remove(path);
+        if (pending != null) {
+            try {
+                return pending.get();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } catch (java.util.concurrent.ExecutionException e) {
+                // inspected again below, so the error surfaces exactly as before
+            }
+        }
+        return LegacyJarInspector.inspect(path);
     }
 
     private static ShimIndex loadShimIndex(Path runtimeJar) throws IOException {

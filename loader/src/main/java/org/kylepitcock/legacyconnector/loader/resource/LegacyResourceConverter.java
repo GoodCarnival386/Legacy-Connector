@@ -32,15 +32,6 @@ public final class LegacyResourceConverter {
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("Legacy Connector");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
-    /** Legacy texture folders that must be added to the modern atlases. */
-    private static final String BLOCK_ATLAS = """
-            {
-              "sources": [
-                { "type": "directory", "source": "blocks", "prefix": "blocks/" },
-                { "type": "directory", "source": "items", "prefix": "items/" }
-              ]
-            }
-            """;
 
     private final Map<String, byte[]> output = new LinkedHashMap<>();
     private final Map<String, Map<String, String>> langs = new LinkedHashMap<>();
@@ -370,9 +361,8 @@ public final class LegacyResourceConverter {
         breakOverrideCycles(output);
         cropAnimationStrips(output);
         ctm.apply(output);
-        if (sawTextures) {
-            output.putIfAbsent("assets/minecraft/atlases/blocks.json", BLOCK_ATLAS.getBytes(StandardCharsets.UTF_8));
-        }
+        // the legacy texture folders join the block atlas once, through the runtime's generated pack (GeneratedPack.addLegacyAtlasFolders):
+        // an atlas file in every translated jar made the atlas list every pack once per jar
         return output;
     }
 

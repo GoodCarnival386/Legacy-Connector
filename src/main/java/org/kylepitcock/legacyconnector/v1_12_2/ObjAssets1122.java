@@ -170,9 +170,25 @@ public final class ObjAssets1122 {
         return sb.toString();
     }
 
+    /** OBJ and MTL text by path: mod files do not change while the game runs, and the asset preload reads them on all cores. */
+    private static final java.util.Map<String, java.util.Optional<String>> TEXT = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Reads {@code path} into the cache (Assets1122's parallel preload). */
+    static void preload(String path) {
+        read(path);
+    }
+
     private static String read(String path) {
+        var cached = TEXT.get(path);
+        if (cached != null) return cached.orElse(null);
+        String text = readUncached(path);
+        TEXT.put(path, java.util.Optional.ofNullable(text));
+        return text;
+    }
+
+    private static String readUncached(String path) {
         ClassLoader loader = Thread.currentThread().getContextClassLoader();
-        try (InputStream in = loader.getResourceAsStream(path)) {
+        try (InputStream in = org.kylepitcock.legacyconnector.core.pack.ModAssetIndex.open(path, loader)) {
             if (in == null) return null;
             try (BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
                 StringBuilder sb = new StringBuilder();
