@@ -11,10 +11,11 @@ import net.minecraft.network.chat.Component;
 /**
  * Moves legacy HUD overlays by hand: every overlay a legacy mod has drawn this session is a box where it shows now (the HUD itself stays
  * visible behind the screen). Drag a box to place it, right-click it to give it back to the automatic layout. Each box is one mod's
- * overlays that belong together (see {@link HudLayout}).
+ * overlays that belong together (see {@link HudLayout}), drawn as the pieces they cover; grey ones stay where their mod draws them unless
+ * dragged (they follow the crosshair, or also draw over most of the screen).
  */
 public final class HudLayoutScreen extends Screen {
-    private static final int MANUAL = 0xFFFFD040, MOVED = 0xFF40D0FF, IN_PLACE = 0xFFFFFFFF;
+    private static final int MANUAL = 0xFFFFD040, MOVED = 0xFF40D0FF, IN_PLACE = 0xFFFFFFFF, PINNED = 0xFFB0B0B0;
 
     private final Screen parent;
     private List<HudLayout.Cluster> boxes = new ArrayList<>();
@@ -45,10 +46,10 @@ public final class HudLayoutScreen extends Screen {
                 HudLayout.auto() ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF);
     }
 
-    /** Where a box shows: where its mod draws it plus the offset it has now. */
-    private static int[] shown(HudLayout.Cluster c) {
+    /** Where a box's pieces show: where its mod draws them plus the offset it has now. */
+    private static List<int[]> shown(HudLayout.Cluster c) {
         HudLayout.Overlay o = c.members.get(0);
-        return new int[] {c.rect[0] + o.dx, c.rect[1] + o.dy, c.rect[2], c.rect[3]};
+        return HudLayout.shifted(c.pieces, o.dx, o.dy);
     }
 
     @Override
@@ -73,12 +74,13 @@ public final class HudLayoutScreen extends Screen {
         }
         HudLayout.Cluster hover = null;
         for (HudLayout.Cluster c : boxes) {
-            int[] r = shown(c);
             HudLayout.Overlay o = c.members.get(0);
-            int color = c.manual ? MANUAL : (o.dx | o.dy) != 0 ? MOVED : IN_PLACE;
-            g.fill(r[0], r[1], r[0] + r[2], r[1] + r[3], (color & 0x00FFFFFF) | 0x30000000);
-            g.renderOutline(r[0], r[1], r[2], r[3], color);
-            if (inside(r, mouseX, mouseY)) hover = c;
+            int color = c.manual ? MANUAL : (o.dx | o.dy) != 0 ? MOVED : c.pinned ? PINNED : IN_PLACE;
+            for (int[] r : shown(c)) {
+                g.fill(r[0], r[1], r[0] + r[2], r[1] + r[3], (color & 0x00FFFFFF) | 0x30000000);
+                g.renderOutline(r[0], r[1], r[2], r[3], color);
+            }
+            if (inside(c, mouseX, mouseY)) hover = c;
         }
         if (hover != null) {
             List<Component> lines = new ArrayList<>();
@@ -88,13 +90,15 @@ public final class HudLayoutScreen extends Screen {
         }
     }
 
-    private static boolean inside(int[] r, double x, double y) {
-        return x >= r[0] && x < r[0] + r[2] && y >= r[1] && y < r[1] + r[3];
+    private static boolean inside(HudLayout.Cluster c, double x, double y) {
+        // a little margin: thin pieces (a one-pixel bar, a line of text) stay easy to grab
+        for (int[] r : shown(c)) if (x >= r[0] - 2 && x < r[0] + r[2] + 2 && y >= r[1] - 2 && y < r[1] + r[3] + 2) return true;
+        return false;
     }
 
     private HudLayout.Cluster at(double x, double y) {
         // the last drawn box is on top
-        for (int i = boxes.size() - 1; i >= 0; i--) if (inside(shown(boxes.get(i)), x, y)) return boxes.get(i);
+        for (int i = boxes.size() - 1; i >= 0; i--) if (inside(boxes.get(i), x, y)) return boxes.get(i);
         return null;
     }
 

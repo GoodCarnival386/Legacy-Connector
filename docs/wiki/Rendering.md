@@ -181,17 +181,24 @@ top of each other. `client/hud/HudLayout` finds every legacy HUD overlay by itse
 - **Finding them.** Every handler of a legacy HUD event (`RenderGameOverlayEvent` of 1.7.10 and 1.12.2, per element type, and the
   `RenderTickEvent` many 1.7.10 mods drew their HUD from) is one overlay. The event bus calls a hook around each such handler
   (`ReflectiveEventBus.HudHook`). While the handler runs, its drawing is measured: legacy tessellator quads (`RenderContext.quad`) and every
-  `GuiGraphics` fill, gradient, blit, string and item (`GuiGraphicsHudMeasureMixin`). An overlay's rectangle is what it drew over the last one to
-  two seconds, so a number that changes width doesn't make it jump; one not drawn for a second is inactive (it is shown only sometimes).
-- **Grouping.** One mod's overlays that overlap move together (the mod drew them as one, e.g. a frame in one handler and text in another).
-  Full-screen effects (more than a quarter of the screen: vignettes, helmet and portal overlays) and anything covering the crosshair stay put.
-- **Automatic layout** (on by default). Clusters are placed in a fixed order. One that overlaps a cluster already placed goes to the nearest free
-  spot along the edges of what is in its way. Whole-HUD overlays (ALL, TEXT, render tick) also avoid the hotbar and status bars and the effect
+  `GuiGraphics` fill, gradient, blit, string and item (`GuiGraphicsHudMeasureMixin`). An overlay's shape is a list of pieces: draws within
+  4 pixels of each other join one piece, draws apart stay apart (at most 12 pieces, then the closest merge), so a handler that draws a meter in
+  one corner and a label in another is two small pieces, not one box over half the screen. The shape is what it drew over the last one to two
+  seconds, so a number that changes width doesn't make it jump; one not drawn for a second is inactive (it is shown only sometimes).
+- **Grouping.** One mod's overlays whose pieces touch move together (the mod drew them as one, e.g. a frame in one handler and text in
+  another). A mod is its id and its version: a 1.7.10 mod and its 1.12.2 version in one pack are two mods.
+- **Pinned.** Pieces over more than a quarter of the screen (vignettes, helmet, portal and scope views) are no part of the shape, and their
+  overlay stays where its mod draws it (a move would shift the vignette off the edge). So does one with a small piece centred on the
+  crosshair (a charge ring). Pinned overlays still keep the others away; anything else drawn in the middle of the screen is laid out like the rest.
+- **Automatic layout** (on by default). Clusters are placed in a fixed order: hand-placed ones, then pinned ones, then the rest. One whose pieces
+  overlap pieces already placed moves by the smallest step that clears all of them (a piece beside the edge of what is in its way, or the
+  shape against a screen edge). Whole-HUD overlays (ALL, TEXT, render tick) also avoid the hotbar and status bars and the effect
   icons in the top right corner. Overlays drawn for one vanilla element (they replace or decorate that element) only avoid each other.
 - **Moving** is a translation of the GUI pose around the handler, in a render frame of its own (legacy code that reloads the frame's matrix
   keeps the move), so the mod still draws everything itself.
 - **Editor.** Options > "Legacy HUD..." (also in Legacy Connector's config screen) opens `HudLayoutScreen`: every overlay drawn this session is
-  a box over the live HUD (white: in place, blue: moved by the layout, yellow: placed by hand). Drag a box to place it, right-click to hand it
+  a set of boxes (its pieces) over the live HUD (white: in place, blue: moved by the layout, yellow: placed by hand, grey: pinned; pinned ones
+  can still be dragged). Drag a box to place it, right-click to hand it
   back to the layout, "Auto arrange" turns the automatic layout off, "Reset all" clears every placement.
 - Placements and the auto switch are saved in `config/legacyconnector-hud.json` (`{"auto": true, "offsets": {"<handler>#<element>": [dx, dy]}}`,
   GUI pixels from where the mod draws it; a placement is kept on screen when the window gets smaller).

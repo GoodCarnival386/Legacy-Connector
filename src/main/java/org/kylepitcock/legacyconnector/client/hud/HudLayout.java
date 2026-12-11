@@ -11,7 +11,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
@@ -43,13 +42,17 @@ public final class HudLayout implements ReflectiveEventBus.HudHook {
     private static final String FILE = "legacyconnector-hud.json";
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     static final HudLayout INSTANCE = new HudLayout();
-    /** An overlay's rectangle is the union of what it drew in the current and the previous window. */
+    /** An overlay's shape is the union of what it drew in the current and the previous window. */
     private static final long WINDOW_MS = 1000;
     private static final String TICK = "TICK";
 
     private HudLayout() {}
 
-    /** One handler's drawing for one element type. Rectangles are {x, y, width, height} in GUI pixels, where the mod draws them. */
+    /**
+     * One handler's drawing for one element type. Its shape is a list of pieces, rectangles {x, y, width, height} in GUI pixels where the mod
+     * draws them: what it draws close together is one piece, what it draws apart (a meter in one corner, a label in another) stays apart, so
+     * one handler that draws in two corners does not become one box over half the screen.
+     */
     static final class Overlay {
         final String key;
         final String handler;
@@ -58,13 +61,13 @@ public final class HudLayout implements ReflectiveEventBus.HudHook {
         final String label;
         /** Drawn for the whole HUD (ALL, TEXT, render tick), not in place of one vanilla element. */
         final boolean whole;
-        int[] window;
-        int[] previous;
+        List<int[]> window;
+        List<int[]> previous;
         long windowStart;
         long lastDrawn;
-        int[] sticky;
-        /** Last known rectangle, kept while the overlay is hidden (the editor still shows it). */
-        int[] last;
+        List<int[]> sticky;
+        /** Last known shape, kept while the overlay is hidden (the editor still shows it). */
+        List<int[]> last;
         int dx;
         int dy;
         boolean manual;
@@ -86,7 +89,15 @@ public final class HudLayout implements ReflectiveEventBus.HudHook {
     /** Overlays that move together: one mod's overlays that overlap, as the mod meant them. */
     static final class Cluster {
         final List<Overlay> members = new ArrayList<>();
+        /** The members' pieces, where their mods draw them (screen-wide ones left out). */
+        final List<int[]> pieces = new ArrayList<>();
+        /** The pieces' bounds. */
         int[] rect;
+        /**
+         * Stays where its mod draws it unless the player moves it: it follows the crosshair, or it also draws over most of the screen (a
+         * vignette or helmet view that a move would shift off the edge). Its pieces still keep the other overlays away.
+         */
+        boolean pinned;
         boolean manual;
         boolean whole = true;
         int dx;
@@ -109,8 +120,15 @@ public final class HudLayout implements ReflectiveEventBus.HudHook {
     // the measurement of the handler that runs now
     /** Read by the draw paths (RenderContext.quad, GuiGraphicsHudMeasureMixin) on every draw: only true inside a legacy HUD handler. */
     public static boolean measuring;
+    /** The pieces the running handler has drawn so far. */
+    private static List<int[]> pieces = new ArrayList<>();
+    /** Bounds of the draw call being measured. */
     private static double minX, minY, maxX, maxY;
     private static final org.joml.Vector4f CORNER = new org.joml.Vector4f();
+    /** Draws closer than this join one piece. */
+    private static final int JOIN = 4;
+    /** More pieces than this and the closest ones merge: the shape stays cheap to lay out. */
+    private static final int MAX_PIECES = 12;
 
     public static void register() {
         load();
@@ -172,7 +190,7 @@ public final class HudLayout implements ReflectiveEventBus.HudHook {
     }
 
     /** What enter changed, for exit. */
-    private record Token(Overlay overlay, GuiGraphics gui, int dx, int dy, boolean framed, boolean wasMeasuring, double[] outer) {}
+    private record Token(Overlay overlay, GuiGraphics gui, int dx, int dy, boolean framed, boolean wasMeasuring, List<int[]> outer) {}
 
     private static boolean failed;
 
@@ -203,11 +221,10 @@ public final class HudLayout implements ReflectiveEventBus.HudHook {
             // a frame of its own, based on the moved pose: legacy code that loads the frame's base matrix keeps the move
             RenderContext.beginGui(gui);
         }
-        double[] outer = measuring ? new double[] {minX, minY, maxX, maxY} : null;
+        List<int[]> outer = measuring ? pieces : null;
         boolean was = measuring;
         measuring = true;
-        minX = minY = Double.MAX_VALUE;
-        maxX = maxY = -Double.MAX_VALUE;
+        pieces = new ArrayList<>();
         return new Token(o, gui, dx, dy, framed, was, outer);
     }
 
@@ -215,18 +232,14 @@ public final class HudLayout implements ReflectiveEventBus.HudHook {
     public void exit(Object token) {
         Token t = (Token) token;
         try {
-            if (maxX > minX && maxY > minY) {
-                int x = (int) Math.floor(minX) - t.dx, y = (int) Math.floor(minY) - t.dy;
-                drawn(t.overlay, new int[] {x, y, (int) Math.ceil(maxX) - t.dx - x, (int) Math.ceil(maxY) - t.dy - y});
+            if (!pieces.isEmpty()) {
+                List<int[]> shape = new ArrayList<>(pieces.size());
+                for (int[] p : pieces) shape.add(new int[] {p[0] - t.dx, p[1] - t.dy, p[2], p[3]});
+                drawn(t.overlay, shape);
             }
         } finally {
             measuring = t.wasMeasuring;
-            if (t.outer != null) {
-                minX = t.outer[0];
-                minY = t.outer[1];
-                maxX = t.outer[2];
-                maxY = t.outer[3];
-            }
+            pieces = t.outer != null ? t.outer : new ArrayList<>();
             if (t.framed) {
                 try {
                     RenderContext.end();
@@ -260,8 +273,9 @@ public final class HudLayout implements ReflectiveEventBus.HudHook {
     }
 
     private static String modId(String handler, Object owner) {
-        if (owner instanceof org.kylepitcock.legacyconnector.v1_7_10.LegacyModContainer1710 c) return c.getModId();
-        if (owner instanceof org.kylepitcock.legacyconnector.v1_12_2.LegacyModContainer1122 c) return c.getModId();
+        // with the version: a mod and its other-version port in the same pack (both "wizardry") are two mods whose HUDs collide
+        if (owner instanceof org.kylepitcock.legacyconnector.v1_7_10.LegacyModContainer1710 c) return "1.7.10:" + c.getModId();
+        if (owner instanceof org.kylepitcock.legacyconnector.v1_12_2.LegacyModContainer1122 c) return "1.12.2:" + c.getModId();
         // no owner: the handler's package (its first three parts) stands for the mod
         String[] parts = handler.split("\\.");
         return String.join(".", java.util.Arrays.copyOf(parts, Math.min(3, Math.max(1, parts.length - 2))));
@@ -277,18 +291,91 @@ public final class HudLayout implements ReflectiveEventBus.HudHook {
 
     /** A drawn rectangle (local coordinates under {@code m}) of the handler that runs now. */
     public static void mark(org.joml.Matrix4f m, float x0, float y0, float x1, float y1) {
+        minX = minY = Double.MAX_VALUE;
+        maxX = maxY = -Double.MAX_VALUE;
         point(m, x0, y0);
         point(m, x1, y0);
         point(m, x1, y1);
         point(m, x0, y1);
+        addDrawn();
     }
 
     /** A legacy tessellator quad. */
     public static void markQuad(org.joml.Matrix4f m, double[] a, double[] b, double[] c, double[] d) {
+        minX = minY = Double.MAX_VALUE;
+        maxX = maxY = -Double.MAX_VALUE;
         point(m, (float) a[0], (float) a[1], (float) a[2]);
         point(m, (float) b[0], (float) b[1], (float) b[2]);
         point(m, (float) c[0], (float) c[1], (float) c[2]);
         point(m, (float) d[0], (float) d[1], (float) d[2]);
+        addDrawn();
+    }
+
+    private static void addDrawn() {
+        if (!(maxX > minX) || !(maxY > minY)) return;
+        int x = (int) Math.floor(minX), y = (int) Math.floor(minY);
+        addPiece(pieces, new int[] {x, y, (int) Math.ceil(maxX) - x, (int) Math.ceil(maxY) - y});
+    }
+
+    /** Adds {@code r} to a shape: it joins every piece it touches (or nearly), and the shape keeps at most MAX_PIECES pieces. */
+    static void addPiece(List<int[]> shape, int[] r) {
+        int[] joined = r;
+        for (boolean again = true; again; ) {
+            again = false;
+            int[] near = pad(joined, JOIN);
+            for (int i = shape.size() - 1; i >= 0; i--) {
+                int[] p = shape.get(i);
+                if (contains(p, joined)) return; // the common case: drawn again where it was
+                if (!ButtonPlacement.overlaps(near, p)) continue;
+                joined = union(joined, p);
+                shape.remove(i);
+                again = true;
+            }
+        }
+        shape.add(joined);
+        while (shape.size() > MAX_PIECES) {
+            // merge the two pieces whose bounds grow the least
+            int bi = 0, bj = 1;
+            long best = Long.MAX_VALUE;
+            for (int i = 0; i < shape.size(); i++) {
+                for (int j = i + 1; j < shape.size(); j++) {
+                    int[] u = union(shape.get(i), shape.get(j));
+                    long grow = area(u) - area(shape.get(i)) - area(shape.get(j));
+                    if (grow < best) {
+                        best = grow;
+                        bi = i;
+                        bj = j;
+                    }
+                }
+            }
+            int[] u = union(shape.get(bi), shape.get(bj));
+            shape.remove(bj);
+            shape.remove(bi);
+            addPiece(shape, u);
+        }
+    }
+
+    private static boolean contains(int[] outer, int[] r) {
+        return outer[0] <= r[0] && outer[1] <= r[1] && r[0] + r[2] <= outer[0] + outer[2] && r[1] + r[3] <= outer[1] + outer[3];
+    }
+
+    static long area(int[] r) {
+        return (long) r[2] * r[3];
+    }
+
+    /** The union of two shapes (either may be null). */
+    static List<int[]> merge(List<int[]> a, List<int[]> b) {
+        if (a == null) return b;
+        if (b == null) return a;
+        List<int[]> out = new ArrayList<>(a);
+        for (int[] r : b) addPiece(out, r);
+        return out;
+    }
+
+    static int[] bounds(List<int[]> shape) {
+        int[] b = null;
+        for (int[] r : shape) b = union(b, r);
+        return b;
     }
 
     private static void point(org.joml.Matrix4f m, float x, float y) {
@@ -306,12 +393,12 @@ public final class HudLayout implements ReflectiveEventBus.HudHook {
         if (py > maxY) maxY = py;
     }
 
-    private static void drawn(Overlay o, int[] r) {
+    private static void drawn(Overlay o, List<int[]> shape) {
         long now = System.currentTimeMillis();
         o.lastDrawn = now;
-        o.window = union(o.window, r);
+        o.window = o.window == null ? shape : merge(o.window, shape);
         if (o.windowStart == 0) o.windowStart = now;
-        o.sticky = union(o.previous, o.window);
+        o.sticky = merge(o.previous, o.window);
         o.last = o.sticky;
     }
 
@@ -342,7 +429,7 @@ public final class HudLayout implements ReflectiveEventBus.HudHook {
             }
             if (!o.active(now)) continue;
             sig = sig * 31 + o.key.hashCode();
-            sig = sig * 31 + java.util.Arrays.hashCode(o.sticky);
+            for (int[] r : o.sticky) sig = sig * 31 + java.util.Arrays.hashCode(r);
             sig = sig * 31 + (o.manual ? o.dx * 7919L + o.dy : 0);
         }
         sig = sig * 31 + vanillaSignature();
@@ -357,45 +444,71 @@ public final class HudLayout implements ReflectiveEventBus.HudHook {
         dirty = true;
     }
 
+    /** A piece drawn over most of the screen: a vignette, a helmet, portal or scope view. Not a place on the HUD, so not part of the shape. */
+    static boolean screenWide(int[] r, int w, int h) {
+        return area(r) > (long) w * h / 4;
+    }
+
+    /** A small piece centred on the crosshair (a charge ring, a hit marker): it belongs there. */
+    static boolean onCrosshair(int[] r, int w, int h) {
+        if (area(r) > (long) w * h / 16) return false;
+        double cx = r[0] + r[2] / 2.0, cy = r[1] + r[3] / 2.0;
+        return Math.abs(cx - w / 2.0) <= Math.max(3, r[2] / 8.0) && Math.abs(cy - h / 2.0) <= Math.max(3, r[3] / 8.0);
+    }
+
+    /** One overlay's part of a cluster: its pieces without the screen-wide ones, and whether it must stay where it is. */
+    private record Part(Overlay overlay, List<int[]> pieces, boolean pinned) {}
+
     /** Clusters of the overlays to lay out: the active ones, or (for the editor) every overlay that has ever drawn. */
     static List<Cluster> cluster(long now, int w, int h, boolean known) {
-        List<Overlay> list = new ArrayList<>();
+        List<Part> parts = new ArrayList<>();
         for (Overlay o : ALL) {
-            int[] r = known ? o.last : o.active(now) ? o.sticky : null;
-            if (r == null || r[2] <= 0 || r[3] <= 0) continue;
-            // full-screen effects (vignettes, helmet and portal overlays) and things anchored to the crosshair stay where they are
-            if ((long) r[2] * r[3] > (long) w * h / 4) continue;
-            if (r[0] <= w / 2 && w / 2 < r[0] + r[2] && r[1] <= h / 2 && h / 2 < r[1] + r[3]) continue;
-            list.add(o);
+            List<int[]> shape = known ? o.last : o.active(now) ? o.sticky : null;
+            if (shape == null) continue;
+            List<int[]> kept = new ArrayList<>(shape.size());
+            boolean pinned = false;
+            for (int[] r : shape) {
+                if (r[2] <= 0 || r[3] <= 0) continue;
+                if (screenWide(r, w, h)) {
+                    pinned = true;
+                    continue;
+                }
+                if (onCrosshair(r, w, h)) pinned = true;
+                kept.add(r);
+            }
+            if (kept.isEmpty()) continue;
+            parts.add(new Part(o, kept, pinned));
         }
-        list.sort(Comparator.comparing((Overlay o) -> o.key));
+        parts.sort(Comparator.comparing((Part p) -> p.overlay.key));
         List<Cluster> out = new ArrayList<>();
-        Map<Overlay, Cluster> of = new LinkedHashMap<>();
-        for (Overlay o : list) {
-            int[] r = known ? o.last : o.sticky;
+        for (Part p : parts) {
             Cluster joined = null;
             for (Cluster c : out) {
-                if (!c.members.get(0).mod.equals(o.mod) || !ButtonPlacement.overlaps(pad(c.rect, 1), r)) continue;
+                if (!c.members.get(0).mod.equals(p.overlay.mod) || !touches(c.pieces, p.pieces, 1)) continue;
                 if (joined == null) {
                     joined = c;
-                    c.members.add(o);
-                    c.rect = union(c.rect, r);
+                    c.members.add(p.overlay);
+                    c.pieces.addAll(p.pieces);
+                    c.pinned |= p.pinned;
                 } else {
-                    // o bridges two clusters of its mod
+                    // p bridges two clusters of its mod
                     joined.members.addAll(c.members);
-                    joined.rect = union(joined.rect, c.rect);
+                    joined.pieces.addAll(c.pieces);
+                    joined.pinned |= c.pinned;
                     c.members.clear();
                 }
             }
             out.removeIf(c -> c.members.isEmpty());
             if (joined == null) {
                 Cluster c = new Cluster();
-                c.members.add(o);
-                c.rect = r;
+                c.members.add(p.overlay);
+                c.pieces.addAll(p.pieces);
+                c.pinned = p.pinned;
                 out.add(c);
             }
         }
         for (Cluster c : out) {
+            c.rect = bounds(c.pieces);
             for (Overlay o : c.members) {
                 if (o.manual && !c.manual) {
                     c.manual = true;
@@ -408,26 +521,46 @@ public final class HudLayout implements ReflectiveEventBus.HudHook {
         return out;
     }
 
+    private static boolean touches(List<int[]> a, List<int[]> b, int p) {
+        for (int[] r : a) {
+            int[] padded = pad(r, p);
+            for (int[] s : b) if (ButtonPlacement.overlaps(padded, s)) return true;
+        }
+        return false;
+    }
+
+    static List<int[]> shifted(List<int[]> shape, int dx, int dy) {
+        List<int[]> out = new ArrayList<>(shape.size());
+        for (int[] r : shape) out.add(new int[] {r[0] + dx, r[1] + dy, r[2], r[3]});
+        return out;
+    }
+
     static void layout(long now, int w, int h, boolean known) {
         List<Cluster> list = cluster(now, w, h, known);
         List<int[]> placed = new ArrayList<>();
+        // the player's places first, then what stays where its mod draws it; both keep the others away
         for (Cluster c : list) {
             if (!c.manual) continue;
             int[] at = clamp(new int[] {c.rect[0] + c.dx, c.rect[1] + c.dy, c.rect[2], c.rect[3]}, w, h);
             apply(c, at[0] - c.rect[0], at[1] - c.rect[1]);
-            placed.add(at);
+            placed.addAll(shifted(c.pieces, c.dx, c.dy));
+        }
+        for (Cluster c : list) {
+            if (c.manual || !c.pinned) continue;
+            apply(c, 0, 0);
+            placed.addAll(c.pieces);
         }
         List<int[]> vanilla = vanillaRegions(w, h);
         for (Cluster c : list) {
-            if (c.manual) continue;
-            int[] at = c.rect;
+            if (c.manual || c.pinned) continue;
+            int[] move = {0, 0};
             if (auto) {
                 List<int[]> blockers = new ArrayList<>(placed);
                 if (c.whole) blockers.addAll(vanilla);
-                at = freeSpot(c.rect, blockers, w, h);
+                move = freeSpot(c.pieces, c.rect, blockers, w, h);
             }
-            apply(c, at[0] - c.rect[0], at[1] - c.rect[1]);
-            placed.add(at);
+            apply(c, move[0], move[1]);
+            placed.addAll(shifted(c.pieces, move[0], move[1]));
         }
         clusters = list;
     }
@@ -451,43 +584,55 @@ public final class HudLayout implements ReflectiveEventBus.HudHook {
         return new int[] {r[0] - p, r[1] - p, r[2] + 2 * p, r[3] + 2 * p};
     }
 
-    private static boolean free(int[] r, List<int[]> blockers) {
-        int[] padded = pad(r, 1);
-        for (int[] b : blockers) if (ButtonPlacement.overlaps(padded, b)) return false;
+    private static boolean free(List<int[]> shape, int dx, int dy, List<int[]> blockers) {
+        for (int[] r : shape) {
+            int[] padded = {r[0] + dx - 1, r[1] + dy - 1, r[2] + 2, r[3] + 2};
+            for (int[] b : blockers) if (ButtonPlacement.overlaps(padded, b)) return false;
+        }
         return true;
     }
 
-    /** Where the mod drew it when that is free, else the nearest free spot along the edges of what is in the way. */
-    static int[] freeSpot(int[] r, List<int[]> blockers, int w, int h) {
-        if (free(r, blockers)) return r;
-        List<Integer> xs = new ArrayList<>(List.of(r[0]));
-        List<Integer> ys = new ArrayList<>(List.of(r[1]));
-        for (int[] b : blockers) {
-            xs.add(b[0] + b[2] + 2);
-            xs.add(b[0] - r[2] - 2);
-            ys.add(b[1] + b[3] + 2);
-            ys.add(b[1] - r[3] - 2);
+    /**
+     * The smallest move {dx, dy} that puts every piece of the shape clear of the blockers and keeps its bounds on the screen: none when
+     * where the mod draws it is free, else one that sets a piece beside the edge of something in the way, or the shape against a screen edge.
+     */
+    static int[] freeSpot(List<int[]> shape, int[] bounds, List<int[]> blockers, int w, int h) {
+        if (free(shape, 0, 0, blockers)) return new int[] {0, 0};
+        java.util.Set<Integer> xs = new java.util.HashSet<>(), ys = new java.util.HashSet<>();
+        xs.add(0);
+        ys.add(0);
+        for (int[] r : shape) {
+            for (int[] b : blockers) {
+                xs.add(b[0] + b[2] + 2 - r[0]);
+                xs.add(b[0] - r[2] - 2 - r[0]);
+                ys.add(b[1] + b[3] + 2 - r[1]);
+                ys.add(b[1] - r[3] - 2 - r[1]);
+            }
         }
-        xs.add(2);
-        xs.add(w - r[2] - 2);
-        ys.add(2);
-        ys.add(h - r[3] - 2);
+        xs.add(2 - bounds[0]);
+        xs.add(w - bounds[2] - 2 - bounds[0]);
+        ys.add(2 - bounds[1]);
+        ys.add(h - bounds[3] - 2 - bounds[1]);
+        int[] sx = byDistance(xs), sy = byDistance(ys);
         int[] best = null;
         long bestDistance = Long.MAX_VALUE;
-        for (int x : xs) {
-            if (x < 0 || x + r[2] > w) continue;
-            for (int y : ys) {
-                if (y < 0 || y + r[3] > h) continue;
-                long dx = x - r[0], dy = y - r[1];
-                long d = dx * dx + dy * dy;
-                if (d >= bestDistance) continue;
-                int[] at = {x, y, r[2], r[3]};
-                if (!free(at, blockers)) continue;
-                best = at;
+        for (int dx : sx) {
+            if ((long) dx * dx >= bestDistance) break;
+            if (bounds[0] + dx < 0 || bounds[0] + bounds[2] + dx > w) continue;
+            for (int dy : sy) {
+                long d = (long) dx * dx + (long) dy * dy;
+                if (d >= bestDistance) break;
+                if (bounds[1] + dy < 0 || bounds[1] + bounds[3] + dy > h) continue;
+                if (!free(shape, dx, dy, blockers)) continue;
+                best = new int[] {dx, dy};
                 bestDistance = d;
             }
         }
-        return best != null ? best : r;
+        return best != null ? best : new int[] {0, 0};
+    }
+
+    private static int[] byDistance(java.util.Set<Integer> values) {
+        return values.stream().sorted(Comparator.comparingInt(Math::abs)).mapToInt(Integer::intValue).toArray();
     }
 
     /** The vanilla HUD: hotbar and status bars, and the effect icons in the top right corner. */
