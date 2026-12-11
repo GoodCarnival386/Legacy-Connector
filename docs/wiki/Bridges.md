@@ -109,6 +109,25 @@ Pack (`transform/compat/TwilightForestApi1122`, runtime `compat/twilightforest/T
 
 Not covered yet: its shield capability (`CapabilityList.SHIELDS` stays null), so the Spell Pack's Fortification gives no shields.
 
+A library that keeps its content in plain static final `Block`/`Item` fields, filled by its own static initializer
+(Farmer's Delight Legacy's `ModBlocks.RICH_SOIL`), would hand add-ons objects the game never registered: such a field holds the native
+block or item of the object's registry name instead (or of the field's name under the library's id), when the native mod has one.
+
+Farmer's Delight Legacy 1.12.2 beside Farmer's Delight 1.21.1 has an adapter for its add-ons (Twilight Delight Legacy;
+`compat/farmersdelight/FarmersDelightNative1122`, from the generated data pack). What the add-ons register through the old API becomes
+the native mod's data:
+
+- cooking pot recipes (`CookingPotRecipeApi`) are `farmersdelight:cooking` recipes (ore dictionary ingredients as their tags, the serving
+  container, cooking time and experience);
+- cutting board recipes (`CuttingBoardRecipeApi`) are `farmersdelight:cutting` recipes; a knife recipe takes `c:tools/knife`, so every
+  knife of the pack cuts it;
+- blocks a heat source predicate accepts (`HeatSourceApi`, asked without a world) and the add-ons' stoves are in `farmersdelight:heat_sources`;
+- items of the old mod's knife classes are in `c:tools/knife` and `farmersdelight:tools/knives`.
+
+Recipes whose results are all the old mod's own items are left out (the native mod has its own). Not covered yet: knife hunting drops
+(`HuntingDropRecipeApi`), and the add-ons' own blocks built on the old mod's classes (a Fiery Cooking Pot) still run the old code with
+only the add-ons' recipes.
+
 ## Library decision order
 
 A legacy library (any jar other legacy mods depend on) can clash with a native NeoForge 1.21.1 jar of the same mod id or with another legacy

@@ -23,6 +23,11 @@ public final class Compat1122 {
         FoundryClientApi1122.initialize();
     }
 
+    /** Generated server data of the native-mod adapters (recipes and tags from the API libraries' add-on registrations). */
+    public static void data(java.util.Map<String, java.util.function.Supplier<byte[]>> out) {
+        org.kylepitcock.legacyconnector.compat.farmersdelight.FarmersDelightNative1122.data(out);
+    }
+
     /** After every legacy postInit, before the 1.12.2 fluids get modern fluids. */
     public static void beforeFluids() {
         org.kylepitcock.legacyconnector.compat.tinkers.Tinkers1122On1710.bindFluidHolders();
