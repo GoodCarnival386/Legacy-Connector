@@ -23,7 +23,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     protected float mcc$eyeHeightOverride = Float.NaN;
 
     public static float mcc$get$eyeHeight(EntityPlayer p) {
-        return p.getEyeHeight();
+        return Float.isNaN(p.mcc$eyeHeightOverride) ? p.getEyeHeight() : p.mcc$eyeHeightOverride;
     }
 
     public static void mcc$set$eyeHeight(EntityPlayer p, float v) {
@@ -35,9 +35,17 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         }
     }
 
+    /**
+     * The eye above {@code posY}. A mod's {@link #eyeHeight} counts from 1.7.10's default (0.12); {@code posY} here is the feet (the client's own
+     * player, whose posY is at eye level, answers in {@code EntityPlayerSP}), so the eye is the modern eye height plus the mod's change: the raw
+     * field put projectiles fired from {@code posY + getEyeHeight()} at the feet. With the size bridge linked the modern eye height already holds it.
+     */
     @Override
     public float getEyeHeight() {
-        return Float.isNaN(mcc$eyeHeightOverride) ? super.getEyeHeight() : mcc$eyeHeightOverride;
+        if (Float.isNaN(mcc$eyeHeightOverride)) return super.getEyeHeight();
+        if (mcc$entity == null) return mcc$eyeHeightOverride;
+        float modern = super.getEyeHeight();
+        return org.kylepitcock.legacyconnector.v1_7_10.entity.EntitySizes1710.appliesEyeHeight() ? modern : modern + (mcc$eyeHeightOverride - getDefaultEyeHeight());
     }
     /** The outcome of trying to sleep in a bed. */
     public enum EnumStatus {
