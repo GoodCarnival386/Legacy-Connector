@@ -880,6 +880,9 @@ layer serves each source:
   `assets/minecraft/sounds.json` plays that event, one in the mod's own sounds.json plays the mod's, and the 1.7.10 vanilla names
   (`mob.zombie.say`, `game.hostile.die`, `random.pop`...) are translated to their 1.9+ events (`SoundBridge`). Only names 1.7.10 itself
   declared are translated, each to its exact event: an unknown `mob.<mob>.<x>` is not guessed to a modern mob's ambient or hurt sound.
+- **Block sounds:** a block's `stepSound` becomes the modern sound type of its name (stone, wood, glass ...); a mod's own volume or pitch is
+  kept (a type made with that volume and pitch around the same events), so a block made silent with volume 0 stays silent to walk on, as in
+  1.7.10 and Beta. A mod's subclass naming its own sounds plays those.
 - **Mob sounds:** a legacy mob's idle, hurt and death sounds are its `getLivingSound`/`getHurtSound`/`getDeathSound`, and a mob that
   overrides `playLivingSound` plays its idle sounds through it. (OreSpawn's beaver sounding like its frog is the mod's own choice: both
   use `orespawn:scorpion_hit` as their hurt sound.)

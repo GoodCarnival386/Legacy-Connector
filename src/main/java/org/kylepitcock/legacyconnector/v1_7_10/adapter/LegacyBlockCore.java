@@ -373,6 +373,19 @@ public final class LegacyBlockCore {
         if (legacy == null) return SoundType.STONE;
         SoundType own = ownSound(legacy);
         if (own != null) return own;
+        SoundType base = namedSound(legacy);
+        if (legacy.volume == base.getVolume() && legacy.frequency == base.getPitch()) return base;
+        // a mod's own volume or pitch (ChromatiCraft's crystal blocks: "stone" at volume 0, silent to walk on in 1.7.10) is kept: steps,
+        // hits, falls and breaking scale with it as they did in 1.7.10
+        return SCALED_SOUNDS.computeIfAbsent(java.util.List.of(base, legacy.volume, legacy.frequency),
+                k -> new SoundType(legacy.volume, legacy.frequency, base.getBreakSound(), base.getStepSound(), base.getPlaceSound(),
+                        base.getHitSound(), base.getFallSound()));
+    }
+
+    /** Modern sound types made for a legacy volume and pitch, one per base type, volume and pitch (block sound changes compare by identity). */
+    private static final java.util.Map<java.util.List<Object>, SoundType> SCALED_SOUNDS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static SoundType namedSound(Block.SoundType legacy) {
         return switch (legacy.soundName) {
             case "wood" -> SoundType.WOOD;
             case "gravel" -> SoundType.GRAVEL;
