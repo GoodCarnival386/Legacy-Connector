@@ -79,7 +79,53 @@ public final class LegacyCoreModTransformers {
         this.transform = transform;
     }
 
-    private final java.util.Map<String, byte[]> results = new java.util.HashMap<>();
+    /**
+     * Results per class and input ({@link #key}): the patched bytes, or {@link #UNCHANGED} when no transformer changed the class. A jar is
+     * read twice (the hierarchy scan, then the translation); remembering unchanged results too spares the second run of every transformer
+     * over every class (40 transformers in a large 1.7.10 pack), and lets {@link #remembered} answer without the lock.
+     */
+    private final java.util.Map<String, byte[]> results = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final byte[] UNCHANGED = new byte[0];
+    /** Time spent in each transformer (nanoseconds, same order as {@link #transformers}) and classes run, for {@link #timingSummary}. */
+    private long[] nanos;
+    private long classesRun;
+
+    private static String key(String name, byte[] bytes) {
+        return name + ':' + bytes.length + ":" + java.util.Arrays.hashCode(bytes);
+    }
+
+    /**
+     * The remembered result for a class without taking the lock: its patched bytes, {@code bytes} itself when no transformer changed it,
+     * or null when it has not been run yet (or when transform evidence is being captured: {@link #apply} decides then).
+     */
+    public byte[] remembered(String internalName, byte[] bytes) {
+        if (transformers.isEmpty()) return bytes;
+        if (captureEvidence) return null;
+        byte[] r = results.get(key(internalName.replace('/', '.'), bytes));
+        return r == null ? null : r == UNCHANGED ? bytes : r;
+    }
+
+    /** Forgets the remembered results once every jar is translated (a later call runs the transformers again). */
+    public void releaseResults() {
+        results.clear();
+    }
+
+    /** The slowest transformers of this launch and their share, one line; empty when none ran. */
+    public synchronized String timingSummary(int count) {
+        if (nanos == null || classesRun == 0) return "";
+        Integer[] order = new Integer[transformers.size()];
+        for (int i = 0; i < order.length; i++) order[i] = i;
+        java.util.Arrays.sort(order, (a, b) -> Long.compare(nanos[b], nanos[a]));
+        long total = 0;
+        for (long n : nanos) total += n;
+        StringBuilder out = new StringBuilder();
+        out.append(classesRun).append(" classes, ").append(total / 1_000_000).append(" ms in ").append(transformers.size()).append(" transformer(s); slowest:");
+        for (int i = 0; i < Math.min(count, order.length); i++) {
+            out.append(' ').append(transformers.get(order[i]).name).append(' ').append(nanos[order[i]] / 1_000_000).append(" ms");
+            if (i + 1 < Math.min(count, order.length)) out.append(',');
+        }
+        return out.toString();
+    }
 
     public boolean isEmpty() {
         return transformers.isEmpty();
@@ -571,12 +617,18 @@ public final class LegacyCoreModTransformers {
         // per class: some remember what they patched (Binnie Patcher) and leave the second copy untouched. The first result
         // is therefore reused for the same input.
         boolean observe = captureEvidence && transformers.stream().anyMatch(t -> evidenceFilter.test(new TransformSite(t.owner, targetOwner, t.name, name)));
-        String key = name + ':' + (observe ? String.valueOf(targetOwner) + ':' + sha256(bytes) : bytes.length + ":" + java.util.Arrays.hashCode(bytes));
+        String key = observe ? name + ':' + String.valueOf(targetOwner) + ':' + sha256(bytes) : key(name, bytes);
         byte[] remembered = results.get(key);
+        if (remembered == UNCHANGED) return bytes;
         if (remembered != null) return remembered;
+        if (nanos == null || nanos.length != transformers.size()) nanos = new long[transformers.size()];
+        classesRun++;
+        int index = -1;
         byte[] current = bytes;
         int evidenceStart = evidence.size();
         for (Transformer t : transformers) {
+            index++;
+            long started = System.nanoTime();
             boolean track = observe && evidenceFilter.test(new TransformSite(t.owner, targetOwner, t.name, name));
             byte[] before = track ? current.clone() : null;
             try {
@@ -600,6 +652,7 @@ public final class LegacyCoreModTransformers {
                 if (n <= 3) LOG.warn("Legacy Connector: class transformer {} failed on {} (class left as it was): {}", t.name, name, cause.toString());
                 if (n == 1) LOG.debug("Legacy Connector: class transformer {} failure detail", t.name, cause);
             }
+            nanos[index] += System.nanoTime() - started;
         }
         if (current != bytes && transformers.stream().anyMatch(t -> !t.afterDeobf && "1.7.10".equals(t.mc))) current = deobfNotch(internalName, current);
         if (evidence.size() != evidenceStart) {
@@ -610,7 +663,9 @@ public final class LegacyCoreModTransformers {
                         e.inputSha256(), e.outputSha256(), e.status(), finalRawHash));
             }
         }
+        // unchanged results are remembered too (not while evidence is captured: each read then records its own evidence)
         if (current != bytes) results.put(key, current);
+        else if (!observe) results.put(key, UNCHANGED);
         return current;
     }
 

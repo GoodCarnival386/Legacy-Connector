@@ -19,6 +19,15 @@ measurements is part of Legacy Connector, so "no legacy mods" means Legacy Conne
 not a NeoForge install without it. Translation costs about 0.4 to 0.7 s per large jar (AgriCraft, Applied Energistics 2,
 Botania) on first launch.
 
+
+## Legacy coremod transformers during translation
+
+Every class of every jar runs through the mod set's legacy coremod class transformers (40 in a large 1.7.10 pack), one class at a
+time, since they were written for one thread. A jar is read twice (the hierarchy scan, then the translation), so each result is
+remembered, unchanged ones included, and the second read is a lookup that needs no lock. The remembered results are dropped once
+every jar is translated. After a translating launch the log names the slowest transformers:
+`legacy coremod transformers (1.7.10 API) this launch: N classes, T ms in 40 transformer(s); slowest: ...`.
+
 ## 2026-11-18 1.12.2 bridge allocation pass
 
 Contributed by Paojiao134 (paojiao-connector fork). This pass keeps the 1.12.2 behavior but removes two repeated bridge allocations. `Entity.getEntityData()` now reuses the legacy view while the modern persistent `CompoundTag` is the same object, and replaces it when the backing tag changes. `EntityAITasks` reuses per-thread, bounded snapshot arrays and calls the task methods directly instead of allocating a collection copy and a method-reference adapter on every hosted-mob tick. Re-entrant callbacks still get an independent snapshot; registration changes made during a pass are not visited until the next pass.

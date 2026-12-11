@@ -656,9 +656,21 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             Map<Path, Path> proofOwners = new LinkedHashMap<>();
             Set<Path> rebuiltCoremodTargets = new HashSet<>();
             Set<String> otherModTargets = java.util.concurrent.ConcurrentHashMap.newKeySet();
+            // the loaded transformer sets, readable without the lock: a class already run (the hierarchy scan read it) is answered from there
+            var coremodsReady = new java.util.concurrent.ConcurrentHashMap<LegacyVersion, org.kylepitcock.legacyconnector.loader.transform.LegacyCoreModTransformers>();
             transformer.patcher((jar, name, bytes) -> {
                 if (!org.kylepitcock.legacyconnector.loader.transform.LegacyCoreModTransformers.supports(jar.version)) return bytes;
                 LegacyVersion api = org.kylepitcock.legacyconnector.loader.transform.LegacyCoreModTransformers.apiFor(jar.version);
+                var ready = coremodsReady.get(api);
+                if (ready != null) {
+                    byte[] known = ready.remembered(name, bytes);
+                    if (known != null) {
+                        if (known != bytes && (jar.coreModClass == null || jar.coreModClass.isBlank()) && otherModTargets.add(jar.fileName())) {
+                            LOG.info("Legacy Connector: a legacy coremod of this mod set changes classes of {} (first: {}); its added members are part of the translated jar", jar.fileName(), name.replace('/', '.'));
+                        }
+                        return known;
+                    }
+                }
                 // Legacy coremod transformers keep their own state and were written for one thread: one class at a time.
                 synchronized (coremods) {
                     var transformers = coremods.get(api);
@@ -673,6 +685,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                                     null, false, className -> true, null, libraryKeep);
                         }
                         coremods.put(api, transformers);
+                        coremodsReady.put(api, transformers);
                         // Coremods' hooks in Minecraft's own classes: listed once per translation for the run time (CoremodSites)
                         if (!transformers.isEmpty()) {
                             Set<String> versions = new java.util.TreeSet<>();
@@ -890,6 +903,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             }
             progress.close();
             pool.close();
+            for (var e : coremods.entrySet()) {
+                String timing = e.getValue().timingSummary(5);
+                if (!timing.isEmpty()) LOG.info("Legacy Connector: legacy coremod transformers ({} API) this launch: {}", e.getKey().id(), timing);
+                e.getValue().releaseResults();
+            }
             // every jar is translated: the coremod changes (a before and an after tree of each class a coremod touched, about 15k
             // ClassNodes and 230 MB in a 35-mod pack) are not read again and must not stay for the game's life
             org.kylepitcock.legacyconnector.loader.transform.CoremodAdditionMixins.clear();

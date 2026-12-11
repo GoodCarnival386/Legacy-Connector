@@ -70,6 +70,23 @@ class LegacyDependenciesTest {
     }
 
     @Test
+    void comparesOnlyACopyOfTheSameLegacyVersion() {
+        // a 1.12.2 add-on whose endercore a native mod provides is not checked against the 1.7.10 copy of endercore
+        LegacyJar addon = jar("enderio", "Ender IO", "5.3.72", "required-after:endercore@[1.12.2-0.5.78,)");
+        addon.version = LegacyVersion.V1_12_2;
+        LegacyJar old = jar("endercore", "EnderCore", "1.7.10-0.2.0.40_beta", "");
+        old.version = LegacyVersion.V1_7_10;
+        Set<String> present = LegacyDependencies.presentIds(List.of(addon, old), List.of(), Set.of("endercore"), List.of());
+        assertTrue(LegacyDependencies.check(List.of(addon, old), present, List.of(), true).isEmpty());
+        // the same version still warns
+        LegacyJar older = jar("endercore", "EnderCore", "1.12.2-0.5.70", "");
+        older.version = LegacyVersion.V1_12_2;
+        var problems = LegacyDependencies.check(List.of(addon, older), LegacyDependencies.presentIds(List.of(addon, older), List.of(), Set.of(), List.of()), List.of(), true);
+        assertEquals(1, problems.size());
+        assertFalse(problems.get(0).fatal());
+    }
+
+    @Test
     void bridgedObsoleteAndSideDependenciesAreHandled() {
         LegacyJar m = jar("m", "M", "1", "required-after:Baubles;required-after:fastcraft;required-client:clientlib;required-after:*");
         // Baubles not bridged (no Curios): missing, and the message names the modern mod

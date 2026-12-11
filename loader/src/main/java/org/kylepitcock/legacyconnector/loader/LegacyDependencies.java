@@ -99,7 +99,9 @@ public final class LegacyDependencies {
                     if (dep.kind().endsWith("client") && !client || dep.kind().endsWith("server") && client) continue;
                     String id = dep.id().toLowerCase(Locale.ROOT);
                     if (BUILTIN.contains(id) || present.contains(id) || present.contains(LibraryBridges.alias(dep.id()).toLowerCase(Locale.ROOT))) {
-                        String have = versions.getOrDefault(family(jar) + ":" + id, versions.get(id));
+                        // only a copy of the dependent's own legacy version is compared: a 1.12.2 add-on whose dependency a native mod
+                        // provides was checked against the 1.7.10 copy of the same id ("wants endercore 1.12.2-... but 1.7.10-... is installed")
+                        String have = jar.version == null ? versions.get(id) : versions.get(family(jar) + ":" + id);
                         if (have != null && tooOld(have, dep.range())) {
                             out.add(new Problem(mod, dep, displayName(mod) + " wants " + dep.id() + " " + dep.range() + " but " + have + " is installed", false));
                         }
