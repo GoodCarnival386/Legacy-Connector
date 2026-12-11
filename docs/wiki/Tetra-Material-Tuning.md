@@ -36,6 +36,118 @@ The index comes from Forge's tier ordering (`TierSortingRegistry.getSortedTiers(
 lists). Forge 1.20.1 sorts gold right after wood. If the ordering is wrong, every number on screen is wrong with it,
 whatever the table says.
 
+### What the stats and effects mean (Tetra's own descriptions)
+
+Tetra describes each base stat on its material page (`tetra.holo.craft.materials.stat.*.tooltip`). The table follows
+those meanings, not the source mod's numbers alone:
+
+| Stat | Tetra's description, in short | How the table uses it |
+|---|---|---|
+| primary (Hardness) | hardness or sharpness: how well it holds a hard, sharp edge | rank first, then hard metals and gems a little higher |
+| secondary (Density) | density, rigidity or weight: how much force a swing carries | real weight: gold 4.6, copper 4.2, iron 3.8, diamond and netherite 2.9, obsidian 5.5. Heavy metals (platinum, iridium, TAIGA's Superheavy eezo and solarium) 4.8; light ones (titanium, mithril) about 3 |
+| tertiary (Flexibility) | flexibility or tensile strength: how fast it springs back when bent | gems and stones 0, gold 1, copper 2.5, iron 3, netherite 3.5; soft or brittle metals (lead, silver, platinum, iridium) about 2 |
+| durability, integrity (gain / cost), magic capacity, tool tier and efficiency | as named | by rank (see Ranks); magic capacity higher for precious and magical materials |
+
+**Modifiers** (`improvements`) are Tetra's own, used as Tetra uses them on its materials:
+
+| Modifier | Tetra's description | Tetra puts it on | Table puts it on |
+|---|---|---|---|
+| Workable | easily worked, honing takes less time | copper, flint | soft metals: lead, silver, electrum |
+| Arrested | will not settle over time | diamond, emerald, obsidian, forged mesh (not amethyst) | the generated gems (coralium, azurite, umarite), obsidiorite (an obsidian alloy) and the four obsidian rods |
+| Hollow | flat speed increase, 10% less durability | bamboo | Thaumcraft's reed rod (a hollow reed) |
+
+**Effects.** Tetra's material page shows an effect's description from `tetra.stats.<effect>.tooltip_short`. Tetra itself
+writes that key only for the effects its own materials carry (stabilizing, unstable, fierySelf, enderReverb), so any other
+effect showed the raw key there. Legacy Connector's lang file (`assets/legacyconnector/lang/en_us.json`) now has one for
+every effect a generated material can carry. The text follows what each effect does in code (Tetra's effect classes, the
+layer's `TetraTraits` and `EnergizedTools`). Levels add up over every part made of the material. What a level means:
+
+| Effect | Level means (from the code) | Table values |
+|---|---|---|
+| stabilizing | magic capacity bonus (gold 15) | 10-25 |
+| crushing | minimum damage of a hit, in health points, whatever the armor | 1-2 |
+| armorPenetration | percent of the target's armor ignored | 20 |
+| stun | level = percent chance, strength = seconds | 5 / 1 |
+| janking | level x 0.5 = pull radius in blocks, strength = endermite chance (as Tetra's ender pearl socket) | 2 / 0.01 |
+| intuit | experience-to-honing ratio (Tetra's lapis socket: 1) | 1 |
+| satiating | food points spared per kill | 1 |
+| unbreaking | as the enchantment | 1 |
+| frostbite, irradiated | Slowness or Wither for 2 + level seconds; stronger from level 2 | 1 |
+| smiting | +1.5 damage per level to the undead | 1 |
+| vampiric | heals 5% of damage dealt per level, at most a heart per level | 1 |
+| regenerating | repairs level points on a quarter of the ticks while held and not swinging | 1 |
+| stonebound / jagged | Tinkers' formula: 2 ln(damage taken / 72 + 1) per level | 1 |
+| energized | holds Forge Energy, spent instead of durability | 1 |
+
+**Source traits.** An effect is given only where the source mod's own trait description matches a Tetra effect. A trait
+named like a Tetra effect is not enough. TAIGA's Crushing drops sand and gravel from stone, so it is no Tetra Crushing.
+Solarium carries Crushing for its Superheavy trait instead. TAIGA traits and their matches:
+
+| Trait (material) | TAIGA's description | Tetra effect |
+|---|---|---|
+| Arcane (aurorium, violium) | nighttime is good for the tool health (repairs it) | regenerating |
+| Naturebound (yrdeen) | repairs the tool on several blocks | regenerating |
+| Reviving (niob) | killed enemies revive like zombies | none (was regenerating by mistake) |
+| Analysing (duranite) | fewer drops, more experience | intuit |
+| Decay (nucleum) | radioactive, the tool fades over time | irradiated |
+| Superheavy (eezo, solarium) | weighs over 9000, digging tires you | density 4.8, heavy texture; solarium also crushing |
+| Dense (PlusTiC iridium) | wears slower | durability 1900 (see Reinforced below) |
+| Mana (PlusTiC mirion) | repairs with Botania mana | stabilizing (as manasteel and terrasteel) |
+| Instable, Blind, Catcher, Congenial, Resonance, Heroic, Slaughtering, Dark, Cursed, Diffuse, Softy, Dissolving, Fragile, Fracture, Curvature, Whirl, Melting, Garishly, Hollow, Souleater, Berserk, Tantrum, Bright, Glimmer, Cascade, Ported, Crumbling, Pulverizing, Alien | explosions, mob catching, AI removal, area mining, teleporting out of caves and so on | none: no Tetra effect does the same. Curvature's teleport was checked against Reverb, but Reverb only angers Endermen |
+
+**Other mods' own texts.** These were read from the 1.7.10 jars: Tinkers' material registry, TF's Tinkers plugin, Thaumcraft research pages, the Botania lexicon, Alfheim's research pages and the Necronomicon.
+
+| Material | What its mod says | Result |
+|---|---|---|
+| void | Thaumcraft: "all but the most devastating damage soon repairs itself" | regenerating (was stabilizing) |
+| electrum | TF's Tinkers electrum: Reinforced I, Stonebound I | stabilizing + stonebound |
+| lead | TF's Tinkers lead: Stonebound I | stonebound (unchanged) |
+| ardite | Tinkers: Stonebound 2.0 | stonebound 1: Tinkers averages over the parts, Tetra adds the level per part, so 1 on every part of a tool comes close |
+| pig iron, thaumium | Tinkers: Tasty, Thaumic (+1 modifier) | satiating; +1 integrity (unchanged) |
+| cobalt, alumite, steel, platinum | Tinkers / TF: Reinforced II, 20% less wear | durability toward the top of the rank (cobalt 800 -> 900); no Unbreaking |
+| bronze | Tinkers: 550 uses, more than iron's 250 | 260, top of R1 |
+| manasteel | Botania: "like Iron, albeit somewhat superior in enchantability and durability"; repairs with mana | iron stats, more uses and magic, stabilizing for the mana |
+| terrasteel | Botania: on par with a Diamond sword, armor like Diamond | diamond-like (unchanged) |
+| elven elementium | Botania: durability "about half of that of diamond" | 950, below the R4 band; tier and magic by rank |
+| elvorium | Alfheim: "as strong as terrasteel" | 1750 / 7.0, the R5 floor (its route stays R5) |
+| ethaxium | Necronomicon: "extremely hard", "almost indestructible" | 2200 / 7.5, top of R5 |
+| abyssalnite | Necronomicon: "stronger than diamonds" | 600 / 5.5, top of R2: the cheap overworld route keeps it R2 |
+
+**Every older mod's tool material for the same metal.** All 1.7.10 and 1.12.2 jars in the pack were scanned for
+`EnumHelper.addToolMaterial` (harvest / uses / speed / damage / enchantability). Magic capacity follows Tetra's own rule,
+enchantability x 6 (iron 14 -> 84, diamond 10 -> 60), capped at 150, unless the mod's text says otherwise:
+
+| Material | Older mods' tool material | Row |
+|---|---|---|
+| thaumium | Thaumcraft 3 / 400 / 7 / 2 / 22; "harder than iron", enchants beyond iron | hardness 5.3, magic 132 |
+| void | Thaumcraft 4 / 150 / 8 / 3 / 10, but its text: harder to enchant than thaumium, still better than iron | magic 96 |
+| thauminite | Thaumic Bases 3 / 974 / 7 / 2.8 / 15; vis "not that much better" than thaumium | magic 132, stabilizing 15, as thaumium |
+| shadow | Tainted Magic 3 / 2500 / 17 / 6 / 30 | magic 150 |
+| manasteel, elementium, terrasteel | Botania 300 / 720 / 2300 uses, enchantability 20 / 20 / 26 | magic 120 / 120 / 150 |
+| abyssalnite, refined coralium, dreadium, ethaxium | AbyssalCraft 1261 / 1800 / 2300 / 2800 uses, enchantability 13 / 14 / 15 / 20 | magic 78 / 84 / 90 / 120 |
+| elvorium, mauftrium | Alfheim 2400 / 3000 uses, enchantability 30 / 40 | magic 150 (cap) |
+| azurite, umarite, bloodstone | Shadow World 500 / 4000 / 1500 uses, enchantability 25 / 14 / 16 | magic 150 / 84 / 96 |
+| meteorite | TAIGA's Tinkers meteorite and Shadow World's METEORITE (5 / 3000 / 20 / 4 / 10, Shadow dimension ore) share the name | R3 either way: the Shadow dimension is R3 too |
+| gelid enderium | Redstone Armory: unbreakable while charged, enchantability 15 | magic 90, energized |
+| dark steel (new row) | Ender IO 3 / 1561 / 7 / 2 / 25; alloy smelter iron + coal dust + obsidian | R2 top: 5.5 / 600, magic 150. **Not generated yet**: its ingot is `itemAlloy:6`, a subtype item, so the repair-item match is skipped and the name match fails, the same gap as Botania's elementium. The row waits for the generic fix (accept a material that has a row) |
+
+Other older-mod tool materials, and why they have no row: Ganys End endium (131 uses) and Gamandium (200) are under
+the 250-use floor. Reinforced endium, CandyCraft PEZ and Honey, Electroblob's MAGICAL, Forbidden Magic's Bloodsucker,
+Magic Cookies and Ichor are single tools or items with no ingot to match. Twilight Forest 1.12.2's ironwood, steeleaf,
+knightmetal and fiery come with Tetranomicon's own `twilightforest_*` materials, which this table does not reach. They
+apply as Tetranomicon tuned them for modern Twilight Forest (see "Found in passing").
+
+**Reinforced and Unbreaking.** Tinkers' Reinforced takes the best level among a tool's parts and skips 10% of wear per
+level. Tinkers' iron is Reinforced I, and Tetra's iron carries no effect, so only level II and up counts. Tetra's
+Unbreaking is the enchantment's chance (level 1 skips half the wear), and Tetra adds it once for each part made of the
+material. One level on a material would save far more than Reinforced II does, so Reinforced and Dense are shown as
+durability instead.
+
+No description was found for Shadow World's bloodstone, LOTR mithril, RotaryCraft HSLA, Artifice steel, Mariculture
+titanium, or the hides, scales and rods of Natura, Eternal Frost, CandyCraft, HEE and TF. They keep their route-based
+rows. Their effects follow the mob or item they come from: Blizz cold, Blitz lightning, Basalz earth, necrotic bone
+(Tinkers' Necrotic modifier steals life).
+
 ## Tetra's own scale
 
 Tetra's own materials (6.17.0, `data/tetra/materials`) are the anchors. The columns are the material JSON fields.
@@ -148,7 +260,7 @@ fierySelf 2-3/0.1, enderReverb 4/0.3). Allowed keys: Tetra's (`stabilizing`, `un
 `TetraTraits`, `EnergizedTools`, `SourceSpecials`).
 
 Requirement: one tier below the material's own `toolLevel`, as Tetra does (iron needs a gold hammer, diamond a stone
-hammer, netherite an iron hammer); R1 metals need only a wooden hammer (copper). Hides, scales and fibres need `cut`
+hammer, netherite an iron hammer); R1 metals need only a wooden hammer (copper). Hides, scales, fibres and fabrics need `cut`
 (shears or a blade), bones and rods `hammer_dig`.
 
 ## Tuning a new material, step by step
@@ -171,7 +283,7 @@ hammer, netherite an iron hammer); R1 metals need only a wooden hammer (copper).
    nature (silver smites, frost slows); Tetra-style levels; nothing for energy tools but `energized`.
 8. **Textures**: metals `metal,default` (`heavy,metal,default` for heavy, `shiny,metal,default` for precious and
    magical); gems `shiny,crude`; stones `grainy,crude,default`; skins `skin,crude,default`; scales
-   `scale,skin,crude,default`; fibres `crude,default`; bones `bone,crude`; rods `crude,default` (`metal,default` for
+   `scale,skin,crude,default`; fibres and fabrics `crude,default`; bones `bone,crude`; rods `crude,default` (`metal,default` for
    metal and crystal rods, as Tetra's blaze and end rods).
 9. **Check it against its neighbours**: a material of a lower rank must not beat one of a higher rank on durability,
    primary or efficiency by more than its character explains.
@@ -184,7 +296,7 @@ How every material listed in `tetra-material-stats.tsv` is made or obtained in t
 of `mods/1.7.10` (Tinkers' Construct GTNH, Thermal Foundation/Expansion, Redstone Arsenal, Redstone Armory,
 Botania GTNH, Thaumcraft 4, RotaryCraft, ReactorCraft, ChromatiCraft, Mariculture) and a larger pack (adds
 AbyssalCraft, Alfheim, Artifice, CandyCraft, Eternal Frost, LOTR, Shadow World, Thaumic Bases, Tainted Magic, Twilight Forest and
-others). Read from the mods' own code (1.7.10 jars; Mana and Artifice and Magichem from their 1.20.1
+others, and the 1.12.2 Tinkers add-ons TAIGA and PlusTiC). Read from the mods' own code (1.7.10 jars; Mana and Artifice and Magichem from their 1.20.1
 recipe data). "Own stats" are the material's tool stats in its own mod, harvest / uses / speed / damage /
 enchantability (for a Tinkers material: harvest / durability / speed x100 / attack / handle, its abilities). They
 are recorded for context and were **not** used for the tier: the cheapest route was.
@@ -234,7 +346,60 @@ are recorded for context and were **not** used for the tier: the cheapest route 
 | umarite | Shadow World ore in the Shadow dimension (cave-wall generator, 50 tries per chunk) | as azurite | UMARITE 10 / 4000 / 6.5 / 2.5 / 14 | R3 |
 | bloodstone | Shadow World dwarf trades (2 shadow coins) and dwarf-house loot only: its ore generator places azurite ore by mistake (`WorldGenerationHandler:45`) | Shadow dimension, trading | BLOOD 3 / 1500 / 13 / 2.5 / 16 | R3 |
 
-### Hides, scales, fibres, bones and rods
+### TAIGA and PlusTiC (1.12.2 Tinkers add-ons)
+
+With Tinkers' Construct 1.12.2 and Mantle in `mods/1.12.2/api/`, the 1.12.2 add-ons register into the 1.7.10 Tinkers
+(`Tinkers1122On1710`), so their materials reach Tetra as Tinkers materials. Read from TAIGA 1.12.2-1.3.4 and PlusTiC 8.0.6
+(`TAIGA.registerTinkerMaterials`, `Alloys`, `world/WorldGen`, `TAIGAConfiguration` defaults; PlusTiC `ModuleBase`,
+`ModuleBotania`). Two facts of this pack set every TAIGA rank:
+
+- TAIGA ores have **no furnace recipe** (`SmeltingRegistry` is empty): a Tinkers smeltery melts them, so even the plainest
+  TAIGA ingot is at least R2.
+- Their harvest levels 4-7 (TAIGA's duranite / valyrium / vibranium pick tiers) become `needs_diamond_tool` here
+  (`ToolTags1122` caps at diamond). TAIGA's own pick-tier progression does not exist in this pack: a diamond pick mines
+  every TAIGA ore, so the dimension, the rarity and the alloy steps decide the rank.
+
+The End is ranked above the Nether: reaching it needs a stronghold and eyes of ender (Nether blaze powder).
+
+| material | cheapest route | where the inputs come from | own stats (Tinkers head: uses / speed / attack / level) | rank |
+|---|---|---|---|---|
+| eezo | eezo ore, smeltery | just above bedrock, y 0-10, 3 tries a chunk, overworld and other dimensions | 50 / 23 / 3.5 / 4 (crafting material) | R2 |
+| terrax | smeltery 1 karmesine + 1 ovium + 1 jauxum -> 2 | the three ores replace overworld andesite, diorite and granite (8 tries each) | 444 / 4.77 / 2.9 / 4 | R2 (top) |
+| basalt (stone) | basalt block melted and cast | beside overworld lava below y 64, 12 tries | 200 / 3 / 2.5 / 0 | R2 |
+| tiberium | tiberium ore (drops crystals), smeltery | Nether, common: 15 tries, y 32-128 | 80 / 3.3 / 4 / 2 | R3 (low) |
+| triberium | smeltery 5 tiberium + 1 basalt (or 2 dilithium) -> 1 | Nether + overworld | 223 / 6.2 / 8.35 / 2 | R3 |
+| meteorite | meteorite rock, the shell of TAIGA meteors: 1 block crafts into 9 ingots | overworld and other dimensions, rare meteors | 1500 / 1.5 / 1.5 / 3 | R3 (low) |
+| obsidiorite (stone) | smeltery 1 meteorite + 1 obsidian -> 1 (the End cubes' shell, 1 block -> 9, comes later) | meteor + obsidian | 1500 / 0.5 / 0.5 / 4 | R3 |
+| prometheum | prometheum ore, smeltery | deep Nether, y 0-32, 18 tries of 2-4 | 844 / 4.75 / 6.6 / 5 | R3 |
+| ignitz | smeltery 2 ardite + 2 terrax + 1 osram -> 2 | ardite and osram (beside Nether lava, 1 try a chunk) | 350 / 2 / 6.66 / 4 | R3 |
+| seismum | smeltery 4 obsidian + 2 triberium + 1 eezo -> 4 | Nether + overworld | 780 / 3.66 / 6.05 / 4 | R3 |
+| tritonite | smeltery 3 cobalt + 2 terrax -> 2 | Nether cobalt | 780 / 8 / 3.3 / 4 | R3 |
+| valyrium | valyrium ore, smeltery | Nether, rare: 10 tries of 2-4 | 1111 / 5.37 / 4.8 / 6 | R3 |
+| duranite | the core of TAIGA meteors, smeltery | overworld, about 1 meteor try a chunk | 1550 / 3.2 / 3.2 / 5; Analysing -> intuit | R3 |
+| vibranium | vibranium ore, smeltery | overworld stone y 0-64 in hills, ice, mesa and desert biomes (8 tries), 1 try in 15 chunks anywhere | 1235 / 7.62 / 8.1 / 7 | R3 (top) |
+| aurorium | aurorium ore, smeltery | End stone y 32-48, 10 tries of 2-4 | 750 / 3.6 / 3.78 / 4; Arcane | R4 (low) |
+| palladium | palladium ore, smeltery | End stone y 48-64, 10 tries of 2-4 | 797 / 4.35 / 6.8 / 5 | R4 (low) |
+| lumix | smeltery 1 palladium + 1 terrax -> 1 | End | 666 / 3.84 / 3.92 / 4 | R4 |
+| astrium | smeltery 3 terrax + 2 aurorium -> 2 | End | 750 / 8.35 / 5.4 / 4 | R4 |
+| fractum | smeltery 3 triberium + 3 obsidian + 1 abyssum -> 2 | abyssum: End, the islands' underside | 538 / 5.71 / 6.93 / 2 | R4 |
+| uru | uru ore, the core of obsidiorite cubes, smeltery | End, 1 cube try a chunk | 877 / 2 / 7.2 / 6 | R4 |
+| violium | smeltery 3 aurorium + 2 ardite -> 2 | End + Nether | 925 / 3.8 / 3.75 / 4; Arcane | R4 |
+| niob | smeltery 3 palladium + 1 duranite + 1 osram -> 3 | End + overworld + Nether | 700 / 4.5 / 4.5 / 4; Reviving (no Tetra match) | R4 |
+| proxii | smeltery 3 prometheum + 3 palladium + 1 eezo -> 3 | Nether + End | 625 / 6.8 / 4.21 / 5 | R4 |
+| dyonite | smeltery 3 triberium (or 12 tiberium) + 1 fractum + 1 seismum + 1 osram -> 3 | fractum (End) | 900 / 6.45 / 5 / 5 | R4 (top) |
+| imperomite | smeltery 3 duranite + 1 prometheum + 1 abyssum -> 2 | overworld + Nether + End | 1350 / 4.65 / 5.9 / 5 | R4 (top) |
+| yrdeen | smeltery 3 uru + 3 valyrium + 1 osram (or eezo, or abyssum) -> 3 | End + Nether | 999 / 9.1 / 3 / 4; Naturebound -> regenerating | R4 (top) |
+| nucleum | smeltery 3 proxii + 1 abyssum + 1 osram -> 3 (or from imperomite or niob) | an alloy of R4 alloys | 505 / 17.5 / 9.5 / 6; Decay, Mutate -> irradiated | R5 |
+| solarium | smeltery 2 valyrium + 2 uru + 1 nucleum -> 2 | nucleum | 1100 / 24 / 7 / 7; Superheavy, Crushing | R5 (top) |
+| nihilite | smeltery 1 vibranium + 1 solarium -> 1 | solarium | 400 / 2.8 / 4.5 / 6 | R6 |
+| adamant | smeltery 1 vibranium + 1 solarium + 3 iox -> 3; iox: 2 eezo + 2 abyssum + 2 osram + 9 obsidiorite -> 1 | solarium, TAIGA's last metal | 1750 / 6 / 6 / 7 | R6 |
+| mirion (PlusTiC) | smeltery, per ingot 1/4 ingot each of terrasteel, manasteel, elementium and cobalt + 250 mB glass | two R4 Botania metals + Nether cobalt | 1919 / 9 / 9 / 5; Mana, Mirabile | R5 (low) |
+| iridium (PlusTiC) | bound to `ingotIridium`; **no jar in this pack registers that name** (Alfheim, Minechem and RotaryCraft only read it), so its source is unknown | - | 520 / 6 / 5.8 / 2; Dense, Alien | R5 (assumed, like IC2 iridium) |
+
+TAIGA's own stats run far past Tetra's scale (solarium speed 24, eezo 23, harvest levels up to 7). They were recorded only;
+for example vibranium, TAIGA's top ore, is R3 here because nothing gates its overworld ore beyond a diamond pick.
+
+### Hides, scales, fibres, fabrics, bones and rods
 
 The rank in brackets is the research's own scale for these (0 like leather, string, bone or a blaze rod; 1 the
 Nether, a mod dimension or a simple machine; 2 mid; 3 late; 4 endgame).
@@ -265,10 +430,100 @@ Nether, a mod dimension or a simple machine; 2 mid; 3 late; 4 endgame).
 | `thaumcraft:reed_rod`, `blazing_rod`, `obsidian_rod`, `icy_rod`, `quartz_rod`, `bone_rod` | infusion: sugar cane, blaze rod, obsidian, ice, nether quartz or bone + 2 shards of its primal + about 24 essentia; the bone core adds 1 warp | research INFUSION (after the alchemy line) | R3 (2) |
 | `thaumcraft:silverwood_rod` | infusion: silverwood log (a rare magical tree) + all 7 shards + about 63 essentia | INFUSION | R4 (3) |
 
+**Fabrics** (woven cloth; Tetra's wool category, base wool 1 / 1 / 5 / 200):
+
+| item | every route found | gates | rank |
+|---|---|---|---|
+| `abyssalcraft:cloth` (Washcloth) | wool + cobweb | none | R1 (0) |
+| `tconstruct:silky_cloth` | 8 string around a gold nugget, or a lava crystal (TinkerTools recipe) | none | R1 (0-1) |
+| `thaumcraft:enchanted_fabric` (TC4), `thaumcraft:fabric` (TC6) | arcane worktable: spider silk and wool with primal vis (research ENCHFABRIC) | early Thaumcraft | R2 (1) |
+| `botania:manaweave_cloth` | string made manaweave thread in a mana pool, woven | a mana pool | R2 (1) |
+| `mna:infused_silk`, `mna:runic_silk` | Mana and Artifice manaweaving tiers 1 and 3 | MnA tiers | R2 (1), R3 (2) |
+| `abyssalcraft:dreadcloth` | dread fragments (Dreadlands mobs) + string + leather | Dreadlands (Asorah key) | R3 (2) |
+| `taintedmagic:crimson_stained_cloth`, `shadow_imbued_cloth` | enchanted fabric + crimson blood / shadow metal | Thaumcraft mid | R3 (2) |
+| `thaumicbases:bloody_enchanted_fabric`, `void_cloth` | enchanted fabric + blood / void | Thaumcraft mid | R3 (2), R3 top |
+| `witchery:woven_cruor` | Witchery blood-woven cloth (spinning wheel); recipe not read in full | mid Witchery | R3 (2) |
+| `magichem:chromatic_silk`, `auroral_silk` | MnA tier 5 / Magichem sublimation tier 5 | late | R5, R6 |
+| `thaumictinkerer:ichorcloth` | enchanted fabric + ichor (Kami); its robes are unbreakable | Thaumcraft endgame | R6 |
+
+Not materials: Spellbinding Cloth (Botania, Thaumic Tinkerer: a tool with durability), wand caps, robes, Betweenlands silk bundle (a tea bag).
+
+### Categories
+
+The category column is checked by hand and wins over the generator's name guess (Blood Stone is a gem: its item is a polished gem
+dropped by its ore, like azurite and umarite; it was a stone only because of its name). Folders and the category shown follow Tetra:
+
+- rods go in `rod/` with category `misc` ("Rod (Misc)"), as Tetra's stick, blaze rod and end rod;
+- fabrics show as `fabric`, as Tetra's wool. Tetra's fabric folder is offered only by the wool belt (`tetra:fabric/wool/`), so ours go in
+  `fabric/cloth/`, and `TetraFabricModules` writes every module of the installed Tetra that takes `tetra:fibre/` again with
+  `tetra:fabric/cloth/` beside it (strings, bindings, straps, grip loops). Wool is left as Tetra has it.
+
+### Part names
+
+Tetra names a part after its material only where its default (`<material> hilt`, `<material> bowstring`) would read wrong or the
+material is special: the hilts of its rods (blaze rod "Blazing hilt", end rod "End rod") and the bowstrings not made of string (hide
+"Hide cord", leather "Leather cord", phantom membrane "Twined phantom membrane"); handles, grips, bindings, straps and spikes keep the
+default. Ours follow the same rule (`legacyconnector/tetra-variant-names.tsv`, read by `TetraVariantNames`): rod hilts ("Frostbitten
+hilt", "Ignis core hilt") and the bowstrings of fibres other than plain string, fabrics and skins ("Dread cord", "Imp-hide cord",
+"Abyssal sinew"). The module `material` renames a material whose item id makes a poor name (Thaumcraft 6's enchanted fabric is
+`fabric`, AbyssalCraft's washcloth is `cloth`).
+
 Thaumcraft wand cores (`ConfigItems`): capacity 25 for a stick, 50 greatwood, 75 for every elemental core (reed,
 blazing, obsidian, icy, quartz, bone), 100 silverwood. Each elemental core refills 1 vis of its own primal every 10
 seconds while the wand is under a tenth of its capacity; silverwood and greatwood have no ability. So all six
 elemental cores get the same stats here, and silverwood is the best.
+
+### Woods, stones, more gems and hides (every content mod)
+
+A sweep of every content mod in the pack (legacy 1.7.10 and 1.12.2, and the native 1.21.1 mods Tetranomicon does not cover) added:
+
+- **Woods** (91, category `wood`, base Tetra's oak 3 / 1.7 / 6 / 59, axe to work). Tetra's oak takes the whole `minecraft:planks`
+  tag, so every mod plank was "Oak" before. Overworld trees stay on the oak scale with each tree's character (willow soft, redwood and
+  amaranth dense). Nether and dimension trees sit near Tetra's crimson (150). Magic woods carry more magic capacity: greatwood
+  126, silverwood 150 with stabilizing, warpwood and tainted planks unstable. Natura's own wood tool materials rank its Nether woods:
+  ghostwood is wood tier, darkwood stone, fusewood iron, and bloodwood harvest 3 with 350 uses (250 here, the best wood).
+  Betweenlands weedwood keeps BL's own 80 uses. Mods covered: Natura, Witchery, AbyssalCraft, Thaumcraft 4 and 6 (one material for
+  both versions' planks), Tainted Magic, Forbidden Magic, Thaumic Bases, Ars Magica 2, Botania, Alfheim, Mariculture, CandyCraft,
+  Shadow World, the Betweenlands, LOTR (35 trees) and Undergarden.
+- **Stones** (19, Tetra's stone scale: stone 131, blackstone 500), from Botania, AbyssalCraft (darkstone up to Omothol stone),
+  the Betweenlands, LOTR (Mordor, Gondor, Rohan rock), Undergarden, Shadow World, Artifice and CandyCraft.
+- **Gems without a tool material of their own** (13 + Pastel's): Undergarden utherium (its own tools: 1279 uses, diamond tier) and
+  regalium; LOTR ruby, sapphire, topaz and opal; amber (Thaumcraft 4 and 6 and LOTR, one material); Ars Magica 2 blue topaz and
+  moonstone; Botania mana diamond and dragonstone; AbyssalCraft shadow gem; Betweenlands valonite (its tools: 2500 uses, harvest 3).
+- **Metals** whose tool material is named apart from the ingot now generate from their rows: Thaumcraft void metal (`void`),
+  Tainted Magic shadow metal (`shadow`), Botania elementium (`elven_elementium`), and Betweenlands octine (BL's own 900 uses, iron).
+  TAIGA's and PlusTiC's materials come from the 1.12.2 Tinkers registry now (`MetalCatalog.fromTinkers1122`); before, only
+  1.7.10 Tinkers was read, so the TAIGA rows above had no material. TAIGA's abyssum, dilithium, iox, jauxum, karmesine, osram and
+  ovium are plain ores in TAIGA (no tool stats) and stay out.
+- **Hides, scales, bones, fibres**: LOTR gemsbok hide, lion and warg fur, bones and horns; Betweenlands lurker skin, anadia scales,
+  slimy bone and angler tooth; Undergarden brute tusk; Gany's Nether silverfish scale; Botania mana string; Witchery golden thread;
+  Farmer's Delight straw (fibre, like Tetra's vine) and canvas (fabric).
+
+How the list works (generic, `tetra-extra-materials.tsv`):
+
+- the item column may hold several ids, `,` separated: one material for the same substance from several mods or versions; the first
+  id present names it, and its stats row (keyed by the same list) is found by any of them;
+- categories `metal`, `gem` and `stone` are listed too, for items not named `x_ingot`/`x_gem` (a crystal, a shard, LOTR's `item.ruby`).
+  Keys drop the form words: `item.`/`tile.`, `_planks`, `_crystal`, `_shard`, `_gem`;
+- a row is looked up by item id before the material name, so a listed key that equals a metal's name (Shadow World's shadow planks)
+  never takes that metal's row;
+- **cloaked items** (`compat/tetra/TetraCloaks`): a mod that reveals items with progress through the Databank library cloaks the
+  item itself (Pastel: its gemstones read "Black Dye (Cloaked)" until an advancement such as `pastel:create_onyx_shard`). While
+  Databank's client check (`ItemHiddenType.isVisibleClient`) says a generated material's item is cloaked, Tetra still lists the
+  material, but every name of it (material, prefix, socket, named parts) is drawn as Minecraft's obfuscated text (a wrapper over the
+  client language). A workbench preview built with it shows the current item's stats with every value obfuscated
+  (`mixin/compat/TetraWorkbenchStatsCloakMixin`), and the magic capacity preview stays the current item's (`TetraMagicCapacityCloakMixin`).
+  After the advancement, names and stats show normally. This is generic: any material whose item Databank cloaks, and nothing changes
+  without Databank. Pastel's rows: topaz, citrine, onyx and moonstone shards, pure malachite, dragonbone.
+  An item that already holds a cloaked material shows its workbench and holosphere stats obfuscated, and every tooltip line under
+  its name (attributes, durability, Tetra's stat lines) obfuscated too;
+- **own materials** (`MetalCatalog.OWN_MATERIALS`, read from `oredict-isolated-namespaces.txt`, the list OreDictBridge uses: Pastel): such a mod's items never share a material with other mods'.
+  The ore dictionary pass leaves them out of shared names (a tag bridge cannot put Pastel's topaz under `gemTopaz`), and the registry and
+  listed passes key them by namespace (`pastel_topaz`, `pastel_paltaeria`), so a progress-gated gem is never the same material as
+  Middle-earth's topaz or Ars Magica's moonstone;
+- **names**: generated names are sentence case like Tetra's own ("Crimson stained cloth", "Dark oak"). Two materials shown under one
+  name (three mods' "Obsidian rod", Middle-earth's and Pastel's topaz) are told apart: every one but the first (an unqualified key first)
+  gets its mod's name in front ("Redstone Arsenal obsidian rod", "Pastel topaz"). Gem sockets take the final name, renames included;
 
 ### Found in passing (not stats)
 
@@ -278,6 +533,9 @@ elemental cores get the same stats here, and silverwood is the best.
 - Eternal Frost's Glace dungeon spawners name an entity that does not exist.
 - Shadow World's bloodstone ore generator places azurite ore.
 - TF's mithril (mana infused) ore is not in its ore generation, so TF mithril is unobtainable in survival.
+- Twilight Forest 1.12.2 registers `twilightforest:ironwood_ingot`, `knightmetal_ingot`, `fiery_ingot` and `steeleaf_ingot`, so
+  Tetranomicon's own `twilightforest_*` materials (condition: mod `twilightforest` loaded) apply with Tetranomicon's numbers;
+  this table does not tune materials that another mod ships.
 
 Thaumic Horizons (GTNH build) names `gemExquisite` only through GregTech's ore-dictionary helper; with no GregTech in the
 pack it adds no material. ElectriCraft and Solaris register only metals listed above (copper, tin, silver, nickel, mithril).

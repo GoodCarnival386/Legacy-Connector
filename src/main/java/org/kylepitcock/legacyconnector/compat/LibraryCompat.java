@@ -22,6 +22,8 @@ public final class LibraryCompat {
         if (forestryInstalled()) Forestry.init(modBus);
         // Tetra materials for other mods' metals and gems (the contributor checks itself whether Tetra is loaded)
         GeneratedPack.addLateContributor(new org.kylepitcock.legacyconnector.compat.tetra.TetraMaterials());
+        // their names read as gibberish while a progress mod (Databank) still cloaks the material's item
+        if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.compat.tetra.TetraCloaks.Client.register();
     }
 
     private static boolean forestryInstalled() {

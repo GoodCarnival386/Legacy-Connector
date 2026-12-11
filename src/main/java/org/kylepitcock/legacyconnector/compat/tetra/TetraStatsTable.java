@@ -39,7 +39,8 @@ final class TetraStatsTable {
                         LOG.warn("tetra-material-stats.tsv: a row with {} columns is left out: {}", f.length, line);
                         continue;
                     }
-                    r.putIfAbsent(f[0].trim(), f);
+                    // a material of several items (tetra-extra-materials.tsv lists them ',' separated) is found by any of them
+                    for (String key : f[0].split(",")) if (!key.isBlank()) r.putIfAbsent(key.trim(), f);
                 }
             }
         } catch (IOException | RuntimeException e) {
@@ -48,16 +49,29 @@ final class TetraStatsTable {
         return rows = r;
     }
 
+    /** The category column of the row keyed by this material name, or null when there is none. */
+    static String category(String name) {
+        String[] f = rows().get(name);
+        return f == null ? null : f[1].trim();
+    }
+
+    /**
+     * The key of the entry's row: the first of its items' ids that has one (listed hides, woods, gems...), else its material name; null when
+     * neither has. Ids first: a listed item's key may equal a metal row's name (Shadow World's shadow planks and Tainted Magic's shadow metal).
+     */
+    static String rowKey(TetraMaterials.Entry e) {
+        Map<String, String[]> all = rows();
+        for (Item i : e.m().items) {
+            String id = BuiltInRegistries.ITEM.getKey(i).toString();
+            if (all.containsKey(id)) return id;
+        }
+        return all.containsKey(e.m().name) ? e.m().name : null;
+    }
+
     /** Applies the row of the entry (by material name, else by one of its items' ids). @return whether a row was found */
     static boolean apply(TetraMaterials.Entry e, JsonObject o) {
-        Map<String, String[]> all = rows();
-        String[] f = all.get(e.m().name);
-        if (f == null) {
-            for (Item i : e.m().items) {
-                f = all.get(BuiltInRegistries.ITEM.getKey(i).toString());
-                if (f != null) break;
-            }
-        }
+        String key = rowKey(e);
+        String[] f = key == null ? null : rows().get(key);
         if (f == null) {
             synchronized (UNTUNED) {
                 UNTUNED.add(e.category() + "/" + e.m().name);

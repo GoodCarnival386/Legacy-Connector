@@ -41,11 +41,30 @@ final class TetraExtraMaterials {
                 null, 0.0F, "cut", "gold", new String[] {"skin", "crude", "default"}, "like Tetra's leather"));
         add(new Template("fibre", 1.0F,
                 0.8F, 3.0F, 200, 3, 90, null, 0.0F, "cut", "wood", new String[] {"crude", "default"}, "like Tetra's string"));
+        // woven cloth (silk): Tetra's own fabric is wool (folder fabric/, category fabric)
+        add(new Template("fabric", 1.0F, 1.0F, 5.0F, 200, 4, 90, null, 0.0F, "cut", "wood", new String[] {"crude", "default"}, "like Tetra's wool"));
         // Tetranomicon's horns, teeth and tusks are bone materials: Tetra's bone (stone level, mines)
         add(new Template("bone", 5.0F, 1.9F, 4.5F, 120, 5, 108, "stone", 4.5F, "hammer_dig", "wood", new String[] {"bone", "crude"}, "like Tetra's bone"));
         // rods (handles): between Tetra's stick and blaze rod
         add(new Template("rod", 3.5F, 0.5F, 3.0F, 111, 5, 100, null, 0.0F, "hammer_dig", "wood",
                 new String[] {"crude", "default"}, "like Tetra's blaze rod"));
+        // planks: Tetra's oak (its own woods are one material per plank, the tag minecraft:planks falls back to oak)
+        add(new Template("wood", 3.0F, 1.7F, 6.0F, 59, 4, 90, "wood", 2.0F, "axe_dig", "wood", new String[] {"crude", "wooden"}, "like Tetra's oak"));
+    }
+
+    /**
+     * Categories a listed item may also have without a template: a gem, stone or metal whose item is not named {@code x_gem}/{@code x_ingot}
+     * (Undergarden's utherium crystal, a shard, LOTR's item.ruby). They are written like the catalog's metals and need a tuned row.
+     */
+    static final Set<String> PLAIN = Set.of("metal", "gem", "stone");
+
+    /**
+     * The folder a category's materials go in. Tetra's modules take materials by folder, and its fabric folder is offered by the wool belt
+     * only (tetra:fabric/wool/), so cloth (silk) goes in a fabric subfolder of its own that {@link TetraFabricModules} adds to every part
+     * taking string.
+     */
+    static String folder(String category) {
+        return category.equals("fabric") ? TetraFabricModules.FOLDER : category;
     }
 
     private static void add(Template t) {
@@ -53,7 +72,7 @@ final class TetraExtraMaterials {
     }
 
     /** The hand-reviewed list (legacyconnector/tetra-extra-materials.tsv): item id, category, tier (method rank + source difficulty). */
-    record Listed(ResourceLocation item, String category, int tier) {}
+    record Listed(ResourceLocation item, List<ResourceLocation> also, String category, int tier) {}
 
     static List<Listed> listed() {
         List<Listed> out = new ArrayList<>();
@@ -62,14 +81,21 @@ final class TetraExtraMaterials {
             for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) {
                 if (line.isBlank() || line.startsWith("#")) continue;
                 String[] f = line.split("\t");
-                ResourceLocation id = ResourceLocation.tryParse(f[0].trim());
-                if (id == null || f.length < 4 || !TEMPLATES.containsKey(f[1].trim())) continue;
+                // one or more item ids, ',' separated: the same material from several mods (or two versions of one mod); the first one in
+                // the game names it and keys its row
+                List<ResourceLocation> ids = new ArrayList<>();
+                for (String s : f[0].split(",")) {
+                    ResourceLocation r = ResourceLocation.tryParse(s.trim());
+                    if (r != null) ids.add(r);
+                }
+                ResourceLocation id = ids.isEmpty() ? null : ids.get(0);
+                if (id == null || f.length < 4 || !TEMPLATES.containsKey(f[1].trim()) && !PLAIN.contains(f[1].trim())) continue;
                 int method = switch (f[2].trim()) {
                     case "machine" -> 1;
                     case "ritual" -> 2;
                     default -> 0; // drop, craft
                 };
-                out.add(new Listed(id, f[1].trim(), Math.max(0, Math.min(4, method + Integer.parseInt(f[3].trim())))));
+                out.add(new Listed(id, ids.subList(1, ids.size()), f[1].trim(), Math.max(0, Math.min(4, method + Integer.parseInt(f[3].trim())))));
             }
         } catch (java.io.IOException | RuntimeException e) {
             return out;
@@ -80,33 +106,66 @@ final class TetraExtraMaterials {
     /** The listed hides, scales, fibres, bones and rods that are in the game, keyed by item name (one material per item). */
     static List<TetraMaterials.Entry> collect(Set<String> existingItems, Set<String> taken) {
         Map<String, Metal> found = new TreeMap<>();
-        Map<String, Template> kinds = new TreeMap<>();
-        for (Listed l : listed()) {
-            if (!BuiltInRegistries.ITEM.containsKey(l.item()) || existingItems.contains(l.item().toString())) continue;
+        Map<String, String> categories = new TreeMap<>();
+        for (Listed listed : listed()) {
+            // the first of the row's items that is in the game (and not taken by another material) stands for the material
+            List<ResourceLocation> present = new ArrayList<>();
+            for (ResourceLocation r : java.util.stream.Stream.concat(java.util.stream.Stream.of(listed.item()), listed.also().stream()).toList()) {
+                if (BuiltInRegistries.ITEM.containsKey(r) && !existingItems.contains(r.toString())) present.add(r);
+            }
+            if (present.isEmpty()) continue;
+            Listed l = new Listed(present.get(0), present.subList(1, present.size()), listed.category(), listed.tier());
             Item item = BuiltInRegistries.ITEM.get(l.item());
             Template t = TEMPLATES.get(l.category());
+            boolean plain = t == null;
             ItemStack stack;
             try {
                 stack = new ItemStack(item);
             } catch (RuntimeException | LinkageError e) {
                 continue;
             }
-            String path = l.item().getPath().toLowerCase(Locale.ROOT);
-            String name = taken.contains(path) || found.containsKey(path) ? l.item().getNamespace() + "_" + path : path;
+            String path = key(l.item().getPath().toLowerCase(Locale.ROOT), l.category());
+            // a mod whose materials stay its own (MetalCatalog.OWN_MATERIALS) is always keyed by its namespace, never shared
+            boolean own = MetalCatalog.OWN_MATERIALS.contains(l.item().getNamespace());
+            String name = own || taken.contains(path) || found.containsKey(path) ? l.item().getNamespace() + "_" + path : path;
             if (taken.contains(name) || found.containsKey(name)) continue;
-            Metal m = MetalCatalog.metal(found, name, false);
+            Metal m = MetalCatalog.metal(found, name, l.category().equals("gem"));
             if (m == null) continue;
             m.items.add(item);
-            kinds.put(name, t);
+            for (ResourceLocation r : l.also()) m.items.add(BuiltInRegistries.ITEM.get(r));
+            categories.put(name, l.category());
             int bonus = Math.max(l.tier(), rarityBonus(stack));
             // harvest level here only carries the tier (0 plain .. 4 end of a long chain) to material()
             String step = bonus == 0 ? "wood" : bonus == 1 ? "stone" : bonus == 2 ? "iron" : bonus == 3 ? "diamond" : "netherite";
+            if (plain) {
+                // written by TetraMaterials.material() like a catalog metal; the tuned row replaces these values
+                m.kind = l.category().equals("gem") ? "gem" : "ingot";
+                String level = bonus <= 1 ? "stone" : bonus == 2 ? "iron" : bonus == 3 ? "diamond" : "netherite";
+                m.stats = new MetalCatalog.Stats(bonus <= 1 ? 131 : bonus == 2 ? 250 : bonus == 3 ? 1561 : 2031, 4.0F + bonus, bonus, 12, level,
+                        "listed " + l.category() + (bonus > 0 ? ", tier " + bonus : ""));
+                continue;
+            }
             m.stats = new MetalCatalog.Stats(Math.round(t.durability * factor(bonus)), 0.0F, 0.0F, 15, step,
                     t.source + (bonus > 0 ? ", tier " + bonus : ""));
         }
         List<TetraMaterials.Entry> out = new ArrayList<>();
-        for (Metal m : found.values()) out.add(new TetraMaterials.Entry(m, kinds.get(m.name).category));
+        for (Metal m : found.values()) out.add(new TetraMaterials.Entry(m, categories.get(m.name)));
         return out;
+    }
+
+    /**
+     * The material key of a listed item: its path, for the categories added later with Tetra's own naming (oak, amethyst, cobblestone)
+     * cleaned of the form words: legacy {@code item.}/{@code tile.} prefixes, {@code _planks}, {@code _crystal}, {@code _shard}, {@code _gem}.
+     * The older categories keep the plain path (their keys name lang entries already written) unless it is a legacy {@code item.x} id.
+     */
+    static String key(String path, String category) {
+        String k = path.replaceFirst("^(item|tile)\\.", "");
+        if (category.equals("wood")) k = k.replaceAll("(_wood)?_?planks?$", "").replaceAll("^planks?_?", "");
+        if (category.equals("gem")) k = k.replaceAll("_(crystal|shard|gem|chunk)$", "").replaceAll("^gem_", "");
+        if (category.equals("metal")) k = k.replaceAll("_?ingot$", "").replaceAll("^ingot_?", "");
+        if (!category.equals("wood") && !PLAIN.contains(category) && k.equals(path)) return path;
+        k = k.replaceAll("[^a-z0-9_]", "_").replaceAll("_+", "_").replaceAll("^_|_$", "");
+        return k.isEmpty() ? path.replaceAll("[^a-z0-9_]", "_") : k;
     }
 
     private static int rarityBonus(ItemStack stack) {
@@ -131,7 +190,8 @@ final class TetraExtraMaterials {
         int bonus = m.stats.harvestLevel();
         JsonObject o = new JsonObject();
         o.addProperty("key", m.name);
-        o.addProperty("category", t.category);
+        // Tetra keeps its own rods (stick, blaze rod, end rod) in the rod/ folder with category misc ("Rod (Misc)")
+        o.addProperty("category", t.category.equals("rod") ? "misc" : t.category);
         o.addProperty("primary", t.primary + 0.5F * bonus);
         o.addProperty("secondary", t.secondary + 0.2F * bonus);
         o.addProperty("tertiary", t.tertiary + 0.5F * bonus);

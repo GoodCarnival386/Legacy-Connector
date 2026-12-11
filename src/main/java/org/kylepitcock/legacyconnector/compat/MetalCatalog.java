@@ -38,6 +38,18 @@ import org.slf4j.LoggerFactory;
  */
 public final class MetalCatalog {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/MetalCatalog");
+    /**
+     * Mods whose materials are never shared with other mods' (no common ore dictionary or tag material): their items get a material of
+     * their own, keyed {@code <namespace>_<name>}. The list is legacyconnector/oredict-isolated-namespaces.txt, the one OreDictBridge
+     * reads (its parsed set, {@code OreDictBridge.isolatedNamespaces()}); it holds Pastel, whose topaz must not become Middle-earth's or a {@code gemTopaz}.
+     */
+    public static final Set<String> OWN_MATERIALS = org.kylepitcock.legacyconnector.v1_7_10.bridge.OreDictBridge.isolatedNamespaces();
+
+    /** Whether the item belongs to a mod whose materials stay its own ({@link #OWN_MATERIALS}). */
+    public static boolean ownMaterial(Item item) {
+        return OWN_MATERIALS.contains(BuiltInRegistries.ITEM.getKey(item).getNamespace());
+    }
+
     private static final Pattern SUFFIX = Pattern.compile("^([a-z][a-z0-9]*(?:_[a-z0-9]+)*?)_(ingot|gem)$");
     private static final Pattern PREFIX = Pattern.compile("^(ingot|gem)_([a-z][a-z0-9]*(?:_[a-z0-9]+)*)$");
     private static final Pattern VALID = Pattern.compile("^[a-z][a-z0-9_]{1,31}$");
@@ -89,6 +101,7 @@ public final class MetalCatalog {
             if (tinkers) fromTinkers(found);
             fromOreDictionary(found);
             fromRegistry(found);
+            if (tinkers) fromTinkers1122(found);
         } catch (RuntimeException | LinkageError e) {
             LOG.warn("Could not collect the pack's metals", e);
         }
@@ -205,6 +218,8 @@ public final class MetalCatalog {
                     if (stack == null || stack.getItem() == null) continue;
                     var single = stack.getItemDamage() == 32767 ? new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(stack.getItem(), 1, 0) : stack;
                     var modern = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$toModern(single);
+                    // an own-material mod's item that a tag bridge put under a shared name stays out of it
+                    if (!modern.isEmpty() && ownMaterial(modern.getItem())) continue;
                     if (!modern.isEmpty()) m.items.add(modern.getItem());
                     legacyIcon(m, stack.getItem());
                     m.legacyStacks.add(single);
@@ -253,6 +268,7 @@ public final class MetalCatalog {
                 gem = p.group(1).equals("gem");
             } else continue;
             if (name.startsWith("raw_") || name.contains("nugget") || name.contains("block") || name.contains("dust")) continue;
+            if (OWN_MATERIALS.contains(id.getNamespace())) name = id.getNamespace() + "_" + name;
             Metal m = metal(found, name, gem);
             if (m != null) m.items.add(item);
         }
@@ -304,6 +320,53 @@ public final class MetalCatalog {
             // Tinkers' Construct 1.7.10 is not installed
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             LOG.warn("Could not read the Tinkers' Construct materials", e);
+        }
+    }
+
+    /**
+     * Tinkers' Construct 1.12.2 tool materials (its add-ons': TAIGA's, PlusTiC's...), read from the original {@code TinkerRegistry} with
+     * their head stats and text colour. They give stats to the ingots and gems already found under the same name (TAIGA's
+     * {@code tiberium_ingot}); a metal that has stats of its own (a 1.7.10 Tinkers material, a tool material) keeps them.
+     */
+    static void fromTinkers1122(Map<String, Metal> found) {
+        String api = "legacyconnector_relocated.sbs_1_12_2.slimeknights.tconstruct.library.";
+        ClassLoader loader = Thread.currentThread().getContextClassLoader();
+        try {
+            Class<?> registry = Class.forName(api + "TinkerRegistry", false, loader);
+            Class<?> material = Class.forName(api + "materials.Material", false, loader);
+            java.lang.reflect.Method stats = material.getMethod("getStats", String.class);
+            java.lang.reflect.Method identifier = material.getMethod("getIdentifier");
+            var entries = registry.getDeclaredField("materials");
+            entries.setAccessible(true);
+            int added = 0;
+            // values may hold null aliases (see FoundryMaterials1122), so the map is read, not getAllMaterials()
+            for (Object value : new LinkedHashSet<>(((Map<?, ?>) entries.get(null)).values())) {
+                if (value == null) continue;
+                Object head = stats.invoke(value, "head");
+                if (head == null) continue;
+                String name = snake(String.valueOf(identifier.invoke(value))).replaceAll("[^a-z0-9_]", "");
+                Metal m = found.get(name);
+                if (m == null || m.items.isEmpty() || m.stats != null) continue;
+                int harvest = head.getClass().getField("harvestLevel").getInt(head);
+                String level = harvest <= 0 ? "wood" : harvest == 1 ? "stone" : harvest == 2 ? "iron" : harvest == 3 ? "diamond" : "netherite";
+                int durability = head.getClass().getField("durability").getInt(head);
+                m.stats = new Stats(uses(durability, level), head.getClass().getField("miningspeed").getFloat(head),
+                        head.getClass().getField("attack").getFloat(head), 12, level,
+                        "Tinkers material " + identifier.invoke(value) + unbreakableNote(durability));
+                try {
+                    int color = material.getField("materialTextColor").getInt(value);
+                    if ((color & 0xFFFFFF) != 0) m.color = color & 0xFFFFFF;
+                } catch (ReflectiveOperationException ignored) {
+                    // no text colour: the item texture's average
+                }
+                m.traits.put("source", String.valueOf(identifier.invoke(value)));
+                added++;
+            }
+            if (added > 0) LOG.info("Read {} Tinkers' Construct 1.12.2 materials for Tetra", added);
+        } catch (ClassNotFoundException ignored) {
+            // Tinkers' Construct 1.12.2 is not installed
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            LOG.warn("Could not read the Tinkers' Construct 1.12.2 materials", e);
         }
     }
 

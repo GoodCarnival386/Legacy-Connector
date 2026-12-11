@@ -70,7 +70,7 @@ public final class TetraMaterials implements GeneratedPack.Contributor {
             for (Entry e : all) {
                 JsonObject o = TetraExtraMaterials.TEMPLATES.containsKey(e.category()) ? TetraExtraMaterials.material(e) : material(e);
                 TetraStatsTable.apply(e, o); // the hand-tuned row, when there is one
-                put(out, "data/tetra/materials/" + e.category() + "/" + e.m().name + ".json", GSON.toJson(o));
+                put(out, "data/tetra/materials/" + TetraExtraMaterials.folder(e.category()) + "/" + e.m().name + ".json", GSON.toJson(o));
                 if (e.category().equals("gem")) {
                     // a socket of the gem too, as Tetra has for its own gems (socket_diamond, socket_emerald)
                     String hex = String.format(Locale.ROOT, "%06x", (e.m().color == null ? 0x808080 : e.m().color) & 0xFFFFFF);
@@ -78,20 +78,47 @@ public final class TetraMaterials implements GeneratedPack.Contributor {
                     put(out, "data/tetra/materials/socket/" + e.m().name + ".json", GSON.toJson(TetraTuning.socket(o, e.m().name, hex, high)));
                 }
             }
+            if (all.stream().anyMatch(e -> e.category().equals("fabric"))) TetraFabricModules.patch(out);
             TetraStatsTable.report();
             LOG.info("Added {} Tetra materials for other mods' metals, gems, stones, hides, scales and fibres: {}", all.size(),
                     all.stream().map(e -> e.category() + "/" + e.m().name + " (" + e.m().stats.source() + ")").toList());
         } else {
             JsonObject lang = new JsonObject();
+            Map<String, String> shown = new java.util.LinkedHashMap<>();
             for (Entry e : all) {
                 Metal m = e.m();
-                String name = MetalCatalog.title(m.name);
+                // names of a material whose item a progress mod still cloaks read as gibberish (TetraCloaks)
+                if (!m.items.isEmpty()) TetraCloaks.record(m.name, m.items.iterator().next());
+                // Tetra's own style: sentence case ("Dark oak", "Phantom membrane")
+                String name = sentence(MetalCatalog.title(m.name));
                 lang.addProperty("tetra.material." + m.name, name);
                 lang.addProperty("tetra.material." + m.name + ".prefix", name);
-                if (e.category().equals("gem")) {
-                    lang.addProperty("tetra.material.socket_" + m.name, name);
-                    lang.addProperty("tetra.material.socket_" + m.name + ".prefix", name);
+                // named parts of the material (tetra-variant-names.tsv), as Tetra's "Blazing hilt" of the blaze rod; may rename the material
+                TetraVariantNames.add(e, lang);
+                shown.put(m.name, lang.get("tetra.material." + m.name).getAsString());
+            }
+            // two materials shown under one name (Middle-earth's and Pastel's topaz, three mods' "Obsidian rod"): every one but the first
+            // (an unqualified key first) is qualified with its mod's name
+            Map<String, List<Entry>> byName = new java.util.TreeMap<>();
+            for (Entry e : all) byName.computeIfAbsent(shown.get(e.m().name).toLowerCase(java.util.Locale.ROOT), k -> new ArrayList<>()).add(e);
+            for (List<Entry> same : byName.values()) {
+                if (same.size() < 2) continue;
+                same.sort(java.util.Comparator.comparing((Entry e) -> qualifiedKey(e.m())).thenComparing(e -> e.m().name));
+                for (Entry e : same.subList(1, same.size())) {
+                    String mod = modName(e.m());
+                    if (mod == null) continue;
+                    String n = shown.get(e.m().name);
+                    n = mod + " " + Character.toLowerCase(n.charAt(0)) + n.substring(1);
+                    shown.put(e.m().name, n);
+                    lang.addProperty("tetra.material." + e.m().name, n);
+                    lang.addProperty("tetra.material." + e.m().name + ".prefix", n);
                 }
+            }
+            for (Entry e : all) {
+                if (!e.category().equals("gem")) continue;
+                String name = shown.get(e.m().name);
+                lang.addProperty("tetra.material.socket_" + e.m().name, name);
+                lang.addProperty("tetra.material.socket_" + e.m().name + ".prefix", name);
             }
             lang.addProperty("legacyconnector.tetra.energy", "Energy: %s / %s FE");
             lang.addProperty("tetra.stats.energized", "Energized");
@@ -155,12 +182,19 @@ public final class TetraMaterials implements GeneratedPack.Contributor {
             if (existing.keys.contains(m.name) || !tetraWorthy(m)) continue;
             String category = category(m);
             if (category == null) continue;
+            // the hand-reviewed category of tetra-material-stats.tsv wins over the name guess (a gem named "...stone" is a gem)
+            String tuned = TetraStatsTable.category(m.name);
+            if (tuned != null && (tuned.equals("metal") || tuned.equals("gem") || tuned.equals("stone"))) category = tuned;
             m.items.removeIf(i -> existing.items.contains(BuiltInRegistries.ITEM.getKey(i).toString()));
             if (!m.items.isEmpty()) out.add(new Entry(m, category));
         }
         Set<String> taken = new HashSet<>(existing.keys);
-        for (Entry e : out) taken.add(e.m().name);
-        out.addAll(TetraExtraMaterials.collect(existing.items, taken));
+        Set<String> used = new HashSet<>(existing.items);
+        for (Entry e : out) {
+            taken.add(e.m().name);
+            for (Item i : e.m().items) used.add(BuiltInRegistries.ITEM.getKey(i).toString());
+        }
+        out.addAll(TetraExtraMaterials.collect(used, taken));
         return List.copyOf(out);
     }
 
@@ -169,7 +203,16 @@ public final class TetraMaterials implements GeneratedPack.Contributor {
      * material of any mod whatever its durability (a material its own mod made for tools: Chromastone's 200 uses are part of its design).
      */
     private static boolean tetraWorthy(Metal m) {
-        return MetalCatalog.toolWorthy(m) || m.stats != null && m.stats.source().startsWith("Tinkers material");
+        return MetalCatalog.toolWorthy(m) || m.stats != null && m.stats.source().startsWith("Tinkers material") || tuned(m);
+    }
+
+    /**
+     * Whether the metal has a hand-tuned row of a tool category: a tool metal whose own tool material is named apart from its ingot
+     * (Thaumcraft's VOID for ingotVoid) has no stats here, and the row was written for it.
+     */
+    private static boolean tuned(Metal m) {
+        String c = TetraStatsTable.category(m.name);
+        return c != null && !m.kind.equals("other") && (c.equals("metal") || c.equals("gem") || c.equals("stone"));
     }
 
     /** Tetra's folder for the material: stone for rocks (by name, whatever their item is), else metal or gem; null for other non-metals. */
@@ -275,5 +318,25 @@ public final class TetraMaterials implements GeneratedPack.Contributor {
     private static void put(Map<String, Supplier<byte[]>> out, String path, String json) {
         byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
         out.put(path, () -> bytes);
+    }
+
+    /** "Crimson Stained Cloth" -> "Crimson stained cloth" (Tetra's names are sentence case). */
+    static String sentence(String title) {
+        return title.isEmpty() ? title : title.charAt(0) + title.substring(1).toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** Whether the material's key carries its mod's namespace (the second of two same-named items: {@code pastel_topaz}). */
+    private static boolean qualifiedKey(Metal m) {
+        for (net.minecraft.world.item.Item i : m.items) {
+            if (m.name.startsWith(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(i).getNamespace() + "_")) return true;
+        }
+        return false;
+    }
+
+    /** The display name of the mod of the material's first item (null when unknown). */
+    private static String modName(Metal m) {
+        if (m.items.isEmpty()) return null;
+        String ns = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(m.items.iterator().next()).getNamespace();
+        return net.neoforged.fml.ModList.get().getModContainerById(ns).map(c -> c.getModInfo().getDisplayName()).orElse(MetalCatalog.title(ns));
     }
 }
