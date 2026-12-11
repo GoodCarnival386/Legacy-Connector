@@ -275,7 +275,7 @@ public final class OreDictBridge {
                 for (var holder : tagged.get()) {
                     // legacy mods register their own items themselves
                     if (!(holder.value() instanceof net.minecraft.world.item.BlockItem)
-                            || holder.value() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyItemHolder) continue;
+                            || holder.value() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyItemHolder || isolated(holder.value())) continue;
                     ItemStack stack = ItemStack.mcc$wrap(new net.minecraft.world.item.ItemStack(holder.value()));
                     if (stack == null || registered(name, stack)) continue;
                     OreDictionary.registerOre(name, stack);
@@ -286,6 +286,33 @@ public final class OreDictBridge {
             }
         }
         if (added > 0) LOG.info("Registered {} modern ore block(s) in the legacy ore dictionary", added);
+    }
+
+    /** Item namespaces kept out of the legacy ore names ({@code legacyconnector/oredict-isolated-namespaces.txt}). */
+    private static final Set<String> ISOLATED = loadIsolated();
+
+    private static Set<String> loadIsolated() {
+        Set<String> out = new java.util.HashSet<>();
+        try (var in = OreDictBridge.class.getResourceAsStream("/legacyconnector/oredict-isolated-namespaces.txt")) {
+            if (in == null) return Set.of();
+            for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) {
+                line = line.strip();
+                if (!line.isEmpty() && !line.startsWith("#")) out.add(line);
+            }
+        } catch (java.io.IOException e) {
+            LOG.warn("The isolated ore dictionary namespaces could not be read", e);
+        }
+        return Set.copyOf(out);
+    }
+
+    /** The item namespaces of {@code legacyconnector/oredict-isolated-namespaces.txt} (mods whose materials are never shared with other mods'). */
+    public static Set<String> isolatedNamespaces() {
+        return ISOLATED;
+    }
+
+    /** Whether a modern item stays out of the legacy ore names whatever it is tagged with (its mod keeps its materials to itself). */
+    static boolean isolated(Item item) {
+        return !ISOLATED.isEmpty() && ISOLATED.contains(BuiltInRegistries.ITEM.getKey(item).getNamespace());
     }
 
     private static boolean registered(String name, ItemStack stack) {
@@ -325,6 +352,7 @@ public final class OreDictBridge {
         TagKey<Item> key = TagKey.create(Registries.ITEM, tagFor(oreName));
         BuiltInRegistries.ITEM.getTag(key).ifPresent(set -> {
             for (var holder : set) {
+                if (isolated(holder.value())) continue;
                 ItemStack s = ItemStack.mcc$wrap(new net.minecraft.world.item.ItemStack(holder));
                 if (s != null) out.add(s);
             }
@@ -334,6 +362,7 @@ public final class OreDictBridge {
 
     public static Set<String> modernNamesFor(ItemStack stack) {
         Set<String> out = new LinkedHashSet<>();
+        if (isolated(stack.mcc$modern().getItem())) return out;
         stack.mcc$modern().getTags().forEach(t -> {
             String name = oreNameFor(t.location());
             if (name != null) out.add(name);
