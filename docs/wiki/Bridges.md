@@ -188,6 +188,13 @@ translated in place) meet through that modern object. One copy of a mod serves t
 - **Repeated stack traces.** Legacy mods often catch an error in code that runs every tick and call `printStackTrace()` (a tile
   entity's update loop), which floods the log when the error repeats. The loader sends those calls to `ThrowableCompat`, which prints the
   same trace (exception class and top frames) in full three times, then one line at 10, 100, 1000... repeats with the count.
+- **Which legacy mods count as loaded.** The loader's list of legacy mods on disk names each jar's version family
+  (`1.12.2:twilightforest`); `Loader.isModLoaded` of a family answers true for its own family's mods, bridged libraries and declared
+  APIs, and a mod of another family only when its API links there (the cross-version fit). Before, a 1.12.2 jar or API library counted
+  for 1.7.10 mods too: DragonAPI saw Twilight Forest 1.12.2 as its 1.7.10 version, read wood blocks that do not exist, and ChromatiCraft's
+  progression classes failed to initialize.
+- **/kill.** The modern command deals `genericKill` damage; legacy code sees it as `outOfWorld`, the damage 1.7.10's and 1.12's /kill
+  dealt, so mods' damage guards (shields, death prevention) let it through as they did.
 - **Clicks on blocks with parts.** Pipes, ducts and multiparts work out which part was clicked by tracing the player's ray again on the
   server (`RayTracer.retraceBlock` of CodeChickenLib, CoFH and their bundled copies), from the eye along `getLook`. The modern click packet
   carries the exact hit point but no rotation, so the server's rotation can lag behind the click and the retrace misses a thin duct arm or

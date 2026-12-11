@@ -320,6 +320,37 @@ public final class LegacyMods {
      * jars call on its classes exists (CrossVersionFit), so the calls link through the cross-version bridge. A mod whose API was rewritten between
      * the versions stays absent for them, as do mods that failed to load.
      */
+    /**
+     * True when a legacy mod {@code id} is on disk for mods of {@code version} (the loader's present list, read before any mod is
+     * registered): an entry of the same version family, an untagged one (bridged libraries, declared APIs), or a mod of another family
+     * whose API links for this one ({@link #crossVersionLinkable}). A 1.12.2 jar or API library is no 1.7.10 mod: 1.7.10 integrations
+     * would read its 1.7.10 classes and blocks, which do not exist (DragonAPI's wood list read Twilight Forest 1.12.2 as 1.7.10).
+     */
+    public static boolean presentOnDisk(String id, String version) {
+        if (id == null) return false;
+        String fam = family(version);
+        for (String entry : org.kylepitcock.legacyconnector.core.flags.Flags.PRESENT_LEGACY_MODS.get("").split(",")) {
+            if (entry.isEmpty()) continue;
+            int colon = entry.indexOf(':');
+            String entryId = colon < 0 ? entry : entry.substring(colon + 1);
+            if (!entryId.equalsIgnoreCase(id)) continue;
+            if (colon < 0 || entry.substring(0, colon).equals(fam) || crossVersionLinkable(entryId, version)) return true;
+        }
+        return false;
+    }
+
+    /** The ids {@link #presentOnDisk} answers true for, as the loader spelled them. */
+    public static List<String> presentIdsOnDisk(String version) {
+        List<String> out = new ArrayList<>();
+        for (String entry : org.kylepitcock.legacyconnector.core.flags.Flags.PRESENT_LEGACY_MODS.get("").split(",")) {
+            if (entry.isEmpty()) continue;
+            int colon = entry.indexOf(':');
+            String entryId = colon < 0 ? entry : entry.substring(colon + 1);
+            if (presentOnDisk(entryId, version) && !out.contains(entryId)) out.add(entryId);
+        }
+        return out;
+    }
+
     public static boolean crossVersionLinkable(String id, String version) {
         if (id == null || "false".equalsIgnoreCase(org.kylepitcock.legacyconnector.core.flags.Flags.CROSS_VERSION.get())) return false;
         String want = family(version) + ":" + id.toLowerCase(Locale.ROOT);

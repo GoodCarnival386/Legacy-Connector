@@ -123,9 +123,7 @@ public class Loader {
             return !org.kylepitcock.legacyconnector.core.LegacyLifecycle.hasFailed(record)
                     || org.kylepitcock.legacyconnector.core.LegacyLifecycle.isPartlyLoaded(record);
         }
-        for (String present : Flags.PRESENT_LEGACY_MODS.get("").split(",")) {
-            if (!present.isEmpty() && present.equalsIgnoreCase(modname)) return true;
-        }
+        if (org.kylepitcock.legacyconnector.core.LegacyMods.presentOnDisk(modname, "1.12.2")) return true;
         // Legacy libraries replaced by a modern mod (LibraryBridges in the loader) count as loaded.
         for (String bridged : Flags.BRIDGED_MODS.get("").split(",")) {
             if (!bridged.isEmpty() && bridged.equalsIgnoreCase(modname)) return true;
@@ -209,8 +207,8 @@ public class Loader {
         // case-insensitive scan of the growing map for every declared mod id.
         java.util.Set<String> presentIds = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         presentIds.addAll(out.keySet());
-        for (String present : Flags.PRESENT_LEGACY_MODS.get("").split(",")) {
-            if (!present.isEmpty() && presentIds.add(present)) out.put(present, pseudo(present));
+        for (String present : org.kylepitcock.legacyconnector.core.LegacyMods.presentIdsOnDisk("1.12.2")) {
+            if (presentIds.add(present)) out.put(present, pseudo(present));
         }
         return out;
     }

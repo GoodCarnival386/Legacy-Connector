@@ -121,9 +121,7 @@ public class Loader {
             return !org.kylepitcock.legacyconnector.core.LegacyLifecycle.hasFailed(record)
                     || org.kylepitcock.legacyconnector.core.LegacyLifecycle.isPartlyLoaded(record);
         }
-        for (String present : Flags.PRESENT_LEGACY_MODS.get("").split(",")) {
-            if (!present.isEmpty() && present.equalsIgnoreCase(modname)) return true;
-        }
+        if (LegacyMods.presentOnDisk(modname, "1.7.10")) return true;
         // Legacy libraries replaced by a modern mod (LibraryBridges in the loader) count as loaded.
         for (String bridged : Flags.BRIDGED_MODS.get("").split(",")) {
             if (!bridged.isEmpty() && bridged.equalsIgnoreCase(modname)) return true;
@@ -211,9 +209,7 @@ public class Loader {
         }
         // While the coremods run (before any mod container exists) isModLoaded already answers true for the legacy mods found on disk:
         // the index must hold an entry for each, or code that tests isModLoaded and then reads the container dereferences null.
-        for (String present : Flags.PRESENT_LEGACY_MODS.get("").split(",")) {
-            if (!present.isEmpty()) out.computeIfAbsent(present, Loader::pseudo);
-        }
+        for (String present : LegacyMods.presentIdsOnDisk("1.7.10")) out.computeIfAbsent(present, Loader::pseudo);
         ModMetadata.mcc$linkFamilies(out);
         return out;
     }

@@ -1324,6 +1324,8 @@ public final class EventBridge1710 {
             case "cactus": return DamageSource.cactus;
             case "fall": return DamageSource.fall;
             case "outOfWorld": return DamageSource.outOfWorld;
+            // the /kill command: 1.7.10's dealt outOfWorld damage, which mods' damage guards (shields, death prevention) let through
+            case "genericKill": return DamageSource.outOfWorld;
             case "generic": return DamageSource.generic;
             case "magic": return DamageSource.magic;
             case "wither": return DamageSource.wither;

@@ -542,7 +542,17 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             // (Slab Machines extended FastWorkbench's container). Dependencies on it still count as satisfied (obsoleteIds).
             List<String> present = new ArrayList<>(legacy.stream().filter(j -> LibraryBridges.obsoleteReason(j) == null).flatMap(j -> j.mods.stream())
                     .map(m -> m.legacyId).toList());
-            for (SideBySide.Unit u : apiUnits) present.add(u.modId());
+            // the runtime's copy names each jar's version family ("1.12.2:twilightforest"): a mod of another family counts as loaded for a family
+            // only when its API links there (cross-version fit). Untagged entries (bridged libraries, declared APIs) count for every family.
+            List<String> presentTagged = new ArrayList<>();
+            for (LegacyJar j : legacy) {
+                if (LibraryBridges.obsoleteReason(j) != null) continue;
+                for (var m : j.mods) presentTagged.add(j.version == null ? m.legacyId : j.version.family().id() + ":" + m.legacyId);
+            }
+            for (SideBySide.Unit u : apiUnits) {
+                present.add(u.modId());
+                presentTagged.add(LegacyVersion.V1_12_2.id() + ":" + u.modId());
+            }
             for (LibraryBridges.Bridge b : bridges) if (b.legacyModId() != null) present.add(b.legacyModId());
             // APIs a jar declares (@API in a package-info) were mods to FML: @Optional and dependencies name them
             // (Forestry's BuildCraft pipe code is @Optional.Method(modid = "BuildCraftAPI|transport")).
@@ -553,11 +563,13 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 apiPackages.add(api[3]);
             }
             present.addAll(apis.keySet());
+            for (LibraryBridges.Bridge b : bridges) if (b.legacyModId() != null) presentTagged.add(b.legacyModId());
+            presentTagged.addAll(apis.keySet());
             LoaderFlags.LEGACY_APIS.set(apis.entrySet().stream().map(e -> e.getKey() + "@" + e.getValue())
                     .collect(java.util.stream.Collectors.joining(",")));
             LoaderFlags.LEGACY_API_PACKAGES.set(String.join(",", apiPackages));
             // Coremods decide what to strip while the jars are translated, before any mod is registered with the game.
-            LoaderFlags.PRESENT_LEGACY_MODS.set(String.join(",", present));
+            LoaderFlags.PRESENT_LEGACY_MODS.set(String.join(",", presentTagged));
             // A render library that keeps its state in statics (CodeChickenLib's CCRenderState, also repackaged inside other mods): block, tile entity and item
             // renderers built on it must not run at once, which they do when chunks mesh on worker threads while the render thread draws items.
             if (LoaderFlags.RENDER_LOCK.get() == null) {
