@@ -362,7 +362,8 @@ public final class ItemStack {
                 else if (data == null) return null;
             }
             NBTTagCompound view = new NBTTagCompound(copy);
-            view.mcc$setChangeListener(() -> mcc$writeTag(view));
+            CustomData[] base = {data};
+            view.mcc$setChangeListener(() -> mcc$writeTag(view, base));
             mcc$tagView = view;
             mcc$tagSource = data;
             mcc$tagExtra = extra;
@@ -382,30 +383,61 @@ public final class ItemStack {
             mcc$looseTag = tag;
             return;
         }
-        tag.mcc$setChangeListener(() -> mcc$writeTag(tag));
+        // a tag assigned whole replaces the stack's data (base null); its later edits merge like a view's
+        CustomData[] base = {null};
+        tag.mcc$setChangeListener(() -> mcc$writeTag(tag, base));
         mcc$tagView = tag;
-        mcc$writeTag(tag);
+        mcc$writeTag(tag, base);
     }
 
-    private void mcc$writeTag(NBTTagCompound tag) {
+    /**
+     * Writes a legacy tag back into the stack's custom data. {@code base} is the custom data the tag last matched: when the stack's data
+     * changed since (the same stack written through another legacy stack object, or by modern code), only the keys this tag changed are
+     * written onto the current data, and the tag is brought up to date, so a tag a mod held on to does not undo the others' changes (an
+     * item's random modifiers rolled once and marked done were lost to such a write and rolled again).
+     */
+    private void mcc$writeTag(NBTTagCompound tag, CustomData[] base) {
         CompoundTag raw = tag.mcc$modern();
         String key = org.kylepitcock.legacyconnector.v1_7_10.bridge.ComponentCarrier.KEY;
-        if (raw.contains(key)) {
+        boolean carried = raw.contains(key);
+        if (carried) {
             // the components the legacy tag carried go back where they came from (see ComponentCarrier); the rest is the custom data
             org.kylepitcock.legacyconnector.v1_7_10.bridge.ComponentCarrier.apply(mcc$stack, raw.get(key));
             raw = raw.copy();
             raw.remove(key);
-            if (raw.isEmpty()) mcc$stack.remove(DataComponents.CUSTOM_DATA);
-            else mcc$stack.set(DataComponents.CUSTOM_DATA, CustomData.of(raw));
-        } else {
-            mcc$stack.set(DataComponents.CUSTOM_DATA, CustomData.of(raw));
         }
+        CustomData current = mcc$stack.get(DataComponents.CUSTOM_DATA);
+        if (base[0] != null && current != base[0]) raw = mcc$merge(tag, base[0].copyTag(), raw, current, key);
+        if (carried && raw.isEmpty()) mcc$stack.remove(DataComponents.CUSTOM_DATA);
+        else mcc$stack.set(DataComponents.CUSTOM_DATA, CustomData.of(raw));
+        base[0] = mcc$stack.get(DataComponents.CUSTOM_DATA);
         mcc$tagSource = mcc$stack.get(DataComponents.CUSTOM_DATA);
         mcc$tagExtra = org.kylepitcock.legacyconnector.v1_7_10.bridge.ComponentCarrier.extra(mcc$stack);
         if (tag.hasKey("CustomPotionEffects", 9)) org.kylepitcock.legacyconnector.v1_7_10.bridge.Brewing1710.syncCustomEffects(this);
         if (tag.hasKey("ench", 9)) ItemBridge.syncEnchantments(this, false);
         if (tag.hasKey("StoredEnchantments", 9)) ItemBridge.syncEnchantments(this, true);
         if (mcc$stack.is(net.minecraft.world.item.Items.WRITTEN_BOOK)) mcc$syncWrittenBook(tag);
+    }
+
+    /** The current data with the top-level keys {@code own} changed against {@code base}; {@code tag}'s backing tag is updated to the result. */
+    private static CompoundTag mcc$merge(NBTTagCompound tag, CompoundTag base, CompoundTag own, CustomData current, String carrierKey) {
+        CompoundTag merged = current == null ? new CompoundTag() : current.copyTag();
+        java.util.Set<String> keys = new java.util.HashSet<>(base.getAllKeys());
+        keys.addAll(own.getAllKeys());
+        for (String k : keys) {
+            net.minecraft.nbt.Tag mine = own.get(k);
+            if (java.util.Objects.equals(base.get(k), mine)) continue;
+            if (mine == null) merged.remove(k);
+            else merged.put(k, mine.copy());
+        }
+        CompoundTag back = tag.mcc$modern();
+        for (String k : merged.getAllKeys()) {
+            if (!java.util.Objects.equals(back.get(k), merged.get(k))) back.put(k, merged.get(k).copy());
+        }
+        for (String k : new java.util.ArrayList<>(back.getAllKeys())) {
+            if (!k.equals(carrierKey) && !merged.contains(k)) back.remove(k);
+        }
+        return merged;
     }
 
     private void mcc$syncWrittenBook(NBTTagCompound tag) {
