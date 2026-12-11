@@ -13,7 +13,7 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-159 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+165 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
 ### Debug (27)
 
@@ -47,7 +47,7 @@ How they behave:
 | `legacyconnector.traceHandlers` | string | `unset` | runtime | Part of a legacy event handler name: logs the first 60 runs of matching handlers. |
 | `legacyconnector.traceMessages` | flag | `false` | runtime | Logs the first 400 legacy network messages as they arrive. |
 
-### Test (64)
+### Test (66)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -79,6 +79,8 @@ How they behave:
 | `legacyconnector.neiDump` | flag | `false` | runtime | Logs each NEI -&gt; JEI handler's recipe count (fluids, catalysts) and the legacy crafting stations after the block self test. |
 | `legacyconnector.plasticCraftBlocksSelfTest` | flag | `false` | runtime | Beta 1.7.3 actual-mod block self test. |
 | `legacyconnector.plasticcraftItemsSelfTest` | flag | `false` | runtime | Beta 1.7.3 actual-mod item self test. |
+| `legacyconnector.renderOracle` | string | empty | runtime | Render oracle (screenshot scenario renderoracle): comma list of scenario name fragments to run; empty = all. |
+| `legacyconnector.renderOracleDir` | path | `<game dir>/render-oracle` | runtime | Where the render oracle writes report.txt and the reference/emulated/diff images of failing scenarios. |
 | `legacyconnector.runtimeClasses` | path | `unset` | loader | Development runs: directory of the compiled runtime classes (coremod patches read them). |
 | `legacyconnector.screenshotDir` | path | `<game dir>/shots` | runtime | Where the screenshot test writes its pictures. |
 | `legacyconnector.screenshotTest` | string | `unset` | runtime | Any value: runs the screenshot test (world, tour, shots) instead of the normal title screen. |
@@ -116,7 +118,7 @@ How they behave:
 | `mc125.corpus` | path | `unset` | loader | Directory of the real 1.2.5 archives of the bridge corpus test. |
 | `shim.client.update` | string | `unset` | runtime | true: unit test rewrites the shim client type baseline when nothing is new; force: also adds new entries. |
 
-### Perf (6)
+### Perf (8)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -124,10 +126,12 @@ How they behave:
 | `legacyconnector.displayListBake` | toggle | `true` | runtime | false turns off baking legacy display lists into GPU meshes (every call replays the recorded draws again). |
 | `legacyconnector.displayListBakeMb` | int | `256` | runtime | Megabytes of GPU geometry the baked display lists may hold in all (more lists are replayed). |
 | `legacyconnector.itemLock` | toggle | `true` | runtime | false turns off the render lock that item rendering forces (measurement switch). |
+| `legacyconnector.perf.classPreload` | toggle | `true` | runtime | false turns off loading (without initializing) the classes of the translated legacy jars and the legacy API shim on spare cores while the game starts, ahead of the mods' own code. |
 | `legacyconnector.sharedCache` | path | `unset` | loader | Directory of a translation cache shared by several game directories or worktrees (read through on a local miss, published to after a translation); env LEGACYCONNECTOR_SHARED_CACHE is the fallback. |
 | `legacyconnector.translationThreads` | int | `0` | loader | Threads translating jars at once (0 = automatic: the cores but two, one per 768 MB of heap, at most 10; the largest jars start first). |
+| `legacyconnector.worldgen.lanes1122` | int | `0` | runtime | Instances of a 1.12.2 mod dimension's chunk generator that build terrain (generateChunk) in parallel: 0 = half the cores (at most 8), 1 = one instance for everything, as before. A dimension uses them only when its first generation's check builds 64 test chunks the same on one instance and on several at once (a generator that keeps chunk state on shared objects, such as biomes, stays on one). Population stays on the dimension's first instance, in order. |
 
-### Compat (17)
+### Compat (19)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -144,6 +148,8 @@ How they behave:
 | `legacyconnector.locatable.madeMin` | int | `8` | runtime | Non-natural blocks a legacy generator run must place to be recorded as a locatable structure. |
 | `legacyconnector.mc125` | string | `unset` | loader | true or false: 1.2.5 hosting on or off, wins over the config key. |
 | `legacyconnector.modernStructures` | toggle | `true` | runtime | false: legacy structure generators keep their 1.7.10 placement instead of becoming modern structure types. |
+| `legacyconnector.render.fixedFunction` | toggle | `true` | runtime | false: legacy geometry keeps the modern render types' own alpha cutoff and fog (no fixed-function shader for the legacy alpha test, GL_FOG off or the legacy code's own fog parameters). |
+| `legacyconnector.render.shaders1122` | toggle | `true` | runtime | false: 1.12.2 mods are told the context has no GLSL (OpenGlHelper.shadersSupported, ContextCapabilities OpenGL20/21 and the ARB shader extensions false) and draw their fixed-function fallbacks instead of their legacy GLSL programs, which the layer translates. |
 | `legacyconnector.sideBySideLibraries` | string | `unset` | loader | true or false: side-by-side library versions on or off, wins over the config key. |
 | `legacyconnector.standins` | toggle | `true` | loader | Toggle: the stand-in mods embedded in the distributable jar (false turns them all off). |
 | `legacyconnector.structureVillageDistance` | int | `0` | runtime | Chunks (0 to 16) kept between a legacy structure start and a village placement chunk; 0 = off. |

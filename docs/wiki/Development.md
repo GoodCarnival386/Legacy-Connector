@@ -372,6 +372,115 @@ but answers differently from 1.7.10 (stairs that lost the model's explosion resi
   tile views; armour render indices; beacon payments; and the lit redstone torch, which compared the bare legacy name with the
   namespaced one and gave no power.
 
+### 1.12.2 oracle
+
+The same test for the 1.12.2 shim: 1.12.2's real `Block*`/`Item*`/`TileEntity*` classes against the shim's vanilla objects.
+
+- Inputs (never committed): `build/devtools/mojang/client-1.12.2.jar` and `build/devtools/mcp/srg1122.zip` (mcp_config-1.12.2,
+  `config/joined.tsrg`).
+- Build: `sh tools/dev/oracle/build_oracle_1122.sh` writes `build/devtools/oracle/vanilla-oracle-1122.jar`. `BuildOracle1122.java` works like
+  the 1.7.10 builder, with these differences:
+  - It reads TSRG and copies to `lcoracle1122/...`. Its `@Mod` is `net.minecraftforge.fml.common.Mod` (`lcoracle1122`,
+    `acceptedMinecraftVersions="[1.12.2]"`), so the loader translates the jar as a 1.12.2 mod.
+  - Inner classes are copied with their enums. 1.12.2's state properties need the real `BlockStone.EnumType`, because a `PropertyEnum` takes
+    only `IStringSerializable` values. Every copy and the registration point at the copied inner classes. A copy's own statics move with
+    it, its state properties among them, and so do the block registration's reads of them (`BlockPlanks.VARIANT`). The private
+    constants of `Block`/`Item` that the registration reads (`Block.AIR_ID`) are made again in the Registry from their initializers.
+  - `lcoracle1122/Registry` copies `Block.registerBlocks` and `Item.registerItems`, plus every static helper of the same class that is
+    private or touches the registries (`registerBlock`, `registerItem`, `registerItemBlock`). It also copies the anonymous classes the item
+    registration constructs (the `ItemMultiTexture` mappers).
+  - `Block.REGISTRY`, `Block.BLOCK_STATE_IDS`, `Item.REGISTRY` and `Item.BLOCK_TO_ITEM` become fields of the Registry. The registries'
+    calls (`register`, `putObject`, `getObject`, `getNameForObject`, `getIDForObject`, `getObjectById`, `containsKey`, `getKeys`,
+    `iterator`, `validateKey`, `getRandomObject`) go to `OracleRegistry1122`. Because of this, no oracle block or state ever reaches the
+    game's registries or state ids.
+  - Synthetic accessors (`access$000`) read the copy's own members.
+  - A cast to a class of the copy's own chain (`(BlockSlab) state.getBlock()`) casts to the copy, and an `instanceof` of such a class
+    accepts the copy or the game's class.
+- Run: put the jar in `<run>/mods/1.12.2/`, then run
+  `./gradlew runServerSubTest -PsubTestDir=<run> -PselfTestParts=oracle`. `OracleSelfTest1122` (registered in `Platform1122.afterPostInit`)
+  compares the following:
+  - Per block, without a world: the metadata it keeps (`getMetaFromState(getStateFromMeta(m)) == m`). Per kept metadata it then compares
+    each side's state by property names and values, the metadata round trip, the opaque/full/normal cube family, render type, light,
+    opacity, material, map colour, push reaction, power, the comparator flag, `hasTileEntity` and drops (`getItemDropped`, `damageDropped`,
+    `quantityDropped`).
+  - Per block, in the world: the shim's state is placed over stone at a scratch position. The oracle sees its own state there (an
+    `IBlockAccess` view over the real world), so 1.12.2's code reads its own properties. Compared: the actual state, bounding and collision
+    boxes, replaceability, hardness, comparator output, and per face the block face shape, `isSideSolid` and weak and strong power.
+  - Per item: stack size, damage, subtypes (search tab), enchantability, names, tab, container item, main-hand attribute modifiers, and per
+    subtype the use action and duration, rarity, glint and enchantability. Dig speed and harvestability are compared against sample blocks.
+  - Per tile entity: the inventory and sided-inventory queries, like the 1.7.10 test.
+
+  The output takes the 1.7.10 forms with a 1.12.2 suffix:
+  - `ORACLE MISMATCH <kind> <name> <query>: 1.12.2=<value> shim=<value>` lines;
+  - the summary line `ORACLE SELF TEST 1.12.2: N blocks, M items, T tile entities, A answers compared; X mismatches (Y allowed)`;
+  - the files `<run>/oracle-report-1122.txt` and `<run>/oracle-vanilla-1122.tsv`. The second holds what 1.12.2's objects answered per
+    block and metadata, and per item and subtype (rows `B|I <name> <meta|*> key=value...`; the `*` row holds the wide values and metadata
+    0's, a metadata row only what differs; plain values: constant names, map colour indexes, tab labels, 1/0).
+
+  The first stack trace per query and exception (either side) goes to `<run>/oracle-throws-1122.txt`; it tells an oracle defect from a
+  shim one. The allowlist is `src/main/resources/legacyconnector/oracle-allow-1122.txt`. Without the jar the test logs that it was skipped.
+- The vanilla table. `src/main/resources/legacyconnector/vanilla-1122.tsv` is a copy of `<run>/oracle-vanilla-1122.tsv`.
+  `bridge/VanillaTable1122` reads it, and the shim's vanilla blocks and items answer from it before their defaults; the table holds
+  plain values only, no Minecraft code. `Vanilla1122` and `VanillaBlocks1122` give each vanilla object its row by its 1.12 name
+  (`Block.mcc$vanilla`, `Item.mcc$vanilla`). The row also sets the fields 1.12.2's constructors set (hardness, resistance, light,
+  sound, name, stack size...). Mod blocks and items have no row.
+  - Per state from the table: material, map colour, the cube family, light, opacity, push reaction, power flag, face shapes, drops
+    (only answers that are the same for every random seed) and passability.
+  - Boxes: the table holds a state's outline and collision box (`bb`, `cbb`) only when 1.12.2 computed it without reading the world (the
+    oracle watches the world view it hands over). Boxes that read the world (doors, fences, walls, panes) and redstone power come from
+    `VanillaGeometry1122`, which asks the modern state the block and metadata flatten to (the world's own state at the position when it
+    is that state). `isSideSolid` stays the modern sturdy face.
+  - Items: translation keys, subtypes, tab, stack size, damage, rarity, glint, enchantability, use action and duration, and the
+    container item. A block item's key is its block's key with the item's per-metadata suffix, as 1.12.2's `ItemBlock` asked its block.
+  - Blocks that had a tile entity in 1.12.2 but have no block entity now (note block, flower pot): the table names the 1.12.2 class
+    (`te`), and `World.getTileEntity` hands out a view of that class (`TileViews1122.blockView`).
+  - Refresh after an oracle or shim change: rebuild the oracle jar, run the oracle, copy `<run>/oracle-vanilla-1122.tsv` over the
+    resource, and run the oracle again; the second run measures the shim with the new table.
+- Limits: the same as the 1.7.10 oracle (no Forge patches; oracle classes inherit the shim's `Block`/`Item` for what vanilla did not override;
+  methods that hand the copy to game code throw). In addition, oracle code that casts its world argument to `World` sees the view, which
+  is no `World`.
+- State (2026-12-11, with the vanilla table): 254 blocks, 411 items, 18 tile entities, 128872 answers compared; 1902 mismatches, 1664
+  allowed (block 1832, item 65, tile 5; before the table: 8561). Of the rest, 1252 are `isSideSolid` (the modern sturdy face, by design)
+  and 137 are states the test world cannot place. The smaller groups: map colours of shulker boxes and of mushroom-block metadata the
+  modern stem folds, boxes that read the world, leaves (opaque and solid on the oracle server, which renders fast graphics),
+  and oracle copies that compare `this` with `Blocks.X` (ore drops, the axe on vines).
+
+## Rendering oracle (GL emulation against a CPU reference)
+
+The legacy GL calls go through an emulation (`RenderContext`, the shim's `GL11`..`GL30`, 1.12.2's `GlStateManager`, the Tessellators,
+`Framebuffer`) that batches geometry into modern render types. The rendering oracle finds where that draws something different from what
+real fixed-function OpenGL drew for the same calls. Code: `org.kylepitcock.legacyconnector.client.renderoracle`.
+
+- **Recorder** (`RenderTrace`): every legacy GL entry point starts with a one-line hook `if (RenderTrace.on) RenderTrace.op(...)` (GL11 and
+  `GL11Guard`, GL13, GL14, GL30, both `OpenGlHelper`s, `GlStateManager`, both Tessellators, 1.12's `WorldVertexBufferUploader` and
+  `VertexBuffer.drawArrays`, both `TextureManager.bindTexture`s and both `Framebuffer`s; `tools/gen_gl_guard.py` emits the hooks of the
+  generated files). Off, a hook is one static field read. On, only calls made from outside the emulation are kept (GlStateManager calling
+  GL11 is the emulation's business), so a call the emulation drops still shows. `RenderContext.flushBatch` records an event (not drawn).
+- **Reference** (`RefGl`, `RefDriver`): a CPU OpenGL 1.x pipeline (matrix stacks, immediate mode and client arrays, every filled primitive,
+  clipping, perspective-correct texturing nearest/linear repeat/clamp, texgen object/eye linear with q, texture matrix, flat/smooth
+  shading, culling, scissor, viewport, fog linear/exp/exp2, alpha test, blending with separate factors, equations and the constant colour,
+  colour/depth masks, depth test, clears, display lists, push/pop attrib). The legacy helpers are modelled after the original code (1.7.10
+  Tessellator, 1.12.2 GlStateManager without its cache, both Framebuffers: creation leaves depth testing on and the window bound, a clear
+  returns to the window, `framebufferRender` leaves its orthographic matrices). Lighting, stencil, logic ops, sphere maps, programs and
+  other texture environments are not modelled: a scenario that needs them is reported SKIP.
+- **Scenarios** (`OracleScenarios`): short legacy drawing sequences through the 1.7.10 path (`v7.*`) and the 1.12.2 path (`v12.*`), in a
+  world frame and some also in a GUI frame (`@gui`) or a sky renderer's frame (`@sky`), each setting all the state it relies on. They
+  include the regressions the oracle was built for: `texgen_screen*` (texgen through GlStateManager), `fb_alpha_carve*` (separate alpha
+  blend factors), `fb_switch_batch`, `clear_after_batch`, `mask_clear_after_batch` (an alpha-only clear after batched geometry: the
+  Betweenlands' sky rift), `texgen_projected_cube` (eye-linear texgen through a projective texture matrix, divided per fragment),
+  `fog_linear_textured` (legacy fog parameters on textured geometry, also in a sky frame) and `program_units` (a GLSL program reading
+  three texture units; the reference models it with the scenario's `RefGl.ProgramModel`, any other program is skipped).
+- **Run**: `SCENARIO=renderoracle NOPERF=1 EXTRA="-PshotDir=run-shots-renderoracle" tools/dev/quick-shots.sh` (title screen, scenarios,
+  quit; `-PrenderOracle=<name fragments>` in `EXTRA` runs a subset). The log line is `RENDER ORACLE: N scenarios, M passed, K failed`;
+  `<game dir>/render-oracle/report.txt` lists each scenario, and each failing one has `main-` / `fbN-` `reference.png`, `emulated.png` and
+  `diff.png` (magenta = differs). Pixels count as equal within 6/255 per channel or when a neighbour matches (edges); the main target is
+  compared in RGB, framebuffers in RGBA; a scenario fails above max(16 pixels, 0.2 %). In a control session the same runs with
+  `tools/dev/js.sh "Java.type('org.kylepitcock.legacyconnector.client.renderoracle.RenderOracle').run('')"`.
+- **Live trace of a real frame**: in a control session, `tools/dev/js.sh "Java.type('org.kylepitcock.legacyconnector.client.renderoracle.RenderOracle').traceFrames(1)"`
+  writes the legacy calls of the next frame to `<game dir>/render-oracle/trace-<time>.txt`, each with the bound draw framebuffer, colour mask,
+  viewport and emulated quad count at that moment, and every batch flush with its callers.
+- Not covered yet: real vanilla renderers through the oracle jars (the 1.7.10 client jar is not in `build/devtools`; `tools/fetch_devtools.sh`).
+
 ## Link probe (automated compatibility results)
 
 Like the Sinytra Connector checker, `tools/compat/probe.py` translates mod jars offline, without starting the game, and records whether every

@@ -1,6 +1,7 @@
 # Block and item rendering
 
-Back to [Home](Home.md); see also [Entities](Entities.md).
+Back to [Home](Home.md); see also [Entities](Entities.md). The GL emulation is checked against a CPU OpenGL reference by the
+[rendering oracle](Development.md#rendering-oracle-gl-emulation-against-a-cpu-reference).
 
 - **Textures:** `registerBlockIcons`/`registerIcons` run when the resource pack is generated; icon names become sprite
   ids (vanilla 1.7.10 names map through a rename table to the 1.21 names). `TextureMap`/`TextureAtlasSprite` are real:
@@ -97,9 +98,9 @@ the modern connected textures mod Continuity (NeoForge build) reads. Without Con
 
 ## Iris and Sodium
 
-Checked against Iris 1.8.14 and Sodium 0.8.13 (NeoForge 1.21.1) by reading their bytecode. The emulation registers no shader program of its
-own: every legacy draw goes through a render type whose shader is one of vanilla's `GameRenderer` getters, which Iris overrides with the
-gbuffers program of the current phase, and through the batched buffer sources (nothing is drawn immediately with `BufferUploader` during the
+Checked against Iris 1.8.14 and Sodium 0.8.13 (NeoForge 1.21.1) by reading their bytecode. While a shader pack is in use every legacy draw of
+the level goes through a render type whose shader is one of vanilla's `GameRenderer` getters, which Iris overrides with the gbuffers program
+of the current phase (the emulation's own fixed-function programs, see "Fixed-function state" below, are not used then), and through the batched buffer sources (nothing is drawn immediately with `BufferUploader` during the
 level render). The adaptations below apply only while a shader pack is in use and can be switched off with `render.irisCompat`
 (see [Configuration](Configuration.md)); Iris is optional and only reached by reflection (`compat/IrisState`).
 
@@ -127,6 +128,30 @@ are not doubled. Render contexts, matrix stacks and counters are per call and ba
 polygon offset, logic op, scissor and depth function go straight to `RenderSystem`. The value each had is saved from GlStateManager's cache
 the first time legacy code changes it in a render context and put back when the outermost context ends (`LegacyGlState`): modern render types
 set only what differs from the defaults, so a leftover depth or colour mask made later drawing (and Iris's passes) lose depth or colour.
+
+**Fixed-function state.** What the modern render types cannot express is emulated as GL 1.x drew it (checked by the
+[rendering oracle](Development.md#rendering-oracle-gl-emulation-against-a-cpu-reference)):
+- *Alpha test and fog* (`LegacyFixedFunction`, shaders `legacy_ff*`): a type keeps its own shader while the legacy state is one it draws the
+  same (the usual `GL_GREATER, 0.1` test; in the world `GL_FOG` on with the frame's fog). Any other alpha function or reference, the alpha
+  test off (no 0.1 cutoff: transparent texels drawn with blending off come out opaque, as in 1.7.10), `GL_FOG` off in the world, and fog
+  parameters legacy code set itself with `glFog*` (linear, exp or exp2 by eye depth, its colour; kept until the outermost render context
+  ends) wrap the type with one of three fixed-function programs (entity, position/texture/colour and position/colour formats). Untextured
+  world geometry with `GL_FOG` on is fogged by the frame's fog. Textured sky geometry drawn with `GL_FOG` on and fog parameters the legacy
+  code set itself is fogged with them as well (the Betweenlands' rift overlay); the sky's own fog is unchanged. Not used under an Iris shader
+  pack; the system property `-Dlegacyconnector.render.fixedFunction=false` turns the programs off.
+- *Projective texture coordinates*: when `GL_TEXTURE_GEN_Q` is on or the texture matrix has a projective last row (a texture projected through
+  a projection and model-view matrix, as the Betweenlands' rift projects the overworld sky onto a dome around the camera), the texgen planes
+  and texture matrix go to the fixed-function program as two matrices and the coordinates are divided by q per fragment, as GL does. Dividing
+  per vertex put corners behind the eye and the shared corners of large quads in the wrong place. Display-list capture and Iris packs keep
+  the per-vertex path.
+- *Blending off*: no type blends while `GL_BLEND` is off, whatever the blend function or the alpha (solid untextured and screen types).
+- *Culling*: `GL_CULL_FACE`, `glCullFace` and `glFrontFace` travel with the render type (raw geometry; model boxes stay two-sided). A
+  render context starts with culling off, as the emulation always drew both sides; only legacy code that switches it on itself culls.
+- *Depth function* in the world as well as in screens (`GL_GREATER`, `GL_EQUAL`...), carried by the type.
+- *Flat shading*: `glShadeModel(GL_FLAT)` gives every corner of a primitive its provoking vertex's colour as it is emitted (the last vertex,
+  the first of a `GL_POLYGON`).
+- *Colour mask*: a `glColorMask` change draws what was batched first, in every context (an alpha-only clear after batched sky geometry kept
+  only its alpha: the Betweenlands' sky rift).
 
 **Sodium and model data.** Sodium meshes chunks with `BlockRenderer.renderModel`: `PlatformModelAccess.getModelData(slice, model, state, pos,
 data)` (NeoForge: `BakedModel.getModelData` on the `LevelSlice`), `getModelRenderTypes` (`getRenderTypes(state, random, data)`) and per type
@@ -245,7 +270,10 @@ is on and `modern` otherwise; switching the pack rebuilds the generated pack wit
 
 ## Legacy GLSL programs
 
-1.7.10 and 1.12.2 mods compile GLSL 1.10/1.20 programs through GL20/ARB calls (`GlCompat`, routed by the loader). Those programs are kept as
+1.7.10 and 1.12.2 mods compile GLSL 1.10/1.20 programs through GL20/ARB calls (`GlCompat`, routed by the loader) and through `OpenGlHelper`'s
+program, shader and uniform methods (the same programs). 1.12.2 mods are told GLSL is there (`OpenGlHelper.shadersSupported`, `ContextCapabilities`
+`OpenGL20`/`OpenGL21` and the ARB shader extensions); `-Dlegacyconnector.render.shaders1122=false` reports no GLSL instead, and mods draw their
+fixed-function fallbacks. Those programs are kept as
 sources (`compat/jdk/LegacyPrograms`) and, on first use after each link, translated to GLSL 1.50 core (`compat/jdk/LegacyGlsl`): `attribute`/`varying`
 become `in`/`out`, `texture2D` and friends become `texture`, the fixed-function built-ins (`gl_Vertex`, `gl_MultiTexCoord0/1`, `gl_Color`, `gl_Normal`,
 `gl_ModelViewProjectionMatrix`, `gl_NormalMatrix`, `gl_TextureMatrix`, `gl_FrontColor`, `gl_TexCoord`, `gl_FragColor`/`gl_FragData`, fog, lights)
@@ -254,7 +282,15 @@ wrapping the fragment `main`. A program that fails to translate logs once with i
 
 Where the programs draw:
 
-- legacy Tessellator geometry drawn while a program is bound (`LegacyProgramDraw`, position/UV/colour/normal layout);
+- legacy Tessellator geometry drawn while a program is bound (`LegacyProgramDraw`, position/UV/colour/normal layout). Uniforms set while it is
+  bound stay with the program (GL semantics) and are uploaded when it draws; textures legacy code bound on units 1-11 (by id or through the
+  texture manager, the inputs of a post-processing pass) are bound on those units for the draw, and what the context batched before is drawn
+  first. `glGetInteger(GL_CURRENT_PROGRAM)` answers the bound legacy program, `GL_PROJECTION_MATRIX` the projection legacy code set;
+  1.12.2 entities are drawn once per render pass (0 and 1, `shouldRenderInPass`), so renderers that add light sources in pass 0 and
+  glows in pass 1 do both;
+- the 1.12.2 coremod site after the world draw (`CoremodSitesModern1122.Client.WORLD_DRAWN`, before the outline pass, where the
+  Betweenlands draws its world shader, lights and gas) runs in a screen render context: the hooks' own matrices apply and their
+  plain textured copy back onto the frame skips the lightmap, as in 1.12;
 - `Framebuffer.framebufferRender` (both versions), the full-screen pass of post-processing shaders; the 1.7.10 `Framebuffer` is backed by a
   `RenderTarget` like the 1.12.2 one;
 - coremod hooks of 1.7.10's frame blit (`Minecraft.runGameLoop`), world draw (`EntityRenderer.updateCameraAndRender`) and terrain display-list

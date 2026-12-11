@@ -265,7 +265,8 @@ public class GL30 extends org.lwjgl.opengl.GL30 {
     }
 
     public static void glBindFramebuffer(int p0, int p1) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL30.glBindFramebuffer(p0, p1);
+        if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("GL30.glBindFramebuffer", p0, p1);
+        legacyconnector.v1_7_10.net.minecraft.client.renderer.OpenGlHelper.func_153171_g(p0, p1);
     }
 
     public static void glDeleteFramebuffers(java.nio.IntBuffer p0) {

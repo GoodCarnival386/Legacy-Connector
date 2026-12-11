@@ -165,8 +165,26 @@ public final class CoremodSitesModern1122 {
             }
         }
 
+        /**
+         * Calls the place after the world draw inside a screen render context. 1.12 got here in updateCameraAndRender right after renderWorld; the
+         * hooks there are full-screen passes over the frame (post-processing) that load matrices of their own and draw plain textured quads (the
+         * lightmap unit was off by then). Without a context those matrix calls went nowhere and a pass's quad was drawn with the world's
+         * projection and an identity model-view (clipped away: the Betweenlands' world shader, its lights and gas, never reached the screen); a
+         * world context drew its copy back through the dimension's lightmap (darker).
+         */
         public static void worldDrawn(float partialTicks) {
-            if (WORLD_DRAWN.listed() && WORLD_DRAWN.active()) WORLD_DRAWN.fire(partialTicks);
+            if (!WORLD_DRAWN.listed() || !WORLD_DRAWN.active()) return;
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            var gui = new net.minecraft.client.gui.GuiGraphics(mc, mc.renderBuffers().bufferSource());
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.beginGui(gui);
+            try {
+                WORLD_DRAWN.fire(partialTicks);
+            } finally {
+                org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.end();
+                gui.flush();
+                // the passes leave the main target bound, as the outline pass and the GUI that follow expect; make sure of it
+                mc.getMainRenderTarget().bindWrite(true);
+            }
         }
 
         // ---- rain

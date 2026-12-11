@@ -298,6 +298,9 @@ public final class LegacyVertices {
         st.inDraw = true;
         st.shadowCache = 0;
         st.lineBuffer = null;
+        // the GL provoking vertex (flat shading): the last of each primitive, as the corners are assembled the last corner of each quad,
+        // but the first vertex of a polygon and the corner taken from vertex 2i + 4 of a quad strip
+        st.provoking = s.mode == GL_POLYGON ? 0 : s.mode == GL_QUAD_STRIP ? 2 : 3;
         try {
             // compiled from the second emit on: a snapshot drawn once (1.12.2's buffer uploads) is not worth it
             if (s.kept && !st.lineMode && filled(s.mode) && (s.compiled != null || s.emits++ > 0)) emitCompiled(st, s);
@@ -308,6 +311,7 @@ public final class LegacyVertices {
             st.lineBuffer = null;
             st.drawBuffer = null;
             st.drawColorSet = false;
+            st.provoking = 3;
         }
         flushGui(st);
     }

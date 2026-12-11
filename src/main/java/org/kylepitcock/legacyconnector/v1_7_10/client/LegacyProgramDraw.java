@@ -16,7 +16,7 @@ import org.kylepitcock.legacyconnector.compat.jdk.LegacyPrograms;
 /**
  * Draws legacy geometry with the legacy shader program bound at the time ({@link LegacyPrograms#active()}), as 1.7.10 and 1.12.2 did: the
  * vertices go to the GPU right away with the program's translated shaders, the fixed-function matrices it reads set from the emulated GL
- * matrices, the texture legacy code bound on unit 0, and the emulated blend, depth and colour-mask state. Used by {@link LegacyVertices}
+ * matrices, the textures legacy code bound (unit 0 and the other units its sampler uniforms name), and the emulated blend, depth and colour-mask state. Used by {@link LegacyVertices}
  * (Tessellator, glBegin, 1.12.2 buffers) and by the framebuffers' full-screen draw (post-processing passes).
  *
  * <p>Render thread only. Geometry drawn without a bound program goes the usual way (batched into the modern render types).</p>
@@ -70,10 +70,9 @@ public final class LegacyProgramDraw {
         }
         MeshData mesh = b.build();
         if (mesh == null) return true;
-        // what the context batched so far was drawn before this in 1.7.10 (in a screen it is flushed; in the world it is drawn at the end of the
-        // frame, which is where the modern renderer puts it)
-        var gui = RenderContext.gui(st);
-        if (gui != null) gui.flush();
+        // what the context batched so far was drawn before this in 1.7.10 and 1.12: drawn now (a post-processing pass reads the target the
+        // geometry before it went to; left batched it landed on top of the pass at the end of the frame)
+        RenderContext.mcc$beforeTargetChange();
         Matrix4f modelView = modelView(st), projection = projection(st);
         int texture = boundTexture();
         submit(program, mesh, modelView, projection, st.textureMatrix, texture, alphaRef(st), st.blend, st.blendSrc, st.blendDst, st.depthTest, st.depthFunc,
@@ -145,7 +144,7 @@ public final class LegacyProgramDraw {
 
     private static int boundTexture() {
         GlStateManager._activeTexture(33984);
-        var tex = RenderContext.bindCurrentTextureToGl();
+        var tex = RenderContext.bindMainTextureToGl();
         return tex == null ? -1 : tex.getId();
     }
 
@@ -163,7 +162,7 @@ public final class LegacyProgramDraw {
         if (buffer == null) buffer = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
         if (blend) {
             RenderSystem.enableBlend();
-            RenderSystem.blendFunc(blendSrc, blendDst);
+            RenderContext.applyBlend(blendSrc, blendDst);
         } else {
             RenderSystem.disableBlend();
         }
@@ -180,6 +179,7 @@ public final class LegacyProgramDraw {
             GlStateManager._activeTexture(33984);
             GlStateManager._bindTexture(textureId);
         }
+        int extra = bindUnitTextures();
         try {
             buffer.bind();
             buffer.upload(mesh);
@@ -196,6 +196,25 @@ public final class LegacyProgramDraw {
             RenderSystem.depthMask(true);
             RenderSystem.colorMask(true, true, true, true);
             RenderSystem.enableCull();
+            if (extra != 0) GlStateManager._activeTexture(33984);
         }
+    }
+
+    /**
+     * Binds the textures legacy code bound on units 1-11 (a post-processing pass's depth and colour inputs) on those units for the draw, as GL had
+     * them bound; the modern renderer binds its own on its next draw. Names that are no texture (deleted since) are left out: binding one is an
+     * error on the core profile. Returns how many units were bound.
+     */
+    private static int bindUnitTextures() {
+        int n = 0;
+        // GlStateManager tracks 12 units (its cache must follow every bind); 1.7.10/1.12 mods' passes use far fewer
+        for (int unit = 1; unit < 12; unit++) {
+            int tex = RenderContext.unitTexture(unit);
+            if (tex == 0 || !org.lwjgl.opengl.GL11C.glIsTexture(tex)) continue;
+            GlStateManager._activeTexture(33984 + unit);
+            GlStateManager._bindTexture(tex);
+            n++;
+        }
+        return n;
     }
 }

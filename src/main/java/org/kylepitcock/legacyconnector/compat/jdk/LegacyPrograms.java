@@ -261,6 +261,12 @@ public final class LegacyPrograms {
         return realize(p, layout);
     }
 
+    /** GL_CURRENT_PROGRAM as legacy code sees it: the id of the program it bound, 0 for none. */
+    public static int currentId() {
+        Program p = current;
+        return p == null ? 0 : p.id;
+    }
+
     /** Whether legacy code has a program bound at all (before it is realized). */
     public static boolean bound() {
         return current != null;

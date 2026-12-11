@@ -94,6 +94,10 @@ public enum Flags implements Switch {
     SCREENSHOT_DIR("legacyconnector.screenshotDir", Type.PATH, "<game dir>/shots", Category.TEST, "Where the screenshot test writes its pictures."),
     /** Screenshot scenario name (control, title...); setting it also turns the memory log on. */
     SHOT_SCENARIO("legacyconnector.shotScenario", Type.STRING, "unset", Category.TEST, "Screenshot scenario name (control, title...); setting it also turns the memory log on."),
+    /** Render oracle (screenshot scenario renderoracle): comma list of scenario name fragments to run; empty = all. */
+    RENDER_ORACLE("legacyconnector.renderOracle", Type.STRING, "", Category.TEST, "Render oracle (screenshot scenario renderoracle): comma list of scenario name fragments to run; empty = all."),
+    /** Where the render oracle writes its report and images. */
+    RENDER_ORACLE_DIR("legacyconnector.renderOracleDir", Type.PATH, "<game dir>/render-oracle", Category.TEST, "Where the render oracle writes report.txt and the reference/emulated/diff images of failing scenarios."),
     /** Comma list of mod ids whose blocks and items the screenshot test shows. */
     SHOT_MODS("legacyconnector.shotMods", Type.STRING, "unset", Category.TEST, "Comma list of mod ids whose blocks and items the screenshot test shows."),
     /** Comma list of block ids to show. */
@@ -165,8 +169,16 @@ public enum Flags implements Switch {
     COREMOD_GUARDS("legacyconnector.coremodGuards", Type.TOGGLE, "true", Category.DEBUG, "false switches off the guards around coremod hook calls (for timing)."),
     /** Direct memory in MB above which the guard requests a garbage collection. */
     DIRECT_MEMORY_GC_MB("legacyconnector.directMemoryGcMb", Type.LONG, "1024", Category.PERF, "Direct memory in MB above which the guard requests a garbage collection."),
+    /** false: legacy geometry keeps the modern render types' own alpha cutoff and fog. */
+    FIXED_FUNCTION("legacyconnector.render.fixedFunction", Type.TOGGLE, "true", Category.COMPAT, "false: legacy geometry keeps the modern render types' own alpha cutoff and fog (no fixed-function shader for the legacy alpha test, GL_FOG off or the legacy code's own fog parameters)."),
+    /** false: 1.12.2 mods are told the context has no GLSL (OpenGlHelper.shadersSupported, ContextCapabilities GL 2.0/2.1 and the ARB shader extensions) and draw their fallbacks. */
+    SHADERS_1122("legacyconnector.render.shaders1122", Type.TOGGLE, "true", Category.COMPAT, "false: 1.12.2 mods are told the context has no GLSL (OpenGlHelper.shadersSupported, ContextCapabilities OpenGL20/21 and the ARB shader extensions false) and draw their fixed-function fallbacks instead of their legacy GLSL programs, which the layer translates."),
     /** false turns off the render lock that item rendering forces (measurement switch). */
     ITEM_LOCK("legacyconnector.itemLock", Type.TOGGLE, "true", Category.PERF, "false turns off the render lock that item rendering forces (measurement switch)."),
+    /** Instances of a 1.12.2 mod dimension's chunk generator that build terrain at once (0: half the cores, at most 8; 1: one, as before). */
+    WORLDGEN_LANES_1122("legacyconnector.worldgen.lanes1122", Type.INT, "0", Category.PERF, "Instances of a 1.12.2 mod dimension's chunk generator that build terrain (generateChunk) in parallel: 0 = half the cores (at most 8), 1 = one instance for everything, as before. A dimension uses them only when its first generation's check builds 64 test chunks the same on one instance and on several at once (a generator that keeps chunk state on shared objects, such as biomes, stays on one). Population stays on the dimension's first instance, in order."),
+    /** false turns off loading the legacy classes ahead of the mods on spare cores (see ClassPreloader). */
+    CLASS_PRELOAD("legacyconnector.perf.classPreload", Type.TOGGLE, "true", Category.PERF, "false turns off loading (without initializing) the classes of the translated legacy jars and the legacy API shim on spare cores while the game starts, ahead of the mods' own code."),
     /** false turns off baking legacy display lists into GPU meshes (every call replays the recorded draws again). */
     DISPLAY_LIST_BAKE("legacyconnector.displayListBake", Type.TOGGLE, "true", Category.PERF, "false turns off baking legacy display lists into GPU meshes (every call replays the recorded draws again)."),
     /** Megabytes of GPU geometry the baked display lists may hold in all (more lists are replayed). */

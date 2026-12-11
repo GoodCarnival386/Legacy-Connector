@@ -11,7 +11,7 @@ public class OpenGlHelper {
     public static float lastBrightnessY;
     /**
      * True as on every machine 1.7.10 ran on: mods assume it (DragonAPI's shader registry returned null otherwise and its mods
-     * failed to load). Shader programs are emulated by GlCompat, compile "successfully" and draw nothing.
+     * failed to load). Shader programs are the layer's own (GlCompat): translated to the core profile and drawn with while bound.
      */
     public static boolean shadersSupported = true;
     public static boolean openGL21 = false;
@@ -20,6 +20,7 @@ public class OpenGlHelper {
 
     /** The unit later GL_TEXTURE_2D switches and binds apply to (emulated, see RenderContext.setActiveTexture). */
     public static void setActiveTexture(int unit) {
+        if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("OGH.setActiveTexture", unit);
         if (org.kylepitcock.legacyconnector.v1_7_10.client.DisplayLists.recording() && org.kylepitcock.legacyconnector.v1_7_10.client.DisplayLists.record(() -> setActiveTexture(unit))) return;
         RenderContext.setActiveTexture(unit);
     }
@@ -41,7 +42,8 @@ public class OpenGlHelper {
     }
 
     public static void glBlendFunc(int srcRgb, int dstRgb, int srcAlpha, int dstAlpha) {
-        RenderContext.setBlendFunc(srcRgb, dstRgb);
+        if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("OGH.glBlendFunc", srcRgb, dstRgb, srcAlpha, dstAlpha);
+        RenderContext.setBlendFunc(RenderContext.packBlend(srcRgb, srcAlpha), RenderContext.packBlend(dstRgb, dstAlpha));
         RenderContext.mcc$beforeGlChange(0x0BE1); // GL_BLEND_SRC
         RenderSystem.blendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);
     }
@@ -56,81 +58,76 @@ public class OpenGlHelper {
     }
 
     // ------------------------------------------------------------------ GLSL programs (GL 2.0; 1.7.10 fell back to the ARB extension)
-    // GL calls are only made on the render thread; elsewhere they do nothing and creation returns 0 (no object).
+    // The same programs as the GL20/ARB entry points (GlCompat): ids of the layer's own, the sources kept, and the program translated to the core
+    // profile and drawn with while it is bound (LegacyProgramDraw). Raw legacy GLSL does not compile on the core profile, and a driver program
+    // the emulated pipeline never binds left its uniforms set on no program (GL_INVALID_OPERATION every frame). Any thread (no GL call here).
 
     public static int glCreateProgram() {
-        return RenderSystem.isOnRenderThread() ? org.lwjgl.opengl.GL20.glCreateProgram() : 0;
+        return org.kylepitcock.legacyconnector.compat.jdk.GlCompat.glCreateProgram();
     }
 
     public static int glCreateShader(int type) {
-        return RenderSystem.isOnRenderThread() ? org.lwjgl.opengl.GL20.glCreateShader(type) : 0;
+        return org.kylepitcock.legacyconnector.compat.jdk.GlCompat.glCreateShader(type);
     }
 
     /** The source is the buffer's remaining bytes (1.7.10's ShaderLoader passes the file's bytes). */
     public static void glShaderSource(int shader, java.nio.ByteBuffer source) {
-        if (!RenderSystem.isOnRenderThread() || source == null) return;
-        byte[] bytes = new byte[source.remaining()];
-        source.duplicate().get(bytes);
-        org.lwjgl.opengl.GL20.glShaderSource(shader, new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
+        org.kylepitcock.legacyconnector.compat.jdk.GlCompat.glShaderSource(shader, source);
     }
 
     public static void glCompileShader(int shader) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL20.glCompileShader(shader);
+        org.kylepitcock.legacyconnector.compat.jdk.GlCompat.glCompileShader(shader);
     }
 
     public static void glAttachShader(int program, int shader) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL20.glAttachShader(program, shader);
+        org.kylepitcock.legacyconnector.compat.jdk.GlCompat.glAttachShader(program, shader);
     }
 
     public static void glLinkProgram(int program) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL20.glLinkProgram(program);
+        org.kylepitcock.legacyconnector.compat.jdk.GlCompat.glLinkProgram(program);
     }
 
     public static int glGetShaderi(int shader, int pname) {
-        return RenderSystem.isOnRenderThread() ? org.lwjgl.opengl.GL20.glGetShaderi(shader, pname) : 0;
+        return org.kylepitcock.legacyconnector.compat.jdk.GlCompat.glGetShaderi(shader, pname);
     }
 
     public static String glGetShaderInfoLog(int shader, int maxLength) {
-        return RenderSystem.isOnRenderThread() ? org.lwjgl.opengl.GL20.glGetShaderInfoLog(shader, maxLength) : "";
+        return org.kylepitcock.legacyconnector.compat.jdk.GlCompat.glGetShaderInfoLog(shader, maxLength);
     }
 
     public static int glGetProgrami(int program, int pname) {
-        return RenderSystem.isOnRenderThread() ? org.lwjgl.opengl.GL20.glGetProgrami(program, pname) : 0;
+        return org.kylepitcock.legacyconnector.compat.jdk.GlCompat.glGetProgrami(program, pname);
     }
 
     public static String glGetProgramInfoLog(int program, int maxLength) {
-        return RenderSystem.isOnRenderThread() ? org.lwjgl.opengl.GL20.glGetProgramInfoLog(program, maxLength) : "";
+        return org.kylepitcock.legacyconnector.compat.jdk.GlCompat.glGetProgramInfoLog(program, maxLength);
     }
 
-    /**
-     * Deletes a shader program. Legacy GLSL programs never reach the driver on a core profile (see GlCompat), so only a real
-     * program is deleted.
-     */
     public static void glDeleteProgram(int program) {
-        if (RenderSystem.isOnRenderThread() && org.lwjgl.opengl.GL20.glIsProgram(program)) org.lwjgl.opengl.GL20.glDeleteProgram(program);
+        org.kylepitcock.legacyconnector.compat.jdk.GlCompat.glDeleteProgram(program);
     }
 
     public static void glDeleteShader(int shader) {
-        if (RenderSystem.isOnRenderThread() && org.lwjgl.opengl.GL20.glIsShader(shader)) org.lwjgl.opengl.GL20.glDeleteShader(shader);
+        org.kylepitcock.legacyconnector.compat.jdk.GlCompat.glDeleteShader(shader);
     }
 
-    /** The uniform's location in a real linked program; -1 otherwise (setting -1 is ignored, as in GL). */
+    /** The uniform's location in the program (-1 for no program; setting -1 is ignored, as in GL). */
     public static int glGetUniformLocation(int program, CharSequence name) {
-        if (!RenderSystem.isOnRenderThread() || !org.lwjgl.opengl.GL20.glIsProgram(program)) return -1;
-        return org.lwjgl.opengl.GL20.glGetUniformLocation(program, name);
+        return org.kylepitcock.legacyconnector.compat.jdk.GlCompat.glGetUniformLocation(program, name);
     }
 
     /**
-     * Binding a program does not affect the emulated pipeline: legacy geometry is batched into the modern renderer's buffers and
-     * drawn later with its own shaders, so switching programs here would only desynchronise the modern renderer's state.
+     * Binds a legacy program: geometry legacy code draws while it is bound is drawn with its translated shaders (LegacyProgramDraw), the rest of
+     * the pipeline stays the modern renderer's.
      */
     public static void glUseProgram(int program) {
+        if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("OGH.glUseProgram", program);
+        org.kylepitcock.legacyconnector.compat.jdk.GlCompat.glUseProgram(program);
     }
 
-    /** Sets a 4x4 matrix uniform of the current program (ignored for the location -1, as in GL). */
+    /** Sets a 4x4 matrix uniform of the bound program (ignored for the location -1, as in GL). */
     public static void glUniformMatrix4(int location, boolean transpose, java.nio.FloatBuffer matrices) {
-        if (location < 0 || !RenderSystem.isOnRenderThread()) return;
-        org.lwjgl.opengl.GL20.glUniformMatrix4fv(location, transpose, matrices);
+        org.kylepitcock.legacyconnector.compat.jdk.GlCompat.glUniformMatrix4(location, transpose, matrices);
     }
 
     // ------------------------------------------------------------------ framebuffer objects (GL 3.0 on every modern context)
@@ -152,7 +149,9 @@ public class OpenGlHelper {
      * a mod "returning to the screen" gets that target.
      */
     public static void func_153171_g(int target, int framebuffer) {
+        if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("OGH.func_153171_g", target, framebuffer);
         if (!RenderSystem.isOnRenderThread()) return;
+        RenderContext.mcc$beforeTargetChange();
         if (framebuffer == 0) {
             var main = net.minecraft.client.Minecraft.getInstance().getMainRenderTarget();
             if (main != null) framebuffer = main.frameBufferId;

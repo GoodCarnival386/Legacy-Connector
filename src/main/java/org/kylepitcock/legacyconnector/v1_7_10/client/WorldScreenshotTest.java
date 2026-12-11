@@ -92,6 +92,18 @@ public final class WorldScreenshotTest {
         mc.options.tutorialStep = net.minecraft.client.tutorial.TutorialSteps.NONE;
         mc.options.cloudStatus().set(net.minecraft.client.CloudStatus.OFF);
         mc.options.renderDistance().set(intProp(Flags.SHOT_RENDER_DISTANCE, 16));
+        if ("renderoracle".equals(Flags.SHOT_SCENARIO.get(""))) {
+            // the rendering oracle (docs/wiki/Development.md, "Rendering oracle"): legacy GL scenarios against a CPU reference, then quit;
+            // silent for this session only (the options are never saved)
+            for (net.minecraft.sounds.SoundSource s : net.minecraft.sounds.SoundSource.values()) mc.options.getSoundSourceOptionInstance(s).set(0.0);
+            int[] quiet = {0};
+            add(m -> (quiet[0] = m.getOverlay() == null ? quiet[0] + 1 : 0) > 100, run(m -> {
+                org.kylepitcock.legacyconnector.client.renderoracle.RenderOracle.run(Flags.RENDER_ORACLE.get(""));
+                LOG.info("Screenshot test finished");
+                m.stop();
+            }));
+            return;
+        }
         if (Flags.SHOT_SCENARIO.get("").startsWith("title")) {
             // stays on the title screen (whatever a mod's menu made of it), shoots it and quits
             int[] quiet = {0};
@@ -923,6 +935,9 @@ public final class WorldScreenshotTest {
             mc.stop();
             return;
         }
+        // Never act under a loading overlay: a player cannot click through one, and a world created while a resource reload
+        // runs never finishes loading (Minecraft.doWorldLoad ticks without running the reload's render-thread tasks).
+        if (mc.getOverlay() != null) return;
         Action a = QUEUE.peek();
         if (a == null) return;
         try {

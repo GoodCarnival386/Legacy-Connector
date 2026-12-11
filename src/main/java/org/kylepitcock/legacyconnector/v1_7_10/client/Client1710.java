@@ -20,6 +20,7 @@ public final class Client1710 {
         LegacyFontLines.register(modBus);
         modBus.addListener(LegacyDepthMaskShader::register);
         modBus.addListener(LegacySkyFogShader::register);
+        modBus.addListener(LegacyFixedFunction::register);
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent e) -> {
             for (var key : legacyconnector.v1_7_10.net.minecraft.client.settings.KeyBinding.mcc$registered()) {
                 try {

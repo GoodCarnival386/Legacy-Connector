@@ -73,6 +73,7 @@ public class GL13 extends org.lwjgl.opengl.GL13 {
      * change. Switching the real unit desynced the modern renderer's cached texture bindings.
      */
     public static void glActiveTexture(int p0) {
+        if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("GL13.glActiveTexture", p0);
         legacyconnector.v1_7_10.net.minecraft.client.renderer.OpenGlHelper.setActiveTexture(p0);
     }
 
@@ -113,6 +114,7 @@ public class GL13 extends org.lwjgl.opengl.GL13 {
     }
 
     public static void glMultiTexCoord2f(int p0, float p1, float p2) {
+        if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("GL13.glMultiTexCoord2f", p0, p1, p2);
         // not in the core profile
     }
 
