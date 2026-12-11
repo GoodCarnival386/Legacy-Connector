@@ -232,7 +232,7 @@ final class Mixin1201 {
      * Also every static {@code @Invoker} of a Minecraft method that 1.21.1 lacks and the call table ({@code mc-calls.tsv}) already redirects to a static helper
      * ({@code PotionBrewing.addMix} to {@code LegacyBrewing.addPotionMix}, ...): the invoker calls that helper, exactly as a plain call of the method would.
      */
-    static boolean standInRemovedStaticMember(MethodNode m, String target, String mixinClass, Stats st, Mc1201Tables t) {
+    static boolean standInRemovedStaticMember(MethodNode m, String target, String mixinClass, Stats st, Mc1201Tables tables) {
         int acc = m.access;
         if ((acc & org.objectweb.asm.Opcodes.ACC_STATIC) == 0 || (acc & org.objectweb.asm.Opcodes.ACC_ABSTRACT) != 0) return false;
         boolean invoker = false;
@@ -250,8 +250,8 @@ final class Mixin1201 {
         if (name == null) return false;
         String helperOwner = "org/kylepitcock/legacyconnector/v1_20_1/migrate/MiscCompat";
         String helper = REMOVED_STATIC_MEMBERS.get(target + "." + name);
-        if (helper == null && invoker && t != null) {
-            Mc1201Tables.Call rule = t.calls.get(target + "." + name + m.desc);
+        if (helper == null && invoker && tables != null) {
+            Mc1201Tables.Call rule = tables.calls.get(target + "." + name + m.desc);
             if (rule == null || rule.helper().startsWith("=") || rule.helperDesc() != null && !rule.helperDesc().equals(m.desc)) return false;
             if (Boolean.TRUE.equals(McMembers1201.isStatic(target, name + m.desc))) return false; // the host still has it: Mixin applies the invoker
             helperOwner = rule.helper().contains("/") ? rule.helper() : Mc1201Tables.HELPER_PACKAGE + rule.helper();
