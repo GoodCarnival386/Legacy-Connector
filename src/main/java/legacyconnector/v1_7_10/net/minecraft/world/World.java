@@ -825,10 +825,8 @@ public class World implements IBlockAccess {
         }
         BlockState own = ownState(x, y, z);
         if (own != null) return BlockBridge.legacyBlock(own);
-        // Below the world: 1.7.10 worlds all had a bedrock floor, and legacy code scans down "while the block lets light through" with no
-        // lower bound (ChromatiCraft's Artificial Sky). A world without a floor (a void or sky world, a moving contraption's sub-level)
-        // never ended such a scan and froze the game; below the lowest build height the floor is bedrock, the bound those scans relied on.
-        if (y < lvl().getMinBuildHeight()) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.bedrock;
+        int under = mcc$underWorld(y);
+        if (under != 0) return under == 1 ? legacyconnector.v1_7_10.net.minecraft.init.Blocks.bedrock : legacyconnector.v1_7_10.net.minecraft.init.Blocks.air;
         BlockState far = mcc$farGenState(x, y, z);
         if (far == null && unloaded(x, z) || mcc$aboveLegacyTop(y)) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.air;
         if (mcc$aboveDeepLayer(y)) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone;
@@ -847,6 +845,19 @@ public class World implements IBlockAccess {
      * block could be placed there, #329). Where a modern world extends below 0 and has air at
      * y=0 (superflat worlds, caves), the legacy view answers bedrock. Nether and End views (bottom 0) are unchanged.
      */
+    /**
+     * Below the world, as 1.7.10 had it: every 1.7.10 world had a bedrock layer at its bottom and air under it, and legacy code scans
+     * down with no lower bound, ended only by that layer ("while air or see-through": ChromatiCraft's Artificial Sky, portal teleporters
+     * looking for ground) or by the air under it ("while solid"). A world without a floor (a void or sky world, a moving contraption's
+     * sub-level) never ended the first kind and froze the game. 0 = inside the world, 1 = the floor layer just under the lowest build
+     * height (bedrock: solid, opaque, not air), 2 = below it (air). tools/dev/ScanUnboundedScans.java lists the mods' scans of this shape.
+     */
+    private int mcc$underWorld(int legacyY) {
+        int modern = inDeepPass() ? legacyY + deepShift() : legacyY;
+        int min = lvl().getMinBuildHeight();
+        return modern >= min ? 0 : modern == min - 1 ? 1 : 2;
+    }
+
     private boolean mcc$bedrockFloor(int x, int y, int z, BlockState state) {
         return x == 0 && y == 0 && z == 0 && state.isAir() && lvl().getMinBuildHeight() < 0;
     }
@@ -889,6 +900,7 @@ public class World implements IBlockAccess {
         if (near != null) return legacy[0] != 0 ? 0 : BlockBridge.legacyMeta(near);
         BlockState own = ownState(x, y, z);
         if (own != null) return BlockBridge.legacyMeta(own);
+        if (mcc$underWorld(y) != 0) return 0;
         BlockState far = mcc$farGenState(x, y, z);
         if (far == null && unloaded(x, z) || mcc$aboveDeepLayer(y)) return 0;
         BlockState offThread = far != null ? far : mcc$offThreadState(x, y, z);
@@ -1167,6 +1179,8 @@ public class World implements IBlockAccess {
     public boolean isAirBlock(int x, int y, int z) {
         if (mcc$aboveLegacyTop(y)) return true;
         if (mcc$aboveDeepLayer(y)) return false;
+        int under = mcc$underWorld(y);
+        if (under != 0) return under == 2;
         BlockState far = mcc$farGenState(x, y, z);
         // a chunk that is not ready is air, as for getBlock: the level would generate it on the server thread and wait (a world-tick
         // generator's cluster reaching past the generated chunks stood the server still for seconds each time a player moved)
@@ -1195,12 +1209,16 @@ public class World implements IBlockAccess {
     }
 
     public boolean isBlockNormalCubeDefault(int x, int y, int z, boolean def) {
+        int under = mcc$underWorld(y);
+        if (under != 0) return under == 1;
         BlockPos p = pos(x, y, z);
         if (!mcc$hasChunkAt(p)) return def;
         return lvl().getBlockState(p).isRedstoneConductor(lvl(), p);
     }
 
     public boolean isBlockFullCube(int x, int y, int z) {
+        int under = mcc$underWorld(y);
+        if (under != 0) return under == 1;
         BlockPos p = pos(x, y, z);
         if (!mcc$hasChunkAt(p)) return false; // as the other solidity checks: an unready chunk is not loaded and waited for
         return lvl().getBlockState(p).isCollisionShapeFullBlock(lvl(), p);
@@ -1208,6 +1226,8 @@ public class World implements IBlockAccess {
 
     @Override
     public boolean isSideSolid(int x, int y, int z, ForgeDirection side, boolean defaultValue) {
+        int under = mcc$underWorld(y);
+        if (under != 0) return under == 1;
         BlockPos p = pos(x, y, z);
         if (!mcc$hasChunkAt(p)) return defaultValue;
         Direction d = side.mcc$modern();

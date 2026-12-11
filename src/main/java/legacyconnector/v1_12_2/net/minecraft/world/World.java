@@ -625,8 +625,28 @@ public class World implements IBlockAccess {
         return mcc$readState(pos, true);
     }
 
+    /**
+     * Below the world, as 1.12 had it: a bedrock layer at the bottom and air under it. Legacy code scans down with no lower bound, ended
+     * only by that layer or by the air under it; a world without a floor (void or sky worlds, a moving contraption's sub-level) never
+     * ended a "while air" scan and froze the game. 0 = inside, 1 = the floor layer (legacy y -1, or one under the modern bottom with the
+     * deep world on), 2 = below it.
+     */
+    private int mcc$underWorld(BlockPos pos) {
+        int y = pos.getY();
+        if (!org.kylepitcock.legacyconnector.core.LegacyConfig.deepWorld1122()) return y >= 0 ? 0 : y == -1 ? 1 : 2;
+        var a = acc();
+        if (a == null) return 0;
+        int modern = modern(pos).getY(), min = a.getMinBuildHeight();
+        return modern >= min ? 0 : modern == min - 1 ? 1 : 2;
+    }
+
     private IBlockState mcc$readState(BlockPos pos, boolean internal) {
-        if (pos.getY() < 0 && !org.kylepitcock.legacyconnector.core.LegacyConfig.deepWorld1122()) return org.kylepitcock.legacyconnector.v1_12_2.bridge.Vanilla1122.airState();
+        int under = mcc$underWorld(pos);
+        if (under == 2) return org.kylepitcock.legacyconnector.v1_12_2.bridge.Vanilla1122.airState();
+        if (under == 1) {
+            IBlockState floor = StatesBridge1122.toLegacy(net.minecraft.world.level.block.Blocks.BEDROCK.defaultBlockState());
+            return floor != null ? floor : org.kylepitcock.legacyconnector.v1_12_2.bridge.Vanilla1122.airState();
+        }
         BlockState read = internal ? mcc$stateInternal(modern(pos)) : mcc$state(modern(pos));
         if (read.is(net.minecraft.world.level.block.Blocks.DEEPSLATE) && shifted()) read = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
         IBlockState state = StatesBridge1122.toLegacy(read);
@@ -785,6 +805,8 @@ public class World implements IBlockAccess {
 
     @Override
     public boolean isAirBlock(BlockPos pos) {
+        int under = mcc$underWorld(pos);
+        if (under != 0) return under == 2;
         return mcc$state(modern(pos)).isAir();
     }
 
@@ -858,12 +880,16 @@ public class World implements IBlockAccess {
     }
 
     public boolean isBlockNormalCube(BlockPos pos, boolean _default) {
+        int under = mcc$underWorld(pos);
+        if (under != 0) return under == 1;
         var p = modern(pos);
         if (acc() == null || !isBlockLoaded(pos)) return _default;
         return mcc$state(p).isRedstoneConductor(acc(), p);
     }
 
     public boolean isBlockFullCube(BlockPos pos) {
+        int under = mcc$underWorld(pos);
+        if (under != 0) return under == 1;
         var p = modern(pos);
         return acc() != null && mcc$state(p).isCollisionShapeFullBlock(acc(), p);
     }
@@ -874,6 +900,8 @@ public class World implements IBlockAccess {
 
     @Override
     public boolean isSideSolid(BlockPos pos, EnumFacing side, boolean _default) {
+        int under = mcc$underWorld(pos);
+        if (under != 0) return under == 1;
         var p = modern(pos);
         if (acc() == null || !isBlockLoaded(pos)) return _default;
         return mcc$state(p).isFaceSturdy(acc(), p, side.mcc$modern());

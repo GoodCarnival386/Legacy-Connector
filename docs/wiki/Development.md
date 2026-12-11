@@ -509,6 +509,13 @@ in `tools/dev/mod-specific-baseline.txt` per file and can only go down: `python3
 remove some. A new mod-specific fix goes under a `compat/` package, labelled and keyed by mod id, so it stays easy to remove. If outside contributors
 start sending per-mod fixes, the next step is a plugin interface plus a separate optional jar for them (how Sinytra Connector does it with ConnectorExtras).
 
+**Unbounded world scans.** `tools/dev/ScanUnboundedScans.java` lists loops in legacy mod jars that step a coordinate by one, read the
+world there (1.7.10 and 1.12.2 block getters) and end only on what the world answers, with no counter bound: they relied on 1.7.10's
+bedrock floor and air above the top. Run it on the pack's jar folders (ASM, asm-tree and asm-analysis 9 on the class path):
+`java -cp "asm.jar;asm-tree.jar;asm-analysis.jar" tools/dev/ScanUnboundedScans.java mods/1.7.10 mods/1.12.2`. Upward scans end at the top (air,
+as in 1.7.10); downward ones end at the floor the shim worlds emulate below the lowest build height (one bedrock layer, air under it), so
+a new hit is a bug only if it reads the world through a path that does not emulate that floor.
+
 ## Bytecode check (VerifyError smoke test without the game)
 
 `checkLegacyMod` also runs `loader/.../tools/BytecodeCheck` on every translated jar (on by default; `-Pverify=false` skips it): ASM's data-flow analyzer
