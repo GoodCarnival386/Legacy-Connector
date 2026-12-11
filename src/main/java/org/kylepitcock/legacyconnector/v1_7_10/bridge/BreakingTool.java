@@ -14,7 +14,7 @@ import net.minecraft.world.item.ItemStack;
 public final class BreakingTool {
     private record Use(ItemStack tool, long time) {}
 
-    private static final Map<Player, Use> USES = new WeakHashMap<>();
+    private static final Map<Player, Use> USES = new com.google.common.collect.MapMaker().weakKeys().makeMap(); // identity: Entity.equals compares ids (client and server twins)
 
     private BreakingTool() {}
 

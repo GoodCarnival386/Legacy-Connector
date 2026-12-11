@@ -209,7 +209,7 @@ public final class FluidBridge1122 {
     /** Fluid types of fluids with the lava material (not vanilla lava). */
     private static final java.util.List<FluidType> LAVA_LIKE = new java.util.concurrent.CopyOnWriteArrayList<>();
     /** Entities inside a water-like fluid, with where they were a tick before: a player's own motion is not known on the server, its positions are. */
-    private static final Map<net.minecraft.world.entity.Entity, net.minecraft.world.phys.Vec3> SWIMMERS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private static final Map<net.minecraft.world.entity.Entity, net.minecraft.world.phys.Vec3> SWIMMERS = new com.google.common.collect.MapMaker().weakKeys().makeMap(); // identity: Entity.equals compares ids (client and server twins)
 
     public static void register(net.neoforged.bus.api.IEventBus game) {
         game.addListener(FluidBridge1122::onEntityTick);

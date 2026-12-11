@@ -227,7 +227,7 @@ public final class PotionBridge {
         }
 
         /** Removed entities, with the game time of the tick they were first seen removed. */
-        private static final java.util.Map<LivingEntity, Long> REMOVED = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+        private static final java.util.Map<LivingEntity, Long> REMOVED = new com.google.common.collect.MapMaker().weakKeys().makeMap(); // identity: Entity.equals compares ids (client and server twins)
 
         /**
          * 1.7.10 stopped updating an entity once it was dead ({@code isDead}, set by {@code setDead} at the end of the death animation or

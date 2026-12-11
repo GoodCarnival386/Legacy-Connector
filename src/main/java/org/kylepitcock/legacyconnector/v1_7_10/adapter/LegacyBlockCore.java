@@ -881,7 +881,8 @@ public final class LegacyBlockCore {
     }
 
     /** Game time an entity last had legacy liquid motion applied (once per tick, however many liquid blocks it overlaps). */
-    private static final java.util.Map<Entity, Long> LIQUID_TICK = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    // identity keys: Entity.equals compares ids, and a singleplayer client entity has its server twin's id
+    private static final java.util.Map<Entity, Long> LIQUID_TICK = new com.google.common.collect.MapMaker().weakKeys().makeMap();
     private static java.lang.reflect.Field jumping;
 
     /**
@@ -951,7 +952,9 @@ public final class LegacyBlockCore {
     }
 
     /** The walked distance at which each entity takes its next step (1.7.10's nextStepDistance, on the modern moveDist). */
-    private static final java.util.Map<Entity, float[]> NEXT_STEP = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    // identity keys: Entity.equals compares ids, so in singleplayer the client player and the server player shared one entry, each side's
+    // distance reset the other's, and a block acting per step (ChromatiCraft's crystal altar dings) acted many times per step
+    private static final java.util.Map<Entity, float[]> NEXT_STEP = new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
     private static boolean mcc$stepped(Entity entity) {
         float walked = entity.moveDist;
