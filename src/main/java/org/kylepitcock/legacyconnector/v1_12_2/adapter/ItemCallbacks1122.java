@@ -202,6 +202,7 @@ final class ItemCallbacks1122 {
         var heldBefore = context.getPlayer().getItemInHand(context.getHand());
         int countBefore = heldBefore.getCount();
         var snapshot = heldBefore.copy();
+        AutoCloseable aim = org.kylepitcock.legacyconnector.core.ClickAim.begin(context.getPlayer(), hit);
         try {
             return result(call.call(p, world(level), BlockPos.mcc$of(pos), hand(context.getHand()), EnumFacing.mcc$of(context.getClickedFace()),
                     (float) (hit.x - pos.getX()), (float) (hit.y - pos.getY()), (float) (hit.z - pos.getZ())), level);
@@ -209,6 +210,7 @@ final class ItemCallbacks1122 {
             failure(name, e);
             return InteractionResult.PASS;
         } finally {
+            org.kylepitcock.legacyconnector.core.ClickAim.end(aim);
             Stacks1122.flushViews();
             // the held stack the legacy code shrank or replaced goes back to its slot now: left until the end of the tick, it was applied to
             // whatever stack the slot held by then (two placements in one tick lost the second one's held item)

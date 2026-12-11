@@ -1252,14 +1252,16 @@ public abstract class Entity implements ICommandSender {
 
     public Vec3 getLookVec() {
         if (mcc$entity == null) return Vec3.createVectorHelper(0, 0, 1);
-        var v = mcc$entity.getLookAngle();
+        var v = org.kylepitcock.legacyconnector.core.ClickAim.look(mcc$entity);
+        if (v == null) v = mcc$entity.getLookAngle();
         return Vec3.createVectorHelper(v.x, v.y, v.z);
     }
 
     /** The look direction, interpolated by the partial tick (1.0 = current). */
     public Vec3 getLook(float partialTick) {
         if (mcc$entity == null) return Vec3.createVectorHelper(0, 0, 1);
-        var v = mcc$entity.getViewVector(partialTick);
+        var v = org.kylepitcock.legacyconnector.core.ClickAim.look(mcc$entity);
+        if (v == null) v = mcc$entity.getViewVector(partialTick);
         return Vec3.createVectorHelper(v.x, v.y, v.z);
     }
 

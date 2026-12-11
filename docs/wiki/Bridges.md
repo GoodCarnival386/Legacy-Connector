@@ -188,6 +188,11 @@ translated in place) meet through that modern object. One copy of a mod serves t
 - **Repeated stack traces.** Legacy mods often catch an error in code that runs every tick and call `printStackTrace()` (a tile
   entity's update loop), which floods the log when the error repeats. The loader sends those calls to `ThrowableCompat`, which prints the
   same trace (exception class and top frames) in full three times, then one line at 10, 100, 1000... repeats with the count.
+- **Clicks on blocks with parts.** Pipes, ducts and multiparts work out which part was clicked by tracing the player's ray again on the
+  server (`RayTracer.retraceBlock` of CodeChickenLib, CoFH and their bundled copies), from the eye along `getLook`. The modern click packet
+  carries the exact hit point but no rotation, so the server's rotation can lag behind the click and the retrace misses a thin duct arm or
+  picks another part (a wrench that did nothing on a duct). While a legacy block's `onBlockActivated` or an item's `onItemUse`/`onItemUseFirst`
+  runs, the clicking player's `getLook`/`getLookVec` point from the eye at the hit point the client sent (`core/ClickAim`; 1.7.10 and 1.12.2).
 
 Switch: `legacyconnector.crossVersion=false` turns all of this off (other-version mods are absent again, calls are not rewritten).
 Not covered: a value only reflection hands over (`Method.invoke` with the caller's types), collections of game objects (a `List<ItemStack>`

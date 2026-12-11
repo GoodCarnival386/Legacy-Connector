@@ -1529,7 +1529,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public Vec3d getLook(float partialTicks) {
         var m = mcc$entity;
-        if (m != null) return Vec3d.mcc$of(m.getViewVector(partialTicks));
+        if (m != null) {
+            var aimed = org.kylepitcock.legacyconnector.core.ClickAim.look(m);
+            return Vec3d.mcc$of(aimed != null ? aimed : m.getViewVector(partialTicks));
+        }
         return getVectorForRotation(mcc$local_rotationPitch, mcc$local_rotationYaw);
     }
 

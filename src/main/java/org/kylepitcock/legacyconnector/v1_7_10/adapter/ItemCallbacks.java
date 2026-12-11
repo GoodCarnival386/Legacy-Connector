@@ -61,9 +61,15 @@ public final class ItemCallbacks {
         World world = World.mcc$wrap(ctx.getLevel());
         float hx = (float) (h.x - pos.getX()), hy = (float) (h.y - pos.getY()), hz = (float) (h.z - pos.getZ());
         int side = ctx.getClickedFace().get3DDataValue();
-        boolean done = first
-                ? legacy.onItemUseFirst(view, player(ctx.getPlayer()), world, pos.getX(), pos.getY(), pos.getZ(), side, hx, hy, hz)
-                : legacy.onItemUse(view, player(ctx.getPlayer()), world, pos.getX(), pos.getY(), pos.getZ(), side, hx, hy, hz);
+        boolean done;
+        AutoCloseable aim = org.kylepitcock.legacyconnector.core.ClickAim.begin(ctx.getPlayer(), h);
+        try {
+            done = first
+                    ? legacy.onItemUseFirst(view, player(ctx.getPlayer()), world, pos.getX(), pos.getY(), pos.getZ(), side, hx, hy, hz)
+                    : legacy.onItemUse(view, player(ctx.getPlayer()), world, pos.getX(), pos.getY(), pos.getZ(), side, hx, hy, hz);
+        } finally {
+            org.kylepitcock.legacyconnector.core.ClickAim.end(aim);
+        }
         return done ? InteractionResult.sidedSuccess(ctx.getLevel().isClientSide) : InteractionResult.PASS;
     }
 

@@ -320,6 +320,7 @@ public final class Legacy1122BlockCore {
         if (p == null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         Vec3 h = hit.getLocation();
         boolean done;
+        AutoCloseable aim = org.kylepitcock.legacyconnector.core.ClickAim.begin(player, h);
         try {
             done = legacy.onBlockActivated(world(level), pos(pos), state(state, level, pos), p, hand == InteractionHand.OFF_HAND ? EnumHand.OFF_HAND : EnumHand.MAIN_HAND,
                     EnumFacing.mcc$of(hit.getDirection()), (float) (h.x - pos.getX()), (float) (h.y - pos.getY()), (float) (h.z - pos.getZ()));
@@ -328,6 +329,7 @@ public final class Legacy1122BlockCore {
             failure("onBlockActivated", e);
             done = false;
         } finally {
+            org.kylepitcock.legacyconnector.core.ClickAim.end(aim);
             Stacks1122.flushViews();
         }
         return done ? ItemInteractionResult.sidedSuccess(level.isClientSide) : ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;

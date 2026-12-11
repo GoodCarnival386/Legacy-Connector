@@ -680,8 +680,13 @@ public final class LegacyBlockCore {
 
     private boolean activate(Level level, BlockPos pos, Player player, BlockHitResult hit) {
         Vec3 h = hit.getLocation();
-        return legacy.onBlockActivated(world(level), pos.getX(), pos.getY(), pos.getZ(), player(player), hit.getDirection().get3DDataValue(),
-                (float) (h.x - pos.getX()), (float) (h.y - pos.getY()), (float) (h.z - pos.getZ()));
+        AutoCloseable aim = org.kylepitcock.legacyconnector.core.ClickAim.begin(player, h);
+        try {
+            return legacy.onBlockActivated(world(level), pos.getX(), pos.getY(), pos.getZ(), player(player), hit.getDirection().get3DDataValue(),
+                    (float) (h.x - pos.getX()), (float) (h.y - pos.getY()), (float) (h.z - pos.getZ()));
+        } finally {
+            org.kylepitcock.legacyconnector.core.ClickAim.end(aim);
+        }
     }
 
     @HostOverride
