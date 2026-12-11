@@ -661,6 +661,23 @@ public final class RenderContext {
         m.get(out.position(), out);
     }
 
+    /**
+     * The pose a legacy world drawing gets at a {@code RenderLevelStageEvent} stage: the event's model-view (the camera rotation) minus what
+     * RenderSystem's model-view already holds, since every shader multiplies that in too. At AFTER_LEVEL the render system holds no rotation
+     * and this is the event's matrix; between LevelRenderer's push of the frustum matrix and its pop (AFTER_ENTITIES, AFTER_BLOCK_ENTITIES,
+     * the block layers) it holds the rotation already, and taking the event's matrix again turned drawings twice: they drifted with every
+     * look and step (ChromatiCraft's Artificial Sky box).
+     */
+    public static PoseStack stagePose(org.joml.Matrix4f eventModelView) {
+        org.joml.Matrix4f m = new org.joml.Matrix4f(eventModelView);
+        org.joml.Matrix4f system = new org.joml.Matrix4f(RenderSystem.getModelViewMatrix());
+        if (Math.abs(system.determinant()) > 1e-6f) m.mulLocal(system.invert());
+        PoseStack pose = new PoseStack();
+        pose.last().pose().set(m);
+        pose.last().normal().set(new org.joml.Matrix3f(m));
+        return pose;
+    }
+
     /** glLoadMatrix of a matrix read with {@link #readModelView}: strips the camera part again. */
     public static void loadModelViewMatrix(org.joml.Matrix4f m) {
         State s = st();

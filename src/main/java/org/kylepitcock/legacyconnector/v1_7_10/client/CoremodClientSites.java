@@ -93,9 +93,7 @@ public final class CoremodClientSites {
     public static void worldStage(net.neoforged.neoforge.client.event.RenderLevelStageEvent e) {
         if (!CoremodSites.Client.BEFORE_PARTICLES.active() || handFailures > 5) return;
         var buffers = net.minecraft.client.Minecraft.getInstance().renderBuffers().bufferSource();
-        var pose = new com.mojang.blaze3d.vertex.PoseStack();
-        pose.last().pose().set(e.getModelViewMatrix());
-        pose.last().normal().set(new org.joml.Matrix3f(e.getModelViewMatrix()));
+        var pose = org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.stagePose(e.getModelViewMatrix());
         RenderContext.beginWorld(pose, buffers, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
         try {
             CoremodSites.Client.BEFORE_PARTICLES.fire(e.getPartialTick().getGameTimeDeltaPartialTick(false));

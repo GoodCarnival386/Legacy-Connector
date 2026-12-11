@@ -70,9 +70,7 @@ public final class DragonApiClientEvents {
         RenderManager.renderPosY = cam.y;
         RenderManager.renderPosZ = cam.z;
         var buffers = mc.renderBuffers().bufferSource();
-        var pose = new com.mojang.blaze3d.vertex.PoseStack();
-        pose.last().pose().set(e.getModelViewMatrix());
-        pose.last().normal().set(new org.joml.Matrix3f(e.getModelViewMatrix()));
+        var pose = org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.stagePose(e.getModelViewMatrix());
         int previousPass = ForgeHooksClient.mcc$swapRenderPass(pass); // MinecraftForgeClient.getRenderPass(), as during renderEntities
         RenderContext.beginWorld(pose, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         try {
