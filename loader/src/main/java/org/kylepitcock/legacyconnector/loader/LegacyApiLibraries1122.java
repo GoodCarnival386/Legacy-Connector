@@ -79,16 +79,23 @@ final class LegacyApiLibraries1122 {
         Path tmp = Files.createTempFile(workDir, id + "-api-", ".tmp");
         try {
             try (ZipFile zip = new ZipFile(path.toFile()); ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(tmp))) {
+                Set<String> written = new java.util.HashSet<>();
                 for (var entry : zip.stream().filter(e -> e.getName().endsWith(".class")).toList()) {
-                    String name = entry.getName();
-                    if (roots.stream().noneMatch(root -> name.startsWith(root + "/"))) continue;
-                    ZipEntry target = new ZipEntry(name);
-                    target.setTime(0L);
-                    out.putNextEntry(target);
                     try (var in = zip.getInputStream(entry)) {
-                        out.write(removeEntrypoints(in.readAllBytes(), nativeId));
+                        copyClass(entry.getName(), in.readAllBytes(), roots, nativeId, written, out);
                     }
-                    out.closeEntry();
+                }
+                // FML 1.12's ContainedDeps: jars nested in the mod jar (EnderCore keeps its coremod and mixin plugin in a "-core" jar) are
+                // part of the library; the API package's classes there must come along or callers fail with NoClassDefFoundError.
+                for (String nested : containedDeps(zip)) {
+                    ZipEntry dep = zip.getEntry(nested);
+                    if (dep == null) dep = zip.getEntry("META-INF/libraries/" + nested);
+                    if (dep == null) continue;
+                    try (var in = new java.util.zip.ZipInputStream(zip.getInputStream(dep))) {
+                        for (ZipEntry e; (e = in.getNextEntry()) != null; ) {
+                            if (e.getName().endsWith(".class")) copyClass(e.getName(), in.readAllBytes(), roots, nativeId, written, out);
+                        }
+                    }
                 }
             }
             extractTextures(path, workDir.resolve("assets"));
@@ -104,6 +111,26 @@ final class LegacyApiLibraries1122 {
         jars.add(api);
         units.add(new SideBySide.Unit(source.version, id, id, roots, api.versionEvidence));
         LOG.info("Legacy Connector: isolated {} API packages {} for native {}", id, roots, nativeId);
+    }
+
+    private static void copyClass(String name, byte[] bytes, Set<String> roots, String nativeId, Set<String> written, ZipOutputStream out) throws IOException {
+        if (roots.stream().noneMatch(root -> name.startsWith(root + "/")) || !written.add(name)) return;
+        ZipEntry target = new ZipEntry(name);
+        target.setTime(0L);
+        out.putNextEntry(target);
+        out.write(removeEntrypoints(bytes, nativeId));
+        out.closeEntry();
+    }
+
+    /** The nested jar names of the manifest's {@code ContainedDeps} attribute (space separated), none when absent. */
+    private static List<String> containedDeps(ZipFile zip) throws IOException {
+        ZipEntry mf = zip.getEntry("META-INF/MANIFEST.MF");
+        if (mf == null) return List.of();
+        try (var in = zip.getInputStream(mf)) {
+            String deps = new java.util.jar.Manifest(in).getMainAttributes().getValue("ContainedDeps");
+            if (deps == null || deps.isBlank()) return List.of();
+            return List.of(deps.trim().split("\\s+"));
+        }
     }
 
     /**

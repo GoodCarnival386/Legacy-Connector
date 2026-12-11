@@ -409,6 +409,17 @@ public final class LegacyJarTransformer {
             String moved = crossVersion.map(jar.version, mod.mainClass);
             if (moved != null) mod.mainClass = moved;
         }
+        // @SidedProxy owners move the same way: the runtime loads them by name, and an unmoved name finds the same-named class of the
+        // native or other-version copy (1.7.10 EnderCore's com.enderio.core.EnderCore beside a 1.21.1 EnderCore), which has no such field.
+        for (String[] sp : jar.sidedProxies) {
+            String owner = sp[0].replace('.', '/');
+            if (owner.startsWith(privateRoot) || !classes.containsKey(owner)) continue;
+            String moved;
+            if (owner.indexOf('/') < 0) moved = privateRoot + "root/" + owner;
+            else if (LegacyVersion.isRelocatedRoot(owner)) moved = privateRoot + owner;
+            else moved = crossVersion.map(jar.version, owner);
+            if (moved != null) sp[0] = moved.replace('/', '.');
+        }
         return dropped;
     }
 
