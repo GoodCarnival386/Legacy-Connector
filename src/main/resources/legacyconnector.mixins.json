@@ -139,6 +139,8 @@
     "NearestTargetPlayerHookMixin",
     "FurnaceTakenOverHookMixin",
     "ServerLevelWeatherHookMixin",
+    "DerivedLevelDataOwnWeatherMixin",
+    "WeatherCommandOwnWeatherMixin",
     "ServerLevelOverworldProvider1122Mixin",
     "ServerLevelNeighborHookMixin",
     "ServerLevelWakeHookMixin",

@@ -219,6 +219,11 @@ translated in place) meet through that modern object. One copy of a mod serves t
 - **Field of view.** `EntityRenderer.getFOVModifier` (1.7.10 and 1.12, which mods call by reflection) answers with the FOV the modern
   renderer projects the world with (`GameRenderer.getFov`: smoothed over ticks, the FOV Effects setting, NeoForge's FOV event). Mods that
   draw with a projection of their own (cloud layers, sky blocks) then stay in place against the terrain when the FOV changes.
+- **Weather of their own.** Legacy mod dimensions (1.7.10 and 1.12.2) keep their own rain and thunder state and timers instead of
+  mirroring the overworld's (`core/DimensionWeather`, attached to the dimension's `DerivedLevelData` by a mixin when the level loads;
+  saved as `data/legacyconnector_weather.dat` in the dimension's folder). The level's own weather cycle runs on it, legacy world info
+  writes in that dimension reach it, sleeping there clears it, and `/weather` run there sets it. A new dimension starts with the
+  overworld's current weather. Config `dimensions.ownWeather` (on); off = vanilla's shared weather.
 - **Mods' own game rules (1.7.10).** Rules a mod creates with `addGameRule` are shared by every dimension of the server, as 1.7.10's
   were. The modern `/gamerule` cannot reach them, so a mod's rule named after a vanilla one (`<prefix>_doWeatherCycle`, ...) also
   answers false while that vanilla rule is off: `/gamerule doWeatherCycle false` stops a mod's own weather cycle (seasonal rain

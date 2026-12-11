@@ -96,6 +96,10 @@ public final class LegacyConfig {
             # the game's outer islands and end cities stay, and the vanilla dragon fight is off. false: the game's End.
             dimensions.replacedEnd = true
 
+            # Legacy mod dimensions have weather of their own (their own rain and thunder cycle, saved with the dimension; /weather run
+            # there sets it). false: they rain when the overworld does, as secondary dimensions do in vanilla.
+            dimensions.ownWeather = true
+
             # Names of legacy mod dimensions, comma separated modid:dimensionId:name entries: lotr:100:middle_earth makes LOTR's dimension 100
             # the dimension lotr:middle_earth. Dimensions without a name are legacyconnector:dim/<id>. "default" stands for the built-in names
             # of popular mods (their default ids); "none" names nothing. The older key legacyconnector:dim_<id> keeps working everywhere
@@ -522,6 +526,11 @@ public final class LegacyConfig {
      */
     public static boolean sameThings() {
         return bool("oreDictionary.sameThings", true);
+    }
+
+    /** {@code dimensions.ownWeather} (on): legacy mod dimensions keep weather of their own (core/DimensionWeather). */
+    public static boolean dimensionOwnWeather() {
+        return bool("dimensions.ownWeather", true);
     }
 
     /** Whether legacy block subtypes are flattened into blocks of their own (see BlockFlattening1710). */
