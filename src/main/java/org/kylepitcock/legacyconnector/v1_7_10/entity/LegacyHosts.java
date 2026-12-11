@@ -283,7 +283,8 @@ public final class LegacyHosts {
         Info i = BY_TYPE.get(type);
         if (i == null) return null;
         String translated = legacyconnector.v1_7_10.net.minecraft.util.StatCollector.translateToLocal(i.translationKey());
-        return net.minecraft.network.chat.Component.literal(translated.equals(i.translationKey()) ? i.fallbackName() : translated);
+        return net.minecraft.network.chat.Component.literal(translated.equals(i.translationKey())
+                ? org.kylepitcock.legacyconnector.core.NameMappings.readableName(i.fallbackName()) : translated);
     }
 
     public static Info info(EntityType<?> type) {

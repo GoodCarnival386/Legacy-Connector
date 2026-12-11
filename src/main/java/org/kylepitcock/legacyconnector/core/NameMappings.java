@@ -165,6 +165,39 @@ public final class NameMappings {
         return s.isEmpty() || !ResourceLocation.isValidPath(s) ? null : s;
     }
 
+    /**
+     * A raw legacy name (a registered entity name, a class name) as words a player can read, for names no translation covers:
+     * formatting codes and a dotted qualifier dropped, a lower-case prefix glued in front of a CamelCase name dropped
+     * ({@code projectilechevsky_ProxyThorn} -> {@code Proxy Thorn}), a leading {@code Entity} dropped ({@code EntityFireBat} -> {@code Fire Bat}),
+     * camel case and {@code _}/{@code -} split, each word capitalised ({@code fire_bat} -> {@code Fire Bat}, {@code TNTPrimed} -> {@code TNT Primed}).
+     * The raw name when nothing readable is left.
+     */
+    public static String readableName(String raw) {
+        if (raw == null) return null;
+        String s = raw.replaceAll("(?i)\u00a7[0-9a-fk-or]", "").strip();
+        if (!s.contains(" ")) {
+            int cut = Math.max(s.lastIndexOf('.'), s.lastIndexOf(':'));
+            if (cut >= 0 && cut < s.length() - 1) s = s.substring(cut + 1);
+        }
+        java.util.List<String> tokens = new java.util.ArrayList<>();
+        for (String t : s.split("[_\\s-]+")) if (!t.isEmpty()) tokens.add(t);
+        if (tokens.isEmpty()) return raw;
+        boolean camel = tokens.stream().anyMatch(t -> !t.equals(t.toLowerCase(Locale.ROOT)));
+        if (camel) while (tokens.size() > 1 && tokens.get(0).equals(tokens.get(0).toLowerCase(Locale.ROOT))) tokens.remove(0);
+        java.util.List<String> words = new java.util.ArrayList<>();
+        for (String t : tokens) {
+            String split = t.replaceAll("([a-z0-9])([A-Z])", "$1 $2").replaceAll("([A-Z]+)([A-Z][a-z])", "$1 $2");
+            for (String w : split.split(" ")) if (!w.isEmpty()) words.add(w);
+        }
+        if (words.size() > 1 && words.get(0).equals("Entity")) words.remove(0);
+        StringBuilder out = new StringBuilder();
+        for (String w : words) {
+            if (out.length() > 0) out.append(' ');
+            out.append(Character.toUpperCase(w.charAt(0))).append(w, 1, w.length());
+        }
+        return out.length() == 0 ? raw : out.toString();
+    }
+
     private static int compareKeys(String a, String b) {
         int ta = a.indexOf('\t'), tb = b.indexOf('\t');
         int c = a.substring(0, ta).compareTo(b.substring(0, tb));

@@ -234,7 +234,8 @@ public final class Hosts1122 {
             String t2 = legacyconnector.v1_12_2.net.minecraft.util.text.translation.I18n.translateToLocal(plain);
             if (!t2.equals(plain)) return net.minecraft.network.chat.Component.translatableWithFallback(plain, t2);
         }
-        return net.minecraft.network.chat.Component.translatableWithFallback(key, translated.equals(key) ? i.fallbackName() : translated);
+        return net.minecraft.network.chat.Component.translatableWithFallback(key, translated.equals(key)
+                ? org.kylepitcock.legacyconnector.core.NameMappings.readableName(i.fallbackName()) : translated);
     }
 
     public static Info info(EntityType<?> type) {

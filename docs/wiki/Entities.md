@@ -44,3 +44,7 @@ is `<that mod>:<name>` and not `legacyconnector:<name>`. An entity of a class no
 (`legacyconnector:legacy_entity`, `legacy_mob`, `legacy_monster`); Jade's mod line names the legacy mod of its class
 (`LegacyConnectorJadePlugin`, a tooltip callback over `CORE_MOD_NAME`), its name is the legacy name or class, and it is never a crosshair target
 unless its own class declares `canBeCollidedWith`.
+
+An entity's display name is the mod's translation of its legacy key (`entity.<name>.name`). Without one, the registered name or class is made
+readable (`NameMappings.readableName`, both versions): a lower-case prefix glued in front of a CamelCase name and a leading `Entity` are dropped,
+CamelCase and `_`/`-` are split, each word is capitalised (`projectilechevsky_ProxyThorn` -> Proxy Thorn, `EntityFireBat` -> Fire Bat).
