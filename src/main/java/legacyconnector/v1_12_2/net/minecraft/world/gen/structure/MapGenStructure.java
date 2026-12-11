@@ -96,13 +96,21 @@ public abstract class MapGenStructure extends MapGenBase {
         this.world = worldIn;
         try {
             var storage = worldIn.getPerWorldStorage();
-            this.structureData = (MapGenStructureData) storage.getOrLoadData(MapGenStructureData.class, this.getStructureName());
-            if (this.structureData == null) {
-                this.structureData = new MapGenStructureData(this.getStructureName());
-                storage.setData(this.getStructureName(), this.structureData);
-            } else {
-                var tag = this.structureData.getTagCompound();
-                for (String key : tag.getKeySet()) {
+            MapGenStructureData data;
+            // one data object per world and structure, also when generators of the world start at once (parallel generation)
+            synchronized (storage) {
+                data = (MapGenStructureData) storage.getOrLoadData(MapGenStructureData.class, this.getStructureName());
+                if (data == null) {
+                    data = new MapGenStructureData(this.getStructureName());
+                    storage.setData(this.getStructureName(), data);
+                    this.structureData = data;
+                    return;
+                }
+            }
+            this.structureData = data;
+            synchronized (data) {
+                var tag = data.getTagCompound();
+                for (String key : new java.util.ArrayList<>(tag.getKeySet())) {
                     var nbt = tag.getTag(key);
                     if (nbt instanceof legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound c && c.hasKey("ChunkX") && c.hasKey("ChunkZ")) {
                         StructureStart start = MapGenStructureIO.getStructureStart(c, worldIn);

@@ -127,6 +127,11 @@ public final class LegacyConfig {
             # Per-dimension overrides, comma separated legacy dimension ids: "7=off" keeps that dimension's own terrain, "7" or "7=on"
             # turns it on when the dimension's generator qualifies, "7=force" also when not.
             worldgen.modernDimensionTerrain.dimensions =
+            # Extra relief for legacy mod dimensions that keep their own terrain: the mod's terrain rises and falls by up to N blocks over
+            # smooth hills, before its decoration runs (water fills back to the water line). default: the built-in table
+            # (legacyconnector/dimension-relief.tsv); otherwise comma separated "<dimension id>=<blocks>" entries that replace it,
+            # 0 turns one off, an empty value turns all off. New chunks only.
+            worldgen.dimensionRelief = default
 
             # Library bridges replace an outdated legacy library by its modern equivalent when that mod is installed.
             # Set one to false to load the legacy library itself instead (read by the loader at startup).
@@ -492,6 +497,45 @@ public final class LegacyConfig {
         if (v.equals("true") || v.equals("on") || v.equals("yes") || v.equals("all")) return "all";
         if (v.equals("false") || v.equals("off") || v.equals("no")) return "off";
         return "eligible";
+    }
+
+    private static volatile java.util.Map<String, Integer> relief;
+
+    /** {@code worldgen.dimensionRelief}: the extra relief (blocks) of a dimension, by its modern id; 0 for none. */
+    public static int dimensionRelief(String dimension) {
+        java.util.Map<String, Integer> table = relief;
+        if (table == null) {
+            table = new java.util.HashMap<>();
+            String v = string("worldgen.dimensionRelief", "default").trim();
+            if (v.equalsIgnoreCase("default")) {
+                try (var in = LegacyConfig.class.getResourceAsStream("/legacyconnector/dimension-relief.tsv")) {
+                    if (in != null) {
+                        for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) {
+                            if (line.isBlank() || line.startsWith("#")) continue;
+                            String[] cols = line.split("\t");
+                            if (cols.length >= 2) putRelief(table, cols[0], cols[1]);
+                        }
+                    }
+                } catch (java.io.IOException e) {
+                    // no built-in relief
+                }
+            } else {
+                for (String part : v.split(",")) {
+                    int eq = part.indexOf('=');
+                    if (eq > 0) putRelief(table, part.substring(0, eq), part.substring(eq + 1));
+                }
+            }
+            relief = table;
+        }
+        return table.getOrDefault(dimension, 0);
+    }
+
+    private static void putRelief(java.util.Map<String, Integer> table, String id, String blocks) {
+        try {
+            table.put(id.trim(), Math.max(0, Math.min(32, Integer.parseInt(blocks.trim()))));
+        } catch (NumberFormatException e) {
+            // ignored entry
+        }
     }
 
     /**

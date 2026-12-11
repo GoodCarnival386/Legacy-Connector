@@ -293,3 +293,28 @@ extensions and sleep-time events do not expose a celestial-fraction override. Na
 level events and deferred-write SavedData handle the other dimension lifecycle work. The
 [Beta API/mixin matrix](Legacy-b1.7.3.md#native-apis-and-narrow-mixin-gaps) records the precise remaining gaps, including
 container rendering and inventory input; an available event is preferred whenever it preserves the complete operation.
+
+## Extra relief for flat 1.12.2 dimensions
+
+`worldgen.dimensionRelief` (`core/terrain/DimensionRelief`, hooked into `LegacyChunkGenerator1122`'s copy of the mod's primer): a 1.12.2
+mod dimension that keeps its own terrain can get a few blocks of smooth rise and fall on top of it. Each column of the generated
+terrain moves up or down by a two-octave simplex noise (hills about 100 blocks across plus small bumps, up to the dimension's amplitude);
+only the 16 blocks under the surface move, deeper layers and bedrock stay. It runs before the mod's `populate`, so its trees, plants and
+structures stand on the new ground. The dimension's water line is learnt from its first chunk with one (the most common fluid surface),
+and lowered ground under it fills with that fluid, so shores become ponds instead of holes beside walls of water; raised lake beds
+become islands. The built-in table is `src/main/resources/legacyconnector/dimension-relief.tsv` (a near-flat swamp dimension gets 4
+blocks); a pack replaces it with `<dimension id>=<blocks>` entries ([Configuration](Configuration.md)). Only new chunks change.
+
+## Parallel terrain for 1.12.2 dimensions (C2ME)
+
+`LegacyChunkGenerator1122` can build a 1.12.2 mod dimension's terrain on several instances of the mod's chunk generator at once
+(`legacyconnector.worldgen.lanes1122`: 0 = half the cores, at most 8; 1 = off), so C2ME's or the game's generation threads are not
+queued behind one instance. Each instance comes from the dimension's world provider (`createChunkGenerator`), like the first one.
+Mods keep per-chunk state on shared objects too (the Betweenlands' biome generators hold their noise and the chunk's biome grid on the
+biome singletons), so a dimension earns it: its first generation builds 64 test chunks on one instance, then twice on several at once,
+and uses them only when every chunk's blocks come out the same (the log says which: "terrain is built by up to N generator instances at
+once" or "... by one generator instance: <why>"). Population stays on the first instance and in order; it learns the structure starts of
+chunks another instance built through `recreateStructures`, the hook 1.12 runs for chunks loaded from disk. Lanes run only beside each
+other, never beside the first instance's terrain, population or structure replay. Thread safety in the shim: `GenLayer`'s chunk seed is
+per thread, `MapGenStructureData` and `MapGenStructure.initializeStructureData` lock the shared per-world structure data. 1.12.2 mod
+dimensions also skip the concentric-ring (stronghold) placement search, which scanned their biome sources at world load.
