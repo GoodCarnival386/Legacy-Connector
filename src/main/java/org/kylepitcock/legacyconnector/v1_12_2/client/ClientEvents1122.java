@@ -177,6 +177,8 @@ public final class ClientEvents1122 {
     // ---------------------------------------------------------------- HUD
 
     private static boolean wantsHud() {
+        // 1.12's renderGameOverlay (and its events) was skipped while the HUD is hidden (F1)
+        if (Minecraft.getInstance().options.hideGui && Minecraft.getInstance().screen == null) return false;
         return wants(RenderGameOverlayEvent.Pre.class) || wants(RenderGameOverlayEvent.Post.class);
     }
 
