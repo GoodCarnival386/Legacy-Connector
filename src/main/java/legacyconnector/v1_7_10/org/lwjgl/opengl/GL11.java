@@ -323,7 +323,13 @@ public class GL11 extends GL11Guard {
             legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureManager.INSTANCE.mcc$noteBinding(texture);
             // a bind on another unit (the lightmap's) is not the texture legacy geometry draws with; the modern renderer binds
             // its own lightmap
-            if (!RenderContext.onDefaultTextureUnit()) return;
+            if (!RenderContext.onDefaultTextureUnit()) {
+                if (org.kylepitcock.legacyconnector.core.glsl.LegacyPrograms.hasPrograms()) {
+                    org.kylepitcock.legacyconnector.core.glsl.LegacyPrograms.bindUnit(RenderContext.activeUnit(),
+                            legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureManager.INSTANCE.mcc$resolve(texture));
+                }
+                return;
+            }
             int tex =legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureManager.INSTANCE.mcc$resolve(texture);
             // an id RenderEngine.getTexture(path) returned for a texture the game had not loaded yet: bind it by its location
             var named = legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureManager.INSTANCE.mcc$handleLocation(tex);

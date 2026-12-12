@@ -713,6 +713,11 @@ public final class RenderContext {
         }
         checkExists(rl);
         State st = st();
+        // a bind on another texture unit while mod shader programs exist feeds their samplers, not the texture legacy geometry draws with
+        if (st.activeUnit != 0 && org.kylepitcock.legacyconnector.core.glsl.LegacyPrograms.hasPrograms()) {
+            org.kylepitcock.legacyconnector.core.glsl.LegacyPrograms.bindUnit(st.activeUnit, rl);
+            return;
+        }
         st.texture = rl;
         st.sheet = null;
         if(st.capture!=null)return;
@@ -838,6 +843,11 @@ public final class RenderContext {
     /** glActiveTexture(GL_TEXTURE0 + n): later GL_TEXTURE_2D switches and binds apply to that unit. */
     public static void setActiveTexture(int unit) {
         st().activeUnit = Math.max(0, Math.min(31, unit - 33984)); // GL_TEXTURE0
+    }
+
+    /** The active texture unit index (0 = GL_TEXTURE0). */
+    public static int activeUnit() {
+        return st().activeUnit;
     }
 
     /** Whether the active unit is the main texture's (binds and GL_TEXTURE_2D act on the drawn texture). */
@@ -1274,7 +1284,9 @@ public final class RenderContext {
      * glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_COLOR), on textures with an opaque black background: black adds nothing there,
      * alpha blended it covered the slot and its neighbours with black squares and starbursts.
      */
-    private static RenderType stated(State s, RenderType base) {
+    private static RenderType stated(State s, RenderType chosen) {
+        // a mod's own shader program is bound (GL20.glUseProgram): the geometry draws through it (docs/wiki/Rendering.md, "Legacy shader programs")
+        final RenderType base = org.kylepitcock.legacyconnector.core.glsl.LegacyProgramTypes.wrap(chosen);
         Frame frame=s.frames.peek();boolean exactDepthState=frame!=null&&frame.exactDepthState;
         // Untextured world glows (AM2's lectern rays) must not occlude geometry behind their transparent edges.
         boolean depthState = (gui(s) != null || exactDepthState || itemMask(s, s.depthFunc)) && !(s.depthFunc == 515 && s.depthWrite && s.colorWrite == 0xF)
