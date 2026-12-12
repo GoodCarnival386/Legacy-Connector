@@ -4,7 +4,9 @@ import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 
 /** Draws items whose model is "built in" (Item.setTileEntityItemStackRenderer); the base renderer draws the tile entity registered for the item, as Forge's did. */
 public class TileEntityItemStackRenderer {
-    public static TileEntityItemStackRenderer instance = new TileEntityItemStackRenderer();
+    /** The game's own renderer; {@link #instance} starts as it and mods replace the field by a wrapper (Botania's pylon). */
+    public static final TileEntityItemStackRenderer mcc$default = new TileEntityItemStackRenderer();
+    public static TileEntityItemStackRenderer instance = mcc$default;
 
     public void renderByItem(ItemStack itemStackIn) {
         if (org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.ITEM_RENDER_STACK.listed()) org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.fire(org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.ITEM_RENDER_STACK, itemStackIn); // coremod hook site (no-op unless listed)

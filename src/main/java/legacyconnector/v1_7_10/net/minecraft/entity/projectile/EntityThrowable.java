@@ -248,6 +248,11 @@ public abstract class EntityThrowable extends Entity implements IProjectile {
         return 0.0F;
     }
 
+    /** Layer: the thrower the client learned from the spawn data. */
+    public void mcc$setThrower(EntityLivingBase thrower) {
+        this.thrower = thrower;
+    }
+
     public EntityLivingBase getThrower() {
         if (thrower == null && throwerName != null && throwerName.length() > 0) {
             thrower = mcc$get$worldObj(this).getPlayerEntityByName(throwerName);

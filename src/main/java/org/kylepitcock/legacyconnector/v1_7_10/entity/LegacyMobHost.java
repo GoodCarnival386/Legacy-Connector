@@ -773,6 +773,12 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, IE
         if (legacy != null) legacy.onCollideWithPlayer(wrap(player));
     }
 
+    /** Forge 1.7.10 {@code shouldRiderSit}: stand-on vehicles (OreSpawn's Hoverboard) say false, and the renderers ask the vehicle. */
+    @Override
+    public boolean shouldRiderSit() {
+        return legacy == null || legacy.shouldRiderSit();
+    }
+
     @Override
     public boolean isPickable() {
         return legacy == null ? super.isPickable() : legacy.canBeCollidedWith();

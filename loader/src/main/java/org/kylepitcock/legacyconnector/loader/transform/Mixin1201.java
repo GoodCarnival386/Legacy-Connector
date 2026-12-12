@@ -162,6 +162,17 @@ final class Mixin1201 {
                 return 1;
             }
         }
+        // an @Accessor / @Invoker whose target member 1.21.1 lacks (renamed, retyped or reshaped) fails the WHOLE mixin at apply time ("No candidates were found")
+        List<String> unresolvable = removeUnresolvableAccessors(node, targets, h);
+        if (!unresolvable.isEmpty()) {
+            st.repair.notes.add("Mixin " + node.name + ": accessor/invoker " + String.join(", ", unresolvable) + " has no target in 1.21.1 and was removed (a caller gets NoSuchMethodError, the rest of the mixin applies)");
+            if ((node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 && node.methods.stream().allMatch(m -> (m.invisibleAnnotations == null || m.invisibleAnnotations.isEmpty()) && (m.visibleAnnotations == null || m.visibleAnnotations.isEmpty()))) {
+                st.droppedClasses.add(node.name);
+                if (node.invisibleAnnotations != null) node.invisibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
+                if (node.visibleAnnotations != null) node.visibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
+                return 1;
+            }
+        }
         st.shadowsRetargeted += retargetInheritedShadowFields(node, targets, h);
         st.unusedShadowsRemoved += rerouteShadowedCalls(node, targets, h, t);
         st.unusedShadowsRemoved += removeUnusedMissingShadows(node, targets, h, st.repair.notes);
@@ -334,6 +345,43 @@ final class Mixin1201 {
     }
 
     private static final String SHADOW = "Lorg/spongepowered/asm/mixin/Shadow;";
+
+    /**
+     * Removes the {@code @Accessor} / {@code @Invoker} methods of a single-target Minecraft mixin whose member is provably absent from 1.21.1 (the index
+     * answers false, not unknown): an invoker by name and exact descriptor, an accessor by field name and type. Returns the names removed.
+     */
+    static List<String> removeUnresolvableAccessors(ClassNode node, List<String> targets, Mc1201Hierarchy h) {
+        List<String> out = new ArrayList<>();
+        if (targets.size() != 1) return out;
+        String target = targets.get(0);
+        if (!target.startsWith("net/minecraft/") || McMembers1201.get(target) == null) return out;
+        List<MethodNode> gone = new ArrayList<>();
+        for (MethodNode m : node.methods) {
+            AnnotationNode inv = find(m.invisibleAnnotations, "Lorg/spongepowered/asm/mixin/gen/Invoker;");
+            if (inv == null) inv = find(m.visibleAnnotations, "Lorg/spongepowered/asm/mixin/gen/Invoker;");
+            AnnotationNode acc = find(m.invisibleAnnotations, "Lorg/spongepowered/asm/mixin/gen/Accessor;");
+            if (acc == null) acc = find(m.visibleAnnotations, "Lorg/spongepowered/asm/mixin/gen/Accessor;");
+            AnnotationNode a = inv != null ? inv : acc;
+            if (a == null) continue;
+            String name = null;
+            if (a.values != null) for (int i = 0; i + 1 < a.values.size(); i += 2) if ("value".equals(a.values.get(i)) && a.values.get(i + 1) instanceof String v) name = v;
+            if (name == null || name.startsWith("<") || name.matches("[fm]_\\d+_.*")) continue; // an SRG name not mapped here: unknown, not absent
+            Boolean found;
+            if (inv != null) {
+                found = hasMember(target, name + m.desc, true, h, new java.util.HashSet<>());
+            } else {
+                Type[] args = Type.getArgumentTypes(m.desc);
+                String desc = args.length == 1 && Type.getReturnType(m.desc).getSort() == Type.VOID ? args[0].getDescriptor()
+                        : args.length == 0 ? Type.getReturnType(m.desc).getDescriptor() : null;
+                if (desc == null) continue;
+                found = hasMember(target, name + ":" + desc, false, h, new java.util.HashSet<>());
+            }
+            if (found != null && !found) gone.add(m);
+        }
+        for (MethodNode m : gone) out.add(m.name + m.desc);
+        node.methods.removeAll(gone);
+        return out;
+    }
 
     /**
      * The first {@code @Shadow} member of the mixin that its single Minecraft target (and the classes above it) does not have in 1.21.1, or null. Mixin would

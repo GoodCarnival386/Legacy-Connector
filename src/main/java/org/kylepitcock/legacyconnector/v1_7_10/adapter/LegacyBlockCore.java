@@ -444,8 +444,22 @@ public final class LegacyBlockCore {
                 return false;
             }
         }
+        // A block whose isOpaqueCube answers differently over time (opaque only while the player is in the mod's dimension) was given
+        // noOcclusion at registration, while it answered false: no face next to it was ever culled. 1.7.10 drew a face only when the block
+        // beside it was not an opaque cube, asked at render time.
+        if (dynamicOpaque == null) dynamicOpaque = org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(legacy.getClass(), "isOpaqueCube");
+        if (dynamicOpaque) {
+            try {
+                if (legacy.isOpaqueCube() && legacy.renderAsNormalBlock()) return true;
+            } catch (RuntimeException | LinkageError e) {
+                LegacyCall.failed("hidesNeighborFace", legacy, e, null);
+            }
+        }
         return host.mcc$super$hidesNeighborFace(level, pos, state, neighborState, dir);
     }
+
+    /** Whether the legacy class overrides isOpaqueCube (null: not asked yet). */
+    private Boolean dynamicOpaque;
 
     /** The states of a host being built (called from its createBlockStateDefinition, inside the Block constructor). */
     static void defineStates(StateDefinition.Builder<net.minecraft.world.level.block.Block, BlockState> builder) {

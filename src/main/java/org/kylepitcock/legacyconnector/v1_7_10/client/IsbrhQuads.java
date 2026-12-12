@@ -139,7 +139,15 @@ final class IsbrhQuads {
         try {
             var atlas = org.kylepitcock.legacyconnector.core.client.StitchedAtlases.blocks();
             TextureAtlasSprite found = atlas.getSprite(rl);
-            return found.contents().name().equals(net.minecraft.client.renderer.texture.MissingTextureAtlasSprite.getLocation()) ? null : found;
+            boolean missing = found.contents().name().equals(net.minecraft.client.renderer.texture.MissingTextureAtlasSprite.getLocation());
+            // a renderer that draws a tile of a sheet by UV (Xycraft's ores) on an ore's deepslate variant: the tile's deepslate form (see DeepSprites)
+            String deep = missing ? null : DeepSprites.sprite(name);
+            if (deep != null && !deep.equals(name)) {
+                net.minecraft.resources.ResourceLocation drl = net.minecraft.resources.ResourceLocation.tryParse(deep);
+                TextureAtlasSprite d = drl == null ? null : atlas.getSprite(drl);
+                if (d != null && !d.contents().name().equals(net.minecraft.client.renderer.texture.MissingTextureAtlasSprite.getLocation())) return d;
+            }
+            return missing ? null : found;
         } catch (RuntimeException e) {
             return null;
         }

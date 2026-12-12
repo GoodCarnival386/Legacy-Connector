@@ -173,9 +173,17 @@ public class BiomeDecorator {
         int cx = chunk_X, cz = chunk_Z;
         bus.post(new legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.DecorateBiomeEvent.Pre(world, rand, cx, cz));
         // vanilla's ore pass came next; the modern biome makes the ores, but mods generate theirs from its events (Fisk's ores)
-        var ores = legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.ORE_GEN_BUS;
-        ores.post(new legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.OreGenEvent.Pre(world, rand, cx, cz));
-        ores.post(new legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.OreGenEvent.Post(world, rand, cx, cz));
+        // A mod dimension's generator never runs the modern biome's own features (ores, sand and clay discs, flowers, springs...): the
+        // legacy decorator makes them as 1.7.10 did. The vanilla dimensions and the overworld presets still get them from the modern biome.
+        boolean own = ownsDecoration(world);
+        if (own) {
+            generateOres();
+            sandAndClay(world, rand, cx, cz);
+        } else {
+            var ores = legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.ORE_GEN_BUS;
+            ores.post(new legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.OreGenEvent.Pre(world, rand, cx, cz));
+            ores.post(new legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.OreGenEvent.Post(world, rand, cx, cz));
+        }
         int trees = treesPerChunk;
         if (rand.nextInt(10) == 0) trees++;
         if (trees > 0 && legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.TerrainGen.decorate(world, rand, cx, cz,
@@ -206,6 +214,134 @@ public class BiomeDecorator {
                 if (gen != null) gen.generate(world, rand, x, y, z);
             }
         }
+        if (own) smallFeatures(world, rand, cx, cz, biome);
         bus.post(new legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.DecorateBiomeEvent.Post(world, rand, cx, cz));
+    }
+
+    /** Whether the world is a mod dimension (its terrain is the mod's chunk provider; no modern biome features run there). */
+    private static boolean ownsDecoration(World world) {
+        try {
+            var provider = World.mcc$get$provider(world);
+            if (provider == null) return false;
+            int id = provider.dimensionId;
+            return id != -1 && id != 0 && id != 1;
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
+    private boolean decorates(World w, Random r, int cx, int cz, legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.DecorateBiomeEvent.Decorate.EventType t) {
+        return legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.TerrainGen.decorate(w, r, cx, cz, t);
+    }
+
+    /** Vanilla's sand, clay and gravel discs, before the trees. */
+    private void sandAndClay(World w, Random r, int cx, int cz) {
+        var t = legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.DecorateBiomeEvent.Decorate.EventType.SAND;
+        if (decorates(w, r, cx, cz, t)) {
+            for (int i = 0; i < sandPerChunk2; i++) {
+                int x = cx + r.nextInt(16) + 8, z = cz + r.nextInt(16) + 8;
+                sandGen.generate(w, r, x, w.getTopSolidOrLiquidBlock(x, z), z);
+            }
+        }
+        if (decorates(w, r, cx, cz, legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.DecorateBiomeEvent.Decorate.EventType.CLAY)) {
+            for (int i = 0; i < clayPerChunk; i++) {
+                int x = cx + r.nextInt(16) + 8, z = cz + r.nextInt(16) + 8;
+                clayGen.generate(w, r, x, w.getTopSolidOrLiquidBlock(x, z), z);
+            }
+        }
+        if (decorates(w, r, cx, cz, legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.DecorateBiomeEvent.Decorate.EventType.SAND_PASS2)) {
+            for (int i = 0; i < sandPerChunk; i++) {
+                int x = cx + r.nextInt(16) + 8, z = cz + r.nextInt(16) + 8;
+                gravelAsSandGen.generate(w, r, x, w.getTopSolidOrLiquidBlock(x, z), z);
+            }
+        }
+    }
+
+    /** Vanilla's flowers, mushrooms, reeds, cacti, pumpkins and springs, after the trees and grass. */
+    private void smallFeatures(World w, Random r, int cx, int cz, BiomeGenBase biome) {
+        if (bigMushroomsPerChunk > 0 && decorates(w, r, cx, cz, legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.DecorateBiomeEvent.Decorate.EventType.BIG_SHROOM)) {
+            for (int i = 0; i < bigMushroomsPerChunk; i++) {
+                int x = cx + r.nextInt(16) + 8, z = cz + r.nextInt(16) + 8;
+                bigMushroomGen.generate(w, r, x, w.getHeightValue(x, z), z);
+            }
+        }
+        var ev = legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.DecorateBiomeEvent.Decorate.EventType.values();
+        if (decorates(w, r, cx, cz, ev[5])) { // FLOWERS
+            for (int i = 0; i < flowersPerChunk; i++) {
+                int x = cx + r.nextInt(16) + 8, z = cz + r.nextInt(16) + 8;
+                int y = r.nextInt(w.getHeightValue(x, z) + 32);
+                // the biome's flower (dandelion or poppy by default; modded biomes name their own)
+                String name = biome.func_150572_a(r, x, y, z);
+                var flower = name == null ? null : legacyconnector.v1_7_10.net.minecraft.block.BlockFlower.func_149857_e(name);
+                if (flower != null && flower.getMaterial() != legacyconnector.v1_7_10.net.minecraft.block.material.Material.air) {
+                    var gen = new legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenFlowers(flower);
+                    gen.func_150550_a(flower, legacyconnector.v1_7_10.net.minecraft.block.BlockFlower.func_149856_f(name));
+                    gen.generate(w, r, x, y, z);
+                } else {
+                    yellowFlowerGen.generate(w, r, x, y, z);
+                }
+            }
+        }
+        if (deadBushPerChunk > 0 && decorates(w, r, cx, cz, ev[3])) { // DEAD_BUSH
+            var bush = new legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenDeadBush(legacyconnector.v1_7_10.net.minecraft.init.Blocks.deadbush);
+            for (int i = 0; i < deadBushPerChunk; i++) {
+                int x = cx + r.nextInt(16) + 8, z = cz + r.nextInt(16) + 8;
+                int top = w.getHeightValue(x, z) * 2;
+                if (top > 0) bush.generate(w, r, x, r.nextInt(top), z);
+            }
+        }
+        if (waterlilyPerChunk > 0 && decorates(w, r, cx, cz, ev[4])) { // LILYPAD
+            for (int i = 0; i < waterlilyPerChunk; i++) {
+                int x = cx + r.nextInt(16) + 8, z = cz + r.nextInt(16) + 8;
+                int top = w.getHeightValue(x, z) * 2;
+                if (top <= 0) continue;
+                int y = r.nextInt(top);
+                while (y > 0 && w.isAirBlock(x, y - 1, z)) y--;
+                waterlilyGen.generate(w, r, x, y, z);
+            }
+        }
+        if (decorates(w, r, cx, cz, ev[12])) { // SHROOM
+            for (int i = 0; i < mushroomsPerChunk; i++) {
+                if (r.nextInt(4) == 0) {
+                    int x = cx + r.nextInt(16) + 8, z = cz + r.nextInt(16) + 8;
+                    mushroomBrownGen.generate(w, r, x, w.getHeightValue(x, z), z);
+                }
+                if (r.nextInt(8) == 0) {
+                    int x = cx + r.nextInt(16) + 8, z = cz + r.nextInt(16) + 8;
+                    int top = w.getHeightValue(x, z) * 2;
+                    if (top > 0) mushroomRedGen.generate(w, r, x, r.nextInt(top), z);
+                }
+            }
+            if (r.nextInt(4) == 0) mushroomBrownGen.generate(w, r, cx + r.nextInt(16) + 8, r.nextInt(128), cz + r.nextInt(16) + 8);
+            if (r.nextInt(8) == 0) mushroomRedGen.generate(w, r, cx + r.nextInt(16) + 8, r.nextInt(128), cz + r.nextInt(16) + 8);
+        }
+        if (decorates(w, r, cx, cz, ev[9])) { // REED
+            for (int i = 0; i < reedsPerChunk; i++) {
+                int x = cx + r.nextInt(16) + 8, z = cz + r.nextInt(16) + 8;
+                int top = w.getHeightValue(x, z) * 2;
+                if (top > 0) reedGen.generate(w, r, x, r.nextInt(top), z);
+            }
+            for (int i = 0; i < 10; i++) reedGen.generate(w, r, cx + r.nextInt(16) + 8, r.nextInt(128), cz + r.nextInt(16) + 8);
+        }
+        if (decorates(w, r, cx, cz, ev[8]) && r.nextInt(32) == 0) { // PUMPKIN
+            new legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenPumpkin().generate(w, r, cx + r.nextInt(16) + 8, r.nextInt(128), cz + r.nextInt(16) + 8);
+        }
+        if (cactiPerChunk > 0 && decorates(w, r, cx, cz, ev[1])) { // CACTUS
+            for (int i = 0; i < cactiPerChunk; i++) {
+                int x = cx + r.nextInt(16) + 8, z = cz + r.nextInt(16) + 8;
+                int top = w.getHeightValue(x, z) * 2;
+                if (top > 0) cactusGen.generate(w, r, x, r.nextInt(top), z);
+            }
+        }
+        if (generateLakes && decorates(w, r, cx, cz, ev[7])) { // LAKE: the water and lava springs
+            var water = new legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenLiquids(legacyconnector.v1_7_10.net.minecraft.init.Blocks.flowing_water);
+            var lava = new legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenLiquids(legacyconnector.v1_7_10.net.minecraft.init.Blocks.flowing_lava);
+            for (int i = 0; i < 50; i++) {
+                water.generate(w, r, cx + r.nextInt(16) + 8, r.nextInt(r.nextInt(248) + 8), cz + r.nextInt(16) + 8);
+            }
+            for (int i = 0; i < 20; i++) {
+                lava.generate(w, r, cx + r.nextInt(16) + 8, r.nextInt(r.nextInt(r.nextInt(240) + 8) + 8), cz + r.nextInt(16) + 8);
+            }
+        }
     }
 }

@@ -95,7 +95,19 @@ public final class LegacyHosts {
     public static synchronized Info register(Class<?> cls, String name, String modId, String legacyName, int trackingRange, int updateFrequency,
             boolean velocityUpdates) {
         Info existing = BY_CLASS.get(cls);
-        if (existing != null) return existing;
+        if (existing != null) {
+            // registerGlobalEntityID made the type with default tracker values; the mod's registerModEntity says the real ones
+            if (DEFAULT_TRACKED.remove(cls) && trackingFor(cls) == null) {
+                try {
+                    patchInt(existing.type(), "clientTrackingRange", Math.max(4, (trackingRange + 15) / 16));
+                    patchInt(existing.type(), "updateInterval", Math.max(1, updateFrequency));
+                    patchVelocity(existing.type(), velocityUpdates);
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    LOG.warn("Could not apply the tracker settings of {}: {}", cls.getName(), e.toString());
+                }
+            }
+            return existing;
+        }
         int[] override = trackingFor(cls);
         if (override != null) {
             trackingRange = override[0];
@@ -154,6 +166,13 @@ public final class LegacyHosts {
         }
     }
 
+    /** Classes registered by {@code registerGlobalEntityID} only, with the default tracker values a later {@code registerModEntity} replaces. */
+    private static final Set<Class<?>> DEFAULT_TRACKED = ConcurrentHashMap.newKeySet();
+
+    public static void markDefaultTracking(Class<?> cls) {
+        DEFAULT_TRACKED.add(cls);
+    }
+
     private static final Map<Class<?>, int[]> TRACKING_OVERRIDES = new ConcurrentHashMap<>();
 
     /** The override of the class itself, else of the first registered class it is an instance of ({@code handleEntityTrackers} used {@code isInstance}). */
@@ -183,6 +202,14 @@ public final class LegacyHosts {
                 LOG.warn("Could not change the tracker settings of {} after its registration: {}", c.getName(), e.toString());
             }
         }
+    }
+
+    /** NeoForge's EntityType asks {@code trackDeltasSupplier} (a final field set by the builder) whether velocity updates are sent. */
+    private static void patchVelocity(EntityType<?> type, boolean velocity) throws ReflectiveOperationException {
+        java.lang.reflect.Field f = EntityType.class.getDeclaredField("trackDeltasSupplier");
+        f.setAccessible(true);
+        java.util.function.Predicate<EntityType<?>> p = t -> velocity;
+        f.set(type, p);
     }
 
     private static void patchInt(EntityType<?> type, String field, int value) throws ReflectiveOperationException {
@@ -527,6 +554,26 @@ public final class LegacyHosts {
      * {@code checkSpawnRules}): vanilla's darkness rule on top of it kept every monster that overrides that method from ever spawning in
      * light (mods' NPCs, glowing creatures, whole lit dimensions). Without a placement NeoForge lets them spawn inside blocks and in the air.
      */
+    /**
+     * Placement of the creature kinds: a mob on a {@code waterCreature} spawn list spawned in water in 1.7.10
+     * ({@code SpawnerAnimals.canCreatureTypeSpawnAtLocation}: water at the position, no solid block above), one on another list on the ground; one
+     * on both (OreSpawn's frogs) accepts either. The lists are read when the first spawn is tried (the mods have registered them by then).
+     */
+    private static final net.minecraft.world.entity.SpawnPlacementType LEGACY_PLACEMENT = (level, pos, type) -> {
+        Info i = BY_TYPE.get(type);
+        boolean ground = net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND.isSpawnPositionOk(level, pos, type);
+        if (i == null) return ground;
+        Class<?> cls = i.legacyClass();
+        var water = legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType.waterCreature;
+        if (!org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyEntitySpawns.listedAs(cls, water)
+                && !(type.getCategory() == MobCategory.WATER_CREATURE && !org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyEntitySpawns.listedOtherThan(cls, water))) {
+            return ground;
+        }
+        boolean inWater = level.getFluidState(pos).is(net.minecraft.tags.FluidTags.WATER)
+                && !level.getBlockState(pos.above()).isRedstoneConductor(level, pos.above());
+        return inWater || (ground && org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyEntitySpawns.listedOtherThan(cls, water));
+    };
+
     public static void onSpawnPlacements(net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent event) {
         for (EntityType<?> type : allTypes()) {
             Info i = BY_TYPE.get(type);
@@ -534,7 +581,7 @@ public final class LegacyHosts {
             boolean monster = i.kind() == Kind.MONSTER;
             @SuppressWarnings({"unchecked", "rawtypes"})
             EntityType<? extends net.minecraft.world.entity.Mob> mobType = (EntityType) type;
-            event.register(mobType, net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+            event.register(mobType, monster ? net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND : LEGACY_PLACEMENT, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                     (t, level, reason, pos, random) -> (!monster || level.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL)
                             && net.minecraft.world.entity.Mob.checkMobSpawnRules(t, level, reason, pos, random),
                     net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);

@@ -330,6 +330,7 @@ public final class DataConverter1201 {
             }
             if (dir.equals("loot_table") || dir.equals("loot_modifiers") || dir.equals("predicate")) loot(root, c);
             if (dir.equals("dimension_type") && root.isJsonObject()) dimensionType(root.getAsJsonObject(), c);
+            if (dir.equals("damage_type") && root.isJsonObject()) damageType(root.getAsJsonObject(), c);
             if (np.contains("/worldgen/structure_set/") && root.isJsonObject()) structureSet(root.getAsJsonObject(), c);
             if (np.contains("/worldgen/") || dir.equals("dimension_type")) worldgenShapes(root, c);
             if (np.contains("/lithostitched/worldgen_modifier/") && root.isJsonObject()) modLoadedPredicate(root.getAsJsonObject(), c);
@@ -348,6 +349,24 @@ public final class DataConverter1201 {
         }
         c.flush(stats);
         return outs;
+    }
+
+    /**
+     * A damage type whose "effects" / "scaling" / "death_message_type" is not one of the 1.21.1 enum names (a mod wrote "effects": "none"): 1.20.1
+     * read these optional fields leniently and fell back to the default, 1.21.1 rejects the whole damage type, and with it the registry load (no world opens).
+     */
+    static void damageType(JsonObject o, Ctx c) {
+        String[][] enums = {
+            {"effects", "hurt,thorns,drowning,burning,poking,freezing"},
+            {"scaling", "never,when_caused_by_living_non_player,always"},
+            {"death_message_type", "default,fall_variants,intentional_game_design"}};
+        for (String[] e : enums) {
+            if (!o.has(e[0])) continue;
+            JsonElement v = o.get(e[0]);
+            if (v.isJsonPrimitive() && v.getAsJsonPrimitive().isString() && java.util.Arrays.asList(e[1].split(",")).contains(v.getAsString())) continue;
+            o.remove(e[0]);
+            c.hit("damage_type_enum");
+        }
     }
 
     /**

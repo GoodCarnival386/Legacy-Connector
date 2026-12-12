@@ -177,7 +177,12 @@ public final class LegacyBiomes {
      */
     private static void contributeTags(Map<String, Supplier<byte[]>> out) {
         Map<String, String> templates = new java.util.LinkedHashMap<>();
-        for (BiomeGenBase b : modBiomes()) templates.put(b.mcc$modernId().toString(), "minecraft:" + templateFor(b));
+        for (BiomeGenBase b : modBiomes()) {
+            // A biome in no BiomeManager list never generated in a default overworld (it belongs to a mod dimension, like one built on the
+            // plains template for it): it joins no vanilla or common tag, or the overworld's mob spawns, ores and structures that key on
+            // those tags would apply in the dimension too.
+            if (inBiomeManagerList(b)) templates.put(b.mcc$modernId().toString(), "minecraft:" + templateFor(b));
+        }
         contributeTags(out, templates);
     }
 
@@ -203,6 +208,17 @@ public final class LegacyBiomes {
             }
         }
         writeTags(out, membership);
+    }
+
+    private static boolean inBiomeManagerList(BiomeGenBase b) {
+        try {
+            for (legacyconnector.v1_7_10.net.minecraftforge.common.BiomeManager.BiomeType type : legacyconnector.v1_7_10.net.minecraftforge.common.BiomeManager.BiomeType.values()) {
+                for (var e : legacyconnector.v1_7_10.net.minecraftforge.common.BiomeManager.getBiomes(type)) if (e.biome == b) return true;
+            }
+        } catch (RuntimeException | LinkageError e) {
+            return true; // cannot tell: keep the tags
+        }
+        return false;
     }
 
     /** Session caches of what {@link #contributeTags} and {@link #template} read from the game's jars ({@code perf.biomeJarCache}). */

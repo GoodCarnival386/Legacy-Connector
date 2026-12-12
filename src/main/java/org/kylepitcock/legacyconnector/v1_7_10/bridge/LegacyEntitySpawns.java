@@ -123,6 +123,31 @@ public final class LegacyEntitySpawns {
         return false;
     }
 
+    /** The legacy creature types each mob class is listed under (filled when the spawn modifiers are generated; read by the spawn placement). */
+    private static final Map<Class<?>, Set<EnumCreatureType>> LISTED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Whether the mob class is on a spawn list of the given legacy creature type. */
+    public static boolean listedAs(Class<?> cls, EnumCreatureType type) {
+        Set<EnumCreatureType> t = LISTED.get(cls);
+        return t != null && t.contains(type);
+    }
+
+    /** Whether the mob class is on a spawn list of any other type than the given one. */
+    public static boolean listedOtherThan(Class<?> cls, EnumCreatureType type) {
+        Set<EnumCreatureType> t = LISTED.get(cls);
+        if (t == null) return false;
+        for (EnumCreatureType e : t) if (e != type) return true;
+        return false;
+    }
+
+    private static net.minecraft.world.entity.MobCategory chosenCategory(Set<EnumCreatureType> all, EnumCreatureType own) {
+        if (all == null || all.size() < 2) return own.mcc$modern();
+        for (EnumCreatureType t : new EnumCreatureType[] {EnumCreatureType.monster, EnumCreatureType.waterCreature, EnumCreatureType.creature, EnumCreatureType.ambient}) {
+            if (all.contains(t)) return t.mcc$modern();
+        }
+        return own.mcc$modern();
+    }
+
     /** Writes exact ids and optional common-family tags, returning the generated tag reference. */
     public static String biomeTag(Map<String, Supplier<byte[]>> out, String tag, Iterable<String> biomes) {
         JsonObject tagJson = new JsonObject();
@@ -152,10 +177,14 @@ public final class LegacyEntitySpawns {
         int n = 0;
         List<EntityRegistry.Spawn> spawns = new ArrayList<>(EntityRegistry.mcc$spawns());
         spawns.addAll(vanillaListAdditions(spawns));
+        // a mob listed under several creature types has one modern category: the most specific one wins, whatever order the mod listed
+        Map<Class<?>, Set<EnumCreatureType>> listed = new java.util.HashMap<>();
+        for (EntityRegistry.Spawn s : spawns) if (s.weight() > 0 && s.type() != null) listed.computeIfAbsent(s.entityClass(), k -> new LinkedHashSet<>()).add(s.type());
+        LISTED.putAll(listed);
         for (EntityRegistry.Spawn s : spawns) {
             LegacyHosts.Info info = LegacyHosts.info(s.entityClass());
             if (info == null || s.weight() <= 0) continue;
-            adoptCategory(info.type(), s.type().mcc$modern());
+            adoptCategory(info.type(), chosenCategory(listed.get(s.entityClass()), s.type()));
             Set<String> biomes = new LinkedHashSet<>();
             for (BiomeGenBase b : s.biomes()) {
                 ResourceLocation id = modernBiome(b);

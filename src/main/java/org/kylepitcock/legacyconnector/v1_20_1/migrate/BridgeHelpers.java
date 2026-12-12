@@ -186,4 +186,23 @@ public final class BridgeHelpers {
             return net.minecraft.world.level.pathfinder.PathType.OPEN;
         }
     }
+
+    private static java.lang.reflect.Field evaluatorContext;
+
+    /**
+     * 1.20.1's inherited {@code NodeEvaluator.level} (the PathNavigationRegion the evaluator was prepared with); 1.21.1 keeps it in {@code currentContext.level()}
+     * (a PathNavigationRegion at runtime: PathNavigation hands its region to prepare). Reads before prepare give null as in 1.20.1.
+     */
+    public static net.minecraft.world.level.PathNavigationRegion evaluatorLevel(net.minecraft.world.level.pathfinder.NodeEvaluator evaluator) {
+        try {
+            if (evaluatorContext == null) {
+                evaluatorContext = net.minecraft.world.level.pathfinder.NodeEvaluator.class.getDeclaredField("currentContext");
+                evaluatorContext.setAccessible(true);
+            }
+            var ctx = (net.minecraft.world.level.pathfinder.PathfindingContext) evaluatorContext.get(evaluator);
+            return ctx != null && ctx.level() instanceof net.minecraft.world.level.PathNavigationRegion r ? r : null;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
 }

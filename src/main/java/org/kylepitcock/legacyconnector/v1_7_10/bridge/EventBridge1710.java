@@ -1132,6 +1132,20 @@ public final class EventBridge1710 {
                     (int) Math.signum(e.getScrollDeltaY()) * 120, -1, false);
             if (forge().post(event)) e.setCanceled(true);
         });
+        // Forge 1.7.10 posted MouseEvent for plain mouse movement too (button -1, dx/dy = movement, positive y up)
+        double[] lastPos = {Double.NaN, Double.NaN};
+        gameBus.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) -> {
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            var mh = mc.mouseHandler;
+            double x = mh.xpos(), y = mh.ypos(), px = lastPos[0], py = lastPos[1];
+            lastPos[0] = x;
+            lastPos[1] = y;
+            if (mc.screen != null || mc.player == null || Double.isNaN(px) || !mh.isMouseGrabbed()) return;
+            int dx = (int) Math.round(x - px), dy = (int) Math.round(py - y);
+            if ((dx == 0 && dy == 0) || !wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.MouseEvent.class)) return;
+            if (!mouseEventsInGame()) return;
+            forge().post(new legacyconnector.v1_7_10.net.minecraftforge.client.event.MouseEvent((int) x, (int) y, dx, dy, 0, -1, false));
+        });
         gameBus.addListener((net.neoforged.neoforge.client.event.InputEvent.MouseButton.Pre e) -> {
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.MouseEvent.class)) return;
             if (!mouseEventsInGame()) return;

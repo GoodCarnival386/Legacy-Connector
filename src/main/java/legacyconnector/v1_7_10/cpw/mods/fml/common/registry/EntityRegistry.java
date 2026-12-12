@@ -178,12 +178,16 @@ public class EntityRegistry {
     }
 
     public static void registerGlobalEntityID(Class<?> entityClass, String entityName, int id) {
+        boolean fresh = LegacyHosts.info(entityClass) == null;
         LegacyHosts.register(entityClass, entityName, activeModId(entityClass), 80, 3, true);
+        if (fresh) LegacyHosts.markDefaultTracking(entityClass);
         legacyconnector.v1_7_10.net.minecraft.entity.EntityList.addMapping(entityClass, entityName, id);
     }
 
     public static void registerGlobalEntityID(Class<?> entityClass, String entityName, int id, int backgroundEggColour, int foregroundEggColour) {
+        boolean fresh = LegacyHosts.info(entityClass) == null;
         LegacyHosts.register(entityClass, entityName, activeModId(entityClass), 80, 3, true);
+        if (fresh) LegacyHosts.markDefaultTracking(entityClass);
         // The egg is created by EntityList when the egg info is recorded.
         legacyconnector.v1_7_10.net.minecraft.entity.EntityList.addMapping(entityClass, entityName, id, backgroundEggColour, foregroundEggColour);
     }

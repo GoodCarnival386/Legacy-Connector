@@ -36,7 +36,7 @@ public final class LegacyPlayerPose {
             var legacy = EntityBridge.wrap(player);
             for (ModelBiped m : new ModelBiped[] {hooked, plain}) {
                 m.isSneak = player.isCrouching();
-                m.isRiding = player.isPassenger();
+                m.isRiding = player.isPassenger() && (player.getVehicle() == null || player.getVehicle().shouldRiderSit());
                 m.isChild = false;
                 m.onGround = body.attackTime;
                 m.heldItemRight = player.getMainHandItem().isEmpty() ? 0 : 1;

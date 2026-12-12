@@ -93,9 +93,9 @@ public class LegacyChunkGenerator extends ChunkGenerator {
         return world != null && world.mcc$levelObject() instanceof net.minecraft.server.level.ServerLevel level && isLegacy(level);
     }
 
-    /** The mod's chunk provider if it has been created, else null. */
+    /** The mod's chunk provider (created now when nothing generated a chunk yet: spawns in already generated chunks after a restart), null if it cannot be made. */
     public IChunkProvider mcc$provider() {
-        return legacy;
+        return legacy();
     }
 
     /** The legacy world type of a world preset whose overworld this generates ("" for a mod dimension). */

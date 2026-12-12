@@ -35,6 +35,13 @@ public final class AbsentDependencyStubber {
         int stubbed = 0;
         for (MethodNode m : node.methods) {
             if (m.instructions.size() == 0 || guarded(m) || patternOnly(m)) continue;
+            String unverifiable = failsVerification(node.name, m, hierarchy);
+            if (unverifiable != null) {
+                failWhole(m, unverifiable);
+                if (report != null) report.absentRequiredLibClass(hierarchy, unverifiable.replace('.', '/'), node.name);
+                stubbed++;
+                continue;
+            }
             if (stubMethod(m, hierarchy, report, node.name)) stubbed++;
         }
         return stubbed;
@@ -51,6 +58,121 @@ public final class AbsentDependencyStubber {
             if (list != null) for (var a : list) if (PATTERN_ANNOTATIONS.contains(a.desc)) return true;
         }
         return false;
+    }
+
+    /**
+     * The absent class the JVM's verifier would have to load to verify this method, or null. A value of an absent class type that is
+     * passed to a parameter (or receiver, field, return type) of another class type needs that class loaded for the assignability
+     * check, so on a real JVM the whole class fails to link and none of the method runs (IC2's BuildCraft submodule adds a canner
+     * recipe first and only then reaches the oil fluid list: with the stubbed class verifying, the recipe was added with an empty
+     * output). Types are tracked by a light data-flow pass; a value whose type is unknown (merged, loaded from a local of a loop) is
+     * never reported, so this only fires where the verifier certainly loads the class.
+     */
+    private static String failsVerification(String owner, MethodNode m, Hierarchy h) {
+        if (m.name.startsWith("<")) return null;
+        boolean any = false;
+        for (AbstractInsnNode n : m.instructions) {
+            if (missingIn(n, h) != null) {
+                any = true;
+                break;
+            }
+        }
+        if (!any) return null;
+        org.objectweb.asm.tree.analysis.Frame<org.objectweb.asm.tree.analysis.BasicValue>[] frames;
+        try {
+            frames = new org.objectweb.asm.tree.analysis.Analyzer<>(new TypedInterpreter()).analyze(owner, m);
+        } catch (org.objectweb.asm.tree.analysis.AnalyzerException | RuntimeException e) {
+            return null;
+        }
+        AbstractInsnNode[] insns = m.instructions.toArray();
+        for (int i = 0; i < insns.length; i++) {
+            var f = frames[i];
+            if (f == null) continue;
+            AbstractInsnNode insn = insns[i];
+            String bad = null;
+            if (insn instanceof MethodInsnNode mi) {
+                Type[] args = Type.getArgumentTypes(mi.desc);
+                int top = f.getStackSize();
+                for (int a = 0; a < args.length && bad == null; a++) {
+                    bad = loaded(h, f.getStack(top - args.length + a).getType(), args[a]);
+                }
+                if (bad == null && mi.getOpcode() != Opcodes.INVOKESTATIC && mi.getOpcode() != Opcodes.INVOKEINTERFACE) {
+                    bad = loaded(h, f.getStack(top - args.length - 1).getType(), Type.getObjectType(mi.owner));
+                }
+            } else if (insn instanceof FieldInsnNode fi && (fi.getOpcode() == Opcodes.PUTFIELD || fi.getOpcode() == Opcodes.PUTSTATIC)) {
+                int top = f.getStackSize();
+                bad = loaded(h, f.getStack(top - 1).getType(), Type.getType(fi.desc));
+            } else if (insn.getOpcode() == Opcodes.ARETURN) {
+                bad = loaded(h, f.getStack(f.getStackSize() - 1).getType(), Type.getReturnType(m.desc));
+            }
+            if (bad != null) return bad.replace('/', '.');
+        }
+        return null;
+    }
+
+    /** The absent class of {@code value} when assigning it to {@code target} makes the verifier load it, else null. */
+    private static String loaded(Hierarchy h, Type value, Type target) {
+        if (value == null || value.getSort() != Type.OBJECT || target.getSort() != Type.OBJECT) return null;
+        String v = value.getInternalName();
+        String t = target.getInternalName();
+        if (v.equals(t) || t.equals("java/lang/Object") || v.equals("null") || absent(h, v) == null) return null;
+        var info = h.find(t);
+        if (info != null && (info.access & Opcodes.ACC_INTERFACE) != 0) return null;
+        return v;
+    }
+
+    /** Light type tracking for reference values (ASM's BasicInterpreter forgets them). */
+    private static final class TypedInterpreter extends org.objectweb.asm.tree.analysis.BasicInterpreter {
+        TypedInterpreter() {
+            super(Opcodes.ASM9);
+        }
+
+        @Override
+        public org.objectweb.asm.tree.analysis.BasicValue newValue(Type type) {
+            if (type != null && (type.getSort() == Type.OBJECT || type.getSort() == Type.ARRAY)) {
+                return new org.objectweb.asm.tree.analysis.BasicValue(type);
+            }
+            return super.newValue(type);
+        }
+
+        @Override
+        public org.objectweb.asm.tree.analysis.BasicValue binaryOperation(AbstractInsnNode insn,
+                org.objectweb.asm.tree.analysis.BasicValue a, org.objectweb.asm.tree.analysis.BasicValue b)
+                throws org.objectweb.asm.tree.analysis.AnalyzerException {
+            if (insn.getOpcode() == Opcodes.AALOAD) {
+                Type arr = a.getType();
+                if (arr != null && arr.getSort() == Type.ARRAY) {
+                    return newValue(arr.getDimensions() > 1 ? Type.getType(arr.getDescriptor().substring(1)) : arr.getElementType());
+                }
+                return newValue(Type.getObjectType("java/lang/Object"));
+            }
+            return super.binaryOperation(insn, a, b);
+        }
+
+        @Override
+        public org.objectweb.asm.tree.analysis.BasicValue merge(org.objectweb.asm.tree.analysis.BasicValue a,
+                org.objectweb.asm.tree.analysis.BasicValue b) {
+            if (a.equals(b)) return a;
+            if (a.isReference() && b.isReference()) return org.objectweb.asm.tree.analysis.BasicValue.REFERENCE_VALUE;
+            return org.objectweb.asm.tree.analysis.BasicValue.UNINITIALIZED_VALUE;
+        }
+    }
+
+    /** The method body becomes the throw of the class the verifier would not have been able to load. */
+    private static void failWhole(MethodNode m, String missing) {
+        InsnList body = new InsnList();
+        body.add(new TypeInsnNode(Opcodes.NEW, "java/lang/NoClassDefFoundError"));
+        body.add(new InsnNode(Opcodes.DUP));
+        body.add(new LdcInsnNode(missing));
+        body.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, "java/lang/NoClassDefFoundError", "<init>", "(Ljava/lang/String;)V", false));
+        body.add(new InsnNode(Opcodes.ATHROW));
+        m.instructions.clear();
+        m.instructions.add(body);
+        m.tryCatchBlocks.clear();
+        m.localVariables = null;
+        m.visibleLocalVariableAnnotations = null;
+        m.invisibleLocalVariableAnnotations = null;
+        m.maxStack = Math.max(m.maxStack, 3);
     }
 
     /**
