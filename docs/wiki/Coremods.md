@@ -70,6 +70,37 @@ Each class below is a reason for "no equivalent"; examples are real sites.
 
 The per-site reasons are in the state files, so a site found there is not worth re-investigating without new information.
 
+## Class swaps (a coremod makes the game construct its subclass)
+
+Some coremods do not patch a method but change which class the game constructs: Galacticraft's transformer makes `PlayerList` build `GCEntityPlayerMP` in place
+of `EntityPlayerMP`, `PlayerControllerMP` build `GCEntityClientPlayerMP`, `NetHandlerPlayClient` build `GCEntityOtherPlayerMP`. The
+subclass overrides game methods (`move`, `updateRidden`, `dismountRidingEntity`, `attackEntityFrom`, `onUpdate`...) and the mod's own logic lives there.
+
+- **Recording.** The scan (`CoremodClassSwaps`) compares each class before and after the transformers: a `NEW` of a Minecraft class that became a `NEW` of a
+  non-Minecraft class with the same constructor descriptor is a swap (kind `new`). A changed superclass of a Minecraft class (kind `super`) is recorded and
+  reported only. The list is the state file `coremod-swaps-<mc>.txt` beside `coremod-hooks-<mc>.txt` in `.legacyconnector/cache` (lines
+  `kind TAB vanilla TAB mod TAB site TAB ctorDesc`, SRG names), one INFO line at start-up and a section of the full report.
+- **Replay** (`core/swap`, 1.7.10 and 1.12.2; `AbstractPlayerSwaps` plus `PlayerSwaps1710` / `PlayerSwaps1122`). The legacy view of a real player is built as an
+  instance of the mod subclass with the mod's own constructor, under a view binding that makes the shim's base constructors adopt the modern player (no stand-in
+  fake player). Mixins at the head of the modern methods (`PlayerSwap*Mixin`, listed in `Mixin-Audit.md`) ask `PlayerSwapRuntime` whether the view's class
+  overrides the slot; if so the override runs, and its `super` call reaches the shim, which marks the forward to the modern method with `SwapGuard`
+  (a nested modern call inside the same slot runs natively, so there is no recursion). Tick-like slots have no shim behaviour of their own for a view: while
+  `SwapGuard.inside` is set the shim's `onUpdate`/`onLivingUpdate` call the modern `tick`/`aiStep`.
+- **Slots** (`SwapSlot`): tick, living update, ride (`updateRidden`), dismount, mount (`startRiding`; 1.7.10 `mountEntity(vehicle)` both ways), move, wake up, hurt,
+  knockback, spectator (1.12.2 only), sneaking, inside wall. The start-up report names the overrides of the swapped class that are forwarded and the ones
+  with "no place yet" (no modern call point: `isServerWorld`, `getEyeHeight` of the player, `getBedOrientationInDegrees`, `getLocationCape`,
+  `getBrightnessForRender`, `clonePlayer`, `setInPortal`...). New slots are a mixin handler, a `SwapGuard.forward` in the shim and a case in the adapter.
+- **Limits.** Only classes constructed through a recorded `new` are swapped; entities other than players are not (the mechanism is the same, the slots are
+  not written). The override's `super` calls are the shim, so a coremod that also edits a base method sees its own change twice only if both are replayed. The
+  client slots have not been exercised in a game client.
+
+## Reading the scan when a transformer rewrites every class
+
+A transformer that routes every class through ASM (Galacticraft's reference rewrite) changes bytes everywhere; the scan therefore compares structure (members,
+instructions), not bytes (`CoremodHookDiscovery.sameStructure`). Transformers are shown the obfuscated names (`NotchNames`), and the stand-in
+`FMLDeobfuscatingRemapper.unmap` maps SRG to the obfuscated names as FML did, since coremods build their tables with it. Before this, runtime recording of such a
+coremod found nothing.
+
 ## Adding a place
 
 1. Find the site: `./gradlew probeCoremodHooks -PlegacyJar=a.jar,b.jar [-Psites=true] [-PvanillaJar=client-<mc>.jar] [-PsrgZip=srg.zip]` lists what each

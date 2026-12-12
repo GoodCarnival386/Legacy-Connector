@@ -43,3 +43,16 @@ Run with `-PcoremodReport` to list every unmapped place in the log.
 | BlockRendererDispatcher.renderBlock | RT renderBlock (light redirector) | none: the hook draws another position's block model into the chunk BufferBuilder; the modern chunk mesher has no per-position model redirect | no equivalent |
 | EntityRenderer.renderWorldPass (head) | Quark renderNausea | none: the hook rotates the GL modelview at the start of the world pass; the modern camera rotation is a PoseStack/Matrix built in GameRenderer.renderLevel, not GL state | no equivalent |
 | RenderBoat.doRender, RenderManager.renderEntity (after Render.doRender) | Quark renderBannerOnBoat, renderChain | none: both draw with legacy GL at the matrix of a vanilla renderer and receive the legacy Render/RenderManager; vanilla boats and entities are drawn by modern renderers whose matrix is not exposed as a legacy GL state at those points | no equivalent |
+
+## Galacticraft 1.12.2 (probe 2026-12-12, #336)
+
+Recorded after the scan fixes (structure compare, `unmap` giving obfuscated names): 36 transformed class versions, hooks below, 4 class swaps (see Coremods.md).
+
+| Site | Hook | Place on 1.21.1 | State |
+|---|---|---|---|
+| EntityItem.onUpdate const 0.04, EntityArrow gravity, EntityLivingBase.travel const 0.08 | TransformerHooks.getItemGravity / getArrowGravity / getGravityForEntity | Entity.getGravity (EntityGravityMixin, `CoremodSites.gravityConstant`, shared with 1.7.10) | applies where the 1.12 key is listed in the same site (not verified on a server) |
+| World.getRainStrength tail | getRainStrength | none yet | open: Level.getRainLevel return would do |
+| EntityRenderer orientCamera / getCameraZoom / getWorldBrightness / colour, fog, sky hooks, addRainParticles | TransformerHooks.* | none | client rendering, legacy GL state and the legacy sky model; open |
+| ParticleManager.renderFootprints, RenderGlobal.getRenderPosY, RenderChunk.isGrating, RegionRenderCacheBuilder.setCurrentBuffer, ItemRenderer.renderLiquidOverlays, ModelBiped.setRotationAngles tail, GuiSleepMP.onSleepCancelled | various | none | legacy renderer state; open |
+| EntityLivingBase armor damage x2 | armorDamageHookF | none | open |
+| PlayerList / PlayerControllerMP / NetHandlerPlayClient `new` | class swap | handled by the class swap replay | applies |
