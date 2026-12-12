@@ -157,7 +157,7 @@ public final class CrossVersionCalls {
             reflects = false;
             for (MethodNode other : node.methods) {
                 for (AbstractInsnNode insn : other.instructions) {
-                    if (insn instanceof org.objectweb.asm.tree.LdcInsnNode ldc && ldc.cst instanceof String s && s.indexOf('.') > 0
+                    if (insn instanceof org.objectweb.asm.tree.LdcInsnNode ldc && ldc.cst instanceof String s && isClassName(s)
                             && foreignFamily(s.replace('.', '/')) != null) reflects = true;
                 }
             }
@@ -168,13 +168,36 @@ public final class CrossVersionCalls {
         return true;
     }
 
+    /** Whether a string constant reads as a dotted class name ({@code a.b.C}, {@code a.b.C$D}), not as text such as a log message. */
+    static boolean isClassName(String s) {
+        if (s.indexOf('.') <= 0 || s.endsWith(".")) return false;
+        boolean start = true;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '.') {
+                if (start) return false;
+                start = true;
+            } else if (start ? Character.isJavaIdentifierStart(c) : Character.isJavaIdentifierPart(c)) {
+                start = false;
+            } else {
+                return false;
+            }
+        }
+        return true;
+    }
+
     // ---- who owns a class ----
 
     /** The family of a class only another family's jars hold (relocated copies included), or null for this family's and everything else. */
     private LegacyVersion foreignFamily(String owner) {
         if (owner == null) return null;
         if (owner.startsWith("[")) {
-            Type t = Type.getType(owner).getElementType();
+            Type t;
+            try {
+                t = Type.getType(owner).getElementType();
+            } catch (IllegalArgumentException | StringIndexOutOfBoundsException notADescriptor) {
+                return null; // text such as a log message "[Mod] ..." in a string constant
+            }
             if (t.getSort() != Type.OBJECT) return null;
             owner = t.getInternalName();
         }
