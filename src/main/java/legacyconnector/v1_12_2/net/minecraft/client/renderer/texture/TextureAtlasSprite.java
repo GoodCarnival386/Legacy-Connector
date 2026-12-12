@@ -335,12 +335,20 @@ public class TextureAtlasSprite {
 
     /** Everything that touches the modern atlas: in a class of its own, so the sprite verifies and loads on a dedicated server. */
     @net.neoforged.api.distmarker.OnlyIn(net.neoforged.api.distmarker.Dist.CLIENT)
+    private static final java.util.Set<String> MISSING_SPRITES = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     private static final class Client {
         static void sync(TextureAtlasSprite self, net.minecraft.client.renderer.texture.TextureAtlasSprite modern) {
             if (modern == null) return;
             self.mcc$pinned = false;
             self.mcc$modern = modern;
             var contents = modern.contents();
+            // a legacy sprite whose name the atlas does not have shows (and reads its pixels from) the missing texture: a mask sprite a mod only reads
+            // pixels of (Forge's ItemTextureQuadConverter) then looks fully opaque. Said once per name so a report shows which sprite it was.
+            if (contents.name().equals(net.minecraft.client.renderer.texture.MissingTextureAtlasSprite.getLocation())
+                    && self.iconName != null && !self.iconName.endsWith("missingno") && MISSING_SPRITES.add(self.iconName)) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Sprites1122").warn("Sprite {} is not in the texture atlas: it shows the missing texture", self.iconName);
+            }
             int width = contents.width();
             int height = contents.height();
             self.width = width;
