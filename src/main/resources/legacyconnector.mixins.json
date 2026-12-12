@@ -107,6 +107,7 @@
     "TrunkPlacerGroundHookMixin",
     "BlockStateCollisionHookMixin",
     "LivingEntityCoremodSitesMixin",
+    "PlayerHelmetDamageHookMixin",
     "PlayerSwapEntityMixin",
     "PlayerSwapLivingMixin",
     "PlayerSwapPlayerMixin",

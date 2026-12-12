@@ -287,6 +287,8 @@ Served under `compat/` (crafting/smelting hooks); not listed per key. 127 sites.
 
 ## Galacticraft-1.7-3.0.12.504.jar (13 sites, 5 mapped, 8 unmapped)
 
+Checked 2026-12-12: the three gravity hooks and the rain strength hook are mapped (shared `Entity.getGravity` / `Level.getRainLevel` places); the 8 unmapped are 7 client render hooks (footprints, sky, fog, camera, liquid overlay, colour, model; GL state, left alone for the shader work) and `ChunkProviderServer.populate` (`otherModPreventGenerate`: no native hook, terrain populate is a native decoration step).
+
 - mapped `client/gui/GuiSleepMP.func_146418_g()V#tail` -> `micdoodle8/mods/miccore/MicdoodlePlugin.onSleepCancelled()V`
 - **unmapped** `client/particle/EffectRenderer.func_78874_a(Lentity/Entity;F)V#head` -> `micdoodle8/mods/galacticraft/core/proxy/ClientProxyCore.renderFootprints(F)V`
 - **unmapped** `client/renderer/EntityRenderer.func_78466_h(F)V#after:astore 5` -> `micdoodle8/mods/galacticraft/core/util/WorldUtil.getSkyColorHook(Lnet/minecraft/world/World;)Lnet/minecraft/util/Vec3;`

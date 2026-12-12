@@ -640,7 +640,11 @@ public final class CoremodSites {
                 : entity instanceof net.minecraft.world.entity.projectile.AbstractArrow ? GRAVITY_ARROW : null;
         if (site == null || !site.active()) return gravity;
         double constant = site == GRAVITY_LIVING ? 0.08 : site == GRAVITY_ITEM ? 0.03999999910593033 : 0.05;
-        Object[] values = {EntityBridge.wrap(entity)};
+        return scaleGravity(site, constant, gravity, EntityBridge.wrap(entity));
+    }
+
+    /** The modern gravity scaled by each hook's answer over the constant it stands in for (shared with the other legacy versions' sites). */
+    public static double scaleGravity(Site site, double constant, double gravity, Object... values) {
         for (Bound b : site.bound()) {
             if (!b.combiner && site.call(b, values) instanceof Number n) gravity *= n.doubleValue() / constant;
         }

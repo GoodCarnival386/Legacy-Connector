@@ -15,6 +15,7 @@ public final class CoremodMixinCheck1122 {
         "net.minecraft.world.level.SignalGetter=legacyconnector$coremodRedstonePower,legacyconnector$coremodStrongPower",
         "net.minecraft.world.entity.monster.Slime=legacyconnector$coremodSlimeChunk",
         "net.minecraft.world.entity.LivingEntity=legacyconnector$coremodSlipperiness",
+        "net.minecraft.world.entity.player.Player=legacyconnector$coremodArmorDamage",
         "net.minecraft.world.entity.player.Inventory=legacyconnector$coremodPlayerDrops",
         "net.minecraft.world.level.levelgen.feature.trunkplacers.TrunkPlacer=legacyconnector$coremodTreeGround",
         "net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase=legacyconnector$coremodCollision",
