@@ -92,6 +92,7 @@
     "VehicleDestroyedHookMixin",
     "TargetingHiddenHookMixin",
     "ServerLevelSleepHookMixin",
+    "StatsCustomNamespaceMixin",
     "PlayerListRuntimeDimensionMixin",
     "FlowingFluidBlockedHookMixin",
     "FurnaceResultHookMixin",
