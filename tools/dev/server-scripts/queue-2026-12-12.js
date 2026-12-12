@@ -15,7 +15,7 @@ if (tick == 5) {
     var lvl = server.overworld();
     Q.sp.setPos(0.5, 120, 0.5);
     var ie = new (Java.type("net.minecraft.world.entity.item.ItemEntity"))(lvl, 0.5, 120, 0.5, stack);
-    ie.setPickUpDelay(0); lvl.addFreshEntity(ie); Q.ie = ie;
+    ie.setPickUpDelay(0); lvl.addFreshEntity(ie); Q.ie = ie; ie.playerTouch(Q.sp);
     var ch = Q.sp.connection.connection.channel();
     Q.out0 = ch.outboundMessages().size();
     _o("AM2 magicLevel before " + EP.For(Q.lp).getMagicLevel() + " outbound before " + Q.out0);
@@ -29,6 +29,16 @@ if (tick == 40) {
     for (var i = Q.out0; i < q.length; i++) { var n = String(q[i].getClass().getSimpleName()); names[n] = (names[n] || 0) + 1; }
     _o("AM2 item still there " + !Q.ie.isRemoved() + " magicLevel after " + EP.For(Q.lp).getMagicLevel() + " outbound " + JSON.stringify(names));
   } catch (e) { _o("AM2 check EXC " + e); }
+}
+
+// ---- #403: a mod mob sending to the server from its own server tick (Sith ghost): must not throw
+if (tick == 30) {
+  try {
+    var W = T("com.fiskmods.lightsabers.common.network.ALNetworkManager").wrapper;
+    var PT = T("com.fiskmods.lightsabers.common.network.PacketTileAction");
+    W.sendToServer(new PT(Q.lp, 0, 0, 0, 0));
+    _o("AL sendToServer on the server thread: no exception");
+  } catch (e) { _o("AL sendToServer EXC " + e); }
 }
 
 // ---- #337 AVP: what keeps a facehugger off aliens
@@ -56,10 +66,10 @@ if (tick == 50) {
 }
 
 // ---- #144 Thaumcraft: node census over 400 generated chunks (types and modifiers; wild nodes are 1 per 25 chunks, special types 1 in 15)
-if (tick >= 60 && tick < 260 && tick % 1 == 0) {
+if (tick >= 60 && (typeof NC === "undefined" || !NC.done)) {
   if (typeof NC === "undefined") { NC = { ring: 0, nodes: 0, types: {}, mods: {} }; }
   var lvl = server.overworld();
-  if (NC.ring <= 9) {
+  if (NC.ring <= 6) {
     for (var cx = -NC.ring; cx <= NC.ring; cx++) for (var cz = -NC.ring; cz <= NC.ring; cz++) {
       if (Math.max(Math.abs(cx), Math.abs(cz)) != NC.ring) continue;
       var chunk = lvl.getChunk(cx + 40, cz + 40);
@@ -76,11 +86,11 @@ if (tick >= 60 && tick < 260 && tick % 1 == 0) {
       }
     }
     NC.ring++;
-  } else if (!NC.done) { NC.done = true; _o("TC nodes " + NC.nodes + " over " + ((2 * 9 + 1) * (2 * 9 + 1)) + " chunks; types " + JSON.stringify(NC.types) + " modifiers " + JSON.stringify(NC.mods)); }
+  } else if (!NC.done) { NC.done = true; _o("TC nodes " + NC.nodes + " over " + ((2 * 6 + 1) * (2 * 6 + 1)) + " chunks; types " + JSON.stringify(NC.types) + " modifiers " + JSON.stringify(NC.mods)); }
 }
 
 // ---- #128 Portal Gun: the refreshTexturePacksScheduled write links (client call, so only the shim accessor is checked)
-if (tick == 270) {
+if (tick == 20) {
   try {
     var MCs = T("legacyconnector.v1_7_10.net.minecraft.client.Minecraft");
     _o("PG shim accessor present " + (MCs.class.getDeclaredMethods().filter ? "" : "") + Array.prototype.slice.call(MCs.class.getDeclaredMethods()).some(function (m) { return String(m.getName()) == "mcc$set$refreshTexturePacksScheduled"; }));
