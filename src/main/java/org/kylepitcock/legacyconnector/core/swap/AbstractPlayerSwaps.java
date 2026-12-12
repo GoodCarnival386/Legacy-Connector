@@ -66,8 +66,8 @@ public abstract class AbstractPlayerSwaps implements SwapAdapter {
                 if (rec.mainClass == null) continue;
                 try {
                     return Class.forName(dotted, true, rec.mainClass.getClassLoader());
-                } catch (ClassNotFoundException | LinkageError e) {
-                    // another mod's loader
+                } catch (ClassNotFoundException | LinkageError | RuntimeException e) {
+                    // another mod's loader, or a client class on a dedicated server (the dist cleaner throws)
                 }
             }
             return MISSING;
@@ -111,13 +111,14 @@ public abstract class AbstractPlayerSwaps implements SwapAdapter {
             if (desc.charAt(i) == 'L') i = desc.indexOf(';', i);
             i++;
             String one = desc.substring(start, i);
-            wanted.add(one.startsWith("L") ? shim() + one.substring(1, one.length() - 1).replace('/', '.') : one);
+            wanted.add(one.startsWith("L") ? one.substring(1, one.length() - 1).replace('/', '.') : one);
         }
         for (Constructor<?> c : cls.getDeclaredConstructors()) {
             Class<?>[] types = c.getParameterTypes();
             if (types.length != wanted.size()) continue;
             boolean same = true;
-            for (int i = 0; i < types.length && same; i++) same = wanted.get(i).length() <= 2 ? types[i].isPrimitive() : types[i].getName().equals(wanted.get(i));
+            for (int i = 0; i < types.length && same; i++) same = wanted.get(i).length() <= 2 ? types[i].isPrimitive()
+                    : types[i].getName().equals(wanted.get(i)) || types[i].getName().equals(shim() + wanted.get(i)) || types[i].getName().endsWith("." + wanted.get(i)) && types[i].getName().startsWith("legacyconnector");
             if (same) return c;
         }
         throw new NoSuchMethodException(cls.getName() + desc);
@@ -139,8 +140,10 @@ public abstract class AbstractPlayerSwaps implements SwapAdapter {
 
     /** One start-up line per swap: which overrides are forwarded and which have no place yet. */
     public final void report() {
+        Set<String> seen = new LinkedHashSet<>();
         for (ClassSwaps.Swap swap : ClassSwaps.all()) {
-            if (!swap.mc().equals(mc()) || !swap.kind().equals("new")) continue;
+            if (!swap.mc().equals(mc()) || !swap.kind().equals("new") || !seen.add(swap.vanilla() + ">" + swap.mod())) continue;
+            if (swap.vanilla().contains("/client/") && !net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) continue; // a client class is not loaded on a server
             Class<?> cls = modClass(swap.mod());
             if (cls == null) {
                 LOG.info("Legacy coremod class swap: {} is not loaded in this pack ({} stays the game's own class)", swap.mod(), swap.vanilla());
