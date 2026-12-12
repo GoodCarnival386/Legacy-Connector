@@ -14,8 +14,8 @@ public enum SwapSlot {
     RIDE("updateRidden", "rideTick"),
     /** Entity.dismountRidingEntity / mountEntity(null): leaving the vehicle ({@code Entity.stopRiding}). */
     DISMOUNT("dismountRidingEntity", "stopRiding"),
-    /** Entity.mountEntity(vehicle) of 1.7.10: boarding a vehicle ({@code Entity.startRiding}). */
-    MOUNT("mountEntity", "startRiding"),
+    /** Entity.startRiding (1.7.10: mountEntity(vehicle)): boarding a vehicle ({@code Entity.startRiding}). */
+    MOUNT("startRiding", "startRiding"),
     /** Entity.move / moveEntity ({@code Entity.move}). */
     MOVE("move", "move"),
     /** EntityPlayer.wakeUpPlayer ({@code Player.stopSleepInBed}). */

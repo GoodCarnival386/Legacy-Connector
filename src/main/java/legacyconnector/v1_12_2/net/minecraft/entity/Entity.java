@@ -2178,7 +2178,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public boolean startRiding(Entity vehicle, boolean force) {
         var m = mcc$entity;
-        return m != null && vehicle != null && vehicle.mcc$entity != null && m.startRiding(vehicle.mcc$entity, force);
+        if (m == null || vehicle == null || vehicle.mcc$entity == null) return false;
+        try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(m, org.kylepitcock.legacyconnector.core.swap.SwapSlot.MOUNT)) {
+            return m.startRiding(vehicle.mcc$entity, force);
+        }
     }
 
     public void dismountRidingEntity() {

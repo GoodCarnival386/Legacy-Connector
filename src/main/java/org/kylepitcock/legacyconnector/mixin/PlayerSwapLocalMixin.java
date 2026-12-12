@@ -55,4 +55,11 @@ public abstract class PlayerSwapLocalMixin {
         Object result = PlayerSwapRuntime.call(this, SwapSlot.SNEAKING, null, null, null);
         if (result != PlayerSwapRuntime.NOT_HANDLED) cir.setReturnValue((Boolean) result);
     }
+
+    @Inject(method = "startRiding(Lnet/minecraft/world/entity/Entity;Z)Z", at = @At("HEAD"), cancellable = true, require = 0)
+    private void legacyconnector$swapStartRiding(net.minecraft.world.entity.Entity vehicle, boolean force, CallbackInfoReturnable<Boolean> cir) {
+        if (!ClassSwaps.ACTIVE || !PlayerSwapRuntime.wants(this, SwapSlot.MOUNT)) return;
+        Object result = PlayerSwapRuntime.call(this, SwapSlot.MOUNT, vehicle, force, null);
+        if (result != PlayerSwapRuntime.NOT_HANDLED) cir.setReturnValue((Boolean) result);
+    }
 }

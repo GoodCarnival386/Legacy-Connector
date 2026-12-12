@@ -23,11 +23,17 @@ public final class PlayerSwapRuntime {
 
     private static final List<SwapAdapter> ADAPTERS = new CopyOnWriteArrayList<>();
     private static final AtomicInteger FAILURES = new AtomicInteger();
+    private static final java.util.concurrent.atomic.AtomicIntegerArray DISPATCHED = new java.util.concurrent.atomic.AtomicIntegerArray(SwapSlot.values().length);
 
     private PlayerSwapRuntime() {}
 
     public static void register(SwapAdapter adapter) {
         if (!ADAPTERS.contains(adapter)) ADAPTERS.add(adapter);
+    }
+
+    /** How many times an override of the slot was run from the modern player (server tests and the report read it). */
+    public static int dispatched(SwapSlot slot) {
+        return DISPATCHED.get(slot.ordinal());
     }
 
     private static SwapAdapter adapterFor(Player player, SwapSlot slot) {
@@ -50,7 +56,9 @@ public final class PlayerSwapRuntime {
         SwapAdapter adapter = adapterFor(player, slot);
         if (adapter == null) return NOT_HANDLED;
         try (SwapGuard.Scope scope = SwapGuard.forward(player, slot)) {
-            return adapter.invoke(player, slot, a, b, c);
+            Object result = adapter.invoke(player, slot, a, b, c);
+            DISPATCHED.incrementAndGet(slot.ordinal());
+            return result;
         } catch (RuntimeException | LinkageError e) {
             if (FAILURES.incrementAndGet() <= 3) LOG.warn("A swapped player class's {} override failed (the game's own {} runs instead): {}", slot.legacy, slot.modern, e.toString(), e);
             return NOT_HANDLED;
