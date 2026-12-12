@@ -329,6 +329,12 @@ final class Mixin1201 {
         if (!standInOwners.isEmpty()) {
             for (ClassNode c : nodes) for (MethodNode m : c.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
                 if (in instanceof org.objectweb.asm.tree.TypeInsnNode cast && cast.getOpcode() == org.objectweb.asm.Opcodes.CHECKCAST && standInOwners.contains(cast.desc)) { m.instructions.remove(cast); n++; }
+                // the frames still type the local as the interface: the verifier would load it to check the assignment
+                else if (in instanceof org.objectweb.asm.tree.FrameNode fr) {
+                    for (List<Object> l : java.util.Arrays.asList(fr.local, fr.stack)) {
+                        if (l != null) for (int i = 0; i < l.size(); i++) if (l.get(i) instanceof String t && standInOwners.contains(t)) l.set(i, "java/lang/Object");
+                    }
+                }
             }
         }
         for (ClassNode c : nodes) for (MethodNode m : c.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
