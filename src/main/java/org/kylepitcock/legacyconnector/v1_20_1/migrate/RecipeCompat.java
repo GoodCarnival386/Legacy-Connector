@@ -113,6 +113,9 @@ public final class RecipeCompat {
         if (server != null) {
             for (net.minecraft.world.item.crafting.RecipeHolder<?> h : server.getRecipeManager().getRecipes()) if (h.value() == recipe) return h.id();
         }
+        // a recipe that asks for its own id while its serializer still builds it (Mana and Artifice's pattern registers itself under it): the one being parsed
+        net.minecraft.resources.ResourceLocation parsing = PARSING_ID.get();
+        if (parsing != null) return parsing;
         if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) { net.minecraft.resources.ResourceLocation id = ClientIds.find(recipe); return id != null ? id : UNKNOWN_ID; }
         return null;
     }
@@ -128,6 +131,25 @@ public final class RecipeCompat {
     }
 
     // ---- recipe serializers: 1.20.1 JSON / FriendlyByteBuf form bridged to the codec pair of 1.21.1 -------------------------------
+
+    /** The id of the recipe file the recipe manager is parsing on this thread (set by {@code RecipeManagerContextMixin}), null elsewhere. */
+    private static final ThreadLocal<net.minecraft.resources.ResourceLocation> PARSING_ID = new ThreadLocal<>();
+
+    /** Runs {@code parse} with {@code id} as the id of the recipe being read, so {@code fromJson(id, json)} gets the real id and not a placeholder. */
+    public static <T> T parsingRecipe(net.minecraft.resources.ResourceLocation id, java.util.function.Supplier<T> parse) {
+        net.minecraft.resources.ResourceLocation before = PARSING_ID.get();
+        PARSING_ID.set(id);
+        try {
+            return parse.get();
+        } finally {
+            if (before == null) PARSING_ID.remove(); else PARSING_ID.set(before);
+        }
+    }
+
+    private static net.minecraft.resources.ResourceLocation idForSerializer() {
+        net.minecraft.resources.ResourceLocation id = PARSING_ID.get();
+        return id != null ? id : UNKNOWN_ID;
+    }
 
     private static final net.minecraft.resources.ResourceLocation UNKNOWN_ID = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "unknown");
 
@@ -218,9 +240,9 @@ public final class RecipeCompat {
                     if (withContext != null) {
                         // the reload's own condition context (it knows the tags), when the ops carry it
                         var context = net.neoforged.neoforge.common.conditions.ConditionalOps.retrieveContext().decode(ops, input).result().orElse(net.neoforged.neoforge.common.conditions.ICondition.IContext.EMPTY);
-                        made = (Recipe) invoke(withContext, serializer, UNKNOWN_ID, obj, context);
+                        made = (Recipe) invoke(withContext, serializer, idForSerializer(), obj, context);
                     } else {
-                        made = (Recipe) invoke(m, serializer, UNKNOWN_ID, obj);
+                        made = (Recipe) invoke(m, serializer, idForSerializer(), obj);
                     }
                     // 1.20.1 skipped a recipe the serializer returned null for (a condition that does not hold); 1.21.1 would keep a holder of null and crash
                     return made == null ? com.mojang.serialization.DataResult.error(() -> "The recipe serializer returned no recipe") : com.mojang.serialization.DataResult.success(made);

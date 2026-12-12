@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -437,7 +438,49 @@ public final class DataConverter1201 {
             }
         }
         emptyTagsForUnknownReferences(out, stats);
+        bannerPatternsOfMods(out, stats);
         return out;
+    }
+
+    /**
+     * Banner patterns were a static registry in 1.20.1 (a mod registered {@code new BannerPattern("hash")} in code) and are a data pack registry in 1.21.1, so a
+     * mod's patterns do not exist there and every tag naming them (Botania's {@code pattern_item/*}) fails to load. The patterns of a mod are the banner textures
+     * it ships ({@code assets/<ns>/textures/entity/banner/<name>.png}) and the entries of its {@code banner_pattern} tags: each one without a file of its own gets
+     * {@code data/<ns>/banner_pattern/<name>.json} (the texture under the same id, the translation key the 1.20.1 language files used).
+     */
+    private static void bannerPatternsOfMods(Map<String, byte[]> out, Stats stats) {
+        Set<String> wanted = new TreeSet<>();
+        for (var e : out.entrySet()) {
+            String n = e.getKey();
+            if (n.startsWith("assets/") && n.endsWith(".png")) {
+                String[] p = n.split("/", 3);
+                String tail = p.length == 3 ? p[2] : "";
+                if (p[1].equals("minecraft") || !tail.startsWith("textures/entity/banner/")) continue;
+                wanted.add(p[1] + ":" + tail.substring("textures/entity/banner/".length(), tail.length() - 4));
+            } else if (n.startsWith("data/") && n.endsWith(".json") && n.contains("/tags/banner_pattern/")) {
+                try {
+                    JsonElement values = JsonParser.parseString(new String(e.getValue(), StandardCharsets.UTF_8)).getAsJsonObject().get("values");
+                    if (values == null || !values.isJsonArray()) continue;
+                    for (JsonElement v : values.getAsJsonArray()) {
+                        String id = v.isJsonPrimitive() ? v.getAsString() : v.isJsonObject() && v.getAsJsonObject().has("id") ? v.getAsJsonObject().get("id").getAsString() : null;
+                        if (id != null && !id.startsWith("#") && id.contains(":") && !id.startsWith("minecraft:")) wanted.add(id);
+                    }
+                } catch (RuntimeException ex) {
+                    // a tag file the game will reject by itself
+                }
+            }
+        }
+        for (String id : wanted) {
+            int colon = id.indexOf(':');
+            String ns = id.substring(0, colon), path = id.substring(colon + 1);
+            String file = "data/" + ns + "/banner_pattern/" + path + ".json";
+            if (out.containsKey(file)) continue;
+            JsonObject o = new JsonObject();
+            o.addProperty("asset_id", id);
+            o.addProperty("translation_key", "block.minecraft.banner." + ns + "." + path.replace('/', '.'));
+            out.put(file, bytes(o));
+            stats.add("banner_patterns");
+        }
     }
 
     /**
