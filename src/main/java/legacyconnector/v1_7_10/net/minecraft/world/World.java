@@ -143,6 +143,11 @@ public class World implements IBlockAccess {
         else REGION.set(previous);
     }
 
+    /** The level or generation region legacy code currently reads and writes through. */
+    public LevelAccessor mcc$access() {
+        return lvl();
+    }
+
     private LevelAccessor lvl() {
         LevelAccessor region = REGION.get();
         if (region != null && region != mcc$level && mcc$level instanceof Level full && mcc$fullLevel(region) == full) return region;
