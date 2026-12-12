@@ -254,6 +254,12 @@ public class RenderItem implements legacyconnector.v1_12_2.net.minecraft.client.
         mcc$quads(model, net.minecraft.client.renderer.Sheets.translucentItemSheet(), color);
     }
 
+    /** 1.12's renderModel(model, color, stack): in one colour, or with the stack's tints when the colour is -1 (mixins shadow it). */
+    public void renderModel(IBakedModel model, int color, ItemStack stack) {
+        if (color == -1 && stack != null && !stack.isEmpty()) renderModel(model, stack);
+        else renderModel(model, color);
+    }
+
     /** The enchantment glint over a model. */
     public void renderEffect(IBakedModel model) {
         mcc$quads(model, net.minecraft.client.renderer.RenderType.glint(), -1);
