@@ -105,6 +105,7 @@ public final class Mc1201Migration {
         swapProcessingRecipeSuper(node);
         swapItemPredicateSuper(node, c);
         renameBusConstant(node);
+        keepAbstractOnlyInMethods(node);
         dropEmptySubscriber(node);
         c.current = node;
         for (MethodNode m : node.methods) {
@@ -450,6 +451,18 @@ public final class Mc1201Migration {
                     a.values.set(i + 1, new String[] {e[0], "GAME"});
                 }
             }
+        }
+    }
+
+    /**
+     * An abstract method marked {@code @OnlyIn(CLIENT)} (Vanimals' BaseMod.onClientSetup) is removed by the dist cleaner on a dedicated server, but the same class
+     * still names it in a method reference ({@code addListener(this::onClientSetup)}), so its constructor died with NoSuchMethodError. An abstract method has no
+     * code to keep off the server, so the marker goes.
+     */
+    private static void keepAbstractOnlyInMethods(ClassNode node) {
+        for (MethodNode m : node.methods) {
+            if ((m.access & Opcodes.ACC_ABSTRACT) == 0 || m.visibleAnnotations == null) continue;
+            m.visibleAnnotations.removeIf(a -> a.desc.equals("Lnet/neoforged/api/distmarker/OnlyIn;"));
         }
     }
 
