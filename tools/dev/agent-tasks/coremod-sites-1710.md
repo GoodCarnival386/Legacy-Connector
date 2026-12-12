@@ -342,3 +342,12 @@ PlayerAPI replaces the player classes' method bodies (`#replace:` of whole metho
 - NEI `NBTTagCompound/NBTTagList.toString` `fixTrailingCommaList`: needs no place (the modern NBT `toString` has no trailing comma).
 - Galacticraft `ChunkProviderServer.populate` and ChromatiCraft `ChunkProviderEnd` (island bias) hook terrain generation of vanilla chunk providers: no direct modern place.
 - Anti-Gravity `Item.getMovingObjectPositionFromPlayer#head` needs a `MovingObjectPosition` to `BlockHitResult` conversion; `NetHandlerPlayServer.processPlayer` hooks (kick checks) have no modern counterpart.
+
+## Round 6 (2026-12-12, coremod gaps worker)
+
+Re-checked the "Notes for the next round" against the code: the travel hooks (head-cancel, ldc 0.08, const 0.08, sqrt, ifeq, `EntityFlying` tail), `World.func_72856_b` (CLOSEST_VULNERABLE) and `Entity.func_70070_b` are mapped, RotaryCraft's furnace head-cancel is mapped (FURNACE_TAKEN_OVER); the notes above were written before. What was still open and what was done:
+
+- Anti-Gravity `Item.func_77621_a#head`: **mapped** in the shim's own legacy method (`CoremodSites.ITEM_RAY_TRACE`, `Item.getMovingObjectPositionFromPlayer` asks it first; a hook answer is a legacy `MovingObjectPosition`, so no conversion to `BlockHitResult` is needed: legacy mods call the legacy method). Gated, not run (the jar is not in the local libraries).
+- CoFH `Container.func_75135_a#const:1` (`InventoryHelper.mergeItemStack(List, ItemStack, int, int, boolean, boolean)`): read: CoFH's own copy of the vanilla stack-merge loop (honours `isItemValid`, the same rules as `AbstractContainerMenu.moveItemStackTo`); an engine fix, **no equivalent needed** (as listed above).
+- `World.func_72925_a` / `ChunkCache.func_72810_a` (Fisk `ASMHooksClient.getSkyBlockTypeBrightness`): **skipped**. The hook class is a client class (the light of the first-person view), and the modern light query is the `BlockAndTintGetter.getBrightness(LightLayer, BlockPos)` interface default, which a mixin cannot inject into; the render side belongs to the lighting/GL work.
+- `Entity.func_70053_R` (shadow size, Legends/Fisk): client shadow rendering, left alone.
