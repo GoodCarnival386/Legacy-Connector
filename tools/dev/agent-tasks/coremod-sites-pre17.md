@@ -39,6 +39,6 @@ Unrealistic for a real pack, which has one Minecraft version.)
 
 ## Left
 
-- A scan that restricts each list to the transformers of that version's jars.
+- (Done, commit aa5e4c53c, checked 2026-12-12: each version's classes are shown only to the transformers of that version's jars, `Transformer.mc`.)
 - Places for pre-1.7 only methods (`Block.<init>` with the id, `World.getBlockId`...) if a mod's hook there ever has a modern meaning.
 - IC2, TConstruct and AE rv14 (1.6.4) listed in the probe but their transformers changed none of the vanilla classes there (not tried on a server run).
