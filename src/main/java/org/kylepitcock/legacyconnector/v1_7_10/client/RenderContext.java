@@ -1156,12 +1156,21 @@ public final class RenderContext {
         s.alphaRef = Math.max(0.0f, Math.min(1.0f, ref));
     }
 
+    private static final boolean SKY_DEBUG = System.getenv("LC_DEBUG") != null;
+    private static final java.util.Set<String> SKY_SEEN = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     private static VertexConsumer geometryBuffer(State s) {
         boolean gui = gui(s) != null;
         if (depthOnlyMask(s)) return buffers(s).getBuffer(stated(s, texturedDepthMask(s)
                 ? LegacyRenderTypes.guiDepthMask(s.texture) : RenderType.debugQuads()));
         ResourceLocation texture = s.texture;
         MultiBufferSource buffers = buffers(s);
+        if (SKY_DEBUG) {
+            Frame sf = s.frames.peek();
+            if (sf != null && sf.kind == KIND_SKY && SKY_SEEN.add(texture + "|" + s.blend + s.additive + s.additiveAlpha + s.depthTest + s.fog + s.texture2d + "|" + (int) (s.a * 10)))
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/SkyDebug").info("sky geometry: texture {} blend {} additive {} additiveAlpha {} depthTest {} depthWrite {} fog {} tex2d {} colour {} {} {} {}",
+                        texture, s.blend, s.additive, s.additiveAlpha, s.depthTest, s.depthWrite, s.fog, s.texture2d, s.r, s.g, s.b, s.a);
+        }
         if (!gui && IrisState.compatPack()) {
             VertexConsumer shaderPack = shaderPackBuffer(s, buffers, texture);
             if (shaderPack != null) return shaderPack;
