@@ -106,3 +106,4 @@ Owner rules added: headless runs only at the very end of a queue, one run with a
 Done: #504 (fixed, server-run), #311 (no layer defect, commented).
 
 - Later on 2026-12-12: two feature workers started: generic player-class-swap coremod support (#336, replaces the Galacticraft compat class) and legacy shader programs (GLSL 120 translator, real programs; #470, #316, #114).
+- #517 (Terramity guidebook recipe and seven advancements, Patchouli component) added to the 1.20.1 leftovers worker on the owner's request.
