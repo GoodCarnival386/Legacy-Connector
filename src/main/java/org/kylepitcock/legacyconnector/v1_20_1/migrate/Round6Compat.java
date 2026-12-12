@@ -159,9 +159,11 @@ public final class Round6Compat {
      * mod). Needs the running server's registries; throws {@code JsonParseException} on a bad file as before.
      */
     public static net.minecraft.world.item.crafting.Recipe<?> recipeFromJson(ResourceLocation id, com.google.gson.JsonObject json) {
+        // the server is not "current" yet while its first data load runs (a mod's nested recipe, Botania's gog_alternation, reads its base recipe then): the
+        // registries the data load itself works with are the ones the migration context remembers
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        if (server == null) throw new com.google.gson.JsonParseException("No registries to read the recipe " + id + " with yet");
-        var ops = net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, server.registryAccess());
+        net.minecraft.core.HolderLookup.Provider registries = server != null ? server.registryAccess() : MigrateContext.provider();
+        var ops = net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, registries);
         return net.minecraft.world.item.crafting.Recipe.CODEC.parse(ops, json).getOrThrow(msg -> new com.google.gson.JsonParseException(id + ": " + msg));
     }
 
