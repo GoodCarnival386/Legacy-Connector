@@ -137,6 +137,10 @@ pasted by hand from that file. Do not weaken the branch protection to make a job
 
 Two channels (since 2026-11-13):
 
+Release notes put the biggest changes first, in their own section (maintainer, 2026-12-12): keep `.github/release-highlights.md` current (a bullet when
+something big lands, in plain words, saying if it is unverified in a client); the nightly and the Release workflow print it as "Biggest changes" above the
+full commit list. Empty the list after a stable release. Notes passed to the Release workflow by hand follow the same order.
+
 - **Nightly** (automatic): `.github/workflows/nightly.yml` builds `bundleJar` after every push to master (docs-only pushes are skipped) and
   replaces the rolling GitHub pre-release `nightly` (version `<latest release>-nightly.<run>.<sha>`, never sent to Modrinth/CurseForge). So a
   fix reaches players by pushing to master; point reporters to the nightly when their problem is fixed there. Do not cut a release for a

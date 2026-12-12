@@ -62,4 +62,10 @@ public abstract class PlayerSwapServerMixin {
         Object result = PlayerSwapRuntime.call(this, SwapSlot.MOUNT, vehicle, force, null);
         if (result != PlayerSwapRuntime.NOT_HANDLED) cir.setReturnValue((Boolean) result);
     }
+
+    @Inject(method = "restoreFrom", at = @At("HEAD"), cancellable = true, require = 0)
+    private void legacyconnector$swapRestoreFrom(net.minecraft.server.level.ServerPlayer old, boolean keepEverything, CallbackInfo ci) {
+        if (ClassSwaps.ACTIVE && PlayerSwapRuntime.wants(this, SwapSlot.CLONE)
+                && PlayerSwapRuntime.call(this, SwapSlot.CLONE, old, keepEverything, null) != PlayerSwapRuntime.NOT_HANDLED) ci.cancel();
+    }
 }

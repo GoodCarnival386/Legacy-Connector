@@ -164,6 +164,7 @@
     "PlayerSwapLocalMixin",
     "PlayerSwapRemoteMixin",
     "PlayerSwapAbstractClientMixin",
+    "PlayerSwapRendererMixin",
     "ClientPickBlockHookMixin",
     "MouseTurnHookMixin",
     "PlayerBlockReachHookMixin",

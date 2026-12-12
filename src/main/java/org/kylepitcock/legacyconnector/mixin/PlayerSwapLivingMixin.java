@@ -36,4 +36,11 @@ public abstract class PlayerSwapLivingMixin {
         Object result = PlayerSwapRuntime.call(this, SwapSlot.IN_WALL, null, null, null);
         if (result != PlayerSwapRuntime.NOT_HANDLED) cir.setReturnValue((Boolean) result);
     }
+
+    @Inject(method = "getBedOrientation", at = @At("HEAD"), cancellable = true, require = 0)
+    private void legacyconnector$swapGetBedOrientation(CallbackInfoReturnable<net.minecraft.core.Direction> cir) {
+        if (!ClassSwaps.ACTIVE || !PlayerSwapRuntime.wants(this, SwapSlot.BED_ORIENTATION)) return;
+        Object result = PlayerSwapRuntime.call(this, SwapSlot.BED_ORIENTATION, null, null, null);
+        if (result != PlayerSwapRuntime.NOT_HANDLED) cir.setReturnValue((net.minecraft.core.Direction) result);
+    }
 }

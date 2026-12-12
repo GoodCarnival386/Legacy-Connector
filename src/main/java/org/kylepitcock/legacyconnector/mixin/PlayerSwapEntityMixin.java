@@ -37,4 +37,24 @@ public abstract class PlayerSwapEntityMixin {
         Object result = PlayerSwapRuntime.call(this, SwapSlot.MOUNT, vehicle, force, null);
         if (result != PlayerSwapRuntime.NOT_HANDLED) cir.setReturnValue((Boolean) result);
     }
+
+    @Inject(method = "isEffectiveAi", at = @At("HEAD"), cancellable = true, require = 0)
+    private void legacyconnector$swapIsEffectiveAi(CallbackInfoReturnable<Boolean> cir) {
+        if (!ClassSwaps.ACTIVE || !PlayerSwapRuntime.wants(this, SwapSlot.SERVER_WORLD)) return;
+        Object result = PlayerSwapRuntime.call(this, SwapSlot.SERVER_WORLD, null, null, null);
+        if (result != PlayerSwapRuntime.NOT_HANDLED) cir.setReturnValue((Boolean) result);
+    }
+
+    @Inject(method = "getEyeHeight()F", at = @At("HEAD"), cancellable = true, require = 0)
+    private void legacyconnector$swapGetEyeHeight(CallbackInfoReturnable<Float> cir) {
+        if (!ClassSwaps.ACTIVE || !PlayerSwapRuntime.wants(this, SwapSlot.EYE_HEIGHT)) return;
+        Object result = PlayerSwapRuntime.call(this, SwapSlot.EYE_HEIGHT, null, null, null);
+        if (result != PlayerSwapRuntime.NOT_HANDLED) cir.setReturnValue((Float) result);
+    }
+
+    @Inject(method = "setAsInsidePortal", at = @At("HEAD"), cancellable = true, require = 0)
+    private void legacyconnector$swapSetAsInsidePortal(net.minecraft.world.level.block.Portal portal, net.minecraft.core.BlockPos pos, CallbackInfo ci) {
+        if (ClassSwaps.ACTIVE && PlayerSwapRuntime.wants(this, SwapSlot.PORTAL)
+                && PlayerSwapRuntime.call(this, SwapSlot.PORTAL, portal, pos, null) != PlayerSwapRuntime.NOT_HANDLED) ci.cancel();
+    }
 }

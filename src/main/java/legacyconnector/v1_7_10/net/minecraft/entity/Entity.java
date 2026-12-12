@@ -1252,6 +1252,12 @@ public abstract class Entity implements ICommandSender {
     }
 
     public void setInPortal() {
+        // only the class swap replays it: the game's portal call, with the arguments of the dispatch that reached the mod's override
+        var pending = org.kylepitcock.legacyconnector.core.swap.PlayerSwapRuntime.pending(mcc$entity, org.kylepitcock.legacyconnector.core.swap.SwapSlot.PORTAL);
+        if (pending == null || !(pending[2] instanceof net.minecraft.world.level.block.Portal portal) || !(pending[3] instanceof net.minecraft.core.BlockPos pos)) return;
+        try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(mcc$entity, org.kylepitcock.legacyconnector.core.swap.SwapSlot.PORTAL)) {
+            mcc$entity.setAsInsidePortal(portal, pos);
+        }
     }
 
     public void setInWeb() {
@@ -1303,7 +1309,10 @@ public abstract class Entity implements ICommandSender {
     }
 
     public float getEyeHeight() {
-        return mcc$entity == null ? 1.62F : mcc$entity.getEyeHeight();
+        if (mcc$entity == null) return 1.62F;
+        try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(mcc$entity, org.kylepitcock.legacyconnector.core.swap.SwapSlot.EYE_HEIGHT)) {
+            return mcc$entity.getEyeHeight();
+        }
     }
 
     public boolean isSneaking() {
