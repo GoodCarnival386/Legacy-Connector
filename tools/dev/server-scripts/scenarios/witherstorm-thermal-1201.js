@@ -51,6 +51,6 @@ try {
   }
 } catch (e) {
   var tr = ""; var je = e.javaException ? e.javaException : (e.getStackTrace ? e : null);
-  if (je) { var st = je.getStackTrace(); for (var i = 0; i < st.length && i < 14; i++) tr += "\n   " + st[i]; var c = je.getCause(); if (c) tr += "\n cause " + c; }
+  if (je) { var st = je.getStackTrace(); for (var i = 0; i < st.length && i < 70; i++) tr += "\n   " + st[i]; var c = je.getCause(); if (c) tr += "\n cause " + c; }
   say("EXC at " + S.n + ": " + e + tr);
 }
