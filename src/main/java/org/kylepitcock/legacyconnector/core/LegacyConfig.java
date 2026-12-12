@@ -478,6 +478,15 @@ public final class LegacyConfig {
         return bool("render.irisCompat", true);
     }
 
+    /**
+     * {@code render.legacyShaders}: the GLSL programs of legacy mods are translated to GLSL 1.50 core and run (see
+     * docs/wiki/Rendering.md, "Legacy shader programs"). Off: programs "link" but are never used and legacy code is told the
+     * context has no shader support (the old behaviour).
+     */
+    public static boolean renderLegacyShaders() {
+        return bool("render.legacyShaders", true);
+    }
+
     public static boolean deepLayerEnabled() {
         return bool("deepLayer.enabled", true);
     }

@@ -206,6 +206,11 @@ public final class JavaCompatRedirects {
         staticToStatic(gl20, "glDeleteProgram", "(I)V", gl, "glDeleteProgram");
         staticToStatic(gl20, "glGetUniformLocation", "(ILjava/lang/CharSequence;)I", gl, "glGetUniformLocation");
         staticToStatic(gl20, "glBindAttribLocation", "(IILjava/lang/CharSequence;)V", gl, "glBindAttribLocation");
+        staticToStatic("org/lwjgl/opengl/ARBVertexShader", "glBindAttribLocationARB", "(IILjava/lang/CharSequence;)V", gl, "glBindAttribLocationARB");
+        // the ByteBuffer spellings of the name parameters (LWJGL 2 had both)
+        staticToStatic(gl20, "glGetUniformLocation", "(ILjava/nio/ByteBuffer;)I", gl, "glGetUniformLocation");
+        staticToStatic(gl20, "glBindAttribLocation", "(IILjava/nio/ByteBuffer;)V", gl, "glBindAttribLocation");
+        staticToStatic(gl20, "glGetAttribLocation", "(ILjava/nio/ByteBuffer;)I", gl, "glGetAttribLocation");
         String arb = "org/lwjgl/opengl/ARBShaderObjects";
         staticToStatic("org/lwjgl/opengl/ARBShaderObjects", "glUniform1fARB", "(IF)V", gl, "glUniform1fARB");
         staticToStatic("org/lwjgl/opengl/GL20", "glUniform1f", "(IF)V", gl, "glUniform1f");
