@@ -109,6 +109,7 @@ public final class RenderContext {
         VertexConsumer lineBuffer;
         boolean lineBufferDepth;
         float lineBufferWidth;
+        int lineBufferProgram;
         /** glLineWidth as the mod last set it, 0 if it set none. */
         float lineWidth;
         final Deque<Frame> frames = new ArrayDeque<>();
@@ -1642,11 +1643,14 @@ public final class RenderContext {
             if (shadow) return true; // lines are overlays: none in Iris's shadow map
         }
         VertexConsumer buffer;
-        if (s.inDraw && s.lineBuffer != null && s.lineBufferDepth == s.depthTest && s.lineBufferWidth == s.lineWidth) {
+        // a mod's shader program bound (docs/wiki/Rendering.md, "Legacy shader programs"): the lines draw through it too
+        final int lineProgram = org.kylepitcock.legacyconnector.core.glsl.LegacyPrograms.currentId();
+        if (s.inDraw && s.lineBuffer != null && s.lineBufferDepth == s.depthTest && s.lineBufferWidth == s.lineWidth && s.lineBufferProgram == lineProgram) {
             buffer = s.lineBuffer; // the lines of one draw call share their buffer (a lookup per line was the cost of a wireframe)
         } else {
             s.drawBuffer = null; // another render type: the quads' buffer may be ended by this lookup
-            buffer = buffers(s).getBuffer(LegacyRenderTypes.lines(s.depthTest, s.lineWidth));
+            buffer = buffers(s).getBuffer(org.kylepitcock.legacyconnector.core.glsl.LegacyProgramTypes.wrap(LegacyRenderTypes.lines(s.depthTest, s.lineWidth)));
+            s.lineBufferProgram = lineProgram;
             if (s.inDraw) {
                 s.lineBuffer = buffer;
                 s.lineBufferDepth = s.depthTest;
@@ -1675,7 +1679,7 @@ public final class RenderContext {
         // GL_TEXTURE_2D off: the boxes are drawn in the current colour alone. Left on the bound texture they showed whatever was
         // bound last (Advanced Lightsabers' crystals, coloured but with another block's pixels)
         ResourceLocation texture = s.texture2d ? s.texture : WHITE_TEXTURE;
-        if (s.armorLayering) return buffers.getBuffer(RenderType.armorCutoutNoCull(texture));
+        if (s.armorLayering) return buffers.getBuffer(org.kylepitcock.legacyconnector.core.glsl.LegacyProgramTypes.wrap(RenderType.armorCutoutNoCull(texture)));
         // blended models keep their blending, as raw geometry does: Thaumcraft's infusion matrix draws its glowing runes as
         // a second additive cube over the stone one, which drew opaque
         if (s.blend && (!s.texture2d || gui(s) == null)) {
@@ -1689,11 +1693,11 @@ public final class RenderContext {
                 // a lamp layer of a few texels drawn as plain alpha shows nothing in vanilla rendering (Doctor Octopus's claw lights:
                 // the eye cube sits inside the claw), but a shader pack's entity pass showed it as a solid red cube on every claw
                 if (TextureAlpha.sparse(texture)) return DISCARD;
-                return buffers.getBuffer(RenderType.entityCutoutNoCull(texture));
+                return buffers.getBuffer(org.kylepitcock.legacyconnector.core.glsl.LegacyProgramTypes.wrap(RenderType.entityCutoutNoCull(texture)));
             }
             return buffers.getBuffer(stated(s, s.cull ? RenderType.entityTranslucentCull(texture) : RenderType.entityTranslucent(texture)));
         }
-        return buffers.getBuffer(s.cull ? RenderType.entityCutout(texture) : RenderType.entityCutoutNoCull(texture));
+        return buffers.getBuffer(org.kylepitcock.legacyconnector.core.glsl.LegacyProgramTypes.wrap(s.cull ? RenderType.entityCutout(texture) : RenderType.entityCutoutNoCull(texture)));
     }
 
     /**
