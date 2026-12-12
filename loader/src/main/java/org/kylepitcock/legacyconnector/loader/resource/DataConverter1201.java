@@ -261,6 +261,13 @@ public final class DataConverter1201 {
             }
             return List.of(new Out(np, shader));
         }
+        if (namespaceEnd > "assets/".length() && path.startsWith("/shaders/core/", namespaceEnd) && path.endsWith(".json")) {
+            List<Out> shader = LegacyShaderConverter.restoreRemovedVanillaPrograms(path.substring("assets/".length(), namespaceEnd), np, data);
+            if (shader != null) {
+                stats.add("shader_removed_vanilla_program");
+                return shader;
+            }
+        }
         if (path.startsWith("assets/") && path.endsWith(".json") && path.contains("/animations/")) {
             byte[] fixed = GeckoAnimations1201.fix(data);
             if (fixed != null) stats.add("geckolib_easing_vector");
