@@ -22,6 +22,7 @@ final class InputEvents1122 {
         NeoForge.EVENT_BUS.addListener(InputEvents1122::onMouseButtonPre);
         NeoForge.EVENT_BUS.addListener(InputEvents1122::onMouseButtonPost);
         NeoForge.EVENT_BUS.addListener(InputEvents1122::onScroll);
+        NeoForge.EVENT_BUS.addListener(InputEvents1122::onMouseMove);
         NeoForge.EVENT_BUS.addListener(InputEvents1122::onChatReceived);
         NeoForge.EVENT_BUS.addListener(InputEvents1122::onChatSent);
         NeoForge.EVENT_BUS.addListener(InputEvents1122::onFov);
@@ -104,6 +105,27 @@ final class InputEvents1122 {
     private static void onMouseButtonPost(net.neoforged.neoforge.client.event.InputEvent.MouseButton.Post e) {
         if (!playing() || !ScreenEvents1122.wants(InputEvent.MouseInputEvent.class)) return;
         mouse(e.getButton(), e.getAction() != org.lwjgl.glfw.GLFW.GLFW_RELEASE, 0, () -> ScreenEvents1122.post(new InputEvent.MouseInputEvent()));
+    }
+
+    private static double lastX = Double.NaN, lastY = Double.NaN;
+
+    /**
+     * Forge 1.12 posted MouseEvent for plain mouse movement too (button -1, dx/dy the movement since the last event, positive y up): Sync's
+     * radial menu sums them. The modern client has no such event, so the cursor travel since the last frame is posted while no screen is open.
+     */
+    private static void onMouseMove(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) {
+        var mc = Minecraft.getInstance();
+        var mh = mc.mouseHandler;
+        double x = mh.xpos(), y = mh.ypos();
+        double px = lastX, py = lastY;
+        lastX = x;
+        lastY = y;
+        if (mc.screen != null || mc.player == null || Double.isNaN(px) || !mh.isMouseGrabbed()) return;
+        int dx = (int) Math.round(x - px), dy = (int) Math.round(py - y);
+        if ((dx == 0 && dy == 0) || !ScreenEvents1122.wants(MouseEvent.class)) return;
+        int[] p = pixel();
+        MouseEvent legacy = new MouseEvent(p[0], p[1], dx, dy, 0, -1, false, System.nanoTime());
+        mouse(-1, false, 0, () -> ScreenEvents1122.post(legacy));
     }
 
     private static void onScroll(net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent e) {

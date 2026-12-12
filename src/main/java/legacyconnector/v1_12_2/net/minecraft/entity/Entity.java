@@ -283,8 +283,14 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return false;
     }
 
+    private boolean mcc$constructingFired;
+
     /** Forge's EntityConstructing, then AttachCapabilitiesEvent (fired at the end of the base constructor). */
     public final void mcc$fireConstructing() {
+        // once per entity: a hosted entity's constructor fires it, and the bridge's wrap of the same entity fired it again (handlers registering
+        // data keys then failed with "Duplicate id value")
+        if (mcc$constructingFired) return;
+        mcc$constructingFired = true;
         try {
             legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
                     new legacyconnector.v1_12_2.net.minecraftforge.event.entity.EntityEvent.EntityConstructing(this));
