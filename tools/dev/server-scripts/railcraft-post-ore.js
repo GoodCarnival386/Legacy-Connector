@@ -47,7 +47,7 @@ if (tick == 40) {
       try {
         var bp = base;
         lvl.setBlock(bp, st, 3);
-        var cs = st.getCollisionShape(lvl, bp);
+        var CC = Java.type("net.minecraft.world.phys.shapes.CollisionContext"); var cs = st.getCollisionShape(lvl, bp, CC.empty()); // 3 args: the 2 argument form answers the worldless cached shape
         var sh = st.getShape(lvl, bp);
         if (id.indexOf("rcmetalpostblock") > 0 && typeof gonce === 'undefined') {
           gonce = true;
