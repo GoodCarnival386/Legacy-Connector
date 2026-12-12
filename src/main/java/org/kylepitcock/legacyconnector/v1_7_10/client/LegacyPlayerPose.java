@@ -44,6 +44,9 @@ public final class LegacyPlayerPose {
             }
             // both start from the same state: a hook may move a part the vanilla pose never resets
             reset(hooked, plain);
+            showAll(hooked);
+            // ModelBiped.render's first hook (Legends' renderBipedPre hides the head, hat, body or limbs of a player wearing a suit that draws the whole body itself)
+            if (CoremodSites.Client.RENDER_PRE.active()) CoremodSites.Client.RENDER_PRE.fire(hooked, legacy, swing, amount, age, yaw, pitch, 0.0625F);
             hooked.setRotationAngles(swing, amount, age, yaw, pitch, 0.0625F, legacy);
             // and what a coremod does in render() once the pose is set (Advanced Lightsabers' two-handed grip)
             if (CoremodSites.Client.RENDER_POSED.active()) CoremodSites.Client.RENDER_POSED.fire(hooked, legacy, swing, amount, age, yaw, pitch, 0.0625F);
@@ -54,6 +57,18 @@ public final class LegacyPlayerPose {
             moved |= copy(hooked.bipedLeftArm, plain.bipedLeftArm, body.leftArm);
             moved |= copy(hooked.bipedRightLeg, plain.bipedRightLeg, body.rightLeg);
             moved |= copy(hooked.bipedLeftLeg, plain.bipedLeftLeg, body.leftLeg);
+            hide(hooked.bipedHead, body.head);
+            hide(hooked.bipedHeadwear, body.hat);
+            hide(hooked.bipedBody, body.body);
+            hide(hooked.bipedBody, body.jacket);
+            hide(hooked.bipedRightArm, body.rightArm);
+            hide(hooked.bipedRightArm, body.rightSleeve);
+            hide(hooked.bipedLeftArm, body.leftArm);
+            hide(hooked.bipedLeftArm, body.leftSleeve);
+            hide(hooked.bipedRightLeg, body.rightLeg);
+            hide(hooked.bipedRightLeg, body.rightPants);
+            hide(hooked.bipedLeftLeg, body.leftLeg);
+            hide(hooked.bipedLeftLeg, body.leftPants);
             if (moved) {
                 body.hat.copyFrom(body.head);
                 body.jacket.copyFrom(body.body);
@@ -69,11 +84,24 @@ public final class LegacyPlayerPose {
 
     /** A coremod patched the pose method, or the player wears legacy armor (whose mod may animate its wearer). */
     private static boolean wanted(Player player) {
-        if (CoremodSites.Client.ANGLES_PRE.listed() || CoremodSites.Client.ANGLES_POST.listed() || CoremodSites.Client.RENDER_POSED.listed()) return true;
+        if (CoremodSites.Client.ANGLES_PRE.listed() || CoremodSites.Client.ANGLES_POST.listed() || CoremodSites.Client.RENDER_POSED.listed()
+                || CoremodSites.Client.RENDER_PRE.listed()) return true;
         for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
             if (LegacyArmorLayer.legacyArmor(player, slot)) return true;
         }
         return false;
+    }
+
+    private static void showAll(ModelBiped m) {
+        for (ModelRenderer part : new ModelRenderer[] {m.bipedHead, m.bipedHeadwear, m.bipedBody, m.bipedRightArm, m.bipedLeftArm, m.bipedRightLeg, m.bipedLeftLeg}) {
+            part.isHidden = false;
+            part.showModel = true;
+        }
+    }
+
+    /** A part the hooks hid on the legacy model is hidden on the player's modern model as well (the modern model only ever gets parts hidden, vanilla shows them again each frame). */
+    private static void hide(ModelRenderer legacy, ModelPart out) {
+        if (legacy.isHidden || !legacy.showModel) out.visible = false;
     }
 
     private static void reset(ModelBiped a, ModelBiped b) {

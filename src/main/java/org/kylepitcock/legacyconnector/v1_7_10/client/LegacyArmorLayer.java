@@ -68,7 +68,23 @@ public class LegacyArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>
             try {
                 var legacyEntity = EntityBridge.wrap(entity);
                 var legacyStack = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack);
-                ModelBiped model = armor.getArmorModel((legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase) legacyEntity, legacyStack, slot);
+                // Armor made for players answers texture and model per wearer, and a mod that only knows players and its own humanoids answers null for
+                // anything else (Legends' suits: LegendsRenderHelper.canRenderArmor): a vanilla armor stand then showed the default (leather) texture on the
+                // default model. 1.7.10 had no armor stands, so the stand is asked with the viewing player as the wearer, which is who put the suit on it.
+                Object asker = legacyEntity;
+                String path = armor.getArmorTexture(legacyStack, legacyEntity, slot, null);
+                if (path == null && entity instanceof net.minecraft.world.entity.decoration.ArmorStand) {
+                    var viewer = net.minecraft.client.Minecraft.getInstance().player;
+                    if (viewer != null) {
+                        Object viewerView = EntityBridge.wrap(viewer);
+                        String viaViewer = armor.getArmorTexture(legacyStack, (legacyconnector.v1_7_10.net.minecraft.entity.Entity) viewerView, slot, null);
+                        if (viaViewer != null) {
+                            path = viaViewer;
+                            asker = viewerView;
+                        }
+                    }
+                }
+                ModelBiped model = armor.getArmorModel((legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase) asker, legacyStack, slot);
                 if (model == null) {
                     if (outer == null) {
                         outer = new ModelBiped(1.0F);
@@ -85,7 +101,6 @@ public class LegacyArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>
                     model.bipedRightLeg.showModel = slot == 2 || slot == 3;
                     model.bipedLeftLeg.showModel = slot == 2 || slot == 3;
                 }
-                String path = armor.getArmorTexture(legacyStack, legacyEntity, slot, null);
                 ResourceLocation texture = path != null ? textureOf(path) : defaultTexture(armor, slot, "");
                 model.isSneak = entity.isCrouching();
                 model.isRiding = entity.isPassenger() && (entity.getVehicle() == null || entity.getVehicle().shouldRiderSit());
