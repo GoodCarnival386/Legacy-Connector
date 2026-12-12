@@ -52,9 +52,9 @@ public final class Stacks1122 {
         }
         // a metadata value no subtype stands for on an item without durability (IC2 Classic's mower: getSubItems lists only the off state, the
         // mod sets damage 1 for on): the value rides along as the legacy-meta component, 1.12's stack kept any damage
-        if (item.mcc$vanillaModern == null && stack.getMetadata() > 0 && stack.getMetadata() < Short.MAX_VALUE && !ItemBridge1122.hasVariant(item, stack.getMetadata())
+        if (legacyMetaType() != null && item.mcc$vanillaModern == null && stack.getMetadata() > 0 && stack.getMetadata() < Short.MAX_VALUE && !ItemBridge1122.hasVariant(item, stack.getMetadata())
                 && item.getMaxDamage() <= 0 && !item.isDamageable() && !out.isDamageableItem())
-            out.set(org.kylepitcock.legacyconnector.core.data.CompatComponents.legacyMeta(), stack.getMetadata());
+            out.set(legacyMetaType(), stack.getMetadata());
         var backing = stack.mcc$backing();
         addModernOnly(backing != null && !backing.isEmpty() ? modernOnly(backing) : stack.mcc$modernExtra, out);
         boolean bookChanged = backing != null ? stack.mcc$bookFieldsChanged()
@@ -90,7 +90,7 @@ public final class Stacks1122 {
         boolean any = false;
         for (var e : patch.entrySet()) {
             var type = e.getKey();
-            if (e.getValue().isEmpty() || CONVERTED.contains(type) || type == org.kylepitcock.legacyconnector.core.data.CompatComponents.legacyMeta() || display && (type == DataComponents.CUSTOM_NAME || type == DataComponents.LORE)) continue;
+            if (e.getValue().isEmpty() || CONVERTED.contains(type) || type == legacyMetaType() || display && (type == DataComponents.CUSTOM_NAME || type == DataComponents.LORE)) continue;
             out.set((net.minecraft.core.component.DataComponentType<Object>) type, (Object) e.getValue().get());
             any = true;
         }
@@ -311,10 +311,17 @@ public final class Stacks1122 {
      * another subtype, which is another modern item: the stack the view stands for becomes that item in place (1.12 changed the stack
      * the slot held, and the modern stack's item is final, so it goes through the accessor, as 1.7.10's ItemStack.setItem does).
      */
+    /** The legacy-meta component type, or null while the registry is not bound (unit tests, early loading). */
+    private static net.minecraft.core.component.DataComponentType<Integer> legacyMetaType() {
+        var holder = org.kylepitcock.legacyconnector.core.data.CompatComponents.LEGACY_META;
+        return holder.isBound() ? holder.get() : null;
+    }
+
     public static void followSubtype(ItemStack view, net.minecraft.world.item.ItemStack backing, int meta) {
         Item item = view.getItem();
         if (item == null || item.mcc$vanillaModern != null || item.isDamageable() || item.getMaxDamage() > 0) return;
-        var meta$ = org.kylepitcock.legacyconnector.core.data.CompatComponents.legacyMeta();
+        var meta$ = legacyMetaType();
+        if (meta$ == null) return;
         if (!ItemBridge1122.hasVariant(item, meta)) {
             // no subtype for this value: it stays on the stack as a component
             if (meta > 0 && meta < Short.MAX_VALUE) backing.set(meta$, meta); else backing.remove(meta$);
@@ -389,7 +396,8 @@ public final class Stacks1122 {
         }
         var mapId = stack.get(DataComponents.MAP_ID);
         if (mapId != null) meta = mapId.id();
-        var legacyMeta = standIn ? null : stack.get(org.kylepitcock.legacyconnector.core.data.CompatComponents.legacyMeta());
+        var legacyMetaType = legacyMetaType();
+        var legacyMeta = standIn || legacyMetaType == null ? null : stack.get(legacyMetaType);
         if (legacyMeta != null && legacyMeta > 0) meta = legacyMeta;
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         net.minecraft.nbt.CompoundTag dataTag = data == null ? null : data.copyTag();
