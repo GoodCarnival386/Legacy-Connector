@@ -41,6 +41,52 @@ public final class GalacticraftPlayerHooks1122 {
         registered = true;
         NeoForge.EVENT_BUS.addListener(GalacticraftPlayerHooks1122::onMount);
         NeoForge.EVENT_BUS.addListener(GalacticraftPlayerHooks1122::onPlayerTick);
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+            NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Pre e) -> Client.tick(e.getEntity(), true));
+            NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> Client.tick(e.getEntity(), false));
+        }
+    }
+
+    /**
+     * {@code IPlayerClient}: the mod's {@code PlayerClient} is called around the local player's update, as its coremod's player class did
+     * (third-person view and camera zoom in a rocket or lander, freefall and landing offsets, parachute, limb swing).
+     */
+    private static final class Client {
+        private static Object hooks;
+        private static Method update;
+        private static Method pre;
+        private static Method post;
+        private static boolean missing;
+
+        static void tick(Player player, boolean before) {
+            if (missing || !player.level().isClientSide() || player != net.minecraft.client.Minecraft.getInstance().player) return;
+            try {
+                if (hooks == null) {
+                    Class<?> cls = Class.forName("micdoodle8.mods.galacticraft.core.entities.player.PlayerClient", true, Thread.currentThread().getContextClassLoader());
+                    hooks = cls.getDeclaredConstructor().newInstance();
+                    update = one(cls, "onUpdate");
+                    pre = one(cls, "onLivingUpdatePre");
+                    post = one(cls, "onLivingUpdatePost");
+                }
+                var view = EntityBridge1122.wrap(player);
+                if (!(view instanceof legacyconnector.v1_12_2.net.minecraft.client.entity.EntityPlayerSP)) return;
+                if (before) {
+                    update.invoke(hooks, view);
+                    pre.invoke(hooks, view);
+                } else {
+                    post.invoke(hooks, view);
+                }
+            } catch (ClassNotFoundException | NoSuchMethodException | LinkageError e) {
+                missing = true;
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                // the mod's own failure on one tick: try again next tick
+            }
+        }
+
+        private static Method one(Class<?> cls, String name) throws NoSuchMethodException {
+            for (Method m : cls.getMethods()) if (m.getName().equals(name) && m.getParameterCount() == 1) return m;
+            throw new NoSuchMethodException(name);
+        }
     }
 
     private static boolean named(Class<?> type, String name) {
