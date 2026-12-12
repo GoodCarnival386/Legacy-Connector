@@ -221,7 +221,10 @@ public final class LibraryBridges {
         applyUserConfig(config);
         String forced = LoaderFlags.BRIDGES.get("").toLowerCase(Locale.ROOT);
         List<Bridge> out = new ArrayList<>();
-        boolean realBaubles = hasJarNamed(modsDir, "baubles");
+        // a real Baubles in a version folder (mods/1.12.2/, where jars that bundle Mixin must go) counts as well: otherwise the bridge
+        // stood in for it without Curios and every player got an empty Baubles inventory in place of Baubles' own slots
+        boolean realBaubles = hasJarNamed(modsDir, "baubles") || hasJarNamed(modsDir.resolve("1.7.10"), "baubles")
+                || hasJarNamed(modsDir.resolve("1.12.2"), "baubles");
         // only a legacy CodeChickenLib counts: packs like ATM10 ship the modern one (CodeChickenLib-1.21.1-...), which legacy code cannot
         // use. A 1.12.2 one counts too (CodeChickenLib-1.12.2-3.2.3.358-universal.jar): without it, mods built on the real library
         // (a BakingVertexBuffer passed where a BufferBuilder is expected) linked against the synthesized stand-in and failed to verify

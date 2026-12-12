@@ -14,6 +14,7 @@ public final class Compat1710 {
 
     public static void register() {
         FoundryTinkers1710.register();
+        org.kylepitcock.legacyconnector.compat.invtweaks.InvTweaksContainers.register(); // members its coremod adds to vanilla containers
         org.kylepitcock.legacyconnector.compat.tinkers.TinkersMetals1710.register();
         // crushers share recipes (the first registered machine's recipe wins for an input both have)
         org.kylepitcock.legacyconnector.compat.thermalexpansion.Pulverizer1710.register();

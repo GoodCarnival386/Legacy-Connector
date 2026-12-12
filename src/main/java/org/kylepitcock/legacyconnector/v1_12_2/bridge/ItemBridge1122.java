@@ -200,10 +200,8 @@ public final class ItemBridge1122 {
             Map<Integer, net.minecraft.world.item.Item> v = new LinkedHashMap<>();
             List<Integer> metas = hasSubtypes(item) ? metas(item) : List.of(0);
             for (int meta : metas) {
-                var variant = new Legacy1122BlockItem(item, meta, block, properties(item));
                 ResourceLocation id = v.isEmpty() ? itemId : subtypeId(item, itemId, meta);
-                LegacyRegistrar.register(BuiltInRegistries.ITEM, id, variant);
-                v.put(meta, variant);
+                v.put(meta, registerVariant(id, new Legacy1122BlockItem(item, meta, block, properties(item))));
             }
             var modern = v.values().iterator().next();
             // the block's own item is its first subtype (the last one registered won Item.byBlock)
@@ -216,10 +214,8 @@ public final class ItemBridge1122 {
         }
         Map<Integer, net.minecraft.world.item.Item> variants = new LinkedHashMap<>();
         for (int meta : metas(item)) {
-            var modern = new Legacy1122Item(item, meta, properties(item));
             ResourceLocation id = meta == 0 ? base : subtypeId(item, base, meta);
-            LegacyRegistrar.register(BuiltInRegistries.ITEM, id, modern);
-            variants.put(meta, modern);
+            variants.put(meta, registerVariant(id, new Legacy1122Item(item, meta, properties(item))));
         }
         item.mcc$modern = variants.values().iterator().next();
         VARIANTS.put(item, variants);
@@ -239,6 +235,16 @@ public final class ItemBridge1122 {
      * The id of an item subtype: its own name (English name, else name key; core/NameMappings), {@code <base>_<meta>} only for a subtype with
      * no name of its own. The numbered id stays an alias, so worlds that hold it keep their items.
      */
+    /**
+     * Registers a variant; when the id is taken (a mod registered two items under one name, which FML warned about and kept the first of), the
+     * stacks of the dropped one resolve to the item registered there. Keeping the unregistered copy left items with an unbound registry holder,
+     * which vanilla code that reads it (advancement inventory triggers, tags) fails on.
+     */
+    private static net.minecraft.world.item.Item registerVariant(ResourceLocation id, net.minecraft.world.item.Item variant) {
+        net.minecraft.world.item.Item kept = LegacyRegistrar.register(BuiltInRegistries.ITEM, id, variant);
+        return kept != null ? kept : variant;
+    }
+
     private static ResourceLocation subtypeId(Item item, ResourceLocation base, int meta) {
         java.util.function.Supplier<String> key = () -> {
             try {
@@ -298,8 +304,7 @@ public final class ItemBridge1122 {
                     modern = new Legacy1122Item(item, meta, properties(item));
                     id = meta == 0 ? base : subtypeId(item, base, meta);
                 }
-                LegacyRegistrar.register(BuiltInRegistries.ITEM, id, modern);
-                variants.put(meta, modern);
+                variants.put(meta, registerVariant(id, modern));
                 added++;
             }
         }

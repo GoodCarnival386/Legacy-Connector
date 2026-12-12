@@ -21,8 +21,27 @@ import org.slf4j.LoggerFactory;
 public final class ClientGui1122 {
     private ClientGui1122() {}
 
+    /**
+     * Plain screens (no container) a client GUI handler returned for a GUI the server opened with a container: FML showed whatever the
+     * client handler returned and kept the server's window id on the player's open container, so the menu stays and the mod's own screen is
+     * shown over it (a class-selection screen opened from a block); before, an empty container screen was drawn instead.
+     */
+    private static final java.util.Map<Object, GuiScreen> PLAIN = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
     public static void onRegisterScreens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {
-        if (GuiBridge1122.menuType() != null) event.register(GuiBridge1122.menuType(), LegacyContainerScreen1122::new);
+        if (GuiBridge1122.menuType() != null) event.register(GuiBridge1122.menuType(), ClientGui1122::screenFor);
+    }
+
+    private static LegacyContainerScreen1122 screenFor(LegacyMenu1122 menu, Inventory inv, net.minecraft.network.chat.Component title) {
+        var screen = new LegacyContainerScreen1122(menu, inv, title);
+        GuiScreen plain = PLAIN.remove(menu);
+        if (plain != null) {
+            Minecraft mc = Minecraft.getInstance();
+            mc.execute(() -> {
+                if (mc.screen == screen) display(plain);
+            });
+        }
+        return screen;
     }
 
     public static boolean isLocalPlayer(net.minecraft.world.entity.Entity entity) {
@@ -43,8 +62,10 @@ public final class ClientGui1122 {
             }
         }
         if (gui instanceof GuiContainer gc && gc.inventorySlots != null) return new LegacyMenu1122(type, windowId, inv, gc.inventorySlots, gc);
-        LoggerFactory.getLogger("LegacyConnector/Gui").warn("Legacy server opened GUI {} but the client element is {}", id, gui);
-        return new LegacyMenu1122(type, windowId, inv, new Empty(), null);
+        var menu = new LegacyMenu1122(type, windowId, inv, new Empty(), null);
+        if (gui instanceof GuiScreen plain) PLAIN.put(menu, plain);
+        else LoggerFactory.getLogger("LegacyConnector/Gui").warn("Legacy server opened GUI {} but the client element is {}", id, gui);
+        return menu;
     }
 
     /** Shows a legacy screen (or closes the open one for null); 1.12's own screens become their modern equivalents. */
