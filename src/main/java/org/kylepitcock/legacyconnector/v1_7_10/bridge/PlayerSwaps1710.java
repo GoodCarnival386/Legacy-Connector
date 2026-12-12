@@ -102,7 +102,7 @@ public final class PlayerSwaps1710 extends AbstractPlayerSwaps {
             case SPECTATOR -> null;
             case SNEAKING -> "isSneaking";
             case IN_WALL -> "isEntityInsideOpaqueBlock";
-            case SERVER_WORLD -> null; // the shim's isClientWorld answers "is the client", the opposite of the 1.7.10 method of that name; no local class overrides it
+            case SERVER_WORLD -> "isClientWorld"; // 1.7.10 name of the "runs on the logical server" test
             case EYE_HEIGHT -> "getEyeHeight";
             case BED_ORIENTATION -> "getBedOrientationInDegrees";
             case CAPE -> "getLocationCape";
@@ -170,7 +170,7 @@ public final class PlayerSwaps1710 extends AbstractPlayerSwaps {
                     (legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer) EntityBridge.wrap((net.minecraft.world.entity.Entity) a), (Boolean) b);
             case PORTAL -> view.setInPortal();
             case SERVER_WORLD -> {
-                // methodName is null: never dispatched
+                return ((legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase) view).isClientWorld();
             }
             default -> {
                 return PlayerSwapRuntime.NOT_HANDLED;

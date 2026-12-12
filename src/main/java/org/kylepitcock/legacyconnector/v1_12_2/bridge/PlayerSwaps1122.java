@@ -113,7 +113,8 @@ public final class PlayerSwaps1122 extends AbstractPlayerSwaps {
             case BED_ORIENTATION -> "getBedOrientationInDegrees";
             case CAPE -> "getLocationCape";
             case BRIGHTNESS -> "getBrightnessForRender";
-            case CLONE, PORTAL -> null; // 1.12.2's clonePlayer(EntityPlayer, boolean) and setPortal(BlockPos) are not overridden by any local coremod class; add the shim forward first
+            case CLONE -> "copyFrom";
+            case PORTAL -> "setPortal";
         };
     }
 
@@ -122,7 +123,8 @@ public final class PlayerSwaps1122 extends AbstractPlayerSwaps {
         return switch (slot) {
             case MOVE, KNOCKBACK -> 4;
             case WAKE -> 3;
-            case HURT, MOUNT -> 2;
+            case HURT, MOUNT, CLONE -> 2;
+            case PORTAL -> 1;
             default -> 0;
         };
     }
@@ -172,9 +174,9 @@ public final class PlayerSwaps1122 extends AbstractPlayerSwaps {
             case BRIGHTNESS -> {
                 return view.getBrightnessForRender();
             }
-            case CLONE, PORTAL -> {
-                // no override of these in 1.12.2 is dispatched (methodName is null)
-            }
+            case CLONE -> ((legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP) view).copyFrom(
+                    (legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP) EntityBridge1122.wrap((net.minecraft.world.entity.Entity) a), (Boolean) b);
+            case PORTAL -> view.setPortal(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.mcc$of((net.minecraft.core.BlockPos) b));
         }
         return PlayerSwapRuntime.VOID;
     }
