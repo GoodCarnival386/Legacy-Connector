@@ -80,6 +80,10 @@ public final class HolderCompat {
         return i.getEffect().value();
     }
 
+    public static net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket.AttributeSnapshot newAttributeSnapshot(Attribute attribute, double base, java.util.Collection<AttributeModifier> modifiers) {
+        return new net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket.AttributeSnapshot(holder(attribute), base, modifiers);
+    }
+
     public static boolean hasEffect(LivingEntity e, MobEffect effect) {
         return e.hasEffect(holder(effect));
     }
