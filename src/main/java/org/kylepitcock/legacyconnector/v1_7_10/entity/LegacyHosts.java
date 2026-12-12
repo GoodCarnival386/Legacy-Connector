@@ -91,6 +91,7 @@ public final class LegacyHosts {
                 try {
                     patchInt(existing.type(), "clientTrackingRange", Math.max(4, (trackingRange + 15) / 16));
                     patchInt(existing.type(), "updateInterval", Math.max(1, updateFrequency));
+                    patchVelocity(existing.type(), velocityUpdates);
                 } catch (ReflectiveOperationException | RuntimeException e) {
                     LOG.warn("Could not apply the tracker settings of {}: {}", cls.getName(), e.toString());
                 }
@@ -191,6 +192,14 @@ public final class LegacyHosts {
                 LOG.warn("Could not change the tracker settings of {} after its registration: {}", c.getName(), e.toString());
             }
         }
+    }
+
+    /** NeoForge's EntityType asks {@code trackDeltasSupplier} (a final field set by the builder) whether velocity updates are sent. */
+    private static void patchVelocity(EntityType<?> type, boolean velocity) throws ReflectiveOperationException {
+        java.lang.reflect.Field f = EntityType.class.getDeclaredField("trackDeltasSupplier");
+        f.setAccessible(true);
+        java.util.function.Predicate<EntityType<?>> p = t -> velocity;
+        f.set(type, p);
     }
 
     private static void patchInt(EntityType<?> type, String field, int value) throws ReflectiveOperationException {
