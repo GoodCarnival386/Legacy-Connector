@@ -32,6 +32,8 @@ public class OreDictionary {
 
     static {
         VanillaOres.register();
+        // modern ore blocks join the dictionary once tags are bound, as in the 1.7.10 one
+        org.kylepitcock.legacyconnector.v1_12_2.bridge.ModernOres1122.init();
     }
 
     public static synchronized int getOreID(String name) {
@@ -71,7 +73,9 @@ public class OreDictionary {
     public static int[] getOreIDs(ItemStack stack) {
         int[] own = ownOreIDs(stack);
         if (stack == null || stack.isEmpty()) return own;
-        java.util.Set<String> foreign = org.kylepitcock.legacyconnector.v1_12_2.bridge.CrossVersion1122.foreignOreNames(stack);
+        java.util.Set<String> foreign = new java.util.LinkedHashSet<>(org.kylepitcock.legacyconnector.v1_12_2.bridge.CrossVersion1122.foreignOreNames(stack));
+        // the names of the item's modern tags (a modern mod's copper ingot in c:ingots/copper is ingotCopper), as the 1.7.10 dictionary has it
+        foreign.addAll(org.kylepitcock.legacyconnector.v1_12_2.bridge.ModernOres1122.namesOf(stack));
         if (foreign.isEmpty()) return own;
         java.util.LinkedHashSet<Integer> ids = new java.util.LinkedHashSet<>();
         for (int id : own) ids.add(id);
@@ -107,14 +111,19 @@ public class OreDictionary {
         }
         // what other legacy versions registered under the name (CrossOreDict), as 1.12.2 stacks; outside the lock (the other versions lock theirs)
         org.kylepitcock.legacyconnector.v1_12_2.bridge.CrossVersion1122.addForeignOres(name, out);
+        // modern items carrying the name's tag (any modern mod's copper ingot for ingotCopper), once tags are bound
+        org.kylepitcock.legacyconnector.v1_12_2.bridge.ModernOres1122.addTagged(name, out);
         return out;
     }
 
-    public static synchronized NonNullList<ItemStack> getOres(Integer id) {
-        NonNullList<ItemStack> out = NonNullList.create();
-        List<ItemStack> list = id != null && id >= 0 && id < idToStack.size() ? idToStack.get(id) : null;
-        if (list != null) for (ItemStack s : list) if (!s.isEmpty()) out.add(s);
-        return out;
+    /** The ore id's stacks, with what other versions and modern tags have under its name, as {@link #getOres(String)} (the 1.7.10 dictionary answers both alike). */
+    public static NonNullList<ItemStack> getOres(Integer id) {
+        String name;
+        synchronized (OreDictionary.class) {
+            if (id == null || id < 0 || id >= idToStack.size()) return NonNullList.create();
+            name = ID_TO_NAME.get(id);
+        }
+        return getOres(name, false);
     }
 
     public static boolean itemMatches(ItemStack target, ItemStack input, boolean strict) {

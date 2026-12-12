@@ -311,7 +311,7 @@ public final class OreDictBridge {
     }
 
     /** Whether a modern item stays out of the legacy ore names whatever it is tagged with (its mod keeps its materials to itself). */
-    static boolean isolated(Item item) {
+    public static boolean isolated(Item item) {
         return !ISOLATED.isEmpty() && ISOLATED.contains(BuiltInRegistries.ITEM.getKey(item).getNamespace());
     }
 
