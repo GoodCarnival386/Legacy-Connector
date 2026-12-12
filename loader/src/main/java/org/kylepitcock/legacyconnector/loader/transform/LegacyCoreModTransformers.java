@@ -675,6 +675,23 @@ public final class LegacyCoreModTransformers {
      * Coremod plugins extend and call these (mod containers, versioning, events). Parts that reach into the running game
      * cannot link here and fail only if used.
      */
+    /**
+     * A vanilla class named by its obfuscated (notch) name, as the 1.4.7 to 1.6.4 transformers name them ({@code uk}, {@code c}): a bare class of that name, so
+     * that a transformer which only looks the class up (frame computation, {@code Class.forName}) finds it. Null when no version's table has the name.
+     */
+    static byte[] notchStub(String internal) {
+        if (internal.indexOf('/') >= 0 || internal.isEmpty()) return null;
+        for (String id : new String[] {"1.6.4", "1.5.2", "1.4.7"}) {
+            if (org.kylepitcock.legacyconnector.loader.mapping.NotchNames.get(id).mcpClass(internal) == null) continue;
+            ClassWriter bare = new ClassWriter(0);
+            bare.visit(org.objectweb.asm.Opcodes.V17, org.objectweb.asm.Opcodes.ACC_PUBLIC, internal, null, "java/lang/Object", null);
+            bare.visitEnd();
+            return bare.toByteArray();
+        }
+        return null;
+    }
+
+
     private static final class ShimLoader extends ClassLoader {
         private static final String PREFIX = LegacyVersion.V1_7_10.shimPrefix();
         private final LegacyVersion hierarchy;
@@ -765,6 +782,8 @@ public final class LegacyCoreModTransformers {
                     // A Minecraft class of the mod's own version (1.5.2 names such as net.minecraft.network.packet.Packet are not in the 1.7.10
                     // data): mod classes whose static initialisers install transformers (Immibis Core) only name it in signatures, and the verifier
                     // accepts any value for an interface type, so an empty interface lets them link.
+                    byte[] notch = LegacyCoreModTransformers.notchStub(internal);
+                    if (notch != null) return defineClass(name, notch, 0, notch.length);
                     if (!internal.startsWith("net/minecraft/")) throw new ClassNotFoundException(name);
                     ClassWriter stub = new ClassWriter(0);
                     stub.visit(org.objectweb.asm.Opcodes.V17, org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_INTERFACE
