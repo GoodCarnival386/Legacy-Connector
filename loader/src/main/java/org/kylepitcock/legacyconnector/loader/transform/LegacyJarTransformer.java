@@ -713,6 +713,7 @@ public final class LegacyJarTransformer {
             org.kylepitcock.legacyconnector.loader.transform.compat.AoaParticleAtlas1122.apply(node, version);
             floorClamps += WorldFloorClampRewriter.apply(node, hierarchy, version);
             EntityHeightAbsRewriter.apply(node, version);
+            ChunkSectionIndexRewriter.apply(node, version);
             int boundedScans = WorldGenHeightScan1122.apply(node, hierarchy, version);
             if (boundedScans > 0) result.notes.add(boundedScans + " legacy feature air scan(s) bounded to the live world height");
             BetaActorTargets.apply(node,hierarchy,version);
