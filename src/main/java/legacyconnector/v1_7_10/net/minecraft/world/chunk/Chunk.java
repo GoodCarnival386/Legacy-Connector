@@ -629,6 +629,8 @@ public class Chunk {
             mcc$storage = new legacyconnector.v1_7_10.net.minecraft.world.chunk.storage.ExtendedBlockStorage[16];
             for (int i = 0; i < 16; i++) mcc$storage[i] = new legacyconnector.v1_7_10.net.minecraft.world.chunk.storage.ExtendedBlockStorage(this, i << 4);
         }
+        // an index outside 0..15 (a block below y=0 of the modern world) is answered with a view of this chunk at that height
+        org.kylepitcock.legacyconnector.v1_7_10.bridge.ChunkSections.remember(mcc$storage, i -> new legacyconnector.v1_7_10.net.minecraft.world.chunk.storage.ExtendedBlockStorage(this, i << 4));
         return mcc$storage;
     }
 
