@@ -56,7 +56,7 @@ if (tick == 40) {
             var wm = A.getDeclaredMethod("world", Java.type("net.minecraft.world.level.LevelAccessor").class); wm.setAccessible(true);
             var lf = A.getDeclaredField("legacy"); lf.setAccessible(true);
             var legacy = lf.get(b); var w = wm.invoke(null, lvl);
-            var m = null; legacy.getClass().getMethods().forEach(function (mm) { if (("" + mm.getName()) == "getCollisionBoundingBoxFromPool") m = mm; });
+            var m = null; Java.from(legacy.getClass().getMethods()).forEach(function (mm) { if (("" + mm.getName()) == "getCollisionBoundingBoxFromPool") m = mm; });
             out("LEGACY " + legacy.getClass().getName() + " method " + m);
             var box = m.invoke(legacy, w, 0, 120, 0);
             out("LEGACY BOX " + box);
