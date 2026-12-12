@@ -9,7 +9,7 @@ import org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext;
 import org.kylepitcock.legacyconnector.v1_7_10.client.ScreenGuard;
 
 /** Hosts a 1.12.2 {@link GuiScreen} that has no container (config screens, manuals, client-only GUIs). */
-public class LegacyScreen1122 extends Screen {
+public class LegacyScreen1122 extends Screen implements ScreenGuard.Host {
     private final GuiScreen legacy;
     private final KeyRouter1122 keys = new KeyRouter1122();
     private boolean failed;
@@ -20,6 +20,11 @@ public class LegacyScreen1122 extends Screen {
     }
 
     public GuiScreen legacy() {
+        return legacy;
+    }
+
+    @Override
+    public Object mcc$hosted() {
         return legacy;
     }
 
@@ -65,6 +70,12 @@ public class LegacyScreen1122 extends Screen {
     public boolean mouseReleased(double x, double y, int button) {
         guard(() -> legacy.mcc$mouseReleased((int) x, (int) y, button));
         return true;
+    }
+
+    @Override
+    public void mouseMoved(double x, double y) {
+        guard(() -> legacy.mcc$mouseMoved((int) x, (int) y));
+        super.mouseMoved(x, y);
     }
 
     @Override

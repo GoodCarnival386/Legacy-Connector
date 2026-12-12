@@ -41,6 +41,38 @@ public final class MiscCompat {
     private MiscCompat() {}
 
     /** {@code PackResources.location()} of a pack written for 1.20.1, which only has {@code packId()}. */
+    /**
+     * {@code StringRepresentable.fromEnum(Enum::values)}: a mod that copies vanilla's own pattern for {@code ArmorMaterials} (Brutality) hands in the values of the
+     * stand-in class, which is no enum, and 1.21.1 casts the array to {@code Enum[]}. The result is a codec over the values' serialized names (their
+     * {@code getSerializedName} or, for the stand-ins, {@code toString}): the field type {@code EnumCodec} is kept by a subclass that overrides encode and decode.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.minecraft.util.StringRepresentable.EnumCodec fromEnum(Supplier values) {
+        try {
+            return net.minecraft.util.StringRepresentable.fromEnum(values);
+        } catch (ClassCastException e) {
+            Object[] all = (Object[]) values.get();
+            java.util.Map<String, Object> byName = new java.util.LinkedHashMap<>();
+            for (Object o : all) byName.put(nameOf(o), o);
+            com.mojang.serialization.Codec<Object> codec = com.mojang.serialization.Codec.stringResolver(MiscCompat::nameOf, byName::get);
+            return new net.minecraft.util.StringRepresentable.EnumCodec(new Enum[0], byName::get) {
+                @Override
+                public com.mojang.serialization.DataResult decode(com.mojang.serialization.DynamicOps ops, Object value) {
+                    return codec.decode(ops, value);
+                }
+
+                @Override
+                public com.mojang.serialization.DataResult encode(net.minecraft.util.StringRepresentable input, com.mojang.serialization.DynamicOps ops, Object prefix) {
+                    return codec.encode(input, ops, prefix);
+                }
+            };
+        }
+    }
+
+    private static String nameOf(Object o) {
+        return o instanceof net.minecraft.util.StringRepresentable r ? r.getSerializedName() : String.valueOf(o);
+    }
+
     public static net.minecraft.server.packs.PackLocationInfo packLocation(Object pack) {
         String id = ((net.minecraft.server.packs.PackResources) pack).packId();
         return new net.minecraft.server.packs.PackLocationInfo(id, Component.literal(id), net.minecraft.server.packs.repository.PackSource.BUILT_IN,
@@ -142,12 +174,46 @@ public final class MiscCompat {
         return new net.minecraft.world.item.HoeItem(tier, props.attributes(net.minecraft.world.item.DiggerItem.createAttributes(tier, damage, speed)));
     }
 
+    private static com.google.gson.Gson lootModifierGson;
+
+    /** {@code LootModifierManager.GSON_INSTANCE} (Forge 1.20.1): the Gson that reads loot pool entries, functions and conditions; codec adapters now. */
+    public static synchronized com.google.gson.Gson lootModifierGson() {
+        if (lootModifierGson == null) lootModifierGson = LegacyLootDeserializers.createLootTableSerializer().create();
+        return lootModifierGson;
+    }
+
+    /** {@code LootItemFunctions.compose(BiFunction[])} (1.20.1): the functions applied in turn; 1.21.1 takes a list of loot functions. */
+    public static java.util.function.BiFunction<ItemStack, net.minecraft.world.level.storage.loot.LootContext, ItemStack> composeLootFunctions(java.util.function.BiFunction[] functions) {
+        java.util.List<net.minecraft.world.level.storage.loot.functions.LootItemFunction> list = new java.util.ArrayList<>();
+        for (java.util.function.BiFunction f : functions) {
+            if (f instanceof net.minecraft.world.level.storage.loot.functions.LootItemFunction lf) list.add(lf);
+            else list.add(new net.minecraft.world.level.storage.loot.functions.LootItemFunction() {
+                @Override
+                public net.minecraft.world.level.storage.loot.functions.LootItemFunctionType<? extends net.minecraft.world.level.storage.loot.functions.LootItemFunction> getType() {
+                    throw new UnsupportedOperationException("a bare BiFunction has no loot function type");
+                }
+
+                @Override
+                public ItemStack apply(ItemStack stack, net.minecraft.world.level.storage.loot.LootContext context) {
+                    return (ItemStack) f.apply(stack, context);
+                }
+            });
+        }
+        return net.minecraft.world.level.storage.loot.functions.LootItemFunctions.compose(list);
+    }
+
+    /** {@code LootDataType.directory()} (1.20.1): the data pack folder; 1.21.1 derives it from the registry key. */
+    public static String lootDataTypeDirectory(net.minecraft.world.level.storage.loot.LootDataType<?> type) {
+        return net.minecraft.core.registries.Registries.elementsDirPath(type.registryKey());
+    }
+
     public static boolean isEdible(Item item) {
         return item.getDefaultInstance().has(net.minecraft.core.component.DataComponents.FOOD);
     }
 
     public static net.minecraft.world.food.FoodProperties getFoodProperties(Item item) {
-        return item.getDefaultInstance().get(net.minecraft.core.component.DataComponents.FOOD);
+        // the item's own components: a stack of it cannot be built while its constructor runs (Item.foodProperties read in a subclass constructor)
+        return item.components().get(net.minecraft.core.component.DataComponents.FOOD);
     }
 
     public static boolean stackIsEdible(ItemStack stack) {

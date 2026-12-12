@@ -574,14 +574,31 @@ public final class LegacyBlockCore {
         variant.mcc$core().deepBase = host;
     }
 
-    /** Whether this is the deepslate twin of another block. */
+    /** Whether this is the deepslate twin of another block, or one of the twin's subtype blocks. */
     public boolean isDeepVariant() {
-        return deepBase != null;
+        return familyDeepBase() != null;
     }
 
     /** The block a deepslate twin stands for (itself otherwise). */
     public LegacyBlockAdapter baseBlock() {
-        return deepBase != null ? deepBase : host;
+        LegacyBlockAdapter base = familyDeepBase();
+        return base != null ? base : host;
+    }
+
+    private LegacyBlockAdapter familyDeepBase() {
+        if (familyBase == host) return deepBase;
+        LegacyBlockCore c = familyBase.mcc$core();
+        return c == null ? deepBase : c.deepBase;
+    }
+
+    /** A member's subtype name key, or null. */
+    public String memberDescription() {
+        return memberDescription;
+    }
+
+    /** Whether the block's bounds are its own for good: nothing moves them with the world. */
+    public boolean staticBounds() {
+        return !dynamicBounds && !ownRaycast;
     }
 
     /**
@@ -1315,6 +1332,16 @@ public final class LegacyBlockCore {
             try {
                 var hit = legacy.collisionRayTrace(world(level), pos.getX(), pos.getY(), pos.getZ(), from, to);
                 if (hit == null) return Shapes.empty();
+                // 1.7.10 outlined the selection box asked for right after the ray trace; a block that answers one from its tile entity
+                // (IC2's cables) leaves its own bounds at the full cube
+                if (selectedBox) {
+                    AxisAlignedBB box = legacy.getSelectedBoundingBoxFromPool(world(level), pos.getX(), pos.getY(), pos.getZ());
+                    if (box != null) {
+                        VoxelShape selected = Shapes.create(Math.max(0, box.minX - pos.getX()), Math.max(0, box.minY - pos.getY()), Math.max(0, box.minZ - pos.getZ()),
+                                Math.min(1, box.maxX - pos.getX()), Math.min(1, box.maxY - pos.getY()), Math.min(1, box.maxZ - pos.getZ()));
+                        if (!selected.isEmpty()) return selected;
+                    }
+                }
                 double minX = legacy.getBlockBoundsMinX(), minY = legacy.getBlockBoundsMinY(), minZ = legacy.getBlockBoundsMinZ();
                 double maxX = legacy.getBlockBoundsMaxX(), maxY = legacy.getBlockBoundsMaxY(), maxZ = legacy.getBlockBoundsMaxZ();
                 if (maxX <= minX || maxY <= minY || maxZ <= minZ) return null;
@@ -1698,8 +1725,25 @@ public final class LegacyBlockCore {
         if (level instanceof LevelAccessor acc) {
             World w = world(acc);
             var item = legacy.getItem(w, pos.getX(), pos.getY(), pos.getZ());
-            if (item != null) return new ItemStack(item, 1, legacy.getDamageValue(w, pos.getX(), pos.getY(), pos.getZ())).mcc$modern();
+            if (item != null) {
+                int damage = legacy.getDamageValue(w, pos.getX(), pos.getY(), pos.getZ());
+                if (damage == 0 && metadataPicks(item)) damage = w.getBlockMetadata(pos.getX(), pos.getY(), pos.getZ());
+                return new ItemStack(item, 1, damage).mcc$modern();
+            }
         }
         return host.mcc$super$getCloneItemStack(level, pos, state);
+    }
+
+    /**
+     * 1.4.7 to 1.6.4 pick block (the client's middle click): a block whose item has subtypes and whose mod says nothing of the pick damage
+     * (no damageDropped, getDamageValue, idPicked or getPickBlock) is picked as the subtype of its own metadata. The base getDamageValue answers
+     * damageDropped(meta), which is 0 for such a block, so every Forestry ore picked as apatite.
+     */
+    private boolean metadataPicks(legacyconnector.v1_7_10.net.minecraft.item.Item item) {
+        if (!item.getHasSubtypes() || !(item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBlock)
+                || legacyconnector.v1_7_10.net.minecraft.block.Block.getBlockFromItem(item) != legacy) return false;
+        if (!legacyconnector.v1_6_4.net.minecraft.util.Ids.idEraClass(legacy.getClass())) return false;
+        return !overrides(legacy, "damageDropped", int.class) && !overrides(legacy, "getDamageValue", World.class, int.class, int.class, int.class)
+                && !overrides(legacy, "idPicked", World.class, int.class, int.class, int.class);
     }
 }

@@ -442,6 +442,7 @@ public final class Forge1201Transformer {
         Mc1201Migration.Counts mc = new Mc1201Migration.Counts();
         Mixin1201.Stats mixinStats = new Mixin1201.Stats();
         mixinStats.refmaps = org.kylepitcock.legacyconnector.loader.transform.mixin1201.Refmaps.parse(other);
+        mixinStats.refmapNames = org.kylepitcock.legacyconnector.loader.transform.mixin1201.Refmaps.parseNames(other);
         Set<String> jarClasses = new HashSet<>();
         Set<String> compoundSubclasses = new HashSet<>();
         for (ClassNode node : nodes) {
@@ -558,6 +559,8 @@ public final class Forge1201Transformer {
             if (modEvents.test(node.name) && ForgeApiRewrites1201.markCancelable(node)) viaCalls++;
             viaCalls += AttachGuards1201.apply(node, jarClasses);
             if (ForgeApiRewrites1201.markProviders(node)) viaCalls++;
+            viaCalls += CapabilityProviderValues1201.apply(node, jarClasses);
+            viaCalls += PackPaths1201.apply(node);
             if (ForgeApiRewrites1201.fixBurnTime(node)) viaCalls++;
             rewrites += viaCalls;
             // Replace the removed SkinTextureCallback API before the generic soft-link pass.
@@ -674,7 +677,7 @@ public final class Forge1201Transformer {
                 mixinStats.droppedClasses.add(node.name);
                 alienEvoMolangMixinDropped++;
             } else {
-                mixinResigned = Mixin1201.apply(node, srg, hierarchy, Mc1201Tables.get(), mixinStats);
+                mixinResigned = Mixin1201.apply(node, srg, hierarchy, Mc1201Tables.get(), mixinStats, this::mapClass);
             }
             migrated.put(node, vertexBridges + mixinResigned + viaCalls + changed.total() + palladiumChanges + palladiumAddonPackChange
                     + palladiumWidgetButtonChange + palladiumMixinChange + palladiumCrossbowChange + palladiumCrossbowApiChange + palladiumLootChange
@@ -873,11 +876,21 @@ public final class Forge1201Transformer {
         if (modCtors > 0) result.notes.add("@Mod constructor taking FMLJavaModLoadingContext: a (IEventBus, ModContainer) constructor was generated for NeoForge");
         int subscribersMoved = Subscribers1201.apply(nodes);
         if (subscribersMoved > 0) result.notes.add("Event subscriber classes with instance handlers: " + subscribersMoved + " registered by the main class for their static handlers (Forge ignored the instance ones)");
+        int mixinHelpers = MixinPrivateHelpers1201.apply(nodes);
+        if (mixinHelpers > 0) result.notes.add("Mixins: " + mixinHelpers + " private helper method(s) renamed because another mixin of the mod declares the same method non-private (NeoForge's Mixin fails the target class when both merge)");
         Mixin1201.redirectStandIns(nodes, mixinStats);
+        for (ClassNode node : nodes) {
+            int foreign = ForeignMixinRef1201.apply(node, jarClasses, peerNames, McMembers1201::hasClass);
+            if (foreign > 0) {
+                migrated.merge(node, foreign, Integer::sum);
+                result.notes.add("Mixin " + node.name.replace('/', '.') + " calls a mixin class of another mod that is not installed (Mixin 0.8.7 of NeoForge fails on that, Forge's 0.8.5 did not): " + foreign + " call(s) throw NoClassDefFoundError when run");
+            }
+        }
         if (!plan.isEmpty()) for (ClassNode node : nodes) isolate(node);
         if (ownUnit) for (ClassNode node : nodes) renameInjectorHandlers(node, VER.id().replaceAll("[^a-z0-9]", ""));
         // the soft link runs when every class of the jar has been migrated: references to the mod's own members are judged by their final declarations
         for (ClassNode node : nodes) {
+            org.kylepitcock.legacyconnector.loader.transform.compat.JadeProviderCompat1201.apply(node);
             if (AlienEvoMolang1201.dropLegacyRollSinceClass(node.name)) {
                 result.notes.add("Replaced AlienEvo's obsolete McLib roll_since function class with the GeckoLib 4.9 MathFunction.Factory bridge");
                 continue;

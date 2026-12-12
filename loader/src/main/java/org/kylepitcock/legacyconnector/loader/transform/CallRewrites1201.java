@@ -97,7 +97,56 @@ public final class CallRewrites1201 {
             "net/minecraft/server/level/ServerPlayer.awardRecipesByKey([Lnet/minecraft/resources/ResourceLocation;)V",
             new String[] {"awardRecipesByKey", "(Lnet/minecraft/server/level/ServerPlayer;[Lnet/minecraft/resources/ResourceLocation;)V"});
 
+    private static final String BLOCK = "net/minecraft/world/level/block/Block";
+    private static final String STEM_GROWN = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyStemGrownBlock";
+    private static final String STEM_BLOCK = "net/minecraft/world/level/block/StemBlock";
+    private static final String ATTACHED_STEM_BLOCK = "net/minecraft/world/level/block/AttachedStemBlock";
+    private static final String STEM_HELPERS = "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round10Compat";
+
     private CallRewrites1201() {}
+
+    /**
+     * {@code StemGrownBlock} is gone: mods' fruit blocks extend a stand-in, but vanilla's melon and pumpkin are plain blocks, so
+     * {@code (StemGrownBlock) Blocks.MELON} cannot be cast to it. Where such a value is only used as a fruit (the stem constructors,
+     * {@code getStem}/{@code getAttachedStem}), the cast becomes a cast to {@code Block}. The constructor descriptor then names {@code Block},
+     * which the call table turns into 1.21.1's resource keys.
+     */
+    private static int rewriteStemGrownBlock(ClassNode node) {
+        int rewritten = 0;
+        for (MethodNode method : node.methods) {
+            if (method.instructions == null || method.instructions.size() == 0) continue;
+            for (AbstractInsnNode instruction : method.instructions.toArray()) {
+                if (!(instruction instanceof MethodInsnNode call)) continue;
+                if (call.getOpcode() == Opcodes.INVOKESPECIAL && call.name.equals("<init>")
+                        && (call.owner.equals(STEM_BLOCK) || call.owner.equals(ATTACHED_STEM_BLOCK))
+                        && call.desc.startsWith("(L" + STEM_GROWN + ";")) {
+                    call.desc = "(L" + BLOCK + ";" + call.desc.substring(STEM_GROWN.length() + 3);
+                    // the cast of the first argument, if there is one: search back to the start of the argument list (this, or the NEW)
+                    for (AbstractInsnNode in = call.getPrevious(); in != null; in = in.getPrevious()) {
+                        if (in instanceof TypeInsnNode type && type.getOpcode() == Opcodes.CHECKCAST && type.desc.equals(STEM_GROWN)) {
+                            type.desc = BLOCK;
+                            break;
+                        }
+                        if (in instanceof VarInsnNode load && load.getOpcode() == Opcodes.ALOAD && load.var == 0) break;
+                        if (in.getOpcode() == Opcodes.NEW) break;
+                    }
+                    rewritten++;
+                } else if (call.getOpcode() == Opcodes.INVOKEVIRTUAL && call.owner.equals(STEM_GROWN)
+                        && (call.name.equals("getStem") && call.desc.equals("()L" + STEM_BLOCK + ";")
+                        || call.name.equals("getAttachedStem") && call.desc.equals("()L" + ATTACHED_STEM_BLOCK + ";"))) {
+                    AbstractInsnNode previous = call.getPrevious();
+                    while (previous != null && previous.getOpcode() < 0) previous = previous.getPrevious();
+                    if (previous instanceof TypeInsnNode type && type.getOpcode() == Opcodes.CHECKCAST && type.desc.equals(STEM_GROWN)) {
+                        type.desc = BLOCK;
+                    }
+                    method.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, STEM_HELPERS,
+                            call.name.equals("getStem") ? "stemOf" : "attachedStemOf", "(L" + BLOCK + ";)" + call.desc.substring(2), false));
+                    rewritten++;
+                }
+            }
+        }
+        return rewritten;
+    }
 
 
     /**
@@ -287,6 +336,29 @@ public final class CallRewrites1201 {
         return n;
     }
 
+    /** {@code Enum.name()} (also on the renamed enums themselves): constants 1.21.1 renamed keep their 1.20.1 name. */
+    private static int rewriteEnumName(ClassNode node) {
+        int n = 0;
+        for (MethodNode m : node.methods) {
+            if (m.instructions == null) continue;
+            for (AbstractInsnNode in = m.instructions.getFirst(); in != null; in = in.getNext()) {
+                if (in instanceof MethodInsnNode c && c.getOpcode() == Opcodes.INVOKEVIRTUAL && "name".equals(c.name)
+                        && "()Ljava/lang/String;".equals(c.desc)
+                        && ("java/lang/Enum".equals(c.owner) || ATTRIBUTE_MODIFIER_OPERATION.equals(c.owner)
+                                || (EQUIPMENT_SLOT_TYPE).equals(c.owner)
+                                || "net/minecraft/world/level/storage/loot/LootContext$EntityTarget".equals(c.owner))) {
+                    c.setOpcode(Opcodes.INVOKESTATIC);
+                    c.owner = HELPERS;
+                    c.name = "enumName";
+                    c.desc = "(Ljava/lang/Enum;)Ljava/lang/String;";
+                    c.itf = false;
+                    n++;
+                }
+            }
+        }
+        return n;
+    }
+
     static int apply(ClassNode node) {
         return apply(node, java.util.Set.of());
     }
@@ -345,10 +417,12 @@ public final class CallRewrites1201 {
     static int apply(ClassNode node, java.util.Set<String> compoundSubclasses) {
         int n = rewritePalladiumPackMetadata(node)
                 + rewriteAmethystClusterConstructors(node)
+                + rewriteStemGrownBlock(node)
                 + rewritePalladiumCoreRendererLookup(node)
                 + rewriteInventoryEntityPreview(node)
                 + rewriteProjectileImpactResult(node)
-                + rewriteEnumValueOf(node);
+                + rewriteEnumValueOf(node)
+                + rewriteEnumName(node);
         for (MethodNode m : node.methods) {
             if (m.instructions == null || m.instructions.size() == 0) continue;
             Deque<TypeInsnNode> news = new ArrayDeque<>();

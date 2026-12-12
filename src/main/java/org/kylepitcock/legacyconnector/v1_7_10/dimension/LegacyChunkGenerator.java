@@ -93,6 +93,11 @@ public class LegacyChunkGenerator extends ChunkGenerator {
         return world != null && world.mcc$levelObject() instanceof net.minecraft.server.level.ServerLevel level && isLegacy(level);
     }
 
+    /** The mod's chunk provider if it has been created, else null. */
+    public IChunkProvider mcc$provider() {
+        return legacy;
+    }
+
     /** The legacy world type of a world preset whose overworld this generates ("" for a mod dimension). */
     public String mcc$worldType() {
         return worldType;
@@ -192,7 +197,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
     }
 
     /** Legacy block and metadata arrays (index {@code (x * 16 + z) * height + y}) into the modern chunk. */
-    private static void copyInto(ChunkAccess chunk, Block[] blocks, byte[] meta, int height, boolean additive) {
+    private void copyInto(ChunkAccess chunk, Block[] blocks, byte[] meta, int height, boolean additive) {
         int cx = chunk.getPos().x, cz = chunk.getPos().z;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int x = 0; x < 16; x++) {
@@ -207,6 +212,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
                     if (additive && !chunk.getBlockState(pos).isAir()) continue;
                     chunk.setBlockState(pos, state, false);
                 }
+                if (!additive && !worldType.isEmpty()) fillBelowLegacyFloor(chunk, (cx << 4) + x, (cz << 4) + z, pos);
             }
         }
     }
@@ -242,6 +248,18 @@ public class LegacyChunkGenerator extends ChunkGenerator {
 
     public int legacyDimension() {
         return dimension;
+    }
+
+    /**
+     * The overworld of a legacy world type is 256 blocks high from legacy y=0, while the 1.21.1 overworld reaches down to -64: below a column whose legacy
+     * floor (bedrock at y=0) is solid the deep part is filled with deepslate and a bedrock floor, as the modern overworld has, so nothing falls into a void.
+     */
+    private static void fillBelowLegacyFloor(ChunkAccess chunk, int worldX, int worldZ, BlockPos.MutableBlockPos pos) {
+        int min = chunk.getMinBuildHeight();
+        if (min >= 0 || chunk.getBlockState(pos.set(worldX, 0, worldZ)).isAir()) return;
+        BlockState deep = net.minecraft.world.level.block.Blocks.DEEPSLATE.defaultBlockState();
+        for (int y = -1; y > min; y--) chunk.setBlockState(pos.set(worldX, y, worldZ), deep, false);
+        chunk.setBlockState(pos.set(worldX, min, worldZ), net.minecraft.world.level.block.Blocks.BEDROCK.defaultBlockState(), false);
     }
 
     private volatile boolean diagnosed;

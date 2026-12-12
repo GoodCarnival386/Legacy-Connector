@@ -24,13 +24,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Places legacy mod biomes in the overworld by sharing the climate points of their vanilla analogs. TerraBlender is an optional
- * integration for packs that already use it; otherwise a connector-owned overlay is applied to the current multi-noise biome source.
+ * Places legacy mod biomes in the overworld by sharing the climate points of their vanilla analogs. TerraBlender is a required dependency
+ * and the placement path: the biomes join its overworld layout as regions (the connector-owned multi-noise overlay below is only a
+ * safety net for when the region registration itself fails).
  * Each legacy biome is modelled on a vanilla land biome (its "analog", chosen by the legacy family from the
  * legacy climate and type tags) and takes a share of that biome's parameter points, split along the humidity axis in
  * proportion to its legacy weight.
- * When TerraBlender is already installed, its optional region integration uses the same weighting algorithm; without it,
- * the current overworld multi-noise parameter list is transformed in place by the connector-owned runtime hook.
+ * The regions use the same weighting algorithm as the safety-net overlay, which transforms the current overworld multi-noise
+ * parameter list in place.
  */
 public final class BiomePlacement {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Biomes");
@@ -81,7 +82,7 @@ public final class BiomePlacement {
         });
     }
 
-    /** Registers the optional TerraBlender region when that mod is already present. */
+    /** Registers the TerraBlender regions (a required dependency). */
     public static synchronized void registerTerraBlender() {
         if (terraBlenderRegistered || !commonSetupDone || !ModList.get().isLoaded("terrablender")) return;
         List<Entry> list = entries();
@@ -94,7 +95,7 @@ public final class BiomePlacement {
         int regions = regionCount(list);
         weight = Math.max(weight, regions);
         try {
-            // Keep the optional API isolated: this class is not resolved unless TerraBlender is actually installed.
+            // The bridge class is looked up by name so a failure to link TerraBlender's API is caught here instead of failing the mod.
             Class<?> region = Class.forName("org.kylepitcock.legacyconnector.compat.terrablender.LegacyRegion", true,
                     BiomePlacement.class.getClassLoader());
             for (int i = 0; i < regions; i++) {
@@ -102,9 +103,9 @@ public final class BiomePlacement {
                         .invoke(null, i, regions, weight / regions + (i < weight % regions ? 1 : 0));
                 terraBlenderRegistered = true;
             }
-            LOG.info("Legacy biomes: optional TerraBlender region registered (total weight {}, {} biome(s) over {} region(s))", weight, list.size(), regions);
+            LOG.info("Legacy biomes: TerraBlender region registered (total weight {}, {} biome(s) over {} region(s))", weight, list.size(), regions);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-            LOG.warn("Optional TerraBlender integration is unavailable; the native biome-placement path will be used: {}", e.toString());
+            LOG.warn("TerraBlender regions could not be registered; the safety-net biome overlay will be used: {}", e.toString());
         }
     }
 

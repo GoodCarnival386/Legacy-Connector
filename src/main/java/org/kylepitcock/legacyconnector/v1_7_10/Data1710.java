@@ -55,6 +55,15 @@ public final class Data1710 implements GeneratedPack.Contributor {
                         // a harvest rule that needs a world: the subtype block has no tool tags
                     }
                 }
+                if (a.deepVariant() != null) {
+                    for (var member : a.deepVariant().members()) {
+                        try {
+                            tagBlock(b, BuiltInRegistries.BLOCK.getKey(member.block()).toString(), null, member.keyMeta(), tags);
+                        } catch (RuntimeException | LinkageError e) {
+                            // as above
+                        }
+                    }
+                }
             }
         }
         for (var e : tags.entrySet()) {
@@ -221,7 +230,7 @@ public final class Data1710 implements GeneratedPack.Contributor {
     }
 
     /** A BlockLeaves subclass or a block of the leaves material. */
-    private static boolean isLeaves(Block b) {
+    public static boolean isLeaves(Block b) {
         if (b instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockLeaves) return true;
         try {
             return b.getMaterial() == legacyconnector.v1_7_10.net.minecraft.block.material.Material.leaves;

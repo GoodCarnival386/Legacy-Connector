@@ -41,6 +41,7 @@ public final class Registries1122 {
             new Reg<>(legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.EntityEntry.class, e -> org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.register(e));
 
     static {
+        RECIPES.trailing = ModernRecipes1122::iterated;
         ENTITIES.vanilla = Registries1122::vanillaEntities;
         // the vanilla biomes register themselves when the constants class loads: a mod walking Biome.REGISTRY (BiomeDictionary spawn setups) must see them
         BIOMES.vanilla = reg -> {
@@ -51,6 +52,10 @@ public final class Registries1122 {
             }
         };
     }
+
+    /** The 1.12 registry names of the vanilla biomes that differ from the lower-case name of their {@code Biomes} constant. */
+    private static final Map<String, String> BIOME_REGISTRY_NAMES = Map.of("beaches", "beach", "taiga_cold", "cold_taiga", "taiga_cold_hills", "cold_taiga_hills",
+            "smaller_extreme_hills", "extreme_hills_edge", "ice_flats", "ice_plains", "savanna_rock", "savanna_plateau");
 
     /** 1.12 entity ids the 1.13+ renames changed (legacy -> modern). */
     private static final Map<String, String> ENTITY_RENAMES = Map.ofEntries(
@@ -139,6 +144,16 @@ public final class Registries1122 {
     public static final Reg<legacyconnector.v1_12_2.net.minecraft.potion.Potion> POTIONS = new Reg<>(legacyconnector.v1_12_2.net.minecraft.potion.Potion.class, org.kylepitcock.legacyconnector.v1_12_2.entity.Effects1122::register);
     public static final Reg<legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment> ENCHANTMENTS =
             new Reg<>(legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.class, e -> {});
+
+    static {
+        POTIONS.vanillaIds(1, "speed slowness haste mining_fatigue strength instant_health instant_damage jump_boost nausea regeneration resistance "
+                + "fire_resistance water_breathing invisibility blindness night_vision hunger weakness poison wither health_boost absorption "
+                + "saturation glowing levitation luck unluck");
+        ENCHANTMENTS.vanillaIds(0, "protection fire_protection feather_falling blast_protection projectile_protection respiration aqua_affinity thorns "
+                + "depth_strider frost_walker binding_curse - - - - - sharpness smite bane_of_arthropods knockback fire_aspect looting sweeping - - - - - - - - - "
+                + "efficiency silk_touch unbreaking fortune - - - - - - - - - - - - power punch flame infinity - - - - - - - - - luck_of_the_sea lure "
+                + "- - - - - - - mending vanishing_curse");
+    }
     public static final Reg<legacyconnector.v1_12_2.net.minecraft.util.SoundEvent> SOUND_EVENTS =
             new Reg<>(legacyconnector.v1_12_2.net.minecraft.util.SoundEvent.class, s -> {});
 
@@ -212,7 +227,7 @@ public final class Registries1122 {
 
             @Override
             public java.util.Iterator<V> iterator() {
-                return reg.getValues().iterator();
+                return reg.walk();
             }
         };
     }
@@ -239,6 +254,15 @@ public final class Registries1122 {
         private final Consumer<V> onRegister;
         /** Adds the vanilla entries on first read, for registries whose vanilla objects nobody names through a constant. */
         Consumer<Reg<V>> vanilla;
+        /** An entry that only a walk of the registry sees, after the registered ones; null from the supplier for none. */
+        java.util.function.Supplier<V> trailing;
+
+        private java.util.Iterator<V> walk() {
+            java.util.List<V> values = getValues();
+            V last = trailing == null ? null : trailing.get();
+            if (last == null) return values.iterator();
+            return java.util.stream.Stream.concat(values.stream(), java.util.stream.Stream.of(last)).iterator();
+        }
 
         Reg(Class<V> type, Consumer<V> onRegister) {
             this(type, onRegister, null);
@@ -281,7 +305,22 @@ public final class Registries1122 {
             }
         }
 
-        /** Numeric ids are registration order; the numbering is rebuilt after the registry grows, so lookups stay O(1). */
+        /** The numbers 1.12 gave vanilla entries, by path (potions and enchantments, which mods name by number). */
+        private Map<String, Integer> vanillaIds = Map.of();
+        private int numbered;
+
+        /** @param names the vanilla entries in id order from {@code first}, null or empty for a gap */
+        void vanillaIds(int first, String names) {
+            Map<String, Integer> ids = new java.util.HashMap<>();
+            String[] split = names.split(" ", -1);
+            for (int i = 0; i < split.length; i++) if (!split[i].equals("-")) ids.put(split[i], first + i);
+            vanillaIds = ids;
+        }
+
+        /**
+         * Numeric ids are registration order (after the vanilla numbers, where those are fixed); the numbering is rebuilt after the registry
+         * grows, so lookups stay O(1).
+         */
         private java.util.List<V> byId;
         private Map<V, Integer> idOf;
         /** The answer of {@link #getValues()} until the next change (cleared by every write to {@link #byName}). */
@@ -289,10 +328,26 @@ public final class Registries1122 {
 
         private void numbering() {
             ensureVanilla();
-            if (byId != null && byId.size() == byName.size()) return;
-            byId = new ArrayList<>(byName.values());
+            if (byId != null && numbered == byName.size()) return;
+            numbered = byName.size();
             idOf = new IdentityHashMap<>();
-            for (int i = 0; i < byId.size(); i++) idOf.putIfAbsent(byId.get(i), i);
+            if (vanillaIds.isEmpty()) {
+                byId = new ArrayList<>(byName.values());
+                for (int i = 0; i < byId.size(); i++) idOf.putIfAbsent(byId.get(i), i);
+                return;
+            }
+            int next = java.util.Collections.max(vanillaIds.values()) + 1;
+            byId = new ArrayList<>(java.util.Collections.nCopies(next, (V) null));
+            for (var e : byName.entrySet()) {
+                Integer fixed = "minecraft".equals(e.getKey().getNamespace()) ? vanillaIds.get(e.getKey().getPath()) : null;
+                if (fixed == null) {
+                    fixed = byId.size();
+                    byId.add(e.getValue());
+                } else {
+                    byId.set(fixed, e.getValue());
+                }
+                idOf.putIfAbsent(e.getValue(), fixed);
+            }
         }
 
         @Override
@@ -422,6 +477,11 @@ public final class Registries1122 {
             ensureVanilla();
             Vanilla1122.ensureLoaded();
             V v = byName.get(key);
+            if (v == null && key != null && "minecraft".equals(key.getNamespace()) && type == legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.class) {
+                // the vanilla biomes are registered under their constant's name; 1.12 registered six of them under another (Open Terrain Generator asks for "ice_flats")
+                String constant = BIOME_REGISTRY_NAMES.get(key.getPath());
+                if (constant != null) v = byName.get(new ResourceLocation("minecraft", constant));
+            }
             if (v == null && key != null && "minecraft".equals(key.getNamespace()) && (type == Block.class || type == Item.class)) {
                 // a vanilla name nobody asked for through Blocks/Items yet
                 Object made = type == Block.class ? Vanilla1122.blockByName(key.getPath()) : Vanilla1122.itemByName(key.getPath());
@@ -463,7 +523,11 @@ public final class Registries1122 {
         @Override
         public synchronized ResourceLocation getKey(V value) {
             ensureVanilla();
-            return byValue.get(value);
+            ResourceLocation key = byValue.get(value);
+            // a stand-in for a modern vanilla item 1.12.2 never had (copper ingot) is named but joins the registry only once its numeric id is
+            // asked: mods that hash their stacks by registry name (NTM's ComparableStack) would otherwise swap it for a stick
+            if (key == null && value instanceof Item item && item.mcc$vanillaModern != null) return item.getRegistryName();
+            return key;
         }
 
         @Override
@@ -484,7 +548,7 @@ public final class Registries1122 {
 
         @Override
         public java.util.Iterator<V> iterator() {
-            return getValues().iterator();
+            return walk();
         }
 
         @Override

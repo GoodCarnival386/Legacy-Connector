@@ -239,7 +239,7 @@ public final class ScreenEvents1122 {
         }
         if (cancelled) {
             e.setCanceled(true);
-        } else if (legacy.getGui() != original && !(original instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.GuiWorldSelection
+        } else if (legacy.getGui() != original && !org.kylepitcock.legacyconnector.v1_7_10.client.ScreenGuard.broken(legacy.getGui()) && !(original instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.GuiWorldSelection
                 && legacy.getGui() instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.GuiWorldSelection)) { // the modern world list stays
             e.setNewScreen(legacy.getGui() == null ? null : ClientGui1122.host(legacy.getGui()));
         }
@@ -315,6 +315,8 @@ public final class ScreenEvents1122 {
         if (view instanceof Modern m) m.mcc$sync();
         List<GuiButton> buttons = view.mcc$buttons();
         buttons.clear();
+        // as in 1.12 the list is empty for Pre (a listener of the base InitGuiEvent gets Pre and Post and would add its buttons twice); the screen's own buttons come after
+        post(new GuiScreenEvent.InitGuiEvent.Pre(view, buttons));
         // the screen's own buttons, as GuiButtons, so handlers can find "Mods", place theirs beside it, move or remove vanilla ones
         List<Mirror> mirrors = new ArrayList<>();
         int index = 0;
@@ -324,11 +326,6 @@ public final class ScreenEvents1122 {
                 mirrors.add(m);
                 buttons.add(m);
             }
-        }
-        // 1.12.2: if (!post(Pre)) { buttonList.clear(); initGui(); } post(Post): buttons a Pre handler added are gone, the screen's own come back
-        if (!post(new GuiScreenEvent.InitGuiEvent.Pre(view, buttons))) {
-            buttons.clear();
-            buttons.addAll(mirrors);
         }
         post(new GuiScreenEvent.InitGuiEvent.Post(view, buttons));
         List<int[]> taken = new ArrayList<>();

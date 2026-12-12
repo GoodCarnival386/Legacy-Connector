@@ -12,6 +12,7 @@ import legacyconnector.v1_12_2.net.minecraft.item.crafting.IRecipe;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -46,6 +47,7 @@ public final class LegacyRecipes1122 {
     private static final DeferredRegister<IngredientType<?>> INGREDIENTS = DeferredRegister.create(NeoForgeRegistries.Keys.INGREDIENT_TYPES, "legacyconnector");
     private static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<Shaped>> SHAPED = SERIALIZERS.register("legacy_shaped_1122", ShapedSerializer::new);
     private static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<Shapeless>> SHAPELESS = SERIALIZERS.register("legacy_shapeless_1122", ShapelessSerializer::new);
+    private static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<Custom>> CUSTOM = SERIALIZERS.register("legacy_custom_1122", CustomSerializer::new);
     private static final DeferredHolder<IngredientType<?>, IngredientType<ShownStacks>> SHOWN = INGREDIENTS.register("legacy_stacks",
             () -> new IngredientType<>(ShownStacks.CODEC));
 
@@ -66,6 +68,11 @@ public final class LegacyRecipes1122 {
         return "legacyconnector:legacy_shapeless_1122";
     }
 
+    /** A recipe class of the mod's own (neither shaped nor shapeless): matching, result and leftovers are all the legacy object's. */
+    public static String customType() {
+        return "legacyconnector:legacy_custom_1122";
+    }
+
     /** Whether a mod class between the recipe's class and the layer's own declares matching or result logic. */
     public static boolean overridesLogic(IRecipe recipe) {
         for (Class<?> c = recipe.getClass(); c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
@@ -82,23 +89,20 @@ public final class LegacyRecipes1122 {
         return false;
     }
 
-    private static volatile java.util.Map<String, IRecipe> byName;
-    private static volatile int byNameSize = -1;
-
     /**
-     * The legacy recipe by its 1.12 name. Kept as text: 1.12 names may hold characters a 1.21 ResourceLocation rejects (a track mod's
-     * {@code mod:spike#1$1}). The index is rebuilt when the legacy registry grew (MineTweaker-style late additions).
+     * The registry by name: a crafting grid asks every delegating recipe, so a scan of the registry per question is too slow. Kept as text: 1.12
+     * names may hold characters a 1.21 ResourceLocation rejects (a track mod's {@code mod:spike#1$1}).
      */
-    private static IRecipe legacy(String name) {
-        var entries = Registries1122.RECIPES.getEntries();
-        var map = byName;
-        if (map == null || byNameSize != entries.size()) {
-            var m = new java.util.HashMap<String, IRecipe>();
-            for (var e : entries) if (e.getKey() != null) m.putIfAbsent(e.getKey().toString(), e.getValue());
-            byName = map = m;
-            byNameSize = entries.size();
+    private static final java.util.Map<String, IRecipe> BY_NAME = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static IRecipe legacy(String id) {
+        IRecipe known = BY_NAME.get(id);
+        if (known != null && Registries1122.RECIPES.containsValue(known)) return known;
+        BY_NAME.clear();
+        for (var e : Registries1122.RECIPES.getEntries()) {
+            if (e.getKey() != null) BY_NAME.put(e.getKey().toString(), e.getValue());
         }
-        return map.get(name);
+        return BY_NAME.get(id);
     }
 
     /** The grid as the legacy code expects it: a crafting table's 3x3 (or larger), the trimmed input in its upper left. */
@@ -193,6 +197,72 @@ public final class LegacyRecipes1122 {
         @Override
         public RecipeSerializer<?> getSerializer() {
             return SHAPELESS.get();
+        }
+    }
+
+    /** Special, so recipe books and viewers leave it to the mod's own JEI wrappers (1.12 JEI did not show unknown recipe classes either). */
+    private static final class Custom extends net.minecraft.world.item.crafting.CustomRecipe {
+        private final String name;
+
+        Custom(String name) {
+            super(CraftingBookCategory.MISC);
+            this.name = name;
+        }
+
+        @Override
+        public boolean matches(CraftingInput input, Level level) {
+            return LegacyRecipes1122.matches(name, input, level);
+        }
+
+        @Override
+        public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+            return LegacyRecipes1122.assemble(name, input);
+        }
+
+        @Override
+        public NonNullList<ItemStack> getRemainingItems(CraftingInput input) {
+            IRecipe r = legacy(name);
+            if (r == null) return super.getRemainingItems(input);
+            try {
+                InventoryCrafting grid = grid(input);
+                var left = r.getRemainingItems(grid);
+                NonNullList<ItemStack> out = NonNullList.withSize(input.size(), ItemStack.EMPTY);
+                for (int y = 0; y < input.height(); y++) {
+                    for (int x = 0; x < input.width(); x++) {
+                        int slot = x + y * grid.getWidth();
+                        if (left != null && slot < left.size()) out.set(x + y * input.width(), Stacks1122.toModern(left.get(slot)).copy());
+                    }
+                }
+                return out;
+            } catch (RuntimeException | LinkageError e) {
+                failed(name, e);
+                return super.getRemainingItems(input);
+            }
+        }
+
+        @Override
+        public boolean canCraftInDimensions(int width, int height) {
+            return true;
+        }
+
+        @Override
+        public RecipeSerializer<?> getSerializer() {
+            return CUSTOM.get();
+        }
+    }
+
+    private static final class CustomSerializer implements RecipeSerializer<Custom> {
+        private static final MapCodec<Custom> CODEC = Codec.STRING.fieldOf("legacy").xmap(Custom::new, r -> r.name);
+        private static final StreamCodec<RegistryFriendlyByteBuf, Custom> STREAM = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, r -> r.name, Custom::new);
+
+        @Override
+        public MapCodec<Custom> codec() {
+            return CODEC;
+        }
+
+        @Override
+        public StreamCodec<RegistryFriendlyByteBuf, Custom> streamCodec() {
+            return STREAM;
         }
     }
 

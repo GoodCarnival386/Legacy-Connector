@@ -491,14 +491,16 @@ public final class EventBridge1710 {
             // the chunk is not fetchable yet while its load event runs: chest views must not fill loot tables (setChanged would wait for it)
             legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest.MCC_CHUNK_LOADING.set(Boolean.TRUE);
             try {
-                forge().post(new legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkEvent.Load(new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(World.mcc$wrap(level), e.getChunk())));
+                var event = new legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkEvent.Load(new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(World.mcc$wrap(level), e.getChunk()));
+                TerrainEvents1710.exclusive(() -> forge().post(event));
             } finally {
                 legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest.MCC_CHUNK_LOADING.set(Boolean.FALSE);
             }
         });
         gameBus.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Unload e) -> {
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkEvent.Unload.class) || !(e.getLevel() instanceof net.minecraft.world.level.Level level)) return;
-            forge().post(new legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkEvent.Unload(new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(World.mcc$wrap(level), e.getChunk())));
+            var event = new legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkEvent.Unload(new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(World.mcc$wrap(level), e.getChunk()));
+            TerrainEvents1710.exclusive(() -> forge().post(event));
         });
         // a sapling of the modern game grows a tree: the legacy terrain bus may veto it (Forge's SaplingGrowTreeEvent, which also gated the vanilla saplings)
         gameBus.addListener((net.neoforged.neoforge.event.level.BlockGrowFeatureEvent e) -> {
@@ -789,6 +791,32 @@ public final class EventBridge1710 {
         org.kylepitcock.legacyconnector.v1_7_10.compat.dragonapi.DragonApiEvents.register(gameBus);
         CoremodSites.register(gameBus); // hooks of legacy coremods in Minecraft's own classes, replayed generically
         org.kylepitcock.legacyconnector.v1_7_10.compat.fiskheroes.FiskHeroesHooks.register(gameBus);
+    }
+
+    /**
+     * FML's RenderTickEvent.Phase.START: posted at {@code RenderFrameEvent.Pre}, before world &amp; camera rendering, so
+     * mods that steer entities or update camera/render-view state here take effect in the same frame.
+     */
+    public static void renderTickStart(float partial) {
+        frameShiftY = 0;
+        if (!wants(fml(), TickEvent.RenderTickEvent.class)) return;
+        try {
+            fml().post(new TickEvent.RenderTickEvent(TickEvent.Phase.START, partial));
+        } catch (RuntimeException | LinkageError e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Hud").warn("A render tick handler failed: {}", e.toString());
+        }
+    }
+
+    /**
+     * Fallback for FML's RenderTickEvent.Phase.END when no HUD pass ran (e.g., while a screen is open).
+     */
+    public static void renderTickEndNoGui(float partial) {
+        if (!wants(fml(), TickEvent.RenderTickEvent.class)) return;
+        try {
+            fml().post(new TickEvent.RenderTickEvent(TickEvent.Phase.END, partial));
+        } catch (RuntimeException | LinkageError e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Hud").warn("A render tick handler failed: {}", e.toString());
+        }
     }
 
     /**
@@ -1119,7 +1147,7 @@ public final class EventBridge1710 {
             }
         });
         gameBus.addListener((net.neoforged.neoforge.client.event.RenderPlayerEvent.Pre e) -> {
-            if (org.kylepitcock.legacyconnector.v1_7_10.client.LegacyPlayerRendererOverride.registered() != null && !e.isCanceled()) {
+            if (org.kylepitcock.legacyconnector.v1_7_10.client.LegacyPlayerRendererOverride.registered(e.getEntity()) != null && !e.isCanceled()) {
                 // a mod replaced the player renderer: it draws every player (JBRA), the modern draw is skipped when it did
                 double[] mine = legacyRenderPos(e.getPoseStack(), e.getEntity(), e.getPartialTick());
                 viewerShiftY = e.getEntity() == net.minecraft.client.Minecraft.getInstance().player ? frameShiftY : 0;
@@ -1139,6 +1167,8 @@ public final class EventBridge1710 {
             double[] at = legacyRenderPos(e.getPoseStack(), e.getEntity(), partial);
             double x = at[0], y = at[1], z = at[2];
             viewerShiftY = e.getEntity() == net.minecraft.client.Minecraft.getInstance().player ? frameShiftY : 0;
+            boolean prevInRenderPlayer = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.mcc$inRenderPlayerEvent;
+            legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.mcc$inRenderPlayerEvent = true;
             try {
                 var pre = new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Pre(player, legacyRenderPlayer(), partial, x, y, z);
                 if (postInWorld(pre, e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), at)) {
@@ -1148,6 +1178,7 @@ public final class EventBridge1710 {
                 // Specials.Pre/Post are posted from the specials layer (inside the model's matrix, as 1.7.10's renderSpecials did), see postPlayerSpecials
                 syncHiddenParts(e.getRenderer().getModel(), legacyRenderPlayer().modelBipedMain);
             } finally {
+                legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.mcc$inRenderPlayerEvent = prevInRenderPlayer;
                 viewerShiftY = 0;
             }
         });
@@ -1158,10 +1189,13 @@ public final class EventBridge1710 {
             double[] at = legacyRenderPos(e.getPoseStack(), e.getEntity(), partial);
             double x = at[0], y = at[1], z = at[2];
             viewerShiftY = e.getEntity() == net.minecraft.client.Minecraft.getInstance().player ? frameShiftY : 0;
+            boolean prevInRenderPlayer = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.mcc$inRenderPlayerEvent;
+            legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.mcc$inRenderPlayerEvent = true;
             try {
                 postInWorld(new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Post(player, legacyRenderPlayer(), partial, x, y, z),
                         e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), at);
             } finally {
+                legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.mcc$inRenderPlayerEvent = prevInRenderPlayer;
                 viewerShiftY = 0;
             }
         });

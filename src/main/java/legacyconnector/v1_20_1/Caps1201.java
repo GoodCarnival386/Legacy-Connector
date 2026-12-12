@@ -5,6 +5,11 @@ import java.util.List;
 import java.util.Map;
 import legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.Capability;
 import legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.CapabilityDispatcher;
+import legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
+import net.neoforged.neoforge.items.IItemHandler;
 import legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.ICapabilityProvider;
 import legacyconnector.v1_20_1.net.minecraftforge.common.util.LazyOptional;
 import legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent;
@@ -134,8 +139,8 @@ public final class Caps1201 {
         if (object instanceof Holder1201 h) h.legacyconnector$caps(attached);
         else ATTACHED.put(object, attached);
         if (object instanceof ItemStack stack && stack.getItem() instanceof InitCapabilities1201 init) {
-            ICapabilityProvider p = asProvider(init.initCapabilities(stack, null));
-            if (p != null) providers.add(p);
+            Object made = init.initCapabilities(stack, null); // typed Object: no cast, see asProvider
+            if (made != null) providers.add(asProvider(made));
         }
         AttachCapabilitiesEvent<T> event = new AttachCapabilitiesEvent<>(object);
         try {
@@ -151,6 +156,18 @@ public final class Caps1201 {
         if (saved.hasWriters()) attached.saved = saved;
     }
 
+    private record HandlerProvider(Object made) implements ICapabilityProvider {
+        @Override
+        @SuppressWarnings("unchecked")
+        public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
+            boolean answers = cap == (Object) ForgeCapabilities.FLUID_HANDLER && made instanceof IFluidHandler
+                    || cap == (Object) ForgeCapabilities.FLUID_HANDLER_ITEM && made instanceof IFluidHandlerItem
+                    || cap == (Object) ForgeCapabilities.ITEM_HANDLER && made instanceof IItemHandler
+                    || cap == (Object) ForgeCapabilities.ENERGY && made instanceof IEnergyStorage;
+            return answers ? LazyOptional.of(() -> (T) made) : LazyOptional.empty();
+        }
+    }
+
     /** The serializable providers attached to an object, by their ids (what Forge saved as {@code ForgeCaps}), or null. */
     static CapabilityDispatcher saved(Object object) {
         Attached a = state(object);
@@ -159,7 +176,6 @@ public final class Caps1201 {
 
     private static boolean warned;
     private static final ThreadLocal<Boolean> DELEGATING = new ThreadLocal<>();
-    private static final java.util.Set<Class<?>> NOT_PROVIDERS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /**
      * The object a mod handed over as a capability provider, as one. Forge 1.20.1's fluid container templates ({@code FluidHandlerItemStack},
@@ -172,15 +188,6 @@ public final class Caps1201 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static ICapabilityProvider asProvider(Object o) {
         if (o == null || o instanceof ICapabilityProvider) return (ICapabilityProvider) o;
-        if (o instanceof net.neoforged.neoforge.fluids.capability.IFluidHandlerItem handler) {
-            LazyOptional<net.neoforged.neoforge.fluids.capability.IFluidHandlerItem> self = LazyOptional.of(() -> handler);
-            return new ICapabilityProvider() {
-                @Override
-                public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
-                    return legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER_ITEM.orEmpty(cap, self);
-                }
-            };
-        }
         if (o instanceof ItemStack || o instanceof Entity || o instanceof BlockEntity || o instanceof net.minecraft.world.level.Level
                 || o instanceof net.minecraft.world.level.chunk.LevelChunk) {
             return new ICapabilityProvider() {
@@ -197,15 +204,8 @@ public final class Caps1201 {
                 }
             };
         }
-        if (NOT_PROVIDERS.add(o.getClass())) {
-            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn("{} was handed over as a capability provider but is none; it provides nothing", o.getClass().getName());
-        }
-        return new ICapabilityProvider() {
-            @Override
-            public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
-                return LazyOptional.empty();
-            }
-        };
+        // a handler the mod returned (Forge's handler templates were providers of themselves): it answers the capabilities of its type
+        return new HandlerProvider(o);
     }
 
     /** Implemented (by the translator) by every item class that declares Forge's {@code initCapabilities(stack, nbt)}. */

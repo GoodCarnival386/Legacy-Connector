@@ -113,6 +113,12 @@ public interface Legacy1122BlockHostBase {
 
     float mcc$super$getDestroyProgress(BlockState state, Player player, net.minecraft.world.level.BlockGetter getter, BlockPos pos);
 
+    boolean mcc$super$canHarvestBlock(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos, Player player);
+
+    boolean mcc$super$isFireSource(BlockState state, LevelReader level, BlockPos pos, net.minecraft.core.Direction side);
+
+    net.minecraft.world.phys.shapes.VoxelShape mcc$super$getBlockSupportShape(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos);
+
     boolean mcc$super$hasAnalogOutputSignal(BlockState state);
 
     int mcc$super$getAnalogOutputSignal(BlockState state, Level level, BlockPos pos);

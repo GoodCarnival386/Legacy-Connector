@@ -286,7 +286,7 @@ public class TextureAtlasSprite implements IIcon {
 
     private float[] uv() {
         if (!net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return null;
-        AtlasUV.Slot slot = AtlasUV.of(iconName, mcc$uvSlot);
+        AtlasUV.Slot slot = AtlasUV.of(org.kylepitcock.legacyconnector.v1_7_10.client.DeepSprites.sprite(iconName), mcc$uvSlot);
         if (slot == null) return null;
         mcc$uvSlot = slot;
         return slot.uv();

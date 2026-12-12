@@ -17,10 +17,20 @@ import net.minecraft.world.level.WorldGenLevel;
  * events from their own legacy decorator instead, and mod dimensions from their own chunk provider.
  */
 final class TerrainEvents1710 {
-    /** Handlers keep a chunk's state in plain fields between the events (Fisk's random): one chunk at a time. */
+
+    /** Key of the generation turn (the arriving player's chunks first): GenerationTurns.turn. */
     private static final Object LOCK = new Object();
 
     private TerrainEvents1710() {}
+
+    /**
+     * Runs a legacy chunk event post with each handler under its mod's lock, the one that mod's world generators hold: 1.12.2/1.7.10 posted
+     * chunk load/unload/populate events and ran generators on the one server thread, so mods keep plain (unsynchronised) sets and fields
+     * shared between them, while here generation runs on the worldgen thread.
+     */
+    static void exclusive(Runnable post) {
+        org.kylepitcock.legacyconnector.core.event.ReflectiveEventBus.withModLocks(post);
+    }
 
     static void populate(WorldGenLevel level, World world, int chunkX, int chunkZ, IChunkProvider provider) {
         if (!wanted()) return;
@@ -33,7 +43,7 @@ final class TerrainEvents1710 {
         int x = chunkX << 4, z = chunkZ << 4;
         // the arriving player's chunks first: every populated chunk of every vanilla dimension queues here
         try (var turn = org.kylepitcock.legacyconnector.core.worldgen.GenerationTurns.turn(LOCK, level.getLevel(), chunkX, chunkZ)) {
-            synchronized (LOCK) {
+            exclusive(() -> {
                 MinecraftForge.EVENT_BUS.post(new PopulateChunkEvent.Pre(provider, world, rand, chunkX, chunkZ, false));
                 if (decorate) {
                     MinecraftForge.EVENT_BUS.post(new DecorateBiomeEvent.Pre(world, rand, x, z));
@@ -42,7 +52,7 @@ final class TerrainEvents1710 {
                     MinecraftForge.EVENT_BUS.post(new DecorateBiomeEvent.Post(world, rand, x, z));
                 }
                 MinecraftForge.EVENT_BUS.post(new PopulateChunkEvent.Post(provider, world, rand, chunkX, chunkZ, false));
-            }
+            });
         }
     }
 

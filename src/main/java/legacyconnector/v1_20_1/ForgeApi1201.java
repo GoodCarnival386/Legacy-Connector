@@ -393,7 +393,7 @@ public final class ForgeApi1201 {
             } catch (RuntimeException | LinkageError ex) {
                 value = standIn(register.getRegistryKey(), register.getNamespace() + ":" + name, ex);
             }
-            return value instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> m ? m.codec() : value;
+            return value instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> m ? m.codec() : unregistered(register.getRegistryKey().location(), value);
         });
     }
 
@@ -421,6 +421,55 @@ public final class ForgeApi1201 {
         return stub;
     }
 
+    /**
+     * The value itself, or a second instance of it when it already is in the registry. A supplier may register what it returns through a vanilla helper
+     * ({@code StructurePieceType.setPieceId}, {@code StructureType.register}) before the deferred register does; 1.20.1 let one object have both names,
+     * 1.21.1 throws "Adding duplicate value". Only for lambdas of interfaces: the second instance forwards every call to the first.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static Object unregistered(ResourceLocation registry, Object value) {
+        Class<?> type = value.getClass();
+        if (!type.isHidden() || type.getInterfaces().length == 0) return value;
+        net.minecraft.core.Registry r = net.minecraft.core.registries.BuiltInRegistries.REGISTRY.get(registry);
+        if (r == null || r.getResourceKey(value).isEmpty()) return value;
+        return java.lang.reflect.Proxy.newProxyInstance(type.getClassLoader(), type.getInterfaces(), new Forwarding(value));
+    }
+
+    private record Forwarding(Object target) implements java.lang.reflect.InvocationHandler {
+        @Override
+        public Object invoke(Object proxy, java.lang.reflect.Method method, Object[] args) throws Throwable {
+            if (method.getDeclaringClass() == Object.class) {
+                if (method.getName().equals("equals")) return proxy == args[0];
+                if (method.getName().equals("hashCode")) return System.identityHashCode(proxy);
+            }
+            try {
+                method.setAccessible(true);
+                return method.invoke(target, args);
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                throw e.getCause();
+            }
+        }
+    }
+
+    /** True for the host registries whose entries became map codecs (a 1.20.1 mod registers a plain codec there). */
+    private static boolean mapCodecRegistry(net.minecraft.resources.ResourceKey<?> key) {
+        return key.equals(net.minecraft.core.registries.Registries.BIOME_SOURCE)
+                || key.equals(net.minecraft.core.registries.Registries.CHUNK_GENERATOR)
+                || key.equals(net.minecraft.core.registries.Registries.MATERIAL_CONDITION)
+                || key.equals(net.minecraft.core.registries.Registries.MATERIAL_RULE)
+                || key.equals(net.minecraft.core.registries.Registries.DENSITY_FUNCTION_TYPE)
+                || key.equals(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.BIOME_MODIFIER_SERIALIZERS)
+                || key.equals(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.STRUCTURE_MODIFIER_SERIALIZERS)
+                || key.equals(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Object legacyCodecValue(net.minecraft.resources.ResourceKey key, Object value) {
+        if (!(value instanceof com.mojang.serialization.Codec<?> codec) || !mapCodecRegistry(key)) return value;
+        return codec instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> wrapped
+                ? wrapped.codec() : com.mojang.serialization.MapCodec.assumeMapUnsafe(codec);
+    }
+
     /** RegisterEvent also accepts legacy codecs for host registries whose entries became map codecs. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void registerEventValue(RegisterEvent event, net.minecraft.resources.ResourceKey key, ResourceLocation id, Supplier supplier) {
@@ -431,20 +480,22 @@ public final class ForgeApi1201 {
             } catch (RuntimeException | LinkageError ex) {
                 return standIn(key, String.valueOf(id), ex);
             }
-            if (!(value instanceof com.mojang.serialization.Codec<?> codec)) return value;
-            if (key.equals(net.minecraft.core.registries.Registries.BIOME_SOURCE)
-                    || key.equals(net.minecraft.core.registries.Registries.CHUNK_GENERATOR)
-                    || key.equals(net.minecraft.core.registries.Registries.MATERIAL_CONDITION)
-                    || key.equals(net.minecraft.core.registries.Registries.MATERIAL_RULE)
-                    || key.equals(net.minecraft.core.registries.Registries.DENSITY_FUNCTION_TYPE)
-                    || key.equals(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.BIOME_MODIFIER_SERIALIZERS)
-                    || key.equals(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.STRUCTURE_MODIFIER_SERIALIZERS)
-                    || key.equals(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS)) {
-                return codec instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> wrapped
-                        ? wrapped.codec() : com.mojang.serialization.MapCodec.assumeMapUnsafe(codec);
-            }
-            return value;
+            return legacyCodecValue(key, value);
         });
+    }
+
+    /** {@code RegisterEvent.register(key, helper -> helper.register(id, CODEC))}: the same conversion for values registered through the helper. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void registerEventHelper(RegisterEvent event, net.minecraft.resources.ResourceKey key, java.util.function.Consumer consumer) {
+        if (!mapCodecRegistry(key)) {
+            event.register(key, consumer);
+            return;
+        }
+        java.util.function.Consumer<RegisterEvent.RegisterHelper> wrapped = helper -> {
+            RegisterEvent.RegisterHelper converting = (id, value) -> helper.register((ResourceLocation) id, legacyCodecValue(key, value));
+            consumer.accept(converting);
+        };
+        event.register(key, (java.util.function.Consumer) wrapped);
     }
 
     /** {@code IConfigSpec.self()}: the spec itself (Forge's generic self-type accessor). */
@@ -814,7 +865,10 @@ public final class ForgeApi1201 {
     public static net.minecraft.nbt.CompoundTag fluidWriteToNBT(net.neoforged.neoforge.fluids.FluidStack stack, net.minecraft.nbt.CompoundTag tag) {
         if (stack.isEmpty()) return tag; // 1.21.1 refuses to encode an empty stack; 1.20.1 wrote an empty tag
         net.minecraft.nbt.Tag saved = stack.save(registries(), tag);
-        return saved instanceof net.minecraft.nbt.CompoundTag c ? c : tag;
+        // CoFH (and other Forge callers) pass a tag to fill and ignore the return value.
+        // NeoForge's codec returns a new tag, so preserve the old in-place contract.
+        if (saved instanceof net.minecraft.nbt.CompoundTag compound && compound != tag) tag.merge(compound);
+        return tag;
     }
 
     public static net.neoforged.neoforge.fluids.FluidStack fluidLoad(net.minecraft.nbt.CompoundTag tag) {
@@ -1007,6 +1061,11 @@ public final class ForgeApi1201 {
         } catch (ReflectiveOperationException | RuntimeException e) {
             return null;
         }
+    }
+
+    /** {@code DungeonHooks.addDungeonMob(type, rate)}. */
+    public static float addDungeonMob(net.minecraft.world.entity.EntityType<?> type, int rate) {
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.DungeonMobs1201.add(type, rate);
     }
 
     /** {@code LoadingModList.getErrors()}: the loading issues of severity error (FML 4 keeps issues, not exceptions). */

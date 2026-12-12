@@ -513,6 +513,7 @@ public final class Platform1122 implements LegacyPlatform {
         post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(
                 org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.ITEMS));
         injectObjectHolders(); // later registry events (recipes) read the holders
+        org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.flushPendingBlockItems(); // an ItemBlock whose block came after its item is registered now
         // Forge 1.12 posted the other registries sorted by name and filled the object holders after each one: Vampirism's skills
         // (vampirism:skills) are built from the actions registered before them (vampirism:actions) through holder fields; and a
         // mod registry named before "minecraft:" (bloodmagic:blood_orbs) is complete before the recipes event reads its holders
@@ -690,7 +691,9 @@ public final class Platform1122 implements LegacyPlatform {
     public void afterPostInit() {
         Loader.mcc$distributeState(LoaderState.AVAILABLE);
         org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.completeSubtypes(); // mods' own registries are filled by now
+        org.kylepitcock.legacyconnector.v1_12_2.bridge.SubtypeBlocks1122.register(); // ore blocks whose subtypes need different block tags: one block each
         org.kylepitcock.legacyconnector.v1_12_2.bridge.TwinOres1122.register(); // the ore dictionary is complete by now
+        org.kylepitcock.legacyconnector.v1_12_2.bridge.SubtypeBlocks1122.finish();
         // multiblocks the mods made in preInit (before their blocks were modern blocks) go to the modern Patchouli now
         if (org.kylepitcock.legacyconnector.compat.patchouli.PatchouliBooks1122.active()) org.kylepitcock.legacyconnector.compat.patchouli.PatchouliApi1122.flush();
         PlacementSelfTest1122.register();

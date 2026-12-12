@@ -38,9 +38,8 @@ of the multi-noise biome source (`core/worldgen/BiomePlacement`, data from `v1_7
   the mod's own dimension or world type), so they are not placed here. The log lists both groups once
   ("Legacy biome climate placement ...").
 - **TerraBlender is the only placement path.** The legacy biomes form TerraBlender overworld regions
-  (`compat/terrablender/LegacyRegion`). TerraBlender (LGPL-3.0, see `THIRD_PARTY_NOTICES.md`) is a required dependency, embedded as
-  jar-in-jar with an open-ended version range, so nothing extra needs installing and a separately installed (newer) TerraBlender
-  wins. Each region holds the vanilla layout with all points of an analog given to one legacy biome modelled on it
+  (`compat/terrablender/LegacyRegion`). TerraBlender (LGPL-3.0, see `THIRD_PARTY_NOTICES.md`) is a required dependency that is
+  installed next to Legacy Connector (not bundled). Each region holds the vanilla layout with all points of an analog given to one legacy biome modelled on it
   (`BiomePlacement.region`): there are as many regions as the most crowded analog has biomes (at most 16), a biome gets regions
   in proportion to its weight, and the analog keeps some where there are spare ones. Cutting the points' humidity interval into
   one slice per biome (the earlier way) showed in the world as thin bands of many biomes side by side (#357). The regions' total
@@ -57,7 +56,7 @@ New chunks of worlds made with older versions use the new placement, so biome bo
 
 ### Legacy world types
 
-Since 0.5.3 the world types of 1.12.2 mods are listed as well. For them the preset is vanilla terrain with the mod's biomes for now; the layered chain below is for 1.7.10.
+Since 0.5.3 the world types of 1.12.2 mods are listed as well. A type with its own `getChunkGenerator` generates with the mod's terrain (below legacy y=0 the overworld is deepslate over a bedrock floor), the others use vanilla terrain with the mod's biomes; the layered chain below is for 1.7.10.
 
 A world type a mod registers (BoP's "BIOMESOP") appears on the Create World screen's world type button; on a
 dedicated server use `level-type=<modid>:<type>` (e.g. `biomesoplenty:biomesop`). Its world preset brings its own biome
@@ -132,9 +131,15 @@ The probe `tools/dev/ore-probe.sh` (with `tools/dev/server-scripts/ore-connectiv
 measures vein connectivity over 11x11 chunks of one seed, for before/after comparisons.
 
 **Deepslate ore variants.** A legacy ore written into deepslate during generation becomes a deepslate variant, `<modid>:<ore>_deepslate`, the same
-legacy block (and metadata) with deepslate textures. 1.7.10 (and 1.4.7-1.6.4) variants have no item. 1.12.2 variants (`TwinOres1122`: ore-named or
+legacy block (and metadata) with deepslate textures. Variants (1.12.2 `TwinOres1122`, 1.7.10 and older `TwinOreItems1710`: ore-named or
 ore-dictionary rock blocks) have one item per ore metadata, listed after the ore in creative tabs, in the ore's recipes and `c:ores` tags; legacy
-code sees the ore's own item. Only newly generated chunks have them.
+code sees the ore's own item, but the two do not stack. The game's own deepslate ores are read the same way, as the stone ore. Only newly generated
+chunks have mod variants. Subtypes that sit in sand, gravel, netherrack or end stone (told by their names and harvest tool, `OreHost`) get none.
+Item tags (`c:ores`, `c:ores/<metal>`, `c:ores_in_ground/*`) are exact per subtype. Block tags name whole blocks: on 1.7.10 and older every subtype
+(stone and deepslate) is a block of its own, so its block tags are exact too; a 1.12.2 legacy block is one modern block for all metadata, so an
+ore block whose subtypes need different tags is split into one block per group of equal tags (Thermal Foundation's `ore` becomes `ore`, `ore_1`, ...
+`ore_8`, each in its own `c:ores/<metal>`; see [Bridges](Bridges.md), "1.12.2: ore blocks split by their block tags"). Any other 1.12.2 block gets
+the tags all its ores share.
 
 **The split scheme.** 1.7.10 worlds ended at y=0 (bedrock); modern ones reach down to -64. Each legacy `IWorldGenerator` therefore runs a
 second time per chunk with the world shifted so that legacy y=0 is the dimension's bottom: ores, bedrock ores and

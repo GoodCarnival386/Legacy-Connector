@@ -64,7 +64,7 @@ final class ActualStateModels1122 {
                 BakedModel[] byMeta = new BakedModel[16];
                 boolean custom = false;
                 for (int meta = 0; meta < 16; meta++) {
-                    BakedModel m = models.get(BlockModelShaper.stateToModelLocation(modern.stateForMeta(meta)));
+                    BakedModel m = models.get(BlockModelShaper.stateToModelLocation(org.kylepitcock.legacyconnector.v1_12_2.bridge.SubtypeBlocks1122.canonical(modern.stateForMeta(meta))));
                     if (m instanceof Models1122.ModernView || m instanceof View) custom = true; // a mod model: it is asked with the actual state itself
                     byMeta[meta] = m;
                 }
@@ -72,6 +72,15 @@ final class ActualStateModels1122 {
                 if (!put.isEmpty()) {
                     for (IBlockState state : block.getBlockState().getValidStates()) {
                         if (put.containsKey(StatesBridge1122.canonical(state))) {
+                            putStates = true;
+                            break;
+                        }
+                    }
+                }
+                // a mod's loader model drawn for states beyond the metadata (connections): those states have models of their own
+                if (!putStates) {
+                    for (IBlockState state : block.getBlockState().getValidStates()) {
+                        if (CustomModels1122.isStateModel(own.get(state))) {
                             putStates = true;
                             break;
                         }
@@ -95,7 +104,7 @@ final class ActualStateModels1122 {
                 if (!differs) continue;
                 for (int meta = 0; meta < 16; meta++) {
                     if (byMeta[meta] == null) continue;
-                    ModelResourceLocation location = BlockModelShaper.stateToModelLocation(modern.stateForMeta(meta));
+                    ModelResourceLocation location = BlockModelShaper.stateToModelLocation(org.kylepitcock.legacyconnector.v1_12_2.bridge.SubtypeBlocks1122.canonical(modern.stateForMeta(meta)));
                     models.put(location, new View(byMeta[meta], block, byState));
                     wrapped++;
                 }

@@ -145,7 +145,40 @@ public final class BlockFlattening1710 {
                 for (int d : subtypes) ((LegacyBlockItemAdapter) item.mcc$variants.get(d)).setFlattenedBlock(member);
             }
         }
+        // the base block's item is its metadata 0 subtype: the registration left the last subtype there, so tag viewers and
+        // Block.asItem showed the copper ore block as the last metal's
+        if (enabled && !members.isEmpty()) {
+            for (var e : new TreeMap<>(item.mcc$variants).entrySet()) {
+                if (e.getValue() instanceof LegacyBlockItemAdapter && placedMeta(ib, e.getKey()) == 0) {
+                    net.minecraft.world.item.Item.BY_BLOCK.put(base.block(), e.getValue());
+                    break;
+                }
+            }
+        }
         base.linkMembers(members, enabled ? byMeta : null);
+        List<LegacyBlockAdapter> made = new ArrayList<>(members);
+        if (base.deepVariant() != null) made.addAll(flattenDeep(base.deepVariant(), members));
+        return made;
+    }
+
+    /**
+     * The deepslate twin's subtype blocks, one per subtype block of the ore ({@code mod:name_deepslate_N}): a block tag names whole
+     * blocks, so deepslate tin and deepslate copper can only be told apart when they are two.
+     */
+    private static List<LegacyBlockAdapter> flattenDeep(LegacyBlockAdapter deep, List<LegacyBlockAdapter> like) {
+        ResourceLocation deepId = BuiltInRegistries.BLOCK.getKey(deep.block());
+        LegacyBlockAdapter[] byMeta = new LegacyBlockAdapter[16];
+        List<LegacyBlockAdapter> members = new ArrayList<>();
+        for (LegacyBlockAdapter other : like) {
+            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(deepId.getNamespace(), deepId.getPath() + "_" + other.keyMeta());
+            if (BuiltInRegistries.BLOCK.containsKey(id)) continue;
+            LegacyBlockAdapter member = deep.createMember(other.ownMetas(), other.keyMeta());
+            LegacyRegistrar.register(BuiltInRegistries.BLOCK, id, (net.minecraft.world.level.block.Block) member);
+            member.setMemberDescription(other.memberDescription());
+            for (int m : member.ownMetas()) byMeta[m] = member;
+            members.add(member);
+        }
+        deep.linkMembers(members, enabled ? byMeta : null);
         return members;
     }
 

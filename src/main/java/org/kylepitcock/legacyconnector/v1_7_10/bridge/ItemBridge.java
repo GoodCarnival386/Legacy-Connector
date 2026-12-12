@@ -939,6 +939,45 @@ public final class ItemBridge {
         return 1.6D;
     }
 
+    /**
+     * What a legacy armour piece declares through {@code getAttributeModifiers} (1.7.10 applied them while the piece was worn): speed,
+     * health and knockback resistance become modern attribute modifiers of the armour slot, so e.g. boots that double the walking speed do
+     * (and the field of view that follows the speed behaves as it did).
+     */
+    @SuppressWarnings("rawtypes")
+    private static boolean addArmorAttributeModifiers(Item item, int armorType, net.minecraft.world.item.component.ItemAttributeModifiers.Builder modifiers,
+            net.minecraft.world.entity.EquipmentSlotGroup group) {
+        boolean any = false;
+        try {
+            com.google.common.collect.Multimap map = item.getAttributeModifiers(new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(item, 1, 0));
+            if (map == null || map.isEmpty()) return false;
+            var attributes = new java.util.LinkedHashMap<String, net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute>>();
+            attributes.put("generic.movementSpeed", net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+            attributes.put("generic.maxHealth", net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+            attributes.put("generic.knockbackResistance", net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE);
+            int n = 0;
+            for (var entry : attributes.entrySet()) {
+                java.util.Collection values = map.get(entry.getKey());
+                if (values == null) continue;
+                for (Object o : values) {
+                    if (!(o instanceof legacyconnector.v1_7_10.net.minecraft.entity.ai.attributes.AttributeModifier m)) continue;
+                    var op = switch (m.getOperation()) {
+                        case 1 -> net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE;
+                        case 2 -> net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL;
+                        default -> net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE;
+                    };
+                    modifiers.add(entry.getValue(), new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "legacy_armor_attr_" + armorType + "_" + n++),
+                            m.getAmount(), op), group);
+                    any = true;
+                }
+            }
+        } catch (RuntimeException | LinkageError e) {
+            // a mod's getAttributeModifiers that needs a world or a stack tag: leave the piece without extra modifiers
+        }
+        return any;
+    }
+
     private static net.minecraft.world.item.Item.Properties properties(Item item) {
         var p = org.kylepitcock.legacyconnector.core.host.HostProperties.item();
         if (item.isDamageable()) p.durability(item.getMaxDamage());
@@ -962,6 +1001,12 @@ public final class ItemBridge {
                             net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "legacy_armor_" + armor.armorType),
                             armor.damageReduceAmount, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE), group);
             anyModifier = true;
+        }
+        if (item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemArmor armor && armor.armorType >= 0 && armor.armorType < 4) {
+            var group = new net.minecraft.world.entity.EquipmentSlotGroup[] {net.minecraft.world.entity.EquipmentSlotGroup.HEAD,
+                    net.minecraft.world.entity.EquipmentSlotGroup.CHEST, net.minecraft.world.entity.EquipmentSlotGroup.LEGS,
+                    net.minecraft.world.entity.EquipmentSlotGroup.FEET}[armor.armorType];
+            anyModifier |= addArmorAttributeModifiers(item, armor.armorType, modifiers, group);
         }
         if (anyModifier && damage <= 0) p.attributes(modifiers.build());
         if (damage > 0) {
@@ -1187,6 +1232,9 @@ public final class ItemBridge {
         var equivalent = VanillaEquivalents.item(item);
         if (equivalent != null) return new net.minecraft.world.item.ItemStack(equivalent, count);
         if (item.mcc$variants.isEmpty()) {
+            // an item a mod swapped in for a registered one through the registry's maps (a vanilla item replacement: a mod's own glass bottle) is
+            // the replaced item's modern form, like a replaced block has its item
+            if (RegistryNamespaced.replacedBy(item) instanceof Item original && original != item) return toModern(original, count, meta);
             LOG.debug("ItemStack created for unregistered legacy item {}", item);
             var probe = new net.minecraft.world.item.ItemStack(Items.BARRIER, Math.max(count, 1));
             probe.set(CompatComponents.legacyMeta(), meta);
@@ -1329,6 +1377,11 @@ public final class ItemBridge {
                     if (it == Items.AIR || VANILLA_REVERSE.containsKey(it)) continue;
                     VANILLA_REVERSE.put(it, new Object[] {fromBlock(b), meta});
                 }
+            }
+            // a deepslate ore is the stone ore to legacy code (the stack itself stays the deepslate one)
+            for (var e : new ArrayList<>(VANILLA_REVERSE.entrySet())) {
+                net.minecraft.world.item.Item deep = VanillaFlattening.deepslateOreItem(e.getKey());
+                if (deep != null) VANILLA_REVERSE.put(deep, e.getValue());
             }
         }
         return VANILLA_REVERSE.get(modern);

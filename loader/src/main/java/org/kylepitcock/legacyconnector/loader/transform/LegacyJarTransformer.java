@@ -741,6 +741,13 @@ public final class LegacyJarTransformer {
         if (crossCalls + crossBridges + crossSupers > 0) result.notes.add(crossCalls + " call(s) into other legacy versions' classes linked through the cross-version bridge, "
                 + crossBridges + " bridge method(s) for overrides of their classes, " + crossSupers + " super constructor call(s) converted");
         if (crossSkipped > 0) result.notes.add(crossSkipped + " call(s) into other legacy versions' classes could not be bridged (class file too old or unusual shape)");
+        if (org.kylepitcock.legacyconnector.loader.tools.BytecodeCheck.probeMissingAssign) {
+            try {
+                result.links.missingClassAssign.addAll(org.kylepitcock.legacyconnector.loader.tools.BytecodeCheck.probeMissingAssign(nodes.values(), hierarchy));
+            } catch (RuntimeException | LinkageError ignored) {
+                // a warning only
+            }
+        }
         int absent = 0;
         for (ClassNode node : nodes.values()) absent += AbsentDependencyStubber.apply(node, hierarchy, result.links);
         if (absent > 0) result.notes.add(absent + " method(s) use mods that are not installed; they throw NoClassDefFoundError if called");

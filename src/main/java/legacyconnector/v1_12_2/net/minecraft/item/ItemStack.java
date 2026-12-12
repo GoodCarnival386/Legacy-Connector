@@ -22,6 +22,8 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
      * Copies keep them and the conversion back puts them on again ({@code Stacks1122.toModern}).
      */
     public net.minecraft.core.component.DataComponentPatch mcc$modernExtra;
+    /** The stack came from a mod ore's deepslate variant: legacy code sees the ore's own item, the conversion back keeps the variant. */
+    public boolean mcc$deepslate;
     /** Legacy-visible book data captured with a modern-only component, for change detection. */
     public net.minecraft.nbt.CompoundTag mcc$bookBaseline;
     /** The custom data of {@link #mcc$backing} the tag was last read from. */
@@ -69,6 +71,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
                 this.itemDamage = Math.max(0, tag.getShort("Damage"));
                 if (tag.hasKey("tag", 10)) this.stackTagCompound = tag.getCompoundTag("tag");
                 if (tag.hasKey("ForgeCaps", 10)) this.mcc$capNbt = tag.getCompoundTag("ForgeCaps");
+                this.mcc$deepslate = tag.getBoolean("mcc$deepslate");
             }
         }
     }
@@ -719,6 +722,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         if (stackTagCompound != null) copy.stackTagCompound = (NBTTagCompound) stackTagCompound.copy();
         NBTTagCompound caps = mcc$capsToNbt();
         if (caps != null) copy.mcc$capNbt = (NBTTagCompound) caps.copy();
+        copy.mcc$deepslate = mcc$deepslate;
         copy.mcc$modernExtra = mcc$backing != null && !mcc$backing.isEmpty()
                 ? org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.modernOnly(mcc$backing) : mcc$modernExtra;
         copy.mcc$bookBaseline = mcc$backing != null && !mcc$backing.isEmpty()
@@ -747,7 +751,17 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     public static boolean areItemStackTagsEqual(ItemStack a, ItemStack b) {
         if (a.isEmpty() && b.isEmpty()) return true;
         if (a.isEmpty() || b.isEmpty()) return false;
+        if (!mcc$sameVariant(a, b)) return false;
         return a.stackTagCompound == null ? b.stackTagCompound == null : a.stackTagCompound.equals(b.stackTagCompound);
+    }
+
+    /**
+     * Whether two stacks of the same item and metadata are one modern item: a deepslate ore reads as the ore's own item to legacy code
+     * (recipes accept it), but it must not stack onto the stone one. Asked wherever stacks are compared for merging, with the tags.
+     */
+    public static boolean mcc$sameVariant(ItemStack a, ItemStack b) {
+        return a.mcc$deepslate == b.mcc$deepslate || a.item != b.item || a.itemDamage != b.itemDamage
+                || org.kylepitcock.legacyconnector.core.flatten.RecipeCallers.matching();
     }
 
     public static boolean areItemStacksEqual(ItemStack a, ItemStack b) {
@@ -788,6 +802,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         if (stackTagCompound != null) tag.setTag("tag", stackTagCompound);
         NBTTagCompound caps = mcc$capsToNbt();
         if (caps != null) tag.setTag("ForgeCaps", caps);
+        if (mcc$deepslate) tag.setBoolean("mcc$deepslate", true);
         return tag;
     }
 
@@ -806,6 +821,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         this.stackSize = parsed.stackSize;
         this.itemDamage = parsed.itemDamage;
         this.stackTagCompound = parsed.stackTagCompound;
+        this.mcc$deepslate = parsed.mcc$deepslate;
     }
 
     // ------------------------------------------------------------------ more 1.12.2 / Forge stack API

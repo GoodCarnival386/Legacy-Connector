@@ -75,7 +75,29 @@ public final class ReflectiveEventBus {
 
     public static volatile HudHook hudHook;
 
-    private record Listener(Object owner, Class<?> eventType, int priority, boolean receiveCanceled, MethodHandle handle, String name, Class<?> generic, Object ownerToken) {}
+    private static final class Listener {
+        final Object owner;
+        final Class<?> eventType;
+        final int priority;
+        final boolean receiveCanceled;
+        final MethodHandle handle;
+        final String name;
+        final Class<?> generic;
+        final Object ownerToken;
+        /** Last event class already checked against {@link #CANCELLERS}, avoiding per-cancel String + map work on hot events. */
+        volatile Class<?> lastReportedCancelClass;
+
+        Listener(Object owner, Class<?> eventType, int priority, boolean receiveCanceled, MethodHandle handle, String name, Class<?> generic, Object ownerToken) {
+            this.owner = owner;
+            this.eventType = eventType;
+            this.priority = priority;
+            this.receiveCanceled = receiveCanceled;
+            this.handle = handle;
+            this.name = name;
+            this.generic = generic;
+            this.ownerToken = ownerToken;
+        }
+    }
 
     /** The type argument of a handler's event parameter ({@code Register<Item>} gives Item), or null for raw and wildcard parameters. */
     private static Class<?> genericOf(Method m) {
@@ -166,7 +188,10 @@ public final class ReflectiveEventBus {
                     LOG.warn("[{}] Ignoring @SubscribeEvent method {} with invalid signature", name, m);
                     continue;
                 }
-                if (added.stream().anyMatch(l -> l.name.equals(m.getName()) && l.eventType == m.getParameterTypes()[0])) continue; // overridden
+                // an overriding method and the one it overrides, both annotated, are one handler, as in Forge: calling either runs the override
+                // (Integrated Dynamics' facade item ran its ModelBakeEvent handler twice and made its model fall back to itself)
+                if (!statics && !Modifier.isPrivate(m.getModifiers())
+                        && added.stream().anyMatch(l -> l.name.endsWith("." + m.getName()) && l.eventType == m.getParameterTypes()[0])) continue;
                 // a static handler inherited by a second subscriber class runs once (Techguns: ServerProxy extends CommonProxy, both
                 // @EventBusSubscriber; its registerSounds nulls its list after the first run and threw on the second)
                 if (statics && !staticHandlers.add(m)) continue;
@@ -359,11 +384,39 @@ public final class ReflectiveEventBus {
     private static final String TRACE_HANDLERS = Flags.TRACE_HANDLERS.get();
     private static int traceCount;
 
+    private static final ThreadLocal<Boolean> MOD_LOCKED = new ThreadLocal<>();
+
+    /**
+     * Runs {@code posts} so that every handler it reaches runs under its mod's lock ({@link org.kylepitcock.legacyconnector.core.LegacyModLocks}),
+     * the lock that mod's world generators hold too. 1.7.10 and 1.12.2 posted chunk load/populate events and ran world generators on the one
+     * server thread, so mods keep plain (unsynchronised) sets and fields shared between them; here generation runs on workers.
+     */
+    public static void withModLocks(Runnable posts) {
+        Boolean previous = MOD_LOCKED.get();
+        MOD_LOCKED.set(Boolean.TRUE);
+        try {
+            posts.run();
+        } finally {
+            if (previous == null) MOD_LOCKED.remove(); else MOD_LOCKED.set(previous);
+        }
+    }
+
+    /** Waits a few seconds for the lock (a handler that waits on a chunk must not deadlock the game); the caller runs unlocked when it did not get it. */
+    private static boolean lockForHandler(java.util.concurrent.locks.ReentrantLock lock) {
+        try {
+            return lock.tryLock(5, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
+
     /** @return true if the event was canceled */
     public boolean post(Object event) {
-        List<Listener> targets = targets(event.getClass());
+        Class<?> eventClass = event.getClass();
+        List<Listener> targets = targets(eventClass);
         HudHook hud = hudHook;
-        boolean hudEvent = hud != null && hud.covers(event.getClass());
+        boolean hudEvent = hud != null && hud.covers(eventClass);
         // indexed: posted for every entity every tick and for HUD elements every frame (no iterator, no lambda per post)
         for (int i = 0, count = targets.size(); i < count; i++) {
             Listener l = targets.get(i);
@@ -372,24 +425,32 @@ public final class ReflectiveEventBus {
             if (l.generic != null && event instanceof GenericEventType g && g.mcc$genericType() != l.generic) continue;
             Object previousOwner = l.ownerToken == null ? null : adapter.enter(l.ownerToken);
             Object hudToken = null;
+            java.util.concurrent.locks.ReentrantLock modLock = null;
+            if (MOD_LOCKED.get() != null && l.owner != null) {
+                var candidate = org.kylepitcock.legacyconnector.core.LegacyModLocks.of(l.owner instanceof Class<?> c ? c : l.owner.getClass());
+                if (lockForHandler(candidate)) modLock = candidate;
+            }
             try {
                 if (hudEvent) hudToken = hud.enter(event, l.name, l.ownerToken);
                 if (TRACE_HANDLERS != null && l.name.contains(TRACE_HANDLERS) && traceCount++ < 60) {
-                    LOG.info("[{}] Legacy handler {} runs for {}", name, l.name, event.getClass().getName());
+                    LOG.info("[{}] Legacy handler {} runs for {}", name, l.name, eventClass.getName());
                 }
                 l.handle.invoke(event);
                 if (!STREAKS.isEmpty()) {
                     var streak = STREAKS.get(l.name);
                     if (streak != null) streak.set(0);
                 }
-                if (!canceledBefore && adapter.isCanceled(event) && CANCELLERS.add(l.name + " " + event.getClass().getName())) {
-                    LOG.info("[{}] Legacy handler {} cancels {} (reported once)", name, l.name, event.getClass().getName());
+                if (!canceledBefore && adapter.isCanceled(event) && l.lastReportedCancelClass != eventClass) {
+                    l.lastReportedCancelClass = eventClass;
+                    if (CANCELLERS.add(l.name + " " + eventClass.getName())) {
+                        LOG.info("[{}] Legacy handler {} cancels {} (reported once)", name, l.name, eventClass.getName());
+                    }
                 }
             } catch (Throwable t) {
                 // A handler that fails every tick would flood the log (and the disk) in seconds: say so a few times.
                 int n = FAILURES.computeIfAbsent(l.name, k -> new java.util.concurrent.atomic.AtomicInteger()).incrementAndGet();
                 if (n <= 3) {
-                    LOG.error("[{}] Exception in legacy event handler {} for {}", name, l.name, event.getClass().getName(), t);
+                    LOG.error("[{}] Exception in legacy event handler {} for {}", name, l.name, eventClass.getName(), t);
                 } else if (n == 4 || n % 5000 == 0) {
                     LOG.error("[{}] Legacy event handler {} keeps failing ({} times so far, last: {}); further failures are not logged", name,
                             l.name, n, t.toString());
@@ -407,6 +468,7 @@ public final class ReflectiveEventBus {
                 try {
                     if (hudToken != null) hud.exit(hudToken);
                 } finally {
+                    if (modLock != null) modLock.unlock();
                     if (l.ownerToken != null) adapter.exit(previousOwner);
                 }
             }

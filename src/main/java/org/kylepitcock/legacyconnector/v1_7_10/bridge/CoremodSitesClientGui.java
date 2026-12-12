@@ -91,8 +91,8 @@ public final class CoremodSitesClientGui {
         s.fancyGraphics = o.graphicsMode().get() != GraphicsStatus.FAST;
         s.hideGUI = o.hideGui;
         s.showDebugInfo = net.minecraft.client.Minecraft.getInstance().getDebugOverlay().showDebugScreen();
-        s.thirdPersonView = o.getCameraType().ordinal();
-        return new Mirror(s.renderDistanceChunks, s.clouds, s.fancyGraphics, s.hideGUI, s.thirdPersonView);
+        legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.mcc$set$thirdPersonView(s, o.getCameraType().ordinal());
+        return new Mirror(s.renderDistanceChunks, s.clouds, s.fancyGraphics, s.hideGUI, legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.mcc$get$thirdPersonView(s));
     }
 
     /** Writes the fields a hook changed back to the modern options (1.7.10's options were the game's own). */
@@ -101,9 +101,9 @@ public final class CoremodSitesClientGui {
         if (s.clouds != before.clouds()) o.cloudStatus().set(!s.clouds ? CloudStatus.OFF : s.fancyGraphics ? CloudStatus.FANCY : CloudStatus.FAST);
         if (s.fancyGraphics != before.fancy()) o.graphicsMode().set(s.fancyGraphics ? GraphicsStatus.FANCY : GraphicsStatus.FAST);
         if (s.renderDistanceChunks != before.renderDistance()) o.renderDistance().set(Math.max(2, Math.min(32, s.renderDistanceChunks)));
-        if (s.thirdPersonView != before.thirdPerson()) {
+        if (legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.mcc$get$thirdPersonView(s) != before.thirdPerson()) {
             var types = net.minecraft.client.CameraType.values();
-            o.setCameraType(types[Math.floorMod(s.thirdPersonView, types.length)]);
+            o.setCameraType(types[Math.floorMod(legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.mcc$get$thirdPersonView(s), types.length)]);
         }
     }
 

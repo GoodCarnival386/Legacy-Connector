@@ -151,7 +151,13 @@ public final class LegacyConnector {
         org.kylepitcock.legacyconnector.core.problems.LegacyProblems.register(modBus);
         org.kylepitcock.legacyconnector.core.LegacyCrashInfo.register();
         org.kylepitcock.legacyconnector.core.scripts.LegacyScripts.register(); // legacy pack scripts as data pack recipes and tags
+        {
+            java.util.Set<String> forge1201 = new java.util.HashSet<>(java.util.Arrays.asList(Flags.FORGE1201_MODS.get("").split(",")));
+            forge1201.remove("");
+            org.kylepitcock.legacyconnector.core.Quarantine.install(forge1201);
+        }
         org.kylepitcock.legacyconnector.core.SilentFailureChecks.register();
+        org.kylepitcock.legacyconnector.core.SelfTestWatchdogGuard.register();
         LegacyMods.registerPlatform(new Platform1710());
         LegacyMods.registerPlatform(new org.kylepitcock.legacyconnector.v1_12_2.Platform1122());
         LegacyMods.registerPlatform(new org.kylepitcock.legacyconnector.vb1_7_3.PlatformB173());
@@ -333,9 +339,7 @@ public final class LegacyConnector {
         });
         org.kylepitcock.legacyconnector.core.ConfigPacketSizes.register(game);
         org.kylepitcock.legacyconnector.core.MixinSelfCheckHook.register(game);
-        org.kylepitcock.legacyconnector.core.ServerScript.register();
-        org.kylepitcock.legacyconnector.core.ServerTickScript.register(game);
-        org.kylepitcock.legacyconnector.core.ServerDevScript.register();
+        org.kylepitcock.legacyconnector.core.DevConsoles.register(game);
         org.kylepitcock.legacyconnector.core.TickProfile.register(game);
         org.kylepitcock.legacyconnector.core.DimensionTour.register(game);
         int stopTicks = Flags.AUTOSTOP_TICKS.getInt(0);

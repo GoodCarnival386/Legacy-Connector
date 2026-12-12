@@ -88,6 +88,7 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
             }
             legacy.mcc$setDragSplitting(isQuickCrafting, dragged);
         }
+        sidePanels.begin(leftPos, imageWidth, width);
         // The slot tooltip waits until the legacy screen has drawn: its drawScreen draws on top of the slots (ProjectE's menus showed none).
         deferTooltip = legacy != null && !failed;
         try {
@@ -95,7 +96,10 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
         } finally {
             deferTooltip = false;
         }
-        if (legacy == null || failed) return;
+        if (legacy == null || failed) {
+            sidePanels.end();
+            return;
+        }
         legacyconnector.v1_7_10.net.minecraft.client.gui.GuiScreen.mcc$beginFrame();
         // Items and slot decorations sit at z 150-200 in the modern GUI, legacy GUIs had no depth: what the mod draws now goes in front.
         graphics.pose().pushPose();
@@ -107,9 +111,17 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
         } finally {
             RenderContext.end();
             graphics.pose().popPose();
+            sidePanels.end();
         }
         if (!failed && modTooltip(graphics, mouseX, mouseY)) return;
         renderTooltip(graphics, mouseX, mouseY);
+    }
+
+    private final SidePanels sidePanels = new SidePanels();
+
+    /** What the legacy GUI drew beside its window in the last frame, as {x, y, width, height}. */
+    public java.util.List<int[]> sidePanelAreas() {
+        return sidePanels.areas();
     }
 
     private boolean tooltipFailed;
@@ -228,11 +240,21 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
                     GuiButton b = (GuiButton) o;
                     if (b.enabled && b.visible && x >= b.xPosition && y >= b.yPosition && x < b.xPosition + b.width && y < b.yPosition + b.height) onButton[0] = true;
                 }
-                legacy.mcc$mouseClicked((int) x, (int) y, button);
+                // on a button the host never clicks a slot (see below)
+                HostSlotClicks.during(menu.containerId, onButton[0] ? HostSlotClicks.none() : clickedSlot(x, y, button),
+                        () -> legacy.mcc$mouseClicked((int) x, (int) y, button));
             });
             if (onButton[0]) return true;
         }
         return super.mouseClicked(x, y, button);
+    }
+
+    /** The slot id the host's own click at this position has: a slot's, -999 outside the window, else none. */
+    private int clickedSlot(double x, double y, int button) {
+        for (var slot : menu.slots) {
+            if (slot.isActive() && isHovering(slot.x, slot.y, 16, 16, x, y)) return slot.index;
+        }
+        return hasClickedOutside(x, y, leftPos, topPos, button) ? -999 : HostSlotClicks.none();
     }
 
     /**
@@ -251,8 +273,21 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
 
     @Override
     public boolean mouseReleased(double x, double y, int button) {
-        if (legacy != null && !failed) failed = !ScreenGuard.run(this, () -> legacy.mcc$mouseReleased((int) x, (int) y, button));
+        if (legacy != null && !failed) failed = !ScreenGuard.run(this, () -> HostSlotClicks.during(menu.containerId,
+                clickedSlot(x, y, button), () -> legacy.mcc$mouseReleased((int) x, (int) y, button)));
         return super.mouseReleased(x, y, button);
+    }
+
+    @Override
+    public void mouseMoved(double x, double y) {
+        if (legacy != null && !failed) failed = !ScreenGuard.run(this, () -> legacy.mcc$mouseMoved((int) x, (int) y));
+        super.mouseMoved(x, y);
+    }
+
+    @Override
+    public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
+        if (legacy != null && !failed) failed = !ScreenGuard.run(this, () -> legacy.mcc$mouseDragged((int) x, (int) y, button));
+        return super.mouseDragged(x, y, button, dx, dy);
     }
 
     @Override

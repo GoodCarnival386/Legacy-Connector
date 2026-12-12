@@ -25,13 +25,12 @@ net/minecraft/world/item/ItemStack	getEnchantmentLevel	(Lorg/kylepitcock/legacyc
 net/minecraft/world/item/Item	getMaxDamage	()I	MiscCompat	getMaxDamage	-
 net/minecraft/world/item/Item	isEdible	()Z	MiscCompat	isEdible	-
 net/minecraft/world/item/Item	getFoodProperties	()Lnet/minecraft/world/food/FoodProperties;	MiscCompat	getFoodProperties	-
+net/minecraft/world/item/Item	$get$foodProperties	()Lnet/minecraft/world/food/FoodProperties;	MiscCompat	getFoodProperties	-
 net/minecraft/world/effect/MobEffectInstance	<init>	(Lnet/minecraft/world/effect/MobEffect;I)V	HolderCompat	newEffect	-
 net/minecraft/world/effect/MobEffectInstance	<init>	(Lnet/minecraft/world/effect/MobEffect;II)V	HolderCompat	newEffect	-
 net/minecraft/world/effect/MobEffectInstance	<init>	(Lnet/minecraft/world/effect/MobEffect;IIZZ)V	=args	HolderCompat.holder@0,1,2,3,4	(Lnet/minecraft/core/Holder;IIZZ)V
 net/minecraft/world/effect/MobEffectInstance	<init>	(Lnet/minecraft/world/effect/MobEffect;IIZZZ)V	=args	HolderCompat.holder@0,1,2,3,4,5	(Lnet/minecraft/core/Holder;IIZZZ)V
 net/minecraft/world/effect/MobEffectInstance	getEffect	()Lnet/minecraft/world/effect/MobEffect;	HolderCompat	effectOf	-
-net/minecraft/network/protocol/game/ClientboundUpdateMobEffectPacket	getEffect	()Lnet/minecraft/world/effect/MobEffect;	HolderCompat	effectOf	-
-net/minecraft/network/protocol/game/ClientboundRemoveMobEffectPacket	getEffect	()Lnet/minecraft/world/effect/MobEffect;	HolderCompat	effectOf	-
 net/minecraft/world/entity/LivingEntity	hasEffect	(Lnet/minecraft/world/effect/MobEffect;)Z	HolderCompat	hasEffect	-
 net/minecraft/world/entity/LivingEntity	getEffect	(Lnet/minecraft/world/effect/MobEffect;)Lnet/minecraft/world/effect/MobEffectInstance;	HolderCompat	getEffect	-
 net/minecraft/world/entity/LivingEntity	removeEffect	(Lnet/minecraft/world/effect/MobEffect;)Z	HolderCompat	removeEffect	-
@@ -526,6 +525,7 @@ net/minecraft/world/level/storage/loot/entries/NestedLootTable	lootTableReferenc
 net/minecraft/world/level/block/state/BlockBehaviour	isPathfindable	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/pathfinder/PathComputationType;)Z@special	=args	0,3	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/pathfinder/PathComputationType;)Z
 net/minecraft/world/level/storage/loot/entries/LootPoolEntryType	<init>	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootSerializer;)V	=args	LootCompat.codec@0	(Lcom/mojang/serialization/MapCodec;)V
 net/minecraft/world/level/levelgen/feature/trunkplacers/TrunkPlacerType	<init>	(Lcom/mojang/serialization/Codec;)V	=args	RoundCompat.mapCodec@0	(Lcom/mojang/serialization/MapCodec;)V
+net/minecraft/world/level/levelgen/feature/rootplacers/RootPlacerType	<init>	(Lcom/mojang/serialization/Codec;)V	=args	RoundCompat.mapCodec@0	(Lcom/mojang/serialization/MapCodec;)V
 net/minecraft/world/level/levelgen/feature/treedecorators/TreeDecoratorType	<init>	(Lcom/mojang/serialization/Codec;)V	=args	RoundCompat.mapCodec@0	(Lcom/mojang/serialization/MapCodec;)V
 net/minecraft/world/item/SmithingTemplateItem	<init>	(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Ljava/util/List;Ljava/util/List;)V	=args	0,1,2,3,4,5,6,RoundCompat.noFlagsOf@0	(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Ljava/util/List;Ljava/util/List;[Lnet/minecraft/world/flag/FeatureFlag;)V
 net/minecraft/network/chat/TextColor	parseColor	(Ljava/lang/String;)Lnet/minecraft/network/chat/TextColor;	RoundCompat	parseColor	-
@@ -1265,6 +1265,21 @@ net/minecraft/world/item/ItemStack	shouldShowInTooltip	(ILorg/kylepitcock/legacy
 net/minecraft/advancements/AdvancementHolder	getRewards	()Lnet/minecraft/advancements/AdvancementRewards;	Round18Compat	rewards
 net/minecraft/advancements/AdvancementRewards	serializeToJson	()Lcom/google/gson/JsonElement;	Round18Compat	rewardsToJson
 net/minecraft/client/renderer/LevelRenderer	hasRenderedAllChunks	()Z	=	hasRenderedAllSections
-net/minecraft/commands/arguments/ParticleArgument	readParticle	(Lcom/mojang/brigadier/StringReader;Lnet/minecraft/core/HolderLookup;)Lnet/minecraft/core/particles/ParticleOptions;	Round18Compat	readParticle
-net/minecraft/world/item/trading/MerchantOffers	createFromStream	(Lnet/minecraft/network/FriendlyByteBuf;)Lnet/minecraft/world/item/trading/MerchantOffers;	Round18Compat	offersFromStream
-net/minecraft/world/item/trading/MerchantOffers	writeToStream	(Lnet/minecraft/network/FriendlyByteBuf;)V	Round18Compat	offersToStream
+# block classes that became abstract (they must name a codec): the mod gets a plain concrete one
+net/minecraft/world/level/block/BushBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	PlainBlocks1201	bush
+net/minecraft/world/level/block/BaseCoralPlantTypeBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	PlainBlocks1201	coralPlant
+# subclasses of ResourceLocation (Tinkers' ResourceId): their super calls take the namespace and path constructor
+net/minecraft/resources/ResourceLocation	<init>	(Ljava/lang/String;)V@special	=args	Round15CommonCompat.namespaceOf@0,Round15CommonCompat.pathOf@0	(Ljava/lang/String;Ljava/lang/String;)V
+net/minecraft/resources/ResourceLocation	<init>	(Ljava/lang/String;Ljava/lang/String;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/ResourceLocationDummy;)V	=pop	-	(Ljava/lang/String;Ljava/lang/String;)V
+net/minecraft/network/protocol/game/ClientboundUpdateMobEffectPacket	getEffect	()Lnet/minecraft/world/effect/MobEffect;	PacketCompat1201	effectOf	-
+net/minecraft/network/protocol/game/ClientboundRemoveMobEffectPacket	getEffect	()Lnet/minecraft/world/effect/MobEffect;	PacketCompat1201	effectOf	-
+net/minecraft/world/item/trading/MerchantOffers	writeToStream	(Lnet/minecraft/network/FriendlyByteBuf;)V	PacketCompat1201	writeOffers	-
+net/minecraft/world/item/trading/MerchantOffers	createFromStream	(Lnet/minecraft/network/FriendlyByteBuf;)Lnet/minecraft/world/item/trading/MerchantOffers;	PacketCompat1201	readOffers	-
+net/minecraft/commands/arguments/ParticleArgument	readParticle	(Lcom/mojang/brigadier/StringReader;Lnet/minecraft/core/HolderLookup;)Lnet/minecraft/core/particles/ParticleOptions;	PacketCompat1201	readParticle	-
+net/minecraft/world/level/storage/loot/LootDataType	directory	()Ljava/lang/String;	MiscCompat	lootDataTypeDirectory	-
+net/minecraft/world/level/storage/loot/functions/LootItemFunctions	compose	([Ljava/util/function/BiFunction;)Ljava/util/function/BiFunction;	MiscCompat	composeLootFunctions	-
+net/minecraft/world/level/storage/loot/functions/ApplyBonusCount$Formula	getType	()Lnet/minecraft/resources/ResourceLocation;	Round11Compat	formulaTypeId	-
+net/minecraft/world/level/storage/loot/functions/ApplyBonusCount$Formula	serializeParams	(Lcom/google/gson/JsonObject;Lcom/google/gson/JsonSerializationContext;)V	Round11Compat	serializeFormula	-
+net/minecraft/world/level/storage/loot/parameters/LootContextParamSets	get	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/level/storage/loot/parameters/LootContextParamSet;	Round11Compat	lootParamSet	-
+net/minecraft/world/level/storage/loot/parameters/LootContextParamSets	getKey	(Lnet/minecraft/world/level/storage/loot/parameters/LootContextParamSet;)Lnet/minecraft/resources/ResourceLocation;	Round11Compat	lootParamSetKey	-
+net/minecraft/util/StringRepresentable	fromEnum	(Ljava/util/function/Supplier;)Lnet/minecraft/util/StringRepresentable$EnumCodec;	MiscCompat	fromEnum	-

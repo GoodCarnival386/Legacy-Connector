@@ -279,7 +279,9 @@ public final class Mc1201Migration {
      */
     private static void addRecipeSerializerCodecs(ClassNode node, Counts c) {
         if (declared(node, "fromNetwork", "(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/network/FriendlyByteBuf;)Lnet/minecraft/world/item/crafting/Recipe;") == null
-                && node.methods.stream().noneMatch(m -> m.name.equals("fromNetwork") && m.desc.startsWith("(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/network/FriendlyByteBuf;)"))) return;
+                && node.methods.stream().noneMatch(m -> m.name.equals("fromNetwork") && m.desc.startsWith("(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/network/FriendlyByteBuf;)"))
+                // a serializer that only has fromJson of its own and inherits fromNetwork/toNetwork as defaults of a mod interface (Mantle's LoggingRecipeSerializer)
+                && node.methods.stream().noneMatch(m -> m.name.equals("fromJson") && m.desc.startsWith("(Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonObject;)L"))) return;
         String helper = Mc1201Tables.HELPER_PACKAGE + "RecipeCompat";
         String[][] adds = {{"codec", "()Lcom/mojang/serialization/MapCodec;", "(Ljava/lang/Object;)Lcom/mojang/serialization/MapCodec;"},
                 {"streamCodec", "()Lnet/minecraft/network/codec/StreamCodec;", "(Ljava/lang/Object;)Lnet/minecraft/network/codec/StreamCodec;"}};
@@ -656,7 +658,9 @@ public final class Mc1201Migration {
                 }
                 if (call.name.equals("<init>")) {
                     TypeInsnNode made = call.getOpcode() == Opcodes.INVOKESPECIAL && !news.isEmpty() && news.peek().desc.equals(call.owner) ? news.pop() : null;
-                    Call rule = t.calls.get(call.owner + ".<init>" + call.desc);
+                    // without a NEW this is a super (or this) call: an @special row rewrites it where the plain row names a factory
+                    Call rule = made == null && call.getOpcode() == Opcodes.INVOKESPECIAL ? t.calls.get(call.owner + ".<init>" + call.desc + "@special") : null;
+                    if (rule == null) rule = t.calls.get(call.owner + ".<init>" + call.desc);
                     if (rule != null && rule.helper().startsWith("=")) {
                         inPlace(m, call, rule);
                         c.constructors++;
@@ -865,7 +869,8 @@ public final class Mc1201Migration {
             boolean ctor = tag == Opcodes.H_NEWINVOKESPECIAL;
             boolean special = tag == Opcodes.H_INVOKESPECIAL;
             Call rule = null;
-            for (String owner : h.minecraftAncestors(hd.getOwner())) {
+            // constructors are not inherited: MaterialStatsId::new (a ResourceLocation subclass) is not ResourceLocation::new
+            for (String owner : ctor ? List.of(hd.getOwner()) : h.minecraftAncestors(hd.getOwner())) {
                 if (special) {
                     rule = t.calls.get(owner + "." + hd.getName() + hd.getDesc() + "@special");
                 } else if (!ctor && tag != Opcodes.H_INVOKESTATIC) {

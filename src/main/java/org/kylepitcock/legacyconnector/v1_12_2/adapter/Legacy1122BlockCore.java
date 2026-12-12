@@ -104,6 +104,9 @@ public final class Legacy1122BlockCore {
     // hooks taking an IBlockAccess
     private final boolean bounds;
     private final boolean collisionBox;
+    /** The block overrides {@code isFireSource} (Forge: fire on top of it never burns out). */
+    private final boolean fireSource;
+    private final boolean harvestRule;
     private final boolean replaceable;
     private final boolean lightValue;
     /** The block overrides getRenderType (EnumBlockRenderType.INVISIBLE: only a tile entity renderer or nothing draws it). */
@@ -163,6 +166,8 @@ public final class Legacy1122BlockCore {
         Class<?> A = legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class;
         this.bounds = overrides(legacy, "getBoundingBox", S, A, P);
         this.collisionBox = overrides(legacy, "getCollisionBoundingBox", S, A, P);
+        this.fireSource = overrides(legacy, "isFireSource", W, P, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.class);
+        this.harvestRule = overrides(legacy, "canHarvestBlock", A, P, EntityPlayer.class);
         Class<?> V = legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d.class;
         this.tracedBoxes = collisionList && !bounds && overrides(legacy, "collisionRayTrace", S, W, P, V, V);
         this.rayTraced = !tracedBoxes && overrides(legacy, "collisionRayTrace", S, W, P, V, V);
@@ -982,6 +987,53 @@ public final class Legacy1122BlockCore {
         return host.mcc$super$getDestroyProgress(state, player, getter, pos);
     }
 
+    /** Forge's per-block rule of who gets the drops: IC2's cables are metal that any hand harvests. */
+    @HostOverride
+    public boolean canHarvestBlock(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos, Player player) {
+        if (harvestRule) {
+            try {
+                return legacy.canHarvestBlock(WorldBridge1122.access(getter), pos(pos), player(player));
+            } catch (RuntimeException | LinkageError e) {
+                LegacyCall.failed("canHarvestBlock", legacy, e, null);
+                failure("canHarvestBlock", e);
+            }
+        }
+        return host.mcc$super$canHarvestBlock(state, getter, pos, player);
+    }
+
+    /** Forge's {@code isFireSource}: fire on top of the block (peat, netherrack-likes) burns on without fuel. */
+    @HostOverride
+    public boolean isFireSource(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos, net.minecraft.core.Direction side) {
+        if (!fireSource || !(level instanceof Level l)) return host.mcc$super$isFireSource(state, level, pos, side);
+        try {
+            return legacy.isFireSource(world(l), pos(pos), legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.mcc$of(side));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("isFireSource", legacy, e, null);
+            return false;
+        }
+    }
+
+    /**
+     * 1.12 asked {@code isTopSolid} (an opaque full cube by the block's own answers, not its collision box) where fire, torches and plants need a
+     * solid top, so a block with a lower collision box (peat: 14/16) still carried fire. The modern check reads this shape, so such a block supports
+     * as a full block.
+     */
+    @HostOverride
+    protected net.minecraft.world.phys.shapes.VoxelShape getBlockSupportShape(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos) {
+        if (collisionBox && !collisionList && !IN_LEGACY_SHAPE.get()[0]) {
+            try {
+                var ls = state(state);
+                var box = legacyBox(state, getter, pos, true);
+                if (box != null && !box.isEmpty() && box.max(net.minecraft.core.Direction.Axis.Y) < 1.0 && legacy.isTopSolid(ls)) {
+                    return net.minecraft.world.phys.shapes.Shapes.block();
+                }
+            } catch (RuntimeException | LinkageError e) {
+                // the default shape
+            }
+        }
+        return host.mcc$super$getBlockSupportShape(state, getter, pos);
+    }
+
     // ------------------------------------------------------------------ redstone
 
     @HostOverride
@@ -1013,9 +1065,10 @@ public final class Legacy1122BlockCore {
             IBlockState state, int fortune) {
         try {
             if (dropsList) {
-                legacyconnector.v1_12_2.net.minecraft.util.NonNullList<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> drops = legacyconnector.v1_12_2.net.minecraft.util.NonNullList.create();
-                legacy.getDrops(drops, world, pos, state, fortune);
-                return drops;
+                // Forge asked the List form, which by default fills through the NonNullList one: a mod may override either (IC2's machines
+                // and cables override the List form, whose drops were never asked)
+                var drops = legacy.getDrops(world, pos, state, fortune);
+                return drops == null ? List.of() : drops;
             }
             return legacy.mcc$defaultDrops(state, fortune);
         } catch (RuntimeException | LinkageError e) {

@@ -135,7 +135,6 @@ public final class FluidBridge1122 {
                         if (BuiltInRegistries.FLUID.containsKey(flowingId)) flowingId = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath() + "_flowing");
                         LegacyRegistrar.register(BuiltInRegistries.FLUID, flowingId, binding.flowing);
                         binding.bind(legacy);
-                        holders += binding.bindHolders(legacy);
                         NAMES.put(binding.flowing, name);
                         FLOWING.put(name, new Fluid[] {binding.source, binding.flowing});
                         modern = binding.source;
@@ -155,9 +154,32 @@ public final class FluidBridge1122 {
             MODERN.put(name, modern);
             NAMES.put(modern, name);
         }
+        bindSharedBlocks();
         registered = true;
-        LOG.info("Registered {} 1.12.2 fluid(s) as modern fluids ({} placed in the world as fluids, {} with buckets, {} other block(s) holding them)",
-                MODERN.size(), flowing, buckets, holders);
+        LOG.info("Registered {} 1.12.2 fluid(s) as modern fluids ({} placed in the world as fluids, {} with buckets)", MODERN.size(), flowing, buckets);
+    }
+
+    /**
+     * Fluid blocks of a fluid that is not the block the fluid names ({@code Fluid.getBlock}): Betweenlands' underwater plants extend its swamp water
+     * block, hold the same fluid and draw their own model in it. Each holds the fluid's state as the fluid's own block does (the water around it
+     * does not slope into it and the fluid renderer fills it), and keeps its model, shape and collision.
+     */
+    private static void bindSharedBlocks() {
+        int shared = 0;
+        for (var block : BlockBridge1122.modBlocks()) {
+            try {
+                if (!(BlockBridge1122.modern(block) instanceof Legacy1122FluidBlock modern) || modern.mcc$fluid() != null) continue;
+                if (!(block instanceof legacyconnector.v1_12_2.net.minecraftforge.fluids.IFluidBlock holder)) continue;
+                var fluid = holder.getFluid();
+                if (fluid == null || fluid.getBlock() == null || fluid.getBlock() == block) continue;
+                if (!(BlockBridge1122.modern(fluid.getBlock()) instanceof Legacy1122FluidBlock own) || own.mcc$fluid() == null) continue;
+                modern.mcc$bindShared(own);
+                shared++;
+            } catch (RuntimeException | LinkageError e) {
+                LOG.debug("Could not bind a fluid block to the fluid of its own block: {}", e.toString());
+            }
+        }
+        if (shared > 0) LOG.info("{} 1.12.2 fluid block(s) hold the fluid of another block of theirs", shared);
     }
 
     /** Whether the legacy fluid is lava in 1.12 terms: its block's material is {@code Material.LAVA} (what burns, slows and lights entities there). */
@@ -757,37 +779,6 @@ public final class FluidBridge1122 {
             }
             if (sourceMeta < 0) sourceMeta = 0;
             block.mcc$bind(fluid, byMeta, light);
-        }
-
-        /**
-         * The other fluid blocks of the fluid (their {@code getFluid()} is it, the fluid's block is this one) hold its states by their own
-         * levels: in water, swimmable, and broken to the fluid, as vanilla's water plants. Returns how many.
-         */
-        int bindHolders(legacyconnector.v1_12_2.net.minecraftforge.fluids.Fluid fluid) {
-            int n = 0;
-            for (var legacy : BlockBridge1122.modBlocks()) {
-                if (legacy == block.legacy() || !(legacy instanceof BlockFluidBase base)) continue;
-                try {
-                    if (base.getFluid() != fluid) continue;
-                } catch (RuntimeException | LinkageError e) {
-                    continue;
-                }
-                if (!(BlockBridge1122.modern(legacy) instanceof Legacy1122FluidBlock other) || other.mcc$fluid() != null || other.mcc$holder()) continue;
-                int quanta = Math.max(1, base.getQuantaPerBlock());
-                FluidState[] table = new FluidState[16];
-                for (int meta = 0; meta < 16; meta++) {
-                    int level = level(legacy, meta);
-                    if (legacy instanceof BlockFluidFinite) {
-                        int remaining = level + 1;
-                        table[meta] = remaining >= quanta ? source.getSource(false) : flowing.getFlowing(amount(remaining, quanta), false);
-                    } else {
-                        table[meta] = level == 0 ? source.getSource(false) : flowing.getFlowing(amount(Math.max(1, quanta - level), quanta), false);
-                    }
-                }
-                other.mcc$bindHolder(fluid, table);
-                n++;
-            }
-            return n;
         }
 
         private static int amount(int remaining, int quanta) {
