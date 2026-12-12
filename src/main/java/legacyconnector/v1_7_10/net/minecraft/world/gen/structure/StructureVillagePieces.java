@@ -625,22 +625,16 @@ public class StructureVillagePieces {
         return out;
     }
 
-    /** A street continuing the layout from (x, y, z), or null (too deep, too far from the start, blocked, or outside the village's biomes). */
+    /** A street continuing the layout from (x, y, z), or null (too deep, too far from the start or blocked; the biome rule is the generator's, at the village's start). */
     public static StructureComponent getNextComponentVillagePath(Start start, List list, Random rand, int x, int y, int z, int facing, int type) {
         if (start == null || type > 3 + start.terrainType || start.getBoundingBox() == null) return null;
         if (Math.abs(x - start.getBoundingBox().minX) > 112 || Math.abs(z - start.getBoundingBox().minZ) > 112) return null;
         StructureBoundingBox box = Path.func_74933_a(start, list, rand, x, y, z, facing);
         if (box == null || box.minY <= 10) return null;
         Path path = new Path(start, type, rand, box, facing);
-        int cx = (box.minX + box.maxX) / 2;
-        int cz = (box.minZ + box.maxZ) / 2;
-        int span = box.maxX - box.minX > box.maxZ - box.minZ ? box.maxX - box.minX + 1 : box.maxZ - box.minZ + 1;
-        if (start.worldChunkMngr == null || start.worldChunkMngr.areBiomesViable(cx, cz, span / 2, MapGenVillage.villageSpawnBiomes)) {
-            list.add(path);
-            start.field_74930_j.add(path);
-            return path;
-        }
-        return null;
+        list.add(path);
+        start.field_74930_j.add(path);
+        return path;
     }
 
     /** One building of a weight: a vanilla one through its factory, a mod's through its village creation handler. */
