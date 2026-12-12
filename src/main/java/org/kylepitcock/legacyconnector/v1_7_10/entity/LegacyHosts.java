@@ -85,7 +85,18 @@ public final class LegacyHosts {
     public static synchronized Info register(Class<?> cls, String name, String modId, String legacyName, int trackingRange, int updateFrequency,
             boolean velocityUpdates) {
         Info existing = BY_CLASS.get(cls);
-        if (existing != null) return existing;
+        if (existing != null) {
+            // registerGlobalEntityID made the type with default tracker values; the mod's registerModEntity says the real ones
+            if (DEFAULT_TRACKED.remove(cls) && trackingFor(cls) == null) {
+                try {
+                    patchInt(existing.type(), "clientTrackingRange", Math.max(4, (trackingRange + 15) / 16));
+                    patchInt(existing.type(), "updateInterval", Math.max(1, updateFrequency));
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    LOG.warn("Could not apply the tracker settings of {}: {}", cls.getName(), e.toString());
+                }
+            }
+            return existing;
+        }
         int[] override = trackingFor(cls);
         if (override != null) {
             trackingRange = override[0];
@@ -142,6 +153,13 @@ public final class LegacyHosts {
                 legacyconnector.v1_7_10.net.minecraft.entity.EntityList.mcc$registered(cls);
             }
         }
+    }
+
+    /** Classes registered by {@code registerGlobalEntityID} only, with the default tracker values a later {@code registerModEntity} replaces. */
+    private static final Set<Class<?>> DEFAULT_TRACKED = ConcurrentHashMap.newKeySet();
+
+    public static void markDefaultTracking(Class<?> cls) {
+        DEFAULT_TRACKED.add(cls);
     }
 
     private static final Map<Class<?>, int[]> TRACKING_OVERRIDES = new ConcurrentHashMap<>();
