@@ -62,7 +62,7 @@ if (tick == 40) {
             out("LEGACY BOX " + box);
           } catch (err) { var c = err; while (c.getCause && c.getCause()) c = c.getCause(); out("LEGACY FAIL " + c + " " + (c.getStackTrace ? c.getStackTrace()[0] + " " + c.getStackTrace()[1] : "")); }
         }
-        out("POST " + id + " " + st + " collision " + cs.bounds() + " empty=" + cs.isEmpty() + " shape " + sh.bounds() + " empty=" + sh.isEmpty());
+        out("POST " + id + " " + st + " largeCollision=" + st.hasLargeCollisionShape() + " collision " + cs.bounds() + " empty=" + cs.isEmpty() + " shape " + sh.bounds() + " empty=" + sh.isEmpty());
         lvl.setBlock(bp, Java.type("net.minecraft.world.level.block.Blocks").AIR.defaultBlockState(), 3);
       } catch (err) { out("POST " + id + " failed " + err); }
     });
