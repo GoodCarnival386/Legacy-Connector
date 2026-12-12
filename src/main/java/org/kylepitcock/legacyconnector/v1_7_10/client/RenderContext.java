@@ -148,6 +148,8 @@ public final class RenderContext {
         /** Additive with the source weighted by alpha (GL_SRC_ALPHA, GL_ONE) rather than GL_ONE, GL_ONE. */
         boolean additiveAlpha;
         boolean lighting = true;
+        /** GL_FOG: a legacy sky renderer fogs its dome planes (not its celestials) with it; see {@link #skyFog}. */
+        boolean fog;
         int forcedLight = -1;
         /** The emulated active texture unit, relative to GL_TEXTURE0. */
         int activeUnit;
@@ -1055,6 +1057,38 @@ public final class RenderContext {
         st().lighting = on;
     }
 
+    public static void setFog(boolean on) {
+        st().fog = on;
+    }
+
+    /**
+     * 1.7.10's sky pass enabled GL_FOG for the dome planes (vanilla's glSkyList above and the dark plane below the horizon, which every
+     * copy of the vanilla sky renderer keeps) and disabled it for sun, moon and stars: the planes' far parts take the fog colour, so
+     * their edges melt into the horizon. The modern sky shaders have no fog, which left the planes as dark squares with visible edges
+     * over the terrain's fog (Mystcraft's ages, LOTR). The fog of the sky pass is mixed into the corners' colour (linear in the distance from the camera,
+     * as the emulated fog was).
+     */
+    private static int skyFog(State s, PoseStack.Pose last, double[] x, int argb) {
+        if (!s.fog) return argb;
+        Frame f = s.frames.peek();
+        if (f == null || f.kind != KIND_SKY) return argb;
+        float start = RenderSystem.getShaderFogStart(), end = RenderSystem.getShaderFogEnd();
+        if (!(end > start)) return argb;
+        var m = last.pose();
+        double px = m.m00() * x[0] + m.m10() * x[1] + m.m20() * x[2] + m.m30();
+        double py = m.m01() * x[0] + m.m11() * x[1] + m.m21() * x[2] + m.m31();
+        double pz = m.m02() * x[0] + m.m12() * x[1] + m.m22() * x[2] + m.m32();
+        float d = (float) Math.sqrt(px * px + py * py + pz * pz);
+        float k = net.minecraft.util.Mth.clamp((d - start) / (end - start), 0.0F, 1.0F);
+        if (k <= 0.0F) return argb;
+        float[] fog = RenderSystem.getShaderFogColor();
+        int a = argb >>> 24 & 255, r = argb >> 16 & 255, g = argb >> 8 & 255, b = argb & 255;
+        r = Math.round(r + (fog[0] * 255.0F - r) * k);
+        g = Math.round(g + (fog[1] * 255.0F - g) * k);
+        b = Math.round(b + (fog[2] * 255.0F - b) * k);
+        return a << 24 | r << 16 | g << 8 | b;
+    }
+
     /** The legacy GL_LIGHTING state, including screen renderers that deliberately disable item shading. */
     public static boolean isLightingEnabled() {
         return st().lighting;
@@ -1467,7 +1501,7 @@ public final class RenderContext {
     }
 
     private static void emitCorner(State s, VertexConsumer buffer, PoseStack.Pose last, boolean entity, int overlay, double[] x, float nx, float ny, float nz) {
-        int argb = (int) color(s, x);
+        int argb = skyFog(s, last, x, (int) color(s, x));
         var vc = buffer.addVertex(last, (float) x[0], (float) x[1], (float) x[2]).setColor(argb);
         if (s.texture2d && (!depthOnlyMask(s) || texturedDepthMask(s))) vc.setUv((float) x[3], (float) x[4]);
         if (entity) {
@@ -1501,6 +1535,7 @@ public final class RenderContext {
         s.additive = false;
         s.additiveAlpha = false;
         s.lighting = true;
+        s.fog = false;
         s.forcedLight = -1;
         s.activeUnit = 0;
         s.lightmap = true;
