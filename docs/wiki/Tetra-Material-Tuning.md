@@ -64,20 +64,20 @@ layer's `TetraTraits` and `EnergizedTools`). Levels add up over every part made 
 
 | Effect | Level means (from the code) | Table values |
 |---|---|---|
-| stabilizing | magic capacity bonus (gold 15) | 10-25 |
-| crushing | minimum damage of a hit, in health points, whatever the armor | 1-2 |
-| armorPenetration | percent of the target's armor ignored | 20 |
-| stun | level = percent chance, strength = seconds | 5 / 1 |
+| stabilizing | magic capacity bonus (gold 15) | 10-45 |
+| crushing | minimum damage of a hit, in health points, whatever the armor | 1-4 (4: solarium) |
+| armorPenetration | percent of the target's armor ignored | 30 (mauftrium) |
+| stun | level = percent chance, strength = seconds | 8 / 1 |
 | janking | level x 0.5 = pull radius in blocks, strength = endermite chance (as Tetra's ender pearl socket) | 2 / 0.01 |
 | intuit | experience-to-honing ratio (Tetra's lapis socket: 1) | 1 |
 | satiating | food points spared per kill | 1 |
-| unbreaking | as the enchantment | 1 |
-| frostbite, irradiated | Slowness or Wither for 2 + level seconds; stronger from level 2 | 1 |
+| unbreaking | as the enchantment | 1 (ethaxium) |
+| frostbite, irradiated | Slowness or Wither for 2 + level seconds; stronger from level 2 | 1 (nucleum: irradiated 2) |
 | smiting | +1.5 damage per level to the undead | 1 |
 | vampiric | heals 5% of damage dealt per level, at most a heart per level | 1 |
 | regenerating | repairs level points on a quarter of the ticks while held and not swinging | 1 |
 | stonebound / jagged | Tinkers' formula: 2 ln(damage taken / 72 + 1) per level | 1 |
-| energized | holds Forge Energy, spent instead of durability | 1 |
+| energized | holds Forge Energy, spent instead of durability | 1 (gelid enderium and rod: 2) |
 
 **Source traits.** An effect is given only where the source mod's own trait description matches a Tetra effect. A trait
 named like a Tetra effect is not enough. TAIGA's Crushing drops sand and gravel from stone, so it is no Tetra Crushing.
@@ -91,7 +91,7 @@ Solarium carries Crushing for its Superheavy trait instead. TAIGA traits and the
 | Analysing (duranite) | fewer drops, more experience | intuit |
 | Decay (nucleum) | radioactive, the tool fades over time | irradiated |
 | Superheavy (eezo, solarium) | weighs over 9000, digging tires you | density 4.8, heavy texture; solarium also crushing |
-| Dense (PlusTiC iridium) | wears slower | durability 1900 (see Reinforced below) |
+| Dense (PlusTiC iridium) | wears slower | durability 3600 (see Reinforced below) |
 | Mana (PlusTiC mirion) | repairs with Botania mana | stabilizing (as manasteel and terrasteel) |
 | Instable, Blind, Catcher, Congenial, Resonance, Heroic, Slaughtering, Dark, Cursed, Diffuse, Softy, Dissolving, Fragile, Fracture, Curvature, Whirl, Melting, Garishly, Hollow, Souleater, Berserk, Tantrum, Bright, Glimmer, Cascade, Ported, Crumbling, Pulverizing, Alien | explosions, mob catching, AI removal, area mining, teleporting out of caves and so on | none: no Tetra effect does the same. Curvature's teleport was checked against Reverb, but Reverb only angers Endermen |
 
@@ -104,32 +104,32 @@ Solarium carries Crushing for its Superheavy trait instead. TAIGA traits and the
 | lead | TF's Tinkers lead: Stonebound I | stonebound (unchanged) |
 | ardite | Tinkers: Stonebound 2.0 | stonebound 1: Tinkers averages over the parts, Tetra adds the level per part, so 1 on every part of a tool comes close |
 | pig iron, thaumium | Tinkers: Tasty, Thaumic (+1 modifier) | satiating; +1 integrity (unchanged) |
-| cobalt, alumite, steel, platinum | Tinkers / TF: Reinforced II, 20% less wear | durability toward the top of the rank (cobalt 800 -> 900); no Unbreaking |
-| bronze | Tinkers: 550 uses, more than iron's 250 | 260, top of R1 |
+| cobalt, alumite, steel, platinum | Tinkers / TF: Reinforced II, 20% less wear | durability toward the top of the rank; no Unbreaking |
+| bronze | Tinkers: 550 uses, more than iron's 250 | 300, above iron, R1 |
 | manasteel | Botania: "like Iron, albeit somewhat superior in enchantability and durability"; repairs with mana | iron stats, more uses and magic, stabilizing for the mana |
 | terrasteel | Botania: on par with a Diamond sword, armor like Diamond | diamond-like (unchanged) |
-| elven elementium | Botania: durability "about half of that of diamond" | 950, below the R4 band; tier and magic by rank |
-| elvorium | Alfheim: "as strong as terrasteel" | 1750 / 7.0, the R5 floor (its route stays R5) |
-| ethaxium | Necronomicon: "extremely hard", "almost indestructible" | 2200 / 7.5, top of R5 |
-| abyssalnite | Necronomicon: "stronger than diamonds" | 600 / 5.5, top of R2: the cheap overworld route keeps it R2 |
+| elven elementium | Botania: durability "about half of that of diamond" | 1700, the R4 floor; tier and magic by rank |
+| elvorium | Alfheim: "as strong as terrasteel" | 3100 / 9 (terrasteel is 2500 / 8; its route stays R5) |
+| ethaxium | Necronomicon: "extremely hard", "almost indestructible" | 4000 / 10 and Unbreaking 1, top of R5 |
+| abyssalnite | Necronomicon: "stronger than diamonds" | 800 / 6, top of R2: the cheap overworld route keeps it R2 |
 
 **Every older mod's tool material for the same metal.** All 1.7.10 and 1.12.2 jars in the pack were scanned for
 `EnumHelper.addToolMaterial` (harvest / uses / speed / damage / enchantability). Magic capacity follows Tetra's own rule,
-enchantability x 6 (iron 14 -> 84, diamond 10 -> 60), capped at 150, unless the mod's text says otherwise:
+enchantability x 6 (iron 14 -> 84, diamond 10 -> 60), raised by rank, unless the mod's text says otherwise:
 
 | Material | Older mods' tool material | Row |
 |---|---|---|
-| thaumium | Thaumcraft 3 / 400 / 7 / 2 / 22; "harder than iron", enchants beyond iron | hardness 5.3, magic 132 |
-| void | Thaumcraft 4 / 150 / 8 / 3 / 10, but its text: harder to enchant than thaumium, still better than iron | magic 96 |
-| thauminite | Thaumic Bases 3 / 974 / 7 / 2.8 / 15; vis "not that much better" than thaumium | magic 132, stabilizing 15, as thaumium |
-| shadow | Tainted Magic 3 / 2500 / 17 / 6 / 30 | magic 150 |
-| manasteel, elementium, terrasteel | Botania 300 / 720 / 2300 uses, enchantability 20 / 20 / 26 | magic 120 / 120 / 150 |
-| abyssalnite, refined coralium, dreadium, ethaxium | AbyssalCraft 1261 / 1800 / 2300 / 2800 uses, enchantability 13 / 14 / 15 / 20 | magic 78 / 84 / 90 / 120 |
-| elvorium, mauftrium | Alfheim 2400 / 3000 uses, enchantability 30 / 40 | magic 150 (cap) |
-| azurite, umarite, bloodstone | Shadow World 500 / 4000 / 1500 uses, enchantability 25 / 14 / 16 | magic 150 / 84 / 96 |
+| thaumium | Thaumcraft 3 / 400 / 7 / 2 / 22; "harder than iron", enchants beyond iron | hardness 5.8, magic 144 |
+| void | Thaumcraft 4 / 150 / 8 / 3 / 10, but its text: harder to enchant than thaumium, still better than iron | magic 114 |
+| thauminite | Thaumic Bases 3 / 974 / 7 / 2.8 / 15; vis "not that much better" than thaumium | magic 150, stabilizing 20, a step over thaumium |
+| shadow | Tainted Magic 3 / 2500 / 17 / 6 / 30 | magic 168 |
+| manasteel, elementium, terrasteel | Botania 300 / 720 / 2300 uses, enchantability 20 / 20 / 26 | magic 132 / 150 / 180 |
+| abyssalnite, refined coralium, dreadium, ethaxium | AbyssalCraft 1261 / 1800 / 2300 / 2800 uses, enchantability 13 / 14 / 15 / 20 | magic 84 / 96 / 108 / 150 |
+| elvorium, mauftrium | Alfheim 2400 / 3000 uses, enchantability 30 / 40 | magic 200 / 240 |
+| azurite, umarite, bloodstone | Shadow World 500 / 4000 / 1500 uses, enchantability 25 / 14 / 16 | magic 162 / 90 / 108 |
 | meteorite | TAIGA's Tinkers meteorite and Shadow World's METEORITE (5 / 3000 / 20 / 4 / 10, Shadow dimension ore) share the name | R3 either way: the Shadow dimension is R3 too |
 | gelid enderium | Redstone Armory: unbreakable while charged, enchantability 15 | magic 90, energized |
-| dark steel (new row) | Ender IO 3 / 1561 / 7 / 2 / 25; alloy smelter iron + coal dust + obsidian | R2 top: 5.5 / 600, magic 150. **Not generated yet**: its ingot is `itemAlloy:6`, a subtype item, so the repair-item match is skipped and the name match fails, the same gap as Botania's elementium. The row waits for the generic fix (accept a material that has a row) |
+| dark steel (new row) | Ender IO 3 / 1561 / 7 / 2 / 25; alloy smelter iron + coal dust + obsidian | R2 top: 6 / 820, magic 156. **Not generated yet**: its ingot is `itemAlloy:6`, a subtype item, so the repair-item match is skipped and the name match fails, the same gap as Botania's elementium. The row waits for the generic fix (accept a material that has a row) |
 
 Other older-mod tool materials, and why they have no row: Ganys End endium (131 uses) and Gamandium (200) are under
 the 250-use floor. Reinforced endium, CandyCraft PEZ and Honey, Electroblob's MAGICAL, Forbidden Magic's Bloodsucker,
@@ -220,8 +220,8 @@ the second anchor:
 | silentgear_crimson_steel | Nether, late alloy | netherite | 2400 | 9 | 15 | hammer netherite | workable |
 
 Its outliers (Ice and Fire's dragonsteel at 8000 uses and 24 damage, `deep_dark_regrowth_plasma` at 16384 uses and
-Unbreaking 100) copy their own mod's extreme numbers. This table does not: nothing here goes past about 1.3 times
-netherite.
+Unbreaking 100) copy their own mod's extreme numbers. This table stays below them: its endgame materials reach about three times
+netherite's durability and twice its hardness.
 
 ## Ranks: cheapest route to tier
 
@@ -229,15 +229,32 @@ Rank every material by the cheapest way to get one unit (one ingot, gem, hide, r
 
 | rank | cheapest route | Tetra equivalent | ttir | hammer | durability | primary | efficiency | magic |
 |---|---|---|---|---|---|---|---|---|
-| R1 | overworld, common; a furnace, a crafting table or a basic alloy of common ores with no loss | copper .. iron | iron (stone for soft metals) | wood | 150-260 | 4-5 | 4.5-6 | 72-90 |
-| R2 | overworld but uncommon ore, or a basic machine (smeltery, induction smelter, blast furnace), or an early-magic step (Thaumcraft crucible, Botania mana pool), or an emerald a unit | iron+ | iron | gold | 250-600 | 4.8-5.5 | 6-7 | 72-96 |
-| R3 | the Nether or an early mod dimension, a rare overworld ore (diamond-like), or a mid machine/magic chain | between iron and diamond | diamond (iron for weak ones) | stone | 600-1100 | 5.5-6.2 | 7-9 | 66-96 |
-| R4 | a mid-late chain (several machines and a second dimension, a boss-gated area), mid-late magic | diamond | diamond | stone | 1100-1700 | 6-6.8 | 8-9 | 60-96 |
-| R5 | late game: late machine chain on top of R4 materials, late dimension | netherite | netherite | iron | 1700-2200 | 7-7.5 | 9-10 | 60-90 |
-| R6 | endgame: final dimension, boss-gated, the mod's last material | netherite+ | netherite | diamond | 2200-2650 | 7.5-8.5 | 10-11 | 60-90 |
+| R1 | overworld, common; a furnace, a crafting table or a basic alloy of common ores with no loss | competes with iron | iron (stone for soft metals) | wood | 200-380 | 5-5.5 | 5-7 | 72-84 |
+| R2 | overworld but uncommon ore, or a basic machine (smeltery, induction smelter, blast furnace), or an early-magic step (Thaumcraft crucible, Botania mana pool), or an emerald a unit | iron up to amethyst | iron | gold | 360-820 | 5.4-6 | 7-8 | 78-150 |
+| R3 | the Nether or an early mod dimension, a rare overworld ore (diamond-like), or a mid machine/magic chain | competes with diamond | diamond (iron for weak ones) | stone | 850-1600 (manyullyn 1900) | 6-7 (7.6) | 7-10.5 | 72-126 |
+| R4 | a mid-late chain (several machines and a second dimension, a boss-gated area), mid-late magic | rivals netherite, at diamond tier | diamond | stone | 1700-2500 | 7-8 | 9.5-11 | 96-180 |
+| R5 | late game: late machine chain on top of R4 materials, late dimension | far past netherite | netherite | iron | 3000-4000 | 9-10 | 11.5-14 | 108-200 |
+| R6 | endgame: final dimension, boss-gated, the mod's last material | two to three times netherite | netherite | diamond | 5000-6500 | 12-14 | 15-17 | 150-240 |
 
-Caps: durability at most 2650 (1.3 times netherite), efficiency at most 11, primary at most 8.5, `maxed_forge_hammer`
-never used for a tier or a requirement. Within a band, place the material by its own character (below).
+The curve is steep on purpose: common and mid materials (R1-R3) trade blows with the vanilla material of the same effort, a little
+in front of it, and the ones that are hard to get (R4 and up) pay off clearly. The jump is largest at R5 and R6. The bands above are the
+metals'; gems lack flexibility and integrity, stones sit near Tetra's stones until their dimension is boss-gated (dreadstone diamond tier,
+Omothol stone netherite tier), and woods follow the same curve from oak (R1 64-150 uses) to Yggdrasil (900 uses, hardness 7, iron tier).
+
+Caps: durability at most 6500, efficiency at most 17, primary at most 14, reached only by R6; `maxed_forge_hammer` never used for a tier
+or a requirement. Within a band, place the material by its own character (below).
+
+**What each number really does** (read from Tetra's module files, `data/tetra/modules`), so a better material is better everywhere:
+
+| part | hardness (primary) | density (secondary) | flexibility (tertiary) |
+|---|---|---|---|
+| sword, pickaxe, knife heads | attack damage, 1 for 1 | machete and short blade: slower swing | - |
+| axe, hammer, heavy blade heads | attack damage x0.5-0.8 | more damage (x0.25-1), hammer and heavy blade also slower | - |
+| handles, hilts, bindings, fullers | nothing (long handle: reach) | **slower swing** (-0.1, single handle -0.2) | nothing (long handle: reach) |
+| bow and crossbow staves | stronger but slower draw | - | stronger **and** faster draw |
+| strings | nothing | **slower draw** | - |
+
+So a better hide, scale, string, cloth or rod gets **lower** density, not higher. Their worth is density, durability, integrity and magic only.
 
 Character adjusts **within** the band, never across it:
 
@@ -246,13 +263,13 @@ Character adjusts **within** the band, never across it:
 - **hard, heavy** (lead, ardite, manyullyn, dense alloys): higher primary and secondary, lower efficiency, `heavy`
   texture.
 - **crystal** (gems): no tertiary, integrity gain 2, `arrested`, `shiny,crude` textures.
-- **magical** (thaumium, manasteel, elementium): magic 120-160, `stabilizing`; at most one magic trait.
+- **magical** (thaumium, manasteel, elementium): magic 130-180 (R5-R6 up to 240), `stabilizing`; at most one magic trait.
 - **energy tools** (a material whose own mod made unbreakable, flux-charged tools): `energized` only. No unbreaking,
   no ender or fire drawbacks, nothing stacked on it.
 
 Effects: **at most two**, and only ones the material's own mod or its nature gives it. Levels: 1 for a
 plain trait (Tetra adds the level of every part made of the material, so a three-part tool has three times it),
-Tetra's own numbers for Tetra's own effects (stabilizing 10-20, criticalStrike 10-20/1.5-2, armorPenetration 15-25,
+Tetra's own numbers for Tetra's own effects (stabilizing 10-20, up to 45 at R6, criticalStrike 10-20/1.5-2, armorPenetration 15-30,
 fierySelf 2-3/0.1, enderReverb 4/0.3). Allowed keys: Tetra's (`stabilizing`, `unstable`, `intuit`, `criticalStrike`,
 `crushing`, `armorPenetration`, `backstab`, `stun`, `fierySelf`, `enderReverb`, `janking`, `satiating`, `unbreaking`,
 `severing`, `skewering`, `bleeding`, `sculkTaint` ...; improvements `workable`, `arrested`, `hollow`) and the layer's
@@ -480,9 +497,9 @@ A sweep of every content mod in the pack (legacy 1.7.10 and 1.12.2, and the nati
 - **Woods** (91, category `wood`, base Tetra's oak 3 / 1.7 / 6 / 59, axe to work). Tetra's oak takes the whole `minecraft:planks`
   tag, so every mod plank was "Oak" before. Overworld trees stay on the oak scale with each tree's character (willow soft, redwood and
   amaranth dense). Nether and dimension trees sit near Tetra's crimson (150). Magic woods carry more magic capacity: greatwood
-  126, silverwood 150 with stabilizing, warpwood and tainted planks unstable. Natura's own wood tool materials rank its Nether woods:
-  ghostwood is wood tier, darkwood stone, fusewood iron, and bloodwood harvest 3 with 350 uses (250 here, the best wood).
-  Betweenlands weedwood keeps BL's own 80 uses. Mods covered: Natura, Witchery, AbyssalCraft, Thaumcraft 4 and 6 (one material for
+  138, silverwood 168 with stabilizing, warpwood and tainted planks unstable. Natura's own wood tool materials rank its Nether woods:
+  ghostwood is wood tier, darkwood stone, fusewood iron, and bloodwood harvest 3 with 350 uses (350 here, the best wood below Alfheim's and the Dreadlands').
+  Betweenlands weedwood has 120 uses (BL's own: 80). Mods covered: Natura, Witchery, AbyssalCraft, Thaumcraft 4 and 6 (one material for
   both versions' planks), Tainted Magic, Forbidden Magic, Thaumic Bases, Ars Magica 2, Botania, Alfheim, Mariculture, CandyCraft,
   Shadow World, the Betweenlands, LOTR (35 trees) and Undergarden.
 - **Stones** (19, Tetra's stone scale: stone 131, blackstone 500), from Botania, AbyssalCraft (darkstone up to Omothol stone),
@@ -491,7 +508,7 @@ A sweep of every content mod in the pack (legacy 1.7.10 and 1.12.2, and the nati
   regalium; LOTR ruby, sapphire, topaz and opal; amber (Thaumcraft 4 and 6 and LOTR, one material); Ars Magica 2 blue topaz and
   moonstone; Botania mana diamond and dragonstone; AbyssalCraft shadow gem; Betweenlands valonite (its tools: 2500 uses, harvest 3).
 - **Metals** whose tool material is named apart from the ingot now generate from their rows: Thaumcraft void metal (`void`),
-  Tainted Magic shadow metal (`shadow`), Botania elementium (`elven_elementium`), and Betweenlands octine (BL's own 900 uses, iron).
+  Tainted Magic shadow metal (`shadow`), Botania elementium (`elven_elementium`), and Betweenlands octine (1050 uses, BL's own: 900; iron).
   TAIGA's and PlusTiC's materials come from the 1.12.2 Tinkers registry now (`MetalCatalog.fromTinkers1122`); before, only
   1.7.10 Tinkers was read, so the TAIGA rows above had no material. TAIGA's abyssum, dilithium, iox, jauxum, karmesine, osram and
   ovium are plain ores in TAIGA (no tool stats) and stay out.
