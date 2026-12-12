@@ -72,8 +72,7 @@ The 1.12 Connected Textures Mod keeps its settings in `<texture>.png.mcmeta` (`"
 loader picks the tile. The loader's `CtmBridge` converts the two sheet types that would otherwise be stitched as one squeezed sprite: a
 `random` sheet (N x N variants) or `pattern` sheet (N x N tiles) becomes its first tile as the sprite, and every tile is written as a numbered
 image beside an OptiFine-format `ctm.properties` (`method=random` / `method=repeat`) under `assets/minecraft/optifine/ctm/legacyconnector/`, which
-the modern connected textures mod Continuity (NeoForge build) reads. Without Continuity the first tile shows. Connected-edge types (`ctm`,
-`CTMH`, `pillar`, `sctm`) keep their plain sprite; mapping them to Continuity's `ctm`/`horizontal`/`vertical` methods is not done yet.
+the modern connected textures mod Continuity (NeoForge build) reads. Without Continuity the first tile shows. The CTM mod's `ctm` type (the bulk of Chisel's textures: the sprite plus a 32x32 sheet of quarter pieces named in `textures`) is cut into five `ctm_compact` tiles (unconnected, full, vertical, horizontal, inner corner; the piece table is from the CTM mod's `CTMLogic.submapOffsets` and Continuity's `getSpriteIndex`). `CTMH`, `pillar` and `sctm` keep their plain sprite.
 
 ## Iris and Sodium
 
