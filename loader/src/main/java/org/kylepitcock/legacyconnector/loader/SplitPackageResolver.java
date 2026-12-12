@@ -107,7 +107,8 @@ final class SplitPackageResolver {
         }
     }
 
-    private static Set<String> hostPackages() {
+    /** The packages the game's own layers and libraries already provide (slash form). */
+    static Set<String> hostPackages() {
         Set<String> r = hostPackages;
         if (r != null) return r;
         Set<String> out = new HashSet<>();

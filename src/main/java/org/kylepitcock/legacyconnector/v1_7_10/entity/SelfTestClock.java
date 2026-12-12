@@ -1,7 +1,10 @@
 package org.kylepitcock.legacyconnector.v1_7_10.entity;
 
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 import net.minecraft.server.MinecraftServer;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
@@ -22,8 +25,20 @@ public final class SelfTestClock {
     private static volatile boolean ranThisTick;
     private static long lastGameTime = Long.MIN_VALUE;
     private static boolean frozeIt;
+    private static final List<Consumer<MinecraftServer>> ON_RELEASE = new CopyOnWriteArrayList<>();
+    private static final List<Consumer<MinecraftServer>> ON_FREEZE = new CopyOnWriteArrayList<>();
 
     private SelfTestClock() {}
+
+    /** Runs when the tests have had their ticks and the world runs freely again (each time it is unfrozen). */
+    public static void whenReleased(Consumer<MinecraftServer> action) {
+        ON_RELEASE.add(action);
+    }
+
+    /** Runs when a test freezes the world (each time). */
+    public static void whenFrozen(Consumer<MinecraftServer> action) {
+        ON_FREEZE.add(action);
+    }
 
     /** A test starts and needs this many world ticks: the game is frozen and stepped until every running test has had its ticks. */
     public static synchronized void begin(MinecraftServer server, String test, int ticks) {
@@ -38,6 +53,7 @@ public final class SelfTestClock {
             rates.setFrozen(true);
             frozeIt = true;
             LOG.info("Self test clock: world frozen, stepped tick by tick for the {} test(s)", LEFT.keySet());
+            for (var a : ON_FREEZE) a.accept(server);
         }
         lastGameTime = server.overworld().getGameTime();
         step(server);
@@ -74,5 +90,6 @@ public final class SelfTestClock {
         frozeIt = false;
         server.tickRateManager().setFrozen(false);
         LOG.info("Self test clock: world unfrozen");
+        for (var a : ON_RELEASE) a.accept(server);
     }
 }

@@ -166,12 +166,23 @@ public final class SilentFailureChecks {
     /** 1.7.10 kept a dead entity (and its tracker entry) until the end of the tick; HBM's bullets send their teleport packet after an explosion killed them. */
     private List<String> trackerRemovedEntity() {
         var level = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer().overworld();
-        var pig = EntityType.PIG.create(level);
-        if (pig == null) return List.of("could not create a pig");
-        // in the spawn chunks: those stay loaded (0, 0 is not loaded in a world whose spawn is elsewhere, and the pig would never be added)
+        // in the spawn chunks: those stay loaded (0, 0 is not loaded in a world whose spawn is elsewhere, and the entity would never be added)
         var spawn = level.getSharedSpawnPos();
-        pig.moveTo(spawn.getX() + 0.5, level.getMaxBuildHeight() - 10, spawn.getZ() + 0.5, 0, 0);
-        if (!level.addFreshEntity(pig)) return List.of("could not add the pig");
+        net.minecraft.world.entity.Entity pig = null;
+        // any tracked entity serves; a mod may refuse a type on purpose (mob-replacement mods cancel vanilla animals joining the world)
+        for (var type : List.<EntityType<?>>of(EntityType.PIG, EntityType.ARMOR_STAND)) {
+            var candidate = type.create(level);
+            if (candidate == null) continue;
+            candidate.moveTo(spawn.getX() + 0.5, level.getMaxBuildHeight() - 10, spawn.getZ() + 0.5, 0, 0);
+            if (level.addFreshEntity(candidate)) {
+                pig = candidate;
+                break;
+            }
+        }
+        if (pig == null) {
+            LOG.info("  skipped: 1.7.10 entity tracker check (the mods refused every test entity joining the world)");
+            return List.of();
+        }
         try {
             var view = org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(pig);
             var world = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level);

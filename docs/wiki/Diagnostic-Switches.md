@@ -13,7 +13,7 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-165 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+166 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
 ### Debug (27)
 
@@ -47,13 +47,14 @@ How they behave:
 | `legacyconnector.traceHandlers` | string | `unset` | runtime | Part of a legacy event handler name: logs the first 60 runs of matching handlers. |
 | `legacyconnector.traceMessages` | flag | `false` | runtime | Logs the first 400 legacy network messages as they arrive. |
 
-### Test (66)
+### Test (67)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
 | `api.docs.update` | flag | `false` | runtime | Unit test rewrites the generated support matrix in docs/wiki/Addon-API.md (same as API_DOCS_UPDATE=1). |
 | `legacyconnector.assetsClientProxies` | string | `unset` | runtime | Comma list of 1.12.2 client proxy classes the server self test runs first, so their blockstate mappers and model registrations exist. |
 | `legacyconnector.assetsSelfTest` | string | `unset` | runtime | Any value: a dedicated server generates the client assets anyway (1.12.2, Beta 1.7.3) so the self test can check them. |
+| `legacyconnector.autostopSprint` | flag | `false` | runtime | With autostop: once the self tests have unfrozen the world, the ticks left before the stop run at full speed (/tick sprint): the same ticks, less waiting. |
 | `legacyconnector.autostopTicks` | int | `0` | runtime | Stops the server after this many ticks (0 = never). |
 | `legacyconnector.b173.actualPlasticCraftEntities` | flag | `false` | runtime | Beta 1.7.3 actual-mod entity fixtures are present (unit test). |
 | `legacyconnector.b173.vanillaJar` | path | `build/devtools/b1.7.3/client.jar` | runtime | Beta 1.7.3 vanilla client jar used by unit tests. |

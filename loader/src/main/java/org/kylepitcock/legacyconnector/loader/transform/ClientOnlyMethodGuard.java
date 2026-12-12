@@ -86,9 +86,17 @@ final class ClientOnlyMethodGuard {
         return true;
     }
 
-    private static boolean isClient(String owner, String[] client) {
+    /**
+     * Classes of a client package that the real dedicated server had too, plain data the shim's copy loads on a server: common code builds
+     * them on both sides (a mod's own registry entries that carry their item model location are registered with one each). Reaching them
+     * is no client use; taking them for one made the whole registration method return on a dedicated server, its registry stayed empty.
+     */
+    private static final String[] SERVER_SHIPPED = {"net/minecraft/client/renderer/block/model/ModelResourceLocation"};
+
+    static boolean isClient(String owner, String[] client) {
         if (owner == null) return false;
         if (owner.startsWith("[")) owner = owner.replaceAll("^\\[+L?", "").replace(";", "");
+        for (String s : SERVER_SHIPPED) if (owner.equals(s) || owner.endsWith("/" + s)) return false;
         for (String p : client) if (owner.startsWith(p)) return true;
         return false;
     }

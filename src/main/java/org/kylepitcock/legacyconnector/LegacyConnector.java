@@ -345,6 +345,15 @@ public final class LegacyConnector {
         int stopTicks = Flags.AUTOSTOP_TICKS.getInt(0);
         if (stopTicks > 0) {
             int[] ticks = {0};
+            if (Flags.AUTOSTOP_SPRINT.on()) {
+                // the self tests are done once the world is unfrozen: the ticks left only run the world (census, tick errors) and need no wall time
+                org.kylepitcock.legacyconnector.v1_7_10.entity.SelfTestClock.whenReleased(server -> {
+                    int left = stopTicks - ticks[0];
+                    if (left > 0 && server.tickRateManager().requestGameToSprint(left + 20)) LOGGER.info("Test autostop: sprinting the {} ticks left", left);
+                });
+                // a later test that freezes the world again gets its ticks at the normal pace
+                org.kylepitcock.legacyconnector.v1_7_10.entity.SelfTestClock.whenFrozen(server -> server.tickRateManager().stopSprinting());
+            }
             game.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> {
                 if (++ticks[0] != stopTicks) return;
                 org.kylepitcock.legacyconnector.v1_6_4.bridge.SelfTest164.report();

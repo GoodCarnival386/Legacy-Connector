@@ -27,6 +27,7 @@ public enum Flags implements Switch {
     ASSETS_CLIENT_PROXIES("legacyconnector.assetsClientProxies", Type.STRING, "unset", Category.TEST, "Comma list of 1.12.2 client proxy classes the server self test runs first, so their blockstate mappers and model registrations exist."),
     /** Stops the server after this many ticks (0 = never). */
     AUTOSTOP_TICKS("legacyconnector.autostopTicks", Type.INT, "0", Category.TEST, "Stops the server after this many ticks (0 = never)."),
+    AUTOSTOP_SPRINT("legacyconnector.autostopSprint", Type.FLAG, "false", Category.TEST, "With autostop: once the self tests have unfrozen the world, the ticks left before the stop run at full speed (/tick sprint): the same ticks, less waiting."),
     /** Marks an unattended test run (the fixture mod stops the server; implies the real-level guard). */
     LEGACYTEST_AUTOSTOP("legacytest.autostop", Type.FLAG, "false", Category.TEST, "Marks an unattended test run (the fixture mod stops the server; implies the real-level guard)."),
     /** Guards against legacy code reaching the real ServerLevel from generation threads (also on with legacytest.autostop). */
