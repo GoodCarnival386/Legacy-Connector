@@ -36,6 +36,31 @@ final class LegacySpawnData {
         } else {
             buf.writeVarInt(0);
         }
+        // 1.7.10's spawn packet named the shooter of arrows, fireballs and thrown items (S0E "thrower id"): clients read it as shootingEntity /
+        // the thrower; a mod's client-side onUpdate (a bow arrow that heals or removes its shooter) otherwise sees none.
+        net.minecraft.world.entity.Entity owner = ownerOf(legacy);
+        buf.writeVarInt(owner == null ? -1 : owner.getId());
+    }
+
+    private static net.minecraft.world.entity.Entity ownerOf(Entity legacy) {
+        Entity o = null;
+        if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityArrow a) o = a.shootingEntity;
+        else if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityFireball f) o = f.shootingEntity;
+        else if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityThrowable t) o = t.getThrower();
+        return o == null ? null : o.mcc$entity;
+    }
+
+    private static void applyOwner(Entity legacy, net.minecraft.world.level.Level level, int id) {
+        if (id < 0 || legacy == null || level == null) return;
+        net.minecraft.world.entity.Entity modern = level.getEntity(id);
+        if (modern == null) return;
+        Entity owner = org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(modern);
+        if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityArrow a) a.shootingEntity = owner;
+        else if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityFireball f) {
+            if (owner instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase l) f.shootingEntity = l;
+        } else if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityThrowable t) {
+            if (owner instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase l) t.mcc$setThrower(l);
+        }
     }
 
     /** Client: returns the legacy object created from the class name for fallback types (else the given one). */
@@ -57,6 +82,11 @@ final class LegacySpawnData {
             LoggerFactory.getLogger("LegacyConnector/Entities").warn("{} failed to read its spawn data: {}", legacy.getClass().getName(), e.toString());
         } finally {
             payload.release();
+        }
+        try {
+            applyOwner(legacy, host.mcc$self().level(), buf.readVarInt());
+        } catch (RuntimeException | LinkageError e) {
+            LoggerFactory.getLogger("LegacyConnector/Entities").debug("owner of {} not applied: {}", host, e.toString());
         }
         return legacy;
     }
