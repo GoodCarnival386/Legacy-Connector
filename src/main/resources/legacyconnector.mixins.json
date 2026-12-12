@@ -136,6 +136,7 @@
     "CollisionContextOfNullMixin"
   ],
   "client": [
+    "ProgramLegacyGlslMixin",
     "KeyboardCharacterPostMixin",
     "LegacyInsetFaceLightMixin",
     "MinecraftEarlyPackProgressMixin",

@@ -146,6 +146,8 @@ public final class GlslTranslator {
         final Map<String, String> varyings = new LinkedHashMap<>(); // name -> declaration text without the qualifier: "vec2 name" / "float name[4]"
         final List<UniformDecl> uniforms = new ArrayList<>();
         final List<String> userAttributes = new ArrayList<>();
+        /** Names the source declares itself as attributes or uniforms (not declared again for a built-in that needs them). */
+        final Set<String> declared = new LinkedHashSet<>();
         int maxTexCoord = -1;
         int maxFragData = -1;
         boolean dynTexCoord, dynFragData;
@@ -321,6 +323,7 @@ public final class GlslTranslator {
         switch (id) {
             case "attribute" -> {
                 if (!fs) {
+                    recordAttribute(in, toks, i);
                     out.append("in");
                     return i;
                 }
@@ -534,6 +537,17 @@ public final class GlslTranslator {
         return out;
     }
 
+    private static void recordAttribute(Info in, List<Tok> toks, int i) {
+        String last = null;
+        for (int k = i + 1; k < toks.size(); k++) {
+            Tok t = toks.get(k);
+            if (t.text.equals(";")) break;
+            if (t.type == T.IDENT) last = t.text;
+            else if (t.text.equals("[")) break;
+        }
+        if (last != null) in.declared.add(last);
+    }
+
     private static void recordUniform(Info in, List<Tok> toks, int i) {
         StringBuilder rest = new StringBuilder();
         for (int k = i + 1; k < toks.size(); k++) {
@@ -554,11 +568,23 @@ public final class GlslTranslator {
             int eq = p.indexOf('=');
             if (eq >= 0) p = p.substring(0, eq).strip();
             Matcher nm = Pattern.compile("^([A-Za-z_][A-Za-z0-9_]*)\\s*(?:\\[\\s*(\\d+)\\s*\\])?$").matcher(p);
-            if (nm.matches()) in.uniforms.add(new UniformDecl(type, nm.group(1), nm.group(2) == null ? 0 : Integer.parseInt(nm.group(2))));
+            if (nm.matches()) {
+                in.uniforms.add(new UniformDecl(type, nm.group(1), nm.group(2) == null ? 0 : Integer.parseInt(nm.group(2))));
+                in.declared.add(nm.group(1));
+            }
         }
     }
 
     // ------------------------------------------------------------------ link
+
+    /**
+     * One stage on its own (the programs of the vanilla-style post-processing chains, whose stages the game compiles one at a time):
+     * the stage as it comes out of {@link #link}, without the generated partner.
+     */
+    public static String stage(Stage stage, String source) {
+        Linked l = stage == Stage.VERTEX ? link(source, null, true) : link(null, source, true);
+        return stage == Stage.VERTEX ? l.vertex() : l.fragment();
+    }
 
     private static final String FIXED_VERTEX = """
             void main() {
@@ -575,6 +601,10 @@ public final class GlslTranslator {
      * colour).
      */
     public static Linked link(String vertexSource, String fragmentSource) {
+        return link(vertexSource, fragmentSource, false);
+    }
+
+    private static Linked link(String vertexSource, String fragmentSource, boolean stageMode) {
         boolean noVs = vertexSource == null || vertexSource.isBlank();
         boolean noFs = fragmentSource == null || fragmentSource.isBlank();
         if (noVs && noFs) throw new GlslException("no shader source");
@@ -590,9 +620,6 @@ public final class GlslTranslator {
         boolean fsReadsTex = fs != null && (fs.readsTexCoord || fs.dynTexCoord);
         boolean fsReadsColor = fs != null && fs.readsFrontColor;
         boolean fsReadsFog = fs != null && fs.readsFogCoord;
-        if (noVs) {
-            texCoords = Math.max(texCoords, 2);
-        }
 
         // user varyings: a fragment input the vertex stage never writes becomes an ordinary variable (undefined, as in the old profile)
         Set<String> vsVaryings = vs == null ? Set.of() : vs.varyings.keySet();
@@ -655,7 +682,7 @@ public final class GlslTranslator {
             // fragment varyings without a vertex counterpart are plain variables (the replaced keyword was 'in')
             String code = fs.body.toString();
             for (Map.Entry<String, String> e : fs.varyings.entrySet()) {
-                if (!vsVaryings.contains(e.getKey())) code = demoteVarying(code, e.getKey());
+                if (!stageMode && !vsVaryings.contains(e.getKey())) code = demoteVarying(code, e.getKey());
             }
             fsCode = pre + code + "\nvoid main() {\n    lc_user_main();\n}\n";
             uniforms.addAll(fs.uniforms);
@@ -697,14 +724,12 @@ public final class GlslTranslator {
     }
 
     private static void appendAttributes(StringBuilder pre, Info in) {
-        if (in.needs.contains("Position")) pre.append("in vec3 Position;\n");
-        if (in.needs.contains("Color")) pre.append("in vec4 Color;\n");
-        if (in.needs.contains("Normal")) pre.append("in vec3 Normal;\n");
-        if (in.needs.contains("UV0")) pre.append("in vec2 UV0;\n");
-        if (in.needs.contains("UV2")) pre.append("in ivec2 UV2;\n");
-        if (in.needs.contains("lc_ftransform")) {
-            ensure(pre, "in vec3 Position;");
-        }
+        if (in.needs.contains("lc_ftransform")) in.needs.add("Position");
+        if (in.needs.contains("Position") && !in.declared.contains("Position")) pre.append("in vec3 Position;\n");
+        if (in.needs.contains("Color") && !in.declared.contains("Color")) pre.append("in vec4 Color;\n");
+        if (in.needs.contains("Normal") && !in.declared.contains("Normal")) pre.append("in vec3 Normal;\n");
+        if (in.needs.contains("UV0") && !in.declared.contains("UV0")) pre.append("in vec2 UV0;\n");
+        if (in.needs.contains("UV2") && !in.declared.contains("UV2")) pre.append("in ivec2 UV2;\n");
         if (in.needs.contains("lc_textureMatrix")) {
             // nothing: uses uniforms only
         }
@@ -713,8 +738,8 @@ public final class GlslTranslator {
     private static void appendUniformSupport(StringBuilder pre, Info in) {
         Set<String> n = in.needs;
         boolean ft = n.contains("lc_ftransform");
-        if (n.contains("ModelViewMat") || ft) pre.append("uniform mat4 ModelViewMat;\n");
-        if (n.contains("ProjMat") || ft) pre.append("uniform mat4 ProjMat;\n");
+        if ((n.contains("ModelViewMat") || ft) && !in.declared.contains("ModelViewMat")) pre.append("uniform mat4 ModelViewMat;\n");
+        if ((n.contains("ProjMat") || ft) && !in.declared.contains("ProjMat")) pre.append("uniform mat4 ProjMat;\n");
         if (n.contains("lc_textureMatrix")) {
             pre.append("uniform mat4 TextureMat;\n");
             pre.append("mat4 lc_textureMatrix(int i) { return i == 0 ? TextureMat : mat4(1.0); }\n");

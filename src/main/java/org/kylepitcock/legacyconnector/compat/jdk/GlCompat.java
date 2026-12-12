@@ -134,6 +134,22 @@ public final class GlCompat {
         LegacyPrograms.bindAttrib(program, index, name);
     }
 
+    public static void glBindAttribLocationARB(int program, int index, CharSequence name) {
+        LegacyPrograms.bindAttrib(program, index, name);
+    }
+
+    public static int glGetUniformLocation(int program, ByteBuffer name) {
+        return LegacyPrograms.uniformLocation(program, decode(name).strip().replace("\0", ""));
+    }
+
+    public static void glBindAttribLocation(int program, int index, ByteBuffer name) {
+        LegacyPrograms.bindAttrib(program, index, decode(name).strip().replace("\0", ""));
+    }
+
+    public static int glGetAttribLocation(int program, ByteBuffer name) {
+        return LegacyPrograms.attribLocation(program, decode(name).strip().replace("\0", ""));
+    }
+
     public static int glGetAttribLocation(int program, CharSequence name) {
         return LegacyPrograms.attribLocation(program, name);
     }

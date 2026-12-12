@@ -163,6 +163,38 @@ class GlslTranslatorTest {
     }
 
     @Test
+    void postChainStagesKeepTheirOwnAttributesAndUniforms() {
+        String vs = """
+                #version 120
+                attribute vec4 Position;
+                uniform mat4 ProjMat;
+                uniform vec2 OutSize;
+                varying vec2 texCoord;
+                void main() {
+                    vec4 outPos = ProjMat * vec4(Position.xy, 0.0, 1.0);
+                    gl_Position = vec4(outPos.xy, 0.2, 1.0);
+                    texCoord = Position.xy / OutSize;
+                }
+                """;
+        String fs = """
+                #version 120
+                uniform sampler2D DiffuseSampler;
+                varying vec2 texCoord;
+                void main() { gl_FragColor = texture2D(DiffuseSampler, texCoord); }
+                """;
+        String v = GlslTranslator.stage(GlslTranslator.Stage.VERTEX, vs);
+        String f = GlslTranslator.stage(GlslTranslator.Stage.FRAGMENT, fs);
+        assertEquals(1, count(v, "in vec4 Position;"), v);
+        assertEquals(1, count(v, "uniform mat4 ProjMat;"), v);
+        assertFalse(v.contains("in vec3 Position"));
+        assertTrue(v.contains("out vec2 texCoord;"));
+        assertTrue(f.contains("in vec2 texCoord;") && f.contains("out vec4 lc_FragColor;") && f.contains("texture(DiffuseSampler, texCoord)"), f);
+        assertTrue(LegacyShaderSources.isLegacy(vs) && LegacyShaderSources.isLegacy(fs));
+        assertFalse(LegacyShaderSources.isLegacy("#version 150\nout vec4 fragColor;\nvoid main() { fragColor = vec4(1.0); }"));
+        assertTrue(LegacyShaderSources.isLegacy("#version 150\nout vec4 c;\nuniform sampler2D t;\nvoid main() { c = texture2D(t, vec2(0.0)); }"));
+    }
+
+    @Test
     void rejectsBrokenSource() {
         assertThrows(GlslTranslator.GlslException.class, () -> GlslTranslator.link("void main() { /* x", null));
         assertThrows(GlslTranslator.GlslException.class, () -> GlslTranslator.link("float f;", null));
