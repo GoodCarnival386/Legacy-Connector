@@ -43,10 +43,19 @@ public final class ProviderSpawns1710 {
         if (provider == null) return;
         MobCategory category = e.getMobCategory();
         var pos = e.getPos();
+        // A mod's own provider answers for the dimension: its list replaces the biome's (null or empty = no mob of that type), as 1.7.10's
+        // spawner asked only the provider. The biome's own list (modern monsters of the plains template...) would otherwise stay.
+        String providerClass = provider.getClass().getName();
+        boolean replace = !providerClass.startsWith("legacyconnector.") && !providerClass.startsWith("org.kylepitcock.");
+        boolean cleared = false;
         for (EnumCreatureType type : EnumCreatureType.values()) {
             if (type.mcc$modern() != category) continue;
             try {
                 List<?> list = provider.getPossibleCreatures(type, pos.getX(), pos.getY(), pos.getZ());
+                if (replace && !cleared) {
+                    cleared = true;
+                    for (var old : List.copyOf(e.getSpawnerDataList())) e.removeSpawnerData(old);
+                }
                 if (list == null) continue;
                 for (Object o : list) {
                     if (!(o instanceof BiomeGenBase.SpawnListEntry entry) || entry.itemWeight <= 0) continue;

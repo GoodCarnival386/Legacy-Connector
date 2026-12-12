@@ -707,7 +707,7 @@ public final class Mc1201Migration {
                 boolean get = f.getOpcode() == Opcodes.GETFIELD;
                 String cd = get ? "()" + f.desc : "(" + f.desc + ")V";
                 Call rule = null;
-                for (String owner : h.minecraftAncestors(f.owner)) {
+                for (String owner : h.declaredByModOrPeer(f.owner, f.name, f.desc) ? List.<String>of() : h.minecraftAncestors(f.owner)) {
                     rule = t.calls.get(owner + (get ? ".$get$" : ".$set$") + f.name + cd);
                     if (rule != null) break;
                 }

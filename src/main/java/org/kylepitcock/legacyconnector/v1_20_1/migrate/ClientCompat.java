@@ -170,15 +170,47 @@ public final class ClientCompat {
 
     /** {@code Screen.renderBackground(GuiGraphics)}: 1.21.1's screens draw their background themselves before {@code render}. */
     public static void renderBackground(net.minecraft.client.gui.screens.Screen screen, net.minecraft.client.gui.GuiGraphics graphics) {
+        if (gated(screen.getClass())) {
+            // 1.20.1 drew the background right here: a mod that draws its panel after this call and then calls super.render (which only drew the widgets)
+            // would get 1.21.1's blur laid over its own panel if the background came at the start of Screen.render instead
+            Minecraft mc = Minecraft.getInstance();
+            DRAWING_NOW.set(Boolean.TRUE);
+            try {
+                screen.renderBackground(graphics, 0, 0, mc.getTimer().getGameTimeDeltaPartialTick(false));
+            } finally {
+                DRAWING_NOW.set(Boolean.FALSE);
+            }
+            return;
+        }
         BACKGROUND_REQUESTED.put(screen, Boolean.TRUE);
     }
+
+    private static final ThreadLocal<Boolean> DRAWING_NOW = ThreadLocal.withInitial(() -> Boolean.FALSE);
+
+    /** Whether a mod class between the screen and {@code Screen} carries the background gate (a direct Screen subclass, see {@code addScreenBackgroundGate}). */
+    private static boolean gated(Class<?> type) {
+        return GATED.computeIfAbsent(type, t -> {
+            for (Class<?> k = t; k != null && k != net.minecraft.client.gui.screens.Screen.class; k = k.getSuperclass()) {
+                if (k.getName().startsWith("net.minecraft.")) return false;
+                try {
+                    k.getDeclaredMethod("renderBackground", net.minecraft.client.gui.GuiGraphics.class, int.class, int.class, float.class);
+                    return true;
+                } catch (NoSuchMethodException e) {
+                    // keep walking up
+                }
+            }
+            return false;
+        });
+    }
+
+    private static final java.util.Map<Class<?>, Boolean> GATED = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static final java.util.Map<net.minecraft.client.gui.screens.Screen, Boolean> BACKGROUND_REQUESTED =
             java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
     /** Whether the screen asked for its background this frame (see {@code Mc1201Migration.addScreenBackgroundGate}); the request is used up. */
     public static boolean backgroundRequested(net.minecraft.client.gui.screens.Screen screen) {
-        return BACKGROUND_REQUESTED.remove(screen) != null;
+        return DRAWING_NOW.get() || BACKGROUND_REQUESTED.remove(screen) != null;
     }
 
     public static net.minecraft.resources.ResourceLocation skinTexture(net.minecraft.client.player.AbstractClientPlayer player) {
