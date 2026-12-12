@@ -77,6 +77,8 @@ public class LegacyBlockAdapter extends net.minecraft.world.level.block.Block {
     private final boolean customHardness;
     private final VoxelShape[] staticShapes = new VoxelShape[16];
     private final boolean collisionList;
+    /** The block computes its own collision box per position (so it may stand taller than its cell, which the state cache cannot know). */
+    private final boolean customCollisionBox;
     /** The mod's block answers the ray trace itself: a multipart block (RedPower's wires, covers and machines) picks the part a ray meets and leaves its bounds. */
     private final boolean ownRaycast;
     private final boolean ladder;
@@ -136,6 +138,7 @@ public class LegacyBlockAdapter extends net.minecraft.world.level.block.Block {
                 legacyconnector.v1_7_10.net.minecraft.util.Vec3.class, legacyconnector.v1_7_10.net.minecraft.util.Vec3.class);
         this.collisionList = declaresBelowBlock(legacy, "addCollisionBoxesToList", World.class, int.class, int.class, int.class, AxisAlignedBB.class,
                 java.util.List.class, legacyconnector.v1_7_10.net.minecraft.entity.Entity.class);
+        this.customCollisionBox = declaresBelowBlock(legacy, "getCollisionBoundingBoxFromPool", World.class, int.class, int.class, int.class);
         this.ladder = overrides(legacy, "isLadder", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class,
                 EntityLivingBase.class);
         this.pickBlock = overrides(legacy, "getPickBlock", legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition.class, World.class, int.class, int.class, int.class)
@@ -1048,6 +1051,14 @@ public class LegacyBlockAdapter extends net.minecraft.world.level.block.Block {
                 return false;
             }
         }
+    }
+
+    /**
+     * Whether the block's collision may reach outside its cell (a post 1.5 high). The state cache that answers {@code hasLargeCollisionShape}
+     * is built without a world, where such a block reports a plain cube; the mixin asks here so entities still collide with the part that sticks out.
+     */
+    public boolean mayCollideBeyondCell() {
+        return hasCollision && (dynamicBounds || collisionList || customCollisionBox);
     }
 
     /** Whether the block's bounds are its own for good: nothing moves them with the world. */
