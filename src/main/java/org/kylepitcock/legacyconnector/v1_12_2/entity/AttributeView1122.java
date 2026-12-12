@@ -22,15 +22,38 @@ public final class AttributeView1122 extends legacyconnector.v1_12_2.net.minecra
         return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "modifier/" + id);
     }
 
-    private static AttributeModifier legacy(net.minecraft.world.entity.ai.attributes.AttributeModifier m) {
-        String path = m.id().getPath();
-        UUID uuid;
-        try {
-            uuid = path.startsWith("modifier/") ? UUID.fromString(path.substring(9)) : UUID.nameUUIDFromBytes(m.id().toString().getBytes());
-        } catch (IllegalArgumentException e) {
-            uuid = UUID.nameUUIDFromBytes(m.id().toString().getBytes());
+    private static final UUID BASE_ATTACK_DAMAGE = UUID.fromString("CB3F55D3-645C-4F38-A497-9C13A33DB5CF");
+    private static final UUID BASE_ATTACK_SPEED = UUID.fromString("FA233E1C-4180-4865-B01B-BCCE9785ACA3");
+
+    /**
+     * The legacy UUID a modern modifier id stands for: the id of a legacy modifier ("modifier/uuid", with a "/slot" suffix when it came from an
+     * item's attribute modifiers) and the vanilla base attack damage/speed ids the item adapter maps the legacy weapon UUIDs to. Mods compare it
+     * (TF2 skips the weapon's own attack speed modifier by UUID: with another id every rocket launcher's fire rate came out negative).
+     */
+    static UUID uuidOf(net.minecraft.resources.ResourceLocation id) {
+        String path = id.getPath();
+        if (id.getNamespace().equals("minecraft")) {
+            if (path.equals("base_attack_damage")) return BASE_ATTACK_DAMAGE;
+            if (path.equals("base_attack_speed")) return BASE_ATTACK_SPEED;
         }
-        return new AttributeModifier(uuid, m.id().toString(), m.amount(), m.operation().ordinal());
+        try {
+            if (path.startsWith("modifier/")) return UUID.fromString(path.substring(9, Math.min(path.length(), 9 + 36)));
+        } catch (IllegalArgumentException | StringIndexOutOfBoundsException e) {
+            // not a legacy id
+        }
+        return UUID.nameUUIDFromBytes(id.toString().getBytes());
+    }
+
+    private static AttributeModifier legacy(net.minecraft.world.entity.ai.attributes.AttributeModifier m) {
+        return new AttributeModifier(uuidOf(m.id()), m.id().toString(), m.amount(), m.operation().ordinal());
+    }
+
+    /** The applied modern modifier standing for this legacy UUID (own id first, then item-sourced ids), or null. */
+    private net.minecraft.world.entity.ai.attributes.AttributeModifier find(UUID id) {
+        var exact = modern.getModifier(id(id));
+        if (exact != null) return exact;
+        for (var m : modern.getModifiers()) if (uuidOf(m.id()).equals(id)) return m;
+        return null;
     }
 
     @Override
@@ -69,12 +92,12 @@ public final class AttributeView1122 extends legacyconnector.v1_12_2.net.minecra
 
     @Override
     public boolean hasModifier(AttributeModifier modifier) {
-        return modifier != null && modern.hasModifier(id(modifier.getID()));
+        return modifier != null && find(modifier.getID()) != null;
     }
 
     @Override
     public AttributeModifier getModifier(UUID id) {
-        var m = modern.getModifier(id(id));
+        var m = find(id);
         return m == null ? null : legacy(m);
     }
 
@@ -88,12 +111,13 @@ public final class AttributeView1122 extends legacyconnector.v1_12_2.net.minecra
 
     @Override
     public void removeModifier(AttributeModifier modifier) {
-        if (modifier != null) modern.removeModifier(id(modifier.getID()));
+        if (modifier != null) removeModifier(modifier.getID());
     }
 
     @Override
     public void removeModifier(UUID id) {
-        modern.removeModifier(id(id));
+        var m = find(id);
+        if (m != null) modern.removeModifier(m.id());
     }
 
     @Override
