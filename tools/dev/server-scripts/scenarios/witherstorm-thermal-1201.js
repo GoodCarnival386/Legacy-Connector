@@ -15,7 +15,7 @@ try {
     S.x = 8; S.z = 8;
     level.getChunk(S.x >> 4, S.z >> 4);
     S.y = level.getHeight(T("net.minecraft.world.level.levelgen.Heightmap$Types").WORLD_SURFACE, S.x, S.z);
-    S.sp = realPlayer("Tester");
+    S.sp = T("net.neoforged.neoforge.common.util.FakePlayerFactory").getMinecraft(level);
     S.sp.setPos(S.x + 0.5, S.y + 1, S.z + 3.5);
     var stone = T("net.minecraft.world.level.block.Blocks").STONE.defaultBlockState();
     for (var i = -1; i < 6; i++) level.setBlock(bp(S.x + i, S.y - 1, S.z), stone, 3);
@@ -24,7 +24,7 @@ try {
     for (var i = 0; i < 4; i++) say("place duct " + i + ": " + placeItem(S.sp, level, byName("thermal:fluid_duct"), S.x + i - 1 + (i == 0 ? 0 : 0), S.y - 1, S.z));
   }
   if (S.n === 5) {
-    var names = ["thermal:fluid_servo_attachment", "thermal:fluid_filter_attachment", "thermal:fluid_turbo_servo_attachment", "thermal:energy_limiter_attachment"];
+    var names = ["thermal:servo_attachment", "thermal:filter_attachment", "thermal:turbo_servo_attachment", "thermal:energy_limiter_attachment"];
     for (var i = 0; i < names.length; i++) {
       var st = byName(names[i]);
       say("attachment " + names[i] + " item=" + st.getItem() + " place=" + placeItem(S.sp, level, st, S.x + i, S.y - 1, S.z));
@@ -45,10 +45,12 @@ try {
     say("spawn: " + level.addFreshEntity(e));
     S.storm = e;
   }
-  if (S.n === 300 || S.n === 900 || S.n === 1400) {
+  if (S.storm && (S.n === 300 || S.n === 900 || S.n === 1400)) {
     var e = S.storm;
     say("wither storm t=" + S.n + " alive=" + e.isAlive() + " removed=" + e.isRemoved() + " health=" + e.getHealth() + " pos=" + e.position() + " entities near=" + level.getEntities(null, e.getBoundingBox().inflate(80)).size());
   }
 } catch (e) {
-  say("EXC at " + S.n + ": " + e + (e.javaException ? " " + e.javaException.getStackTrace()[0] : ""));
+  var tr = ""; var je = e.javaException ? e.javaException : (e.getStackTrace ? e : null);
+  if (je) { var st = je.getStackTrace(); for (var i = 0; i < st.length && i < 14; i++) tr += "\n   " + st[i]; var c = je.getCause(); if (c) tr += "\n cause " + c; }
+  say("EXC at " + S.n + ": " + e + tr);
 }
