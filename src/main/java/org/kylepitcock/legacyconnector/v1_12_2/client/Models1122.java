@@ -166,8 +166,28 @@ public final class Models1122 {
      * answers null for every location, so the one being baked stands in (a null baked model made Botania's special flowers and Astral Sorcery's
      * item colorization throw).
      */
+    /**
+     * The model 1.12 code gets before the game made its model manager (a mod's postInit runs while the game is still being built, where 1.12 had
+     * baked its models already: mods read block textures and item colors there): no quads, the missing sprite.
+     */
+    public static IBakedModel unbaked() {
+        return UNBAKED;
+    }
+
+    private static final IBakedModel UNBAKED = new IBakedModel() {
+        @Override public List<BakedQuad> getQuads(IBlockState state, EnumFacing side, long rand) { return List.of(); }
+        @Override public boolean isAmbientOcclusion() { return true; }
+        @Override public boolean isGui3d() { return true; }
+        @Override public boolean isBuiltInRenderer() { return false; }
+        @Override public TextureAtlasSprite getParticleTexture() {
+            return legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().getTextureMapBlocks().getMissingSprite();
+        }
+        @Override public ItemOverrideList getOverrides() { return ItemOverrideList.NONE; }
+    };
+
     public static BakedModel missingModern() {
-        BakedModel missing = Minecraft.getInstance().getModelManager().getMissingModel();
+        var manager = Minecraft.getInstance().getModelManager();
+        BakedModel missing = manager == null ? null : manager.getMissingModel();
         if (missing == null) {
             var baking = CustomModels1122.baking();
             if (baking != null) missing = baking.get(net.minecraft.client.resources.model.ModelBakery.MISSING_MODEL_VARIANT);

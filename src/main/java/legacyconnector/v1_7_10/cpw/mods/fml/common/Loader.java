@@ -54,6 +54,11 @@ public class Loader {
 
     /** Lifecycle buses of coremod containers that registered handlers (Binnie Patcher registers ore dictionary entries this way). */
     private static final List<com.google.common.eventbus.EventBus> MCC$CORE_BUSES = new java.util.concurrent.CopyOnWriteArrayList<>();
+    static {
+        MCC$CORE_BUSES.add(LoadController.mcc$master());
+    }
+    /** FML's load controller (mods reach the lifecycle bus through it by reflection). */
+    private final LoadController modController = new LoadController();
 
     public static void mcc$registerCoreModBus(ModContainer container) {
         try {

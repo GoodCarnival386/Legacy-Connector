@@ -15,6 +15,10 @@ import org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122;
  * are phantoms answered by their {@code mcc$get$} accessors.
  */
 public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.IThreadListener {
+    // 1.12's own state that mixins shadow and mods read: the game's logger, the main loop's running flag, the crash flag
+    private static final org.apache.logging.log4j.Logger LOGGER = org.apache.logging.log4j.LogManager.getLogger("Minecraft");
+    volatile boolean running = true;
+    private boolean hasCrashed;
     /**
      * Whether this is a client. Client-only mods call {@link #getMinecraft()} on dedicated servers too (CTM's preInit); there the
      * client singletons below stay null, since loading them would load modern client classes.
@@ -336,6 +340,18 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
 
     public legacyconnector.v1_12_2.net.minecraft.client.renderer.color.ItemColors getItemColors() {
         return CLIENT ? legacyconnector.v1_12_2.net.minecraft.client.renderer.color.ItemColors.mcc$instance() : null;
+    }
+
+    // 1.12's color registries as fields (mods reach them by reflection); reads go to the live instances through the accessors
+    private legacyconnector.v1_12_2.net.minecraft.client.renderer.color.ItemColors itemColors;
+    private legacyconnector.v1_12_2.net.minecraft.client.renderer.color.BlockColors blockColors;
+
+    public static legacyconnector.v1_12_2.net.minecraft.client.renderer.color.ItemColors mcc$get$itemColors(Minecraft m) {
+        return m.getItemColors();
+    }
+
+    public static legacyconnector.v1_12_2.net.minecraft.client.renderer.color.BlockColors mcc$get$blockColors(Minecraft m) {
+        return m.getBlockColors();
     }
 
     private legacyconnector.v1_12_2.net.minecraft.client.renderer.EntityRenderer entityRendererObject;

@@ -288,6 +288,30 @@ public final class NeiBridge {
     }
 
     /** Runs every NEI*Config plugin once (client only, after legacy loading). */
+    /**
+     * With EMI as the recipe viewer and JEI plugins hosted by Too Many Recipe Viewers ({@link #emiNative()}), each NEI handler is shown by exactly one
+     * side: EMI natively, or, when EMI could not take it (its category could not be built), the JEI plugin through TMRV. Key names of the handlers
+     * routed to the JEI side; filled by the EMI plugin, which runs first.
+     */
+    private static final java.util.Set<String> ROUTED_TO_JEI = java.util.Collections.synchronizedSet(new java.util.LinkedHashSet<>());
+    private static volatile boolean emiPluginRan;
+
+    public static void routeToJei(TemplateRecipeHandler handler) {
+        ROUTED_TO_JEI.add(keyName(handler));
+    }
+
+    public static boolean routedToJei(TemplateRecipeHandler handler) {
+        return ROUTED_TO_JEI.contains(keyName(handler));
+    }
+
+    public static void emiPluginRan() {
+        emiPluginRan = true;
+    }
+
+    public static boolean hasEmiPluginRun() {
+        return emiPluginRan;
+    }
+
     public static synchronized void loadConfigs() {
         if (configsLoaded) return;
         configsLoaded = true;
@@ -326,7 +350,59 @@ public final class NeiBridge {
         org.kylepitcock.legacyconnector.compat.mods.redpower.RedPowerNei.register();
         org.kylepitcock.legacyconnector.compat.mods.appliedenergistics.AppliedEnergisticsNei.register();
         LegacyCraftingManagers.register();
+        discoverUnregistered(loader);
         LOG.info("Ran {} NEI plugin(s): {} recipe handler(s), {} hidden item(s)", n, CRAFTING.size(), HIDDEN.size());
+    }
+
+    /**
+     * Recipe handlers a mod ships but its NEI plugin never registers (a crafting-table handler whose class is complete, nothing
+     * names it): every concrete class of a mod file that extends {@code TemplateRecipeHandler} and has a no-argument constructor is registered
+     * for recipes and uses, as its plugin would have. A class that is a subclass or superclass of a registered handler is left out (it would show
+     * that handler's recipes twice), as are the layer's own handler classes. Found from the mod files' scan data (class -> superclass).
+     */
+    private static void discoverUnregistered(ClassLoader loader) {
+        Map<String, String> parent = new java.util.HashMap<>();
+        List<String> candidates = new ArrayList<>();
+        for (var file : ModList.get().getModFiles()) {
+            for (var data : file.getFile().getScanResult().getClasses()) {
+                String name = data.clazz().getClassName();
+                if (data.parent() != null) parent.put(name, data.parent().getClassName());
+                if (!name.startsWith("legacyconnector.") && !name.startsWith("org.kylepitcock.")) candidates.add(name);
+            }
+        }
+        String base = TemplateRecipeHandler.class.getName();
+        List<Class<?>> registered = new ArrayList<>();
+        for (ICraftingHandler h : CRAFTING.values()) registered.add(h.getClass());
+        for (IUsageHandler h : USAGE) registered.add(h.getClass());
+        int found = 0;
+        for (String name : candidates) {
+            // walk the scanned superclasses; the first one outside the mods' files is a layer class (or the JDK's)
+            String up = parent.get(name);
+            int depth = 0;
+            while (up != null && parent.containsKey(up) && !up.startsWith("legacyconnector.") && depth++ < 32) up = parent.get(up);
+            if (up == null || !up.startsWith("legacyconnector.v1_7_10.codechicken.nei.")) continue;
+            try {
+                Class<?> layer = Class.forName(up, false, loader);
+                if (!TemplateRecipeHandler.class.isAssignableFrom(layer) && !up.equals(base)) continue;
+                Class<?> cls = Class.forName(name, false, loader);
+                if (!TemplateRecipeHandler.class.isAssignableFrom(cls) || java.lang.reflect.Modifier.isAbstract(cls.getModifiers())
+                        || cls.isInterface() || (cls.getEnclosingClass() != null && !java.lang.reflect.Modifier.isStatic(cls.getModifiers()))) continue;
+                boolean related = false;
+                for (Class<?> r : registered) related |= r.isAssignableFrom(cls) || cls.isAssignableFrom(r);
+                if (related) continue;
+                var ctor = cls.getDeclaredConstructor();
+                ctor.setAccessible(true);
+                TemplateRecipeHandler h = (TemplateRecipeHandler) ctor.newInstance();
+                registerCraftingHandler(h);
+                registerUsageHandler(h);
+                registered.add(cls);
+                found++;
+                LOG.info("NEI handler {} ({}) was never registered by its mod; registered for recipes and uses", name, h.getRecipeName());
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                LOG.debug("NEI handler candidate {} left out: {}", name, e.toString());
+            }
+        }
+        if (found > 0) LOG.info("Registered {} NEI handler(s) their mods ship but never registered", found);
     }
 
     /**
@@ -350,6 +426,7 @@ public final class NeiBridge {
                 for (ItemStack s : CATALYSTS.getOrDefault(handlerId(h), List.of())) catalysts.add(String.valueOf(s.mcc$modern()));
                 LOG.info("NEI DUMP {} ({}): {} recipe(s), {} with fluids, catalysts {}, first {}", h.getRecipeName(), h.getClass().getSimpleName(),
                         all.size(), fluids, catalysts, first);
+                if (all.isEmpty()) dumpLookups(h);
             }
             LOG.info("NEI DUMP crafting stations: {}", org.kylepitcock.legacyconnector.v1_7_10.bridge.CraftingStations.find(
                     legacyconnector.v1_7_10.codechicken.nei.ItemList.items));
@@ -690,6 +767,31 @@ public final class NeiBridge {
      * (what makes the item) or {@code loadUsageRecipes("item", stack)} (what uses it). Handlers without a recipe list of their
      * own, such as Chisel's, only answer these. Results are cached per handler, item and direction.
      */
+    /** The first failure of each handler's item lookups (handler class -> what it threw), for the NEI dump. */
+    private static final Map<String, Throwable> LOOKUP_FAILURES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The NEI dump of a handler without a recipe list: every item of the list asked once (recipes of, then uses of), as the viewers do. */
+    private static void dumpLookups(TemplateRecipeHandler h) {
+        long start = System.nanoTime();
+        int items = 0, made = 0, used = 0;
+        String firstMade = "-";
+        for (var legacy : legacyconnector.v1_7_10.codechicken.nei.ItemList.items) {
+            if (legacy == null) continue;
+            net.minecraft.world.item.ItemStack modern = legacy.mcc$modern();
+            if (modern.isEmpty()) continue;
+            items++;
+            List<Recipe> m = lookup(h, modern, false);
+            if (!m.isEmpty() && made == 0) firstMade = describe(m.get(0).inputs()) + " -> " + describe(m.get(0).outputs());
+            made += m.size();
+            used += lookup(h, modern, true).size();
+            if (System.nanoTime() - start > 30_000_000_000L) break;
+        }
+        Throwable t = LOOKUP_FAILURES.get(h.getClass().getName());
+        LOG.info("NEI DUMP   item lookups of {}: {} items asked in {} ms, {} recipe(s) making, {} using, first {}, first failure {}", h.getClass().getSimpleName(),
+                items, (System.nanoTime() - start) / 1_000_000, made, used, firstMade, t == null ? "none" : t.toString());
+        if (t != null) LOG.info("NEI DUMP   failure of {}", h.getClass().getSimpleName(), t);
+    }
+
     public static List<Recipe> lookup(TemplateRecipeHandler handler, net.minecraft.world.item.ItemStack stack, boolean usage) {
         if (stack == null || stack.isEmpty()) return List.of();
         String key = handler.getClass().getName() + (usage ? "|use|" : "|make|") + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem())
@@ -708,10 +810,12 @@ public final class NeiBridge {
                     for (Recipe r : recipesOf(h, i)) out.add(promote(handler, r).identifiedBy(recipeIds));
                 } catch (RuntimeException | LinkageError e) {
                     // skip a broken recipe
+                    LOOKUP_FAILURES.putIfAbsent(handler.getClass().getName(), e);
                 }
             }
         } catch (RuntimeException | LinkageError e) {
             // a handler that cannot answer for this item has no recipes for it
+            LOOKUP_FAILURES.putIfAbsent(handler.getClass().getName(), e);
         }
         LOOKUPS.put(key, out);
         return out;

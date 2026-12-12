@@ -44,6 +44,31 @@ public class ExtendedBlockStorage {
         }
     }
 
+    /**
+     * {@code sections[index]} of mod code (loader {@code SectionArrayRewriter}): inside the array as the array; outside (a height below 0 or above
+     * 255 of a modern world) the chunk's section at that height, or null (no section) where the world has none or the array is no chunk's.
+     */
+    public static ExtendedBlockStorage mcc$sectionAt(ExtendedBlockStorage[] sections, int index) {
+        if (index >= 0 && index < sections.length) return sections[index];
+        Chunk owner = mcc$owner(sections);
+        if (owner == null) return sections[index]; // not a chunk's array: the access fails as it did
+        return owner.mcc$sectionOutside(index);
+    }
+
+    /** {@code sections[index] = section} of mod code: outside the array a chunk's section needs no storing (it is a view already); dropped. */
+    public static void mcc$storeSectionAt(ExtendedBlockStorage[] sections, int index, ExtendedBlockStorage section) {
+        if (index >= 0 && index < sections.length) {
+            sections[index] = section;
+            return;
+        }
+        if (mcc$owner(sections) == null) sections[index] = section;
+    }
+
+    private static Chunk mcc$owner(ExtendedBlockStorage[] sections) {
+        for (ExtendedBlockStorage s : sections) if (s != null && s.chunk != null) return s.chunk;
+        return null;
+    }
+
     public ExtendedBlockStorage(Chunk chunk, int yBase) {
         this.chunk = chunk;
         this.yBase = yBase;

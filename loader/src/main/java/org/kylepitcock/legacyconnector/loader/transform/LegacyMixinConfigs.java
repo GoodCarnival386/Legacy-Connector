@@ -61,9 +61,13 @@ final class LegacyMixinConfigs {
             java.util.function.UnaryOperator<String> classMap) {
         List<String> notes = new ArrayList<>();
         List<String> candidates = new ArrayList<>();
+        // configs the manifest names are mixin configs wherever they lie (some keep theirs under assets/)
+        java.util.Set<String> declared = new java.util.HashSet<>();
+        if (jar.mixinConfigs != null) for (String c : jar.mixinConfigs.split(",")) if (!c.isBlank()) declared.add(c.trim());
         for (var e : other.entrySet()) {
             String name = e.getKey();
-            if (!name.endsWith(".json") || name.startsWith("assets/") || name.startsWith("data/") || name.startsWith("META-INF/")) continue;
+            if (!name.endsWith(".json")) continue;
+            if (!declared.contains(name) && (name.startsWith("assets/") || name.startsWith("data/") || name.startsWith("META-INF/"))) continue;
             if (e.getValue().length > 512 * 1024 || !contains(e.getValue(), "\"package\"")) continue;
             candidates.add(name);
         }

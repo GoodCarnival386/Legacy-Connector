@@ -226,6 +226,9 @@ public final class ReflectionCompat {
             }
         }
         if (matches == 1) return found;
+        // getDeclaredMethod on a subclass of a class that declares the method misses on the original game too (a mod probing which classes
+        // override it): not a gap of the layer's API
+        if (declared && inherited(owner.getSuperclass(), name, want)) return null;
         StringBuilder sig = new StringBuilder(owner.getName()).append('.').append(name).append('(');
         for (int i = 0; i < want.length; i++) sig.append(i == 0 ? "" : ",").append(want[i] == null ? "?" : want[i].getName());
         sig.append(')');
@@ -234,6 +237,19 @@ public final class ReflectionCompat {
                     "A legacy mod looks up {} by reflection; the layer's legacy API does not have it yet", sig);
         }
         return null;
+    }
+
+    private static boolean inherited(Class<?> type, String name, Class<?>[] want) {
+        for (Class<?> c = type; c != null; c = c.getSuperclass()) {
+            for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
+                if (!m.getName().equals(name) || m.getParameterCount() != want.length) continue;
+                Class<?>[] have = m.getParameterTypes();
+                boolean ok = true;
+                for (int i = 0; i < want.length && ok; i++) ok = want[i] == null || boxed(have[i]).isAssignableFrom(boxed(want[i]));
+                if (ok) return true;
+            }
+        }
+        return false;
     }
 
     private static Class<?> boxed(Class<?> c) {
@@ -587,6 +603,7 @@ public final class ReflectionCompat {
         // Reached when the JVM refused the write: a final field, or a private field of a JDK class.
         if (!isStaticOk(field, target)) return false;
         boolean isStatic = Modifier.isStatic(field.getModifiers());
+        if (isStatic) initialize(field.getDeclaringClass());
         Object base = isStatic ? UNSAFE.staticFieldBase(field) : target;
         long offset = isStatic ? UNSAFE.staticFieldOffset(field) : UNSAFE.objectFieldOffset(field);
         Class<?> t = field.getType();
@@ -711,8 +728,21 @@ public final class ReflectionCompat {
         return ((Number) get(field, target)).doubleValue();
     }
 
+    /**
+     * Field.get/set initialize the declaring class; Unsafe does not, so a static read through it before anything else touched the class saw the
+     * default (Kotlin's objectInstance read a Kotlin object's INSTANCE as null: "null cannot be cast to non-null type T").
+     */
+    private static void initialize(Class<?> c) {
+        try {
+            Class.forName(c.getName(), true, c.getClassLoader());
+        } catch (ClassNotFoundException | LinkageError ignored) {
+            // the reflective access reports the class's own failure
+        }
+    }
+
     private static Object unsafeGet(Field field, Object target) {
         boolean isStatic = Modifier.isStatic(field.getModifiers());
+        if (isStatic) initialize(field.getDeclaringClass());
         Object base = isStatic ? UNSAFE.staticFieldBase(field) : target;
         long offset = isStatic ? UNSAFE.staticFieldOffset(field) : UNSAFE.objectFieldOffset(field);
         Class<?> t = field.getType();

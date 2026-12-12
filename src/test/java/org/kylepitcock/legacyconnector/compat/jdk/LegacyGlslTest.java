@@ -68,6 +68,16 @@ class LegacyGlslTest {
     }
 
     @Test
+    void builtInTextureFunctionIsNotRenamed() {
+        // a shader for old and new GLSL picks the lookup with a macro: texture is the built-in there, not a name of its own
+        String src = "uniform sampler2D tex;\n#if __VERSION__ < 130\n#define TEXTURE2D texture2D\n#else\n#define TEXTURE2D texture\n#endif\n"
+                + "void main() {\n    gl_FragColor = TEXTURE2D(tex, gl_TexCoord[0].st);\n}\n";
+        LegacyGlsl.Result r = LegacyGlsl.translate(src, LegacyGlsl.FRAGMENT);
+        assertTrue(r.source().contains("#define TEXTURE2D texture\n"), r.source());
+        assertFalse(r.source().contains("lc_r_texture"), r.source());
+    }
+
+    @Test
     void builtInOfNewerVersionIsKeptWhenNotDefinedByTheShader() {
         // a shader that calls round() through an extension does not define it: the call stays the built-in
         String out = LegacyGlsl.translate("#extension GL_EXT_gpu_shader4 : require\nvoid main() { gl_FragColor = vec4(round(0.4)); }\n",

@@ -1,7 +1,6 @@
 package org.kylepitcock.legacyconnector.mixinplugin;
 
 import org.spongepowered.asm.mixin.MixinEnvironment;
-import org.spongepowered.asm.mixin.Mixins;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigSource;
 
 /** Maps runtime registration calls from LaunchWrapper plugins to the config NeoForge registered at startup. */
@@ -29,12 +28,21 @@ public final class LegacyMixinRegistration {
     public static void init() {
     }
 
+    /**
+     * The translator rewrote every config of a legacy jar it could apply and registered it under {@link #PREFIX}. A config a legacy plugin
+     * names that is not among those is the untranslated original (its mixins aim at vanilla classes, its refmap at 1.12 names): registered,
+     * one failing injection is a fatal apply error, so it is left out.
+     */
     public static void addConfiguration(String config) {
-        if (!alreadyRegistered(config)) Mixins.addConfiguration(config);
+        if (!alreadyRegistered(config)) skipped(config);
     }
 
     public static void addConfiguration(String config, IMixinConfigSource source) {
-        if (!alreadyRegistered(config)) Mixins.addConfiguration(config, source);
+        if (!alreadyRegistered(config)) skipped(config);
+    }
+
+    private static void skipped(String config) {
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/Mixin").info("Legacy mixin config {} was not translated (none of its mixins apply here); not registered", config);
     }
 
     public static void addConfigurations(String... configs) {

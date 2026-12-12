@@ -448,7 +448,7 @@ public final class LegacyJarTransformer {
 
     /** Original classes in a jar, before remapping; used to resolve peer-owned API types in signatures. */
     public java.util.Set<String> originalClassNames(LegacyJar jar) throws IOException {
-        java.util.Set<String> names = new java.util.HashSet<>(read(jar).classes.keySet());
+        java.util.Set<String> names = classNames(jar);
         names.removeAll(jar.droppedClasses);
         // Translation drops these bundled copies in favor of the host's libraries. They must
         // not convince another jar's signature scan that a legacy provider is actually present.
@@ -457,6 +457,42 @@ public final class LegacyJarTransformer {
                 names.removeIf(name -> name.startsWith(root));
         }
         names.removeIf(name -> isProvidedLibrary(name) || isPlatformLibrary(name));
+        return names;
+    }
+
+    /**
+     * The class names {@link #read} would find in the jar, from the zip directory: only bundled library jars and class files kept under
+     * {@code assets/} or {@code data/} are inflated (the peer pass of a large pack no longer reads every jar in full a second time).
+     */
+    private static java.util.Set<String> classNames(LegacyJar jar) throws IOException {
+        java.util.Set<String> names = new java.util.HashSet<>();
+        try (ZipFile zip = new ZipFile(jar.existing().toFile())) {
+            Enumeration<? extends ZipEntry> entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry e = entries.nextElement();
+                if (e.isDirectory()) continue;
+                String name = e.getName();
+                if (name.matches("(?i)(.*/)?(lib|libs|libraries)/[^/]+\\.jar")) {
+                    try (InputStream in = zip.getInputStream(e); java.util.zip.ZipInputStream nested = new java.util.zip.ZipInputStream(in)) {
+                        for (ZipEntry n; (n = nested.getNextEntry()) != null; ) {
+                            String nn = n.getName();
+                            if (!n.isDirectory() && nn.endsWith(".class") && !nn.startsWith("META-INF/")) names.add(nn.substring(0, nn.length() - 6));
+                        }
+                    }
+                    continue;
+                }
+                if (!name.endsWith(".class") || name.startsWith("java/")) continue;
+                if (name.startsWith("assets/") || name.startsWith("data/")) {
+                    byte[] data;
+                    try (InputStream in = zip.getInputStream(e)) {
+                        data = in.readAllBytes();
+                    }
+                    if (misfiledClass(name, data)) continue;
+                }
+                names.add(name.substring(0, name.length() - 6));
+            }
+        }
+        if (jar.version == LegacyVersion.VB1_7_3) return new java.util.HashSet<>(read(jar).classes.keySet());
         return names;
     }
 
@@ -634,6 +670,7 @@ public final class LegacyJarTransformer {
                 optionalCaptures += LegacyMixinConfigs.softenShimLocalCapture(node, hierarchy);
             }
             ScalaSigRelocator.apply(node, remapper::map, remapper::mapScalaPackage);
+            KotlinMetadataRelocator.apply(node, remapper::map);
             nodes.put(node.name, node);
             hierarchy.addLocal(ClassInfo.of(node));
         }
@@ -812,6 +849,7 @@ public final class LegacyJarTransformer {
             org.kylepitcock.legacyconnector.loader.transform.compat.AoaParticleAtlas1122.apply(node, version);
             floorClamps += WorldFloorClampRewriter.apply(node, hierarchy, version);
             EntityHeightAbsRewriter.apply(node, version);
+            SectionArrayRewriter.apply(node, version);
             int boundedScans = WorldGenHeightScan1122.apply(node, hierarchy, version);
             if (boundedScans > 0) result.notes.add(boundedScans + " legacy feature air scan(s) bounded to the live world height");
             BetaActorTargets.apply(node,hierarchy,version);
@@ -838,6 +876,9 @@ public final class LegacyJarTransformer {
         for (var e : other.entrySet()) {
             String name = e.getKey();
             if (isSignatureFile(name)) continue;
+            // JS coremods are Forge 1.13+'s: a legacy jar carries them for its modern half (one jar for several versions), and NeoForge would run them
+            // against 1.21 classes. The legacy half's coremods are FML plugins, handled apart.
+            if (name.equals("META-INF/coremods.json") && version != LegacyVersion.V1_20_1) continue;
             if (name.startsWith(SERVICES)) {
                 writeServiceDescriptor(outResources, name, e.getValue(), remapper::map);
                 continue;

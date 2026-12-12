@@ -282,7 +282,7 @@ final class SplitPackageResolver {
 
         // Content-address everything so repeated launches reuse the same files.
         MessageDigest digest = sha256();
-        digest.update("services-v1".getBytes()); // stripped jars drop service providers that moved (format change)
+        digest.update("services-v1,resources-v1".getBytes()); // format changes: stripped jars drop service providers that moved; the shared jar holds its packages' data files
         for (Path jar : jars) {
             digest.update(jar.getFileName().toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
             if (contentHashed.contains(jar)) updateDigest(digest, jar);
@@ -332,7 +332,9 @@ final class SplitPackageResolver {
                             ZipEntry e = en.nextElement();
                             String n = e.getName();
                             int slash = n.lastIndexOf('/');
-                            if (!n.endsWith(".class") || slash < 0 || !sharedMine.contains(n.substring(0, slash)) || dropped(n.substring(0, slash))) continue;
+                            // data files of a moved package go with its classes, which read them through their own class loader (Kotlin's
+                            // .kotlin_builtins: without them kotlin-reflect fails with "Built-in class kotlin.Any is not found"); the jar keeps its copy
+                            if (e.isDirectory() || n.startsWith("META-INF/") || slash < 0 || !sharedMine.contains(n.substring(0, slash)) || dropped(n.substring(0, slash))) continue;
                             try (InputStream in = zip.getInputStream(e)) {
                                 mineClasses.put(n, in.readAllBytes());
                             }

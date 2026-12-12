@@ -978,9 +978,57 @@ public final class ItemBridge {
         return any;
     }
 
+    /**
+     * Metadata or durability: 1.7.10 kept both in one number (the stack's damage). An item is worn by it when it is damageable in 1.7.10's sense
+     * (a maximum damage and no subtypes), or when it declares subtypes but its damage is a counter: it has a maximum damage, its class draws
+     * a durability bar of its own (Forge's showDurabilityBar / getDurabilityForDisplay) and its creative list holds no variant but the ends of
+     * that range (full and empty). A gun that counts spent ammunition in its damage is such an item; an item whose metadata names its variants
+     * lists them. Such items are one modern item with durability, the damage read and written as wear.
+     */
+    public static boolean wornByDamage(Item item) {
+        return item.isDamageable() || item.mcc$damageCounter;
+    }
+
+    /**
+     * Mod bus: an item found to count its damage ({@link #wornByDamage}) after its modern item was built (its subtypes are listed after its mod's
+     * init, the modern item is registered before) gets the durability its properties would have given it.
+     */
+    public static void onModifyDefaultComponents(net.neoforged.neoforge.event.ModifyDefaultComponentsEvent event) {
+        for (Item item : MOD_ITEMS) {
+            if (!item.mcc$damageCounter || item.isDamageable()) continue;
+            net.minecraft.world.item.Item modern = item.mcc$variants.get(0);
+            if (modern == null || modern.components().has(net.minecraft.core.component.DataComponents.MAX_DAMAGE)) continue;
+            int max = item.getMaxDamage();
+            event.modify(modern, b -> b.set(net.minecraft.core.component.DataComponents.MAX_DAMAGE, max)
+                    .set(net.minecraft.core.component.DataComponents.DAMAGE, 0)
+                    .set(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE, 1));
+        }
+    }
+
+    private static boolean damageCounter(Item item, java.util.Set<Integer> metas) {
+        int max;
+        try {
+            max = item.getMaxDamage();
+            if (max <= 0 || !item.getHasSubtypes()) return false;
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
+        for (int meta : metas) if (meta != 0 && meta != max) return false;
+        for (Class<?> c = item.getClass(); c != null && c != Object.class && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
+            try {
+                for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
+                    if (m.getParameterCount() == 1 && (m.getName().equals("showDurabilityBar") || m.getName().equals("getDurabilityForDisplay"))) return true;
+                }
+            } catch (LinkageError e) {
+                return false;
+            }
+        }
+        return false;
+    }
+
     private static net.minecraft.world.item.Item.Properties properties(Item item) {
         var p = org.kylepitcock.legacyconnector.core.host.HostProperties.item();
-        if (item.isDamageable()) p.durability(item.getMaxDamage());
+        if (wornByDamage(item)) p.durability(item.getMaxDamage());
         else p.stacksTo(Math.max(1, Math.min(99, item.getItemStackLimit())));
         float damage;
         try {
@@ -1122,6 +1170,12 @@ public final class ItemBridge {
                 discoveryFailed = true;
             }
             for (Object o : list) if (o instanceof ItemStack s && s.getItem() == item) metas.add(s.getItemDamage() & 0x7FFF);
+            if (damageCounter(item, metas)) {
+                // its damage counts something (spent ammunition, used charge), not variants: one modern item with durability
+                if (!item.mcc$damageCounter) LOG.info("{} ({}) counts its damage as wear (max {}, listed {}): one item with durability, not a subtype per value", item.getClass().getName(), item.getUnlocalizedName(), item.getMaxDamage(), metas);
+                item.mcc$damageCounter = true;
+                return new ArrayList<>(List.of(0));
+            }
             if (!list.isEmpty()) LISTED_AT_REGISTRATION.computeIfAbsent(item, k -> new TreeSet<>()).addAll(metas);
             addUnlistedSubtypes(item, metas);
             if (metas.size() > 512) {
@@ -1240,7 +1294,7 @@ public final class ItemBridge {
             probe.set(CompatComponents.legacyMeta(), meta);
             return probe;
         }
-        if (item.isDamageable()) {
+        if (wornByDamage(item)) {
             var stack = new net.minecraft.world.item.ItemStack(item.mcc$variants.get(0), count);
             if (meta == Short.MAX_VALUE) stack.set(CompatComponents.legacyMeta(), meta);
             else if (meta > 0) stack.setDamageValue(meta);
@@ -1401,7 +1455,7 @@ public final class ItemBridge {
             return id == null ? 0 : id.id();
         }
         if (stack.getItem() instanceof LegacyItemHolder h) {
-            return item.isDamageable() ? stack.getDamageValue() : h.legacyMeta();
+            return wornByDamage(item) ? stack.getDamageValue() : h.legacyMeta();
         }
         if (stack.isDamageableItem()) return stack.getDamageValue();
         if (stack.getItem() instanceof net.minecraft.world.item.SpawnEggItem egg && item.mcc$vanilla != null && SPAWN_EGG.equals(item.mcc$vanilla.legacyName())) {
@@ -1796,6 +1850,7 @@ public final class ItemBridge {
     public static synchronized void registerCustomStack(String name, ItemStack stack) {
         var owner = org.kylepitcock.legacyconnector.v1_7_10.LegacyModContainer1710.active();
         CUSTOM_STACKS.put((owner != null ? owner.getModId() : "minecraft") + ":" + name, stack);
+        if (name != null && stack != null) legacyconnector.v1_7_10.cpw.mods.fml.common.registry.GameData.mcc$customItemStack(owner != null ? owner.getModId() : "minecraft", name, stack);
     }
 
     public static synchronized ItemStack customStack(String modId, String name, int size) {

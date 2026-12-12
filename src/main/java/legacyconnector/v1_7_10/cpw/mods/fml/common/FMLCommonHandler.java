@@ -8,6 +8,10 @@ import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 public class FMLCommonHandler {
+    /** The title screen's branding lines (FML's lists, read by reflection), filled by {@link #computeBranding()}. */
+    private java.util.List<String> brandings;
+    private java.util.List<String> brandingsNoMC;
+
     private static final FMLCommonHandler INSTANCE = new FMLCommonHandler();
     /** The "FML bus" (ticks, player login/logout, crafting) - separate from MinecraftForge.EVENT_BUS in 1.7.10. */
     private final EventBus bus = new EventBus("1.7.10-fml");
@@ -146,6 +150,8 @@ public class FMLCommonHandler {
 
     /** FML builds the title screen's branding lines in here: {@link #getBrandings} computes them on demand, so there is nothing to cache. */
     public void computeBranding() {
+        brandings = java.util.List.copyOf(getBrandings(true));
+        brandingsNoMC = java.util.List.copyOf(getBrandings(false));
     }
 
     /** Strips the section-sign colour codes from a string (FML used it for the server's message of the day). */

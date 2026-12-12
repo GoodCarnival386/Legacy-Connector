@@ -273,8 +273,25 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
         if (access != null) access.removeBlockEntity(absolute(pos.getX(), pos.getY(), pos.getZ()));
     }
 
-    /** The legacy tile entities of the chunk by position (a snapshot). */
+    /** Phantom: the chunk's tile entities by position, read as {@link #getTileEntityMap()}. */
+    @Deprecated private Map<BlockPos, TileEntity> tileEntities;
+
+    public static Map<BlockPos, TileEntity> mcc$get$tileEntities(Chunk chunk) {
+        return chunk.getTileEntityMap();
+    }
+
+    /** The live map: reads the chunk each call; put adds or replaces the tile entity at the position, remove removes it (as 1.12's map did). */
+    private Map<BlockPos, TileEntity> mcc$liveTiles;
+
+    /** The chunk's tile entities by position: a live view (writes add and remove tile entities in the chunk). */
     public Map<BlockPos, TileEntity> getTileEntityMap() {
+        if (mcc$liveTiles == null) {
+            mcc$liveTiles = org.kylepitcock.legacyconnector.core.LiveMaps.map(this::mcc$tileSnapshot, this::addTileEntity, pos -> removeTileEntity(pos));
+        }
+        return mcc$liveTiles;
+    }
+
+    private Map<BlockPos, TileEntity> mcc$tileSnapshot() {
         Map<BlockPos, TileEntity> out = new java.util.LinkedHashMap<>();
         if (access == null) return out;
         for (var p : access.getBlockEntitiesPos()) {

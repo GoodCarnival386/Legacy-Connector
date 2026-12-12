@@ -27,8 +27,9 @@ public interface IForgeRegistry<V extends IForgeRegistryEntry<V>> extends Iterab
     /** A copy of the values in registration order (deprecated in 1.12.2, still the most used). */
     List<V> getValues();
 
+    /** Forge 1.12.2 returned the id map's values, a Set (mods cast it to one); registration order kept. */
     default Collection<V> getValuesCollection() {
-        return getValues();
+        return java.util.Collections.unmodifiableSet(new java.util.LinkedHashSet<>(getValues()));
     }
 
     Set<Map.Entry<ResourceLocation, V>> getEntries();

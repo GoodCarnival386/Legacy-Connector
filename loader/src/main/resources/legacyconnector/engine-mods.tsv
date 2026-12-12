@@ -106,3 +106,14 @@ loliasm	1.12.2	LoliASM	ModernFix + FerriteCore	1.12 memory/performance patches t
 normalasm	1.12.2	NormalASM|FermiumASM	ModernFix + FerriteCore	1.12 memory/performance patches to the 1.12 engine (LoliASM fork); not applicable to 1.21.1
 vintagefix	1.12.2	VintageFix	ModernFix + FerriteCore	1.12 loading/memory patches to the 1.12 engine; not applicable to 1.21.1
 maxpotidext	1.12.2	Max Potion ID Extender		potion ID limit extender (patches the 1.12 potion registry); 1.21.1 has no ID limits
+sledgehammer	1.12.2	Sledgehammer		1.12.2 bug-fix and tweak patches (mixins into the 1.12 engine, booted from LaunchWrapper's Mixin state); not applicable to 1.21.1
+universaltweaks	1.12.2	Universal Tweaks	ModernFix + FerriteCore	1.12 bug-fix/performance patches to the 1.12 engine; not applicable to 1.21.1
+alfheim	1.12.2	Alfheim	built into 1.21.1	1.12 lighting engine replacement; 1.21.1 has its own lighting engine
+surge	1.12.2	Surge	ModernFix	1.12 performance patches to the 1.12 engine; not applicable to 1.21.1
+texfix	1.12.2	TexFix	FerriteCore	1.12 texture memory patches; not applicable to 1.21.1
+attributefix	1.12.2	AttributeFix		raises 1.12's attribute caps; not applicable to 1.21.1
+nothirium	1.12.2	Nothirium	Sodium	1.12 chunk renderer replacement; use a modern renderer mod
+vintagium	1.12.2	Vintagium	Sodium	1.12 renderer replacement (Sodium port); use a modern renderer mod
+celeritas	1.12.2	Celeritas	Sodium	1.12 renderer replacement (Sodium port); use a modern renderer mod
+fixeroo	1.12.2	Fixeroo		1.12 bug-fix/performance patches; not applicable to 1.21.1
+stellar_core	1.12.2	Stellar Core	ModernFix	1.12 performance patches to the 1.12 engine; not applicable to 1.21.1

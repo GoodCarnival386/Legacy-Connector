@@ -58,6 +58,55 @@ public class EntityRegistry {
 
     private static final java.util.Map<Class<?>, EntityRegistration> REGISTRATIONS = new java.util.concurrent.ConcurrentHashMap<>();
 
+    // FML's registration tables, as phantom fields of the singleton (mods read and edit them by reflection): live views of REGISTRATIONS
+    @Deprecated private com.google.common.collect.BiMap<Class<?>, EntityRegistration> entityClassRegistrations;
+    @Deprecated private com.google.common.collect.ListMultimap<legacyconnector.v1_7_10.cpw.mods.fml.common.ModContainer, EntityRegistration> entityRegistrations;
+    @Deprecated private java.util.Map<String, legacyconnector.v1_7_10.cpw.mods.fml.common.ModContainer> entityNames;
+
+    /** Names reserved through the entityNames table without a registration (FML used the table to refuse duplicate names). */
+    private static final java.util.Map<String, legacyconnector.v1_7_10.cpw.mods.fml.common.ModContainer> MCC$RESERVED_NAMES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static com.google.common.collect.BiMap<Class<?>, EntityRegistration> mcc$get$entityClassRegistrations(EntityRegistry r) {
+        return org.kylepitcock.legacyconnector.core.LiveMaps.biMap(() -> com.google.common.collect.HashBiMap.create(REGISTRATIONS), (cls, reg) -> {
+            if (cls != null && reg != null) REGISTRATIONS.put(cls, reg);
+        }, REGISTRATIONS::remove);
+    }
+
+    public static com.google.common.collect.ListMultimap<legacyconnector.v1_7_10.cpw.mods.fml.common.ModContainer, EntityRegistration> mcc$get$entityRegistrations(EntityRegistry r) {
+        return new com.google.common.collect.ForwardingListMultimap<>() {
+            @Override
+            protected com.google.common.collect.ListMultimap<legacyconnector.v1_7_10.cpw.mods.fml.common.ModContainer, EntityRegistration> delegate() {
+                com.google.common.collect.ListMultimap<legacyconnector.v1_7_10.cpw.mods.fml.common.ModContainer, EntityRegistration> out = com.google.common.collect.ArrayListMultimap.create();
+                for (EntityRegistration reg : REGISTRATIONS.values()) if (reg.getContainer() != null) out.put(reg.getContainer(), reg);
+                return out;
+            }
+
+            @Override
+            public boolean put(legacyconnector.v1_7_10.cpw.mods.fml.common.ModContainer mod, EntityRegistration reg) {
+                if (reg == null || reg.getEntityClass() == null) return false;
+                return REGISTRATIONS.put(reg.getEntityClass(), reg) != reg;
+            }
+
+            @Override
+            public boolean remove(Object mod, Object reg) {
+                return reg instanceof EntityRegistration er && er.getEntityClass() != null && REGISTRATIONS.remove(er.getEntityClass(), er);
+            }
+        };
+    }
+
+    public static java.util.Map<String, legacyconnector.v1_7_10.cpw.mods.fml.common.ModContainer> mcc$get$entityNames(EntityRegistry r) {
+        return org.kylepitcock.legacyconnector.core.LiveMaps.map(() -> {
+            java.util.Map<String, legacyconnector.v1_7_10.cpw.mods.fml.common.ModContainer> out = new java.util.HashMap<>(MCC$RESERVED_NAMES);
+            for (EntityRegistration reg : REGISTRATIONS.values()) if (reg.getEntityName() != null) out.put(reg.getEntityName(), reg.getContainer());
+            return out;
+        }, (name, mod) -> {
+            if (name != null && mod != null) MCC$RESERVED_NAMES.put(name, mod);
+        }, name -> {
+            MCC$RESERVED_NAMES.remove(name);
+            REGISTRATIONS.values().removeIf(reg -> name.equals(reg.getEntityName()));
+        });
+    }
+
     /** What a mod passed to {@link #registerModEntity}. */
     public static class EntityRegistration {
         private final Class<?> entityClass;

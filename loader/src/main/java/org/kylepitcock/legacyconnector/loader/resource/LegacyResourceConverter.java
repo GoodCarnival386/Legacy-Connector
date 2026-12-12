@@ -87,6 +87,9 @@ public final class LegacyResourceConverter {
             // CoFH's mods keep their language files in assets/<ns>/language/ and read them themselves (BaseMod.LangManager through the resource
             // manager): the original stays where the mod looks for it
             if (!modern.contains("/lang/")) output.putIfAbsent(path, data);
+            // mods also read their own lang files as class path resources (getResourceAsStream("/assets/<ns>/lang/en_us.lang")) to fill
+            // their own tables: a copy stays under the normalized name, which the resource lookups fall back to (the modern game reads .json only)
+            else output.putIfAbsent(modern, data);
             return true;
         }
         if (modern.matches("assets/[^/]+/recipes/.+\\.json")) {

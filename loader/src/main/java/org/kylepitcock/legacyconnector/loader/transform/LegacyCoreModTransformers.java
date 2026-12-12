@@ -671,7 +671,10 @@ public final class LegacyCoreModTransformers {
             }
             nanos[index] += System.nanoTime() - started;
         }
-        if (current != bytes && transformers.stream().anyMatch(t -> !t.afterDeobf && "1.7.10".equals(t.mc))) current = deobfNotch(internalName, current);
+        if (current != bytes) {
+            // each Minecraft version's own obfuscated names (FML told the plugins runtimeDeobfuscationEnabled, so pre-deobf transformers emit them)
+            for (String mc : transformers.stream().filter(t -> !t.afterDeobf && ("1.7.10".equals(t.mc) || "1.12.2".equals(t.mc))).map(t -> t.mc).distinct().toList()) current = deobfNotch(internalName, current, mc);
+        }
         if (evidence.size() != evidenceStart) {
             String finalRawHash = sha256(current);
             for (int i = evidenceStart; i < evidence.size(); i++) {
@@ -1145,8 +1148,8 @@ public final class LegacyCoreModTransformers {
      * builds {@code new add(Ladb;II)V} and calls {@code rg.a(String)Lrf;}). Those become the MCP class and SRG member names here, as FML made them.
      * Only default-package names the 1.7.10 table knows are touched (the class itself excepted), so code already in MCP names is unchanged.
      */
-    private static byte[] deobfNotch(String internalName, byte[] bytes) {
-        org.kylepitcock.legacyconnector.loader.mapping.NotchNames notch = org.kylepitcock.legacyconnector.loader.mapping.NotchNames.get("1.7.10");
+    private static byte[] deobfNotch(String internalName, byte[] bytes, String mc) {
+        org.kylepitcock.legacyconnector.loader.mapping.NotchNames notch = org.kylepitcock.legacyconnector.loader.mapping.NotchNames.get(mc);
         if (notch.isEmpty()) return bytes;
         try {
             boolean[] changed = {false};
@@ -1196,7 +1199,19 @@ public final class LegacyCoreModTransformers {
             reader.accept(writer, ClassReader.SKIP_FRAMES);
             return writer.toByteArray();
         } catch (RuntimeException | LinkageError e) {
-            // fall back to the coremod's own frames
+            // a type the merge does not know: compute again with such types merged to Object (see CompatClassWriter.lenient)
+            try {
+                byte[] out = CompatClassWriter.lenient(() -> {
+                    ClassReader reader = new ClassReader(bytes);
+                    ClassWriter writer = new CompatClassWriter(ClassWriter.COMPUTE_FRAMES);
+                    reader.accept(writer, ClassReader.SKIP_FRAMES);
+                    return writer.toByteArray();
+                });
+                LOG.debug("Recomputed the frames of {} with unknown types merged to Object ({})", new ClassReader(bytes).getClassName(), e.toString());
+                return out;
+            } catch (RuntimeException | LinkageError again) {
+                // fall back to the coremod's own frames
+            }
         }
         try {
             ClassReader reader = new ClassReader(bytes);
@@ -1241,6 +1256,8 @@ public final class LegacyCoreModTransformers {
             if (e.getKey().startsWith("org/objectweb/asm/")) renames.put(e.getKey(), e.getValue());
         }
         renames.put("org/objectweb/asm/ClassWriter", "org/kylepitcock/legacyconnector/loader/transform/CompatClassWriter");
+        // ASM 6+ prints methods differently (" (itf)", typed LDC constants): coremods that checksum another mod's printed method need ASM 5's text
+        renames.put("org/objectweb/asm/util/Textifier", "org/kylepitcock/legacyconnector/loader/transform/CompatTextifier");
         boolean mentions = false;
         String text = new String(bytes, java.nio.charset.StandardCharsets.ISO_8859_1);
         for (String k : renames.keySet()) if (text.contains(k)) mentions = true;

@@ -11,6 +11,15 @@ public class TileEntityBeacon extends TileEntity implements org.kylepitcock.lega
         legacyconnector.v1_12_2.net.minecraft.inventory.IInventory {
     public static final Potion[][] EFFECTS_LIST = new Potion[][] {{MobEffects.SPEED, MobEffects.HASTE}, {MobEffects.RESISTANCE, MobEffects.JUMP_BOOST},
             {MobEffects.STRENGTH}, {MobEffects.REGENERATION}};
+    /** Every effect a beacon may give (1.12's validation set). */
+    private static final java.util.Set<Potion> VALID_EFFECTS = mcc$validEffects();
+
+    private static java.util.Set<Potion> mcc$validEffects() {
+        java.util.Set<Potion> out = new java.util.HashSet<>();
+        for (Potion[] tier : EFFECTS_LIST) for (Potion p : tier) if (p != null) out.add(p);
+        return out;
+    }
+
     private int levels = -1;
     private final net.minecraft.world.level.block.entity.BeaconBlockEntity mcc$beacon;
 
@@ -110,6 +119,11 @@ public class TileEntityBeacon extends TileEntity implements org.kylepitcock.lega
     private final java.util.List<BeamSegment> beamSegments = new java.util.ArrayList<>();
     /** Whether the beam reaches the sky (a full pyramid is not needed). */
     private boolean isComplete;
+
+    /** 1.12 recomputed the beam's coloured parts here; the modern beacon keeps them, so this refreshes the view of them. */
+    private void updateSegmentColors() {
+        getBeamSegments();
+    }
 
     public java.util.List<BeamSegment> getBeamSegments() {
         if (mcc$beacon != null) {

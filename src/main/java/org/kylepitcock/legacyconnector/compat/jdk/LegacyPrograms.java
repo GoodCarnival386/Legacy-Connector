@@ -47,6 +47,11 @@ public final class LegacyPrograms {
     public static final class Program {
         final int id;
         final List<Integer> shaders = new CopyOnWriteArrayList<>();
+        /**
+         * The stages and sources the last glLinkProgram saw. GL keeps a linked program's code after its shaders are detached or deleted (mods
+         * detach right after linking), so the real program, linked only on first use, is built from these.
+         */
+        volatile List<Shader> linkedSources = List.of();
         /** Uniform names in the order their (virtual) locations were handed out: location = index. */
         final List<String> names = new CopyOnWriteArrayList<>();
         final Map<String, Integer> locations = new ConcurrentHashMap<>();
@@ -59,6 +64,8 @@ public final class LegacyPrograms {
         boolean failed;
         Map<String, String> renames = Map.of();
         String log = "";
+        /** The legacy class that created it (the first caller outside the layer), for the census report. */
+        String owner = "?";
 
         Program(int id) {
             this.id = id;
@@ -134,7 +141,9 @@ public final class LegacyPrograms {
 
     public static int createProgram() {
         int id = NEXT.getAndIncrement();
-        PROGRAMS.put(id, new Program(id));
+        Program p = new Program(id);
+        p.owner = caller();
+        PROGRAMS.put(id, p);
         return id;
     }
 
@@ -150,7 +159,17 @@ public final class LegacyPrograms {
 
     public static void link(int program) {
         Program p = PROGRAMS.get(program);
-        if (p != null) p.linked++;
+        if (p == null) return;
+        List<Shader> sources = new ArrayList<>();
+        for (int id : p.shaders) {
+            Shader s = SHADERS.get(id);
+            if (s == null) continue;
+            Shader copy = new Shader(s.type);
+            copy.source = s.source;
+            sources.add(copy);
+        }
+        p.linkedSources = List.copyOf(sources);
+        p.linked++;
     }
 
     public static void use(int program) {
@@ -172,6 +191,56 @@ public final class LegacyPrograms {
             p.layouts[i] = null;
             if (l != null) com.mojang.blaze3d.systems.RenderSystem.recordRenderCall(() -> GL20C.glDeleteProgram(l.real));
         }
+    }
+
+    /** The first class on the stack outside the layer's own packages (the mod that made the program). */
+    private static String caller() {
+        return StackWalker.getInstance().walk(f -> f.map(StackWalker.StackFrame::getClassName)
+                .filter(c -> !c.startsWith("org.kylepitcock.legacyconnector.") && !c.startsWith("legacyconnector.")).findFirst().orElse("?"));
+    }
+
+    /**
+     * The shader census: links every program legacy code has linked so far (all vertex layouts it can be drawn with), the way its first draw
+     * would, and writes one line per program (OK or FAILED, the class that made it, its shaders' first lines) to {@code report}, with the
+     * driver's message and the translated source of each failure. Programs are otherwise linked only when first drawn, so an effect nobody
+     * triggered in a test would hide a translation failure. Render thread. Returns the summary line.
+     */
+    public static String census(java.nio.file.Path report) {
+        com.mojang.blaze3d.systems.RenderSystem.assertOnRenderThread();
+        int ok = 0, failed = 0, unlinked = 0;
+        StringBuilder out = new StringBuilder(), fails = new StringBuilder();
+        List<Program> all = new ArrayList<>(PROGRAMS.values());
+        all.sort(java.util.Comparator.comparingInt(p -> p.id));
+        for (Program p : all) {
+            if (p.linked == 0) {
+                unlinked++;
+                continue;
+            }
+            boolean good = true;
+            for (int layout = 0; layout < LAYOUTS.length && good; layout++) good = realize(p, layout) != null;
+            StringBuilder heads = new StringBuilder();
+            for (Shader sh : p.linkedSources) {
+                String first = sh.source.strip().lines().filter(l -> !l.isBlank() && !l.startsWith("#version")).findFirst().orElse("");
+                heads.append(sh.type == LegacyGlsl.VERTEX ? " vs[" : sh.type == LegacyGlsl.FRAGMENT ? " fs[" : " other[")
+                        .append(Integer.toHexString(sh.source.hashCode())).append(' ').append(first.length() > 60 ? first.substring(0, 60) : first).append(']');
+            }
+            out.append(good ? "OK     " : "FAILED ").append(Integer.toHexString(p.id)).append(' ').append(p.owner).append(heads).append('\n');
+            if (good) ok++;
+            else {
+                failed++;
+                fails.append("---- ").append(Integer.toHexString(p.id)).append(' ').append(p.owner).append('\n').append(p.log).append('\n');
+            }
+        }
+        String summary = "GLSL CENSUS: " + (ok + failed) + " legacy programs linked, " + ok + " ok, " + failed + " failed"
+                + (unlinked > 0 ? " (" + unlinked + " created but never linked by the mod)" : "");
+        try {
+            java.nio.file.Files.createDirectories(report.toAbsolutePath().getParent());
+            java.nio.file.Files.writeString(report, summary + "\n\n" + out + (fails.length() > 0 ? "\nFailures\n" + fails : ""));
+        } catch (java.io.IOException e) {
+            LOG.warn("Cannot write {}", report, e);
+        }
+        LOG.info("{} (report: {})", summary, report);
+        return summary;
     }
 
     /** Deleting through the ARB call, which takes shaders and programs alike. */
@@ -296,9 +365,7 @@ public final class LegacyPrograms {
 
     private static int link(Program p, int[] locations) {
         List<Shader> vertex = new ArrayList<>(), fragment = new ArrayList<>();
-        for (int id : p.shaders) {
-            Shader s = SHADERS.get(id);
-            if (s == null) continue;
+        for (Shader s : p.linkedSources) {
             if (s.type == LegacyGlsl.VERTEX) vertex.add(s);
             else if (s.type == LegacyGlsl.FRAGMENT) fragment.add(s);
             // geometry and tessellation stages of 1.7.10 mods were ARB/EXT extensions on GLSL 1.20: not translated, the stage is left out

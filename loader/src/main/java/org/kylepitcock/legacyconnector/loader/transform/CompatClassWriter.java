@@ -30,6 +30,22 @@ public class CompatClassWriter extends ClassWriter {
     private static volatile ClassLoader framesLoader;
     private static volatile LegacyVersion framesHierarchy = LegacyVersion.V1_7_10;
     private static final Map<String, Supertype> SUPERTYPES = new ConcurrentHashMap<>();
+    /** Set while a lenient pass computes frames: a type nothing knows counts as a direct subclass of Object instead of throwing. */
+    private static final ThreadLocal<Boolean> LENIENT = ThreadLocal.withInitial(() -> false);
+
+    /**
+     * Runs the frame computation with unknown types merged to Object. The types nothing knows in a patched class are mostly the
+     * layer's own and modern ones in shim classes (a coremod patching the hosted World), and they usually meet in a local slot javac
+     * reused for another variable, where the merge result is never read: Object is then exactly right.
+     */
+    static <T> T lenient(java.util.function.Supplier<T> body) {
+        LENIENT.set(true);
+        try {
+            return body.get();
+        } finally {
+            LENIENT.set(false);
+        }
+    }
 
     /** The class loader (the coremods' launch class loader) and Minecraft version whose classes frame computation merges. */
     static void framesLoader(ClassLoader loader, LegacyVersion hierarchy) {
@@ -64,7 +80,10 @@ public class CompatClassWriter extends ClassWriter {
         Supertype known = SUPERTYPES.get(type);
         if (known != null) return known;
         Supertype found = lookup(type);
-        if (found == null) throw new TypeNotPresentException(type, null);
+        if (found == null) {
+            if (LENIENT.get()) return new Supertype("java/lang/Object", false);
+            throw new TypeNotPresentException(type, null);
+        }
         SUPERTYPES.put(type, found);
         return found;
     }

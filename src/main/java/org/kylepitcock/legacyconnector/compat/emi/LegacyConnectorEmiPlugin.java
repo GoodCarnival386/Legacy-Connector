@@ -103,7 +103,9 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
                 }
                 if (listed.isEmpty()) lookupOnly.add(c);
             } catch (RuntimeException | LinkageError e) {
-                LOG.warn("NEI handler {} could not become an EMI category: {}", handler.getClass().getName(), e.toString());
+                NeiBridge.routeToJei(handler);
+                LOG.warn("NEI handler {} could not become an EMI category ({}); it is shown through the JEI plugin (Too Many Recipe Viewers) instead",
+                        handler.getClass().getName(), e.toString());
             }
         }
         // legacy workbenches (automatic, advanced) craft the crafting-table recipes
@@ -114,6 +116,7 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
         } catch (RuntimeException | LinkageError e) {
             LOG.warn("Could not list the legacy crafting stations: {}", e.toString());
         }
+        NeiBridge.emiPluginRan();
         if (!lookupOnly.isEmpty()) registry.addDeferredRecipes(add -> lookupRecipes(lookupOnly, add));
         LOG.info("NEI -> EMI: {} categories, {} recipes ({} handlers answer only item lookups)", categories, recipes, lookupOnly.size());
     }

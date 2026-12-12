@@ -41,6 +41,12 @@ public final class LegacyGlsl {
     /** Identifiers 1.50 reserves as keywords that 1.20 code could use as names. */
     private static final Set<String> KEYWORDS_150 = Set.of("texture", "sample", "smooth", "flat", "noperspective", "layout", "patch",
             "subroutine", "precise", "inverse");
+    /**
+     * Names 1.50 gave built-in functions that legacy shaders used as plain names ({@code uniform sampler2D texture;}): renamed only where the shader
+     * declares or defines that name itself. A shader written for both (a {@code #define TEXTURE2D texture} under {@code __VERSION__ >= 130})
+     * means the built-in.
+     */
+    private static final Set<String> FUNCTIONS_150 = Set.of("texture", "inverse");
     /** Built-in functions added after 1.20: renamed only where the shader defines a function of that name itself. */
     private static final Set<String> BUILTINS_AFTER_120 = Set.of("round", "roundEven", "trunc", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh",
             "isnan", "isinf", "determinant", "textureSize", "texelFetch", "textureLod", "textureProj", "textureGrad", "textureOffset",
@@ -92,6 +98,7 @@ public final class LegacyGlsl {
         boolean legacy = version < 130;
 
         Set<String> defined = legacy ? definedFunctions(code) : Set.of();
+        if (legacy) defined = withDeclaredNames(code, defined);
         Map<String, String> renames = new HashMap<>();
         Set<String> used = new LinkedHashSet<>();
         StringBuilder out = new StringBuilder(code.length() + 256);
@@ -147,6 +154,16 @@ public final class LegacyGlsl {
 
     private static final Pattern FUNCTION_DEF = Pattern.compile("\\b(\\w+)\\s*\\(([^;{}()]*)\\)\\s*\\{");
 
+    private static final Pattern DECLARED = Pattern.compile("\\b(?:float|int|bool|u?int|[biu]?vec[234]|mat[234](?:x[234])?|\\w*sampler\\w*)\\s+(\\w+)\\s*[;=\\[,)]");
+
+    /** {@code defined} plus the names the shader declares as variables, parameters or uniforms. */
+    private static Set<String> withDeclaredNames(String code, Set<String> defined) {
+        Set<String> names = new java.util.HashSet<>(defined);
+        Matcher m = DECLARED.matcher(code);
+        while (m.find()) names.add(m.group(1));
+        return names;
+    }
+
     private static Set<String> definedFunctions(String code) {
         Set<String> names = new java.util.HashSet<>();
         Matcher m = FUNCTION_DEF.matcher(code);
@@ -156,7 +173,7 @@ public final class LegacyGlsl {
 
     private static String replace(String id, boolean call, boolean vertex, boolean legacy, Set<String> defined, Map<String, String> renames,
             Set<String> used) {
-        if (legacy && (KEYWORDS_150.contains(id) || (BUILTINS_AFTER_120.contains(id) && defined.contains(id)))) {
+        if (legacy && ((KEYWORDS_150.contains(id) && !FUNCTIONS_150.contains(id)) || ((BUILTINS_AFTER_120.contains(id) || FUNCTIONS_150.contains(id)) && defined.contains(id)))) {
             String r = "lc_r_" + id;
             renames.put(id, r);
             return r;

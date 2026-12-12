@@ -1069,16 +1069,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /** Boxes of the blocks colliding with {@code bb} (and the world border, as 1.12 added it). */
     public List<AxisAlignedBB> getCollisionBoxes(Entity entity, AxisAlignedBB bb) {
+        // one exit at the end, as in 1.12 (coremods patch the code before its single "return list")
         List<AxisAlignedBB> out = new ArrayList<>();
-        if (acc() == null) return out;
-        var box = bb.mcc$modern();
-        // a NaN or absurdly large box (a projectile with a broken velocity) would make the block iterator run effectively forever and hang the tick
-        if (!(box.getXsize() < 512.0D && box.getYsize() < 512.0D && box.getZsize() < 512.0D)
-                || Double.isNaN(box.minX) || Double.isNaN(box.minY) || Double.isNaN(box.minZ)) return out;
-        var modernEntity = entity == null ? null : entity.mcc$modern();
-        for (var shape : acc().getBlockCollisions(modernEntity, box)) {
-            for (var part : shape.toAabbs()) out.add(AxisAlignedBB.mcc$of(part));
-        }
+        mcc$collectCollisionBoxes(entity, bb, out);
         var bus = legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS;
         if (bus.mcc$hasListeners(legacyconnector.v1_12_2.net.minecraftforge.event.world.GetCollisionBoxesEvent.class)) {
             try {
@@ -1088,6 +1081,18 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             }
         }
         return out;
+    }
+
+    private void mcc$collectCollisionBoxes(Entity entity, AxisAlignedBB bb, List<AxisAlignedBB> out) {
+        if (acc() == null) return;
+        var box = bb.mcc$modern();
+        // a NaN or absurdly large box (a projectile with a broken velocity) would make the block iterator run effectively forever and hang the tick
+        if (!(box.getXsize() < 512.0D && box.getYsize() < 512.0D && box.getZsize() < 512.0D)
+                || Double.isNaN(box.minX) || Double.isNaN(box.minY) || Double.isNaN(box.minZ)) return;
+        var modernEntity = entity == null ? null : entity.mcc$modern();
+        for (var shape : acc().getBlockCollisions(modernEntity, box)) {
+            for (var part : shape.toAabbs()) out.add(AxisAlignedBB.mcc$of(part));
+        }
     }
 
     /** Whether the block may be placed (replaceable target, no entity in the way unless skipped). */

@@ -104,6 +104,17 @@ public final class WorldScreenshotTest {
             }));
             return;
         }
+        if ("glslcensus".equals(Flags.SHOT_SCENARIO.get(""))) {
+            // the shader census (docs/wiki/Development.md, "Shader census"): every legacy program the mods made is translated and linked, then quit
+            for (net.minecraft.sounds.SoundSource s : net.minecraft.sounds.SoundSource.values()) mc.options.getSoundSourceOptionInstance(s).set(0.0);
+            int[] quiet = {0};
+            add(m -> (quiet[0] = m.getOverlay() == null ? quiet[0] + 1 : 0) > 100, run(m -> {
+                org.kylepitcock.legacyconnector.compat.jdk.LegacyPrograms.census(dir.toPath().resolve("glsl-census.txt"));
+                LOG.info("Screenshot test finished");
+                m.stop();
+            }));
+            return;
+        }
         if (Flags.SHOT_SCENARIO.get("").startsWith("title")) {
             // stays on the title screen (whatever a mod's menu made of it), shoots it and quits
             int[] quiet = {0};

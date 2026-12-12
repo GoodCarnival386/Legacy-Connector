@@ -360,6 +360,18 @@ public class Chunk {
             if (meta >= 0) mcc$meta[i] = (byte) meta;
             return;
         }
+        var loaded = mcc$liveChunk();
+        if (loaded != null && loaded.getLevel() instanceof net.minecraft.server.level.ServerLevel sl && sl.getServer().isSameThread()) {
+            // the loaded chunk's own state: no world lookup to read the half of the block the write keeps
+            var p = new net.minecraft.core.BlockPos(wx(x), y, wz(z));
+            if (!sl.isOutsideBuildHeight(p)) {
+                var old = loaded.getBlockState(p);
+                Block b = block != null ? block : org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.legacyBlock(old);
+                int m = meta >= 0 ? meta : org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.legacyMeta(old);
+                if (org.kylepitcock.legacyconnector.v1_7_10.bridge.RawStorageWrites.write(sl, loaded, p, old,
+                        org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.toModern(b, m))) return;
+            }
+        }
         Block b = block != null ? block : getBlock(x, y, z);
         int m = meta >= 0 ? meta : getBlockMetadata(x, y, z);
         if (worldObj.mcc$level() instanceof net.minecraft.world.level.Level live) {
@@ -653,6 +665,22 @@ public class Chunk {
             for (int i = 0; i < 16; i++) mcc$storage[i] = new legacyconnector.v1_7_10.net.minecraft.world.chunk.storage.ExtendedBlockStorage(this, i << 4);
         }
         return mcc$storage;
+    }
+
+    /** Views onto the sections outside legacy heights 0-255 (index = y >> 4), made on first use. */
+    private legacyconnector.v1_7_10.net.minecraft.world.chunk.storage.ExtendedBlockStorage[] mcc$outside;
+
+    /** The section at {@code index} (y >> 4) outside 0-15 where this chunk's world has blocks there, else null. */
+    public legacyconnector.v1_7_10.net.minecraft.world.chunk.storage.ExtendedBlockStorage mcc$sectionOutside(int index) {
+        if (mcc$blocks != null || modern == null) return null;
+        int y = index << 4;
+        int min = modern.getMinSection();
+        if (y < modern.getMinBuildHeight() || y >= modern.getMaxBuildHeight()) return null;
+        if (mcc$outside == null) mcc$outside = new legacyconnector.v1_7_10.net.minecraft.world.chunk.storage.ExtendedBlockStorage[modern.getSectionsCount()];
+        int i = index - min;
+        var s = mcc$outside[i];
+        if (s == null) mcc$outside[i] = s = new legacyconnector.v1_7_10.net.minecraft.world.chunk.storage.ExtendedBlockStorage(this, y);
+        return s;
     }
 
     public void setStorageArrays(legacyconnector.v1_7_10.net.minecraft.world.chunk.storage.ExtendedBlockStorage[] storage) {

@@ -56,6 +56,31 @@ public class WorldServer extends World {
     }
 
     private legacyconnector.v1_7_10.net.minecraft.entity.EntityTracker mcc$tracker;
+    // 1.7.10's scheduled-tick queues (mods read them by reflection): live views of the modern level's block ticks; adding schedules a tick,
+    // removing unschedules it
+    @Deprecated private java.util.Set<NextTickListEntry> pendingTickListEntriesHashSet;
+    @Deprecated private java.util.TreeSet<NextTickListEntry> pendingTickListEntriesTreeSet;
+    @Deprecated private java.util.List<NextTickListEntry> pendingTickListEntriesThisTick;
+    private org.kylepitcock.legacyconnector.v1_7_10.bridge.ScheduledTicks1710.LiveSet mcc$tickSet;
+    private org.kylepitcock.legacyconnector.v1_7_10.bridge.ScheduledTicks1710.DueList mcc$dueList;
+
+    private net.minecraft.server.level.ServerLevel mcc$tickLevel() {
+        return mcc$liveLevel() instanceof net.minecraft.server.level.ServerLevel level ? level : null;
+    }
+
+    public static java.util.TreeSet<NextTickListEntry> mcc$get$pendingTickListEntriesTreeSet(WorldServer w) {
+        if (w.mcc$tickSet == null) w.mcc$tickSet = new org.kylepitcock.legacyconnector.v1_7_10.bridge.ScheduledTicks1710.LiveSet(w::mcc$tickLevel);
+        return w.mcc$tickSet;
+    }
+
+    public static java.util.Set<NextTickListEntry> mcc$get$pendingTickListEntriesHashSet(WorldServer w) {
+        return mcc$get$pendingTickListEntriesTreeSet(w);
+    }
+
+    public static java.util.List<NextTickListEntry> mcc$get$pendingTickListEntriesThisTick(WorldServer w) {
+        if (w.mcc$dueList == null) w.mcc$dueList = new org.kylepitcock.legacyconnector.v1_7_10.bridge.ScheduledTicks1710.DueList(w::mcc$tickLevel);
+        return w.mcc$dueList;
+    }
 
     public legacyconnector.v1_7_10.net.minecraft.entity.EntityTracker getEntityTracker() {
         if (mcc$tracker == null) mcc$tracker = new legacyconnector.v1_7_10.net.minecraft.entity.EntityTracker(this);

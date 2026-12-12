@@ -168,12 +168,30 @@ public class GL11 extends GL11Guard {
             int id = RenderContext.currentTextureGlId();
             if (id != 0) return id;
         }
+        int bits = framebufferBits(pname);
+        if (bits >= 0) return bits;
         if (legacyOnly(pname)) {
             GlNotes.zeroQuery("glGetInteger", pname);
             return 0;
         }
         GlNotes.realQuery("glGetInteger", pname);
         return GL11Guard.glGetInteger(pname);
+    }
+
+    /**
+     * GL_RED_BITS ... GL_STENCIL_BITS of the default framebuffer: removed from the core profile (GL_INVALID_ENUM there), answered for the game's
+     * main render target as the legacy context did (8 bits per color channel, 24 depth bits, 8 stencil bits when it has a stencil buffer).
+     */
+    private static int framebufferBits(int pname) {
+        switch (pname) {
+            case 0x0D52: case 0x0D53: case 0x0D54: case 0x0D55: return 8;
+            case 0x0D56: return 24;
+            case 0x0D57: {
+                var target = net.minecraft.client.Minecraft.getInstance().getMainRenderTarget();
+                return target != null && target.isStencilEnabled() ? 8 : 0;
+            }
+            default: return -1;
+        }
     }
 
     public static double glGetDouble(int pname) {

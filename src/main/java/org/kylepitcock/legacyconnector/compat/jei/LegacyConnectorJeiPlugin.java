@@ -69,23 +69,33 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
     @Override
     public void registerCategories(IRecipeCategoryRegistration registration) {
         categories.clear();
-        if (NeiBridge.emiNative()) return; // the EMI plugin shows the NEI handlers (compat.emi.LegacyConnectorEmiPlugin)
+        // the EMI plugin shows the NEI handlers (compat.emi.LegacyConnectorEmiPlugin); this side only those it could not take (NeiBridge.routeToJei)
+        boolean emi = NeiBridge.emiNative();
+        if (emi && !NeiBridge.hasEmiPluginRun()) {
+            LOG.warn("JEI plugins ran before EMI's: the NEI handlers are shown by EMI only");
+            return;
+        }
         NeiBridge.loadConfigs();
         IGuiHelper gui = registration.getJeiHelpers().getGuiHelper();
         for (TemplateRecipeHandler handler : NeiBridge.templateHandlers()) {
-            List<NeiBridge.Recipe> recipes = NeiBridge.recipes(handler);
-            String path = "nei_" + NeiBridge.keyName(handler).toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
-            // under the mod's namespace (JEI names a category's mod after it), with the mod's machine as icon and catalyst
-            NeiBridge.Presentation shown = NeiBridge.present(handler, recipes);
-            if (!shown.listed()) continue;
-            RecipeType<NeiBridge.Recipe> type = RecipeType.create(shown.namespace(), path, NeiBridge.Recipe.class);
-            net.minecraft.world.item.ItemStack iconStack = !shown.catalysts().isEmpty() ? shown.catalysts().get(0)
-                    : !recipes.isEmpty() && !recipes.get(0).outputs().isEmpty() && !recipes.get(0).outputs().get(0).stacks().isEmpty()
-                    ? recipes.get(0).outputs().get(0).stacks().get(0)
-                    : new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CRAFTING_TABLE);
-            IDrawable icon = gui.createDrawableItemStack(iconStack);
-            NeiBridge.measurePageStep(handler, recipes);
-            categories.add(new Category(type, Component.literal(shown.title()), height(handler, recipes), icon, recipes, handler, shown.catalysts()));
+            if (emi && !NeiBridge.routedToJei(handler)) continue;
+            try {
+                List<NeiBridge.Recipe> recipes = NeiBridge.recipes(handler);
+                String path = "nei_" + NeiBridge.keyName(handler).toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
+                // under the mod's namespace (JEI names a category's mod after it), with the mod's machine as icon and catalyst
+                NeiBridge.Presentation shown = NeiBridge.present(handler, recipes);
+                if (!shown.listed()) continue;
+                RecipeType<NeiBridge.Recipe> type = RecipeType.create(shown.namespace(), path, NeiBridge.Recipe.class);
+                net.minecraft.world.item.ItemStack iconStack = !shown.catalysts().isEmpty() ? shown.catalysts().get(0)
+                        : !recipes.isEmpty() && !recipes.get(0).outputs().isEmpty() && !recipes.get(0).outputs().get(0).stacks().isEmpty()
+                        ? recipes.get(0).outputs().get(0).stacks().get(0)
+                        : new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CRAFTING_TABLE);
+                IDrawable icon = gui.createDrawableItemStack(iconStack);
+                NeiBridge.measurePageStep(handler, recipes);
+                categories.add(new Category(type, Component.literal(shown.title()), height(handler, recipes), icon, recipes, handler, shown.catalysts()));
+            } catch (RuntimeException | LinkageError e) {
+                LOG.warn("NEI handler {} could not become a JEI category: {}", handler.getClass().getName(), e.toString());
+            }
         }
         if (!categories.isEmpty()) registration.addRecipeCategories(categories.toArray(new IRecipeCategory[0])); // JEI rejects an empty list
     }

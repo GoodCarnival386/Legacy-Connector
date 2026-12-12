@@ -87,6 +87,37 @@ public final class CoreModPlugins1122 {
             if (container != null && !container.isBlank()) containers.putIfAbsent(container.trim(), o[1].getClass());
         }
         containers.forEach(CoreModPlugins1122::registerContainer);
+        runQueuedTweakers(loader, gameDir);
+    }
+
+    /**
+     * LaunchWrapper ran the tweakers that coremod plugins queued in {@code Launch.blackboard["TweakClasses"]} once the plugins were loaded
+     * (acceptOptions, then injectIntoClassLoader); a mod that sets itself up there (its tweaker calls its own init) is otherwise never initialized.
+     * Mixin's and FML's own tweakers are left out: their work is done under NeoForge.
+     */
+    @SuppressWarnings("unchecked")
+    private static void runQueuedTweakers(ClassLoader loader, File gameDir) {
+        Object queued = legacyconnector.v1_12_2.net.minecraft.launchwrapper.Launch.blackboard.get("TweakClasses");
+        if (!(queued instanceof List<?> list) || list.isEmpty()) return;
+        List<String> ran = new ArrayList<>();
+        for (Object o : List.copyOf(list)) {
+            if (!(o instanceof String name) || name.startsWith("org.spongepowered.") || name.startsWith("net.minecraftforge.fml.")
+                    || name.startsWith("legacyconnector.v1_12_2.net.minecraftforge.fml.") || name.startsWith("cpw.mods.")) continue;
+            try {
+                Class<?> cls = load(name, loader, null);
+                if (!legacyconnector.v1_12_2.net.minecraft.launchwrapper.ITweaker.class.isAssignableFrom(cls)) continue;
+                var ctor = cls.getDeclaredConstructor();
+                ctor.setAccessible(true);
+                var tweaker = (legacyconnector.v1_12_2.net.minecraft.launchwrapper.ITweaker) ctor.newInstance();
+                tweaker.acceptOptions(new ArrayList<>(), gameDir, legacyconnector.v1_12_2.net.minecraft.launchwrapper.Launch.assetsDir, null);
+                tweaker.injectIntoClassLoader(legacyconnector.v1_12_2.net.minecraft.launchwrapper.Launch.classLoader);
+                ran.add(name);
+            } catch (Throwable e) {
+                if (e instanceof VirtualMachineError vm) throw vm;
+                LOG.warn("Legacy tweaker {} could not run: {}", name, why(e));
+            }
+        }
+        if (!ran.isEmpty()) LOG.info("1.12.2 tweakers queued by coremods run: {}", ran);
     }
 
     /**

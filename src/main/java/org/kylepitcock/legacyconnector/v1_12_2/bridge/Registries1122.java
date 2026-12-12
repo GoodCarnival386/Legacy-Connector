@@ -468,6 +468,10 @@ public final class Registries1122 {
         @Override
         public synchronized V getValue(ResourceLocation key) {
             V v = find(key);
+            if (v == null && key != null) {
+                ResourceLocation aliased = mcc$dealias(key);
+                if (aliased != null && !aliased.equals(key)) v = find(aliased);
+            }
             return v == null && key != null && type == Block.class ? find(new ResourceLocation("minecraft", "air")) : v;
         }
 

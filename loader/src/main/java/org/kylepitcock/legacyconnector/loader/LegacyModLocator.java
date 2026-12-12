@@ -829,6 +829,13 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             Map<LegacyJar, Path> proofScratch = new java.util.IdentityHashMap<>();
             Path proofTarget = captureThaumcraftFix
                     ? org.kylepitcock.legacyconnector.loader.transform.compat.ThaumcraftFixCoreEvidence.targetPath(loading) : null;
+            // The proof of an earlier launch of this exact mod set (same loader build, same jars: same translation) is published again instead of
+            // translating the target and running every coremod plugin anew; the run time still checks its owner and target hashes and fails closed.
+            Path proofStore = coremodEvidence.resolveSibling("coremod-proof");
+            String proofDigest = captureThaumcraftFix && modSet.get(LegacyVersion.V1_12_2) != null
+                    ? java.util.HexFormat.of().formatHex(modSet.get(LegacyVersion.V1_12_2)) : null;
+            Path reusedProofOwner = proofDigest == null ? null : reusableProof(proofStore, proofDigest, coremodEvidence, coremodRequests);
+            if (reusedProofOwner != null) proofTarget = null;
             // Optional shared translation cache (-Dlegacyconnector.sharedCache / LEGACYCONNECTOR_SHARED_CACHE): a local miss is filled from it before counting.
             SharedCache shared = SharedCache.configured();
             for (LegacyJar jar : legacy) {
@@ -1026,7 +1033,12 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     split = SplitPackageResolver.resolve(splitInputs, cacheDir, ownerKeeping, Set.copyOf(proofScratch.values()));
                 }
             }
-            if (captureThaumcraftFix) {
+            if (captureThaumcraftFix && reusedProofOwner != null && coremods.get(LegacyVersion.V1_12_2) == null) {
+                org.kylepitcock.legacyconnector.loader.transform.compat.ThaumcraftFixCoreEvidence.bindNotification(reusedProofOwner);
+                LoaderFlags.COREMOD_TRANSFORM_EVIDENCE.set(coremodEvidence.toAbsolutePath().normalize().toString());
+                LoaderFlags.COREMOD_MIXIN_REQUESTS.set(coremodRequests.toAbsolutePath().normalize().toString());
+                LOG.info("Legacy Connector: reusing the coremod proof of the last launch of this mod set");
+            } else if (captureThaumcraftFix) {
                 try {
                     var staged = coremods.get(LegacyVersion.V1_12_2);
                     if (staged != null) {
@@ -1039,6 +1051,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                             org.kylepitcock.legacyconnector.loader.transform.compat.ThaumcraftFixCoreEvidence.bindNotification(finalOwners.get(requestOwners.getFirst()));
                             LoaderFlags.COREMOD_TRANSFORM_EVIDENCE.set(coremodEvidence.toAbsolutePath().normalize().toString());
                             LoaderFlags.COREMOD_MIXIN_REQUESTS.set(coremodRequests.toAbsolutePath().normalize().toString());
+                            if (proofDigest != null) storeProof(proofStore, proofDigest, coremodEvidence, coremodRequests, finalOwners.get(requestOwners.getFirst()));
                         }
                     }
                 } catch (IOException | RuntimeException e) {
@@ -1813,6 +1826,38 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
      * Content hash of the jar + the loader's own content hash + runtime and shim index digests + the other legacy jars of its version: any
      * change re-translates. No hand-kept version number takes part (one existed until 0.5.2 and only duplicated {@link #LOADER_DIGEST}).
      */
+    /** Keeps this launch's coremod proof for later launches of the same mod set (the published files are removed at every launch start). */
+    private static void storeProof(Path store, String digest, Path evidence, Path requests, Path owner) {
+        try {
+            Files.createDirectories(store);
+            Files.copy(evidence, store.resolve("evidence.tsv"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            Files.copy(requests, store.resolve("requests.tsv"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            Files.writeString(store.resolve("key.txt"), digest + "\n" + owner.toAbsolutePath().normalize() + "\n");
+        } catch (IOException | RuntimeException e) {
+            LOG.debug("Could not keep the coremod proof for later launches", e);
+        }
+    }
+
+    /**
+     * The stored coremod proof, when it was written for this mod set and all its files are there: published again (copied to the evidence and
+     * request files) and its request owner returned; else null.
+     */
+    private static Path reusableProof(Path store, String digest, Path evidence, Path requests) {
+        try {
+            Path key = store.resolve("key.txt"), storedEvidence = store.resolve("evidence.tsv"), storedRequests = store.resolve("requests.tsv");
+            if (!Files.isRegularFile(key) || !Files.isRegularFile(storedEvidence) || !Files.isRegularFile(storedRequests)) return null;
+            List<String> lines = Files.readAllLines(key);
+            if (lines.size() < 2 || !lines.get(0).equals(digest)) return null;
+            Path owner = Path.of(lines.get(1));
+            if (!Files.isRegularFile(owner)) return null;
+            Files.copy(storedEvidence, evidence, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            Files.copy(storedRequests, requests, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            return owner;
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
     private static String cacheName(LegacyJar jar, byte[] modSet) throws IOException {
         return baseName(jar) + "-" + HexFormat.of().formatHex(cacheDigest(jar, modSet)).substring(0, 16) + ".jar";
     }

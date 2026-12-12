@@ -5,6 +5,9 @@ package legacyconnector.v1_7_10.net.minecraftforge.client;
  * that draw in both passes (BuildCraft pipes) read it to decide what to emit. -1 outside chunk meshing.
  */
 public class ForgeHooksClient {
+    /** The stencil bits of the game's framebuffer (the modern one has a stencil buffer of 8 bits). */
+    static int stencilBits = 8;
+
     /** Phantom: legacy code reads it through {@link #mcc$get$worldRenderPass} (per thread, as several chunk threads mesh at once). */
     public static int worldRenderPass = -1;
     private static final ThreadLocal<int[]> WORLD_PASS = ThreadLocal.withInitial(() -> new int[] {-1});

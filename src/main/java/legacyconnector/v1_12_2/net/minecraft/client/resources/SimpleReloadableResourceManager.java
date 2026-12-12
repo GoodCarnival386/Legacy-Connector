@@ -48,6 +48,14 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
         }
     }
 
+    /** Lists a mod's own pack in its domains' stacks, as 1.12's reload did; the stacks' lookups skip it (the game serves those files). */
+    public void mcc$addModPack(IResourcePack pack) {
+        if (pack == null) return;
+        for (String domain : pack.getResourceDomains()) {
+            domainResourceManagers.computeIfAbsent(domain, d -> new FallbackResourceManager(rmMetadataSerializer)).mcc$addServed(pack);
+        }
+    }
+
     /** Listeners told at the start of this reload (see {@link #mcc$reloading}); the notification queued when they registered must not repeat it. */
     private final Set<IResourceManagerReloadListener> toldBeforeStitch = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
 

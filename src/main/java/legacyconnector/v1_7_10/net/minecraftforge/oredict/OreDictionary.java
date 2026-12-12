@@ -24,6 +24,8 @@ public class OreDictionary {
     private static final List<String> idToName = new ArrayList<>();
     private static final Map<String, Integer> nameToId = new HashMap<>();
     private static final List<ArrayList<ItemStack>> idToStack = new ArrayList<>();
+    /** Forge's read-only views of the lists (getOres hands them out); the same lists here, as mods read either by reflection. */
+    private static final List<ArrayList<ItemStack>> idToStackUn = idToStack;
     /** How many stacks registerOre put in each id's list: a list of another size was changed by a mod directly (see getOreIDs). */
     private static final List<Integer> registeredCount = new ArrayList<>();
     /** Ore ids per item object and metadata (-1: any metadata), what registerOre put in the lists; getOreIDs reads it. */

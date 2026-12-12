@@ -195,7 +195,7 @@ public class ModelLoaderRegistry {
 
     /** The game's missing model, as a legacy baked model. */
     public static IBakedModel mcc$missingBaked() {
-        return org.kylepitcock.legacyconnector.v1_12_2.client.Models1122.legacy(net.minecraft.client.Minecraft.getInstance().getModelManager().getMissingModel());
+        return legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelManager.mcc$instance().getMissingModel();
     }
 
     /** The x and y degrees of a model rotation (its constants are named X{x}_Y{y}). */

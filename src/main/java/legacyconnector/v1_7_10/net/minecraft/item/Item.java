@@ -229,6 +229,9 @@ public class Item {
         return getMaxDamage();
     }
 
+    /** Set by the layer: the item declares subtypes but its damage counts wear-like (ItemBridge.wornByDamage). */
+    public boolean mcc$damageCounter;
+
     public boolean isDamageable() {
         return maxDamage > 0 && !hasSubtypes;
     }
@@ -254,7 +257,11 @@ public class Item {
     }
 
     public void setDamage(ItemStack stack, int damage) {
-        stack.mcc$setRawDamage(Math.max(0, damage));
+        // 1.7.10 (Forge): stack.itemDamage = damage, one field for wear and metadata. A stack whose modern item has durability keeps it as wear;
+        // any other (an item with subtypes that counts something in its damage: a gun's spent ammunition) keeps it as its metadata, where
+        // getItemDamage reads it back (as wear the modern stack had no room for it and it stayed 0)
+        if (stack.mcc$modern().isDamageableItem()) stack.mcc$setRawDamage(Math.max(0, damage));
+        else stack.setItemDamage(Math.max(0, damage));
     }
 
     public int getMetadata(int damage) {

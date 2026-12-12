@@ -34,6 +34,14 @@ public final class ModernViews1710 {
     /** A legacy stand-in of a modern screen; displaying it (a mod's sub screen going back to its parent) shows the modern screen. */
     public interface View {
         Screen modern();
+
+        /**
+         * How far the modern screen's content sits to the right of where 1.7.10 drew this screen (legacy code works in the legacy frame; what it places
+         * moves by this much). 0 for screens laid out alike.
+         */
+        default int mcc$offsetX() {
+            return 0;
+        }
     }
 
     public static final class Plain extends LegacyConfigScreens.ModernParent implements View {
@@ -119,13 +127,28 @@ public final class ModernViews1710 {
             this.modern = modern;
         }
 
+        /** {@link View#mcc$offsetX}: the modern inventory minus where 1.7.10's stood. */
+        private int offsetX;
+
         @Override
         public void mcc$initView(Minecraft mc, int width, int height) {
             super.mcc$initView(mc, width, height);
-            this.guiLeft = modern.getGuiLeft();
-            this.guiTop = modern.getGuiTop();
             this.xSize = modern.getXSize();
             this.ySize = modern.getYSize();
+            this.guiTop = modern.getGuiTop();
+            // 1.7.10's InventoryEffectRenderer.initGui moved the inventory right while the player had potion effects (guiLeft = 160 + (width - xSize - 200) / 2),
+            // to make room for the effect list on its left; the modern inventory stays put. Inventory-tab mods place their tabs for the moved one, some by
+            // reading guiLeft, some by adding the same 60 themselves: the legacy side sees 1.7.10's position and what it places moves back by the difference.
+            var player = net.minecraft.client.Minecraft.getInstance().player;
+            boolean effects = player != null && !player.getActiveEffects().isEmpty() && !modern.getRecipeBookComponent().isVisible();
+            int legacyLeft = effects ? 160 + (width - xSize - 200) / 2 : modern.getGuiLeft();
+            this.guiLeft = legacyLeft;
+            this.offsetX = modern.getGuiLeft() - legacyLeft;
+        }
+
+        @Override
+        public int mcc$offsetX() {
+            return offsetX;
         }
 
         @Override
@@ -206,6 +229,7 @@ public final class ModernViews1710 {
     /** Posts the InitGuiEvents for a game screen at its current size: the buttons the handlers added, placed. */
     private static Placed placeButtons(Screen screen) {
         GuiScreen view = of(screen);
+        int dx = view instanceof View v ? v.mcc$offsetX() : 0;
         var buttons = view.mcc$buttons();
         buttons.clear();
         // the screen's own buttons, as GuiButtons, so handlers can find "Mods", place theirs beside it, move or remove vanilla ones
@@ -214,6 +238,7 @@ public final class ModernViews1710 {
         for (GuiEventListener child : new ArrayList<>(screen.children())) {
             if (child instanceof AbstractButton w) {
                 Mirror m = new Mirror(w, idOf(w, index++));
+                m.shift(-dx); // into the legacy frame
                 mirrors.add(m);
                 buttons.add(m);
             }
@@ -231,12 +256,14 @@ public final class ModernViews1710 {
         }
         List<int[]> taken = new ArrayList<>();
         for (Mirror m : mirrors) {
+            m.shift(dx);
             m.syncBack(buttons.contains(m));
             if (buttons.contains(m) && m.visible) taken.add(new int[] {m.xPosition, m.yPosition, m.width, m.height});
         }
         List<GuiButton> added = new ArrayList<>();
         for (Object o : new ArrayList<>(buttons)) {
             if (!(o instanceof GuiButton b) || b instanceof Mirror) continue;
+            b.xPosition += dx; // placed in the legacy frame
             if (b.visible) {
                 // mods placed their buttons for the old layout: one on top of a vanilla button moves to the nearest free spot
                 int[] spot = org.kylepitcock.legacyconnector.client.ButtonPlacement.freeSpot(new int[] {b.xPosition, b.yPosition, b.width, b.height}, taken, screen.width, screen.height);
@@ -307,7 +334,7 @@ public final class ModernViews1710 {
     /** One of the screen's own buttons, as a GuiButton the handlers can read, move, rename, hide or remove. */
     private static final class Mirror extends GuiButton {
         private final AbstractButton widget;
-        private final int x0;
+        private int x0;
         private final int y0;
         private final String text0;
 
@@ -319,6 +346,11 @@ public final class ModernViews1710 {
             this.text0 = displayString;
             this.enabled = widget.active;
             this.visible = widget.visible;
+        }
+
+        void shift(int d) {
+            xPosition += d;
+            x0 += d;
         }
 
         void syncBack(boolean kept) {

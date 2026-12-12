@@ -264,6 +264,12 @@ public class RenderItem implements legacyconnector.v1_12_2.net.minecraft.client.
         }
     }
 
+    /** 1.12's shared overload (mods call it by reflection): -1 with a stack tints by the stack's item colours, else one ARGB colour. */
+    private void renderModel(IBakedModel model, int color, ItemStack stack) {
+        if (color == -1 && stack != null && !stack.isEmpty()) renderModel(model, stack);
+        else renderModel(model, color);
+    }
+
     /** A model's quads in one ARGB colour. */
     public void renderModel(IBakedModel model, int color) {
         mcc$quads(model, net.minecraft.client.renderer.Sheets.translucentItemSheet(), color);

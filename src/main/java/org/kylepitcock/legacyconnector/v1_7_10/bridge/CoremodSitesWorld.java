@@ -1106,12 +1106,27 @@ public final class CoremodSitesWorld {
         }
     }
 
+    /**
+     * The legacy view of the chunk a set-block site fires for, reused while consecutive changes stay in one chunk (a block update packet of the server
+     * changes hundreds of blocks of one section; each view allocates the 1.7.10 chunk's arrays). Views of one chunk are equal, so mods see no difference.
+     */
+    private static final ThreadLocal<java.lang.ref.WeakReference<legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk>> LAST_VIEW = new ThreadLocal<>();
+
+    private static legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk view(LevelChunk chunk) {
+        var world = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(chunk.getLevel());
+        var ref = LAST_VIEW.get();
+        var last = ref == null ? null : ref.get();
+        if (last != null && last.mcc$modern() == chunk && last.worldObj == world) return last;
+        var c = new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(world, chunk);
+        LAST_VIEW.set(new java.lang.ref.WeakReference<>(c));
+        return c;
+    }
+
     /** {@link #SET_BLOCK_PRE}. */
     public static void blockChanging(LevelChunk chunk, BlockPos pos, BlockState state) {
         Level level = chunk.getLevel();
         if (!SET_BLOCK_PRE.active() || !ownThread(level)) return;
-        var world = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level);
-        SET_BLOCK_PRE.fire(new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(world, chunk), pos.getX() & 15, pos.getY(), pos.getZ() & 15,
+        SET_BLOCK_PRE.fire(view(chunk), pos.getX() & 15, pos.getY(), pos.getZ() & 15,
                 BlockBridge.legacyBlock(state), BlockBridge.legacyMeta(state));
     }
 
@@ -1119,8 +1134,7 @@ public final class CoremodSitesWorld {
     public static void blockChanged(LevelChunk chunk, BlockPos pos) {
         Level level = chunk.getLevel();
         if (!SET_BLOCK_POST.active() || !ownThread(level)) return;
-        var world = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level);
-        SET_BLOCK_POST.fire(new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(world, chunk), pos.getX() & 15, pos.getY(), pos.getZ() & 15);
+        SET_BLOCK_POST.fire(view(chunk), pos.getX() & 15, pos.getY(), pos.getZ() & 15);
     }
 
     /** {@link #ENDER_MASK}: whether a hook says the player is masked (the enderman then leaves them alone). */

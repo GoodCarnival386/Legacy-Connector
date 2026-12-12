@@ -27,6 +27,7 @@ public final class ShimAccessWidener {
     public static void main(String[] args) throws IOException {
         int changed = 0;
         int events = 0;
+        int instanceBridges = 0;
         for (String dir : args) {
             Path root = Path.of(dir).resolve("legacyconnector");
             if (!Files.isDirectory(root)) continue;
@@ -49,6 +50,9 @@ public final class ShimAccessWidener {
                 events += ctor;
                 n += ctor;
                 n += openVanillaPrivates(node);
+                int bridges = addInstanceFieldBridges(node);
+                instanceBridges += bridges;
+                n += bridges;
                 if (!widen(node) && n == 0) continue;
                 ClassWriter cw = new ClassWriter(0);
                 node.accept(cw);
@@ -58,6 +62,7 @@ public final class ShimAccessWidener {
             if (added > 0) System.out.println("Declared " + added + " missing legacy fields on hand-written shim classes");
         }
         if (events > 0) System.out.println("Gave " + events + " shim event classes Forge's public no-arg constructor");
+        if (instanceBridges > 0) System.out.println("Gave " + instanceBridges + " virtual shim field accessors an instance form");
         System.out.println("Widened access in " + changed + " shim classes");
     }
 
@@ -297,6 +302,39 @@ public final class ShimAccessWidener {
             n++;
         }
         return n;
+    }
+
+    /**
+     * A virtual shim field is read through a static {@code mcc$get$<name>(Owner)} (written through {@code mcc$set$<name>(Owner, value)}); a legacy
+     * mixin's {@code @Accessor} of that field becomes an {@code @Invoker} of an instance {@code mcc$get$<name>()} (LegacyMixinConfigs.bridgeVirtualAccessors),
+     * which hand-written shims had for a few fields only: the others read the empty phantom (null). Each static pair gets its instance twin here.
+     */
+    static int addInstanceFieldBridges(ClassNode node) {
+        if ((node.access & Opcodes.ACC_INTERFACE) != 0) return 0;
+        String self = "L" + node.name + ";";
+        java.util.Set<String> have = new java.util.HashSet<>();
+        for (var m : node.methods) have.add(m.name + m.desc);
+        java.util.List<org.objectweb.asm.tree.MethodNode> added = new java.util.ArrayList<>();
+        for (var m : node.methods) {
+            if ((m.access & Opcodes.ACC_STATIC) == 0 || !(m.name.startsWith("mcc$get$") || m.name.startsWith("mcc$set$"))) continue;
+            org.objectweb.asm.Type[] args = org.objectweb.asm.Type.getArgumentTypes(m.desc);
+            org.objectweb.asm.Type ret = org.objectweb.asm.Type.getReturnType(m.desc);
+            boolean getter = m.name.startsWith("mcc$get$");
+            if (args.length != (getter ? 1 : 2) || !args[0].getDescriptor().equals(self)) continue;
+            if (getter == (ret.getSort() == org.objectweb.asm.Type.VOID)) continue;
+            String desc = getter ? "()" + ret.getDescriptor() : "(" + args[1].getDescriptor() + ")V";
+            if (!have.add(m.name + desc)) continue;
+            var b = new org.objectweb.asm.tree.MethodNode(Opcodes.ACC_PUBLIC, m.name, desc, null, null);
+            b.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+            if (!getter) b.instructions.add(new org.objectweb.asm.tree.VarInsnNode(args[1].getOpcode(Opcodes.ILOAD), 1));
+            b.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(Opcodes.INVOKESTATIC, node.name, m.name, m.desc, false));
+            b.instructions.add(new org.objectweb.asm.tree.InsnNode(getter ? ret.getOpcode(Opcodes.IRETURN) : Opcodes.RETURN));
+            b.maxStack = getter ? Math.max(1, ret.getSize()) : 1 + args[1].getSize();
+            b.maxLocals = getter ? 1 : 1 + args[1].getSize();
+            added.add(b);
+        }
+        node.methods.addAll(added);
+        return added.size();
     }
 
     static boolean widen(ClassNode node) {
