@@ -854,9 +854,13 @@ public final class OracleSelfTest1122 {
         put(v, "cmp", tv(() -> o.hasComparatorInputOverride(os)));
         put(v, "collide", tv(() -> o.canCollideCheck(os, false)));
         put(v, "ao", tv(() -> o.getAmbientOcclusionLightValue(os)));
-        put(v, "dmg", tv(() -> o.damageDropped(os)));
-        put(v, "drop", steady(r -> droppedName(o, oracleDropped(o, os, r))));
-        put(v, "qty", steady(r -> o.quantityDropped(os, 0, r)));
+        // 1.12's BlockOre picks its drop by identity (this == Blocks.LAPIS_ORE), which the oracle's copies never are: every ore answered
+        // "one of itself". Its drops are left to the shim's ore rules (BlockOre, Vanilla1122.VanillaBlock).
+        if (!(o instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockOre)) {
+            put(v, "dmg", tv(() -> o.damageDropped(os)));
+            put(v, "drop", steady(r -> droppedName(o, oracleDropped(o, os, r))));
+            put(v, "qty", steady(r -> o.quantityDropped(os, 0, r)));
+        }
         put(v, "passable", tv(() -> o.isPassable(ov, at)));
         put(v, "replace", tv(() -> o.isReplaceable(ov, at)));
         put(v, "hard", tv(() -> o.getBlockHardness(os, world, at)));

@@ -51,6 +51,11 @@ public class LegacyProjectileHost extends net.minecraft.world.entity.projectile.
     }
 
     @Override
+    public float maxUpStep() {
+        return legacy != null ? legacy.mcc$localStepHeight() : super.maxUpStep();
+    }
+
+    @Override
     public Entity mcc$legacy() {
         return legacy;
     }
@@ -71,10 +76,25 @@ public class LegacyProjectileHost extends net.minecraft.world.entity.projectile.
         if (accessor == WATCHER && legacy != null && level().isClientSide()) legacy.mcc$dataWatcher().mcc$fromTag(entityData.get(WATCHER));
     }
 
+    private boolean notifyingDead;
+
     @Override
     public void remove(net.minecraft.world.entity.Entity.RemovalReason reason) {
         legacyconnector.v1_7_10.net.minecraft.entity.EntityTracker.mcc$noteRemoved(legacy, level());
         super.remove(reason);
+        if (level() != null && level().isClientSide()) notifyClientRemoved();
+    }
+
+    /** 1.7.10's WorldClient.removeEntityFromWorld called entity.setDead(), where entities stop looping sounds and client helpers. */
+    void notifyClientRemoved() {
+        if (legacy == null || notifyingDead) return;
+        notifyingDead = true;
+        try {
+            legacy.setDead();
+        } catch (RuntimeException | LinkageError ignored) {
+        } finally {
+            notifyingDead = false;
+        }
     }
 
     // ------------------------------------------------------------------ ticking
@@ -147,7 +167,7 @@ public class LegacyProjectileHost extends net.minecraft.world.entity.projectile.
                 try { own = legacy.getCommandSenderName(); } catch (RuntimeException ignored) { } finally { NAMING.set(false); }
             }
             if (own != null && !own.isBlank() && !own.startsWith("entity.")) return net.minecraft.network.chat.Component.literal(own);
-            return net.minecraft.network.chat.Component.literal(legacy.getClass().getSimpleName());
+            return net.minecraft.network.chat.Component.literal(org.kylepitcock.legacyconnector.core.NameMappings.readableName(legacy.getClass().getSimpleName()));
         }
         return super.getTypeName();
     }

@@ -18,7 +18,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Stand-in mods embedded in the distributable jar ({@code META-INF/legacyconnector/standins/}): modern mods that provide a modern
+ * Stand-in mods embedded in the distributable jar ({@code META-INF/legacyconnector/standins/}, each jar as plain entries through
+ * {@link EmbeddedJar}, as the distributable carries no nested archives): modern mods that provide a modern
  * mod id on top of a hosted legacy mod, so add-ons written for the modern mod run on the legacy one. {@code index.txt} lists one per
  * line: {@code <jar file> <provided mod id> <legacy mod id>}. A stand-in is added when a legacy jar declares the legacy mod id and no
  * installed native mod already provides the modern id (a real install always wins). {@code -Dlegacyconnector.standins=false} turns
@@ -120,11 +121,21 @@ final class StandIns {
     }
 
     private static Path extract(Path cacheDir, String file) throws IOException {
+        String stem = file.endsWith(".jar") ? file.substring(0, file.length() - 4) : file;
+        String dir = LoaderFlags.STANDINS_DIR.get();
+        if (dir == null || dir.isBlank()) {
+            // the distributable: the jar is stored as plain entries
+            EmbeddedJar embedded = EmbeddedJar.find(DIR + stem);
+            if (embedded == null) return null;
+            String hash = HexFormat.of().formatHex(embedded.sha256()).substring(0, 16);
+            Path target = cacheDir.resolve("standin-" + stem + "-" + hash + ".jar");
+            if (!Files.exists(target)) embedded.extract(target);
+            return target;
+        }
         try (InputStream in = open(file)) {
             if (in == null) return null;
             byte[] bytes = in.readAllBytes();
             String hash = HexFormat.of().formatHex(SplitPackageResolver.sha256().digest(bytes)).substring(0, 16);
-            String stem = file.endsWith(".jar") ? file.substring(0, file.length() - 4) : file;
             Path target = cacheDir.resolve("standin-" + stem + "-" + hash + ".jar");
             if (!Files.exists(target)) Files.write(target, bytes);
             return target;

@@ -883,7 +883,8 @@ tasks.register('bundleJar', Jar) {
     }
     if (!project.hasProperty('noStandIns')) {
         dependsOn syncStandIns
-        from(standInsDir) { into 'META-INF/legacyconnector/standins' }
+        // the index as a file; each stand-in jar is embedded as plain entries below (no nested archives)
+        from(standInsDir) { into 'META-INF/legacyconnector/standins'; exclude '*.jar' }
     }
     manifest {
         attributes(
@@ -899,6 +900,11 @@ tasks.register('bundleJar', Jar) {
             embedJar(runtimeJar.get().archiveFile.get().asFile, root, 'META-INF/legacyconnector/runtime')
             libsDir.get().asFile.listFiles().findAll { it.name.endsWith('.jar') }.sort().each {
                 embedJar(it, root, "META-INF/legacyconnector/libs/${it.name[0..-5]}")
+            }
+            if (!project.hasProperty('noStandIns')) {
+                (standInsDir.get().asFile.listFiles() ?: []).findAll { it.name.endsWith('.jar') }.sort().each {
+                    embedJar(it, root, "META-INF/legacyconnector/standins/${it.name[0..-5]}")
+                }
             }
         }
         new java.util.zip.ZipFile(archiveFile.get().asFile).withCloseable { zip ->
