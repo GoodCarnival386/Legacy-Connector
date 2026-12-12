@@ -108,6 +108,33 @@ class Mixin1201Test implements Opcodes {
     }
 
     @Test
+    void uniqueHelperOfAGoneShadowGoesWithItsHandlerAndPlainMethodsAnswerADefault() {
+        ClassNode n = mixin("m/RegionMixin", "net/minecraft/server/level/WorldGenRegion");
+        org.objectweb.asm.tree.FieldNode gone = new org.objectweb.asm.tree.FieldNode(ACC_PRIVATE, "cache", "Ljava/util/List;", null, null);
+        gone.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n.fields.add(gone);
+        MethodNode helper = new MethodNode(ACC_PRIVATE, "helper", "()V", null, null);
+        helper.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Unique;")));
+        helper.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        helper.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETFIELD, n.name, "cache", "Ljava/util/List;"));
+        helper.instructions.add(new org.objectweb.asm.tree.InsnNode(POP));
+        helper.instructions.add(new org.objectweb.asm.tree.InsnNode(RETURN));
+        MethodNode handler = new MethodNode(ACC_PRIVATE, "handler", "()V", null, null);
+        inject(handler, "Lorg/spongepowered/asm/mixin/injection/Inject;", "getChunk", "Lfoo;bar()V", 1);
+        handler.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        handler.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKEVIRTUAL, n.name, "helper", "()V", false));
+        handler.instructions.add(new org.objectweb.asm.tree.InsnNode(RETURN));
+        MethodNode other = new MethodNode(ACC_PRIVATE, "other", "()V", null, null);
+        n.methods.add(helper);
+        n.methods.add(handler);
+        n.methods.add(other);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        assertEquals(Set.of(), st.droppedClasses);
+        assertEquals(List.of("other"), n.methods.stream().map(m -> m.name).toList());
+    }
+
+    @Test
     void mixinWithMissingMinecraftTargetIsDropped() {
         ClassNode gone = mixin("m/GoneMixin", "net/minecraft/world/item/alchemy/PotionUtils");
         ClassNode there = mixin("m/ThereMixin", "net/minecraft/world/item/ItemStack");

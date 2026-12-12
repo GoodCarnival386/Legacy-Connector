@@ -384,23 +384,20 @@ final class Mixin1201 {
         for (FieldNode f : node.fields) {
             if (!plainShadow(f.invisibleAnnotations, f.visibleAnnotations) || !Boolean.FALSE.equals(hasMember(target, f.name + ":" + f.desc, false, h, new java.util.HashSet<>()))) continue;
             Set<MethodNode> u = users.getOrDefault(f.name + ":" + f.desc, Set.of());
-            if (u.stream().allMatch(m -> isLoneHandler(m, users))) {
+            // the field has a stand-in helper (AreaEffectCloud.effects): reads go to it, the shadow goes
+            String helper = REMOVED_INSTANCE_FIELDS.get(target + "." + f.name);
+            if (helper != null && redirectFieldReads(node, f, helper)) {
                 goneFields.add(f);
-                handlers.addAll(u);
-            } else if (u.stream().allMatch(m -> isLoneHandler(m, users) || isPlainMethod(m))) {
-                // plain methods (an interface the mixin adds to the target) read the gone field: they answer a default, the mixin and its interface stay
-                goneFields.add(f);
-                for (MethodNode m : u) (isPlainMethod(m) ? stubbed : handlers).add(m);
+                continue;
             }
+            if (classifyUsers(u, users, handlers, stubbed)) goneFields.add(f);
         }
         for (MethodNode s : node.methods) {
             if (!plainShadow(s.invisibleAnnotations, s.visibleAnnotations) || !Boolean.FALSE.equals(hasMember(target, s.name + s.desc, true, h, new java.util.HashSet<>()))) continue;
             Set<MethodNode> u = users.getOrDefault(s.name + s.desc, Set.of());
-            if (u.stream().allMatch(m -> isLoneHandler(m, users))) {
-                goneMethods.add(s);
-                handlers.addAll(u);
-            }
+            if (classifyUsers(u, users, handlers, stubbed)) goneMethods.add(s);
         }
+        stubbed.removeAll(handlers);
         node.fields.removeAll(goneFields);
         node.methods.removeAll(goneMethods);
         node.methods.removeAll(handlers);
@@ -476,11 +473,45 @@ final class Mixin1201 {
         return 1;
     }
 
+    /**
+     * Sorts the methods that use a gone {@code @Shadow} member: injector handlers nobody else calls are dropped; a plain or {@code @Unique} helper that only such
+     * handlers call goes with them (the feature is skipped, nothing throws); any other plain method (an implemented interface method) answers a default.
+     * False when a user is something else (the shadow then stays and the mixin is dropped as before).
+     */
+    private static boolean classifyUsers(Set<MethodNode> u, java.util.Map<String, Set<MethodNode>> users, Set<MethodNode> handlers, Set<MethodNode> stubbed) {
+        for (MethodNode m : u) if (!isLoneHandler(m, users) && !isPlainMethod(m)) return false;
+        for (MethodNode m : u) {
+            if (isLoneHandler(m, users)) { handlers.add(m); continue; }
+            Set<MethodNode> callers = users.getOrDefault(m.name + m.desc, Set.of());
+            if (!callers.isEmpty() && (m.access & org.objectweb.asm.Opcodes.ACC_PUBLIC) == 0 && callers.stream().allMatch(c -> isLoneHandler(c, users))) {
+                handlers.add(m);
+                handlers.addAll(callers);
+            } else stubbed.add(m);
+        }
+        return true;
+    }
+
+    /** Reads of a gone shadow field that has a helper ({@link #REMOVED_INSTANCE_FIELDS}) call it; false (nothing changed) when the field is also written. */
+    private static boolean redirectFieldReads(ClassNode node, FieldNode f, String helper) {
+        List<org.objectweb.asm.tree.FieldInsnNode> reads = new ArrayList<>();
+        for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+            if (in instanceof org.objectweb.asm.tree.FieldInsnNode fi && fi.owner.equals(node.name) && fi.name.equals(f.name) && fi.desc.equals(f.desc)) {
+                if (fi.getOpcode() != org.objectweb.asm.Opcodes.GETFIELD) return false;
+                reads.add(fi);
+            }
+        }
+        for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+            if (in instanceof org.objectweb.asm.tree.FieldInsnNode fi && reads.contains(fi))
+                m.instructions.set(fi, new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round6Compat", helper, "(Ljava/lang/Object;)" + f.desc, false));
+        }
+        return true;
+    }
+
     /** A method with no Mixin annotation at all, no abstract/native/constructor: ordinary code of the mixin (an implemented interface method, a helper). */
     private static boolean isPlainMethod(MethodNode m) {
         if ((m.access & (org.objectweb.asm.Opcodes.ACC_ABSTRACT | org.objectweb.asm.Opcodes.ACC_NATIVE)) != 0 || m.name.startsWith("<")) return false;
         for (List<AnnotationNode> l : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
-            if (l != null) for (AnnotationNode a : l) if (ours(a.desc)) return false;
+            if (l != null) for (AnnotationNode a : l) if (ours(a.desc) && !a.desc.equals("Lorg/spongepowered/asm/mixin/Unique;")) return false;
         }
         return true;
     }
