@@ -44,6 +44,13 @@ public final class LegacyConnectorJadePlugin implements IWailaPlugin {
         registration.registerBlockComponent(new Blocks(), net.minecraft.world.level.block.Block.class);
         registration.registerEntityComponent(new Entities(), net.minecraft.world.entity.Entity.class);
         LegacyJade1122.registerClient(registration);
+        // a body part of a multi-part legacy mob is an entity of its own: point the tooltip at the mob it belongs to
+        registration.addRayTraceCallback((hit, accessor, original) -> {
+            if (!(accessor instanceof EntityAccessor ea) || ea.getEntity() == null) return accessor;
+            var parent = org.kylepitcock.legacyconnector.v1_7_10.entity.EntityParts1710.parentOf(ea.getEntity());
+            if (parent == null) return accessor;
+            return registration.entityAccessor().from(ea).entity(parent).hit(new net.minecraft.world.phys.EntityHitResult(parent, hit.getLocation())).build();
+        });
     }
 
     @Override
