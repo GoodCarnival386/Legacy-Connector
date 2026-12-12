@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Function;
@@ -32,6 +33,8 @@ final class ColorJars {
     int unreadable;
     /** RPLE's jar, null when the user has none. */
     Path rple;
+    /** RPLE's own named colors (constant name to {@code 0xRGB}), read from its jar; empty without it. */
+    Map<String, Integer> palette = Map.of();
     /** Mod jars other than RPLE's that register colors. */
     final List<String> registering = new ArrayList<>();
 
@@ -54,6 +57,7 @@ final class ColorJars {
                 ColorizerCalls reader = new ColorizerCalls(name -> bytes(rpleZip, name));
                 reader.read(bytes(rpleZip, DEFAULTS));
                 out.add(reader);
+                out.palette = Map.copyOf(reader.colorFields("com/falsepattern/rple/api/common/color/DefaultColor"));
             }
             for (Path jar : rest) {
                 if (out.readMod(jar, rpleZip)) out.registering.add(jar.getFileName().toString());

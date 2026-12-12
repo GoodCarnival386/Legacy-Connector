@@ -146,6 +146,7 @@ class ColorJarsTest {
         assertEquals("z-rple.jar", jars.rple.getFileName().toString());
         assertEquals(List.of("a-mod.jar"), jars.registering);
         assertEquals(0, jars.unreadable);
+        assertEquals(Map.of("FIRST", 0xABC, "TEAL", 0x0AA), jars.palette); // RPLE's named colors, for the hosted API
 
         BlockColors.Table t = LightColors.table(jars.calls, (owner, field) -> owner.equals("mod/Blocks") && field.equals("glass") ? "Mod:glass" : null);
         assertEquals(0xF00, t.brightness.get("Mod:lamp").at(2)); // the mod's call comes after the defaults

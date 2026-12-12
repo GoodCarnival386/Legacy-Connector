@@ -183,9 +183,17 @@ blocks (`compat/rple`). The colors come from, first match per block:
 
 1. `config/rple/custom_colors.json`: the user's own file.
 2. `config/rple/generated_colors.json`: the dump RPLE wrote in the 1.7.10 instance. Vanilla blocks listed with `light_value:N` are ignored (no color was chosen for them).
-3. The default table in the user's own RPLE jar and the colors other mods register through RPLE's API, if the jars are in `mods` or
-   `mods/1.7.10`. The calls are read from the class files; nothing of RPLE runs or ships with Legacy Connector. Colors a mod computes at run
-   time, or gives to vanilla's block fields, are skipped.
+3. The colors mods register through RPLE's API in its registration event (`BlockColorRegistrationEvent`). Legacy Connector hosts RPLE's
+   API (its own implementation under `com/falsepattern/rple/api`, bridge `bridges.rple.enabled`; RPLE itself never loads), posts the event once
+   after every mod has loaded, and so also gets colors that mods register in loops or work out while loading.
+4. The default table in the user's own RPLE jar and the calls of other mods' jars in `mods` or `mods/1.7.10`, read from the class files.
+   The named colors (`DefaultColor`) take the values of the user's RPLE jar when it is there.
+
+Colors worked out while the game runs: blocks that implement RPLE's `RPLECustomBlockBrightness` or `RPLECustomBlockTranslucency`, entities
+with `RPLECustomEntityBrightness`, items with `RPLECustomItemBrightness`, and the entity and item color functions mods register, are asked
+by Colorful Lighting each time it needs the color, through its light color provider API (`LightColorProviders`). A block's answer is cached per position and asked again when the block or its block entity changes, plus a slow
+round-robin refresh. An upstream Colorful Lighting without that API keeps only the colors of the files (one log line says so). Colors given to
+vanilla's block fields are still skipped.
 
 Palette names, `light_value:N` and `0xRGB` work as in RPLE. Ids are the 1.7.10 ones (`Mod:block` or `Mod:block:meta`); renamed ids, subtypes that
 became blocks of their own, deepslate twins of ores and vanilla's flattening are followed, and a metadata value becomes the state `meta=N`.

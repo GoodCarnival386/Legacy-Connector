@@ -136,6 +136,11 @@ final class ColorizerCalls {
     }
 
     /** The named colors a class holds in static fields, {@code static final X NAME = new X(..., 0xRGB)} (its enum constants too). */
+    /** The named colors of {@code owner}'s static fields (constant name to {@code 0xRGB}); see {@link #readColorFields}. */
+    Map<String, Integer> colorFields(String owner) {
+        return colorFields.computeIfAbsent(owner, this::readColorFields);
+    }
+
     private Map<String, Integer> readColorFields(String owner) {
         Map<String, Integer> out = new HashMap<>();
         byte[] bytes = classes.apply(owner);

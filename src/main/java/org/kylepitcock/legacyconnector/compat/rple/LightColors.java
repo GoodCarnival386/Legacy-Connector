@@ -37,6 +37,7 @@ public final class LightColors {
         Path game = FMLPaths.GAMEDIR.get();
         Path mods = FMLPaths.MODSDIR.get();
         // searching the jars takes a moment the first time: done while the game loads
+        HostedRple.registerProviders(); // colors legacy blocks, entities and items work out while the game runs
         CompletableFuture<ColorJars> jars = CompletableFuture.supplyAsync(() -> ColorJars.scan(List.of(mods, mods.resolve("1.7.10")),
                 game.resolve(".legacyconnector").resolve("light-color-jars.txt")));
         GeneratedPack.addLateContributor((type, out) -> {
@@ -82,10 +83,13 @@ public final class LightColors {
             BlockColors.Table custom = read(config.resolve("custom_colors.json"), false);
             BlockColors.Table rest = read(config.resolve("generated_colors.json"), true);
             ColorJars scanned = jars.join();
+            // the mods' registration events first (run once, after every mod loaded), then the calls read from the jars
+            rest.fillFrom(HostedRple.postRegistrations(scanned.palette));
             BlockColors.Table registered = table(scanned.calls, HostedBlocks::idOfField);
             registered.unreadable += scanned.unreadable;
             rest.fillFrom(registered);
             rest.removeAll(custom);
+            HostedRple.setConfigured(custom, rest);
             int skipped = custom.unreadable + rest.unreadable;
             if (scanned.rple != null || !custom.brightness.isEmpty() || !rest.brightness.isEmpty() || skipped > 0) {
                 LOG.info("Legacy light colors: {} light source(s) in custom_colors.json, {} in generated_colors.json and the jars ({}); {} entries skipped (vanilla's own blocks, unknown names, values made at run time)",

@@ -27,7 +27,11 @@ public final class CompatLibraryBridges {
             // Fluidlogged API (1.12.2, mod id fluidlogged_api): fluids inside blocks are 1.21.1's own waterlogging. The jar (and its 109 coremod
             // hooks into the removed 1.12 fluid code) is not loaded; its public API runs on the modern fluid state (shim
             // legacyconnector/v1_12_2/git/jbredwards/fluidlogged_api/api, runtime v1_12_2/compat/fluidlogged). Toggle bridges.fluidlogged.enabled.
-            new Bridge("fluidlogged_api", "git/jbredwards/fluidlogged_api/api/", null, "fluidlogged")),
+            new Bridge("fluidlogged_api", "git/jbredwards/fluidlogged_api/api/", null, "fluidlogged"),
+            // RPLE (1.7.10 colored lighting) is an engine mod and never loads; with the modern Colorful Lighting installed its API is hosted
+            // (shim legacyconnector/v1_7_10/com/falsepattern/rple/api, runtime compat/rple/HostedRple): mods' registration events run and the
+            // colors their blocks, entities and items work out while the game runs reach Colorful Lighting. Toggle bridges.rple.enabled.
+            new Bridge("rple", "com/falsepattern/rple/api/", "colorful_lighting", "rple")),
             // Forestry 4 internals that add-ons extend or call (Magic Bees' magic apiary and effect ring): exact classes, re-implemented in
             // the shim (legacyconnector/v1_7_10/forestry); the rest of Forestry's internals is not bridged.
             java.util.stream.Stream.of("apiculture/IApiary", "apiculture/inventory/IApiaryInventory", "apiculture/ApiaryBeeListener",
