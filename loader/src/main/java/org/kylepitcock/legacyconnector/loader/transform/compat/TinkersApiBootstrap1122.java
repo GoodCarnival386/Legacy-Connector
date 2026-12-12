@@ -27,6 +27,19 @@ public final class TinkersApiBootstrap1122 {
             }
             return;
         }
+        if (node.name.equals("slimeknights/tconstruct/smeltery/TinkerSmeltery")) {
+            // The smeltery module never runs next to the native mod, so its cast item stacks (castIngot, castNugget, ...) stay null. Addons'
+            // MaterialIntegration.integrate calls this method for every ore dictionary fluid and RecipeMatch.ofNBT(null) threw in init (TAIGA, #496).
+            // The native mod owns melting and casting of ore dictionary items.
+            for (MethodNode method : node.methods) {
+                if (!method.name.equals("registerOredictMeltingCasting") || !method.desc.equals("(Lnet/minecraftforge/fluids/Fluid;Ljava/lang/String;)V")) continue;
+                method.instructions.clear();
+                method.tryCatchBlocks.clear();
+                if (method.localVariables != null) method.localVariables.clear();
+                method.instructions.add(new InsnNode(Opcodes.RETURN));
+            }
+            return;
+        }
         if (!node.name.equals("slimeknights/tconstruct/TConstruct")) return;
         for (MethodNode method : node.methods) {
             if (!method.name.equals("<clinit>")) continue;
