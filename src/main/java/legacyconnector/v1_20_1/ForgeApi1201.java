@@ -357,7 +357,7 @@ public final class ForgeApi1201 {
         return register.register(name, () -> {
             Object value = supplier.get();
             if (value == null) throw new NullPointerException("The supplier of " + register.getRegistryKey().location() + " entry '" + name + "' returned null");
-            if (value instanceof String texture && register.getRegistryKey().equals(net.minecraft.core.registries.Registries.DECORATED_POT_PATTERNS)) return legacyCodecValue(register.getRegistryKey(), texture);
+            if (value instanceof String texture && register.getRegistryKey().equals(net.minecraft.core.registries.Registries.DECORATED_POT_PATTERN)) return legacyCodecValue(register.getRegistryKey(), texture);
             return value instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> m ? m.codec() : unregistered(register.getRegistryKey().location(), value);
         });
     }
@@ -407,7 +407,7 @@ public final class ForgeApi1201 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Object legacyCodecValue(net.minecraft.resources.ResourceKey key, Object value) {
         // 1.20.1's decorated pot pattern registry held the texture name (a String); 1.21.1 holds DecoratedPotPattern(assetId)
-        if (value instanceof String texture && net.minecraft.core.registries.Registries.DECORATED_POT_PATTERNS.equals(key)) {
+        if (value instanceof String texture && net.minecraft.core.registries.Registries.DECORATED_POT_PATTERN.equals(key)) {
             return new net.minecraft.world.level.block.entity.DecoratedPotPattern(ResourceLocation.parse(texture));
         }
         if (!(value instanceof com.mojang.serialization.Codec<?> codec) || !mapCodecRegistry(key)) return value;
