@@ -39,6 +39,9 @@ public interface IForgeRegistry<V extends IForgeRegistryEntry<V>> extends Iterab
         synchronized (IForgeRegistryInternal.SLAVE_MAPS) {
             var maps = IForgeRegistryInternal.SLAVE_MAPS.get(this);
             Object map = maps == null ? null : maps.get(slaveMapName);
+            // Forge's own slave maps, which its registry callbacks kept: a live view over the registry here
+            if (map == null && slaveMapName != null && this == legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.ForgeRegistries.ENTITIES && "forge:entity_class_to_entry".equals(slaveMapName.toString()))
+                map = legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.EntityRegistry.mcc$get$entityClassEntries(null);
             return type != null && type.isInstance(map) ? (T) map : null;
         }
     }

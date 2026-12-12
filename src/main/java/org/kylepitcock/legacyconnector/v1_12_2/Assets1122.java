@@ -420,6 +420,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             {"unlit_redstone_torch", "redstone_torch_off"}, {"unlit_redstone_torch_wall", "redstone_wall_torch_off"},
             {"comparator_unlit", "comparator"}, {"comparator_unlit_subtract", "comparator_subtract"},
             {"comparator_lit", "comparator_on"}, {"comparator_lit_subtract", "comparator_on_subtract"},
+            // the vanilla models of single blocks 1.13 renamed (a mod table naming "enchanting_table_base" with its own top, side and bottom)
+            {"enchanting_table_base", "enchanting_table"}, {"anvil_undamaged", "anvil"}, {"anvil_slightly_damaged", "chipped_anvil"}, {"anvil_very_damaged", "damaged_anvil"}, {"farmland_dry", "farmland"}, {"hopper_down", "hopper"}, {"repeater_1tick", "repeater"}, {"end_portal_frame_empty", "end_portal_frame"},
     };
 
     /** Writes a model file of the old name that only names the renamed vanilla model as its parent. */
@@ -715,6 +717,19 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             item.addProperty("parent", resolved.get("model").getAsString());
             applyItemTransform(item, alt);
             return item;
+        }
+        if (m.equals("forge:forgebucket") || m.equals("forge:bucket")) {
+            // Forge's dynamic bucket (a mod's own bucket: its "base", the stack's fluid and its "cover" on top): drawn as the empty bucket, the
+            // base with the cover over it; Forge's default base is the vanilla bucket
+            JsonObject t = alt.has("textures") && alt.get("textures").isJsonObject() ? alt.getAsJsonObject("textures") : new JsonObject();
+            JsonObject model = new JsonObject();
+            model.addProperty("parent", "minecraft:item/generated");
+            JsonObject textures = new JsonObject();
+            textures.addProperty("layer0", t.has("base") && t.get("base").isJsonPrimitive() ? lowerRef(t.get("base").getAsString()) : "minecraft:item/bucket");
+            if (t.has("cover") && t.get("cover").isJsonPrimitive()) textures.addProperty("layer1", lowerRef(t.get("cover").getAsString()));
+            model.add("textures", textures);
+            applyItemTransform(model, alt);
+            return model;
         }
         if (!(alt.has("textures") && alt.get("textures").isJsonObject() && alt.getAsJsonObject("textures").size() > 0)) return null;
         String parent;
@@ -2277,7 +2292,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             Map.entry("block/iron_door_bottom_rh", "block/iron_door_bottom_right"), Map.entry("block/iron_door_top_rh", "block/iron_door_top_right"),
             Map.entry("block/normal_rail_flat", "block/rail_flat"), Map.entry("block/normal_rail_curved", "block/rail_curved"),
             Map.entry("block/normal_rail_raised_ne", "block/template_rail_raised_ne"), Map.entry("block/normal_rail_raised_sw", "block/template_rail_raised_sw"),
-            Map.entry("block/portal_ns", "block/nether_portal_ns"), Map.entry("block/portal_ew", "block/nether_portal_ew"));
+            Map.entry("block/portal_ns", "block/nether_portal_ns"), Map.entry("block/portal_ew", "block/nether_portal_ew"),
+            Map.entry("block/enchanting_table_base", "block/enchanting_table"), Map.entry("block/anvil_undamaged", "block/anvil"), Map.entry("block/anvil_slightly_damaged", "block/chipped_anvil"), Map.entry("block/anvil_very_damaged", "block/damaged_anvil"), Map.entry("block/farmland_dry", "block/farmland"), Map.entry("block/hopper_down", "block/hopper"), Map.entry("block/repeater_1tick", "block/repeater"), Map.entry("block/end_portal_frame_empty", "block/end_portal_frame"));
 
     /** The 1.13+ name of a vanilla model path 1.12 had under another name ("block/half_slab" is "block/slab"), or null. */
     public static String renamedVanillaModel(String path) {

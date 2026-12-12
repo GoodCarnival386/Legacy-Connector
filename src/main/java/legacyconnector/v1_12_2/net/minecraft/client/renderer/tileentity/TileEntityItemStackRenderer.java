@@ -2,7 +2,7 @@ package legacyconnector.v1_12_2.net.minecraft.client.renderer.tileentity;
 
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 
-/** Draws items whose model is "built in" (Item.setTileEntityItemStackRenderer); the base renderer draws nothing for mod items. */
+/** Draws items whose model is "built in" (Item.setTileEntityItemStackRenderer); the base renderer draws the tile entity registered for the item, as Forge's did. */
 public class TileEntityItemStackRenderer {
     public static TileEntityItemStackRenderer instance = new TileEntityItemStackRenderer();
 
@@ -11,6 +11,8 @@ public class TileEntityItemStackRenderer {
         renderByItem(itemStackIn, 1.0F);
     }
 
+    /** Forge's base renderer: the tile entity renderer of the class registered for the item (ForgeHooksClient.registerTESRItemStack). */
     public void renderByItem(ItemStack itemStackIn, float partialTicks) {
+        org.kylepitcock.legacyconnector.v1_12_2.client.LegacyItemStackRenderer1122.drawRegisteredTile(itemStackIn);
     }
 }

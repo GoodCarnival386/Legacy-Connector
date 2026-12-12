@@ -78,7 +78,7 @@ public final class LegacyJarInspector {
             // A Forge 1.20.1 mod speaks mods.toml: it is ours (in-place remap), unlike a NeoForge or later Forge mod.
             // (multi-loader jars also carry fabric.mod.json / quilt.mod.json: those are dropped when the jar is translated)
             // (not when mods.toml is a template left in a 1.7.x jar: mcmod.info, no minecraft dependency, cpw.mods.fml code and no net.minecraftforge.fml code)
-            boolean templateToml = strayTemplateModsToml(zip) || mismatchedEarlyModsToml(zip, path) || staleForgeModsToml(zip, path);
+            boolean templateToml = strayTemplateModsToml(zip) || mismatchedEarlyModsToml(zip, path) || staleForgeModsToml(zip, path) || universalLegacyJar(zip);
             // A 1.20.x jar that ships neoforge.mods.toml too (Terralith: both files, the same text, Minecraft pinned to [1.20,1.21)) is no NeoForge 1.21.1 mod:
             // NeoForge would reject it or ignore its data. Decided by the Minecraft range the neoforge file declares.
             if (!templateToml && zip.getEntry("META-INF/neoforge.mods.toml") != null) {
@@ -1006,6 +1006,53 @@ public final class LegacyJarInspector {
      * names one mod, any minecraft dependency is that mod's own, a 1.12 {@code @Mod} has that id and accepts 1.12.2, and the mod's
      * mcmod.info entry, if there is one, is for 1.12.2.
      */
+    /**
+     * One jar for several Minecraft versions (a mod's single Forge build: an mcmod.info and an FML core plugin for 1.8-1.12, a mods.toml for
+     * Forge 25+ with no Minecraft range). Its mods.toml was written for the Forge of 1.13-1.16, not for 1.20.1, so the jar is the legacy mod it also is:
+     * read as a 1.20.1 mod it kept its stand-ins for vanilla classes in net.minecraft packages (which split the game's module) and its modern
+     * Forge JS coremods. A Minecraft range that includes 1.20.1, or a Forge range from 1.20's (47) up, keeps it a 1.20.1 mod.
+     */
+    static boolean universalLegacyJar(ZipFile zip) throws IOException {
+        ZipEntry toml = zip.getEntry("META-INF/mods.toml");
+        if (toml == null || zip.getEntry("mcmod.info") == null || zip.getEntry("META-INF/neoforge.mods.toml") != null
+                || zip.getEntry("fabric.mod.json") != null || zip.getEntry("quilt.mod.json") != null) return false;
+        String text;
+        try (InputStream in = zip.getInputStream(toml)) {
+            text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        int loader = loaderLowerBound(text);
+        if (loader < 0 || loader >= 47) return false;
+        String mc = dependencyRange(text, "minecraft");
+        // a jar that pins a Minecraft version says which version it is for (decided by the other checks); this one names none
+        if (mc != null) return false;
+        String forge = dependencyRange(text, "forge");
+        if (forge != null && lowerBoundMajor(forge) >= 47) return false;
+        if (legacyCorePlugin(zip)) return true;
+        for (var entries = zip.entries(); entries.hasMoreElements(); ) {
+            ZipEntry entry = entries.nextElement();
+            if (entry.isDirectory() || !entry.getName().endsWith(".class")) continue;
+            try (InputStream in = zip.getInputStream(entry)) {
+                ClassReader reader = new ClassReader(in.readAllBytes());
+                if (!constantPoolText(reader).contains(MOD_1_12)) continue;
+                boolean[] modid = {false};
+                reader.accept(new ClassVisitor(Opcodes.ASM9) {
+                    @Override public AnnotationVisitor visitAnnotation(String descriptor, boolean visible) {
+                        if (!descriptor.equals(MOD_1_12)) return null;
+                        return new AnnotationVisitor(Opcodes.ASM9) {
+                            @Override public void visit(String name, Object value) {
+                                if ("modid".equals(name)) modid[0] = true;
+                            }
+                        };
+                    }
+                }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+                if (modid[0]) return true;
+            } catch (RuntimeException e) {
+                // an unreadable class decides nothing
+            }
+        }
+        return false;
+    }
+
     static boolean staleForgeModsToml(ZipFile zip) throws IOException {
         return staleForgeModsToml(zip, null);
     }
@@ -1199,7 +1246,9 @@ public final class LegacyJarInspector {
     }
 
     private static boolean legacyCorePlugin(ZipFile zip) throws IOException {
-        try (InputStream in = zip.getInputStream(zip.getEntry(JarFile.MANIFEST_NAME))) {
+        ZipEntry manifest = zip.getEntry(JarFile.MANIFEST_NAME);
+        if (manifest == null) return false;
+        try (InputStream in = zip.getInputStream(manifest)) {
             return new Manifest(in).getMainAttributes().getValue("FMLCorePlugin") != null;
         }
     }

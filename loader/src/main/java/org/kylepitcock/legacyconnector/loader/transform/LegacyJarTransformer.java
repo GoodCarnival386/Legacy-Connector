@@ -767,6 +767,8 @@ public final class LegacyJarTransformer {
         for (ClassNode node : nodes.values()) absent += AbsentDependencyStubber.apply(node, hierarchy, result.links);
         if (absent > 0) result.notes.add(absent + " method(s) use mods that are not installed; they throw NoClassDefFoundError if called");
         BetaCombatProvenance.apply(nodes,hierarchy,version,result.notes);
+        // enum lookups by name that must also reach the shim's class-backed enums (EnumLookups)
+        result.compatRedirects += EnumLookups.apply(nodes);
         int buildHeightChecks = 0;
         int intPools = 0;
         int floorClamps = 0;
