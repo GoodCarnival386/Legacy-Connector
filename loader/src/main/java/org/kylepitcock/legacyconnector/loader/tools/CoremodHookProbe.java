@@ -62,6 +62,7 @@ public final class CoremodHookProbe {
             e.getValue().forEach(System.out::println);
         }
         System.out.println(changes.size() + " transformed class version(s)");
+        for (var swap : org.kylepitcock.legacyconnector.loader.transform.CoremodClassSwaps.swaps(changes)) System.out.println("class swap: " + swap.toString().replace('\t', ' '));
         // The classes of the mod jars themselves (a coremod that extends another mod's class): applied at translation, listed here.
         Map<String, List<String>> modReport = new LinkedHashMap<>();
         for (CoremodHookScan.Change c : CoremodModTargets.scan(transformers, jars)) {

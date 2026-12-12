@@ -10,7 +10,6 @@ public final class Compat1122 {
 
     public static void register() {
         FoundryMaterials1122.register();
-        org.kylepitcock.legacyconnector.compat.mods.galacticraft.GalacticraftPlayerHooks1122.register();
     }
 
     public static void beforePreInit() {

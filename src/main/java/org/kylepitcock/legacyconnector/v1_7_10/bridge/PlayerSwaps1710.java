@@ -1,0 +1,146 @@
+package org.kylepitcock.legacyconnector.v1_7_10.bridge;
+
+import java.util.concurrent.Callable;
+import legacyconnector.v1_7_10.net.minecraft.entity.Entity;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import org.kylepitcock.legacyconnector.core.swap.AbstractPlayerSwaps;
+import org.kylepitcock.legacyconnector.core.swap.ClassSwaps;
+import org.kylepitcock.legacyconnector.core.swap.PlayerSwapRuntime;
+import org.kylepitcock.legacyconnector.core.swap.SwapSlot;
+
+/**
+ * 1.7.10's side of the class swap ({@link ClassSwaps}): {@code ServerConfigurationManager} constructs a mod subclass of {@code EntityPlayerMP}
+ * (Galacticraft's {@code GCEntityPlayerMP}), {@code PlayerControllerMP} one of {@code EntityClientPlayerMP}, {@code NetHandlerPlayClient} one of
+ * {@code EntityOtherPlayerMP}. Shared with 1.12.2 in {@link AbstractPlayerSwaps}; 1.7.10 has {@code mountEntity(vehicle)} for boarding and leaving a vehicle
+ * and no {@code isSpectator}.
+ */
+public final class PlayerSwaps1710 extends AbstractPlayerSwaps {
+    private static final PlayerSwaps1710 INSTANCE = new PlayerSwaps1710();
+
+    private PlayerSwaps1710() {}
+
+    /** Called when the 1.7.10 bridges start (see {@link PlayerSwaps1122#register}). */
+    public static void register(net.neoforged.bus.api.IEventBus gameBus) {
+        if (!ClassSwaps.ACTIVE) return;
+        PlayerSwapRuntime.register(INSTANCE);
+        gameBus.addListener((net.neoforged.neoforge.event.server.ServerStartingEvent e) -> INSTANCE.report());
+    }
+
+    /** The view for {@code EntityBridge.create}: the swapped mod class, or null. */
+    public static Entity view(Player modern) {
+        return (Entity) INSTANCE.swappedView(modern);
+    }
+
+    @Override
+    protected String mc() {
+        return "1.7.10";
+    }
+
+    @Override
+    protected String shim() {
+        return "legacyconnector.v1_7_10.";
+    }
+
+    @Override
+    protected String vanillaClass(Player player) {
+        if (player instanceof net.neoforged.neoforge.common.util.FakePlayer) return null;
+        if (player instanceof ServerPlayer) return "net/minecraft/entity/player/EntityPlayerMP";
+        if (!player.level().isClientSide()) return null;
+        for (Class<?> c = player.getClass(); c != null; c = c.getSuperclass()) {
+            String n = c.getName();
+            if (n.equals("net.minecraft.client.player.LocalPlayer")) return "net/minecraft/client/entity/EntityClientPlayerMP";
+            if (n.equals("net.minecraft.client.player.RemotePlayer")) return "net/minecraft/client/entity/EntityOtherPlayerMP";
+        }
+        return null;
+    }
+
+    @Override
+    protected Object currentView(Player player) {
+        return EntityBridge.wrap(player);
+    }
+
+    @Override
+    protected Object construct(Player player, Callable<?> constructor) throws ReflectiveOperationException {
+        Entity view = (Entity) EntityBridge.construct(player, constructor);
+        if (view.mcc$entity != player) view.mcc$entity = player;
+        return view;
+    }
+
+    @Override
+    protected Object argument(Class<?> type, Player player) {
+        if (legacyconnector.v1_7_10.net.minecraft.world.World.class.isAssignableFrom(type)) {
+            var world = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(player.level());
+            return type.isInstance(world) ? world : null;
+        }
+        if (type == legacyconnector.v1_7_10.net.minecraft.server.MinecraftServer.class && player instanceof ServerPlayer sp) {
+            return legacyconnector.v1_7_10.net.minecraft.server.MinecraftServer.mcc$wrap(sp.server);
+        }
+        if (type == com.mojang.authlib.GameProfile.class) return player.getGameProfile();
+        if (type == legacyconnector.v1_7_10.net.minecraft.client.Minecraft.class) return legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
+        return null;
+    }
+
+    @Override
+    protected String methodName(SwapSlot slot) {
+        return switch (slot) {
+            case TICK -> "onUpdate";
+            case LIVING_UPDATE -> "onLivingUpdate";
+            case RIDE -> "updateRidden";
+            case DISMOUNT, MOUNT -> "mountEntity";
+            case MOVE -> "moveEntity";
+            case WAKE -> "wakeUpPlayer";
+            case HURT -> "attackEntityFrom";
+            case KNOCKBACK -> "knockBack";
+            case SPECTATOR -> null;
+            case SNEAKING -> "isSneaking";
+            case IN_WALL -> "isEntityInsideOpaqueBlock";
+        };
+    }
+
+    @Override
+    protected int arity(SwapSlot slot) {
+        return switch (slot) {
+            case MOVE -> 3;
+            case WAKE -> 3;
+            case KNOCKBACK -> 4;
+            case HURT -> 2;
+            case DISMOUNT, MOUNT -> 1;
+            default -> 0;
+        };
+    }
+
+    @Override
+    public Object invoke(Player player, SwapSlot slot, Object a, Object b, Object c) {
+        Entity view = EntityBridge.wrap(player);
+        switch (slot) {
+            case TICK -> view.onUpdate();
+            case LIVING_UPDATE -> ((legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase) view).onLivingUpdate();
+            case RIDE -> view.updateRidden();
+            case DISMOUNT -> view.mountEntity(null);
+            case MOUNT -> {
+                view.mountEntity(EntityBridge.wrap((net.minecraft.world.entity.Entity) a));
+                return view.isRiding();
+            }
+            case MOVE -> {
+                var pos = (net.minecraft.world.phys.Vec3) b;
+                view.moveEntity(pos.x, pos.y, pos.z);
+            }
+            case WAKE -> ((legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer) view).wakeUpPlayer((Boolean) a, (Boolean) b, !(Boolean) a);
+            case HURT -> {
+                return view.attackEntityFrom(legacyconnector.v1_7_10.net.minecraft.util.DamageSource.mcc$wrap((net.minecraft.world.damagesource.DamageSource) a), (Float) b);
+            }
+            case KNOCKBACK -> ((legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase) view).knockBack(null, (float) (double) (Double) a, (Double) b, (Double) c);
+            case SNEAKING -> {
+                return view.isSneaking();
+            }
+            case IN_WALL -> {
+                return view.isEntityInsideOpaqueBlock();
+            }
+            default -> {
+                return PlayerSwapRuntime.NOT_HANDLED;
+            }
+        }
+        return PlayerSwapRuntime.VOID;
+    }
+}

@@ -79,6 +79,35 @@ public final class EntityBridge {
         return VIEWS.get(modern);
     }
 
+    /** The modern player a mod subclass of the player class (a coremod's class swap) is being constructed as a view of, on this thread. */
+    private static final ThreadLocal<net.minecraft.world.entity.Entity> VIEW_BINDING = new ThreadLocal<>();
+
+    /**
+     * Runs a legacy constructor of a mod class that extends a shim player class (the class swap): the shim's base constructors adopt {@code modern}
+     * instead of making a stand-in fake player. Returns what the constructor made.
+     */
+    public static Object construct(net.minecraft.world.entity.Entity modern, java.util.concurrent.Callable<?> constructor) throws ReflectiveOperationException {
+        var previous = VIEW_BINDING.get();
+        VIEW_BINDING.set(modern);
+        try {
+            return constructor.call();
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new ReflectiveOperationException(e);
+        } finally {
+            if (previous != null) VIEW_BINDING.set(previous);
+            else VIEW_BINDING.remove();
+        }
+    }
+
+    /** Called by the shim player constructors: the modern player being viewed by the class a swap constructs (read once), or null. */
+    public static net.minecraft.world.entity.Entity takeViewBinding() {
+        var m = VIEW_BINDING.get();
+        if (m != null) VIEW_BINDING.remove();
+        return m;
+    }
+
     public static Entity wrap(net.minecraft.world.entity.Entity modern) {
         if (modern == null) return null;
         // perf.entityViewCache: the view kept on the entity (wrapped for every legacy event and callback of every entity each tick);
@@ -106,6 +135,11 @@ public final class EntityBridge {
 
     private static Entity create(net.minecraft.world.entity.Entity modern) {
         if (modern instanceof net.neoforged.neoforge.common.util.FakePlayer fp) return new legacyconnector.v1_7_10.net.minecraftforge.common.util.FakePlayer(fp);
+        if (modern instanceof Player swappedPlayer) {
+            // a coremod made the game construct a mod subclass of the player class: the legacy view is an instance of it
+            Entity swapped = PlayerSwaps1710.view(swappedPlayer);
+            if (swapped != null) return swapped;
+        }
         if (modern instanceof ServerPlayer sp) return new EntityPlayerMP(sp);
         if (modern instanceof Player p) {
             if (!p.level().isClientSide()) return new EntityPlayerClient(p);

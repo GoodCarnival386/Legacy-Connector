@@ -292,7 +292,9 @@ public abstract class EntityPlayer extends EntityLivingBase {
     }
 
     public boolean isSpectator() {
-        return mcc$player().isSpectator();
+        try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(mcc$player(), org.kylepitcock.legacyconnector.core.swap.SwapSlot.SPECTATOR)) {
+            return mcc$player().isSpectator();
+        }
     }
 
     public boolean isCreative() {
@@ -531,7 +533,9 @@ public abstract class EntityPlayer extends EntityLivingBase {
     }
 
     public void wakeUpPlayer(boolean immediately, boolean updateWorldFlag, boolean setSpawn) {
-        mcc$player().stopSleepInBed(immediately, updateWorldFlag);
+        try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(mcc$player(), org.kylepitcock.legacyconnector.core.swap.SwapSlot.WAKE)) {
+            mcc$player().stopSleepInBed(immediately, updateWorldFlag);
+        }
     }
 
     public BlockPos getBedLocation() {

@@ -1193,8 +1193,11 @@ public abstract class Entity implements ICommandSender {
     }
 
     public void moveEntity(double dx, double dy, double dz) {
-        if (mcc$entity != null) mcc$entity.move(net.minecraft.world.entity.MoverType.SELF, new net.minecraft.world.phys.Vec3(dx, dy, dz));
-        else setPosition(mcc$x() + dx, mcc$y() + dy, mcc$z() + dz);
+        if (mcc$entity != null) {
+            try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(mcc$entity, org.kylepitcock.legacyconnector.core.swap.SwapSlot.MOVE)) {
+                mcc$entity.move(net.minecraft.world.entity.MoverType.SELF, new net.minecraft.world.phys.Vec3(dx, dy, dz));
+            }
+        } else setPosition(mcc$x() + dx, mcc$y() + dy, mcc$z() + dz);
     }
 
     public float getDistanceToEntity(Entity other) {
@@ -1304,7 +1307,10 @@ public abstract class Entity implements ICommandSender {
     }
 
     public boolean isSneaking() {
-        return mcc$entity != null && mcc$entity.isShiftKeyDown();
+        if (mcc$entity == null) return false;
+        try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(mcc$entity, org.kylepitcock.legacyconnector.core.swap.SwapSlot.SNEAKING)) {
+            return mcc$entity.isShiftKeyDown();
+        }
     }
 
     public void setSneaking(boolean sneaking) {
@@ -1427,8 +1433,15 @@ public abstract class Entity implements ICommandSender {
 
     public void mountEntity(Entity vehicle) {
         if (mcc$entity == null) return;
-        if (vehicle == null) mcc$entity.stopRiding();
-        else if (vehicle.mcc$entity != null) mcc$entity.startRiding(vehicle.mcc$entity, true);
+        if (vehicle == null) {
+            try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(mcc$entity, org.kylepitcock.legacyconnector.core.swap.SwapSlot.DISMOUNT)) {
+                mcc$entity.stopRiding();
+            }
+        } else if (vehicle.mcc$entity != null) {
+            try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(mcc$entity, org.kylepitcock.legacyconnector.core.swap.SwapSlot.MOUNT)) {
+                mcc$entity.startRiding(vehicle.mcc$entity, true);
+            }
+        }
     }
 
     public boolean isEntityInvulnerable() {
@@ -1441,7 +1454,9 @@ public abstract class Entity implements ICommandSender {
         if (mcc$entity instanceof org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHost h) {
             return h.mcc$superHurt(source.mcc$modern(mcc$entity.level()), amount);
         }
-        return mcc$entity.hurt(source.mcc$modern(mcc$entity.level()), amount);
+        try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(mcc$entity, org.kylepitcock.legacyconnector.core.swap.SwapSlot.HURT)) {
+            return mcc$entity.hurt(source.mcc$modern(mcc$entity.level()), amount);
+        }
     }
 
     public void travelToDimension(int dimension) {
@@ -1550,6 +1565,11 @@ public abstract class Entity implements ICommandSender {
     }
 
     public void onUpdate() {
+        // a coremod's swapped player class runs this override from the modern tick (PlayerSwapRuntime): its super call is the modern tick itself
+        if (mcc$entity != null && org.kylepitcock.legacyconnector.core.swap.SwapGuard.inside(mcc$entity, org.kylepitcock.legacyconnector.core.swap.SwapSlot.TICK)) {
+            mcc$entity.tick();
+            return;
+        }
         var host = mcc$host();
         if (host != null) host.mcc$superTick();
     }
@@ -1703,7 +1723,10 @@ public abstract class Entity implements ICommandSender {
      * box. Mods unstick their mobs with it (Thaumcraft's golems teleport back to their home when they are stuck in a wall).
      */
     public boolean isEntityInsideOpaqueBlock() {
-        return mcc$entity != null && mcc$entity.isInWall();
+        if (mcc$entity == null) return false;
+        try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(mcc$entity, org.kylepitcock.legacyconnector.core.swap.SwapSlot.IN_WALL)) {
+            return mcc$entity.isInWall();
+        }
     }
 
     // ------------------------------------------------------------------ Forge drop capture
@@ -1786,7 +1809,11 @@ public abstract class Entity implements ICommandSender {
     public void updateRidden() {
         var host = mcc$host();
         if (host != null) host.mcc$superRideTick();
-        else if (mcc$entity != null) mcc$entity.rideTick();
+        else if (mcc$entity != null) {
+            try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(mcc$entity, org.kylepitcock.legacyconnector.core.swap.SwapSlot.RIDE)) {
+                mcc$entity.rideTick();
+            }
+        }
     }
 
     /** Forge: whether the rider is drawn sitting. */

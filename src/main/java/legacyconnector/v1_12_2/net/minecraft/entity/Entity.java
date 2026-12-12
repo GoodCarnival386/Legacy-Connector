@@ -1270,6 +1270,12 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     // ------------------------------------------------------------------ ticking (hosts hand these back to vanilla)
 
     public void onUpdate() {
+        // a coremod's swapped player class runs this override from the modern tick (PlayerSwapRuntime): its super call is the modern tick itself
+        if (mcc$entity != null && org.kylepitcock.legacyconnector.core.swap.SwapGuard.inside(mcc$entity, org.kylepitcock.legacyconnector.core.swap.SwapSlot.TICK)) {
+            mcc$entity.tick();
+            firstUpdate = false;
+            return;
+        }
         var host = mcc$host();
         if (host != null) host.mcc$superTick();
         else if (!mcc$entity()) onEntityUpdate();
@@ -1481,7 +1487,9 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public void move(MoverType type, double x, double y, double z) {
         var m = mcc$entity;
         if (m != null) {
-            m.move(type == null ? net.minecraft.world.entity.MoverType.SELF : type.mcc$modern(), new net.minecraft.world.phys.Vec3(x, y, z));
+            try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(m, org.kylepitcock.legacyconnector.core.swap.SwapSlot.MOVE)) {
+                m.move(type == null ? net.minecraft.world.entity.MoverType.SELF : type.mcc$modern(), new net.minecraft.world.phys.Vec3(x, y, z));
+            }
         } else {
             setPosition(mcc$local_posX + x, mcc$local_posY + y, mcc$local_posZ + z);
         }
@@ -1648,7 +1656,9 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         var modern = source.mcc$modern(m.level());
         var host = mcc$host();
         if (host != null) return host.mcc$superHurt(modern, amount);
-        return m.hurt(modern, amount);
+        try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(m, org.kylepitcock.legacyconnector.core.swap.SwapSlot.HURT)) {
+            return m.hurt(modern, amount);
+        }
     }
 
     public boolean isEntityInvulnerable(legacyconnector.v1_12_2.net.minecraft.util.DamageSource source) {
@@ -1725,7 +1735,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     public boolean isSneaking() {
-        return mcc$entity != null && mcc$entity.isShiftKeyDown();
+        if (mcc$entity == null) return false;
+        try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(mcc$entity, org.kylepitcock.legacyconnector.core.swap.SwapSlot.SNEAKING)) {
+            return mcc$entity.isShiftKeyDown();
+        }
     }
 
     public void setSneaking(boolean value) {
@@ -1878,7 +1891,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
             return mcc$sampleOpaque(mcc$get$noClip(this), mcc$get$posX(this), mcc$get$posY(this), mcc$get$posZ(this),
                     mcc$get$width(this), getEyeHeight(), pos -> world.getBlockState(pos).causesSuffocation());
         }
-        return mcc$entity != null && mcc$entity.isInWall();
+        if (mcc$entity == null) return false;
+        try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(mcc$entity, org.kylepitcock.legacyconnector.core.swap.SwapSlot.IN_WALL)) {
+            return mcc$entity.isInWall();
+        }
     }
 
     /** 1.12's eye-level corner samples, supplied with the caller's world-specific block lookup. */
@@ -2162,11 +2178,17 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public boolean startRiding(Entity vehicle, boolean force) {
         var m = mcc$entity;
-        return m != null && vehicle != null && vehicle.mcc$entity != null && m.startRiding(vehicle.mcc$entity, force);
+        if (m == null || vehicle == null || vehicle.mcc$entity == null) return false;
+        try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(m, org.kylepitcock.legacyconnector.core.swap.SwapSlot.MOUNT)) {
+            return m.startRiding(vehicle.mcc$entity, force);
+        }
     }
 
     public void dismountRidingEntity() {
-        if (mcc$entity != null) mcc$entity.stopRiding();
+        if (mcc$entity == null) return;
+        try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(mcc$entity, org.kylepitcock.legacyconnector.core.swap.SwapSlot.DISMOUNT)) {
+            mcc$entity.stopRiding();
+        }
     }
 
     public void removePassengers() {
@@ -2197,7 +2219,11 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public void updateRidden() {
         var host = mcc$host();
         if (host != null) host.mcc$superRideTick();
-        else if (mcc$entity != null) mcc$entity.rideTick();
+        else if (mcc$entity != null) {
+            try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(mcc$entity, org.kylepitcock.legacyconnector.core.swap.SwapSlot.RIDE)) {
+                mcc$entity.rideTick();
+            }
+        }
     }
 
     public void applyOrientationToEntity(Entity passenger) {

@@ -84,6 +84,8 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     }
 
     private static Player mcc$fakeFor(World world, GameProfile profile) {
+        // a coremod's class swap constructs a mod subclass of the player class as the view of the game's own player
+        if (org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge.takeViewBinding() instanceof Player bound) return bound;
         if (world != null && world.mcc$fullLevel() instanceof net.minecraft.server.level.ServerLevel s) {
             return net.neoforged.neoforge.common.util.FakePlayerFactory.get(s, profile);
         }
@@ -637,7 +639,9 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
      * {@code setSpawn}: the bed becomes the spawn point (the modern game set it when the player lay down).
      */
     public void wakeUpPlayer(boolean immediately, boolean updateWorld, boolean setSpawn) {
-        if (mcc$player().isSleeping()) mcc$player().stopSleepInBed(immediately, updateWorld);
+        try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(mcc$player(), org.kylepitcock.legacyconnector.core.swap.SwapSlot.WAKE)) {
+            if (mcc$player().isSleeping()) mcc$player().stopSleepInBed(immediately, updateWorld);
+        }
     }
 
     /** Forge: the spawn point in the current dimension. */
