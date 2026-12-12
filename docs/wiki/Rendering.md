@@ -175,6 +175,26 @@ section compiler; quads without a cull face are never culled. The `LevelSlice` c
 it only until the next draw: Iris binds its gbuffers when it applies a program. Iris's `block.properties` ids do not know legacy blocks, so a
 pack treats them as plain blocks (no waving leaves, no emissive ores).
 
+## Colored block light (RPLE colors for Colorful Lighting)
+
+1.7.10 packs colored their lights with RPLE. It patches the old engine and is not hosted, but its colors are kept: with the modern Colorful
+Lighting installed (`colorful_lighting`), the generated resource pack holds `light/emitters.json` and `light/filters.json` for the legacy
+blocks (`compat/rple`). The colors come from, first match per block:
+
+1. `config/rple/custom_colors.json`: the user's own file.
+2. `config/rple/generated_colors.json`: the dump RPLE wrote in the 1.7.10 instance. Vanilla blocks listed with `light_value:N` are ignored (no color was chosen for them).
+3. The default table in the user's own RPLE jar and the colors other mods register through RPLE's API, if the jars are in `mods` or
+   `mods/1.7.10`. The calls are read from the class files; nothing of RPLE runs or ships with Legacy Connector. Colors a mod computes at run
+   time, or gives to vanilla's block fields, are skipped.
+
+Palette names, `light_value:N` and `0xRGB` work as in RPLE. Ids are the 1.7.10 ones (`Mod:block` or `Mod:block:meta`); renamed ids, subtypes that
+became blocks of their own, deepslate twins of ores and vanilla's flattening are followed, and a metadata value becomes the state `meta=N`.
+
+A resource pack that colors a block always wins. `custom_colors.json` wins over Colorful Lighting's built-in colors, the other sources do not.
+A block nobody colors gets no entry, so Colorful Lighting takes its color from the texture. The log has one line on the sources and one per
+file (`LegacyConnector/Light`), with the number of entries skipped. Jars without registrations are remembered in
+`.legacyconnector/light-color-jars.txt`.
+
 ## Modernized vanilla art (`modernizeTextures`)
 
 Legacy mods copy or paint on the vanilla art of their time. With `modernizeTextures = true` (default, see [Configuration](Configuration.md)) the
