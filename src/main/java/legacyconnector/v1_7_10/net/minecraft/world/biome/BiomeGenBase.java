@@ -51,9 +51,9 @@ public class BiomeGenBase {
     public static final BiomeGenBase forestHills = new BiomeGenBase(18).setHeight(height_LowHills).setBiomeName("ForestHills").setTemperatureRainfall(0.7F, 0.8F).setColor(2250012);
     public static final BiomeGenBase taigaHills = new BiomeGenBase(19).setHeight(height_LowHills).setBiomeName("TaigaHills").setTemperatureRainfall(0.25F, 0.8F).setColor(1456435);
     public static final BiomeGenBase extremeHillsEdge = new BiomeGenBase(20).setHeight(height_MidHills.attenuate()).setBiomeName("Extreme Hills Edge").setTemperatureRainfall(0.2F, 0.3F).setColor(7501978);
-    public static final BiomeGenBase jungle = new BiomeGenBase(21).setHeight(new Height(0.2F, 0.4F)).setBiomeName("Jungle").setTemperatureRainfall(0.95F, 0.9F).setColor(5470985);
+    public static final BiomeGenBase jungle = new BiomeGenBase(21).setBiomeName("Jungle").setTemperatureRainfall(0.95F, 0.9F).setColor(5470985);
     public static final BiomeGenBase jungleHills = new BiomeGenBase(22).setHeight(height_LowHills).setBiomeName("JungleHills").setTemperatureRainfall(0.95F, 0.9F).setColor(2900485);
-    public static final BiomeGenBase jungleEdge = new BiomeGenBase(23).setHeight(new Height(0.2F, 0.4F)).setBiomeName("JungleEdge").setTemperatureRainfall(0.95F, 0.8F).setColor(6458135);
+    public static final BiomeGenBase jungleEdge = new BiomeGenBase(23).setBiomeName("JungleEdge").setTemperatureRainfall(0.95F, 0.8F).setColor(6458135);
     public static final BiomeGenBase deepOcean = new BiomeGenBase(24).setHeight(height_DeepOceans).setBiomeName("Deep Ocean").setTemperatureRainfall(0.5F, 0.5F).setColor(48);
     public static final BiomeGenBase stoneBeach = new BiomeGenBase(25).setHeight(height_RockyWaters).setBiomeName("Stone Beach").setTemperatureRainfall(0.2F, 0.3F).setColor(10658436);
     public static final BiomeGenBase coldBeach = new BiomeGenBase(26).setHeight(height_Shores).setBiomeName("Cold Beach").setTemperatureRainfall(0.05F, 0.3F).setEnableSnow().setColor(16445632);
