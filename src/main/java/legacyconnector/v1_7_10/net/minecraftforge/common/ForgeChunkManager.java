@@ -288,6 +288,21 @@ public class ForgeChunkManager {
         if (c.hasChanged()) c.save();
     }
 
+    public static legacyconnector.v1_7_10.net.minecraftforge.common.config.ConfigCategory getDefaultsCategory() {
+        return getConfig().getCategory("defaults");
+    }
+
+    /** The category of a mod's own chunk loading limits, or null for an object that is no mod. */
+    public static legacyconnector.v1_7_10.net.minecraftforge.common.config.ConfigCategory getConfigFor(Object mod) {
+        var container = legacyconnector.v1_7_10.cpw.mods.fml.common.FMLCommonHandler.instance().findContainerFor(mod);
+        return container == null ? null : getConfig().getCategory(container.getModId());
+    }
+
+    public static void addConfigProperty(Object mod, String propertyName, String value, legacyconnector.v1_7_10.net.minecraftforge.common.config.Property.Type type) {
+        var category = getConfigFor(mod);
+        if (category != null) category.put(propertyName, new legacyconnector.v1_7_10.net.minecraftforge.common.config.Property(propertyName, value, type));
+    }
+
     public static int getMaxTicketLengthFor(String modId) {
         if (overridesEnabled && ticketConstraints.containsKey(modId)) return ticketConstraints.get(modId);
         return getConfig().hasCategory(modId) ? getConfig().get(modId, "maximumTicketCount", 200).getInt()

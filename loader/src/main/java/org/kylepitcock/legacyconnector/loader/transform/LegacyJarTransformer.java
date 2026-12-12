@@ -111,12 +111,22 @@ public final class LegacyJarTransformer {
 
     private java.util.Map<LegacyVersion, java.util.Set<String>> bundledByOtherVersions = java.util.Map.of();
 
-    /** Class to the family whose jars alone hold it, for calls into other versions' classes ({@link CrossVersionCalls}). */
-    private java.util.Map<String, LegacyVersion> crossVersionOwners = java.util.Map.of();
+    /** Which family's jars alone hold each class, for calls into other versions' classes ({@link CrossVersionCalls}). */
+    private CrossVersionFit.Result crossVersionFit = CrossVersionFit.Result.NONE;
 
-    public LegacyJarTransformer crossVersionOwners(java.util.Map<String, LegacyVersion> owners) {
-        this.crossVersionOwners = owners;
+    public LegacyJarTransformer crossVersionFit(CrossVersionFit.Result fit) {
+        this.crossVersionFit = fit;
         return this;
+    }
+
+    private final java.util.Map<LegacyVersion, LegacyRemapper> foreignRemappers = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** A method descriptor of another version's jar as that jar's translation has it. */
+    private String foreignDesc(LegacyVersion version, String desc) {
+        LegacyRemapper r = foreignRemappers.computeIfAbsent(version, v -> remapperFor(v, new SynthDemand()));
+        synchronized (r) {
+            return r.mapMethodDesc(desc);
+        }
     }
 
     /**
@@ -132,6 +142,7 @@ public final class LegacyJarTransformer {
     private LegacyRemapper remapperFor(LegacyVersion version, SynthDemand demand) {
         LegacyRemapper remapper = new LegacyRemapper(version, McpMappings.forVersion(version), shim, demand);
         remapper.crossVersion(crossVersion);
+        remapper.crossFills(crossVersionFit.fills().getOrDefault(version.family(), CrossFillTable.NONE));
         return remapper;
     }
 
@@ -777,21 +788,24 @@ public final class LegacyJarTransformer {
         for (ClassNode node : nodes.values()) Am2GravityFix.apply(node);
         for (ClassNode node : nodes.values()) Am2SpellBookFix.apply(node);
         for (ClassNode node : nodes.values()) Am2LecternFix.apply(node);
+        if (version == LegacyVersion.V1_7_10) for (ClassNode node : nodes.values()) org.kylepitcock.legacyconnector.loader.transform.compat.PoolCatalystFix.apply(node);
         int downgraded = 0;
         for (ClassNode node : nodes.values()) downgraded += JvmDowngraderStubs.apply(node);
         if (downgraded > 0) result.notes.add(downgraded + " JVM Downgrader stub call(s) turned back into the Java 21 methods they replace");
         // calls into classes only another legacy version's mods hold link through the cross-version bridge (game objects converted)
-        int crossCalls = 0, crossBridges = 0, crossSupers = 0, crossSkipped = 0;
+        int crossCalls = 0, crossBridges = 0, crossSupers = 0, crossSkipped = 0, crossChecks = 0;
         for (ClassNode node : nodes.values()) {
-            CrossVersionCalls.Result r = CrossVersionCalls.apply(node, version, crossVersionOwners, hierarchy, shim);
+            CrossVersionCalls.Result r = CrossVersionCalls.apply(node, version, crossVersionFit, hierarchy, shim, this::foreignDesc);
             if (r.bridges() > 0) hierarchy.addLocal(ClassInfo.of(node));
             crossCalls += r.calls();
             crossBridges += r.bridges();
             crossSupers += r.superConstructors();
             crossSkipped += r.skipped();
+            crossChecks += r.checks();
         }
         if (crossCalls + crossBridges + crossSupers > 0) result.notes.add(crossCalls + " call(s) into other legacy versions' classes linked through the cross-version bridge, "
                 + crossBridges + " bridge method(s) for overrides of their classes, " + crossSupers + " super constructor call(s) converted");
+        if (crossChecks > 0) result.notes.add(crossChecks + " type check(s) and cast(s) see through other legacy versions' views of items, blocks and entities");
         if (crossSkipped > 0) result.notes.add(crossSkipped + " call(s) into other legacy versions' classes could not be bridged (class file too old or unusual shape)");
         if (org.kylepitcock.legacyconnector.loader.tools.BytecodeCheck.probeMissingAssign) {
             try {

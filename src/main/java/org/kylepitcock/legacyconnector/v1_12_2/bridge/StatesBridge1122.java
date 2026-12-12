@@ -53,7 +53,12 @@ public final class StatesBridge1122 {
             return legacyconnector.v1_12_2.net.minecraft.init.Blocks.WATER.getDefaultState();
         }
         // a block 1.12.2 never had (a barrel, a modern mod's machine): its own stand-in, so legacy code does not see air where it stands
-        if (vanilla == null && !state.isAir()) vanilla = Vanilla1122.standInBlock(state.getBlock());
+        if (vanilla == null && !state.isAir()) {
+            vanilla = Vanilla1122.standInBlock(state.getBlock());
+            // a 1.7.10 mod's block: its metadata is the stand-in's
+            int meta = org.kylepitcock.legacyconnector.core.crossversion.CrossVersion.foreignMeta("1.12.2", state);
+            if (meta > 0) return vanilla.getStateFromMeta(meta);
+        }
         return vanilla == null ? null : vanilla.getDefaultState();
     }
 
@@ -150,6 +155,9 @@ public final class StatesBridge1122 {
                 if (id >= 0) {
                     BlockState flat = VanillaFlattening.state(id, legacy.getMetaFromState(state) & 15);
                     if (flat != null && !flat.isAir()) out = flat;
+                } else {
+                    BlockState foreign = org.kylepitcock.legacyconnector.core.crossversion.CrossVersion.foreignState("1.12.2", vanilla, legacy.getMetaFromState(state) & 15);
+                    if (foreign != null && !foreign.isAir()) out = foreign;
                 }
             } catch (RuntimeException | LinkageError e) {
                 // the block's default state

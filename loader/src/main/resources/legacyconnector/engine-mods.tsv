@@ -13,6 +13,8 @@ angelica	1.7.10,1.6.4,1.5.2,1.4.7,1.2.5,1.12.2	Angelica	Sodium / Embeddium (+ Ir
 mcpatcherforge	1.7.10,1.6.4,1.5.2,1.4.7,1.2.5,1.12.2	MCPatcherForge	built into the layer (connected textures)	1.7.10 MCPatcher port patching the old renderer (bundled in Angelica); the layer converts connected textures itself
 beddium	1.7.10,1.6.4,1.5.2,1.4.7,1.2.5,1.12.2	Beddium	Sodium / Embeddium	1.7.10 renderer replacement (Sodium port); use a modern renderer mod (e.g. Sodium/Embeddium)
 falsetweaks	1.7.10,1.6.4,1.5.2,1.4.7,1.2.5,1.12.2	FalseTweaks	Sodium / Embeddium	1.7.10 renderer performance patches; not applicable to 1.21.1
+rple	1.7.10,1.6.4,1.5.2,1.4.7,1.2.5,1.12.2	Right Proper Lighting Engine	a modern colored lighting mod	colored lighting engine replacing 1.7.10's light storage and renderer; 1.21.1 has its own light engine
+lumi	1.7.10,1.6.4,1.5.2,1.4.7,1.2.5,1.12.2	Lumi		1.7.10 light engine replacement (library of Right Proper Lighting Engine); 1.21.1 has its own light engine
 infiview	1.7.10,1.6.4,1.5.2,1.4.7,1.2.5,1.12.2	InfiView		1.7.10 render distance patch; 1.21.1 has no such limit
 angellib	1.7.10,1.6.4,1.5.2,1.4.7,1.2.5,1.12.2	AngelLib		library of the 1.7.10 renderer replacement Angelica; not applicable to 1.21.1
 euphoriacompanion	1.7.10,1.6.4,1.5.2,1.4.7,1.2.5,1.12.2	Euphoria Companion	Iris	companion of the 1.7.10 shader renderer Angelica; use a modern shader mod (Iris)

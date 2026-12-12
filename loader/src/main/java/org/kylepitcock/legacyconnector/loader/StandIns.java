@@ -30,7 +30,7 @@ import org.slf4j.LoggerFactory;
 final class StandIns {
     private static final Logger LOG = LoggerFactory.getLogger("Legacy Connector");
     private static final String DIR = "/META-INF/legacyconnector/standins/";
-    private static final Pattern MOD_ID = Pattern.compile("(?m)^\\s*modId\\s*=\\s*\"([^\"]+)\"");
+    private static final Pattern MOD_ID = Pattern.compile("(?m)^\\s*modId\\s*=\\s*[\"']([^\"']+)[\"']");
 
     private StandIns() {}
 

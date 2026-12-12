@@ -722,4 +722,35 @@ public class Configuration {
 
     public static void enableGlobalConfig() {
     }
+
+    /** The characters a name may hold without quotes. */
+    public static final com.google.common.base.CharMatcher allowedProperties =
+            com.google.common.base.CharMatcher.forPredicate(Character::isLetterOrDigit).or(com.google.common.base.CharMatcher.anyOf(ALLOWED_CHARS));
+
+    /** The config screen's entry class of a category. */
+    public Configuration setCategoryConfigEntryClass(String category, Class<? extends legacyconnector.v1_7_10.cpw.mods.fml.client.config.GuiConfigEntries.IConfigEntry> clazz) {
+        getCategory(category).setConfigEntryClass(clazz);
+        return this;
+    }
+
+    /** Takes over the properties both files have in the given categories (null: all of this file's). */
+    public void copyCategoryProps(Configuration fromConfig, String[] ctgys) {
+        if (ctgys == null) ctgys = getCategoryNames().toArray(new String[0]);
+        for (String ctgy : ctgys) {
+            if (!fromConfig.hasCategory(ctgy) || !hasCategory(ctgy)) continue;
+            ConfigCategory mine = getCategory(ctgy);
+            for (String key : new ArrayList<>(mine.keySet())) if (fromConfig.hasKey(ctgy, key)) mine.put(key, fromConfig.getCategory(ctgy).get(key));
+        }
+    }
+
+    public Property get(String category, String key, double[] defaultValues, String comment, double min, double max) {
+        return get(category, key, defaultValues, comment, min, max, false, -1);
+    }
+
+    public Property get(String category, String key, boolean[] defaultValues, String comment, boolean fixed, int maxLength) {
+        Property prop = get(category, key, defaultValues, comment);
+        prop.setIsListLengthFixed(fixed);
+        prop.setMaxListLength(maxLength);
+        return prop;
+    }
 }

@@ -733,4 +733,24 @@ public class Configuration {
             input.close();
         }
     }
+
+    /** The characters a name may hold without quotes. */
+    public static final com.google.common.base.CharMatcher allowedProperties =
+            com.google.common.base.CharMatcher.forPredicate(Character::isLetterOrDigit).or(com.google.common.base.CharMatcher.anyOf(ALLOWED_CHARS));
+
+    /** The config screen's entry class of a category. */
+    public Configuration setCategoryConfigEntryClass(String category, Class<?> clazz) {
+        getCategory(category).setConfigEntryClass(clazz);
+        return this;
+    }
+
+    /** Takes over the properties both files have in the given categories (null: all of this file's). */
+    public void copyCategoryProps(Configuration fromConfig, String[] ctgys) {
+        if (ctgys == null) ctgys = getCategoryNames().toArray(new String[0]);
+        for (String ctgy : ctgys) {
+            if (!fromConfig.hasCategory(ctgy) || !hasCategory(ctgy)) continue;
+            ConfigCategory mine = getCategory(ctgy);
+            for (String key : new ArrayList<>(mine.keySet())) if (fromConfig.hasKey(ctgy, key)) mine.put(key, fromConfig.getCategory(ctgy).get(key));
+        }
+    }
 }

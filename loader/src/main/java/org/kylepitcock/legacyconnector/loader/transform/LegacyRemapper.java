@@ -290,6 +290,13 @@ public final class LegacyRemapper extends Remapper {
     /** Packages that jars of several legacy versions define (see {@link CrossVersionPackages}). */
     private CrossVersionPackages crossVersion = CrossVersionPackages.NONE;
 
+    private CrossFillTable crossFills = CrossFillTable.NONE;
+
+    /** Classes of a mod's newer API filled for this version's add-ons when the pack runs the mod's older version. */
+    void crossFills(CrossFillTable fills) {
+        this.crossFills = fills;
+    }
+
     public void crossVersion(CrossVersionPackages crossVersion) {
         this.crossVersion = crossVersion;
     }
@@ -465,6 +472,8 @@ public final class LegacyRemapper extends Remapper {
             String sideBySide = org.kylepitcock.legacyconnector.loader.SideBySide.current().mapClass(version, internalName);
             if (sideBySide != null) return sideBySide;
         }
+        String filled = localClasses.contains(internalName) ? null : crossFills.classFor(internalName);
+        if (filled != null) return filled;
         String moved = crossVersion.map(version, internalName);
         if (moved != null) return moved;
         // String literals keep keyword segments: "class.insecta" (Forestry) is an id, not a package.

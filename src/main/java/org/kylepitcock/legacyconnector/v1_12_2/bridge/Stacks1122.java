@@ -74,6 +74,7 @@ public final class Stacks1122 {
         else if (tag != null && tag.mcc$modern().contains("ench", 9))
             StoredEnchantments1122.enchToModern(tag.mcc$modern(), out);
         if (tag != null && out.getItem() instanceof net.minecraft.world.item.SpawnEggItem) out = spawnEggToModern(tag.mcc$modern(), out);
+        if (item.mcc$vanillaModern != null) out = org.kylepitcock.legacyconnector.core.crossversion.CrossVersion.withForeignDamage("1.12.2", out, stack.getMetadata());
         for (Hook hook : HOOKS) out = hook.toModern(stack, out);
         return out;
     }
@@ -419,7 +420,7 @@ public final class Stacks1122 {
                 if (bucket != null) return bucket;
                 // an item 1.12.2 never had (a post-1.12 vanilla item, a modern mod's): its legacy stand-in, so legacy code can hold, move and hand it back
                 standIn = true;
-                legacy = Vanilla1122.standIn(stack.getItem());
+                legacy = Vanilla1122.standIn(org.kylepitcock.legacyconnector.core.crossversion.CrossVersion.foreignBase("1.12.2", stack.getItem()));
             }
             meta = variant != null ? (Integer) variant[1] : 0;
         }
@@ -429,6 +430,10 @@ public final class Stacks1122 {
             // keeps the variant's subtype
         } else if (legacy.isDamageable() || stack.isDamageableItem()) {
             meta = stack.getDamageValue();
+        }
+        if (standIn) {
+            int foreign = org.kylepitcock.legacyconnector.core.crossversion.CrossVersion.foreignDamage("1.12.2", stack);
+            if (foreign >= 0) meta = foreign;
         }
         var mapId = stack.get(DataComponents.MAP_ID);
         if (mapId != null) meta = mapId.id();

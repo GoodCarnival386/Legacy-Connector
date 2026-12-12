@@ -385,7 +385,7 @@ public final class ForgeApi1201 {
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static DeferredHolder drRegister(DeferredRegister register, String name, Supplier supplier) {
-        return register.register(name, () -> {
+        var entry = new EarlyHolder1201.Entry<Object>(() -> {
             Object value;
             try {
                 value = supplier.get();
@@ -396,6 +396,8 @@ public final class ForgeApi1201 {
             if (value instanceof String texture && register.getRegistryKey().equals(net.minecraft.core.registries.Registries.DECORATED_POT_PATTERN)) return legacyCodecValue(register.getRegistryKey(), texture);
             return value instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> m ? m.codec() : unregistered(register.getRegistryKey().location(), value);
         });
+        DeferredHolder holder = register.register(name, entry);
+        return holder.getClass() == DeferredHolder.class ? new EarlyHolder1201(holder.getKey(), entry) : holder;
     }
 
     /**

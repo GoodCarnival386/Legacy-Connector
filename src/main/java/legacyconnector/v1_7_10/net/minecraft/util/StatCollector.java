@@ -18,7 +18,8 @@ public class StatCollector {
         if (generic != null) return generic;
         String modern = mcc$modernKey(key);
         if (modern != null && lang.has(modern)) return lang.getOrDefault(modern);
-        return lang.getOrDefault(key);
+        String old = org.kylepitcock.legacyconnector.core.VanillaLangKeys.text(lang, key);
+        return old != null ? old : lang.getOrDefault(key);
     }
 
     /** Legacy vanilla keys whose 1.21 counterparts were renamed (vanilla entity names, the spawn egg prefix). */
@@ -90,7 +91,8 @@ public class StatCollector {
 
     public static boolean canTranslate(String key) {
         String modern = key == null ? null : mcc$modernKey(key);
-        return Language.getInstance().has(key) || modern != null && Language.getInstance().has(modern) || org.kylepitcock.legacyconnector.core.pack.GeneratedTranslations.get("en_US", key) != null;
+        return Language.getInstance().has(key) || modern != null && Language.getInstance().has(modern) || org.kylepitcock.legacyconnector.core.pack.GeneratedTranslations.get("en_US", key) != null
+                || org.kylepitcock.legacyconnector.core.VanillaLangKeys.text(Language.getInstance(), key) != null;
     }
 
     public static long getLastTranslationUpdateTimeInMilliseconds() {

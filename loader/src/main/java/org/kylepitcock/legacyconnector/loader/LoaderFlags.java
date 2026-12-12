@@ -71,6 +71,8 @@ public enum LoaderFlags {
     CHECK_ASSETS("legacyconnector.check.assets", Type.STRING, "unset", Category.TOOL, "false: the offline check skips the resource check."),
     /** false: the offline check treats the jars as plain mods (no library bridges). */
     CHECK_BRIDGES("legacyconnector.check.bridges", Type.STRING, "unset", Category.TOOL, "false: the offline check treats the jars as plain mods (no library bridges)."),
+    /** Mods folder whose 1.12.2/api jars the offline check uses as API libraries of native mods. */
+    CHECK_API_LIBRARIES("legacyconnector.check.apiLibraries", Type.PATH, "unset", Category.TOOL, "A mods folder: the jars of its 1.12.2/api folder are API libraries in the offline check, as with their native mods installed."),
     /** true: the offline check runs the set's coremod class transformers over the jars' classes. */
     CHECK_COREMODS("legacyconnector.check.coremods", Type.STRING, "unset", Category.TOOL, "true: the offline check runs the set's coremod class transformers over the jars' classes."),
     /** File the offline check writes its result to as JSON. */

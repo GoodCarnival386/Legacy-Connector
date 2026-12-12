@@ -25,6 +25,7 @@ import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.TypeInsnNode;
 import org.objectweb.asm.tree.VarInsnNode;
+import org.objectweb.asm.tree.analysis.BasicValue;
 
 /**
  * Calls from one legacy version's mod into classes only another version's mods hold (a 1.12.2 add-on calling a 1.7.10 mod's API, a 1.7.10 mod
@@ -69,9 +70,9 @@ public final class CrossVersionCalls {
             "net/minecraftforge/fluids/FluidStack", "net/neoforged/neoforge/fluids/FluidStack");
 
     /** What one class's rewrite did. */
-    public record Result(int calls, int bridges, int superConstructors, int skipped) {
+    public record Result(int calls, int bridges, int superConstructors, int skipped, int checks) {
         public boolean changed() {
-            return calls + bridges + superConstructors > 0;
+            return calls + bridges + superConstructors + checks > 0;
         }
     }
 
@@ -83,9 +84,19 @@ public final class CrossVersionCalls {
     private final String[] own;
     private final Map<String, LegacyVersion> ancestorFamilies = new HashMap<>();
     private final List<MethodNode> helpers = new ArrayList<>();
-    private int calls, bridges, superConstructors, skipped;
+    private final CrossVersionFit.Classes foreign;
+    private final CrossFillTable fills;
+    private final Set<String> implemented;
+    private final java.util.function.BiFunction<LegacyVersion, String, String> linkDesc;
+    private int calls, bridges, superConstructors, skipped, checks;
 
-    private CrossVersionCalls(ClassNode node, LegacyVersion version, Map<String, LegacyVersion> owners, Hierarchy hierarchy, ShimIndex shim) {
+    private CrossVersionCalls(ClassNode node, LegacyVersion version, CrossVersionFit.Result fit, Hierarchy hierarchy, ShimIndex shim,
+            java.util.function.BiFunction<LegacyVersion, String, String> linkDesc) {
+        Map<String, LegacyVersion> owners = fit.owners();
+        this.foreign = fit.classes();
+        this.fills = fit.fills().getOrDefault(version.family(), CrossFillTable.NONE);
+        this.implemented = fit.implemented();
+        this.linkDesc = linkDesc;
         this.node = node;
         this.version = version;
         this.owners = owners;
@@ -95,13 +106,15 @@ public final class CrossVersionCalls {
     }
 
     /**
-     * @param owners class to the family whose jars alone hold it ({@link CrossVersionFit.Result#owners})
+     * @param fit      the set's classes by family ({@link CrossVersionFit})
+     * @param linkDesc a version's method descriptor as its jar holds it, to the descriptor its translated classes have
      */
-    public static Result apply(ClassNode node, LegacyVersion version, Map<String, LegacyVersion> owners, Hierarchy hierarchy, ShimIndex shim) {
-        if (owners.isEmpty() || version == LegacyVersion.V1_20_1) return new Result(0, 0, 0, 0);
-        CrossVersionCalls c = new CrossVersionCalls(node, version, owners, hierarchy, shim);
+    public static Result apply(ClassNode node, LegacyVersion version, CrossVersionFit.Result fit, Hierarchy hierarchy, ShimIndex shim,
+            java.util.function.BiFunction<LegacyVersion, String, String> linkDesc) {
+        if (fit.owners().isEmpty() || version == LegacyVersion.V1_20_1) return new Result(0, 0, 0, 0, 0);
+        CrossVersionCalls c = new CrossVersionCalls(node, version, fit, hierarchy, shim, linkDesc);
         c.run();
-        return new Result(c.calls, c.bridges, c.superConstructors, c.skipped);
+        return new Result(c.calls, c.bridges, c.superConstructors, c.skipped, c.checks);
     }
 
     private int classVersion() {
@@ -117,12 +130,42 @@ public final class CrossVersionCalls {
         for (MethodNode m : original) {
             if (m.instructions == null || m.instructions.size() == 0) continue;
             for (AbstractInsnNode insn : m.instructions.toArray()) {
+                if (insn instanceof MethodInsnNode mi && rewriteReflection(m, mi)) continue;
                 if (insn instanceof MethodInsnNode mi) rewriteMethod(m, mi);
                 else if (insn instanceof FieldInsnNode fi) rewriteField(m, fi);
             }
+            rewriteTypeChecks(m);
+            convertPassedValues(m);
         }
         addBridges(original);
         node.methods.addAll(helpers);
+    }
+
+    private static final String REFLECT = "org/kylepitcock/legacyconnector/core/crossversion/CrossReflect";
+    private Boolean reflects;
+
+    /** Reflection in a class that names another version's class in a string: members are found with this version's parameter types too. */
+    private boolean rewriteReflection(MethodNode m, MethodInsnNode call) {
+        boolean known = switch (call.owner) {
+            case "java/lang/Class" -> List.of("getConstructor", "getDeclaredConstructor", "getMethod", "getDeclaredMethod").contains(call.name);
+            case "java/lang/reflect/Constructor" -> call.name.equals("newInstance");
+            case "java/lang/reflect/Method" -> call.name.equals("invoke");
+            default -> false;
+        };
+        if (!known || call.getOpcode() != Opcodes.INVOKEVIRTUAL) return false;
+        if (reflects == null) {
+            reflects = false;
+            for (MethodNode other : node.methods) {
+                for (AbstractInsnNode insn : other.instructions) {
+                    if (insn instanceof org.objectweb.asm.tree.LdcInsnNode ldc && ldc.cst instanceof String s && s.indexOf('.') > 0
+                            && foreignFamily(s.replace('.', '/')) != null) reflects = true;
+                }
+            }
+        }
+        if (!reflects) return false;
+        m.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, REFLECT, call.name, "(L" + call.owner + ";" + call.desc.substring(1), false));
+        calls++;
+        return true;
     }
 
     // ---- who owns a class ----
@@ -167,6 +210,235 @@ public final class CrossVersionCalls {
         return found;
     }
 
+    /** The family the call being rewritten goes to. */
+    private LegacyVersion target;
+
+    /** The run time's number of a family ({@code CrossCalls.FAMILIES}). */
+    private static int familyBits(LegacyVersion family) {
+        return switch (family.id()) {
+            case "1.7.10" -> 1;
+            case "1.12.2" -> 2;
+            case "b1.7.3" -> 3;
+            default -> 0;
+        };
+    }
+
+    private static final List<String> OPAQUE = List.of("Ljava/lang/Object;", "[Ljava/lang/Object;", "Ljava/util/List;", "Ljava/util/Collection;", "Ljava/util/Set;");
+
+    /** Parameters or a result that may hold game objects the descriptor does not show. */
+    private static boolean opaque(String desc) {
+        for (Type t : Type.getArgumentTypes(desc)) if (OPAQUE.contains(t.getDescriptor())) return true;
+        return OPAQUE.contains(Type.getReturnType(desc).getDescriptor());
+    }
+
+    /** Whether the class is an interface where the caller's version had a class, or the other way round: the instruction itself does not fit. */
+    private boolean kindDiffers(MethodInsnNode mi) {
+        ClassNode c = foreign.get(unrelocated(mi.owner));
+        return c != null && ((c.access & Opcodes.ACC_INTERFACE) != 0) != mi.itf;
+    }
+
+    /** Whether the other version's class lacks exactly this method (its own inherited ones are known; Minecraft's are assumed). */
+    private boolean absent(String owner, String name, String desc, boolean isStatic) {
+        String plain = unrelocated(owner);
+        if (fills.fillsMember(plain, name)) return true;
+        List<ClassNode> chain = foreign.withParents(plain);
+        if (chain.isEmpty()) return false;
+        String args = desc.substring(0, desc.indexOf(')') + 1);
+        for (ClassNode c : chain) {
+            for (MethodNode m : c.methods) if (m.name.equals(name) && ((m.access & Opcodes.ACC_STATIC) != 0) == isStatic && m.desc.startsWith(args)) return !m.desc.equals(desc);
+        }
+        return chain.stream().anyMatch(c -> c.methods.stream().anyMatch(m -> m.name.equals(name)));
+    }
+
+    private static String unrelocated(String name) {
+        for (LegacyVersion v : LegacyVersion.values()) {
+            String p = CrossVersionPackages.prefix(v);
+            if (name.startsWith(p)) return name.substring(p.length());
+        }
+        return name;
+    }
+
+    // ---- instanceof and casts ----
+
+    private static final String CHECK_DESC = "(Ljava/lang/Object;Ljava/lang/Class;)Z";
+    /** Classes of this version's game objects that another version's object can be seen as. */
+    private static final List<String> VIEWED = List.of("net/minecraft/item/Item", "net/minecraft/block/Block", "net/minecraft/tileentity/TileEntity", "net/minecraft/entity/Entity");
+
+    /**
+     * Checks and casts whose answer depends on seeing through a version's view of the object: to a class of another version's mod, to a class of
+     * this version's that another version's mods extend or implement, and, where a method handles another version's classes, to this version's own
+     * items, blocks, tile entities and entities ({@code (Entity) burst}).
+     */
+    private void rewriteTypeChecks(MethodNode m) {
+        if (classVersion() < Opcodes.V1_5) return;
+        boolean touches = false;
+        for (AbstractInsnNode insn : m.instructions) {
+            if (insn instanceof TypeInsnNode t && insn.getOpcode() != Opcodes.NEW && insn.getOpcode() != Opcodes.ANEWARRAY) touches |= foreignFamily(t.desc) != null;
+            else if (insn instanceof InvokeDynamicInsnNode i && i.bsm.getOwner().equals(CALLS)) touches = true;
+            else if (insn instanceof MethodInsnNode mi) touches |= foreignFamily(mi.owner) != null;
+        }
+        for (Type t : Type.getArgumentTypes(m.desc)) touches |= t.getSort() == Type.OBJECT && foreignFamily(t.getInternalName()) != null;
+        boolean changed = false;
+        for (AbstractInsnNode insn : m.instructions.toArray()) {
+            if (!(insn instanceof TypeInsnNode t) || insn.getOpcode() != Opcodes.INSTANCEOF && insn.getOpcode() != Opcodes.CHECKCAST || t.desc.startsWith("[")) continue;
+            if (foreignFamily(t.desc) == null && !implemented.contains(unrelocated(t.desc)) && !(touches && viewed(t.desc))) continue;
+            InsnList code = new InsnList();
+            code.add(new LdcInsnNode(Type.getObjectType(t.desc)));
+            if (insn.getOpcode() == Opcodes.INSTANCEOF) {
+                code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, CONVERT_OWNER, "is", CHECK_DESC, false));
+                m.instructions.insert(insn, code);
+                m.instructions.remove(insn);
+            } else {
+                code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, CONVERT_OWNER, "cast", CONVERT_DESC, false));
+                m.instructions.insertBefore(insn, code); // the cast itself stays
+            }
+            checks++;
+            changed = true;
+        }
+        if (changed) m.maxStack++;
+    }
+
+    // ---- values passed on ----
+
+    /**
+     * An object of another version's class handed to this version's game (a 1.7.10 mod's entity given to 1.12.2's {@code World.spawnEntity}): the
+     * instruction itself names only this version's types, but the verifier refuses the whole class, as the two entity classes are unrelated. The
+     * value is converted on its way in. Found by following the types of the method's values, as the verifier does.
+     */
+    private void convertPassedValues(MethodNode m) {
+        if (classVersion() < Opcodes.V1_5 || !namesForeign(m)) return;
+        org.objectweb.asm.tree.analysis.Frame<BasicValue>[] frames;
+        try {
+            frames = new org.objectweb.asm.tree.analysis.Analyzer<>(new ValueTypes()).analyze(node.name, m);
+        } catch (org.objectweb.asm.tree.analysis.AnalyzerException | RuntimeException e) {
+            return; // the method stays as it is
+        }
+        AbstractInsnNode[] code = m.instructions.toArray();
+        int base = m.maxLocals, most = 0;
+        for (int i = 0; i < code.length; i++) {
+            if (frames[i] == null) continue;
+            List<Type> wanted = consumed(code[i], m);
+            if (wanted == null) continue;
+            int first = -1, below = frames[i].getStackSize() - wanted.size();
+            for (int a = 0; a < wanted.size() && first < 0; a++) if (strays(frames[i].getStack(below + a), wanted.get(a))) first = a;
+            if (first < 0) continue;
+            InsnList in = new InsnList(), out = new InsnList();
+            int slot = base;
+            for (int a = wanted.size() - 1; a > first; a--) {
+                Type t = wanted.get(a);
+                in.add(new VarInsnNode(t.getOpcode(Opcodes.ISTORE), slot));
+                InsnList back = new InsnList();
+                back.add(new VarInsnNode(t.getOpcode(Opcodes.ILOAD), slot));
+                if (strays(frames[i].getStack(below + a), t)) convert(back, t);
+                out.insert(back);
+                slot += t.getSize();
+            }
+            convert(in, wanted.get(first));
+            in.add(out);
+            m.instructions.insertBefore(code[i], in);
+            most = Math.max(most, slot - base);
+            checks++;
+        }
+        if (most > 0) m.maxLocals = base + most;
+        m.maxStack += 2;
+    }
+
+    /** The types an instruction takes from the stack, deepest first; null for one that takes none of a declared type. */
+    private static List<Type> consumed(AbstractInsnNode insn, MethodNode m) {
+        List<Type> out = new ArrayList<>();
+        if (insn instanceof MethodInsnNode mi) {
+            if (mi.getOpcode() != Opcodes.INVOKESTATIC && !mi.name.equals("<init>")) out.add(Type.getObjectType(mi.owner));
+            out.addAll(List.of(Type.getArgumentTypes(mi.desc)));
+        } else if (insn instanceof InvokeDynamicInsnNode indy) {
+            out.addAll(List.of(Type.getArgumentTypes(indy.desc)));
+        } else if (insn instanceof FieldInsnNode f && f.getOpcode() != Opcodes.GETSTATIC) {
+            if (f.getOpcode() != Opcodes.PUTSTATIC) out.add(Type.getObjectType(f.owner));
+            if (f.getOpcode() != Opcodes.GETFIELD) out.add(Type.getType(f.desc));
+        } else if (insn.getOpcode() == Opcodes.ARETURN) {
+            out.add(Type.getReturnType(m.desc));
+        } else {
+            return null;
+        }
+        return out;
+    }
+
+    private boolean strays(BasicValue value, Type wanted) {
+        return value != null && value.getType() != null && value.getType().getSort() == Type.OBJECT && wanted.getSort() == Type.OBJECT
+                && ownTypes(wanted.getDescriptor()) && foreignObject(value.getType().getInternalName());
+    }
+
+    /** Whether the class is another version's, or a class of this jar that extends one (implementing its interfaces changes nothing). */
+    private boolean foreignObject(String cls) {
+        Set<String> seen = new HashSet<>();
+        for (String c = cls; c != null && seen.add(c); ) {
+            if (foreignFamily(c) != null) return true;
+            ClassInfo info = hierarchy.isLocal(c) || hierarchy.isPeer(c) ? hierarchy.find(c) : null;
+            c = info == null ? null : info.superName;
+        }
+        return false;
+    }
+
+    private boolean namesForeign(MethodNode m) {
+        if (foreignObject(node.name)) return true;
+        Set<String> named = new HashSet<>();
+        for (Type t : Type.getArgumentTypes(m.desc)) name(named, t);
+        for (AbstractInsnNode insn : m.instructions) {
+            if (insn instanceof TypeInsnNode t) name(named, Type.getObjectType(t.desc));
+            else if (insn instanceof FieldInsnNode f) name(named, Type.getType(f.desc));
+            else if (insn instanceof MethodInsnNode mi) name(named, Type.getReturnType(mi.desc));
+            else if (insn instanceof InvokeDynamicInsnNode i) name(named, Type.getReturnType(i.desc));
+        }
+        for (String n : named) if (foreignObject(n)) return true;
+        return false;
+    }
+
+    private static void name(Set<String> out, Type t) {
+        if (t.getSort() == Type.ARRAY) t = t.getElementType();
+        if (t.getSort() == Type.OBJECT) out.add(t.getInternalName());
+    }
+
+    /** Follows the declared class of every value; where two meet, another version's class is remembered (converting a value that fits is harmless). */
+    private final class ValueTypes extends org.objectweb.asm.tree.analysis.BasicInterpreter {
+        ValueTypes() {
+            super(Opcodes.ASM9);
+        }
+
+        @Override
+        public BasicValue newValue(Type type) {
+            return type != null && (type.getSort() == Type.OBJECT || type.getSort() == Type.ARRAY) ? new BasicValue(type) : super.newValue(type);
+        }
+
+        @Override
+        public BasicValue binaryOperation(AbstractInsnNode insn, BasicValue a, BasicValue b) throws org.objectweb.asm.tree.analysis.AnalyzerException {
+            if (insn.getOpcode() == Opcodes.AALOAD && a.getType() != null && a.getType().getSort() == Type.ARRAY) return newValue(Type.getType(a.getType().getDescriptor().substring(1)));
+            return super.binaryOperation(insn, a, b);
+        }
+
+        @Override
+        public BasicValue merge(BasicValue a, BasicValue b) {
+            if (a.equals(b)) return a;
+            if (!a.isReference() || !b.isReference()) return BasicValue.UNINITIALIZED_VALUE;
+            if (isNull(b)) return a;
+            if (isNull(a)) return b;
+            if (foreignValue(a)) return a;
+            return foreignValue(b) ? b : BasicValue.REFERENCE_VALUE;
+        }
+
+        private boolean isNull(BasicValue v) {
+            return v.getType().getSort() == Type.OBJECT && v.getType().getInternalName().equals("null");
+        }
+
+        private boolean foreignValue(BasicValue v) {
+            return v.getType().getSort() == Type.OBJECT && foreignObject(v.getType().getInternalName());
+        }
+    }
+
+    private boolean viewed(String cls) {
+        if (!ownTypes("L" + cls)) return false;
+        for (String v : VIEWED) if (cls.equals(version.linkPrefix() + v) || hierarchy.isSubclassOf(cls, version.linkPrefix() + v)) return true;
+        return false;
+    }
+
     private boolean ownTypes(String desc) {
         for (String p : own) if (desc.contains(p)) return true;
         return false;
@@ -180,7 +452,9 @@ public final class CrossVersionCalls {
                 && hierarchy.resolveMethod(mi.owner, mi.name, mi.desc) == Hierarchy.Lookup.UNKNOWN) {
             fam = ancestorFamily(mi.owner); // inherited from another version's class
         }
-        if (fam == null || !ownTypes(mi.desc)) return;
+        if (fam == null && fills.fillsMember(mi.owner, mi.name)) fam = version.family(); // a filled class whose member needs the fill's code
+        if (fam == null || !kindDiffers(mi) && !ownTypes(mi.desc) && !opaque(mi.desc) && !absent(mi.owner, mi.name, mi.desc, mi.getOpcode() == Opcodes.INVOKESTATIC)) return;
+        target = fam;
         Type[] args = Type.getArgumentTypes(mi.desc);
         String ret = Type.getReturnType(mi.desc).getDescriptor();
         String params = argDescs(args);
@@ -216,7 +490,8 @@ public final class CrossVersionCalls {
                 && hierarchy.resolveField(fi.owner, fi.name, fi.desc) == Hierarchy.Lookup.UNKNOWN) {
             fam = ancestorFamily(fi.owner);
         }
-        if (fam == null || !ownTypes(fi.desc)) return;
+        if (fam == null || !ownTypes(fi.desc) && !fi.desc.equals("Ljava/lang/Object;") && !fills.fillsMember(unrelocated(fi.owner), fi.name)) return;
+        target = fam;
         switch (fi.getOpcode()) {
             case Opcodes.GETFIELD -> replace(m, fi, fi.owner, fi.name, GET_FIELD, "(L" + fi.owner + ";)" + fi.desc);
             case Opcodes.PUTFIELD -> replace(m, fi, fi.owner, fi.name, PUT_FIELD, "(L" + fi.owner + ";" + fi.desc + ")V");
@@ -231,6 +506,7 @@ public final class CrossVersionCalls {
      * generated helper. False (and nothing changed) when the class file is too old for either.
      */
     private boolean replace(MethodNode m, AbstractInsnNode insn, String owner, String member, int kind, String siteDesc) {
+        kind |= familyBits(version.family()) << 8 | familyBits(target) << 12;
         if (classVersion() >= Opcodes.V1_7) {
             m.instructions.set(insn, new InvokeDynamicInsnNode("cross", siteDesc, BOOTSTRAP, owner, member, kind));
             calls++;
@@ -410,6 +686,136 @@ public final class CrossVersionCalls {
             node.methods.add(bridge(m, mapped));
             bridges++;
         }
+        addShapeBridges(original, declared, fam);
+    }
+
+    /**
+     * Methods of the other version's classes this class overrides in its own version's parameter shape ({@code BlockPos} for {@code x, y, z}): a
+     * method of the other shape that calls the override. A method of the other version's interfaces that this class's version dropped gets a body
+     * returning nothing, so a call does not end in {@code AbstractMethodError}.
+     */
+    private void addShapeBridges(List<MethodNode> original, Set<String> declared, LegacyVersion fam) {
+        if (classVersion() < Opcodes.V1_7 || (node.access & Opcodes.ACC_INTERFACE) != 0) return;
+        List<ClassNode> parents = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        collectForeign(node.superName, parents, seen);
+        for (String i : node.interfaces) collectForeign(i, parents, seen);
+        Set<String> concrete = new HashSet<>();
+        for (ClassNode p : parents) {
+            for (MethodNode f : p.methods) if ((f.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_STATIC)) == 0) concrete.add(f.name + f.desc);
+        }
+        for (ClassNode p : parents) {
+            for (MethodNode f : p.methods) {
+                if (f.name.startsWith("<") || (f.access & (Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE | Opcodes.ACC_FINAL)) != 0) continue;
+                String linked = linkDesc.apply(fam, f.desc);
+                if (declared.contains(f.name + linked)) continue;
+                MethodNode own = null;
+                for (MethodNode m : original) {
+                    if (!m.name.equals(f.name) || (m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE | Opcodes.ACC_ABSTRACT | Opcodes.ACC_BRIDGE)) != 0) continue;
+                    if (CrossShape.fits(f.desc, plain(m.desc))) own = m;
+                }
+                boolean isAbstract = (f.access & Opcodes.ACC_ABSTRACT) != 0;
+                if (own == null && fills.fillsMember(p.name, f.name) && !inherits(f, linked)) {
+                    // the fill translates the call for the class's own version of the method
+                    declared.add(f.name + linked);
+                    node.methods.add(fillBridge(p.name, f.name, linked, fam));
+                    bridges++;
+                    continue;
+                }
+                if (own == null && (!isAbstract || concrete.contains(f.name + f.desc) || (node.access & Opcodes.ACC_ABSTRACT) != 0 || inherits(f, linked))) continue;
+                declared.add(f.name + linked);
+                node.methods.add(own == null ? nothing(f.name, linked) : shapeBridge(own, linked));
+                bridges++;
+            }
+        }
+    }
+
+    /** The other version's mod classes above {@code name}, through this jar's own classes too. */
+    private void collectForeign(String name, List<ClassNode> out, Set<String> seen) {
+        if (name == null || !seen.add(name)) return;
+        if (foreignFamily(name) != null) {
+            for (ClassNode c : foreign.withParents(unrelocated(name))) if (out.stream().noneMatch(o -> o.name.equals(c.name))) out.add(c);
+            return;
+        }
+        ClassInfo info = hierarchy.isLocal(name) || hierarchy.isPeer(name) ? hierarchy.find(name) : null;
+        if (info == null) return;
+        collectForeign(info.superName, out, seen);
+        for (String i : info.interfaces) collectForeign(i, out, seen);
+    }
+
+    /** Whether a class of this version above this one already answers the other version's method (its own bridge or an override). */
+    private boolean inherits(MethodNode f, String linked) {
+        Set<String> seen = new HashSet<>();
+        for (String s = node.superName; s != null && seen.add(s); ) {
+            ClassInfo info = hierarchy.isLocal(s) || hierarchy.isPeer(s) ? hierarchy.find(s) : null;
+            if (info == null) return false;
+            for (String m : info.methods.keySet()) {
+                int p = m.indexOf('(');
+                if (p > 0 && m.substring(0, p).equals(f.name) && (m.substring(p).equals(linked) || CrossShape.fits(f.desc, plain(m.substring(p))))) return true;
+            }
+            s = info.superName;
+        }
+        return false;
+    }
+
+    /** A descriptor with this version's link prefixes taken off, as a jar holds it. */
+    private String plain(String desc) {
+        for (String p : own) desc = desc.replace(p, "L");
+        return desc;
+    }
+
+    private static final Handle SHAPE_BOOTSTRAP = new Handle(Opcodes.H_INVOKESTATIC, CALLS, "bridge",
+            "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/String;)Ljava/lang/invoke/CallSite;", false);
+
+    private MethodNode shapeBridge(MethodNode own, String desc) {
+        MethodNode b = new MethodNode(own.access & (Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED) | Opcodes.ACC_SYNTHETIC, own.name, desc, null, null);
+        b.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        int slot = 1;
+        for (Type t : Type.getArgumentTypes(desc)) {
+            b.instructions.add(new VarInsnNode(t.getOpcode(Opcodes.ILOAD), slot));
+            slot += t.getSize();
+        }
+        b.instructions.add(new InvokeDynamicInsnNode(own.name, "(L" + node.name + ";" + desc.substring(1), SHAPE_BOOTSTRAP, own.desc));
+        Type ret = Type.getReturnType(desc);
+        b.instructions.add(new InsnNode(ret.getOpcode(Opcodes.IRETURN)));
+        b.maxLocals = slot;
+        b.maxStack = Math.max(slot, 2);
+        return b;
+    }
+
+    private MethodNode fillBridge(String owner, String name, String desc, LegacyVersion fam) {
+        MethodNode b = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_SYNTHETIC, name, desc, null, null);
+        b.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        int slot = 1;
+        for (Type t : Type.getArgumentTypes(desc)) {
+            b.instructions.add(new VarInsnNode(t.getOpcode(Opcodes.ILOAD), slot));
+            slot += t.getSize();
+        }
+        b.instructions.add(new InvokeDynamicInsnNode("cross", "(L" + node.name + ";" + desc.substring(1), BOOTSTRAP, owner, name, VIRTUAL));
+        Type ret = Type.getReturnType(desc);
+        b.instructions.add(new InsnNode(ret.getOpcode(Opcodes.IRETURN)));
+        b.maxLocals = slot;
+        b.maxStack = Math.max(slot, 2);
+        return b;
+    }
+
+    private static MethodNode nothing(String name, String desc) {
+        MethodNode b = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_SYNTHETIC, name, desc, null, null);
+        Type ret = Type.getReturnType(desc);
+        switch (ret.getSort()) {
+            case Type.VOID -> { }
+            case Type.LONG -> b.instructions.add(new InsnNode(Opcodes.LCONST_0));
+            case Type.FLOAT -> b.instructions.add(new InsnNode(Opcodes.FCONST_0));
+            case Type.DOUBLE -> b.instructions.add(new InsnNode(Opcodes.DCONST_0));
+            case Type.OBJECT, Type.ARRAY -> b.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+            default -> b.instructions.add(new InsnNode(Opcodes.ICONST_0));
+        }
+        b.instructions.add(new InsnNode(ret.getOpcode(Opcodes.IRETURN)));
+        int size = 1;
+        for (Type t : Type.getArgumentTypes(desc)) size += t.getSize();
+        b.maxLocals = size;
+        b.maxStack = 2;
+        return b;
     }
 
     private MethodNode bridge(MethodNode target, String desc) {

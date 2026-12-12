@@ -43,7 +43,75 @@ public final class CrossVersion1122 {
                     var be = (net.minecraft.world.level.block.entity.BlockEntity) o;
                     return TileViews1122.view(be.getLevel() == null ? null : WorldBridge1122.wrap(be.getLevel()), be);
                 });
+        CrossVersion.registerStates(F, new CrossVersion.States() {
+            @Override
+            public int meta(Object modernState) {
+                var s = StatesBridge1122.toLegacy((BlockState) modernState);
+                return s.getBlock().getMetaFromState(s) & 15;
+            }
+
+            @Override
+            public Object modern(Object block, int meta) {
+                return StatesBridge1122.toModern(((legacyconnector.v1_12_2.net.minecraft.block.Block) block).getStateFromMeta(meta));
+            }
+
+            @Override
+            public boolean owns(net.minecraft.world.level.block.Block modern) {
+                return modern instanceof org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Block;
+            }
+        });
+        // 1.11 and later code never passes or returns null for these
+        CrossVersion.registerEmpty(legacyconnector.v1_12_2.net.minecraft.item.ItemStack.class, () -> legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY);
+        CrossVersion.registerEmpty(legacyconnector.v1_12_2.net.minecraft.util.EnumHand.class, () -> legacyconnector.v1_12_2.net.minecraft.util.EnumHand.MAIN_HAND);
+        installMoved();
         installShared();
+    }
+
+    /** Types 1.8 moved, renamed or split; they meet their 1.7.10 predecessors in the modern type. */
+    private static void installMoved() {
+        CrossVersion.register(F, "blockpos", legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class, net.minecraft.core.BlockPos.class,
+                o -> ((legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos) o).mcc$modern(),
+                o -> legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.mcc$of((net.minecraft.core.BlockPos) o));
+        CrossVersion.register(F, "vec3", legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d.class, net.minecraft.world.phys.Vec3.class,
+                o -> ((legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d) o).mcc$modern(),
+                o -> legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d.mcc$of((net.minecraft.world.phys.Vec3) o));
+        CrossVersion.register(F, "aabb", legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB.class, net.minecraft.world.phys.AABB.class,
+                o -> ((legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB) o).mcc$modern(),
+                o -> legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB.mcc$of((net.minecraft.world.phys.AABB) o));
+        CrossVersion.register(F, "facing", legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.class, net.minecraft.core.Direction.class,
+                o -> ((legacyconnector.v1_12_2.net.minecraft.util.EnumFacing) o).mcc$modern(),
+                o -> legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.mcc$of((net.minecraft.core.Direction) o));
+        CrossVersion.register(F, "hand", legacyconnector.v1_12_2.net.minecraft.util.EnumHand.class, net.minecraft.world.InteractionHand.class,
+                o -> ((legacyconnector.v1_12_2.net.minecraft.util.EnumHand) o).mcc$modern(),
+                o -> legacyconnector.v1_12_2.net.minecraft.util.EnumHand.mcc$of((net.minecraft.world.InteractionHand) o));
+        CrossVersion.register(F, "location", legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation.class, net.minecraft.resources.ResourceLocation.class,
+                o -> ((legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation) o).mcc$modern(),
+                o -> {
+                    var r = (net.minecraft.resources.ResourceLocation) o;
+                    return new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(r.getNamespace(), r.getPath());
+                });
+        CrossVersion.register(F, "potioneffect", legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect.class, net.minecraft.world.effect.MobEffectInstance.class,
+                o -> ((legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect) o).mcc$toModern(),
+                o -> legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect.mcc$fromModern((net.minecraft.world.effect.MobEffectInstance) o));
+        CrossVersion.register(F, "hit", legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult.class, net.minecraft.world.phys.HitResult.class,
+                o -> ((legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult) o).mcc$modern(),
+                o -> legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult.mcc$of((net.minecraft.world.phys.HitResult) o));
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) Client.install();
+    }
+
+    /** Sprites exist only where there is an atlas. */
+    private static final class Client {
+        static void install() {
+            CrossVersion.register(F, "sprite", legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureAtlasSprite.class,
+                    net.minecraft.client.renderer.texture.TextureAtlasSprite.class,
+                    o -> ((legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureAtlasSprite) o).mcc$modern(),
+                    o -> {
+                        var modern = (net.minecraft.client.renderer.texture.TextureAtlasSprite) o;
+                        var s = new legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureAtlasSprite(modern.contents().name().toString());
+                        s.mcc$sync(modern);
+                        return s;
+                    });
+        }
     }
 
     // ---- shared ore dictionary (CrossOreDict) and inter-mod messages (CrossImc) ----

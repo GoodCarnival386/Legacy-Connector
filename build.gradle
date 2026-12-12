@@ -715,6 +715,8 @@ tasks.register('checkLegacyMod', JavaExec) {
     maxHeapSize = '3g'
     // -Pbridges=false: check Waila/NEI/Baubles... jars as ordinary mods instead of relocating their API into the shim
     if (project.findProperty('bridges')) systemProperty 'legacyconnector.check.bridges', project.findProperty('bridges').toString()
+    // -PapiLibraries=<mods folder>: the jars of its 1.12.2/api folder are API libraries, as with their native mods installed
+    if (project.findProperty('apiLibraries')) systemProperty 'legacyconnector.check.apiLibraries', project.findProperty('apiLibraries').toString()
     // -Pcoremods=true: run the set's coremod class transformers over every class (structural additions to other mods' classes)
     if (project.findProperty('coremods')) {
         systemProperty 'legacyconnector.check.coremods', project.findProperty('coremods').toString()

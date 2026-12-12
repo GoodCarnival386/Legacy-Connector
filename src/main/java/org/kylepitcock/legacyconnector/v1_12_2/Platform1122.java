@@ -419,9 +419,19 @@ public final class Platform1122 implements LegacyPlatform {
         Loader.mcc$distributeState(LoaderState.PREINITIALIZATION, legacyconnector.v1_12_2.net.minecraftforge.fml.common.discovery.ASMDataTable.mcc$get(), Loader.instance().getConfigDir());
     }
 
+    private static boolean fillsInstalled;
+
+    /** What add-ons of this version need of a mod whose older version serves them, before the first mod's preInit. */
+    private static synchronized void installFills() {
+        if (fillsInstalled) return;
+        fillsInstalled = true;
+        org.kylepitcock.legacyconnector.core.crossversion.CrossFills.install("1.12.2");
+    }
+
     @Override
     public void preInit(LegacyModRecord mod) throws Exception {
         legacyconnector.v1_12_2.net.minecraftforge.common.config.ConfigManager.sync(mod.legacyId, legacyconnector.v1_12_2.net.minecraftforge.common.config.Config.Type.INSTANCE);
+        installFills();
         var event = new FMLPreInitializationEvent(mod);
         java.io.File own = new java.io.File(new java.io.File(Loader.instance().getConfigDir(), "1.12.2"), mod.legacyId);
         // a mod that once found the shared file unreadable keeps its own folder, so its settings are never overwritten or lost

@@ -44,6 +44,9 @@ public final class CrossCalls {
      * @param kind   one of the constants above
      */
     public static CallSite link(MethodHandles.Lookup caller, String indyName, MethodType type, String owner, String member, int kind) throws Throwable {
+        // the loader names both sides' families in the upper bits, for values whose static type says nothing
+        String from = family(kind >> 8 & 15), to = family(kind >> 12 & 15);
+        kind &= 255;
         Class<?> ownerClass;
         try {
             ownerClass = Class.forName(owner.replace('/', '.'), false, caller.lookupClass().getClassLoader());
@@ -51,17 +54,74 @@ public final class CrossCalls {
             return failing(type, new NoClassDefFoundError(owner), caller, owner, member);
         }
         try {
-            MethodHandle target = switch (kind) {
+            MethodHandle target = CrossFills.find(caller, owner, member, type, kind);
+            if (target == null) target = switch (kind) {
                 case GET_FIELD, PUT_FIELD, GET_STATIC, PUT_STATIC -> field(caller, ownerClass, member, type, kind);
                 case NEW -> constructor(caller, ownerClass, type);
                 default -> method(caller, ownerClass, member, type, kind);
             };
-            if (target != null) return new ConstantCallSite(target.asType(type));
+            if (target != null) return new ConstantCallSite(opaque(target.asType(type), type, kind, from, to));
         } catch (ReflectiveOperationException | RuntimeException e) {
             return failing(type, new NoSuchMethodError(owner + "." + member + type + ": " + e), caller, owner, member);
         }
         return failing(type, new NoSuchMethodError("Legacy Connector: no member of " + owner + " named " + member + " fits the call " + type
                 + " from " + caller.lookupClass().getName()), caller, owner, member);
+    }
+
+    private static final String[] FAMILIES = {null, "1.7.10", "1.12.2", "b1.7.3"};
+
+    private static String family(int i) {
+        return i < FAMILIES.length ? FAMILIES[i] : null;
+    }
+
+    private static final MethodHandle ADAPT;
+    static {
+        try {
+            ADAPT = MethodHandles.lookup().findStatic(CrossVersion.class, "adapt", MethodType.methodType(Object.class, Object.class, String.class));
+        } catch (ReflectiveOperationException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
+    /** Object, Object[] and collection types: what is inside is only known at run time. */
+    static boolean opaque(Class<?> c) {
+        return c == Object.class || c == Object[].class || c == java.util.List.class || c == java.util.Collection.class || c == java.util.Set.class;
+    }
+
+    /** Puts {@link CrossVersion#adapt} on the arguments and the result whose types say nothing. */
+    private static MethodHandle opaque(MethodHandle h, MethodType type, int kind, String from, String to) {
+        if (from == null || to == null || from.equals(to)) return h;
+        int skip = kind == STATIC || kind == NEW || kind == GET_STATIC || kind == PUT_STATIC ? 0 : 1;
+        for (int i = skip; i < type.parameterCount(); i++) {
+            if (opaque(type.parameterType(i))) h = MethodHandles.filterArguments(h, i, adapter(type.parameterType(i), to));
+        }
+        // a field's collection stays the live one: registries are public lists mods add to and remove from
+        boolean field = kind >= GET_FIELD;
+        if (opaque(type.returnType()) && !(field && type.returnType() != Object.class)) h = MethodHandles.filterReturnValue(h, adapter(type.returnType(), from));
+        return h;
+    }
+
+    private static MethodHandle adapter(Class<?> c, String family) {
+        return MethodHandles.insertArguments(ADAPT, 1, family).asType(MethodType.methodType(c, c));
+    }
+
+    /**
+     * Bootstrap of a bridge method the loader adds to a class that overrides another version's method of a different parameter shape: calls the
+     * override, whose own descriptor is {@code desc}, with the other version's arguments.
+     */
+    public static CallSite bridge(MethodHandles.Lookup caller, String name, MethodType type, String desc) throws Throwable {
+        Class<?> self = caller.lookupClass();
+        MethodType own = MethodType.fromMethodDescriptorString(desc, self.getClassLoader());
+        MethodHandle h = caller.findVirtual(self, name, own);
+        var steps = CrossFold.plan(type.parameterList().subList(1, type.parameterCount()), own.parameterList());
+        if (steps == null) return failing(type, new NoSuchMethodError("Legacy Connector: " + self.getName() + "." + name + desc + " does not take " + type), caller, self.getName(), name);
+        return new ConstantCallSite(result(CrossFold.fold(h, steps, type, 1), own.returnType(), type.returnType()).asType(type));
+    }
+
+    /** {@code h} (returning Object) with its result, a {@code have}, converted to {@code want}. */
+    private static MethodHandle result(MethodHandle h, Class<?> have, Class<?> want) {
+        if (want == void.class || want.isPrimitive() || have.isPrimitive()) return h;
+        return MethodHandles.filterReturnValue(h, CrossVersion.alwaysConverter(want));
     }
 
     /** Linked sites of {@link #invoke}, spread to take an argument array. */
@@ -99,6 +159,23 @@ public final class CrossCalls {
         return new ConstantCallSite(MethodHandles.dropArguments(thrower, 0, type.parameterList()));
     }
 
+    /** A member found by reflection with the caller's version's parameter types, converted as a linked call is; null when none fits. */
+    static MethodHandle reflected(Class<?> owner, String name, Class<?>[] types) {
+        MethodHandles.Lookup lookup = MethodHandles.lookup();
+        List<Class<?>> params = types == null ? List.of() : List.of(types);
+        try {
+            if (name.equals("<init>")) return constructor(lookup, owner, MethodType.methodType(owner, params));
+            for (int kind : new int[] {VIRTUAL, STATIC}) {
+                MethodType type = MethodType.methodType(Object.class, params);
+                MethodHandle h = method(lookup, owner, name, kind == STATIC ? type : type.insertParameterTypes(0, owner), kind);
+                if (h != null) return h;
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            // no such member for this caller
+        }
+        return null;
+    }
+
     // ---- methods ----
 
     private static MethodHandle method(MethodHandles.Lookup caller, Class<?> owner, String name, MethodType type, int kind) throws ReflectiveOperationException {
@@ -115,6 +192,16 @@ public final class CrossCalls {
                 bestScore = score;
             }
         }
+        List<CrossFold.Step> steps = null;
+        if (best == null) {
+            for (Method m : candidates(owner)) {
+                if (!m.getName().equals(name) || Modifier.isStatic(m.getModifiers()) != isStatic || !returns(m.getReturnType(), type.returnType())) continue;
+                var plan = CrossFold.plan(callerParams, List.of(m.getParameterTypes()));
+                if (plan == null || steps != null && steps.size() <= plan.size()) continue;
+                best = m;
+                steps = plan;
+            }
+        }
         if (best == null) return null;
         MethodHandle h;
         if (kind == SPECIAL) {
@@ -122,6 +209,7 @@ public final class CrossCalls {
         } else {
             h = unreflect(caller, best);
         }
+        if (steps != null) return result(CrossFold.fold(h, steps, type, skip), best.getReturnType(), type.returnType());
         return adapt(h, type, skip);
     }
 
@@ -136,6 +224,15 @@ public final class CrossCalls {
                 bestScore = score;
             }
         }
+        List<CrossFold.Step> steps = null;
+        if (best == null) {
+            for (Constructor<?> c : owner.getDeclaredConstructors()) {
+                var plan = CrossFold.plan(type.parameterList(), List.of(c.getParameterTypes()));
+                if (plan == null || steps != null && steps.size() <= plan.size()) continue;
+                best = c;
+                steps = plan;
+            }
+        }
         if (best == null) return null;
         MethodHandle h;
         try {
@@ -144,6 +241,7 @@ public final class CrossCalls {
             best.setAccessible(true);
             h = MethodHandles.lookup().unreflectConstructor(best);
         }
+        if (steps != null) return CrossFold.fold(h, steps, type, 0);
         return adapt(h, type, 0);
     }
 
@@ -189,6 +287,10 @@ public final class CrossCalls {
             todo.addAll(List.of(c.getInterfaces()));
         }
         return new ArrayList<>(out);
+    }
+
+    private static boolean returns(Class<?> have, Class<?> want) {
+        return want == void.class || have == want || want.isAssignableFrom(have) || have != void.class && CrossVersion.convertible(have, want) || have == Object.class;
     }
 
     private static MethodHandle unreflect(MethodHandles.Lookup caller, Method m) throws IllegalAccessException {

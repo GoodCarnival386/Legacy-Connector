@@ -1068,3 +1068,26 @@ only), Tinkers' Construct 1.7.10's smeltery (`Smeltery.getAlloyList`: a fluid mi
 ingot at 144 mB, reduced to whole ingots; item alloys are added with `addAlloyMixing` when every ingot melts). With Create, alloys whose
 output no shipped mixing recipe makes become heated `create:mixing` recipes, with ingot/dust inputs as common tags
 (`compat/create/CreateAlloying`). Switch: `bridges.alloying.enabled`.
+
+## Add-ons of one version on a mod of another
+
+An add-on made for 1.12.2 can run on the 1.7.10 build of its mod (and the other way round) when every member it calls is there in some shape
+(`loader: transform/CrossVersionFit`). The mod then counts as loaded for the add-on's version. The pieces:
+
+- **Linked calls** (`CrossVersionCalls`, `core/crossversion/CrossCalls`): arguments and results are converted through the modern object behind them.
+- **Folded shapes** (`CrossShape`, `CrossFold`): a `BlockPos` is `x, y, z`, a block state is a block and its metadata, a hand or side the older version
+  lacks is dropped or filled in.
+- **Fills** (`src/main/resources/legacyconnector/cross-fills.tsv`): classes and members the newer API added, written on top of the older one under a
+  `compat/` package. The table applies only when the pack holds the older build.
+- **Type checks and casts** see through the views; an object of the other version handed to this version's game types is converted on its way in.
+- **Reflection** (`Class.forName("...")` with a constant name): constructors and methods are also found under the caller's parameter types. A lookup
+  the check cannot prove keeps the mod absent for that version.
+
+`checkLegacyMod` with all the jars reports the result ("these count as loaded", "do not see ... its API differs").
+
+## Old vanilla language keys
+
+`enchantment.digging`, `potion.moveSpeed.postfix`, `commands.generic.num.invalid` and about 2000 more vanilla keys of 1.7.10 and 1.12.2 are gone in
+1.21.1. `legacy/vanilla-lang-keys.tsv` (written by `tools/gen_vanilla_lang_keys.py`) maps each to the modern key with the same text, so names follow the
+player's language; keys without one have a short text of this project. It is asked last: a mod's own text wins. Usage lines of old vanilla commands and
+the Twitch screens are left out.

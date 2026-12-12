@@ -29,7 +29,7 @@ public final class LegacyLang {
         String generic = VanillaNames.genericName(key);
         if (generic != null) return generic;
         String modern = legacyconnector.v1_7_10.net.minecraft.util.StatCollector.mcc$modernKey(key);
-        if (modern == null || modern.equals(key) || !lang.has(modern)) return null;
+        if (modern == null || modern.equals(key) || !lang.has(modern)) return org.kylepitcock.legacyconnector.core.VanillaLangKeys.text(lang, key);
         return lang.getOrDefault(modern, key);
     }
 }

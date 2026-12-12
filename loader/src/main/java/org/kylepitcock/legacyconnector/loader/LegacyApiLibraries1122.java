@@ -20,10 +20,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /** Loads classes from user-supplied 1.12.2 API jars without running the old mod alongside its native replacement. */
-final class LegacyApiLibraries1122 {
+public final class LegacyApiLibraries1122 {
     private static final Logger LOG = LoggerFactory.getLogger("Legacy Connector");
 
-    static List<SideBySide.Unit> discover(Path modsDir, Path workDir, Set<String> modern, List<LegacyJar> jars) throws IOException {
+    public static List<SideBySide.Unit> discover(Path modsDir, Path workDir, Set<String> modern, List<LegacyJar> jars) throws IOException {
         Path dir = modsDir.resolve("1.12.2/api");
         if (!Files.isDirectory(dir)) return List.of();
         Files.createDirectories(workDir);

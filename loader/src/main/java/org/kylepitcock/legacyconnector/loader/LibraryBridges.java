@@ -215,8 +215,6 @@ public final class LibraryBridges {
         return reason;
     }
 
-    private static final Pattern MOD_ID = Pattern.compile("modId\\s*=\\s*\"([a-z0-9_.-]+)\"");
-
     private LibraryBridges() {}
 
     /**
@@ -298,6 +296,10 @@ public final class LibraryBridges {
         return !"false".equalsIgnoreCase(config.getProperty("bridges." + b.configKey + ".enabled", "true").trim());
     }
 
+    /**
+     * The ids of the native mods in the folder. Only {@code [[mods]]} tables count: a dependency table (often an optional one) names a mod that may
+     * not be installed at all, and counting it switched on the bridge to it (a legacy mod was told CraftTweaker is loaded and failed on its classes).
+     */
     static Set<String> modernModIds(Path modsDir) {
         Set<String> ids = new HashSet<>();
         java.util.List<Path> nativeJars = new java.util.ArrayList<>();
@@ -309,9 +311,9 @@ public final class LibraryBridges {
                     if (e == null || LegacyApiProviders.keptOut(p)) continue;
                     nativeJars.add(p);
                     try (InputStream in = zip.getInputStream(e)) {
-                        Matcher m = MOD_ID.matcher(new String(in.readAllBytes(), StandardCharsets.UTF_8));
-                        while (m.find()) ids.add(m.group(1));
+                        ids.addAll(StandIns.declaredModIds(new String(in.readAllBytes(), StandardCharsets.UTF_8)));
                     }
+                    nestedModIds(zip, ids);
                 } catch (IOException | RuntimeException ignored) {
                     // not a readable jar; FML reports it
                 }
@@ -321,6 +323,19 @@ public final class LibraryBridges {
         }
         org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201.setJars(nativeJars);
         return ids;
+    }
+
+    /** The mods a native jar carries in {@code META-INF/jarjar/}: FML loads them too. */
+    private static void nestedModIds(ZipFile zip, Set<String> ids) throws IOException {
+        for (ZipEntry nested : zip.stream().filter(n -> n.getName().startsWith("META-INF/jarjar/") && n.getName().endsWith(".jar")).toList()) {
+            try (java.util.zip.ZipInputStream in = new java.util.zip.ZipInputStream(zip.getInputStream(nested))) {
+                for (ZipEntry n; (n = in.getNextEntry()) != null;) {
+                    if (!n.getName().equals("META-INF/neoforge.mods.toml")) continue;
+                    ids.addAll(StandIns.declaredModIds(new String(in.readAllBytes(), StandardCharsets.UTF_8)));
+                    break;
+                }
+            }
+        }
     }
 
     /** True if this legacy jar is the library a bridge replaces (it declares the bridged mod id). */

@@ -45,20 +45,97 @@ import org.objectweb.asm.tree.MethodNode;
  */
 public final class CrossVersionFit {
     /** Bump when the result format or the rules change. */
-    private static final String FORMAT = "cross-version-fit 2";
+    private static final String FORMAT = "cross-version-fit 4";
 
     /**
      * @param fit    {@code family:modId} pairs: the mod (of another family) counts as loaded for that family's mods
      * @param owners class (internal name) to the family whose jars alone hold it
      * @param notes  why some mods stay absent for a family (one example reference each)
      */
-    public record Result(Set<String> fit, Map<String, LegacyVersion> owners, List<String> notes) {
-        public static final Result NONE = new Result(Set.of(), Map.of(), List.of());
+    /**
+     * @param implemented the other versions' classes (as their jars name them) that some mod here extends or implements, with their parents
+     * @param classes     the declarations of the classes one family alone holds
+     * @param fills       per family, the API its add-ons get filled ({@link CrossFillTable})
+     */
+    public record Result(Set<String> fit, Map<String, LegacyVersion> owners, List<String> notes, Set<String> implemented, Classes classes,
+            Map<LegacyVersion, CrossFillTable> fills) {
+        public static final Result NONE = new Result(Set.of(), Map.of(), List.of(), Set.of(), new Classes(Map.of()), Map.of());
+
+        /** What the rewritten calls of a translated jar depend on (part of its cache key). */
+        public String fingerprint() {
+            StringBuilder out = new StringBuilder().append(new java.util.TreeSet<>(fit)).append('|').append(new java.util.TreeSet<>(implemented)).append('|')
+                    .append(new java.util.TreeMap<>(owners).hashCode());
+            for (var e : new java.util.TreeMap<>(fills).entrySet()) out.append('|').append(e.getKey()).append('=').append(e.getValue().fingerprint());
+            return out.toString();
+        }
+    }
+
+    /** The declarations (no code) of the classes one family's jars alone hold, read from their jars when asked for. */
+    public static final class Classes {
+        private final Map<String, LegacyJar> jarOf;
+        private final Map<String, java.util.Optional<ClassNode>> read = new java.util.concurrent.ConcurrentHashMap<>();
+
+        Classes(Map<String, LegacyJar> jarOf) {
+            this.jarOf = jarOf;
+        }
+
+        /** The class as its jar holds it (game types as {@code net/minecraft/...}), or null. */
+        public ClassNode get(String name) {
+            if (name == null || !jarOf.containsKey(name)) return null;
+            return read.computeIfAbsent(name, n -> {
+                try (ZipFile zip = new ZipFile(jarOf.get(n).existing().toFile())) {
+                    ZipEntry e = zip.getEntry(n + ".class");
+                    if (e == null) return java.util.Optional.empty();
+                    ClassNode node = new ClassNode();
+                    try (InputStream in = zip.getInputStream(e)) {
+                        new ClassReader(in.readAllBytes()).accept(node, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+                    }
+                    return java.util.Optional.of(node);
+                } catch (IOException | RuntimeException ex) {
+                    return java.util.Optional.empty();
+                }
+            }).orElse(null);
+        }
+
+        /** The class and the mod classes it extends or implements, nearest first. */
+        public List<ClassNode> withParents(String name) {
+            List<ClassNode> out = new ArrayList<>();
+            List<String> todo = new ArrayList<>();
+            todo.add(name);
+            Set<String> seen = new HashSet<>();
+            for (int i = 0; i < todo.size(); i++) {
+                if (todo.get(i) == null || !seen.add(todo.get(i))) continue;
+                ClassNode n = get(todo.get(i));
+                if (n == null) continue;
+                out.add(n);
+                todo.add(n.superName);
+                todo.addAll(n.interfaces);
+            }
+            return out;
+        }
+    }
+
+    private static Map<LegacyVersion, CrossFillTable> fills(Set<LegacyVersion> families, Map<String, LegacyVersion> owners, java.util.function.Supplier<InputStream> table) {
+        Map<LegacyVersion, CrossFillTable> out = new EnumMap<>(LegacyVersion.class);
+        for (LegacyVersion f : families) {
+            try (InputStream in = table == null ? null : table.get()) {
+                CrossFillTable t = CrossFillTable.forFamily(f, owners, in);
+                if (!t.isEmpty()) out.put(f, t);
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        }
+        return out;
     }
 
     private CrossVersionFit() {}
 
     public static Result compute(List<LegacyJar> jars, Path cacheDir) {
+        return compute(jars, cacheDir, null);
+    }
+
+    /** @param table opens the runtime's {@code cross-fills.tsv} ({@link CrossFillTable}); null, or giving null, for none */
+    public static Result compute(List<LegacyJar> jars, Path cacheDir, java.util.function.Supplier<InputStream> table) {
         Map<LegacyVersion, List<LegacyJar>> byFamily = new EnumMap<>(LegacyVersion.class);
         for (LegacyJar j : jars) if (j.version != null) byFamily.computeIfAbsent(j.version.family(), f -> new ArrayList<>()).add(j);
         if (byFamily.size() < 2) return Result.NONE;
@@ -81,9 +158,12 @@ public final class CrossVersionFit {
             jarOf.remove(c);
         }
 
-        String key = key(byFamily);
+        Map<LegacyVersion, CrossFillTable> fills = fills(byFamily.keySet(), owners, table);
+        Classes classes = new Classes(jarOf);
+        Set<String> implemented = new TreeSet<>();
+        String key = key(byFamily, fills);
         Path cache = cacheDir == null ? null : cacheDir.resolve("cross-version-fit.txt");
-        Result cached = read(cache, key, owners);
+        Result cached = read(cache, key, owners, classes, fills);
         if (cached != null) return cached;
 
         // per family: the other families' mod ids, and the ones some reference does not link to
@@ -104,7 +184,7 @@ public final class CrossVersionFit {
                 Set<String> used = linked.computeIfAbsent(family, f -> new HashSet<>());
                 for (LegacyJar j : e.getValue()) {
                     bar.next(j.fileName());
-                    scanJar(j, family, owners, jarOf, shapes, open, bad, used);
+                    scanJar(j, family, owners, jarOf, shapes, open, bad, used, classes, fills.getOrDefault(family, CrossFillTable.NONE), implemented);
                 }
             }
         } finally {
@@ -139,7 +219,7 @@ public final class CrossVersionFit {
                 }
             }
         }
-        Result result = new Result(fit, owners, notes);
+        Result result = new Result(fit, owners, notes, implemented, classes, fills);
         write(cache, key, result);
         return result;
     }
@@ -171,7 +251,8 @@ public final class CrossVersionFit {
 
     /** Checks every reference a jar of {@code family} makes to a class of another family; missing members go to {@code bad} by the owning mod ids. */
     private static void scanJar(LegacyJar j, LegacyVersion family, Map<String, LegacyVersion> owners, Map<String, LegacyJar> jarOf,
-            Map<String, ClassShape> shapes, Map<LegacyJar, ZipFile> open, Map<String, String> bad, Set<String> used) {
+            Map<String, ClassShape> shapes, Map<LegacyJar, ZipFile> open, Map<String, String> bad, Set<String> used, Classes classes, CrossFillTable fills,
+            Set<String> implemented) {
         ZipFile zip = zip(j, open);
         if (zip == null) return;
         var en = zip.entries();
@@ -191,8 +272,9 @@ public final class CrossVersionFit {
                 continue;
             }
             char[] buf = new char[Math.max(16, reader.getMaxStringLength())];
-            // a class named in a string constant is reached by reflection (Class.forName, then members by name): unchecked, so that mod stays absent
+            // a class named in a string constant is reached by reflection: that mod stays absent unless every member asked for is there
             for (String reflected : reflectedForeign(reader, bytes, buf, family, owners)) {
+                if (reflectionFits(reader, reflected, classes)) continue;
                 LegacyJar target = jarOf.get(reflected);
                 if (target == null) continue;
                 for (LegacyModDecl mod : target.mods)
@@ -206,18 +288,21 @@ public final class CrossVersionFit {
             } catch (RuntimeException e) {
                 continue;
             }
+            for (String parent : parents(node)) {
+                if (foreign(parent, family, owners)) for (ClassNode p : classes.withParents(parent)) implemented.add(p.name);
+            }
             for (MethodNode m : node.methods) {
                 for (AbstractInsnNode insn : m.instructions) {
                     String owner, problem = null;
                     if (insn instanceof MethodInsnNode mi) {
                         owner = elementClass(mi.owner);
-                        if (!foreign(owner, family, owners)) continue;
-                        if (!hasMethod(owner, mi.name, Type.getArgumentTypes(mi.desc).length, mi.getOpcode() == Opcodes.INVOKESTATIC, jarOf, shapes, open))
+                        if (!foreign(owner, family, owners) || fills.classFor(owner) != null) continue;
+                        if (!fills.fillsMember(owner, mi.name) && !folds(owner, mi, classes) && !hasMethod(owner, mi.name, Type.getArgumentTypes(mi.desc).length, mi.getOpcode() == Opcodes.INVOKESTATIC, jarOf, shapes, open))
                             problem = owner.replace('/', '.') + "." + mi.name + " with " + Type.getArgumentTypes(mi.desc).length + " parameter(s) is missing";
                     } else if (insn instanceof FieldInsnNode fi) {
                         owner = elementClass(fi.owner);
-                        if (!foreign(owner, family, owners)) continue;
-                        if (!hasField(owner, fi.name, jarOf, shapes, open)) problem = "field " + owner.replace('/', '.') + "." + fi.name + " is missing";
+                        if (!foreign(owner, family, owners) || fills.classFor(owner) != null) continue;
+                        if (!fills.fillsMember(owner, fi.name) && !hasField(owner, fi.name, jarOf, shapes, open)) problem = "field " + owner.replace('/', '.') + "." + fi.name + " is missing";
                     } else {
                         continue;
                     }
@@ -230,6 +315,101 @@ public final class CrossVersionFit {
                 }
             }
         }
+    }
+
+    private static final Set<String> FINDERS = Set.of("getConstructor", "getDeclaredConstructor", "getMethod", "getDeclaredMethod", "getField", "getDeclaredField");
+
+    /**
+     * Whether every method that loads {@code owner} by name looks up only members it has, each in the plain shape a compiler writes
+     * ({@code Class.forName("...").getX("name", A.class, B.class)}); anything else is unproven.
+     */
+    static boolean reflectionFits(ClassReader reader, String owner, Classes classes) {
+        ClassNode node = new ClassNode();
+        reader.accept(node, ClassReader.SKIP_FRAMES | ClassReader.SKIP_DEBUG);
+        boolean found = false;
+        for (MethodNode m : node.methods) {
+            boolean here = false;
+            for (AbstractInsnNode insn : m.instructions) {
+                if (!(insn instanceof org.objectweb.asm.tree.LdcInsnNode ldc) || !(ldc.cst instanceof String s) || !s.replace('.', '/').equals(owner)) continue;
+                AbstractInsnNode next = insn.getNext();
+                if (!(next instanceof MethodInsnNode load) || !load.owner.equals("java/lang/Class") || !load.name.equals("forName") || !load.desc.startsWith("(Ljava/lang/String;)"))
+                    return false;
+                here = true;
+            }
+            if (!here) continue;
+            boolean any = false;
+            String name = null;
+            StringBuilder types = new StringBuilder();
+            boolean plain = false;
+            for (AbstractInsnNode insn : m.instructions) {
+                if (insn instanceof org.objectweb.asm.tree.LdcInsnNode ldc && ldc.cst instanceof String s) {
+                    if (s.replace('.', '/').equals(owner)) {
+                        types.setLength(0);
+                        plain = true;
+                    } else {
+                        name = s;
+                    }
+                } else if (insn instanceof org.objectweb.asm.tree.LdcInsnNode ldc && ldc.cst instanceof Type t) {
+                    types.append(t.getDescriptor());
+                } else if (insn instanceof FieldInsnNode f && f.name.equals("TYPE") && f.owner.startsWith("java/lang/")) {
+                    types.append(primitive(f.owner));
+                } else if (insn instanceof MethodInsnNode mi && mi.owner.equals("java/lang/Class") && FINDERS.contains(mi.name)) {
+                    if (!plain || !has(owner, mi.name, name, types.toString(), classes)) return false;
+                    any = true;
+                    types.setLength(0);
+                    name = null;
+                } else if (insn instanceof MethodInsnNode mi && mi.owner.equals("java/lang/Class") && mi.name.startsWith("getDeclared")) {
+                    return false; // all members, then by position or type
+                }
+            }
+            if (!any) return false;
+            found = true;
+        }
+        return found;
+    }
+
+    private static boolean has(String owner, String finder, String name, String types, Classes classes) {
+        if (finder.endsWith("Field")) return name != null && classes.withParents(owner).stream().anyMatch(c -> c.fields.stream().anyMatch(f -> f.name.equals(name)));
+        boolean constructor = finder.endsWith("Constructor");
+        if (!constructor && name == null) return false;
+        String desc = "(" + types + ")V";
+        for (ClassNode c : constructor ? java.util.stream.Stream.ofNullable(classes.get(owner)).toList() : classes.withParents(owner)) {
+            for (MethodNode m : c.methods) {
+                if (m.name.equals(constructor ? "<init>" : name) && (m.desc.startsWith("(" + types + ")") || CrossShape.fits(desc, m.desc))) return true;
+            }
+        }
+        return false;
+    }
+
+    private static String primitive(String box) {
+        return switch (box) {
+            case "java/lang/Integer" -> "I";
+            case "java/lang/Boolean" -> "Z";
+            case "java/lang/Long" -> "J";
+            case "java/lang/Float" -> "F";
+            case "java/lang/Double" -> "D";
+            case "java/lang/Byte" -> "B";
+            case "java/lang/Short" -> "S";
+            case "java/lang/Character" -> "C";
+            default -> "V";
+        };
+    }
+
+    private static List<String> parents(ClassNode node) {
+        List<String> out = new ArrayList<>(node.interfaces);
+        if (node.superName != null) out.add(node.superName);
+        return out;
+    }
+
+    /** Whether the class has the method with the same parameters in its own version's shape (a position as three ints, ...). */
+    private static boolean folds(String owner, MethodInsnNode call, Classes classes) {
+        List<ClassNode> in = call.name.equals("<init>") ? java.util.stream.Stream.ofNullable(classes.get(owner)).toList() : classes.withParents(owner);
+        for (ClassNode c : in) {
+            for (MethodNode m : c.methods) {
+                if (m.name.equals(call.name) && ((m.access & Opcodes.ACC_STATIC) != 0) == (call.getOpcode() == Opcodes.INVOKESTATIC) && CrossShape.fits(call.desc, m.desc)) return true;
+            }
+        }
+        return false;
     }
 
     private static String elementClass(String owner) {
@@ -398,11 +578,12 @@ public final class CrossVersionFit {
 
     // ---- cache ----
 
-    private static String key(Map<LegacyVersion, List<LegacyJar>> byFamily) {
+    private static String key(Map<LegacyVersion, List<LegacyJar>> byFamily, Map<LegacyVersion, CrossFillTable> fills) {
         try {
             MessageDigest md = MessageDigest.getInstance("SHA-256");
             md.update(FORMAT.getBytes(StandardCharsets.UTF_8));
             List<String> lines = new ArrayList<>();
+            fills.forEach((f, t) -> lines.add("fills " + f.id() + " " + t.fingerprint()));
             for (var e : byFamily.entrySet()) {
                 for (LegacyJar j : e.getValue()) {
                     Path p = j.existing();
@@ -424,18 +605,19 @@ public final class CrossVersionFit {
         }
     }
 
-    private static Result read(Path cache, String key, Map<String, LegacyVersion> owners) {
+    private static Result read(Path cache, String key, Map<String, LegacyVersion> owners, Classes classes, Map<LegacyVersion, CrossFillTable> fills) {
         if (cache == null || !Files.isRegularFile(cache)) return null;
         try {
             List<String> lines = Files.readAllLines(cache, StandardCharsets.UTF_8);
             if (lines.isEmpty() || !lines.get(0).equals(key)) return null;
-            Set<String> fit = new LinkedHashSet<>();
+            Set<String> fit = new LinkedHashSet<>(), implemented = new TreeSet<>();
             List<String> notes = new ArrayList<>();
             for (String l : lines.subList(1, lines.size())) {
                 if (l.startsWith("fit\t")) fit.add(l.substring(4));
                 else if (l.startsWith("note\t")) notes.add(l.substring(5));
+                else if (l.startsWith("implemented\t")) implemented.add(l.substring(12));
             }
-            return new Result(fit, owners, notes);
+            return new Result(fit, owners, notes, implemented, classes, fills);
         } catch (IOException | RuntimeException e) {
             return null;
         }
@@ -445,6 +627,7 @@ public final class CrossVersionFit {
         if (cache == null) return;
         StringBuilder sb = new StringBuilder(key).append('\n');
         for (String f : r.fit) sb.append("fit\t").append(f).append('\n');
+        for (String n : r.implemented) sb.append("implemented\t").append(n).append('\n');
         for (String n : r.notes) sb.append("note\t").append(n.replace('\n', ' ')).append('\n');
         try {
             Files.createDirectories(cache.getParent());

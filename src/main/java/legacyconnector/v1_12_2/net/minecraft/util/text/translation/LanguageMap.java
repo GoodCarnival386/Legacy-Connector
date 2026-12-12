@@ -78,13 +78,15 @@ public class LanguageMap {
         if (!language.has(key)) {
             String alias = modernKey(key);
             if (!alias.equals(key) && language.has(alias)) return language.getOrDefault(alias);
+            String old = org.kylepitcock.legacyconnector.core.VanillaLangKeys.text(language, key);
+            if (old != null) return old;
         }
         return language.getOrDefault(key);
     }
 
     public static boolean gameHasKey(String key) {
         var language = net.minecraft.locale.Language.getInstance();
-        return language.has(key) || language.has(modernKey(key));
+        return language.has(key) || language.has(modernKey(key)) || org.kylepitcock.legacyconnector.core.VanillaLangKeys.text(language, key) != null;
     }
 
     public synchronized String translateKey(String key) {

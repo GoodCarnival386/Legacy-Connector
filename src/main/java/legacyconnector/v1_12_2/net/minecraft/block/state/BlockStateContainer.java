@@ -305,6 +305,9 @@ public class BlockStateContainer {
         @Override
         public <T extends Comparable<T>> T getValue(IProperty<T> property) {
             Comparable<?> v = values.get(property);
+            if (v == null && property instanceof org.kylepitcock.legacyconnector.v1_12_2.bridge.MetaProperty1122 p && mcc$standIn()) {
+                return (T) p.mcc$valueOf(getBlock().getMetaFromState(this));
+            }
             if (v == null) {
                 // a vanilla block carries no properties here: the first allowed value stands in (a state read must not fail loading)
                 var allowed = property == null ? null : property.getAllowedValues();
@@ -316,6 +319,9 @@ public class BlockStateContainer {
         @Override
         public <T extends Comparable<T>, V extends T> IBlockState withProperty(IProperty<T> property, V value) {
             Comparable<?> current = property == null ? null : values.get(property);
+            if (current == null && property instanceof org.kylepitcock.legacyconnector.v1_12_2.bridge.MetaProperty1122 p && mcc$standIn()) {
+                return getBlock().getStateFromMeta(p.mcc$metaOf(value));
+            }
             if (current == null) return this; // vanilla blocks carry no properties here: the state stays as it is
             if (current.equals(value)) return this;
             StateSpace space = mcc$space;
@@ -330,6 +336,10 @@ public class BlockStateContainer {
             var table = propertyValueTable;
             IBlockState fromTable = table == null ? null : table.get(property, value);
             return fromTable != null ? fromTable : this;
+        }
+
+        private boolean mcc$standIn() {
+            return getBlock() instanceof org.kylepitcock.legacyconnector.v1_12_2.bridge.Vanilla1122.VanillaBlock;
         }
 
         @SuppressWarnings({"unchecked", "rawtypes"})

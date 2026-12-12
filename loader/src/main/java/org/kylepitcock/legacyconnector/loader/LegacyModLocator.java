@@ -655,7 +655,12 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     for (String id : nestedForge1201ModIds(j, gameDir.resolve(".legacyconnector").resolve("nested-mod-scan"))) have.add(id.toLowerCase(java.util.Locale.ROOT));
                 }
                 StringBuilder lines = new StringBuilder();
-                for (LegacyDependencies.Problem p : LegacyDependencies.check(checked, have, bridges, "CLIENT".equals(side()))) {
+                List<LegacyDependencies.Problem> problems = new ArrayList<>(LegacyDependencies.check(checked, have, bridges, "CLIENT".equals(side())));
+                List<Path> allJars = new ArrayList<>(legacy.stream().map(LegacyJar::existing).toList());
+                allJars.addAll(nativeJars(modsDir));
+                problems.addAll(MissingLegacyApi.check(checked, LegacyDependencies.presentIds(legacy, bridges, Set.of(), apis.keySet()), LibraryBridges.seenModernIds(), allJars,
+                        c -> index.contains("legacyconnector/v1_12_2/" + c) || index.contains("legacyconnector/v1_7_10/" + c)));
+                for (LegacyDependencies.Problem p : problems) {
                     LegacyJar owner = checked.stream().filter(j -> j.mods.contains(p.mod())).findFirst().orElse(null);
                     if (p.fatal()) {
                         boolean client = "CLIENT".equals(side());
@@ -812,16 +817,16 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             boolean bridgeVersions = !"false".equalsIgnoreCase(LoaderFlags.CROSS_VERSION.get());
             var fit = bridgeVersions
                     ? org.kylepitcock.legacyconnector.loader.transform.CrossVersionFit.compute(
-                            legacy.stream().filter(j -> j.version != null && skipReason(j) == null).toList(), cacheDir)
+                            legacy.stream().filter(j -> j.version != null && skipReason(j) == null).toList(), cacheDir, () -> runtimeResource(runtimeJar, CROSS_FILLS))
                     : org.kylepitcock.legacyconnector.loader.transform.CrossVersionFit.Result.NONE;
             LoaderFlags.CROSS_VERSION_MODS.set(String.join(",", fit.fit()));
             if (!fit.fit().isEmpty()) LOG.info("Legacy Connector: mods of other legacy versions that count as loaded (their API links): {}", fit.fit());
             for (String note : fit.notes()) LOG.info("Legacy Connector: {}", note);
-            transformer.crossVersionOwners(fit.owners());
+            transformer.crossVersionFit(fit);
             var modernLibs = modernRequiredLibraries(loading, legacy, List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2")));
             transformer.modernLibraries(modernLibs);
             MixinOnlyJars.adopt(legacy, List.of(modsDir, modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2")));
-            Map<LegacyVersion, byte[]> modSet = modSetDigests(legacy, bridges, crossVersion, bundledElsewhere, modernLibs);
+            Map<LegacyVersion, byte[]> modSet = modSetDigests(legacy, bridges, crossVersion, bundledElsewhere, modernLibs, fit.fingerprint());
             Map<LegacyVersion, Map<String, ClassInfo>> peers = new EnumMap<>(LegacyVersion.class);
             Map<LegacyVersion, SynthDemand> demand = new EnumMap<>(LegacyVersion.class);
             List<RiskyMods.Entry> risky = new ArrayList<>();
@@ -1350,9 +1355,17 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         return out;
     }
 
+    private static List<Path> nativeJars(Path modsDir) {
+        try (java.util.stream.Stream<Path> files = Files.list(modsDir)) {
+            return files.filter(f -> f.toString().endsWith(".jar")).toList();
+        } catch (IOException e) {
+            return List.of();
+        }
+    }
+
     private static Map<LegacyVersion, byte[]> modSetDigests(List<LegacyJar> legacy, List<LibraryBridges.Bridge> bridges,
             org.kylepitcock.legacyconnector.loader.transform.CrossVersionPackages crossVersion, Map<LegacyVersion, Set<String>> bundledElsewhere,
-            org.kylepitcock.legacyconnector.loader.transform.ModernLibraries modernLibs) throws IOException {
+            org.kylepitcock.legacyconnector.loader.transform.ModernLibraries modernLibs, String crossFit) throws IOException {
         Map<LegacyVersion, MessageDigest> digests = new EnumMap<>(LegacyVersion.class);
         // jars that are not in the digest store are hashed side by side (a first launch or a changed pack); the loop below reads the results
         legacy.parallelStream().forEach(j -> {
@@ -1384,7 +1397,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         // the classes of the other versions' jars decide which optional references are stubbed as absent
         digests.forEach((v, md) -> md.update(Integer.toString(bundledElsewhere.getOrDefault(v, Set.of()).hashCode()).getBytes(StandardCharsets.UTF_8)));
         // calls into other versions' classes are rewritten only while the cross-version bridge is on
-        byte[] bridge = ("|crossVersion=" + !"false".equalsIgnoreCase(LoaderFlags.CROSS_VERSION.get())).getBytes(StandardCharsets.UTF_8);
+        byte[] bridge = ("|crossVersion=" + !"false".equalsIgnoreCase(LoaderFlags.CROSS_VERSION.get()) + "|" + crossFit).getBytes(StandardCharsets.UTF_8);
         digests.forEach((v, md) -> md.update(bridge));
         Map<LegacyVersion, byte[]> out = new EnumMap<>(LegacyVersion.class);
         digests.forEach((v, md) -> out.put(v, md.digest()));
@@ -2187,6 +2200,31 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             }
         }
         return LegacyJarInspector.inspect(path);
+    }
+
+    private static final String CROSS_FILLS = org.kylepitcock.legacyconnector.loader.transform.CrossFillTable.RESOURCE;
+
+    /** A resource of the runtime: from its jar, or in a development run from the {@code fml.modFolders} folders or the class path. Null when absent. */
+    private static InputStream runtimeResource(Path runtimeJar, String name) {
+        try {
+            if (runtimeJar != null) {
+                try (ZipFile zip = new ZipFile(runtimeJar.toFile())) {
+                    ZipEntry e = zip.getEntry(name);
+                    if (e != null) try (InputStream in = zip.getInputStream(e)) {
+                        return new java.io.ByteArrayInputStream(in.readAllBytes());
+                    }
+                }
+            }
+            for (String entry : System.getProperty("fml.modFolders", "").split(java.util.regex.Pattern.quote(java.io.File.pathSeparator))) {
+                int sep = entry.indexOf("%%");
+                if (sep < 0) continue;
+                Path file = Path.of(entry.substring(sep + 2)).resolve(name);
+                if (Files.isRegularFile(file)) return Files.newInputStream(file);
+            }
+        } catch (IOException e) {
+            LOG.warn("Legacy Connector: cannot read {} of the runtime", name, e);
+        }
+        return LegacyModLocator.class.getClassLoader().getResourceAsStream(name);
     }
 
     private static ShimIndex loadShimIndex(Path runtimeJar) throws IOException {

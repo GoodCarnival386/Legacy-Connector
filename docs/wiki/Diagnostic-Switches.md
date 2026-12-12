@@ -13,7 +13,7 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-166 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+167 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
 ### Debug (27)
 
@@ -164,7 +164,7 @@ How they behave:
 | `legacyconnector.mc125.clientCallbacks` | flag | `false` | runtime | Switch for A/B checks of 1.2.5 client callbacks (read live). |
 | `legacyconnector.renderLock` | flag | `unset` | both | true: legacy renderers take the capture lock (the loader sets it when a jar has a render library with static state). |
 
-### Tool (29)
+### Tool (30)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -178,6 +178,7 @@ How they behave:
 | `gap.srgOverlay` | path | `unset` | loader | 1.20.1 gap analyzer: second SRG table whose names win (experimental 1.19.2). |
 | `gap.translate` | flag | `false` | loader | 1.20.1 gap analyzer: runs the jars through the real 1.20.1 transformer first. |
 | `gap.translated.dir` | path | `unset` | loader | 1.20.1 gap analyzer: directory to keep the translated jars in. |
+| `legacyconnector.check.apiLibraries` | path | `unset` | loader | A mods folder: the jars of its 1.12.2/api folder are API libraries in the offline check, as with their native mods installed. |
 | `legacyconnector.check.assets` | string | `unset` | loader | false: the offline check skips the resource check. |
 | `legacyconnector.check.bridges` | string | `unset` | loader | false: the offline check treats the jars as plain mods (no library bridges). |
 | `legacyconnector.check.coremods` | string | `unset` | loader | true: the offline check runs the set's coremod class transformers over the jars' classes. |
