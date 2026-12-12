@@ -324,6 +324,8 @@ public class GL11 extends GL11Guard {
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glCopyTexSubImage2D", target, level, xoffset, yoffset, x, y, width, height);
         if (DisplayLists.recording() && DisplayLists.record(() -> glCopyTexSubImage2D(target, level, xoffset, yoffset, x, y, width, height))) return;
         if (!RenderSystem.isOnRenderThread()) return;
+        // a copy reads what was drawn: draw the batched geometry first (the guard does it too; the texture bind below must not hide it)
+        RenderContext.mcc$beforeTargetChange();
         if (target == org.lwjgl.opengl.GL11.GL_TEXTURE_2D) RenderContext.bindCurrentTextureToGl();
         GL11Guard.glCopyTexSubImage2D(target, level, xoffset, yoffset, x, y, width, height);
     }
@@ -392,6 +394,8 @@ public class GL11 extends GL11Guard {
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glCopyTexImage2D", target, level, internalFormat, x, y, width, height, border);
         if (DisplayLists.recording() && DisplayLists.record(() -> glCopyTexImage2D(target, level, internalFormat, x, y, width, height, border))) return;
         if (!RenderSystem.isOnRenderThread()) return;
+        // a copy reads what was drawn: draw the batched geometry first (the guard does it too; the texture bind below must not hide it)
+        RenderContext.mcc$beforeTargetChange();
         if (target == org.lwjgl.opengl.GL11.GL_TEXTURE_2D) RenderContext.bindCurrentTextureToGl();
         GL11Guard.glCopyTexImage2D(target, level, internalFormat, x, y, width, height, border);
     }

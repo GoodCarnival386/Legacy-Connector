@@ -51,7 +51,7 @@ public class GameSettings {
 
     public static String getKeyDisplayString(int code) {
         return code < 0
-            ? legacyconnector.v1_7_10.net.minecraft.client.resources.I18n.format("key.mouseButton", code + 101)
+            ? org.kylepitcock.legacyconnector.core.input.MouseButtons.displayName(code + 100)
             : legacyconnector.v1_7_10.org.lwjgl.input.Keyboard.getKeyName(code);
     }
 

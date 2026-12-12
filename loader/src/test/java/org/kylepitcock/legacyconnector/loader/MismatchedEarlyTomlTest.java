@@ -89,6 +89,13 @@ class MismatchedEarlyTomlTest {
         assertEquals(LegacyVersion.V1_12_2, result.version);
     }
 
+    @Test void unfilledBuildPlaceholdersCountAsAbsent() throws Exception {
+        // mcmod.info's "${mcversion}" and an @Mod range left as "${mcversion}" name no version: the 1.12 @Mod still decides
+        var result = LegacyJarInspector.inspect(jar("placeholder.jar", "1.14.4", "${mcversion}", "${mcversion}", "example"));
+        assertNotNull(result);
+        assertEquals(LegacyVersion.V1_12_2, result.version);
+    }
+
     @Test void staleOlderForgeTomlNeedsCorroboration() throws Exception {
         assertNull(LegacyJarInspector.inspect(jar("stale-info.jar", "1.14.4", "[1.12.2]", "1.14.4", "example")));
         assertNull(LegacyJarInspector.inspect(jar("stale-annotation.jar", "1.14.4", "[1.14.4]", "1.12.2", "example")));

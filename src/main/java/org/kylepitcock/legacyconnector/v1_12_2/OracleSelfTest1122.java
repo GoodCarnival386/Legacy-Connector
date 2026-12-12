@@ -500,7 +500,11 @@ public final class OracleSelfTest1122 {
      * item up in the game's registries (no oracle object there): 1.12.2's default, the block's own item, comes from the oracle's registry.
      */
     private static Object oracleDropped(Block o, IBlockState state, Random r) {
-        if (!oracleDeclares(o, "getItemDropped")) return OracleRegistry1122.itemOf(o);
+        if (!oracleDeclares(o, "getItemDropped")) {
+            // 1.12.2's Block.getItemDropped: Item.getItemFromBlock(this), the block's ItemBlock or air
+            Item exact = OracleRegistry1122.exactItemOf(o);
+            return exact != null ? exact : OracleRegistry1122.itemOf(o);
+        }
         return o.getItemDropped(state, r, 0);
     }
 
@@ -736,11 +740,15 @@ public final class OracleSelfTest1122 {
         return first;
     }
 
+    /**
+     * A drop by registry name: "-" for air, else the item's name. By name, not object: the oracle's code answers its own items (its reads
+     * of Items.X are the oracle's objects of those names), the shim answers the game's. Always the name, never "the block's own item": a
+     * bed's or wheat's item only shares the block's name (1.12.2's getItemFromBlock gives air for them).
+     */
     private static String droppedName(Block o, Object d) {
-        if (d == null) return null;
-        if (d == OracleRegistry1122.itemOf(o) && d != legacyconnector.v1_12_2.net.minecraft.init.Items.AIR) return "=";
-        if (d == legacyconnector.v1_12_2.net.minecraft.init.Items.AIR) return "-";
-        return d instanceof Item i ? itemName(i) : null;
+        if (!(d instanceof Item i)) return null;
+        String name = itemName(i);
+        return name.equals("minecraft:air") ? "-" : name;
     }
 
     private static void blockRows(StringBuilder sb, String name, Block o, World world) {

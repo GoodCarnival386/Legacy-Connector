@@ -37,11 +37,61 @@ public final class OracleRegistry1122 {
 
     private OracleRegistry1122() {}
 
+    /** Set once an oracle run made its registries; until then the game's lookups never ask the oracle. */
+    public static volatile boolean active;
+
     public static Object create() {
+        active = true;
         if (CREATED.size() == 2) CREATED.clear();
         Store s = new Store(CREATED.isEmpty() ? "minecraft:air" : null);
         CREATED.add(s);
         return s;
+    }
+
+    /**
+     * A vanilla constant (Blocks.LAPIS_ORE, Items.DYE) as the oracle's copied code reads it (BuildOracle1122 wraps those reads): the
+     * oracle's own block or item of the same registry name, when it is of the field's type; else the game's. 1.12.2's code compares
+     * itself with these constants (BlockOre's drops, stems' fruit), which only holds for the oracle's own objects.
+     */
+    public static Object twin(Object constant, Class<?> type) {
+        if (CREATED.size() != 2 || constant == null) return constant;
+        String name = null;
+        Store store = null;
+        if (constant instanceof legacyconnector.v1_12_2.net.minecraft.block.Block b && b.getRegistryName() != null) {
+            name = b.getRegistryName().toString();
+            store = CREATED.get(0);
+        } else if (constant instanceof legacyconnector.v1_12_2.net.minecraft.item.Item i && i.getRegistryName() != null) {
+            name = i.getRegistryName().toString();
+            store = CREATED.get(1);
+        }
+        if (store == null) return constant;
+        Object own = store.byName.get(name);
+        return own != null && type.isInstance(own) ? own : constant;
+    }
+
+    /**
+     * 1.12.2's Item.getItemFromBlock for an oracle block reached through the game's own code (the shim's base methods, which a copy
+     * inherits): the oracle's BLOCK_TO_ITEM (its ItemBlocks only; a bed or wheat block has none: air), or null for a block that is not
+     * the oracle's.
+     */
+    public static legacyconnector.v1_12_2.net.minecraft.item.Item exactItemOf(Object block) {
+        if (!active || !CREATED.isEmpty() && !CREATED.get(0).nameOf.containsKey(block)) return null;
+        if (CREATED.isEmpty()) return null;
+        try {
+            Object map = Class.forName("lcoracle1122.Registry", false, block.getClass().getClassLoader()).getField("blockToItem").get(null);
+            // 1.12.2's item registration wraps the game's blocks (Blocks.*): its BLOCK_TO_ITEM is keyed by them, so the oracle block is
+            // looked up as the game's block of the same name
+            Object item = null;
+            if (map instanceof Map<?, ?> m) {
+                item = m.get(block);
+                String name = CREATED.get(0).nameOf.get(block);
+                var shim = name == null ? null : legacyconnector.v1_12_2.net.minecraft.block.Block.getBlockFromName(name);
+                if (item == null && shim != null) item = m.get(shim);
+            }
+            return item instanceof legacyconnector.v1_12_2.net.minecraft.item.Item i ? i : legacyconnector.v1_12_2.net.minecraft.init.Items.AIR;
+        } catch (ReflectiveOperationException | LinkageError e) {
+            return null;
+        }
     }
 
     /** Whether the object is one of the oracle's (registered in its block or item registry). */

@@ -657,27 +657,45 @@ public class GL11Guard extends org.lwjgl.opengl.GL11 {
     }
 
     public static void glGetTexImage(int p0, int p1, int p2, int p3, java.nio.ByteBuffer p4) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL11.glGetTexImage(p0, p1, p2, p3, p4);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
+            org.lwjgl.opengl.GL11.glGetTexImage(p0, p1, p2, p3, p4);
+        }
     }
 
     public static void glGetTexImage(int p0, int p1, int p2, int p3, long p4) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL11.glGetTexImage(p0, p1, p2, p3, p4);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
+            org.lwjgl.opengl.GL11.glGetTexImage(p0, p1, p2, p3, p4);
+        }
     }
 
     public static void glGetTexImage(int p0, int p1, int p2, int p3, java.nio.ShortBuffer p4) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL11.glGetTexImage(p0, p1, p2, p3, p4);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
+            org.lwjgl.opengl.GL11.glGetTexImage(p0, p1, p2, p3, p4);
+        }
     }
 
     public static void glGetTexImage(int p0, int p1, int p2, int p3, java.nio.IntBuffer p4) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL11.glGetTexImage(p0, p1, p2, p3, p4);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
+            org.lwjgl.opengl.GL11.glGetTexImage(p0, p1, p2, p3, p4);
+        }
     }
 
     public static void glGetTexImage(int p0, int p1, int p2, int p3, java.nio.FloatBuffer p4) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL11.glGetTexImage(p0, p1, p2, p3, p4);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
+            org.lwjgl.opengl.GL11.glGetTexImage(p0, p1, p2, p3, p4);
+        }
     }
 
     public static void glGetTexImage(int p0, int p1, int p2, int p3, java.nio.DoubleBuffer p4) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL11.glGetTexImage(p0, p1, p2, p3, p4);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
+            org.lwjgl.opengl.GL11.glGetTexImage(p0, p1, p2, p3, p4);
+        }
     }
 
     public static void glGetTexLevelParameteriv(int p0, int p1, int p2, java.nio.IntBuffer p3) {
@@ -1233,23 +1251,38 @@ public class GL11Guard extends org.lwjgl.opengl.GL11 {
     }
 
     public static void glReadPixels(int p0, int p1, int p2, int p3, int p4, int p5, java.nio.ByteBuffer p6) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL11.glReadPixels(p0, p1, p2, p3, p4, p5, p6);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
+            org.lwjgl.opengl.GL11.glReadPixels(p0, p1, p2, p3, p4, p5, p6);
+        }
     }
 
     public static void glReadPixels(int p0, int p1, int p2, int p3, int p4, int p5, long p6) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL11.glReadPixels(p0, p1, p2, p3, p4, p5, p6);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
+            org.lwjgl.opengl.GL11.glReadPixels(p0, p1, p2, p3, p4, p5, p6);
+        }
     }
 
     public static void glReadPixels(int p0, int p1, int p2, int p3, int p4, int p5, java.nio.ShortBuffer p6) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL11.glReadPixels(p0, p1, p2, p3, p4, p5, p6);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
+            org.lwjgl.opengl.GL11.glReadPixels(p0, p1, p2, p3, p4, p5, p6);
+        }
     }
 
     public static void glReadPixels(int p0, int p1, int p2, int p3, int p4, int p5, java.nio.IntBuffer p6) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL11.glReadPixels(p0, p1, p2, p3, p4, p5, p6);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
+            org.lwjgl.opengl.GL11.glReadPixels(p0, p1, p2, p3, p4, p5, p6);
+        }
     }
 
     public static void glReadPixels(int p0, int p1, int p2, int p3, int p4, int p5, java.nio.FloatBuffer p6) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL11.glReadPixels(p0, p1, p2, p3, p4, p5, p6);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
+            org.lwjgl.opengl.GL11.glReadPixels(p0, p1, p2, p3, p4, p5, p6);
+        }
     }
 
     public static void glRecti(int p0, int p1, int p2, int p3) {
@@ -1569,19 +1602,31 @@ public class GL11Guard extends org.lwjgl.opengl.GL11 {
     }
 
     public static void glCopyTexImage1D(int p0, int p1, int p2, int p3, int p4, int p5, int p6) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL11.glCopyTexImage1D(p0, p1, p2, p3, p4, p5, p6);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
+            org.lwjgl.opengl.GL11.glCopyTexImage1D(p0, p1, p2, p3, p4, p5, p6);
+        }
     }
 
     public static void glCopyTexImage2D(int p0, int p1, int p2, int p3, int p4, int p5, int p6, int p7) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL11.glCopyTexImage2D(p0, p1, p2, p3, p4, p5, p6, p7);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
+            org.lwjgl.opengl.GL11.glCopyTexImage2D(p0, p1, p2, p3, p4, p5, p6, p7);
+        }
     }
 
     public static void glCopyTexSubImage1D(int p0, int p1, int p2, int p3, int p4, int p5) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL11.glCopyTexSubImage1D(p0, p1, p2, p3, p4, p5);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
+            org.lwjgl.opengl.GL11.glCopyTexSubImage1D(p0, p1, p2, p3, p4, p5);
+        }
     }
 
     public static void glCopyTexSubImage2D(int p0, int p1, int p2, int p3, int p4, int p5, int p6, int p7) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL11.glCopyTexSubImage2D(p0, p1, p2, p3, p4, p5, p6, p7);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
+            org.lwjgl.opengl.GL11.glCopyTexSubImage2D(p0, p1, p2, p3, p4, p5, p6, p7);
+        }
     }
 
     public static void glTexParameteri(int p0, int p1, int p2) {
@@ -1962,19 +2007,31 @@ public class GL11Guard extends org.lwjgl.opengl.GL11 {
     }
 
     public static void glGetTexImage(int p0, int p1, int p2, int p3, short[] p4) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL11.glGetTexImage(p0, p1, p2, p3, p4);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
+            org.lwjgl.opengl.GL11.glGetTexImage(p0, p1, p2, p3, p4);
+        }
     }
 
     public static void glGetTexImage(int p0, int p1, int p2, int p3, int[] p4) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL11.glGetTexImage(p0, p1, p2, p3, p4);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
+            org.lwjgl.opengl.GL11.glGetTexImage(p0, p1, p2, p3, p4);
+        }
     }
 
     public static void glGetTexImage(int p0, int p1, int p2, int p3, float[] p4) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL11.glGetTexImage(p0, p1, p2, p3, p4);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
+            org.lwjgl.opengl.GL11.glGetTexImage(p0, p1, p2, p3, p4);
+        }
     }
 
     public static void glGetTexImage(int p0, int p1, int p2, int p3, double[] p4) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL11.glGetTexImage(p0, p1, p2, p3, p4);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
+            org.lwjgl.opengl.GL11.glGetTexImage(p0, p1, p2, p3, p4);
+        }
     }
 
     public static void glGetTexLevelParameteriv(int p0, int p1, int p2, int[] p3) {
@@ -2162,15 +2219,24 @@ public class GL11Guard extends org.lwjgl.opengl.GL11 {
     }
 
     public static void glReadPixels(int p0, int p1, int p2, int p3, int p4, int p5, short[] p6) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL11.glReadPixels(p0, p1, p2, p3, p4, p5, p6);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
+            org.lwjgl.opengl.GL11.glReadPixels(p0, p1, p2, p3, p4, p5, p6);
+        }
     }
 
     public static void glReadPixels(int p0, int p1, int p2, int p3, int p4, int p5, int[] p6) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL11.glReadPixels(p0, p1, p2, p3, p4, p5, p6);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
+            org.lwjgl.opengl.GL11.glReadPixels(p0, p1, p2, p3, p4, p5, p6);
+        }
     }
 
     public static void glReadPixels(int p0, int p1, int p2, int p3, int p4, int p5, float[] p6) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL11.glReadPixels(p0, p1, p2, p3, p4, p5, p6);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
+            org.lwjgl.opengl.GL11.glReadPixels(p0, p1, p2, p3, p4, p5, p6);
+        }
     }
 
     public static void glRectiv(int[] p0, int[] p1) {

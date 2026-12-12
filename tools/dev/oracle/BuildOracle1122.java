@@ -53,6 +53,9 @@ public class BuildOracle1122 {
             Map.entry("func_148754_a", "byId"), Map.entry("func_148741_d", "contains"), Map.entry("func_148742_b", "keys"),
             Map.entry("iterator", "iterator"), Map.entry("func_177776_a", "validate"), Map.entry("func_186801_a", "random"));
     static final String BLOCK = "net/minecraft/block/Block", ITEM = "net/minecraft/item/Item";
+    /** 1.12.2's holders of the vanilla blocks and items: a copy's read of one gets the oracle's object (OracleRegistry1122.twin). */
+    static final Set<String> VANILLA_CONSTANTS = Set.of("net/minecraft/init/Blocks", "net/minecraft/init/Items");
+    static int twins;
     /** Block.REGISTRY, Block.BLOCK_STATE_IDS, Item.REGISTRY, Item.BLOCK_TO_ITEM (SRG). */
     static final String BLOCK_REGISTRY = "field_149771_c", STATE_IDS = "field_176229_d", ITEM_REGISTRY = "field_150901_e", BLOCK_TO_ITEM = "field_179220_a";
     static final String REGISTER_BLOCKS = "func_149671_p", REGISTER_ITEMS = "func_150900_l";
@@ -139,7 +142,7 @@ public class BuildOracle1122 {
         for (String name : registryInners) out.put(oracle(name) + ".class", write(copyRegistryInner(name)));
         out.put(PREFIX + "OracleMod.class", modClass());
         System.out.println("oracle 1.12.2: " + (out.size() - 2) + " classes (" + selected.size() + " copies, " + inners.size() + " inner, "
-                + registryInners.size() + " registration helpers; " + lambdas + " lambda handles relinked) -> " + args[2]);
+                + registryInners.size() + " registration helpers; " + lambdas + " lambda handles relinked, " + twins + " vanilla constant reads to oracle twins) -> " + args[2]);
         repair(out);
         int bad = verify(out);
         try (JarOutputStream jar = new JarOutputStream(new FileOutputStream(args[2]))) {
@@ -450,6 +453,16 @@ public class BuildOracle1122 {
                     }
                     else if (mi.getOpcode() == Opcodes.INVOKESTATIC && ownChain(node, mi.owner)) mi.owner = oracle(mi.owner);
                     else if (mi.getOpcode() == Opcodes.INVOKEVIRTUAL && ownChain(node, mi.owner) && thisRecv[idx]) mi.owner = oracle(mi.owner);
+                } else if (insn instanceof FieldInsnNode f && f.getOpcode() == Opcodes.GETSTATIC && VANILLA_CONSTANTS.contains(f.owner)
+                        && f.desc.startsWith("L")) {
+                    // Blocks.LAPIS_ORE / Items.DYE: 1.12.2's code compares itself with these (BlockOre: this == Blocks.LAPIS_ORE ? dye : ...);
+                    // read in a copy they must be the oracle's object of that name, or every such answer is the "other block" branch
+                    InsnList twin = new InsnList();
+                    twin.add(new LdcInsnNode(Type.getType(f.desc)));
+                    twin.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "twin", "(Ljava/lang/Object;Ljava/lang/Class;)Ljava/lang/Object;", false));
+                    twin.add(new TypeInsnNode(Opcodes.CHECKCAST, Type.getType(f.desc).getInternalName()));
+                    m.instructions.insert(f, twin);
+                    twins++;
                 } else if (insn instanceof FieldInsnNode f) {
                     boolean isStatic = f.getOpcode() == Opcodes.GETSTATIC || f.getOpcode() == Opcodes.PUTSTATIC;
                     if (ownChain(node, f.owner) && (isStatic || thisRecv[idx])) f.owner = oracle(f.owner);

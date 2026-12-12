@@ -1068,7 +1068,7 @@ public final class LegacyJarInspector {
                 LegacyModDecl decl = readModAnnotation(reader);
                 if (decl == null || !tomlId.equals(decl.legacyId)) continue;
                 // a range the 1.12 @Mod declares must accept 1.12.2
-                if (decl.acceptedMinecraftVersions != null && !decl.acceptedMinecraftVersions.isBlank()
+                if (decl.acceptedMinecraftVersions != null && !decl.acceptedMinecraftVersions.isBlank() && !unfilledPlaceholder(decl.acceptedMinecraftVersions)
                         && !decl.acceptedMinecraftVersions.equals("1.12.2") && !rangeContains(decl.acceptedMinecraftVersions, new int[] {1, 12, 2})) return false;
                 legacyMod = true;
             } catch (RuntimeException e) {
@@ -1081,9 +1081,17 @@ public final class LegacyJarInspector {
             Map<String, JsonObject> info = readMcModInfo(zip, new LegacyJar(path != null ? path : Path.of(zip.getName())));
             JsonObject item = info.get(tomlId);
             String version = item == null ? null : str(item, "mcversion", null);
-            if (version != null && !version.isBlank() && !version.startsWith("1.12")) return false;
+            if (version != null && !version.isBlank() && !unfilledPlaceholder(version) && !version.startsWith("1.12")) return false;
         }
         return true;
+    }
+
+    /**
+     * A build-template value the mod's build never filled in ({@code "${mcversion}"}): it names no version, so it counts as absent (MixinCompat
+     * 0.8 ships {@code "mcversion": "${mcversion}"} beside Forge's example mods.toml; read as a version it made the jar a modern mod).
+     */
+    static boolean unfilledPlaceholder(String value) {
+        return value.contains("${");
     }
 
     /** A pre-1.13 FML mod may include an early template TOML even though its actual entrypoint and mcmod.info

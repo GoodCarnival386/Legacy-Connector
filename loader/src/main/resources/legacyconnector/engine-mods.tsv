@@ -46,6 +46,7 @@ vanillafix	1.12.2	VanillaFix		1.12.2 bug-fix patches; not applicable to 1.21.1
 randompatches	1.12.2	RandomPatches		1.12.2 bug-fix patches; not applicable to 1.21.1
 aireducer	1.12.2			1.12.2 AI performance patch; not applicable to 1.21.1
 mixinbooter	1.12.2	MixinBooter		1.12.2 mixin loader; NeoForge 1.21.1 ships its own Mixin
+mixincompat	1.12.2	Mixin Compatibility		1.12.2 mixin loader shim bundling its own Mixin; NeoForge 1.21.1 ships its own Mixin
 loliasm	1.12.2	LoliASM		1.12.2 performance patches; not applicable to 1.21.1
 ifpatcher	1.12.2			1.12.2 class patcher; not applicable to 1.21.1
 oldjavawarning	1.12.2	Old Java Warning		warns about old Java versions; not applicable
@@ -99,4 +100,9 @@ saturn	1.20.1	Saturn	ModernFix + FerriteCore	memory patch; not applicable to 1.2
 connectivity	1.20.1	Connectivity	Connectivity	network disconnect fixes; install the native 1.21.1 version
 spark	1.20.1	spark	Spark	profiler; install the native 1.21.1 version
 betterfpsrender	1.20.1	Better FPS Render	Sodium / Embeddium	rendering performance patch; install a modern renderer
+jeid	1.12.2	JustEnoughIDs|RoughlyEnoughIDs		1.12 block/item/biome ID limit extender (rewrites ChunkPrimer and chunk storage); 1.21.1 has no ID limits
+foamfix	1.12.2	FoamFix	ModernFix + FerriteCore	1.12 memory/performance patches to the 1.12 engine; not applicable to 1.21.1
+loliasm	1.12.2	LoliASM	ModernFix + FerriteCore	1.12 memory/performance patches to the 1.12 engine; not applicable to 1.21.1
+normalasm	1.12.2	NormalASM|FermiumASM	ModernFix + FerriteCore	1.12 memory/performance patches to the 1.12 engine (LoliASM fork); not applicable to 1.21.1
+vintagefix	1.12.2	VintageFix	ModernFix + FerriteCore	1.12 loading/memory patches to the 1.12 engine; not applicable to 1.21.1
 maxpotidext	1.12.2	Max Potion ID Extender		potion ID limit extender (patches the 1.12 potion registry); 1.21.1 has no ID limits

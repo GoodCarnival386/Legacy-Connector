@@ -44,6 +44,10 @@ CUSTOM = {("GL11", "glCullFace"): f"{FLUSH}.mcc$cullFace(p0);",
           ("GL14", "glBlendEquation"): f"{FLUSH}.mcc$beforeGlChange(0x8009);\n            org.lwjgl.opengl.GL14.glBlendEquation(p0);",
           ("GL30", "glBindFramebuffer"): "legacyconnector.v1_7_10.net.minecraft.client.renderer.OpenGlHelper.func_153171_g(p0, p1);"}
 UNGUARDED = {("GL30", "glBindFramebuffer")}
+# Calls that read what has been drawn (pixels, a texture, a framebuffer): the geometry batched so far is drawn first, or the read misses
+# it (The Betweenlands' depth copy for its god rays, glCopyTexImage2D of GL_DEPTH_COMPONENT right after its sky clip plane).
+READS = re.compile(r"gl(ReadPixels|ReadnPixels|GetTexImage|GetnTexImage|GetCompressedTexImage|GetnCompressedTexImage|CopyTex(Sub)?Image[123]D|"
+                   r"BlitFramebuffer|CopyBufferSubData|GetBufferSubData|CopyImageSubData)$")
 DEFAULT = {"void": None, "int": "0", "long": "0L", "float": "0F", "double": "0D", "boolean": "false", "short": "(short) 0", "byte": "(byte) 0"}
 lines = []
 seen = set()
@@ -68,6 +72,8 @@ for line in out.splitlines():
         body = "        " + CUSTOM[(cls, name)]  # checks the thread itself
     elif ret == "void" and (cls, name) in CUSTOM:
         body = "        if (RenderSystem.isOnRenderThread()) {\n            " + CUSTOM[(cls, name)] + "\n        }"
+    elif ret == "void" and READS.match(name):
+        body = f"        if (RenderSystem.isOnRenderThread()) {{\n            {FLUSH}.mcc$beforeTargetChange();\n            org.lwjgl.opengl.{cls}.{name}({call});\n        }}"
     elif ret == "void":
         body = f"        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.{cls}.{name}({call});"
     else:

@@ -1564,14 +1564,31 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     // custom loaders and multipart
 
     /** "forge:multi-layer" names the variant ("mod:file#variant") that its solid layer draws; "forge:fluid" is a water-like cube. */
+    /** The still texture of the fluid {@code forge:fluid} names in its custom data ({@code "fluid": "name"}), water's when unknown. */
+    private static String fluidParticle(JsonObject custom) {
+        try {
+            if (custom.has("fluid") && custom.get("fluid").isJsonPrimitive()) {
+                var fluid = legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidRegistry.getFluid(custom.get("fluid").getAsString().replace("\"", ""));
+                if (fluid != null && fluid.getStill() != null) {
+                    return org.kylepitcock.legacyconnector.v1_12_2.client.Sprites1122.modernName(fluid.getStill().toString()).toString();
+                }
+            }
+        } catch (RuntimeException | LinkageError e) {
+            // falls back to water's texture
+        }
+        return "minecraft:block/water_still";
+    }
+
     private static JsonObject customLoader(JsonObject a, ResourceLocation id, int depth) {
         String model = a.get("model").getAsString().toLowerCase(java.util.Locale.ROOT);
         JsonObject custom = a.has("custom") && a.get("custom").isJsonObject() ? a.getAsJsonObject("custom") : new JsonObject();
         if (model.equals("forge:fluid")) {
+            // the fluid renderer draws the fluid (surface, sides, level); the block model only gives the particle, as Forge's ModelFluid baked
+            // no faces of the block either. A cube here drew a flat face over every side the fluid renderer left open (steps in a pool).
             JsonObject m = new JsonObject();
-            m.addProperty("model", "minecraft:cube_all"); // blockModels puts the block/ folder in front
+            m.addProperty("model", "minecraft:block"); // blockModels puts the block/ folder in front: block/block has no elements
             JsonObject textures = new JsonObject();
-            textures.addProperty("all", "minecraft:block/water_still");
+            textures.addProperty("particle", fluidParticle(custom));
             m.add("textures", textures);
             return m;
         }

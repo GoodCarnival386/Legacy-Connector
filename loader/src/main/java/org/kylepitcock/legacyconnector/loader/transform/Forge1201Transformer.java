@@ -1520,6 +1520,13 @@ public final class Forge1201Transformer {
             out.append(line).append('\n');
         }
         flushDependency(out, block, inDependency);
+        // NeoForge refuses a mod file without a top-level license ("Missing license"); Forge 1.13-1.20 templates left in older jars often had none
+        if (!Pattern.compile("(?m)^\\s*license\\s*=").matcher(topLevel(text)).find()) {
+            int firstTable = out.indexOf("\n[");
+            String license = "license=\"All rights reserved\" # not declared by the mod; added by Legacy Connector\n";
+            if (firstTable < 0) out.append(license);
+            else out.insert(firstTable + 1, license);
+        }
         // a Forge mods.toml may already declare its [[mixins]] (NeoForge reads the table too): a second entry fails with "Decoration with key 'fabric-modId' already exists"
         Set<String> declared = new HashSet<>();
         Matcher declaredMixins = Pattern.compile("\\[\\[mixins\\]\\][^\\[]*?config\\s*=\\s*[\"']([^\"']+)[\"']", Pattern.DOTALL).matcher(text);
@@ -1528,6 +1535,12 @@ public final class Forge1201Transformer {
             if (!declared.contains(config)) out.append("\n[[mixins]]\nconfig=\"").append(config).append("\"\n");
         }
         return out.toString();
+    }
+
+    /** The part of a toml before its first table header (its top-level keys). */
+    private static String topLevel(String text) {
+        Matcher m = Pattern.compile("(?m)^\\s*\\[").matcher(text);
+        return m.find() ? text.substring(0, m.start()) : text;
     }
 
     private static String soleDeclaredModId(String text) {

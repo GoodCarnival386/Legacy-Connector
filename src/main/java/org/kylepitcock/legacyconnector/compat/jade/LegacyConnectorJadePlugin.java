@@ -59,14 +59,13 @@ public final class LegacyConnectorJadePlugin implements IWailaPlugin {
                 return out;
             });
         });
-        // a legacy entity no mod registered under a name that is no target (a visual effect: iChunUtil's trails, spawned straight into the
-        // world) shows no tooltip; Jade picks entities without asking isPickable, so the host's refusal alone did not hide it
+        // Waila of 1.7.10/1.12 named what the crosshair hit (objectMouseOver), and that skipped entities whose canBeCollidedWith is false:
+        // arrows stuck in the ground, visual effects (iChunUtil's trails). Jade picks entities without asking isPickable, so a stuck arrow
+        // in a plant was named "Arrow" in place of the plant. A legacy entity the crosshair can not pick is passed over: Jade shows the
+        // block behind it, or nothing.
         registration.addRayTraceCallback((hit, accessor, original) -> {
-            if (accessor instanceof EntityAccessor e && e.getEntity() instanceof org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyEntityHost host
-                    && org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts.displayName(host.getType()) == null && !host.isPickable()) {
-                return null;
-            }
-            return accessor;
+            if (!(accessor instanceof EntityAccessor e) || !unpickableLegacy(e.getEntity())) return accessor;
+            return blockBehind(registration);
         });
         // legacy fluid blocks have no fluid state and no outline, so Jade's ray went through them; with Jade's fluid display on they are
         // picked like modern fluids (the nearest one along the view before whatever Jade hit; "source only" keeps metadata 0)
@@ -78,6 +77,29 @@ public final class LegacyConnectorJadePlugin implements IWailaPlugin {
                     .serverConnected(registration.isServerConnected()).showDetails(registration.isShowDetailsPressed()).build();
         });
         LegacyJade1122.registerClient(registration);
+    }
+
+    /** A legacy-hosted entity (any version) that the crosshair of its own game could not pick. */
+    private static boolean unpickableLegacy(net.minecraft.world.entity.Entity entity) {
+        boolean legacy = entity instanceof org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyEntityHost
+                || entity instanceof org.kylepitcock.legacyconnector.v1_12_2.entity.Host1122;
+        return legacy && !entity.isPickable();
+    }
+
+    /** The block along the player's view within Jade's reach (what the crosshair shows past an entity it skips), or null. */
+    private static snownee.jade.api.Accessor<?> blockBehind(IWailaClientRegistration registration) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) return null;
+        Vec3 eye = mc.player.getEyePosition(1.0F);
+        double reach = mc.player.blockInteractionRange() + snownee.jade.api.config.IWailaConfig.get().getGeneral().getExtendedReach();
+        Vec3 end = eye.add(mc.player.getViewVector(1.0F).scale(reach));
+        BlockHitResult block = mc.level.clip(new net.minecraft.world.level.ClipContext(eye, end, net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player));
+        if (block == null || block.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) return null;
+        BlockState state = mc.level.getBlockState(block.getBlockPos());
+        if (state.isAir()) return null;
+        return registration.blockAccessor().level(mc.level).player(mc.player).hit(block).blockState(state)
+                .serverConnected(registration.isServerConnected()).showDetails(registration.isShowDetailsPressed()).build();
     }
 
     /** The nearest legacy fluid block along the player's view, if Jade shows fluids and it lies before Jade's own hit. */

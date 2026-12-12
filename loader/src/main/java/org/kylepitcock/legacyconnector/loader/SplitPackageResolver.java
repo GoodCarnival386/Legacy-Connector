@@ -60,6 +60,53 @@ final class SplitPackageResolver {
     /** Packages of every named module in the layers above this one (boot layer, the game's library layers): a legacy jar's copy would be a second exporter. */
     private static volatile Set<String> hostPackages;
 
+    /**
+     * Packages of the libraries native mods bundle as nested jars (NeoForge jar-in-jar: C2ME carries MixinSquared): FML loads each as a
+     * module of the GAME layer, so a legacy jar shading the same library (FermiumBooter's MixinSquared) is a second exporter and the game
+     * does not start ("Modules MixinSquared.beta._1 and fermiumbooter... export package com.bawnorton.mixinsquared.tools"). The legacy
+     * copy is stripped, as for the game's own modules; the native one serves both.
+     */
+    private static volatile Set<String> nativeLibraryPackages = Set.of();
+
+    /** Reads the nested library jars of the native mod archives ({@code META-INF/jarjar/}, {@code META-INF/jars/}) for {@link #nativeLibraryPackages}. */
+    static void nativeLibraries(List<Path> nativeModArchives) {
+        Set<String> out = new HashSet<>();
+        for (Path archive : nativeModArchives) {
+            try (ZipFile zip = new ZipFile(archive.toFile())) {
+                Enumeration<? extends ZipEntry> entries = zip.entries();
+                while (entries.hasMoreElements()) {
+                    ZipEntry e = entries.nextElement();
+                    String n = e.getName();
+                    if (!n.endsWith(".jar") || !(n.startsWith("META-INF/jarjar/") || n.startsWith("META-INF/jars/"))) continue;
+                    try (var in = new java.util.zip.ZipInputStream(zip.getInputStream(e))) {
+                        nestedPackages(in, out, 0);
+                    }
+                }
+            } catch (IOException | RuntimeException e) {
+                // an unreadable archive bundles nothing we can see
+            }
+        }
+        nativeLibraryPackages = Set.copyOf(out);
+    }
+
+    /** The class packages of a nested jar and of the jars nested in it in turn (a NeoForge wrapper jar holds the library jar itself). */
+    private static void nestedPackages(java.util.zip.ZipInputStream in, Set<String> out, int depth) throws IOException {
+        for (ZipEntry c; (c = in.getNextEntry()) != null; ) {
+            String cn = c.getName();
+            if (cn.endsWith(".jar") && depth < 4) {
+                // the inner stream must not close the outer one
+                nestedPackages(new java.util.zip.ZipInputStream(new java.io.FilterInputStream(in) {
+                    @Override
+                    public void close() {}
+                }), out, depth + 1);
+                continue;
+            }
+            if (!cn.endsWith(".class") || cn.startsWith("META-INF/")) continue;
+            int slash = cn.lastIndexOf('/');
+            if (slash > 0) out.add(cn.substring(0, slash));
+        }
+    }
+
     private static Set<String> hostPackages() {
         Set<String> r = hostPackages;
         if (r != null) return r;
@@ -122,7 +169,7 @@ final class SplitPackageResolver {
 
     /** Visible for tests: the decision for a package given the host's packages. */
     static boolean droppedWith(String pkg, Set<String> host) {
-        if (host.contains(pkg) || HOST_PREFIXES.matcher(pkg).matches()) return true;
+        if (host.contains(pkg) || HOST_PREFIXES.matcher(pkg).matches() || nativeLibraryPackages.contains(pkg)) return true;
         return DROP.contains(pkg) || JDK_XML.matcher(pkg).matches() || pkg.equals("org/w3c/dom") || pkg.startsWith("org/w3c/dom/")
                 || pkg.equals("org/xml/sax") || pkg.startsWith("org/xml/sax/");
     }

@@ -138,6 +138,8 @@ public final class JavaCompatRedirects {
         staticToStatic("com/google/common/collect/Iterators", "emptyIterator", "()Lcom/google/common/collect/UnmodifiableIterator;", COMPAT + "GuavaCompat", "emptyIterator");
         virtualToStatic("com/google/common/hash/HashFunction", "hashString", "(Ljava/lang/CharSequence;)Lcom/google/common/hash/HashCode;", COMPAT + "GuavaCompat");
         virtualToStatic("com/google/common/base/Stopwatch", "elapsedMillis", "()J", COMPAT + "GuavaCompat");
+        // Guava 21 (1.12.2): ValueGraph.edgeValue returned the value (absent: an exception); Guava 23 made it return an Optional.
+        virtualToStatic("com/google/common/graph/ValueGraph", "edgeValue", "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;", COMPAT + "GuavaCompat");
         virtualToStatic("com/google/common/base/Stopwatch", "elapsedTime", "(Ljava/util/concurrent/TimeUnit;)J", COMPAT + "GuavaCompat");
         // Guava scans only URLClassLoaders; mods run in module class loaders (Logistics Pipes finds its packets this way).
         staticToStatic("com/google/common/reflect/ClassPath", "from", "(Ljava/lang/ClassLoader;)Lcom/google/common/reflect/ClassPath;", COMPAT + "GuavaCompat", "classPathFrom");

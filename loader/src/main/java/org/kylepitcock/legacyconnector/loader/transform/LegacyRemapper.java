@@ -53,6 +53,11 @@ public final class LegacyRemapper extends Remapper {
             // log4j's string helpers moved to the API jar (JourneyMap's version check)
             Map.entry("org/apache/logging/log4j/core/helpers/Strings", "org/apache/logging/log4j/util/Strings"),
             Map.entry("org/apache/logging/log4j/core/util/Strings", "org/apache/logging/log4j/util/Strings"),
+            // Netty 4.1.9 (1.12.2) shaded JCTools' linked MPSC queues; Netty 4.1.97+ dropped both (ModularMachinery's task queues)
+            Map.entry("io/netty/util/internal/shaded/org/jctools/queues/MpscLinkedQueue", "org/kylepitcock/legacyconnector/compat/jdk/MpscLinkedQueue"),
+            Map.entry("io/netty/util/internal/shaded/org/jctools/queues/atomic/MpscLinkedAtomicQueue", "org/kylepitcock/legacyconnector/compat/jdk/MpscLinkedQueue"),
+            // LaunchWrapper-era Mixin's tweaker: plugins look it up to see whether Mixin is installed (it is, as NeoForge's own)
+            Map.entry("org/spongepowered/asm/launch/MixinTweaker", "org/kylepitcock/legacyconnector/mixinplugin/MixinTweaker"),
             // commons-codec's Charsets constants are the JDK's StandardCharsets (same field names); not on every runtime.
             Map.entry("org/apache/commons/codec/Charsets", "java/nio/charset/StandardCharsets"));
 

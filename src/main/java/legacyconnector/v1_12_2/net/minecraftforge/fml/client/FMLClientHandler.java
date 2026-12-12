@@ -84,7 +84,7 @@ public class FMLClientHandler {
     }
 
     public void refreshResources() {
-        net.minecraft.client.Minecraft.getInstance().reloadResourcePacks();
+        org.kylepitcock.legacyconnector.core.client.LegacyResourceRefresh.request();
     }
 
     public legacyconnector.v1_12_2.net.minecraftforge.fml.relauncher.Side getSide() {

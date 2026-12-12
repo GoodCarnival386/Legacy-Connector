@@ -45,6 +45,21 @@ public final class LegacyJarTransformer {
     /** Names the legacy coremod plugin class of a translated jar. */
     public static final String COREMOD_RESOURCE = "META-INF/legacyconnector-coremod.txt";
 
+    /**
+     * Class files before Java 6 (version 50) carry no stack map frames: the JVM verifies them by type inference, and ASM refuses to write a
+     * compressed frame into one. The rewriters that add branches insert frames for modern classes; an old class (JourneyMap 1.7.10 still
+     * ships Java 5 classes) keeps none.
+     */
+    static void dropFramesOfOldClasses(org.objectweb.asm.tree.ClassNode node) {
+        if ((node.version & 0xFFFF) >= org.objectweb.asm.Opcodes.V1_6) return;
+        for (var m : node.methods) {
+            if (m.instructions == null) continue;
+            for (var insn : m.instructions.toArray()) {
+                if (insn instanceof org.objectweb.asm.tree.FrameNode) m.instructions.remove(insn);
+            }
+        }
+    }
+
     private static final String SERVICES = "META-INF/services/";
     private static final java.util.regex.Pattern PROVIDER_LINE = java.util.regex.Pattern.compile("(?m)^([ \t]*)([^#\\s]+)(?=[ \t]*(?:#|$))");
 
@@ -794,6 +809,7 @@ public final class LegacyJarTransformer {
             BetaMenuConstructors.apply(node,hierarchy,version);
             BetaClassForName.apply(node,version);
             BetaMLPropEarly.apply(node,version);
+            dropFramesOfOldClasses(node);
             ClassWriter writer = new ClassWriter(0);
             node.accept(writer);
             outClasses.put(node.name + ".class", writer.toByteArray());

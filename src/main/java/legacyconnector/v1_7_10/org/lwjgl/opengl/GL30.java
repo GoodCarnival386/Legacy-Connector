@@ -318,7 +318,10 @@ public class GL30 extends org.lwjgl.opengl.GL30 {
     }
 
     public static void glBlitFramebuffer(int p0, int p1, int p2, int p3, int p4, int p5, int p6, int p7, int p8, int p9) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL30.glBlitFramebuffer(p0, p1, p2, p3, p4, p5, p6, p7, p8, p9);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
+            org.lwjgl.opengl.GL30.glBlitFramebuffer(p0, p1, p2, p3, p4, p5, p6, p7, p8, p9);
+        }
     }
 
     public static void glGenerateMipmap(int p0) {

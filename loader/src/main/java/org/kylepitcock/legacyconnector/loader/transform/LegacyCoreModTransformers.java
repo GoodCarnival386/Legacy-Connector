@@ -89,6 +89,14 @@ public final class LegacyCoreModTransformers {
     /** Time spent in each transformer (nanoseconds, same order as {@link #transformers}) and classes run, for {@link #timingSummary}. */
     private long[] nanos;
     private long classesRun;
+    /**
+     * Calls of each transformer that returned (same order as {@link #transformers}), and the transformers switched off: one that has
+     * thrown on its first {@link #GIVE_UP_AFTER} classes without ever returning cannot patch anything, and a failure costs an exception
+     * per class (a transformer whose setup fails and retries on every call spent 21 s of a 41000-class pack).
+     */
+    private int[] returned;
+    private final Set<Integer> gaveUp = new java.util.HashSet<>();
+    private static final int GIVE_UP_AFTER = 200;
 
     private static String key(String name, byte[] bytes) {
         return name + ':' + bytes.length + ":" + java.util.Arrays.hashCode(bytes);
@@ -202,6 +210,7 @@ public final class LegacyCoreModTransformers {
         List<LegacyJar> legacy = jars.stream().filter(j -> supports(j.version) && apiFor(j.version) == api).toList();
         List<LegacyJar> coremods = legacy.stream().filter(j -> j.coreModClass != null && !j.coreModClass.isBlank()).toList();
         if (coremods.isEmpty()) return empty();
+        LegacyStdout.install(); // their raw prints become log lines, as under FML (launchers read the console as log events)
         try {
             Path apiJar = cacheDir.resolve(apiJarName(api));
             String apiResource = API_RESOURCE.formatted(api.id());
@@ -573,6 +582,11 @@ public final class LegacyCoreModTransformers {
         t.start();
         t.join(30_000);
         if (t.isAlive()) LOG.warn("Legacy Connector: coremod plugin {} of {} did not finish in 30 s; its transformers are not applied", plugin, jar.fileName());
+        else if (error.get() instanceof ClassNotFoundException && plugin.replace('.', '/').endsWith("codechicken/core/launch/DepLoader")) {
+            // a jar naming CodeChickenCore's dependency downloader as its plugin, where the installed CodeChickenCore no longer has it
+            // (GTNH's): the downloader is turned off anyway (DependencyLoaderStubs), so nothing is lost
+            LOG.debug("Legacy Connector: coremod plugin {} of {} is a dependency downloader that is not installed; skipped", plugin, jar.fileName());
+        }
         else if (error.get() != null) LOG.warn("Legacy Connector: coremod plugin {} of {} failed; its transformers are not applied: {}", plugin, jar.fileName(), rootChain(error.get()));
         return t.isAlive() ? null : result.get();
     }
@@ -622,12 +636,14 @@ public final class LegacyCoreModTransformers {
         if (remembered == UNCHANGED) return bytes;
         if (remembered != null) return remembered;
         if (nanos == null || nanos.length != transformers.size()) nanos = new long[transformers.size()];
+        if (returned == null || returned.length != transformers.size()) returned = new int[transformers.size()];
         classesRun++;
         int index = -1;
         byte[] current = bytes;
         int evidenceStart = evidence.size();
         for (Transformer t : transformers) {
             index++;
+            if (gaveUp.contains(index)) continue;
             long started = System.nanoTime();
             boolean track = observe && evidenceFilter.test(new TransformSite(t.owner, targetOwner, t.name, name));
             byte[] before = track ? current.clone() : null;
@@ -639,6 +655,7 @@ public final class LegacyCoreModTransformers {
                 } finally {
                     CoremodLogQuiet.exit();
                 }
+                returned[index]++;
                 if (next != null && next != current) current = recomputeMaxs(next);
                 if (track) evidence.add(new TransformEvidence(t.owner, targetOwner, t.name, name, sha256(before), sha256(current),
                         java.util.Arrays.equals(before, current) ? TransformEvidence.Status.UNCHANGED : TransformEvidence.Status.CHANGED, null));
@@ -651,6 +668,8 @@ public final class LegacyCoreModTransformers {
                 int n = failures.merge(t.name, 1, Integer::sum);
                 if (n <= 3) LOG.warn("Legacy Connector: class transformer {} failed on {} (class left as it was): {}", t.name, name, cause.toString());
                 if (n == 1) LOG.debug("Legacy Connector: class transformer {} failure detail", t.name, cause);
+                if (n >= GIVE_UP_AFTER && returned[index] == 0 && !observe && gaveUp.add(index))
+                    LOG.warn("Legacy Connector: class transformer {} failed on all of the first {} classes it was shown and never ran through; it is not shown the rest of this launch's classes", t.name, n);
             }
             nanos[index] += System.nanoTime() - started;
         }
@@ -858,9 +877,43 @@ public final class LegacyCoreModTransformers {
             }
             org.objectweb.asm.tree.ClassNode node = unrelocated(bytes);
             if (ownHierarchy != null && (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0) addFacadeMethods(node, internal);
+            if (LegacyVersion.isRelocatedRoot(internal)) addVoidTwins(node);
             ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
             node.accept(writer);
             return writer.toByteArray();
+        }
+
+        /**
+         * Coremod classes run here unlinked, so a library version whose setter returns void (CodeChickenLib's newer
+         * {@code ConfigTag.setValue(String)V}) finds only the shim's chained {@code ConfigTag setValue(String)}. The JVM allows overloads that differ only in
+         * return type: give every public value-returning instance method of a served shim class a void twin that calls it and drops the result.
+         */
+        private static void addVoidTwins(org.objectweb.asm.tree.ClassNode node) {
+            if ((node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0) return;
+            java.util.Set<String> have = new java.util.HashSet<>();
+            for (var m : node.methods) have.add(m.name + m.desc);
+            java.util.List<org.objectweb.asm.tree.MethodNode> twins = new java.util.ArrayList<>();
+            for (var m : node.methods) {
+                if ((m.access & (org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_STATIC | org.objectweb.asm.Opcodes.ACC_ABSTRACT
+                        | org.objectweb.asm.Opcodes.ACC_SYNTHETIC | org.objectweb.asm.Opcodes.ACC_BRIDGE)) != org.objectweb.asm.Opcodes.ACC_PUBLIC
+                        || m.name.startsWith("<") || m.name.startsWith("mcc$")) continue;
+                org.objectweb.asm.Type ret = org.objectweb.asm.Type.getReturnType(m.desc);
+                if (ret.getSort() == org.objectweb.asm.Type.VOID) continue;
+                String desc = m.desc.substring(0, m.desc.indexOf(')') + 1) + "V";
+                if (!have.add(m.name + desc)) continue;
+                var twin = new org.objectweb.asm.tree.MethodNode(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_SYNTHETIC, m.name, desc, null, null);
+                twin.instructions.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ALOAD, 0));
+                int slot = 1;
+                for (var t : org.objectweb.asm.Type.getArgumentTypes(m.desc)) {
+                    twin.instructions.add(new org.objectweb.asm.tree.VarInsnNode(t.getOpcode(org.objectweb.asm.Opcodes.ILOAD), slot));
+                    slot += t.getSize();
+                }
+                twin.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKEVIRTUAL, node.name, m.name, m.desc, false));
+                twin.instructions.add(new org.objectweb.asm.tree.InsnNode(ret.getSize() == 2 ? org.objectweb.asm.Opcodes.POP2 : org.objectweb.asm.Opcodes.POP));
+                twin.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.RETURN));
+                twins.add(twin);
+            }
+            node.methods.addAll(twins);
         }
 
         @Override

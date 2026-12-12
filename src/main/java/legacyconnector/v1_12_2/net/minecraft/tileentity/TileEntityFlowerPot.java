@@ -43,7 +43,8 @@ public class TileEntityFlowerPot extends TileEntity implements org.kylepitcock.l
     /** A view of a game flower pot (the plant is the pot block itself: potted_poppy): the plant is read from there. */
     @Override
     public void mcc$refresh() {
-        var level = world == null ? null : world.mcc$level();
+        // through the accessor: during generation that is the generation region (a worker must never read the real level)
+        var level = world == null ? null : world.mcc$access();
         if (level == null || pos == null) return;
         var block = level.getBlockState(new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ())).getBlock();
         if (!(block instanceof net.minecraft.world.level.block.FlowerPotBlock pot)) return;

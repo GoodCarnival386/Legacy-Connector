@@ -108,6 +108,22 @@ public final class ConfigManager {
         return parent == null || parent.isEmpty() ? child : parent + "." + child;
     }
 
+    /**
+     * Forge 1.12's own private worker, which mods reach by reflection to sync a config class into a file of their choice (ConfigAnytime):
+     * {@code instance} is the category object (null for the static fields of {@code cls}).
+     */
+    private static void sync(Configuration cfg, Class<?> cls, String modid, String category, boolean loading, Object instance) {
+        if (cfg == null || cls == null) return;
+        String cat = category == null ? "" : category;
+        try {
+            if (instance == null) sync(cfg, cls, cat);
+            else syncInstance(cfg, instance, cat);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            LOG.warn("Could not sync the config of {}: {}", cls.getName(), e.toString());
+        }
+        if (cfg.hasChanged()) cfg.save();
+    }
+
     private static void sync(Configuration cfg, Class<?> cls, String category) {
         for (Field f : cls.getDeclaredFields()) {
             int mod = f.getModifiers();

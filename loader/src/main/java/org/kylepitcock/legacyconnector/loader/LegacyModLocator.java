@@ -471,6 +471,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 }
             }
             SplitPackageResolver.PackageConflicts moduleConflicts = new SplitPackageResolver.PackageConflicts(List.of(), Set.of());
+            SplitPackageResolver.nativeLibraries(nativeModArchives);
             if (runtimeJar != null && !nativeModArchives.isEmpty()) {
                 try {
                     moduleConflicts = SplitPackageResolver.findConflicts(runtimeJar, nativeModArchives);

@@ -54,7 +54,6 @@ public abstract class EntityPlayer extends EntityLivingBase {
     @Deprecated
     public int xpCooldown;
     /** The distance walked until the next footstep sound (1.12 kept it in the entity; the modern game plays steps itself). */
-    public int nextStepDistance = 1;
     @Deprecated
     public double chasingPosX;
     @Deprecated

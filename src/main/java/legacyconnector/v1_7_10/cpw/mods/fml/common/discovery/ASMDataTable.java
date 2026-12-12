@@ -46,10 +46,34 @@ public class ASMDataTable {
             for (var a : scanData.getAnnotations()) {
                 String annotation = a.annotationType().getClassName();
                 String className = a.clazz().getClassName();
-                ASMData data = new ASMData(candidate, annotation, className, a.memberName(), new HashMap<>(a.annotationData()));
+                ASMData data = new ASMData(candidate, annotation, className, a.memberName(), convert(a.annotationData()));
                 mcc$add(annotation, data);
             }
         }
+    }
+
+    /** NeoForge's scan data holds its own enum holders; legacy code casts them to FML's (or to an accessor mixin of FML's). */
+    private static Map<String, Object> convert(Map<String, Object> data) {
+        Map<String, Object> out = new HashMap<>();
+        for (var e : data.entrySet()) out.put(e.getKey(), convertValue(e.getValue()));
+        return out;
+    }
+
+    private static Object convertValue(Object v) {
+        if (v instanceof net.neoforged.fml.loading.modscan.ModAnnotation.EnumHolder h) {
+            return new legacyconnector.v1_7_10.cpw.mods.fml.common.discovery.asm.ModAnnotation.EnumHolder(h.desc(), h.value());
+        }
+        if (v instanceof java.util.List<?> list) {
+            java.util.List<Object> out = new java.util.ArrayList<>();
+            for (Object o : list) out.add(convertValue(o));
+            return out;
+        }
+        if (v instanceof Map<?, ?> map) {
+            Map<Object, Object> out = new HashMap<>();
+            for (var e : map.entrySet()) out.put(e.getKey(), convertValue(e.getValue()));
+            return out;
+        }
+        return v;
     }
 
     public Set<ASMData> getAll(String annotation) {

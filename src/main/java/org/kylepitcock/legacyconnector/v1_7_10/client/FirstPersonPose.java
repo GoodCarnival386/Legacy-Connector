@@ -22,12 +22,16 @@ public final class FirstPersonPose {
     private static float equipProgress = 1.0F;
     private static float swing;
     private static long frame = -1;
+    /** Whether vanilla places this frame's main-hand item itself (no mod cancelled the hand to draw it in its own place). */
+    private static boolean vanillaHand;
 
     private FirstPersonPose() {}
 
     public static void register() {
-        NeoForge.EVENT_BUS.addListener((RenderHandEvent e) -> {
+        // last, cancelled events too: a mod that draws the hand itself (Create's Extendo Grip holds the item at the grip's tip) cancels it
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, true, RenderHandEvent.class, e -> {
             if (e.getHand() != InteractionHand.MAIN_HAND) return;
+            vanillaHand = !e.isCanceled();
             POSE.set(e.getPoseStack().last().pose());
             NORMAL.set(e.getPoseStack().last().normal());
             equipProgress = 1.0F - e.getEquipProgress(); // modern 0 = raised, 1.7.10 1 = raised
@@ -43,10 +47,11 @@ public final class FirstPersonPose {
 
     /**
      * Replaces the pose with 1.7.10's first-person item matrix, through Forge's {@code renderEquippedItem}. False when this
-     * frame's hand pose is unknown (the caller keeps the modern transform).
+     * frame's hand pose is unknown or a mod draws the hand in its own place (the caller keeps its pose and the modern transform: the matrix
+     * starts from the hand's pose and would pull the item back to where the bare hand holds it).
      */
     public static boolean apply(PoseStack pose, boolean block3d) {
-        if (frame != net.minecraft.client.Minecraft.getInstance().getFrameTimeNs()) return false;
+        if (frame != net.minecraft.client.Minecraft.getInstance().getFrameTimeNs() || !vanillaHand) return false;
         pose.last().pose().set(POSE);
         pose.last().normal().set(NORMAL);
         float f6 = Mth.sin(swing * Mth.PI);

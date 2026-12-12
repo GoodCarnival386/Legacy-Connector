@@ -112,6 +112,13 @@ final class LegacyMixinConfigs {
                     changed = false;
                     for (var it = ok.iterator(); it.hasNext(); ) {
                         String cls = it.next();
+                        // a mixin that implements or calls a mixin of the config that does not apply (its accessor or invoker interface)
+                        // cannot apply either: loading that class is an illegal classload of an unlisted mixin, fatal to the target class
+                        if (usesDroppedMixin(nodes.get(cls), mixinClasses, ok)) {
+                            it.remove();
+                            changed = true;
+                            continue;
+                        }
                         for (String sup = nodes.get(cls).superName; sup != null && mixinClasses.contains(sup); sup = nodes.containsKey(sup) ? nodes.get(sup).superName : null) {
                             if (!ok.contains(sup)) {
                                 it.remove();
@@ -258,6 +265,12 @@ final class LegacyMixinConfigs {
     static void redirectRegistration(ClassNode node) {
         for (var method : node.methods) {
             for (var insn : method.instructions) {
+                if (insn instanceof MethodInsnNode boot && boot.getOpcode() == Opcodes.INVOKESTATIC
+                        && boot.owner.equals("org/spongepowered/asm/launch/MixinBootstrap") && boot.name.equals("init") && boot.desc.equals("()V")) {
+                    // LaunchWrapper plugins started Mixin themselves; here it runs already, and a second init throws ("wrong classloader")
+                    boot.owner = "org/kylepitcock/legacyconnector/mixinplugin/LegacyMixinRegistration";
+                    continue;
+                }
                 if (!(insn instanceof MethodInsnNode call) || call.getOpcode() != Opcodes.INVOKESTATIC
                         || !call.owner.equals("org/spongepowered/asm/mixin/Mixins")) continue;
                 String argument;
@@ -354,6 +367,22 @@ final class LegacyMixinConfigs {
         return false;
     }
 
+    /** An interface mixin whose every instance method is an @Accessor or @Invoker: it adds access, never changes behaviour. */
+    static boolean accessorOnly(ClassNode mixin) {
+        if ((mixin.access & Opcodes.ACC_INTERFACE) == 0 || (mixin.fields != null && !mixin.fields.isEmpty())) return false;
+        boolean any = false;
+        for (var method : mixin.methods) {
+            if ((method.access & Opcodes.ACC_STATIC) != 0 || method.name.startsWith("<")) continue;
+            boolean gen = false;
+            for (AnnotationNode a : anns(method.visibleAnnotations, method.invisibleAnnotations)) {
+                if (ACCESSOR_DESC.equals(a.desc) || INVOKER_DESC.equals(a.desc)) { gen = true; break; }
+            }
+            if (!gen) return false;
+            any = true;
+        }
+        return any;
+    }
+
     private static boolean targetsLegacy(ClassNode mixin, Map<String, ClassNode> nodes, Hierarchy hierarchy, boolean shimTargets) {
         List<AnnotationNode> annotations = mixin.invisibleAnnotations;
         if (annotations == null) return false;
@@ -369,7 +398,9 @@ final class LegacyMixinConfigs {
                     if (nodes.containsKey(target) || hierarchy.isLocal(target) || hierarchy.isPeer(target)) return true;
                     // a mixin on a vanilla class the shim has (EntityWolf: Wolf Armor and Storage makes it implement its IArmoredWolf):
                     // the shim class is what the mod sees at run time, so the mixin applies there when its @Shadow/@Accessor members exist
-                    if (shimTargets && hierarchy.isShim(target) && shadowsExist(mixin, target, hierarchy) && injectorsResolve(mixin, target, hierarchy)) return true;
+                    // 1.7.10 jars: only pure accessor/invoker interfaces (they change no body; GTNHLib casts FML's EnumHolder to one)
+                    if ((shimTargets || accessorOnly(mixin)) && hierarchy.isShim(target) && shadowsExist(mixin, target, hierarchy)
+                            && injectorsResolve(mixin, target, hierarchy)) return true;
                 }
             }
         }
@@ -555,11 +586,16 @@ final class LegacyMixinConfigs {
                 if (!hasMethod(target, m.name, hierarchy)) return false;
             } else if (hasAnnotation(anns(m.visibleAnnotations, m.invisibleAnnotations), ACCESSOR_DESC) || hasAnnotation(anns(m.visibleAnnotations, m.invisibleAnnotations), INVOKER_DESC)) {
                 String name = annotationValue(anns(m.visibleAnnotations, m.invisibleAnnotations));
+                boolean invoker = hasAnnotation(anns(m.visibleAnnotations, m.invisibleAnnotations), INVOKER_DESC);
+                // an object-factory invoker (Mixin's "new"/"create" prefixes, or the value "<init>") calls a constructor of the target
+                if (invoker && ("<init>".equals(name) || name == null && factoryInvoker(m.name))) {
+                    if (!hasConstructor(target, Type.getArgumentTypes(m.desc), hierarchy)) return false;
+                    continue;
+                }
                 if (name == null) {
                     name = accessorName(m.name);
                     if (name == null) return false;
                 }
-                boolean invoker = hasAnnotation(anns(m.visibleAnnotations, m.invisibleAnnotations), INVOKER_DESC);
                 if (invoker ? !hasMethod(target, name, hierarchy) : !hasField(target, name, hierarchy)) return false;
             }
         }
@@ -651,6 +687,43 @@ final class LegacyMixinConfigs {
             c = info.superName;
         }
         return false;
+    }
+
+    private static boolean usesDroppedMixin(ClassNode node, java.util.Set<String> mixinClasses, java.util.Set<String> ok) {
+        if (node == null) return false;
+        for (String i : node.interfaces) if (mixinClasses.contains(i) && !ok.contains(i)) return true;
+        for (var m : node.methods) {
+            if (m.instructions == null) continue;
+            for (var insn : m.instructions) {
+                String owner = insn instanceof org.objectweb.asm.tree.MethodInsnNode mi ? mi.owner
+                        : insn instanceof org.objectweb.asm.tree.FieldInsnNode fi ? fi.owner
+                        : insn instanceof org.objectweb.asm.tree.TypeInsnNode ti ? ti.desc : null;
+                if (owner != null && !owner.equals(node.name) && mixinClasses.contains(owner) && !ok.contains(owner)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean factoryInvoker(String method) {
+        for (String prefix : new String[] {"new", "create"}) {
+            if (method.startsWith(prefix) && method.length() > prefix.length() && Character.isUpperCase(method.charAt(prefix.length()))) return true;
+        }
+        return false;
+    }
+
+    /** The target class declares a constructor with these parameters (a class whose members are not known is given the benefit of the doubt). */
+    private static boolean hasConstructor(String owner, Type[] args, Hierarchy hierarchy) {
+        var info = hierarchy.find(owner);
+        if (info == null) return false;
+        StringBuilder key = new StringBuilder("<init>(");
+        for (Type t : args) key.append(t.getDescriptor());
+        key.append(")V");
+        boolean anyConstructor = false;
+        for (String k : info.methods.keySet()) {
+            if (k.equals(key.toString())) return true;
+            if (k.startsWith("<init>(")) anyConstructor = true;
+        }
+        return !anyConstructor;
     }
 
     private static boolean hasMethod(String owner, String name, Hierarchy hierarchy) {

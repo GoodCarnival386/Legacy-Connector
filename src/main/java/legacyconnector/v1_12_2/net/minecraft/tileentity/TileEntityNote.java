@@ -28,7 +28,8 @@ public class TileEntityNote extends TileEntity implements org.kylepitcock.legacy
     /** A view of a game note block (it keeps its note in the block state): the note is read from there. */
     @Override
     public void mcc$refresh() {
-        var level = world == null ? null : world.mcc$level();
+        // through the accessor: during generation that is the generation region (a worker must never read the real level)
+        var level = world == null ? null : world.mcc$access();
         if (level == null || pos == null) return;
         var state = level.getBlockState(new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ()));
         if (state.hasProperty(net.minecraft.world.level.block.NoteBlock.NOTE)) note = state.getValue(net.minecraft.world.level.block.NoteBlock.NOTE).byteValue();

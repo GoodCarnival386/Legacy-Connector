@@ -48,6 +48,7 @@ public final class ShimAccessWidener {
                 int ctor = addEventConstructor(node, classes);
                 events += ctor;
                 n += ctor;
+                n += openVanillaPrivates(node);
                 if (!widen(node) && n == 0) continue;
                 ClassWriter cw = new ClassWriter(0);
                 node.accept(cw);
@@ -256,6 +257,46 @@ public final class ShimAccessWidener {
             return desc.substring(0, dims) + "L" + PREFIX + type + ";";
         }
         return type.startsWith("java/") || type.startsWith("com/google/") || type.startsWith("org/apache/") ? desc : null;
+    }
+
+    /** MCP method names of 1.7.10 and 1.12.2 (vanilla's, private ones included); empty when the tables are not on the classpath. */
+    private static java.util.Set<String> vanillaMethodNames;
+
+    private static java.util.Set<String> vanillaMethodNames() {
+        if (vanillaMethodNames == null) {
+            java.util.Set<String> names = new java.util.HashSet<>();
+            for (var v : new org.kylepitcock.legacyconnector.loader.LegacyVersion[] {
+                    org.kylepitcock.legacyconnector.loader.LegacyVersion.V1_7_10, org.kylepitcock.legacyconnector.loader.LegacyVersion.V1_12_2}) {
+                try {
+                    names.addAll(org.kylepitcock.legacyconnector.loader.mapping.McpMappings.forVersion(v).methodNames());
+                } catch (RuntimeException | LinkageError e) {
+                    System.out.println("No MCP method names of " + v + ": " + e);
+                }
+            }
+            vanillaMethodNames = names;
+        }
+        return vanillaMethodNames;
+    }
+
+    /**
+     * Private methods of the shim's Minecraft classes that carry a vanilla method name become public. Mods opened vanilla's private
+     * methods with access transformers (an AI mod's look helper calls {@code EntityLookHelper.updateRotation}, private in 1.12) and the
+     * shim, written to match vanilla, keeps them private: the call failed with IllegalAccessError on every mob tick. The shim's own helpers
+     * (no vanilla name) stay private. javac already calls private methods with invokevirtual, so a mod's override of an opened method
+     * now takes part, as it did with FML's access transformers.
+     */
+    static int openVanillaPrivates(ClassNode node) {
+        if ((node.access & Opcodes.ACC_INTERFACE) != 0) return 0;
+        if (!node.name.startsWith("legacyconnector/v1_7_10/net/minecraft/") && !node.name.startsWith("legacyconnector/v1_12_2/net/minecraft/")) return 0;
+        java.util.Set<String> names = vanillaMethodNames();
+        int n = 0;
+        for (MethodNode m : node.methods) {
+            if ((m.access & Opcodes.ACC_PRIVATE) == 0 || (m.access & (Opcodes.ACC_SYNTHETIC | Opcodes.ACC_BRIDGE)) != 0) continue;
+            if (m.name.startsWith("<") || m.name.startsWith("lambda$") || m.name.startsWith("mcc$") || !names.contains(m.name)) continue;
+            m.access = (m.access & ~Opcodes.ACC_PRIVATE) | Opcodes.ACC_PUBLIC;
+            n++;
+        }
+        return n;
     }
 
     static boolean widen(ClassNode node) {

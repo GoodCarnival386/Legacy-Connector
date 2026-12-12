@@ -358,6 +358,11 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
     }
 
     public static Item getItemFromBlock(legacyconnector.v1_12_2.net.minecraft.block.Block block) {
+        if (org.kylepitcock.legacyconnector.v1_12_2.OracleRegistry1122.active) {
+            // the dev-only vanilla oracle's blocks (OracleSelfTest1122) reach here through the base methods they inherit
+            Item oracle = org.kylepitcock.legacyconnector.v1_12_2.OracleRegistry1122.exactItemOf(block);
+            if (oracle != null) return oracle;
+        }
         Item item = org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.itemOf(block);
         return item != null ? item : legacyconnector.v1_12_2.net.minecraft.init.Items.AIR;
     }

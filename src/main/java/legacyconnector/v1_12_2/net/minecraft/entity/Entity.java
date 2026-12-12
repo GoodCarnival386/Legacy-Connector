@@ -169,6 +169,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     private boolean mcc$local_glowing;
     @Deprecated
     public float distanceWalkedOnStepModified;
+    /** 1.12's walked distance of the next step sound (private there; sound mods read and set it through accessor mixins). */
+    public int nextStepDistance = 1;
     @Deprecated
     public boolean inWater;
     private boolean mcc$local_inWater;
@@ -803,7 +805,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public static boolean mcc$get$inWater(Entity e) {
         var m = e.mcc$entity;
-        return m != null ? m.isInWater() : e.mcc$local_inWater;
+        // a mod's own water fluid counts, as 1.12 went by the material (see FluidBridge1122.inWater)
+        return m != null ? org.kylepitcock.legacyconnector.v1_12_2.bridge.FluidBridge1122.inWater(m) : e.mcc$local_inWater;
     }
 
     public static void mcc$set$inWater(Entity e, boolean v) {
@@ -1488,6 +1491,13 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         var m = mcc$entity;
         if (m != null) {
             m.move(type == null ? net.minecraft.world.entity.MoverType.SELF : type.mcc$modern(), new net.minecraft.world.phys.Vec3(x, y, z));
+            // 1.21's move drops a move of length² <= 1e-7 (about 3e-4 blocks); 1.12 had no such cutoff. Move helpers that ease into their
+            // target (speed in proportion to the distance left) never arrive without the last tiny steps and hover forever: apply them
+            double lengthSqr = x * x + y * y + z * z;
+            if (lengthSqr > 0.0 && lengthSqr <= 1.0E-7 && !m.noPhysics
+                    && m.level().noCollision(m, m.getBoundingBox().move(x, y, z))) {
+                m.setPos(m.getX() + x, m.getY() + y, m.getZ() + z);
+            }
         } else {
             setPosition(mcc$local_posX + x, mcc$local_posY + y, mcc$local_posZ + z);
         }
@@ -1870,7 +1880,9 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     /** Pushes the entity along flowing water and returns whether it is in water (it stops burning; its fall resets). */
     public boolean handleWaterMovement() {
         if (mcc$entity == null) return false;
-        if (!mcc$entity.updateFluidHeightAndDoFluidPushing(net.minecraft.tags.FluidTags.WATER, 0.014D)) return false;
+        // 1.12 went by the water material: a mod's own water fluid counts (its pushing is the fluid type's, done by the game)
+        if (!mcc$entity.updateFluidHeightAndDoFluidPushing(net.minecraft.tags.FluidTags.WATER, 0.014D)
+                && !org.kylepitcock.legacyconnector.v1_12_2.bridge.FluidBridge1122.inWater(mcc$entity)) return false;
         mcc$entity.resetFallDistance();
         mcc$entity.clearFire();
         return true;
@@ -1878,7 +1890,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public boolean isInsideOfMaterial(legacyconnector.v1_12_2.net.minecraft.block.material.Material material) {
         if (mcc$entity == null || material == null) return false;
-        if (material == legacyconnector.v1_12_2.net.minecraft.block.material.Material.WATER) return mcc$entity.isEyeInFluid(net.minecraft.tags.FluidTags.WATER);
+        if (material == legacyconnector.v1_12_2.net.minecraft.block.material.Material.WATER) return org.kylepitcock.legacyconnector.v1_12_2.bridge.FluidBridge1122.eyeInWater(mcc$entity);
         if (material == legacyconnector.v1_12_2.net.minecraft.block.material.Material.LAVA) return mcc$entity.isEyeInFluid(net.minecraft.tags.FluidTags.LAVA);
         return false;
     }
@@ -2049,7 +2061,14 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     /** Moves to another dimension (the same position in the target level), returning the entity there. */
     public Entity changeDimension(int dimension) {
-        return EntityBridge1122.changeDimension(this, dimension);
+        // Forge 1.12 fired EntityTravelToDimensionEvent from here (and from portals), never from command or transferPlayerToDimension travel
+        var outer = org.kylepitcock.legacyconnector.v1_12_2.entity.ForgeEvents1122.LEGACY_TRAVEL.get();
+        org.kylepitcock.legacyconnector.v1_12_2.entity.ForgeEvents1122.LEGACY_TRAVEL.set(Boolean.TRUE);
+        try {
+            return EntityBridge1122.changeDimension(this, dimension);
+        } finally {
+            org.kylepitcock.legacyconnector.v1_12_2.entity.ForgeEvents1122.LEGACY_TRAVEL.set(outer);
+        }
     }
 
     public boolean pushOutOfBlocks(double x, double y, double z) {
