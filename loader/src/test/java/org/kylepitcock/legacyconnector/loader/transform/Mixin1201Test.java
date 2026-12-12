@@ -90,13 +90,13 @@ class Mixin1201Test implements Opcodes {
     @Test
     void injectorUsingAGoneShadowGoesAloneAndTheOthersStay() {
         ClassNode n = mixin("m/RegionMixin", "net/minecraft/server/level/WorldGenRegion");
-        org.objectweb.asm.tree.FieldNode gone = new org.objectweb.asm.tree.FieldNode(ACC_PRIVATE, "cache", "Ljava/util/List;", null, null);
+        org.objectweb.asm.tree.FieldNode gone = new org.objectweb.asm.tree.FieldNode(ACC_PRIVATE, "goneField", "Ljava/util/List;", null, null);
         gone.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
         n.fields.add(gone);
         MethodNode user = new MethodNode(ACC_PRIVATE, "usesCache", "()V", null, null);
         inject(user, "Lorg/spongepowered/asm/mixin/injection/Inject;", "getChunk", "Lfoo;bar()V", 1);
         user.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
-        user.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETFIELD, n.name, "cache", "Ljava/util/List;"));
+        user.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETFIELD, n.name, "goneField", "Ljava/util/List;"));
         MethodNode other = new MethodNode(ACC_PRIVATE, "other", "()V", null, null);
         n.methods.add(user);
         n.methods.add(other);
@@ -110,13 +110,13 @@ class Mixin1201Test implements Opcodes {
     @Test
     void uniqueHelperOfAGoneShadowGoesWithItsHandlerAndPlainMethodsAnswerADefault() {
         ClassNode n = mixin("m/RegionMixin", "net/minecraft/server/level/WorldGenRegion");
-        org.objectweb.asm.tree.FieldNode gone = new org.objectweb.asm.tree.FieldNode(ACC_PRIVATE, "cache", "Ljava/util/List;", null, null);
+        org.objectweb.asm.tree.FieldNode gone = new org.objectweb.asm.tree.FieldNode(ACC_PRIVATE, "goneField", "Ljava/util/List;", null, null);
         gone.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
         n.fields.add(gone);
         MethodNode helper = new MethodNode(ACC_PRIVATE, "helper", "()V", null, null);
         helper.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Unique;")));
         helper.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
-        helper.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETFIELD, n.name, "cache", "Ljava/util/List;"));
+        helper.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETFIELD, n.name, "goneField", "Ljava/util/List;"));
         helper.instructions.add(new org.objectweb.asm.tree.InsnNode(POP));
         helper.instructions.add(new org.objectweb.asm.tree.InsnNode(RETURN));
         MethodNode handler = new MethodNode(ACC_PRIVATE, "handler", "()V", null, null);
