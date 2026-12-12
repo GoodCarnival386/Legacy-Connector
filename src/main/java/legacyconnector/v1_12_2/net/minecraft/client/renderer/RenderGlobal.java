@@ -41,8 +41,18 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
         return renderer != null && renderer.shouldShowEntityOutlines();
     }
 
+    /** 1.12's entity and texture managers, as its constructor filled them: mods' own RenderGlobal subclasses (a second world view drawn
+     * through a portal, a world drawn into a framebuffer) read them. A subclass that moves the camera or player for its pass and puts them
+     * back afterwards must not throw in between (iChunUtil's world portals left the player at the portal's other end). */
+    public legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.RenderManager renderManager;
+    public legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureManager renderEngine;
+
     public RenderGlobal(Minecraft mcIn) {
         this.mc = mcIn;
+        if (mcIn != null) {
+            this.renderManager = mcIn.getRenderManager();
+            this.renderEngine = mcIn.getTextureManager();
+        }
     }
 
     // The pass entry points of 1.12's chunk renderer. The modern level renderer owns these passes; a mod calling them (to draw a world
