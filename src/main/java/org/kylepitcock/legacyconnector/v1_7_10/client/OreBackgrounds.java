@@ -101,6 +101,13 @@ public final class OreBackgrounds {
     private static final java.util.Map<String, String> DEEP_DONE = new java.util.concurrent.ConcurrentHashMap<>();
     private static volatile BufferedImage deepslate;
 
+    /** What replaces a sprite on a deepslate ore: its generated deepslate form, deepslate for vanilla stone, else itself. */
+    public static String deepslateSprite(String sprite) {
+        if (sprite == null) return null;
+        if (sprite.equals("minecraft:block/stone")) return "minecraft:block/deepslate";
+        return DEEP_DONE.getOrDefault(sprite, sprite);
+    }
+
     /**
      * The sprite name of an ore texture on a deepslate background (its stone pixels replaced by deepslate, written to the
      * generated pack as {@code <name>_deepslate}), or the name itself when the texture has no stone background, cannot be
@@ -124,11 +131,14 @@ public final class OreBackgrounds {
                     if (host != null) deepslate = ImageIO.read(new ByteArrayInputStream(host));
                 }
                 byte[] original = deepslate == null ? null : LegacySprites.modTexture(domain, "textures/" + path + ".png");
-                byte[] recolored = original == null ? null : recolor(original, new BufferedImage[] {deepslate, null, null}, path.toLowerCase(Locale.ROOT));
+                byte[] first = original == null ? null : recolor(original, new BufferedImage[] {deepslate, null, null}, path.toLowerCase(Locale.ROOT));
+                byte[] recolored = first == null && original != null ? overlayOnDeepslate(original) : first;
                 if (recolored != null) {
+                    byte[] bytes = recolored;
                     result = sprite + "_deepslate";
                     String file = "assets/" + Ids.namespace(domain) + "/textures/" + path + "_deepslate.png";
-                    out.put(file, () -> recolored);
+                    out.put(file, () -> bytes);
+                    copyAnimation(domain, path, file, out);
                 }
             }
         } catch (IOException | RuntimeException e) {
@@ -136,6 +146,11 @@ public final class OreBackgrounds {
         }
         DEEP_DONE.put(sprite, result);
         return result;
+    }
+
+    private static void copyAnimation(String domain, String path, String file, Map<String, Supplier<byte[]>> out) {
+        byte[] meta = LegacySprites.modTexture(domain, "textures/" + path + ".png.mcmeta");
+        if (meta != null) out.put(file + ".mcmeta", () -> meta);
     }
 
     private static void generated(String sprite, String deep, Map<String, Supplier<byte[]>> out) {
@@ -148,7 +163,10 @@ public final class OreBackgrounds {
         byte[] original = LegacySprites.modTexture(domain, "textures/" + path + ".png");
         try {
             byte[] recolored = original == null || deepslate == null ? null : recolor(original, new BufferedImage[] {deepslate, null, null}, path.toLowerCase(Locale.ROOT));
-            if (recolored != null) out.put(file, () -> recolored);
+            if (recolored != null) {
+                out.put(file, () -> recolored);
+                copyAnimation(domain, path, file, out);
+            }
         } catch (IOException | RuntimeException e) {
             // keep going
         }
@@ -161,18 +179,56 @@ public final class OreBackgrounds {
                 byte[] host = LegacySprites.vanillaTexture("textures/block/deepslate.png");
                 if (host != null) deepslate = ImageIO.read(new ByteArrayInputStream(host));
             }
-            return deepslate == null ? null : recolor(png, new BufferedImage[] {deepslate, null, null}, name.toLowerCase(Locale.ROOT));
+            if (deepslate == null) return null;
+            byte[] r = recolor(png, new BufferedImage[] {deepslate, null, null}, name.toLowerCase(Locale.ROOT));
+            return r != null ? r : overlayOnDeepslate(png);
         } catch (IOException | RuntimeException e) {
             return null;
         }
     }
 
-    /** The texture with its host rock pixels replaced, or null when it has no recognisable host rock (or is animated). */
+    /**
+     * An ore texture that is only the ore's own pixels on a transparent background (the host rock is drawn by another pass, as
+     * Railcraft's ores are) laid over the deepslate texture, or null when the texture is not mostly transparent.
+     */
+    static byte[] overlayOnDeepslate(byte[] png) throws IOException {
+        if (deepslate == null) return null;
+        BufferedImage image = ImageIO.read(new ByteArrayInputStream(png));
+        if (image == null || image.getHeight() % image.getWidth() != 0) return null;
+        int size = image.getWidth();
+        int height = image.getHeight();
+        int[] pixels = image.getRGB(0, 0, size, height, null, 0, size);
+        int clear = 0;
+        for (int p : pixels) if ((p >>> 24) < 200) clear++;
+        if ((double) clear / pixels.length < 0.15D) return null;
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < size; x++) {
+                int p = pixels[y * size + x];
+                int a = p >>> 24;
+                if (a >= 255) continue;
+                int bg = pixel(deepslate, x * deepslate.getWidth() / size, (y % size) * deepslate.getHeight() / size);
+                int out = 0xFF000000;
+                for (int shift = 16; shift >= 0; shift -= 8) {
+                    int f = (p >> shift) & 255, b = (bg >> shift) & 255;
+                    out |= ((f * a + b * (255 - a)) / 255) << shift;
+                }
+                pixels[y * size + x] = out;
+            }
+        }
+        BufferedImage result = new BufferedImage(size, height, BufferedImage.TYPE_INT_ARGB);
+        result.setRGB(0, 0, size, height, pixels, 0, size);
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        ImageIO.write(result, "png", bytes);
+        return bytes.toByteArray();
+    }
+
+    /** The texture (or animation strip) with its host rock pixels replaced, or null when it has no recognisable host rock. */
     static byte[] recolor(byte[] png, BufferedImage[] hosts, String lowerName) throws IOException {
         BufferedImage image = ImageIO.read(new ByteArrayInputStream(png));
-        if (image == null || image.getWidth() != image.getHeight()) return null;
+        if (image == null || image.getHeight() % image.getWidth() != 0) return null;
         int size = image.getWidth();
-        int[] pixels = image.getRGB(0, 0, size, size, null, 0, size);
+        int height = image.getHeight(); // an animation is a vertical strip of square frames
+        int[] pixels = image.getRGB(0, 0, size, height, null, 0, size);
         int best = -1;
         double bestShare = 0;
         for (int host = 0; host < LEGACY_HOSTS.length; host++) {
@@ -188,19 +244,19 @@ public final class OreBackgrounds {
         if (best < 0 || bestShare < MIN_BACKGROUND_SHARE) return null;
         BufferedImage replacement = hosts[best];
         int changed = 0;
-        for (int y = 0; y < size; y++) {
+        for (int y = 0; y < height; y++) {
             for (int x = 0; x < size; x++) {
                 int p = pixels[y * size + x];
                 if (!isHost(p, best) || (p >>> 24) < 200) continue;
                 int hx = x * replacement.getWidth() / size;
-                int hy = y * replacement.getHeight() / size;
+                int hy = (y % size) * replacement.getHeight() / size;
                 pixels[y * size + x] = pixel(replacement, hx, hy);
                 changed++;
             }
         }
         if (changed == 0) return null;
-        BufferedImage result = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
-        result.setRGB(0, 0, size, size, pixels, 0, size);
+        BufferedImage result = new BufferedImage(size, height, BufferedImage.TYPE_INT_ARGB);
+        result.setRGB(0, 0, size, height, pixels, 0, size);
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         ImageIO.write(result, "png", bytes);
         return bytes.toByteArray();

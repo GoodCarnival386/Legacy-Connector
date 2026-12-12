@@ -63,7 +63,7 @@ public final class CreativeTabBridge {
                     .title(tabTitle(tab))
                     .icon(() -> icon(tab).copy())
                     .displayItems((params, output) -> {
-                        for (net.minecraft.world.item.ItemStack s : contents(tab)) output.accept(s);
+                        for (net.minecraft.world.item.ItemStack s : contents(tab)) acceptWithTwin(output, s);
                     })
                     .withTabsBefore(CreativeModeTabs.SPAWN_EGGS)
                     .build();
@@ -99,11 +99,20 @@ public final class CreativeTabBridge {
      */
     private static final java.util.Map<String, List<Item>> UNLISTED_GROUPS = new java.util.LinkedHashMap<>();
 
+    private static void acceptWithTwin(CreativeModeTab.Output output, net.minecraft.world.item.ItemStack stack) {
+        output.accept(stack);
+        var twin = TwinOreItems1710.twinStack(stack);
+        if (twin != null) output.accept(twin);
+    }
+
     private static void registerUnlistedTabs() {
         java.util.Map<String, List<Item>> groups = new java.util.LinkedHashMap<>();
         for (Item item : ItemBridge.modItems()) {
             try {
                 if (item.getCreativeTab() != null) continue;
+                // a block whose mod never named it (IC2's placed cable block: the real item is ItemCable) is a technical block, not listed
+                String unlocalized = item.getUnlocalizedName();
+                if (unlocalized == null || unlocalized.equals("tile.null") || unlocalized.equals("item.null")) continue;
                 net.minecraft.world.item.Item variant = item.mcc$variants.get(0);
                 if (variant == null) continue;
                 String ns = BuiltInRegistries.ITEM.getKey(variant).getNamespace();
@@ -138,7 +147,7 @@ public final class CreativeTabBridge {
                         return new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOOK);
                     })
                     .displayItems((params, output) -> {
-                        for (net.minecraft.world.item.ItemStack s : unlistedContents(items)) output.accept(s);
+                        for (net.minecraft.world.item.ItemStack s : unlistedContents(items)) acceptWithTwin(output, s);
                     })
                     .withTabsBefore(CreativeModeTabs.SPAWN_EGGS)
                     .build();
@@ -374,10 +383,19 @@ public final class CreativeTabBridge {
                 if (o instanceof ItemStack s && safeNonEmpty(s)) {
                     net.minecraft.world.item.ItemStack m = s.mcc$modern().copy();
                     m.setCount(1);
+                    var twin = TwinOreItems1710.twinStack(m);
                     try {
                         event.accept(m);
                     } catch (IllegalArgumentException | IllegalStateException duplicate) {
                         // Already present (e.g. two legacy items flattened to the same modern stack).
+                    }
+                    // a stone ore's deepslate item is listed next to it, as in the mod's own tab
+                    if (twin != null) {
+                        try {
+                            event.accept(twin);
+                        } catch (IllegalArgumentException | IllegalStateException duplicate) {
+                            // already listed
+                        }
                     }
                 }
             }

@@ -13,24 +13,22 @@ public interface IForgeRegistryEntry<V> {
     class Impl<V extends IForgeRegistryEntry<V>> implements IForgeRegistryEntry<V> {
         // Keep Forge 1.12's declared field layout: some legacy code uses
         // reflection to clear the third field before renaming an entry.
-        private com.google.common.reflect.TypeToken<V> token = token(getClass());
-        /** Forge's handle to the entry that stays valid when the registry is rebuilt. */
-        public IRegistryDelegate<V> delegate = newDelegate();
-        private ResourceLocation registryName;
+        private com.google.common.reflect.TypeToken<V> token = makeToken();
 
         /**
-         * Forge's type token of the entry class. Resolving it walks every generic supertype, and a class may still declare an interface of a
-         * mod that is not installed (an optional integration: a block implementing another mod's API): then there is no token, as nothing
-         * here reads it.
+         * The type token is only kept for the field layout. Resolving it reads the generic interfaces of the class, which throws when one names a
+         * class of an absent mod (an interface of an optional integration that was not stripped); the entry must still be constructible.
          */
-        private static <T> com.google.common.reflect.TypeToken<T> token(Class<?> type) {
+        private com.google.common.reflect.TypeToken<V> makeToken() {
             try {
-                return new com.google.common.reflect.TypeToken<T>(type) {};
-            } catch (TypeNotPresentException | java.lang.reflect.MalformedParameterizedTypeException | java.lang.reflect.GenericSignatureFormatError
-                     | NoClassDefFoundError | IllegalArgumentException e) {
+                return new com.google.common.reflect.TypeToken<V>(getClass()) {};
+            } catch (TypeNotPresentException | LinkageError | java.lang.reflect.MalformedParameterizedTypeException | IllegalArgumentException e) {
                 return null;
             }
         }
+        /** Forge's handle to the entry that stays valid when the registry is rebuilt. */
+        public IRegistryDelegate<V> delegate = newDelegate();
+        private ResourceLocation registryName;
 
         /** For objects made without running constructors (placeholders): gives them their delegate. */
         public final void mcc$initDelegate() {

@@ -126,6 +126,7 @@ public final class BlockBridge1122 {
         synchronized (MODERN) {
             MODERN.put(block, modern);
         }
+        ItemBridge1122.blockRegistered(block);
     }
 
     /** A Forge fluid block of a fluid whose own block is another block: it holds the fluid instead of being it. */

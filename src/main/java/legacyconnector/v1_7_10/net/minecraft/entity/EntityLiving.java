@@ -482,6 +482,7 @@ public abstract class EntityLiving extends EntityLivingBase {
 
     // ------------------------------------------------------------------ bridges for the host
 
+    @Override
     public final void mcc$serverAiStep() {
         if (isAIEnabled()) updateAITasks();
         else updateEntityActionState();

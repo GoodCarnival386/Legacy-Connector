@@ -25,6 +25,13 @@ public class TwinOreBlock1122 extends Legacy1122PlainBlock {
         return Component.translatable("block.legacyconnector.deepslate_ore", super.getName());
     }
 
+    /** Legacy mining code (area hammers, drills) drops the stone ore's item for this block: remembered so those drops become the variant's. */
+    @Override
+    public void onRemove(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!level.isClientSide && newState.getBlock() != this) TwinOres1122.removed(level, pos, this);
+        super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+
     @Override
     protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
         List<ItemStack> out = new ArrayList<>();
@@ -45,7 +52,9 @@ public class TwinOreBlock1122 extends Legacy1122PlainBlock {
     /** A stack of the stone ore's item as the variant's (the legacy code only knows the one ore). */
     private ItemStack own(ItemStack stack) {
         var twin = stack.isEmpty() ? null : TwinOres1122.twinItem(stack.getItem());
-        return twin == null || !(twin instanceof net.minecraft.world.item.BlockItem b) || b.getBlock() != this
+        // the variant's item places the variant of the original block; a split block's other variants are the same legacy block's
+        return twin == null || !(twin instanceof net.minecraft.world.item.BlockItem b)
+                || !(b.getBlock() == this || b.getBlock() instanceof TwinOreBlock1122 other && other.legacy() == legacy())
                 ? stack : new ItemStack(twin.builtInRegistryHolder(), stack.getCount(), stack.getComponentsPatch());
     }
 }

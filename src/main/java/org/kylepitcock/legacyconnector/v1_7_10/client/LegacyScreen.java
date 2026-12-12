@@ -7,7 +7,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 /** Hosts a legacy {@link GuiScreen} that has no container (config screens, books, client-only GUIs). */
-public class LegacyScreen extends Screen {
+public class LegacyScreen extends Screen implements ScreenGuard.Host {
     private final GuiScreen legacy;
     private boolean failed;
 
@@ -17,6 +17,11 @@ public class LegacyScreen extends Screen {
     }
 
     public GuiScreen legacy() {
+        return legacy;
+    }
+
+    @Override
+    public Object mcc$hosted() {
         return legacy;
     }
 
@@ -55,6 +60,11 @@ public class LegacyScreen extends Screen {
     public boolean mouseReleased(double x, double y, int button) {
         legacy.mcc$mouseReleased((int) x, (int) y, button);
         return true;
+    }
+
+    @Override
+    public void mouseMoved(double x, double y) {
+        if (!failed) failed = !ScreenGuard.run(this, () -> legacy.mcc$mouseMoved((int) x, (int) y));
     }
 
     @Override

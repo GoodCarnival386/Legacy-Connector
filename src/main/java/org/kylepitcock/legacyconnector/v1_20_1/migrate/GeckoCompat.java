@@ -44,8 +44,15 @@ public final class GeckoCompat {
     public static void registerSyncedAnimatable(Object animatable) {
         try {
             Class<?> geo = Class.forName("software.bernie.geckolib.animatable.GeoAnimatable", false, animatable.getClass().getClassLoader());
-            Class.forName("software.bernie.geckolib.util.GeckoLibUtil", true, geo.getClassLoader()).getMethod("registerSyncedAnimatable", geo)
-                    .invoke(null, animatable);
+            java.lang.reflect.Method register;
+            try {
+                register = Class.forName("software.bernie.geckolib.util.GeckoLibUtil", true, geo.getClassLoader()).getMethod("registerSyncedAnimatable", geo);
+            } catch (ReflectiveOperationException e) {
+                // other 4.x builds keep it on SingletonGeoAnimatable
+                register = Class.forName("software.bernie.geckolib.animatable.SingletonGeoAnimatable", true, geo.getClassLoader())
+                        .getMethod("registerSyncedAnimatable", geo);
+            }
+            register.invoke(null, animatable);
         } catch (java.lang.reflect.InvocationTargetException e) {
             if (e.getCause() instanceof RuntimeException r) throw r;
             throw new IllegalStateException(e.getCause());

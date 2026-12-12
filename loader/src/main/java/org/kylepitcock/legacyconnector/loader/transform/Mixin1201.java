@@ -58,6 +58,8 @@ final class Mixin1201 {
         int unusedShadowsRemoved;
         /** old descriptors from the jar's refmaps (mixin class to annotation string to descriptor), set by the transformer before the classes are processed */
         Map<String, Map<String, String>> refmaps = Map.of();
+        /** the whole refmap values (mixin class to annotation string to SRG member text), for accessors/invokers whose name is implied by the handler's name */
+        Map<String, Map<String, String>> refmapNames = Map.of();
 
         /**
          * What the proof dropped, for the run-time degraded summary: line 1 the one-line summary (counts and the first targets), then one line per dropped
@@ -100,17 +102,27 @@ final class Mixin1201 {
 
     /** Fixes the annotations of one class (already renamed to Mojang class names); records it in {@code st} when it must be dropped from its config. */
     static int apply(ClassNode node, Map<String, String> srg, Mc1201Hierarchy h, Mc1201Tables t, Stats st) {
+        return apply(node, srg, h, t, st, java.util.function.UnaryOperator.identity());
+    }
+
+    /** {@code forge}: the transformer's class mapping, for the Forge owners a selector spells out ({@code Lnet/minecraftforge/common/ForgeHooks;name}). */
+    static int apply(ClassNode node, Map<String, String> srg, Mc1201Hierarchy h, Mc1201Tables t, Stats st, java.util.function.UnaryOperator<String> forge) {
         AnnotationNode mixin = find(node.invisibleAnnotations, MIXIN);
         if (mixin == null) mixin = find(node.visibleAnnotations, MIXIN);
         if (mixin == null) return 0;
         st.mixinClasses++;
         List<String> targets = targets(mixin);
-        Ctx ctx = new Ctx(srg, t, targets, st);
+        st.unusedShadowsRemoved += detachCapabilityProviderSuper(node);
+        Ctx ctx = new Ctx(srg, t, targets, st, forge);
         // the refmap's 1.20.1 descriptors of the selectors, read before the strings are rewritten
         java.util.Map<AnnotationNode, List<String>> hints = InjectionRepair.refmapHints(node, st.refmaps.get(node.name), d -> mapDescriptor(d, t));
         // class level: string targets
         fixAnnotation(mixin, ctx);
         targets = targets(mixin);
+        // a Minecraft interface 1.21.1 removed (1.20.1 RiderShieldingMount): the target class would fail to load when Mixin adds it, which takes the game down at its bootstrap
+        if (node.interfaces != null && (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0) {
+            node.interfaces.removeIf(i -> i.startsWith("net/minecraft/") && isMissing(i, h));
+        }
         for (MethodNode m : node.methods) {
             fixAll(m.invisibleAnnotations, ctx);
             fixAll(m.visibleAnnotations, ctx);
@@ -120,6 +132,7 @@ final class Mixin1201 {
             fixAll(f.visibleAnnotations, ctx);
         }
         for (MethodNode m : node.methods) defineSynchedDataHandler(m);
+        for (MethodNode m : node.methods) nameImpliedAccessor(m, st.refmapNames.get(node.name), ctx);
         // chat injections whose 1.21.1 target dropped or added parameters keep their original handler behind an adapter (ChatMixin1201)
         if (targets.size() == 1) st.stringsMoved += ChatMixin1201.apply(node, targets.get(0));
         if (targets.size() == 1) {
@@ -150,6 +163,7 @@ final class Mixin1201 {
             }
         }
         st.shadowsRetargeted += retargetInheritedShadowFields(node, targets, h);
+        st.unusedShadowsRemoved += rerouteShadowedCalls(node, targets, h, t);
         st.unusedShadowsRemoved += removeUnusedMissingShadows(node, targets, h, st.repair.notes);
         st.repair.dropped += (int) st.repair.notes.stream().filter(n -> n.startsWith("Mixin " + node.name + ": injector ")).count();
         String shadow = missingShadow(node, targets, h);
@@ -192,7 +206,8 @@ final class Mixin1201 {
             "net/minecraft/server/level/WorldGenRegion.structureManager", "worldGenRegionStructureManager",
             "net/minecraft/server/level/WorldGenRegion.cache", "worldGenRegionCache",
             "net/minecraft/client/renderer/ShaderInstance.blend", "shaderInstanceBlend",
-            "com/mojang/blaze3d/vertex/VertexFormat.offsets", "vertexFormatOffsets");
+            "com/mojang/blaze3d/vertex/VertexFormat.offsets", "vertexFormatOffsets",
+            "net/minecraft/world/entity/AreaEffectCloud.effects", "areaEffectCloudEffects");
 
     /**
      * An abstract {@code @Accessor getX()} of a field in {@link #REMOVED_INSTANCE_FIELDS} cannot apply (Mixin fails with "No candidates", or the class is dropped and
@@ -393,12 +408,17 @@ final class Mixin1201 {
         List<FieldNode> goneFields = new java.util.ArrayList<>();
         List<MethodNode> goneMethods = new java.util.ArrayList<>();
         Set<MethodNode> handlers = new java.util.LinkedHashSet<>();
+        Set<MethodNode> stubbed = new java.util.LinkedHashSet<>();
         for (FieldNode f : node.fields) {
             if (!plainShadow(f.invisibleAnnotations, f.visibleAnnotations) || !Boolean.FALSE.equals(hasMember(target, f.name + ":" + f.desc, false, h, new java.util.HashSet<>()))) continue;
             Set<MethodNode> u = users.getOrDefault(f.name + ":" + f.desc, Set.of());
             if (u.stream().allMatch(m -> isLoneHandler(m, users))) {
                 goneFields.add(f);
                 handlers.addAll(u);
+            } else if (u.stream().allMatch(m -> isLoneHandler(m, users) || isPlainMethod(m))) {
+                // plain methods (an interface the mixin adds to the target) read the gone field: they answer a default, the mixin and its interface stay
+                goneFields.add(f);
+                for (MethodNode m : u) (isPlainMethod(m) ? stubbed : handlers).add(m);
             }
         }
         for (MethodNode s : node.methods) {
@@ -412,8 +432,103 @@ final class Mixin1201 {
         node.fields.removeAll(goneFields);
         node.methods.removeAll(goneMethods);
         node.methods.removeAll(handlers);
+        for (MethodNode m : stubbed) {
+            stubToDefault(m);
+            notes.add("Mixin " + node.name + ": method " + m.name + " answers a default: it used a @Shadow member that " + target + " no longer has");
+        }
         for (MethodNode m : handlers) notes.add("Mixin " + node.name + ": injector " + m.name + " dropped: it uses a @Shadow member that " + target + " no longer has");
         return goneFields.size() + goneMethods.size();
+    }
+
+    /**
+     * A {@code @Shadow} method 1.21.1 no longer has, whose call has a helper in {@code mc-calls.tsv} (Entity.gameEvent(GameEvent) became gameEvent(Holder)): the
+     * mixin's own calls go to that helper with the shadowed object as receiver, exactly as the same call does in any other class, and the shadow is removed.
+     * Without this the whole mixin dropped, and with it everything else it did (an interface it makes the target implement). Returns the shadows replaced.
+     */
+    static int rerouteShadowedCalls(ClassNode node, List<String> targets, Mc1201Hierarchy h, Mc1201Tables t) {
+        if (targets.size() != 1) return 0;
+        String target = targets.get(0);
+        if (!target.startsWith("net/minecraft/") || McMembers1201.get(target) == null) return 0;
+        List<MethodNode> gone = new ArrayList<>();
+        for (MethodNode s : node.methods) {
+            if (!plainShadow(s.invisibleAnnotations, s.visibleAnnotations) || !Boolean.FALSE.equals(hasMember(target, s.name + s.desc, true, h, new java.util.HashSet<>()))) continue;
+            Mc1201Tables.Call call = null;
+            List<String> owners = new ArrayList<>();
+            owners.add(target);
+            owners.addAll(h.supers(target));
+            for (String o : owners) {
+                call = t.calls.get(o + "." + s.name + s.desc);
+                if (call != null) break;
+            }
+            if (call == null || call.helper().startsWith("=") || (s.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0) continue;
+            String hdesc = call.helperDesc();
+            if (hdesc == null) hdesc = "(L" + call.owner() + ";" + s.desc.substring(1);
+            for (MethodNode m : node.methods) {
+                if (m == s) continue;
+                for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+                    if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals(node.name) && mi.name.equals(s.name) && mi.desc.equals(s.desc)
+                            && (mi.getOpcode() == org.objectweb.asm.Opcodes.INVOKEVIRTUAL || mi.getOpcode() == org.objectweb.asm.Opcodes.INVOKESPECIAL)) {
+                        m.instructions.set(mi, new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, call.helper(), call.helperName(), hdesc, false));
+                    }
+                }
+            }
+            gone.add(s);
+        }
+        node.methods.removeAll(gone);
+        return gone.size();
+    }
+
+    private static final String CAPABILITY_PROVIDER = "legacyconnector/v1_20_1/net/minecraftforge/common/capabilities/CapabilityProvider";
+
+    /**
+     * A 1.20.1 mixin into Entity / BlockEntity / ItemStack / Level declares {@code extends CapabilityProvider<Target>}, the superclass those classes have in Forge, so
+     * that its code compiles against them. In 1.21.1 none of them has it, and Mixin refuses a mixin whose superclass is not in the target's hierarchy (the whole mixin
+     * is lost, with the interfaces it makes the target implement). A mixin class is never instantiated: its superclass becomes Object and its constructor calls
+     * Object's. Returns 1 when it changed the class.
+     */
+    static int detachCapabilityProviderSuper(ClassNode node) {
+        if (!CAPABILITY_PROVIDER.equals(node.superName) || (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0) return 0;
+        node.superName = "java/lang/Object";
+        for (MethodNode m : node.methods) {
+            if (!m.name.equals("<init>")) continue;
+            for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+                if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.getOpcode() == org.objectweb.asm.Opcodes.INVOKESPECIAL && mi.owner.equals(CAPABILITY_PROVIDER) && mi.name.equals("<init>")) {
+                    Type[] args = Type.getArgumentTypes(mi.desc);
+                    org.objectweb.asm.tree.InsnList pops = new org.objectweb.asm.tree.InsnList();
+                    for (int i = args.length - 1; i >= 0; i--) pops.add(new org.objectweb.asm.tree.InsnNode(args[i].getSize() == 2 ? org.objectweb.asm.Opcodes.POP2 : org.objectweb.asm.Opcodes.POP));
+                    m.instructions.insertBefore(mi, pops);
+                    m.instructions.set(mi, new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false));
+                }
+            }
+        }
+        return 1;
+    }
+
+    /** A method with no Mixin annotation at all, no abstract/native/constructor: ordinary code of the mixin (an implemented interface method, a helper). */
+    private static boolean isPlainMethod(MethodNode m) {
+        if ((m.access & (org.objectweb.asm.Opcodes.ACC_ABSTRACT | org.objectweb.asm.Opcodes.ACC_NATIVE)) != 0 || m.name.startsWith("<")) return false;
+        for (List<AnnotationNode> l : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+            if (l != null) for (AnnotationNode a : l) if (ours(a.desc)) return false;
+        }
+        return true;
+    }
+
+    private static void stubToDefault(MethodNode m) {
+        m.instructions.clear();
+        m.tryCatchBlocks.clear();
+        if (m.localVariables != null) m.localVariables.clear();
+        Type r = Type.getReturnType(m.desc);
+        int op;
+        switch (r.getSort()) {
+            case Type.VOID -> op = -1;
+            case Type.LONG -> { m.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.LCONST_0)); op = org.objectweb.asm.Opcodes.LRETURN; }
+            case Type.FLOAT -> { m.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.FCONST_0)); op = org.objectweb.asm.Opcodes.FRETURN; }
+            case Type.DOUBLE -> { m.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.DCONST_0)); op = org.objectweb.asm.Opcodes.DRETURN; }
+            case Type.OBJECT, Type.ARRAY -> { m.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ACONST_NULL)); op = org.objectweb.asm.Opcodes.ARETURN; }
+            default -> { m.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ICONST_0)); op = org.objectweb.asm.Opcodes.IRETURN; }
+        }
+        m.instructions.add(new org.objectweb.asm.tree.InsnNode(op < 0 ? org.objectweb.asm.Opcodes.RETURN : op));
+        m.maxStack = 2;
     }
 
     /** An injector handler that no other code of the mixin refers to, so it can be removed on its own. */
@@ -488,7 +603,8 @@ final class Mixin1201 {
 
     /** True/false when the class chain is known, null when it leaves into classes the index does not know (then nothing is claimed). */
     private static Boolean hasMember(String owner, String key, boolean method, Mc1201Hierarchy h, java.util.Set<String> seen) {
-        if (owner.equals("java/lang/Object")) return method && java.util.Set.of("equals(Ljava/lang/Object;)Z", "hashCode()I", "toString()Ljava/lang/String;").contains(key);
+        // Record declares nothing else: without it every member a record lacks (MapDecoration.getType) was "unknown" and the shadow stayed
+        if (owner.equals("java/lang/Object") || owner.equals("java/lang/Record")) return method && java.util.Set.of("equals(Ljava/lang/Object;)Z", "hashCode()I", "toString()Ljava/lang/String;").contains(key);
         if (!seen.add(owner)) return false;
         if (!method && owner.startsWith("java/")) return false; // a shadowed field is never one of the JDK's (an interface above the target, BiFunction, made the answer unknown)
         McMembers1201.Members mm = McMembers1201.get(owner);
@@ -565,6 +681,48 @@ final class Mixin1201 {
         m.maxStack = Math.max(m.maxStack, 1);
     }
 
+    /**
+     * An {@code @Accessor}/{@code @Invoker} without a value takes its target name from the method name ({@code callPutOption} to {@code putOption}), and the
+     * refmap (dropped from the config: 1.21.1 runs with Mojang names) is what turned that implied name into the SRG one. Multi-loader mods (Pehkui) write the
+     * Yarn-style name there, so without the refmap it names nothing in the target: the invoker is written into the annotation as the Mojang name.
+     */
+    private static void nameImpliedAccessor(MethodNode m, Map<String, String> names, Ctx ctx) {
+        if (names == null || names.isEmpty()) return;
+        for (List<AnnotationNode> list : java.util.Arrays.asList(m.invisibleAnnotations, m.visibleAnnotations)) {
+            if (list == null) continue;
+            for (AnnotationNode a : list) {
+                boolean invoker = "Lorg/spongepowered/asm/mixin/gen/Invoker;".equals(a.desc);
+                if (!invoker && !"Lorg/spongepowered/asm/mixin/gen/Accessor;".equals(a.desc)) continue;
+                if (a.values != null) { boolean has = false; for (int i = 0; i < a.values.size(); i += 2) has |= "value".equals(a.values.get(i)); if (has) continue; }
+                String implied = impliedName(m.name, invoker);
+                String ref = implied == null ? null : names.get(implied);
+                if (ref == null) continue;
+                String mapped = mapMember(ref, ctx);
+                int paren = mapped.indexOf('(');
+                int colon = mapped.indexOf(':');
+                int end = paren >= 0 ? paren : colon >= 0 ? colon : mapped.length();
+                int semi = mapped.startsWith("L") ? mapped.indexOf(';') : -1;
+                String name = mapped.substring(semi >= 0 && semi < end ? semi + 1 : 0, end);
+                if (name.isEmpty() || name.equals(implied)) continue;
+                if (a.values == null) a.values = new ArrayList<>();
+                a.values.add("value");
+                a.values.add(name);
+                ctx.st.membersRenamed++;
+            }
+        }
+    }
+
+    private static String impliedName(String method, boolean invoker) {
+        String[] prefixes = invoker ? new String[] {"call", "invoke"} : new String[] {"get", "set", "is"};
+        for (String p : prefixes) {
+            if (method.startsWith(p) && method.length() > p.length() && Character.isUpperCase(method.charAt(p.length()))) {
+                String rest = method.substring(p.length());
+                return Character.toLowerCase(rest.charAt(0)) + rest.substring(1);
+            }
+        }
+        return null;
+    }
+
     private static boolean isMissing(String target, Mc1201Hierarchy h) {
         // a Minecraft class 1.21.1 removed that the class table already points at the layer's own stand-in (FrostWalkerEnchantment -> LegacyFrostWalker): nothing to mix into
         if (target.startsWith("org/kylepitcock/legacyconnector/v1_20_1/migrate/")) return true;
@@ -589,7 +747,7 @@ final class Mixin1201 {
         return out;
     }
 
-    private record Ctx(Map<String, String> srg, Mc1201Tables t, List<String> targets, Stats st) {}
+    private record Ctx(Map<String, String> srg, Mc1201Tables t, List<String> targets, Stats st, java.util.function.UnaryOperator<String> forge) {}
 
     private static void fixAll(List<AnnotationNode> list, Ctx ctx) {
         if (list == null) return;
@@ -725,6 +883,7 @@ final class Mixin1201 {
         if (owner != null) {
             String c = ctx.t.classes.get(owner);
             if (c != null && !c.startsWith("org/kylepitcock/")) newOwner = c;
+            else if (owner.startsWith("net/minecraftforge/")) newOwner = ctx.forge.apply(owner); // Mixin rejects a selector naming another class than the target
         }
         String newDesc = desc.isEmpty() ? desc : mapDescriptor(desc, ctx.t);
         if (newOwner != null && newOwner.equals(owner) && name.equals(origName) && newDesc.equals(desc)) return spec;

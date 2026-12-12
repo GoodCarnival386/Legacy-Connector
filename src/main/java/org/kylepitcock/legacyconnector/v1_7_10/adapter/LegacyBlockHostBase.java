@@ -229,6 +229,15 @@ public interface LegacyBlockHostBase {
         mcc$core().linkDeepVariant(variant);
     }
 
+    default String memberDescription() {
+        return mcc$core().memberDescription();
+    }
+
+    default boolean staticBounds() {
+        LegacyBlockCore c = mcc$core();
+        return c != null && c.staticBounds();
+    }
+
     default boolean isDeepVariant() {
         return mcc$core().isDeepVariant();
     }

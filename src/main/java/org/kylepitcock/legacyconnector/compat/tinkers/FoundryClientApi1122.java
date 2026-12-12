@@ -1,6 +1,5 @@
 package org.kylepitcock.legacyconnector.compat.tinkers;
 
-import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLEnvironment;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,12 +13,11 @@ public final class FoundryClientApi1122 {
 
     public static void initialize() {
         if (!FMLEnvironment.dist.isClient()) return;
-        if (ModList.get().isLoaded("modernfoundry")) {
-            initialize("modernfoundry", true, Thread.currentThread().getContextClassLoader(), CLIENT_PROXY);
-        } else if (ModList.get().isLoaded("tconstruct")) {
-            // Tinkers' Construct 1.7.10 standing in for 1.12.2 (Tinkers1122On1710): the same API-only client setup
-            initialize("tconstruct", true, Thread.currentThread().getContextClassLoader(), CLIENT_PROXY);
-        }
+        String nativeId = NativeTinkers.id();
+        // Tinkers' Construct 1.7.10 standing in for 1.12.2 (Tinkers1122On1710): the same API-only client setup
+        if (nativeId == null && net.neoforged.fml.ModList.get().isLoaded("tconstruct")) nativeId = "tconstruct";
+        if (nativeId == null) return;
+        initialize(nativeId, true, Thread.currentThread().getContextClassLoader(), CLIENT_PROXY);
     }
 
     static boolean initialize(String nativeId, boolean client, ClassLoader loader, String proxyName) {

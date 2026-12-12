@@ -154,7 +154,38 @@ public final class ItemBridge1122 {
         return i != null ? i : v.values().iterator().next();
     }
 
+    /** ItemBlocks whose block is not registered yet (a mod that registers its items before its blocks), by block: registered once the block is. */
+    private static final Map<Object, List<Item>> PENDING_BLOCK_ITEMS = new java.util.IdentityHashMap<>();
+    private static boolean flushingPending;
+
     static synchronized void register(Item item) {
+        if (!flushingPending && item instanceof ItemBlock ib && ib.getBlock() != null && BlockBridge1122.modern(ib.getBlock()) == null
+                && Registries1122.BLOCKS.getKey(ib.getBlock()) == null) {
+            PENDING_BLOCK_ITEMS.computeIfAbsent(ib.getBlock(), k -> new java.util.ArrayList<>()).add(item);
+            return;
+        }
+        registerNow(item);
+    }
+
+    /** Registers the ItemBlocks that waited for this block. */
+    static synchronized void blockRegistered(Object block) {
+        var items = PENDING_BLOCK_ITEMS.remove(block);
+        if (items != null) for (Item i : items) registerNow(i);
+    }
+
+    /** End of the registry events: ItemBlocks whose block never came are registered as they are (plain items). */
+    public static synchronized void flushPendingBlockItems() {
+        flushingPending = true;
+        try {
+            var all = new java.util.ArrayList<>(PENDING_BLOCK_ITEMS.values());
+            PENDING_BLOCK_ITEMS.clear();
+            for (var l : all) for (Item i : l) registerNow(i);
+        } finally {
+            flushingPending = false;
+        }
+    }
+
+    private static void registerNow(Item item) {
         ResourceLocation base = BlockBridge1122.modernId(item.getRegistryName());
         if (item instanceof ItemBlock ib && ib.getBlock() != null && BlockBridge1122.modern(ib.getBlock()) != null) {
             var block = BlockBridge1122.modern(ib.getBlock());
@@ -234,8 +265,18 @@ public final class ItemBridge1122 {
         }
         return id;
     }
+    private static boolean completingSubtypes;
 
     public static synchronized void completeSubtypes() {
+        completingSubtypes = true;
+        try {
+            completeSubtypes0();
+        } finally {
+            completingSubtypes = false;
+        }
+    }
+
+    private static void completeSubtypes0() {
         int added = 0;
         for (Item item : new ArrayList<>(MOD_ITEMS)) {
             if (!hasSubtypes(item) && !SUBTYPE_FAILURES.contains(item) && !DEFERRED_ENUMERATION.contains(item)) continue;
@@ -331,7 +372,10 @@ public final class ItemBridge1122 {
                 }
             } catch (RuntimeException | LinkageError e) {
                 DEFERRED_ENUMERATION.add(item);
-                LOG.warn("Could not list the subtypes of {}: {}", item.getRegistryName(), e.toString());
+                // an item registered from inside its own constructor (IC2 registers in ItemIC2's, before ItemMulti sets the property getSubItems reads) is
+                // listed again once the mods are initialised: only that second listing is worth a warning
+                if (completingSubtypes) LOG.warn("Could not list the subtypes of {}: {}", item.getRegistryName(), e.toString());
+                else LOG.debug("Could not list the subtypes of {} yet (listed again after initialization): {}", item.getRegistryName(), e.toString());
             }
         }
         if (out.isEmpty() || (!subtypes && !out.contains(0))) out.add(0, 0);

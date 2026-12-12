@@ -119,6 +119,32 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void nameOnlySelectorMadeAmbiguousByANewOverloadIsPinned_issue511() {
+        // ClientLevel.playLocalSound(double x3, SoundEvent, SoundSource, float, float, boolean) gained a sibling playLocalSound(Entity, SoundEvent, SoundSource, float, float):
+        // a bare name would hit both and Mixin rejects the handler on the second
+        ClassNode n = mixin("m/ClientLevelMixin", "net/minecraft/client/multiplayer/ClientLevel");
+        MethodNode h = handler(n, "onSound", "(DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FFZ" + CI + ")V");
+        AnnotationNode a = injector(h, INJECT, "playLocalSound", "HEAD", null);
+        run(n);
+        assertEquals("playLocalSound(DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FFZ)V", methods(a).get(0));
+        assertEquals("(DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FFZ" + CI + ")V", h.desc);
+    }
+
+    @Test
+    void invokerWithImpliedNameTakesTheMojangNameFromTheRefmap_pehkui() {
+        ClassNode n = mixin("m/SelectorInvoker", "net/minecraft/commands/arguments/selector/options/EntitySelectorOptions");
+        MethodNode h = new MethodNode(ACC_PUBLIC | ACC_STATIC, "callPutOption", "(Ljava/lang/String;)V", null, null);
+        h.instructions.add(new InsnNode(RETURN));
+        h.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Invoker;")));
+        n.methods.add(h);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        st.refmapNames = Map.of("m/SelectorInvoker", Map.of("putOption", "m_121453_(Ljava/lang/String;)V"));
+        Mixin1201.apply(n, Map.of("m_121453_", "register"), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        AnnotationNode a = h.visibleAnnotations.get(0);
+        assertEquals(List.of("value", "register"), a.values);
+    }
+
+    @Test
     void exactNameIsLeftAlone() {
         ClassNode n = mixin("m/TickMixin", ENTITY);
         MethodNode h = handler(n, "onTick", "(" + CI + ")V");

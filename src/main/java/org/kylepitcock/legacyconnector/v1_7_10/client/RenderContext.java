@@ -115,6 +115,8 @@ public final class RenderContext {
         final Deque<GuiMatrices> guiMatrices = new ArrayDeque<>();
         Capture capture;
         final Deque<float[]> itemBrightness = new ArrayDeque<>();
+        /** The slot's own pose while an item renderer draws a flat slot icon, else null (see {@link #setFlatSlot}). */
+        PoseStack.Pose flatSlot;
         /** The 1.4.7 sprite sheet path last bound by string (null when a texture was bound by location). */
         String sheet;
         /** 1.4.7: the sheet of the block being captured, which Forge had bound before its renderer ran (see {@link #setDefaultSheet}). */
@@ -203,6 +205,8 @@ public final class RenderContext {
         com.mojang.blaze3d.vertex.VertexSorting savedSorting;
         org.joml.Matrix4f savedModelView;
         PoseStack.Pose foldedPose;
+        /** The legacy code loaded the identity into the model-view before starting its own projection (a HUD that draws in normalised coordinates). */
+        boolean modelIdentityPending;
         /** Scratch for {@link #quad}: the corners with the texture matrix applied. */
         final double[][] uvScratch = {new double[8], new double[8], new double[8], new double[8]};
         final org.joml.Vector4f uv = new org.joml.Vector4f();
@@ -330,6 +334,17 @@ public final class RenderContext {
         return st();
     }
 
+    /**
+     * Draws the geometry batched so far into the render target bound now. A legacy renderer that draws into its own framebuffer and
+     * then binds another one (1.12.2 Betweenlands' sky rift draws the Overworld sky into an offscreen target) must not have that
+     * geometry land in the next target when the batch is drawn at the end of the frame.
+     */
+    public static void flushPending() {
+        if (!RenderSystem.isOnRenderThread()) return;
+        State s = st();
+        if (s != null && s.frames != null && !s.frames.isEmpty()) flushBatch(s);
+    }
+
     private static Deque<Frame> frames() {
         return st().frames;
     }
@@ -392,6 +407,11 @@ public final class RenderContext {
      * from one frame to the next (Thermal Expansion in slots, #293). The light the item is drawn with is also what
      * {@code OpenGlHelper.lastBrightnessX/Y} holds for the draw, nested in another legacy frame or not, and is restored afterwards.
      */
+    /** An item renderer is drawing a flat (not block-like) slot icon, lit from the front; {@code front} is the slot's pose, null to end. */
+    static void setFlatSlot(PoseStack.Pose front) {
+        st().flatSlot = front;
+    }
+
     public static void beginItem(PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         float[] saved = {legacyconnector.v1_7_10.net.minecraft.client.renderer.OpenGlHelper.lastBrightnessX,
                 legacyconnector.v1_7_10.net.minecraft.client.renderer.OpenGlHelper.lastBrightnessY};
@@ -643,7 +663,8 @@ public final class RenderContext {
      */
     private static void drawPendingWorldBatch(State s) {
         if (!RenderSystem.isOnRenderThread() || gui(s) != null) return;
-        if (s.frames.peek().buffers instanceof MultiBufferSource.BufferSource source) {
+        MultiBufferSource.BufferSource source = batched(s.frames.peek().buffers);
+        if (source != null) {
             s.drawBuffer = null;
             s.lineBuffer = null;
             source.endLastBatch();
@@ -997,6 +1018,10 @@ public final class RenderContext {
         s.blend = on;
     }
 
+    static boolean cull() {
+        return st().cull;
+    }
+
     /**
      * Flushes a screen's batched geometry and puts the emulated depth test back: modern render types switch depth testing
      * on while they draw, and a legacy screen that runs with it off (1.7.10's default) must stay that way. Blending is put
@@ -1069,6 +1094,25 @@ public final class RenderContext {
         if (org.kylepitcock.legacyconnector.client.hud.HudLayout.measuring) {
             org.kylepitcock.legacyconnector.client.hud.HudLayout.mark(gui.pose().last().pose(), x, y, x + font.width(text), y + 9);
         }
+        int end = font.drawInBatch(text, x, y, argb, shadow, gui.pose().last().pose(), gui.bufferSource(),
+                net.minecraft.client.gui.Font.DisplayMode.SEE_THROUGH, 0, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
+        gui.flush();
+        return end;
+    }
+
+    /** gui.drawString of a visual-order text (same return value), see-through when the legacy code runs without depth testing. */
+    public static int mcc$drawString(GuiGraphics gui, net.minecraft.client.gui.Font font, net.minecraft.util.FormattedCharSequence text, float x, float y,
+            int argb, boolean shadow) {
+        if (!mcc$guiDepthOff()) return gui.drawString(font, text, x, y, argb, shadow);
+        int end = font.drawInBatch(text, x, y, argb, shadow, gui.pose().last().pose(), gui.bufferSource(),
+                net.minecraft.client.gui.Font.DisplayMode.SEE_THROUGH, 0, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
+        gui.flush();
+        return end;
+    }
+
+    /** gui.drawString of a plain text at float coordinates, see-through when the legacy code runs without depth testing. */
+    public static int mcc$drawString(GuiGraphics gui, net.minecraft.client.gui.Font font, String text, float x, float y, int argb, boolean shadow) {
+        if (!mcc$guiDepthOff()) return gui.drawString(font, text, x, y, argb, shadow);
         int end = font.drawInBatch(text, x, y, argb, shadow, gui.pose().last().pose(), gui.bufferSource(),
                 net.minecraft.client.gui.Font.DisplayMode.SEE_THROUGH, 0, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
         gui.flush();
@@ -1148,6 +1192,21 @@ public final class RenderContext {
         int rgbDst = blendRgb(dst);
         s.additive = rgbDst == 1 || rgbDst == 32770 || rgbDst == 32772;
         s.additiveAlpha = s.additive && blendRgb(src) == 770; // GL_SRC_ALPHA
+    }
+
+    /** glBlendFuncSeparate: the alpha channel takes its own factors (packed, see {@link #packBlend}). */
+    public static void setBlendFunc(int src, int dst, int srcA, int dstA) {
+        setBlendFunc(packBlend(src, srcA), packBlend(dst, dstA));
+    }
+
+    /** GL_BLEND_SRC: the colour factor. */
+    public static int blendSrc() {
+        return blendRgb(st().blendSrc);
+    }
+
+    /** GL_BLEND_DST: the colour factor. */
+    public static int blendDst() {
+        return blendRgb(st().blendDst);
     }
 
     public static void setLineWidth(float width) {
@@ -1350,7 +1409,7 @@ public final class RenderContext {
         if (func == s.depthFunc) return;
         Frame frame=s.frames.peek();
         // An EQUAL overlay needs the body in depth first, even when its texture uses a fixed buffer.
-        if (gui(s) != null || frame!=null&&frame.exactDepthState) flushBatch(s);
+        if (gui(s) != null || frame!=null&&frame.exactDepthState || itemMask(s, func)) flushBatch(s);
         s.depthFunc = func;
     }
 
@@ -1359,8 +1418,16 @@ public final class RenderContext {
         if (on == s.depthWrite) return;
         Frame frame = s.frames.peek();
         // outside any frame (a sky renderer drawing into its own framebuffer) the batch carries no mask: draw it first
-        if (gui(s) != null || frame == null || frame.exactDepthState) mcc$flushIfRenderThread(s);
+        if (gui(s) != null || frame == null || frame.exactDepthState || itemMask(s, s.depthFunc)) mcc$flushIfRenderThread(s);
         s.depthWrite = on;
+    }
+
+    /**
+     * An item renderer's depth mask: it draws a cut-out shape and then fills it with {@code GL_EQUAL} (CoFH's {@code renderMask}: florbs,
+     * fluid containers). Without the legacy depth function the fill covered the whole slot as a square.
+     */
+    private static boolean itemMask(State s, int func) {
+        return !s.itemBrightness.isEmpty() && (func == 514 || s.depthFunc == 514);
     }
 
     private static void mcc$flushIfRenderThread(State s) {
@@ -1471,7 +1538,7 @@ public final class RenderContext {
     private static RenderType statedState(State s, RenderType base, boolean cullable) {
         Frame frame=s.frames.peek();boolean exactDepthState=frame!=null&&frame.exactDepthState;
         // Untextured world glows (AM2's lectern rays) must not occlude geometry behind their transparent edges.
-        boolean depthState = (gui(s) != null || exactDepthState) && !(s.depthFunc == 515 && s.depthWrite && s.colorWrite == 0xF)
+        boolean depthState = (gui(s) != null || exactDepthState || itemMask(s, s.depthFunc)) && !(s.depthFunc == 515 && s.depthWrite && s.colorWrite == 0xF)
                 || !s.texture2d && s.blend && !s.depthWrite;
         boolean blendState = s.blend && (exactDepthState || s.blendSrc != 770 || s.blendDst != 771);
         // the depth function alone, where the write masks are not carried (the world): GL_GREATER, GL_EQUAL... were drawn as GL_LEQUAL
@@ -1746,6 +1813,8 @@ public final class RenderContext {
             else if (!s.lighting && gui(s) == null) {
                 float[] n = s.slotNormal;
                 if (n != null) vc.setNormal(n[0], n[1], n[2]);
+                // in a flat slot the full light comes from the front
+                else if (s.flatSlot != null) vc.setNormal(s.flatSlot, 0.0F, 0.0F, 1.0F);
                 else vc.setNormal(0.0F, 1.0F, 0.0F);
             }
             else vc.setNormal(last, nx, ny, nz);
@@ -1761,6 +1830,7 @@ public final class RenderContext {
         s.alphaRef = 0.1f;
         s.texture2d = true;
         s.blend = false;
+        s.cull = false;
         s.blendSrc = 770;
         s.blendDst = 771;
         s.depthTest = true;
@@ -1816,6 +1886,7 @@ public final class RenderContext {
             st.lightmap = s.lightmap(); // DragonAPI's disableEntityLighting between push and pop must not leave everything full bright
         }
         if ((m & (GL_ENABLE_BIT | GL_COLOR_BUFFER_BIT)) != 0) enable(3042, s.blend()); // GL_BLEND
+        if ((m & (GL_ENABLE_BIT | GL_POLYGON_BIT)) != 0) enable(2884, s.cull()); // GL_CULL_FACE
         if ((m & (GL_ENABLE_BIT | GL_DEPTH_BUFFER_BIT)) != 0) {
             enable(2929, s.legacyDepthTest()); // GL_DEPTH_TEST
             st.depthTest = s.depthTest(); // a screen's batched geometry depth-tests while its blits do not (see legacyDepthTest)
@@ -2067,6 +2138,7 @@ public final class RenderContext {
         s.sheet = before.sheet();
         s.texture2d = before.texture2d();
         s.blend = before.blend();
+        s.cull = before.cull();
         s.depthTest = before.depthTest();
         s.additive = before.additive();
         s.additiveAlpha = before.additiveAlpha();
@@ -2147,6 +2219,7 @@ public final class RenderContext {
             if (beginProjection(s)) s.projectionStack.push(new org.joml.Matrix4f(s.projection));
             return;
         }
+        s.modelIdentityPending = false;
         PoseStack p = pose(s);
         if (p != null) {
             p.pushPose();
@@ -2172,6 +2245,7 @@ public final class RenderContext {
             else setProjection(s, previous);
             return;
         }
+        s.modelIdentityPending = false;
         Frame f = s.frames.peek();
         PoseStack p = f == null ? null : f.pose;
         // A pop with nothing pushed (legacy code is sloppy) must not remove the caller's base matrix: the caller's own pushes are
@@ -2232,6 +2306,10 @@ public final class RenderContext {
             s.textureMatrix = new org.joml.Matrix4f(m);
         } else if (s.matrixMode == GL_PROJECTION) {
             if (beginProjection(s)) setProjection(s, m);
+        } else if (s.projection == null && pose(s) != null && m.equals(new org.joml.Matrix4f())) {
+            // glPushMatrix, glLoadIdentity, then glMatrixMode(GL_PROJECTION): the identity belongs to the projection the code is about to
+            // start; beginProjection puts it into the pose (the HUD pass sits at a raised depth that a projection of its own would clip)
+            s.modelIdentityPending = true;
         } else if (s.projection != null && pose(s) != null) {
             // the model-view: only once the legacy code has its own projection (1.7.10's identity then means "no camera");
             // under the modern projection an identity would drop the screen or world transform the legacy code never set up
@@ -2274,6 +2352,11 @@ public final class RenderContext {
         s.projection = new org.joml.Matrix4f(s.savedProjection);
         s.foldedPose = p.last();
         s.foldedPose.pose().mulLocal(s.savedModelView);
+        if (s.modelIdentityPending) {
+            s.foldedPose.pose().identity();
+            s.foldedPose.normal().identity();
+        }
+        s.modelIdentityPending = false;
         var stack = RenderSystem.getModelViewStack();
         stack.pushMatrix();
         stack.identity();
@@ -2319,9 +2402,37 @@ public final class RenderContext {
         GuiGraphics gui = gui(s);
         if (gui != null) {
             mcc$flushGui(gui);
-        } else if (buffers(s) instanceof MultiBufferSource.BufferSource source) {
-            source.endBatch();
+        } else {
+            MultiBufferSource.BufferSource source = batched(buffers(s));
+            if (source != null) source.endBatch();
         }
+    }
+
+    private static final java.lang.reflect.Field OUTLINE_SOURCE = outlineSourceField();
+
+    private static java.lang.reflect.Field outlineSourceField() {
+        try {
+            return net.neoforged.fml.util.ObfuscationReflectionHelper.findField(net.minecraft.client.renderer.OutlineBufferSource.class, "bufferSource");
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /**
+     * The shared buffer behind a frame's buffers, or null when there is none to draw early. A glowing entity is drawn through an
+     * {@code OutlineBufferSource}, which wraps that buffer: left unflushed, its layers were drawn later with whatever GL state came
+     * after, so a glowing legacy mob drew its layers in the wrong order and behind translucent blocks.
+     */
+    private static MultiBufferSource.BufferSource batched(MultiBufferSource buffers) {
+        if (buffers instanceof MultiBufferSource.BufferSource source) return source;
+        if (buffers instanceof net.minecraft.client.renderer.OutlineBufferSource && OUTLINE_SOURCE != null) {
+            try {
+                return (MultiBufferSource.BufferSource) OUTLINE_SOURCE.get(buffers);
+            } catch (IllegalAccessException e) {
+                return null;
+            }
+        }
+        return null;
     }
 
     // ------------------------------------------------------------------ glTexGen

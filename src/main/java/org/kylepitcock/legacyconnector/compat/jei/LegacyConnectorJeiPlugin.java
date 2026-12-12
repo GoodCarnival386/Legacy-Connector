@@ -50,21 +50,6 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
      * apart; when matching recipes only the legacy metadata does, so changing NBT (charge, damage) cannot break a lookup.
      */
     @Override
-    public void registerGuiHandlers(mezz.jei.api.registration.IGuiHandlerRegistration registration) {
-        // buttons legacy mods add to the game's screens (an inventory tab beside the inventory): JEI's panels keep clear of them
-        registration.addGlobalGuiHandler(new mezz.jei.api.gui.handlers.IGlobalGuiHandler() {
-            @Override
-            public java.util.Collection<net.minecraft.client.renderer.Rect2i> getGuiExtraAreas() {
-                List<net.minecraft.client.renderer.Rect2i> out = new java.util.ArrayList<>();
-                for (int[] a : org.kylepitcock.legacyconnector.client.LegacyWidgets.areas(net.minecraft.client.Minecraft.getInstance().screen)) {
-                    out.add(new net.minecraft.client.renderer.Rect2i(a[0], a[1], a[2], a[3]));
-                }
-                return out;
-            }
-        });
-    }
-
-    @Override
     public void registerItemSubtypes(mezz.jei.api.registration.ISubtypeRegistration registration) {
         for (net.minecraft.world.item.Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
             if (!(item instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyItemHolder)) continue;
@@ -195,6 +180,45 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
     private static net.minecraft.world.item.ItemStack stackOf(mezz.jei.api.recipe.IFocus<?> focus) {
         Object value = focus.getTypedValue().getIngredient();
         return value instanceof net.minecraft.world.item.ItemStack s ? s : null;
+    }
+
+    /** JEI keeps its item list out of the side tabs that open over it: what a mod's NEI handler hides, and what the GUI drew beside itself. */
+    @Override
+    public void registerGuiHandlers(mezz.jei.api.registration.IGuiHandlerRegistration registration) {
+        // buttons legacy mods add to the game's screens (an inventory tab beside the inventory): JEI's panels keep clear of them
+        registration.addGlobalGuiHandler(new mezz.jei.api.gui.handlers.IGlobalGuiHandler() {
+            @Override
+            public java.util.Collection<net.minecraft.client.renderer.Rect2i> getGuiExtraAreas() {
+                List<net.minecraft.client.renderer.Rect2i> out = new java.util.ArrayList<>();
+                for (int[] a : org.kylepitcock.legacyconnector.client.LegacyWidgets.areas(net.minecraft.client.Minecraft.getInstance().screen)) {
+                    out.add(new net.minecraft.client.renderer.Rect2i(a[0], a[1], a[2], a[3]));
+                }
+                return out;
+            }
+        });
+        registration.addGuiContainerHandler(org.kylepitcock.legacyconnector.v1_7_10.client.LegacyContainerScreen.class,
+                new mezz.jei.api.gui.handlers.IGuiContainerHandler<org.kylepitcock.legacyconnector.v1_7_10.client.LegacyContainerScreen>() {
+                    @Override
+                    public List<net.minecraft.client.renderer.Rect2i> getGuiExtraAreas(org.kylepitcock.legacyconnector.v1_7_10.client.LegacyContainerScreen screen) {
+                        List<net.minecraft.client.renderer.Rect2i> out = new ArrayList<>();
+                        if (screen.legacy() == null) return out;
+                        for (int[] a : NeiBridge.hiddenPanelAreas(screen.legacy(), screen.getGuiLeft(), screen.getXSize(), screen.width, screen.height)) {
+                            out.add(new net.minecraft.client.renderer.Rect2i(a[0], a[1], a[2], a[3]));
+                        }
+                        for (int[] a : screen.sidePanelAreas()) out.add(new net.minecraft.client.renderer.Rect2i(a[0], a[1], a[2], a[3]));
+                        return out;
+                    }
+                });
+        // screens with their own copy of GuiContainer (Forestry's) open their ledgers over the list too
+        registration.addGuiContainerHandler(org.kylepitcock.legacyconnector.v1_7_10.client.LegacyHostedScreen.class,
+                new mezz.jei.api.gui.handlers.IGuiContainerHandler<org.kylepitcock.legacyconnector.v1_7_10.client.LegacyHostedScreen>() {
+                    @Override
+                    public List<net.minecraft.client.renderer.Rect2i> getGuiExtraAreas(org.kylepitcock.legacyconnector.v1_7_10.client.LegacyHostedScreen screen) {
+                        List<net.minecraft.client.renderer.Rect2i> out = new ArrayList<>();
+                        for (int[] a : screen.sidePanelAreas()) out.add(new net.minecraft.client.renderer.Rect2i(a[0], a[1], a[2], a[3]));
+                        return out;
+                    }
+                });
     }
 
     @Override

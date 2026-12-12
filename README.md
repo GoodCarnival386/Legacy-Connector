@@ -9,18 +9,18 @@
 [![Modrinth](https://img.shields.io/modrinth/dt/legacyconnector?style=for-the-badge&logo=modrinth&logoColor=white&label=Modrinth&color=00AF5C)](https://modrinth.com/mod/legacyconnector)
 [![CurseForge](https://img.shields.io/badge/CurseForge-F16436?style=for-the-badge&logo=curseforge&logoColor=white)](https://www.curseforge.com/minecraft/mc-mods/legacy-connector)
 [![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/vC6x4Kwwdq)
-[![Ko-fi](https://img.shields.io/badge/Ko--fi-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/kylepitcock)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/kylebeep)
 
-[![Release](https://img.shields.io/github/v/release/kylepitcock/Legacy-Connector?style=flat-square&label=release)](https://github.com/kylepitcock/Legacy-Connector/releases/latest)
-[![Nightly](https://img.shields.io/github/actions/workflow/status/kylepitcock/Legacy-Connector/nightly.yml?branch=master&style=flat-square&label=nightly)](https://github.com/kylepitcock/Legacy-Connector/releases/tag/nightly)
+[![Release](https://img.shields.io/github/v/release/KyleBeep/Legacy-Connector?style=flat-square&label=release)](https://github.com/KyleBeep/Legacy-Connector/releases/latest)
+[![Nightly](https://img.shields.io/github/actions/workflow/status/KyleBeep/Legacy-Connector/nightly.yml?branch=master&style=flat-square&label=nightly)](https://github.com/KyleBeep/Legacy-Connector/releases/tag/nightly)
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1-62B47A?style=flat-square)](https://neoforged.net/)
 [![NeoForge](https://img.shields.io/badge/NeoForge-21.1.x-E05D25?style=flat-square)](https://neoforged.net/)
-[![License](https://img.shields.io/github/license/kylepitcock/Legacy-Connector?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/github/license/KyleBeep/Legacy-Connector?style=flat-square)](LICENSE)
 
-[**Compatibility list**](https://kylepitcock.github.io/Legacy-Connector/) ·
+[**Compatibility list**](https://kylebeep.github.io/Legacy-Connector/) ·
 [**Download**](#download) ·
 [**Wiki**](docs/wiki/Home.md) ·
-[**Report a problem**](https://github.com/kylepitcock/Legacy-Connector/issues)
+[**Report a problem**](https://github.com/KyleBeep/Legacy-Connector/issues)
 
 <img src="docs/images/thaumometer.png" alt="Scanning with Thaumcraft 4's Thaumometer on NeoForge 1.21.1" width="85%">
 
@@ -42,7 +42,7 @@ It is meant for the mods that **only exist on these old versions** and never got
 - **Old mods, unmodified.** For each version, Legacy Connector provides that old game's API itself: the engine, block and item ids, world generation, packets, and the rendering of old blocks and items. So even mods that use the game's internals run: Thaumcraft, Witchery, BuildCraft, Thermal Expansion, RedPower and more.
 - **Plays well with modern mods.** Legacy content enters the game through the hooks a modern mod uses: biomes, placed features, loot tables, village pools, data packs. It works with the pack's other mods, and data packs can tune it.
 - **Containers are capabilities.** Legacy tile entities and items are NeoForge item, fluid and energy capabilities: RF and Forge Energy, IC2 EU and BuildCraft MJ. Hoppers, Create and modern cables work with them.
-- **Outdated libraries and some mods are bridged** to their modern equivalents instead of being loaded (see [Bridges](#bridges)). TerraBlender (legacy biomes become a TerraBlender region) and Pehkui (entity size) are embedded; a separately installed newer copy wins.
+- **Outdated libraries and some mods are bridged** to their modern equivalents instead of being loaded (see [Bridges](#bridges)).
 - **Coremods** that patch other mods run as they did. Coremods that patch Minecraft's own classes are replayed at the matching places of the modern game. This is experimental; see the [FAQ](#faq).
 - **Servers too.** Legacy mods run on a dedicated server. Client-only mods are skipped there.
 - **Fast after the first launch.** Translations are cached, and `logs/legacyconnector-report.txt` lists what was detected for each jar.
@@ -64,8 +64,8 @@ Some old libraries and mods have modern replacements. **To use a bridge, install
 | MineTweaker 3 add-ons (1.7.10) | **CraftTweaker** | Same, for 1.7.10 add-ons. Your own old `.zs` scripts are not run: write them for CraftTweaker |
 | Thaumcraft 6 add-ons (1.12.2) | **Thaumaturge** | Old Thaumcraft 6 add-ons use Thaumaturge's aspects and recipes |
 | Thaumcraft 4 add-ons (1.7.10) | **Thaumaturge** | Optional extra mod for pack authors: [examples/thaumaturge-tc4-api](examples/thaumaturge-tc4-api) |
-| Tinkers' Construct add-ons (1.12.2) | **Modern Foundry** | Old add-ons that use Tinkers' API (fluids, materials, tool rendering) work with Modern Foundry. They need the original 1.12.2 Tinkers jar: put it in `mods/1.12.2/api/`, or just leave it in `mods` and Legacy Connector moves it there for you when Modern Foundry is installed ([how](docs/wiki/Bridges.md#original-1122-apis-alongside-a-native-replacement)) |
-| Tinkers' Construct add-ons (1.7.10) | **Modern Foundry** | Install Modern Foundry, that's it. The tool materials, melting, casting and alloys old add-ons add (and the ones from Tinkers' Construct 1.7.10 itself) are added to Modern Foundry as well |
+| Tinkers' Construct add-ons (1.12.2) | **Modern Foundry** or **Neo Tinkers'** | Install either one. Old add-ons that use Tinkers' API (fluids, materials, tool rendering) work with it. They need the original 1.12.2 Tinkers jar: put it in `mods/1.12.2/api/`, or just leave it in `mods` and Legacy Connector moves it there for you ([how](docs/wiki/Bridges.md#original-1122-apis-alongside-a-native-replacement)) |
+| Tinkers' Construct add-ons (1.7.10) | **Modern Foundry** or **Neo Tinkers'** | Install either one. The old Tinkers' Construct then does not run (its jar is still needed for add-ons). The tool materials, melting, casting and alloys that add-ons add go into the modern mod. Add-ons that need the old mod's own items or blocks will not work |
 | Avaritiaddons (1.12.2) | **Re:Avaritia** | Old extreme crafting recipes map to the modern mod |
 | Better Questing quest books (1.7.10, 1.12.2) | **FTB Quests** | Install FTB Quests: the quest book in `config/betterquesting` converts automatically on first start (once per change, never over a book you edited) and Better Questing itself is not loaded. Saved player progress is not imported automatically |
 | Hardcore Questing Mode quest books (1.7.10) | **FTB Quests** | Install FTB Quests: the quest book in `config/hqm` (`quests.hqm`) converts automatically on first start (once per change, never over a book you edited) and Hardcore Questing itself is not loaded. Reputations, reputation tasks and rewards, quest triggers and saved player progress are not carried over |
@@ -89,23 +89,23 @@ Don't want a bridge? Turn it off in `config/legacyconnector.properties` with `br
 Not planned: 1.8 to 1.11.2, and the Alpha/early-Beta jar-mod era.
 
 More detail:
-- Per-mod results: the [compatibility site](https://kylepitcock.github.io/Legacy-Connector/).
+- Per-mod results: the [compatibility site](https://kylebeep.github.io/Legacy-Connector/).
 - Probe figures and known problems: [Compatibility and status](docs/wiki/Compatibility-and-Status.md).
 - Order and reasons: [Version roadmap](docs/wiki/Version-Roadmap.md).
-- What changed recently: the [releases page](https://github.com/kylepitcock/Legacy-Connector/releases) (the newest release is v0.5.5; the last written notes in the repo are [0.5.3](docs/release-notes/0.5.3.md)).
+- What changed recently: the [releases page](https://github.com/KyleBeep/Legacy-Connector/releases) (the newest release is v0.5.5; the last written notes in the repo are [0.5.3](docs/release-notes/0.5.3.md)).
 
 ## Download
 
-> **Notice:** new CurseForge versions are stuck in CurseForge's manual review for now, so the CurseForge file is out of date. The newest builds are only available on GitHub (the [nightly](https://github.com/kylepitcock/Legacy-Connector/releases/tag/nightly) and the [latest release](https://github.com/kylepitcock/Legacy-Connector/releases/latest)) for the time being. Please download from there until the review clears.
+> **Notice:** new CurseForge versions are stuck in CurseForge's manual review for now, so the CurseForge file is out of date. The newest builds are only available on GitHub (the [nightly](https://github.com/KyleBeep/Legacy-Connector/releases/tag/nightly) and the [latest release](https://github.com/KyleBeep/Legacy-Connector/releases/latest)) for the time being. Please download from there until the review clears.
 
 | Channel | Where | When to use it |
 |---|---|---|
-| **Release** | [Modrinth](https://modrinth.com/mod/legacyconnector) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/legacy-connector) · [GitHub](https://github.com/kylepitcock/Legacy-Connector/releases/latest) | Tested builds. They come less often and collect more changes. |
-| **Nightly** | [GitHub pre-release `nightly`](https://github.com/kylepitcock/Legacy-Connector/releases/tag/nightly) | Built from every push to `master`, so it gets a fix before the next release. Untested: back up your world, and name the nightly version (it is in the jar name) when you report a problem. |
+| **Release** | [Modrinth](https://modrinth.com/mod/legacyconnector) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/legacy-connector) · [GitHub](https://github.com/KyleBeep/Legacy-Connector/releases/latest) | Tested builds. They come less often and collect more changes. |
+| **Nightly** | [GitHub pre-release `nightly`](https://github.com/KyleBeep/Legacy-Connector/releases/tag/nightly) | Built from every push to `master`, so it gets a fix before the next release. Untested: back up your world, and name the nightly version (it is in the jar name) when you report a problem. |
 
 ## Installation
 
-1. Install **NeoForge 21.1.x** for Minecraft 1.21.1 (Java 21) and put Legacy Connector into `mods/`.
+1. Install **NeoForge 21.1.x** for Minecraft 1.21.1 (Java 21) and put Legacy Connector into `mods/`, together with the mod it requires, [TerraBlender](https://modrinth.com/mod/terrablender) (NeoForge; the CurseForge and Modrinth apps install it for you). Optionally add [Pehkui](https://modrinth.com/mod/pehkui) for legacy mods that resize entities (for example shrink and grow powers).
 2. Put the legacy mods, and the libraries they need (CodeChickenLib, CoFH Core, ...), into the folder of their Minecraft version:
 
    ```
@@ -148,7 +148,7 @@ Every key (textures, ore backgrounds, world height, coremods, energy rates, `per
 <details>
 <summary><b>Will mod X work?</b></summary>
 
-Check the [compatibility site](https://kylepitcock.github.io/Legacy-Connector/), then `logs/legacyconnector-report.txt` after a launch. Some mods won't run, by design or because they can't:
+Check the [compatibility site](https://kylebeep.github.io/Legacy-Connector/), then `logs/legacyconnector-report.txt` after a launch. Some mods won't run, by design or because they can't:
 - Mods that only patch the old engine (performance patches, id extenders) are skipped on purpose.
 - Mods that replace Minecraft's classes wholesale (Better Than Wolves and other patched-`minecraft.jar` mods) cannot work.
 </details>
@@ -198,7 +198,7 @@ No. It is a NeoForge 1.21.1 mod. Fabric mods on NeoForge are what Sinytra Connec
 
 ## Reporting problems
 
-Open a [GitHub issue](https://github.com/kylepitcock/Legacy-Connector/issues) and attach these as files:
+Open a [GitHub issue](https://github.com/KyleBeep/Legacy-Connector/issues) and attach these as files:
 - `logs/latest.log`
 - `logs/legacyconnector-report.txt`
 - the crash report, if there is one
@@ -267,11 +267,11 @@ The full technical documentation starts at the [wiki home](docs/wiki/Home.md).
 
 - Beta 1.7.3 support: contributed and maintained by Zekken01.
 - Palladium and its addon packs on Forge 1.20.1: contributed by kentvillamor08.
-- Thanks to everyone who tests mods and reports what works on the [compatibility site](https://kylepitcock.github.io/Legacy-Connector/) and in the issues.
+- Thanks to everyone who tests mods and reports what works on the [compatibility site](https://kylebeep.github.io/Legacy-Connector/) and in the issues.
 
 ## Star history
 
-[![Star History Chart](https://api.star-history.com/svg?repos=kylepitcock/Legacy-Connector&type=Date)](https://star-history.com/#kylepitcock/Legacy-Connector&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=KyleBeep/Legacy-Connector&type=Date)](https://star-history.com/#KyleBeep/Legacy-Connector&Date)
 
 ## License
 

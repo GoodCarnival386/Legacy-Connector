@@ -366,6 +366,24 @@ public class Legacy1122RailBlock extends BaseRailBlock implements Legacy1122Bloc
     }
 
     @Override
+    public boolean canHarvestBlock(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos, Player player) {
+        Legacy1122BlockCore c = core;
+        return c == null ? super.canHarvestBlock(state, getter, pos, player) : c.canHarvestBlock(state, getter, pos, player);
+    }
+
+    @Override
+    public boolean isFireSource(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos, net.minecraft.core.Direction side) {
+        Legacy1122BlockCore c = core;
+        return c == null ? super.isFireSource(state, level, pos, side) : c.isFireSource(state, level, pos, side);
+    }
+
+    @Override
+    protected net.minecraft.world.phys.shapes.VoxelShape getBlockSupportShape(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos) {
+        Legacy1122BlockCore c = core;
+        return c == null ? super.getBlockSupportShape(state, getter, pos) : c.getBlockSupportShape(state, getter, pos);
+    }
+
+    @Override
     protected boolean hasAnalogOutputSignal(BlockState state) {
         Legacy1122BlockCore c = core;
         return c == null ? super.hasAnalogOutputSignal(state) : c.hasAnalogOutputSignal(state);
@@ -601,6 +619,21 @@ public class Legacy1122RailBlock extends BaseRailBlock implements Legacy1122Bloc
     @Override
     public float mcc$super$getDestroyProgress(BlockState state, Player player, net.minecraft.world.level.BlockGetter getter, BlockPos pos) {
         return super.getDestroyProgress(state, player, getter, pos);
+    }
+
+    @Override
+    public boolean mcc$super$canHarvestBlock(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos, Player player) {
+        return super.canHarvestBlock(state, getter, pos, player);
+    }
+
+    @Override
+    public boolean mcc$super$isFireSource(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos, net.minecraft.core.Direction side) {
+        return super.isFireSource(state, level, pos, side);
+    }
+
+    @Override
+    public net.minecraft.world.phys.shapes.VoxelShape mcc$super$getBlockSupportShape(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos) {
+        return super.getBlockSupportShape(state, getter, pos);
     }
 
     @Override

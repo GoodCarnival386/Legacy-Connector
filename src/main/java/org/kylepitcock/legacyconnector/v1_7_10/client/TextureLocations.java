@@ -16,6 +16,8 @@ public final class TextureLocations {
             // the book sheet with its page arrows, rebuilt by LegacyGuiTextures
             Map.entry("textures/gui/book.png", LegacyGuiTextures.BOOK),
             Map.entry("textures/gui/title/minecraft.png", LegacyGuiTextures.TITLE),
+            Map.entry("textures/gui/container/furnace.png", LegacyGuiTextures.FURNACE),
+            Map.entry("textures/gui/container/brewing_stand.png", LegacyGuiTextures.BREWING),
             Map.entry("textures/gui/container/generic_54.png", "textures/gui/container/generic_54.png"),
             Map.entry("textures/entity/chest/normal.png", "textures/entity/chest/normal.png"),
             Map.entry("textures/entity/steve.png", "textures/entity/player/wide/steve.png"),
@@ -69,7 +71,9 @@ public final class TextureLocations {
         ResourceLocation served = ClasspathTextures.modServed(domain, path);
         if (served != null) return served;
         String ns = Ids.namespace(domain);
+        if (ns.equals("minecraft") && ClasspathTextures.isClasspath(path)) return ClasspathTextures.location(path);
         String p = Ids.normalizePath(path);
+        while (p.startsWith("/")) p = p.substring(1);
         if (p.contains("//")) p = p.replaceAll("/{2,}", "/");
         if (ns.equals("minecraft")) {
             p = RENAMES.getOrDefault(p, p);
@@ -82,6 +86,9 @@ public final class TextureLocations {
                 if (colon > 0) return ResourceLocation.fromNamespaceAndPath(modern.substring(0, colon), "textures/" + modern.substring(colon + 1) + ".png");
             }
         }
+        // 1.7.10's default player skins are 64x32; modern 64x64 sheets make ModelBiped V-coordinates sample the torso/overlay
+        if (ns.equals("minecraft") && p.equals("textures/entity/player/wide/steve.png")) return LegacyEntityTextures.steve();
+        if (ns.equals("minecraft") && p.equals("textures/entity/player/slim/alex.png")) return LegacyEntityTextures.alex();
         // 1.7.10's zombie pigman skin (64x32 biped), composed from the zombified piglin's (1.12 asks for its 64x64 sheet before this)
         if (ns.equals("minecraft") && p.equals("textures/entity/zombie_pigman.png")) return LegacyEntityTextures.pigman(32);
         // the bat's 64x64 sheet of 1.7.10 and 1.12 (1.20.5 drew a new, 32x32 bat), composed from the modern one

@@ -91,7 +91,10 @@ and isolated (today: the DragonAPI crafting/smelting hooks in `CoremodHooks`).
   instance method's receiver is the stub's first argument), before absent classes are stubbed out.
 - Access transformers: the shim is public and non-final throughout, as mods compiled against AT-widened Minecraft.
 - FML's Scala language adapter (`object` mods) and the libraries 1.7.10 shipped: Scala 2.11, Trove, vecmath.
-- Bundled libraries (Scala 2.11 + akka, typesafe config, Trove, vecmath, javax.activation) are resources of the loader jar, not jar-in-jar entries
+- The release contains no jar inside the jar. The runtime mod, the legacy libraries and the coremod API jars are stored as plain entries with an
+  index (`gradle/embed-jar.gradle`), and the loader (`EmbeddedJar`) assembles each jar in `.legacyconnector/cache` when it needs it. `bundleJar` fails
+  if a nested archive slips in. TerraBlender is a required dependency and Pehkui an optional one, not bundled.
+- Bundled libraries (Scala 2.11 + akka, typesafe config, Trove, vecmath, javax.activation) are not jar-in-jar entries
   (those always enter the game module layer and clash with modern mods bundling the same packages, e.g. ScalableCatsForce's Scala 2.13:
   `ResolutionException: Modules X and Y export package scala.annotation`). `BundledLibraries` hands a library group to FML only when a legacy
   jar references it and no other jar of the mods folder (or jar nested in one) has a package of it; another Trove/config/activation then serves

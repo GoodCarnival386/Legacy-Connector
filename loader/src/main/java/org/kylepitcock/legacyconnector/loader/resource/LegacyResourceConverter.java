@@ -37,8 +37,11 @@ public final class LegacyResourceConverter {
     private final Map<String, Map<String, String>> langs = new LinkedHashMap<>();
     private boolean sawTextures;
     private static final java.util.regex.Pattern OLD_SOUND = java.util.regex.Pattern.compile("assets/([^/]+)/sound/(.+)\\.ogg");
+    private static final java.util.regex.Pattern MODERN_SOUND = java.util.regex.Pattern.compile("assets/([^/]+)/sounds/(.+)\\.ogg");
     /** namespace -> sound event -> the files (without extension) of 1.4-1.6 sounds, written into a generated sounds.json. */
     private final Map<String, Map<String, java.util.List<String>>> oldSounds = new LinkedHashMap<>();
+    /** namespace -> sound event -> the files (without extension) under assets/<ns>/sounds/, used only if no sounds.json was shipped. */
+    private final Map<String, Map<String, java.util.List<String>>> fallbackSounds = new LinkedHashMap<>();
     private final CtmBridge ctm = new CtmBridge();
     /** 1.9 and later: a sounds.json entry without a namespace names a vanilla (minecraft:) sound; before, the mod's own domain. */
     private boolean bareSoundsAreVanilla;
@@ -103,9 +106,14 @@ public final class LegacyResourceConverter {
             // 1.4-1.6 sound files: assets/<ns>/sound/mob/boom1.ogg, played by the event "mob.boom" (there was no sounds.json)
             String ns = oldSound.group(1);
             String rel = oldSound.group(2);
-            oldSounds.computeIfAbsent(ns, k -> new java.util.TreeMap<>()).computeIfAbsent(rel.replaceAll("[0-9]+$", "").replace('/', '.'), k -> new java.util.ArrayList<>()).add(rel);
+            recordSound(oldSounds, ns, rel);
             output.putIfAbsent("assets/" + ns + "/sounds/" + rel + ".ogg", data);
             return true;
+        }
+        java.util.regex.Matcher modernSound = MODERN_SOUND.matcher(modern);
+        if (modernSound.matches()) {
+            // 1.7.10+ mods that ship assets/<ns>/sounds/*.ogg without sounds.json (expecting to generate it at runtime into sourcePath)
+            recordSound(fallbackSounds, modernSound.group(1), modernSound.group(2));
         }
         if (modern.matches("assets/[^/]+/sounds\\.json")) {
             data = convertSounds(data, bareSoundsAreVanilla ? "minecraft" : modern.substring("assets/".length(), modern.indexOf('/', "assets/".length())));
@@ -337,10 +345,32 @@ public final class LegacyResourceConverter {
             }
             output.put(lang.getKey(), GSON.toJson(obj).getBytes(StandardCharsets.UTF_8));
         }
-        for (var ns : oldSounds.entrySet()) {
+        emitSoundsJson(oldSounds, output, true);
+        emitSoundsJson(fallbackSounds, output, false);
+        breakOverrideCycles(output);
+        cropAnimationStrips(output);
+        ctm.apply(output);
+        // the legacy texture folders join the block atlas once, through the runtime's generated pack (GeneratedPack.addLegacyAtlasFolders):
+        // an atlas file in every translated jar made the atlas list every pack once per jar
+        return output;
+    }
+
+    private static void recordSound(Map<String, Map<String, java.util.List<String>>> byNs, String ns, String rel) {
+        String event = rel.replaceAll("[0-9]+$", "").replace('/', '.');
+        byNs.computeIfAbsent(ns, k -> new java.util.TreeMap<>())
+                .computeIfAbsent(event, k -> new java.util.ArrayList<>())
+                .add(rel);
+    }
+
+    private static void emitSoundsJson(
+            Map<String, Map<String, java.util.List<String>>> byNs,
+            Map<String, byte[]> output,
+            boolean mergeExisting) {
+        for (var ns : byNs.entrySet()) {
             String path = "assets/" + ns.getKey() + "/sounds.json";
-            JsonObject root = new JsonObject();
             byte[] existing = output.get(path);
+            if (!mergeExisting && existing != null) continue;
+            JsonObject root = new JsonObject();
             if (existing != null) {
                 try {
                     root = JsonParser.parseString(new String(existing, StandardCharsets.UTF_8)).getAsJsonObject();
@@ -358,12 +388,6 @@ public final class LegacyResourceConverter {
             }
             output.put(path, GSON.toJson(root).getBytes(StandardCharsets.UTF_8));
         }
-        breakOverrideCycles(output);
-        cropAnimationStrips(output);
-        ctm.apply(output);
-        // the legacy texture folders join the block atlas once, through the runtime's generated pack (GeneratedPack.addLegacyAtlasFolders):
-        // an atlas file in every translated jar made the atlas list every pack once per jar
-        return output;
     }
 
     private static boolean hasStrictJsonLexemes(String text) {

@@ -24,12 +24,14 @@ public class LegacyItemAdapter extends net.minecraft.world.item.Item implements 
     private final Item legacy;
     private final int meta;
     private final boolean customName;
+    private final boolean customRarity;
 
     public LegacyItemAdapter(Item legacy, int meta, Properties properties) {
         super(properties);
         this.legacy = legacy;
         this.meta = meta;
         this.customName = LegacyBlockAdapter.overrides(legacy, "getItemStackDisplayName", legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class);
+        this.customRarity = LegacyBlockAdapter.overrides(legacy, "getRarity", legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class);
     }
 
     @Override
@@ -115,7 +117,7 @@ public class LegacyItemAdapter extends net.minecraft.world.item.Item implements 
 
     @Override
     public Component getName(ItemStack stack) {
-        return ItemCallbacks.name(legacy, stack, customName);
+        return ItemCallbacks.rarityName(legacy, stack, ItemCallbacks.name(legacy, stack, customName), customRarity);
     }
 
     @Override
@@ -274,4 +276,18 @@ public class LegacyItemAdapter extends net.minecraft.world.item.Item implements 
     private static final net.minecraft.world.entity.EquipmentSlot[] ARMOR_SLOTS = {
             net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
             net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET};
+
+    /** Forge: the item may refuse to be thrown with the drop key, or do something of its own then (a gem that turns into a portal). */
+    @Override
+    public boolean onDroppedByPlayer(net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.player.Player player) {
+        // the old client only sent the drop request; the item was asked on the server
+        if (player.level().isClientSide()) return true;
+        try {
+            return legacy.onDroppedByPlayer(legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack),
+                    (legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer) org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(player));
+        } catch (RuntimeException | LinkageError e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Items").warn("onDroppedByPlayer of {} failed: {}", legacy.getClass().getName(), e.toString());
+            return true;
+        }
+    }
 }

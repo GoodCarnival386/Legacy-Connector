@@ -39,6 +39,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private final Level level;
 
     public final boolean isRemote;
+    /** 1.12's {@code World.advancementManager} (a mod reads it reflectively): the one manager of the server. */
+    protected final legacyconnector.v1_12_2.net.minecraft.advancements.AdvancementManager advancementManager =
+            legacyconnector.v1_12_2.net.minecraft.advancements.AdvancementManager.INSTANCE;
     /** True while the world looks for a player's spawn point (1.12 sets it around its own search; mods read it to skip work). */
     public boolean findingSpawnPoint;
     public final Random rand = new Random();
@@ -685,6 +688,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         }
         modernState = deepslateVariant(p, modernState);
         modernState = joinChest(p, modernState, flags);
+        if (!org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(acc(), p, modernState)) return false; // into a modern structure / observed as a build
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion region) {
             boolean placed = region.setBlock(p, modernState, flags & ~1);
             if (placed) {
@@ -767,6 +771,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             if (shifted()) recordShiftedWrite(p, modernState);
             return false;
         }
+        if (!org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(acc(), p, modernState)) return false;
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion region) {
             boolean placed = region.setBlock(p, modernState, flags & ~1);
             if (placed) {
@@ -1849,12 +1854,19 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public int countEntities(legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureType type, boolean forSpawnCount) {
         if (!(mcc$liveLevel() instanceof ServerLevel sl)) return 0;
-        var category = switch (type) {
-            case MONSTER -> net.minecraft.world.entity.MobCategory.MONSTER;
-            case CREATURE -> net.minecraft.world.entity.MobCategory.CREATURE;
-            case AMBIENT -> net.minecraft.world.entity.MobCategory.AMBIENT;
-            case WATER_CREATURE -> net.minecraft.world.entity.MobCategory.WATER_CREATURE;
+        var category = switch (type.name()) {
+            case "MONSTER" -> net.minecraft.world.entity.MobCategory.MONSTER;
+            case "CREATURE" -> net.minecraft.world.entity.MobCategory.CREATURE;
+            case "AMBIENT" -> net.minecraft.world.entity.MobCategory.AMBIENT;
+            case "WATER_CREATURE" -> net.minecraft.world.entity.MobCategory.WATER_CREATURE;
+            default -> null; // a type a mod added with EnumHelper.addCreatureType: Forge counts by its creature class
         };
+        if (category == null) {
+            Class<?> creatureClass = type.getCreatureClass();
+            int n = 0;
+            if (creatureClass != null) for (Entity e : mcc$get$loadedEntityList(this)) if (creatureClass.isInstance(e)) n++;
+            return n;
+        }
         int n = 0;
         for (var e : sl.getAllEntities()) if (e.getType().getCategory() == category) n++;
         return n;
@@ -2048,7 +2060,29 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             if (song >= 0) live.levelEvent(except, 1010, modern(pos), song);
             return;
         }
+        // 1.12 played door, trapdoor and gate sounds as level events; modern dropped them (and reuses 1011 to stop a record)
+        net.minecraft.sounds.SoundEvent door = mcc$doorSound(type);
+        if (door != null) {
+            live.playSound(except, modern(pos), door, net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, live.random.nextFloat() * 0.1F + 0.9F);
+            return;
+        }
         live.levelEvent(except, type, modern(pos), eventData(type, data));
+    }
+
+    private static net.minecraft.sounds.SoundEvent mcc$doorSound(int type) {
+        return switch (type) {
+            case 1005 -> net.minecraft.sounds.SoundEvents.IRON_DOOR_OPEN;
+            case 1011 -> net.minecraft.sounds.SoundEvents.IRON_DOOR_CLOSE;
+            case 1006 -> net.minecraft.sounds.SoundEvents.WOODEN_DOOR_OPEN;
+            case 1012 -> net.minecraft.sounds.SoundEvents.WOODEN_DOOR_CLOSE;
+            case 1007 -> net.minecraft.sounds.SoundEvents.WOODEN_TRAPDOOR_OPEN;
+            case 1013 -> net.minecraft.sounds.SoundEvents.WOODEN_TRAPDOOR_CLOSE;
+            case 1008 -> net.minecraft.sounds.SoundEvents.FENCE_GATE_OPEN;
+            case 1014 -> net.minecraft.sounds.SoundEvents.FENCE_GATE_CLOSE;
+            case 1036 -> net.minecraft.sounds.SoundEvents.IRON_TRAPDOOR_CLOSE;
+            case 1037 -> net.minecraft.sounds.SoundEvents.IRON_TRAPDOOR_OPEN;
+            default -> null;
+        };
     }
 
     public void playBroadcastSound(int id, BlockPos pos, int data) {

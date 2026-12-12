@@ -265,6 +265,8 @@ public final class Vanilla1122 {
         // the plain and tipped arrows are ItemArrow itself (Forge's isInfinite tests the exact class), the spectral one its subclass
         if (modern instanceof net.minecraft.world.item.SpectralArrowItem) return new VanillaSpectralArrow();
         if (modern instanceof net.minecraft.world.item.ArrowItem) return new legacyconnector.v1_12_2.net.minecraft.item.ItemArrow();
+        // a spawn egg is an ItemMonsterPlacer to legacy code (Sync's treadmill tests the held item's class and reads the entity it names)
+        if (modern instanceof net.minecraft.world.item.SpawnEggItem egg) return new VanillaSpawnEgg(egg);
         var food = modern == null ? null : modern.components().get(net.minecraft.core.component.DataComponents.FOOD);
         if (food != null) {
             // mods cast vanilla food to ItemFood (Project Vibrant Journeys); 1.12 kept the modifier, 1.21 the absolute saturation
@@ -796,7 +798,7 @@ public final class Vanilla1122 {
     /** A vanilla block by its 1.12 registry path (stone, grass, log...). */
     public static Block blockByName(String legacyPath) {
         String field = fieldOf(legacyPath);
-        ResourceLocation modern = find(BuiltInRegistries.BLOCK, BLOCK_NAMES.getOrDefault(field, legacyPath));
+        ResourceLocation modern = findByName(BuiltInRegistries.BLOCK, field, BLOCK_NAMES.getOrDefault(field, legacyPath));
         if (modern == null || org.kylepitcock.legacyconnector.core.host.HostRegistries.get(BuiltInRegistries.BLOCK, modern) == net.minecraft.world.level.block.Blocks.AIR && !legacyPath.equals("air")) return null;
         return block(field);
     }
@@ -804,9 +806,39 @@ public final class Vanilla1122 {
     public static Item itemByName(String legacyPath) {
         String field = fieldOf(legacyPath);
         // a block's item has the block's legacy name (minecraft:double_plant)
-        ResourceLocation modern = find(BuiltInRegistries.ITEM, ITEM_NAMES.getOrDefault(field, BLOCK_NAMES.getOrDefault(field, legacyPath)));
+        ResourceLocation modern = findByName(BuiltInRegistries.ITEM, field, ITEM_NAMES.getOrDefault(field, BLOCK_NAMES.getOrDefault(field, legacyPath)));
         if (modern == null || org.kylepitcock.legacyconnector.core.host.HostRegistries.get(BuiltInRegistries.ITEM, modern) == net.minecraft.world.item.Items.AIR && !legacyPath.equals("air")) return null;
         return item(field);
+    }
+
+    /**
+     * {@link #find} for a name looked up in a registry. Only a 1.12 vanilla name (a field of Blocks or Items) may take the modern
+     * "oak_"/"white_" prefix: any other name must exist as it is. Otherwise {@code minecraft:button}, which 1.12 never had, answered as
+     * oak_button, and OpenComputers' recipes took that stray item instead of the stone button that 1.12 found by its "tile.button" name.
+     */
+    private static ResourceLocation findByName(net.minecraft.core.Registry<?> registry, String field, String path) {
+        if (legacyFields().contains(field)) return find(registry, path);
+        ResourceLocation id = ResourceLocation.tryBuild("minecraft", path);
+        return id != null && registry.containsKey(id) ? id : null;
+    }
+
+    private static volatile java.util.Set<String> legacyFields;
+
+    /** The names of the static fields of the 1.12 Blocks and Items classes (read without initializing them). */
+    private static java.util.Set<String> legacyFields() {
+        var s = legacyFields;
+        if (s != null) return s;
+        java.util.Set<String> out = new java.util.HashSet<>();
+        for (String c : new String[] {"legacyconnector.v1_12_2.net.minecraft.init.Blocks", "legacyconnector.v1_12_2.net.minecraft.init.Items"}) {
+            try {
+                for (Field f : Class.forName(c, false, Vanilla1122.class.getClassLoader()).getDeclaredFields()) {
+                    if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) out.add(f.getName());
+                }
+            } catch (ClassNotFoundException | LinkageError e) {
+                // no fields known: names are only found as they are
+            }
+        }
+        return legacyFields = java.util.Set.copyOf(out);
     }
 
     public static legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState airState() {
@@ -914,6 +946,35 @@ public final class Vanilla1122 {
             return m == null ? super.getLightValue(state) : m.getLightEmission();
         }
 
+        /** A lever, button or other signal source: doors and the like close again only when the neighbour that changed says it can give power. */
+        @Override
+        public boolean canProvidePower(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+            var m = modernState();
+            return m != null && m.isSignalSource();
+        }
+
+        /**
+         * 1.12: air, plants and fluids have no collision box (null), air is not collidable and a fluid only when the trace asks for liquids.
+         * The wrapper answered the full cube for all of them, so a mod's own ray tracer (iChunUtil's EntityHelper.rayTraceBlocks, copied from
+         * vanilla) took the air in front of a Portal Gun's projectile for a hit and the projectile never landed.
+         */
+        @Override
+        public legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB getCollisionBoundingBox(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state,
+                legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+            var m = modernState();
+            if (m != null && m.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO).isEmpty()) return NULL_AABB;
+            return super.getCollisionBoundingBox(state, world, pos);
+        }
+
+        @Override
+        public boolean canCollideCheck(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, boolean hitIfLiquid) {
+            var m = modernState();
+            if (m == null) return super.canCollideCheck(state, hitIfLiquid);
+            if (m.isAir()) return false;
+            if (!m.getFluidState().isEmpty() && m.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) return hitIfLiquid;
+            return super.canCollideCheck(state, hitIfLiquid);
+        }
+
         @Override
         public boolean isOpaqueCube(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
             var t = mcc$vanilla == null ? null : mcc$vanilla.bool(mcc$vmeta(state), "opaque");
@@ -976,6 +1037,23 @@ public final class Vanilla1122 {
 
     /** A vanilla item as a legacy object. */
     public static final class VanillaItem extends Item {
+    }
+
+    /**
+     * A vanilla spawn egg as 1.12's {@code ItemMonsterPlacer}. 1.12 stored the entity in the stack's {@code EntityTag}; the modern egg is one
+     * item per entity, so {@code getNamedIdFrom} falls back to the item's own entity.
+     */
+    public static final class VanillaSpawnEgg extends legacyconnector.v1_12_2.net.minecraft.item.ItemMonsterPlacer {
+        private final net.minecraft.world.item.SpawnEggItem egg;
+
+        VanillaSpawnEgg(net.minecraft.world.item.SpawnEggItem egg) {
+            this.egg = egg;
+        }
+
+        @Override
+        public ResourceLocation mcc$namedEntity() {
+            return net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(egg.getType(new net.minecraft.world.item.ItemStack(egg)));
+        }
     }
 
     private static legacyconnector.v1_12_2.net.minecraft.item.Item.ToolMaterial toolMaterial(net.minecraft.world.item.Tier tier) {

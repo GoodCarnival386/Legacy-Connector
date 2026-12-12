@@ -363,7 +363,24 @@ public final class Assets1710 implements GeneratedPack.Contributor {
         if (b.mcc$modern == null) return;
         writeBlockModels(b, BuiltInRegistries.BLOCK.getKey(b.mcc$modern), false, out);
         if (b.mcc$modern instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter a && a.deepVariant() != null) {
-            writeBlockModels(b, BuiltInRegistries.BLOCK.getKey(a.deepVariant().block()), true, out);
+            ResourceLocation deep = BuiltInRegistries.BLOCK.getKey(a.deepVariant().block());
+            writeBlockModels(b, deep, true, out);
+            for (var t : org.kylepitcock.legacyconnector.v1_7_10.bridge.TwinOreItems1710.all()) {
+                if (!org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.sameFamily(t.item().getBlock(), a.deepVariant().block())) continue;
+                ResourceLocation item = BuiltInRegistries.ITEM.getKey(t.item());
+                JsonObject model = new JsonObject();
+                if (isbrhIn3d(b)) {
+                    // drawn by the ore's own block renderer, like the ore's item, with deepslate icons (DeepSprites)
+                    model.addProperty("parent", "minecraft:builtin/entity");
+                    model.add("display", BLOCK_DISPLAY.deepCopy());
+                    JsonObject tex = new JsonObject();
+                    tex.addProperty("particle", org.kylepitcock.legacyconnector.v1_7_10.client.OreBackgrounds.deepslateSprite(iconName(b, 1, t.blockMeta())));
+                    model.add("textures", tex);
+                } else {
+                    model.addProperty("parent", blockModel(deep.getNamespace() + ":block/" + deep.getPath() + "_m" + t.blockMeta()));
+                }
+                put(out, "assets/" + item.getNamespace() + "/models/item/" + item.getPath() + ".json", model);
+            }
         }
     }
 
@@ -417,9 +434,9 @@ public final class Assets1710 implements GeneratedPack.Contributor {
         JsonObject state = new JsonObject();
         state.add("variants", variants);
         put(out, "assets/" + id.getNamespace() + "/blockstates/" + id.getPath() + ".json", state);
-        if (!deepslate && b.mcc$modern instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter base) {
+        if (b.mcc$modern instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter base && (!deepslate || base.deepVariant() != null)) {
             // flattened subtype blocks (BlockFlattening1710) show the base block's models of the metadata values they hold
-            for (var member : base.members()) {
+            for (var member : (deepslate ? base.deepVariant() : base).members()) {
                 ResourceLocation mid = BuiltInRegistries.BLOCK.getKey(member.block());
                 int[] metas = member.ownMetas();
                 JsonObject memberVariants = new JsonObject();
@@ -677,7 +694,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
             // 22: chest; -1: not drawn as a block at all (a TileEntitySpecialRenderer draws it, e.g. BiblioCraft); a standard
             // block that draws none of its sides is the same (Witchery's oven, distillery, candelabra: TESR models).
             // Chest-style: no geometry, the tile entity renderer draws it; keep the particle texture for breaking.
-            tex.addProperty("particle", faces[1]);
+            tex.addProperty("particle", faces[0]);
             model.add("textures", tex);
             return model;
         }
@@ -737,7 +754,8 @@ public final class Assets1710 implements GeneratedPack.Contributor {
             }
             if (!b.isOpaqueCube()) model.addProperty("render_type", b.getRenderBlockPass() == 1 ? "minecraft:translucent" : "minecraft:cutout");
         }
-        tex.addProperty("particle", faces[1]);
+        // 1.7.10's digging and breaking particles took getIcon(0, meta): the other sides may be other variants (painted cable rows)
+        tex.addProperty("particle", faces[0]);
         model.add("textures", tex);
         return model;
     }

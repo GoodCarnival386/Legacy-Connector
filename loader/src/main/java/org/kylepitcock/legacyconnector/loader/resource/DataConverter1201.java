@@ -79,6 +79,8 @@ public final class DataConverter1201 {
             Map.entry("forge:step_height_addition", "minecraft:generic.step_height"),
             Map.entry("forge:entity_gravity", "minecraft:generic.gravity"),
             Map.entry("forge:swim_speed", "neoforge:swim_speed"),
+            Map.entry("forge:block_reach", "minecraft:player.block_interaction_range"),
+            Map.entry("forge:entity_reach", "minecraft:player.entity_interaction_range"),
             Map.entry("generic.movement_speed", "minecraft:generic.movement_speed"),
             // 1.16 renamed the camel case names (mods kept writing them: Forge 1.20.1 read them through the data fixer, 1.21.1 does not); 1.20.5 renamed the horse one
             Map.entry("generic.maxHealth", "minecraft:generic.max_health"), Map.entry("generic.followRange", "minecraft:generic.follow_range"),
@@ -670,6 +672,28 @@ public final class DataConverter1201 {
         }
     }
 
+    /**
+     * Forge 1.20.1 read the children of an intersection (and the two sides of a difference) ingredient with the general ingredient reader, so a child could be
+     * an array (a union of items and tags); NeoForge 1.21.1 reads them as single ingredients. The array becomes a {@code neoforge:compound}.
+     */
+    private static void wrapIngredientArrays(JsonObject o, Ctx c) {
+        JsonElement type = o.get("type");
+        if (type == null || !type.isJsonPrimitive()) return;
+        String t = type.getAsString();
+        if (t.equals("neoforge:intersection") && o.get("children") instanceof JsonArray kids) {
+            for (int i = 0; i < kids.size(); i++) if (kids.get(i).isJsonArray()) { kids.set(i, compound(kids.get(i).getAsJsonArray())); c.hit("forge_ids"); }
+        } else if (t.equals("neoforge:difference")) {
+            for (String side : new String[] {"base", "subtracted"}) if (o.get(side) instanceof JsonArray a) { o.add(side, compound(a)); c.hit("forge_ids"); }
+        }
+    }
+
+    private static JsonObject compound(JsonArray children) {
+        JsonObject o = new JsonObject();
+        o.addProperty("type", "neoforge:compound");
+        o.add("children", children);
+        return o;
+    }
+
     /** Walks any JSON: {@code forge:} type/loader/condition ids, {@code forge:} tags, renamed ids, {@code forge_data}, model parents. */
     private static void generic(JsonElement e, Ctx c, boolean model) {
         if (e.isJsonObject()) {
@@ -705,6 +729,7 @@ public final class DataConverter1201 {
                     generic(v, c, model);
                 }
             }
+            wrapIngredientArrays(o, c);
             if (o.has("forge_data")) {
                 JsonElement v = o.remove("forge_data");
                 o.add("neoforge_data", v);
@@ -1169,6 +1194,11 @@ public final class DataConverter1201 {
 
     private static void advancementBody(JsonObject o, Ctx c) {
         conditionsKey(o, c);
+        // 1.20.1 read an empty "requirements" as "all criteria", as if it were absent; 1.21.1 rejects the advancement (Mana and Artifice writes them)
+        if (o.has("requirements") && o.get("requirements").isJsonArray() && o.getAsJsonArray("requirements").isEmpty()) {
+            o.remove("requirements");
+            c.hit("adv_empty_requirements");
+        }
         if (o.has("display") && o.get("display").isJsonObject()) {
             JsonObject d = o.getAsJsonObject("display");
             if (d.has("icon") && d.get("icon").isJsonObject()) {
@@ -1182,7 +1212,33 @@ public final class DataConverter1201 {
         if (o.has("criteria")) {
             advancementLocationPredicates(o.get("criteria"), c);
             criterionConditions(o.get("criteria"), c);
+            statePredicateValues(o.get("criteria"), c);
         }
+    }
+
+    /**
+     * Block state predicates ({@code "state": {"lit": true, "age": 7}} of a block or fluid predicate, {@code "properties"} of
+     * {@code block_state_property}): 1.20.1 took any primitive as the property's text, 1.21.1 wants a string.
+     */
+    private static void statePredicateValues(JsonElement e, Ctx c) {
+        if (e.isJsonArray()) {
+            for (JsonElement x : e.getAsJsonArray()) statePredicateValues(x, c);
+            return;
+        }
+        if (!e.isJsonObject()) return;
+        JsonObject o = e.getAsJsonObject();
+        for (String key : new String[] {"state", "properties"}) {
+            if (!o.has(key) || !o.get(key).isJsonObject()) continue;
+            JsonObject state = o.getAsJsonObject(key);
+            for (String property : new ArrayList<>(state.keySet())) {
+                JsonElement value = state.get(property);
+                if (value.isJsonPrimitive() && !value.getAsJsonPrimitive().isString()) {
+                    state.addProperty(property, value.getAsString());
+                    c.hit("state_predicate_value");
+                }
+            }
+        }
+        for (JsonElement v : new ArrayList<>(o.asMap().values())) statePredicateValues(v, c);
     }
 
     /** Trigger conditions of an advancement are loot conditions ({@code match_tool}, {@code random_chance_with_looting}...): the same renames apply. */

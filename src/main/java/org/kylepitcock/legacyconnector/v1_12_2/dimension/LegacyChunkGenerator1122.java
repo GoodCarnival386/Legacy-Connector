@@ -369,6 +369,18 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator {
                     }
                 }
             }
+            // the overworld of a world type reaches down to -64 in 1.21.1, legacy terrain starts at y=0: deepslate and a bedrock floor under a solid column
+            int min = chunk.getMinBuildHeight();
+            if (!worldType.isEmpty() && min < 0) {
+                BlockState deep = net.minecraft.world.level.block.Blocks.DEEPSLATE.defaultBlockState();
+                for (int x = 0; x < 16; x++) {
+                    for (int z = 0; z < 16; z++) {
+                        if (chunk.getBlockState(pos.set((cx << 4) + x, 0, (cz << 4) + z)).isAir()) continue;
+                        for (int y = -1; y > min; y--) chunk.setBlockState(pos.set((cx << 4) + x, y, (cz << 4) + z), deep, false);
+                        chunk.setBlockState(pos.set((cx << 4) + x, min, (cz << 4) + z), net.minecraft.world.level.block.Blocks.BEDROCK.defaultBlockState(), false);
+                    }
+                }
+            }
             if (org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldGenBridge1122.timing()) {
                 org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldGenBridge1122.time("dimension " + dimension + " copy of the primer", System.nanoTime() - copyStart);
             }

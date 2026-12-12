@@ -337,7 +337,7 @@ public final class RecipeBridge {
                     json = custom(new Custom(s.owner, s.source, s.live));
                 }
                 if (json == null) {
-                    dropRecorded(spec, "an ingredient cannot be expressed (missing item or empty ore name)");
+                    dropRecorded(spec, "an ingredient cannot be expressed (missing item or empty ore name)" + culprit(spec));
                     continue;
                 }
                 String ns = switch (spec) {
@@ -537,6 +537,8 @@ public final class RecipeBridge {
             if (e.getKey() == ' ' || used.indexOf(e.getKey()) < 0) continue;
             JsonElement ing = ingredient(e.getValue());
             if (ing == null) return null;
+            // the legacy object decides what a live recipe takes, so its ingredient can show the NBT the mod listed (a machine upgrade's input tier)
+            if (s.live >= 0 && e.getValue() instanceof ItemStack stack) ing = withData(ing, stack);
             key.add(String.valueOf(e.getKey()), ing);
         }
         o.add("key", key);
@@ -546,6 +548,36 @@ public final class RecipeBridge {
             o.addProperty("index", s.live);
         }
         return o;
+    }
+
+    /** A one-item ingredient that also names the stack's NBT, for recipe viewers; other ingredient forms stay as they are. */
+    private static JsonElement withData(JsonElement ingredient, ItemStack stack) {
+        if (!(ingredient instanceof JsonObject one) || stack.getItem() == null) return ingredient;
+        var data = stack.mcc$modern().get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        if (data == null || data.isEmpty() || !one.has("item") && !one.has("components")) return ingredient;
+        JsonObject o = one.deepCopy();
+        if (one.has("item")) {
+            o = new JsonObject();
+            o.addProperty("type", "neoforge:components");
+            o.addProperty("items", one.get("item").getAsString());
+            o.add("components", new JsonObject());
+        }
+        o.getAsJsonObject("components").addProperty("minecraft:custom_data", data.copyTag().toString());
+        return o;
+    }
+
+    /** Names the first ingredient of a dropped recipe that has no JSON form, for the report. */
+    private static String culprit(Spec spec) {
+        try {
+            java.util.Collection<?> ins = spec instanceof Shapeless s ? s.inputs : spec instanceof Shaped s ? s.key.values() : List.of();
+            for (Object in : ins) {
+                if (ingredient(in) != null) continue;
+                if (in instanceof ItemStack st) return ": " + st.getItem() + "@" + st.getItemDamage() + " (" + (st.getItem() == null ? "no item" : st.getItem().getClass().getName()) + ")";
+                return ": " + in;
+            }
+        } catch (RuntimeException ignored) {
+        }
+        return "";
     }
 
     private static JsonObject shapeless(Shapeless s) {
@@ -645,6 +677,13 @@ public final class RecipeBridge {
             ids.remove("minecraft:air");
             org.kylepitcock.legacyconnector.v1_6_4.bridge.VanillaReplacements.widen(ids);
             org.kylepitcock.legacyconnector.core.VersionTwins.widen(ids);
+            // a mod ore's deepslate variant is that ore: recipes take it
+            for (String id : new ArrayList<>(ids)) {
+                var ore = BuiltInRegistries.ITEM.get(ResourceLocation.parse(id));
+                var twin = TwinOreItems1710.twinItem(ore);
+                if (twin == null) twin = org.kylepitcock.legacyconnector.core.flatten.VanillaFlattening.deepslateOreItem(ore);
+                if (twin != null) ids.add(BuiltInRegistries.ITEM.getKey(twin).toString());
+            }
             if (ids.isEmpty()) return null;
             if (ids.size() == 1) {
                 JsonObject j = new JsonObject();
@@ -699,37 +738,107 @@ public final class RecipeBridge {
         for (String name : TAG_NAMES) tags.computeIfAbsent(name, k -> new LinkedHashSet<>());
         Set<String> wood = BlockTagMirror.woodBlocks();
         if (!wood.isEmpty()) tags.computeIfAbsent("logWood", k -> new LinkedHashSet<>()).addAll(BlockTagMirror.itemsOf(wood));
-        // the group tags (c:ores, c:gems, ...) list each material tag written here, as the common tag convention asks
-        Map<ResourceLocation, Set<String>> itemGroups = new LinkedHashMap<>();
-        Map<ResourceLocation, Set<String>> blockGroups = new LinkedHashMap<>();
-        Map<ResourceLocation, Set<String>> blockTags = new LinkedHashMap<>();
+        // leaves and saplings that no mod put in the ore dictionary: the items say what their blocks are (RedPower's rubber tree)
+        Set<String> leaves = BlockTagMirror.itemsOf(BlockTagMirror.leafBlocks());
+        if (!leaves.isEmpty()) tags.computeIfAbsent("treeLeaves", k -> new LinkedHashSet<>()).addAll(leaves);
+        Set<String> saplings = saplingItems();
+        if (!saplings.isEmpty()) tags.computeIfAbsent("treeSapling", k -> new LinkedHashSet<>()).addAll(saplings);
+        CommonTags items = new CommonTags();
+        CommonTags blockTags = new CommonTags();
+        Set<String> oreItems = new LinkedHashSet<>();
+        Map<String, Set<String>> oreNamesOf = new LinkedHashMap<>();
         for (var e : tags.entrySet()) {
             var tag = OreDictBridge.tagFor(e.getKey());
+            boolean ore = tag.toString().equals("c:ores") || tag.toString().startsWith("c:ores/");
+            // a deepslate ore item is in the tags of its ore
+            if (ore) {
+                for (var t : TwinOreItems1710.all()) {
+                    if (e.getValue().contains(BuiltInRegistries.ITEM.getKey(t.base()).toString())) e.getValue().add(BuiltInRegistries.ITEM.getKey(t.item()).toString());
+                }
+            }
+            items.add(tag.toString(), e.getValue());
+            if (ore) {
+                oreItems.addAll(e.getValue());
+                for (String id : e.getValue()) oreNamesOf.computeIfAbsent(id, k -> new LinkedHashSet<>()).add(e.getKey());
+            }
             if (BlockTagMirror.mirrored(tag)) {
                 Set<String> blocks = BlockTagMirror.blocksOf(e.getValue());
                 if (tag.toString().equals("minecraft:logs")) blocks.addAll(wood);
-                if (!blocks.isEmpty()) blockTags.putIfAbsent(tag, blocks);
+                if (!blocks.isEmpty()) blockTags.add(tag.toString(), blocks);
             }
-            var parent = OreDictBridge.parentTag(tag);
-            if (parent == null) continue;
-            if (!e.getValue().isEmpty()) itemGroups.computeIfAbsent(parent, k -> new LinkedHashSet<>()).add("#" + tag);
-            if (blockTags.containsKey(tag)) blockGroups.computeIfAbsent(parent, k -> new LinkedHashSet<>()).add("#" + tag);
         }
-        for (var e : tags.entrySet()) {
-            var tag = OreDictBridge.tagFor(e.getKey());
-            putTag(out, "item", tag, withGroup(e.getValue(), itemGroups.remove(tag)));
-            Set<String> blocks = blockTags.remove(tag);
-            if (blocks != null) putTag(out, "block", tag, withGroup(blocks, blockGroups.remove(tag)));
-        }
-        itemGroups.forEach((tag, ids) -> putTag(out, "item", tag, ids));
-        blockGroups.forEach((tag, ids) -> putTag(out, "block", tag, ids));
+        oreGroundTags(items, blockTags, oreItems, oreNamesOf);
+        items.tags().forEach((tag, ids) -> putTag(out, "item", ResourceLocation.parse(tag), ids));
+        blockTags.tags().forEach((tag, ids) -> putTag(out, "block", ResourceLocation.parse(tag), ids));
     }
 
-    private static Set<String> withGroup(Set<String> ids, Set<String> group) {
-        if (group == null) return ids;
-        Set<String> all = new LinkedHashSet<>(ids);
-        all.addAll(group);
-        return all;
+    /**
+     * {@code c:ores} for blocks that hold several ores in one (Forestry's apatite, copper and tin are one block, so no single ore tag takes
+     * it), and the ground of the ores that have a deepslate form: those are stone ores, their twins deepslate ores. Each subtype is a block
+     * of its own ({@link BlockFlattening1710}), so every one is asked.
+     */
+    private static void oreGroundTags(CommonTags items, CommonTags blockTags, Set<String> oreItems, Map<String, Set<String>> oreNamesOf) {
+        blockTags.add("c:ores", BlockTagMirror.blocksOf(oreItems));
+        Set<String> stone = new LinkedHashSet<>();
+        Set<String> deepslate = new LinkedHashSet<>();
+        for (var t : TwinOreItems1710.all()) {
+            String base = BuiltInRegistries.ITEM.getKey(t.base()).toString();
+            if (!oreItems.contains(base)) continue;
+            stone.add(base);
+            deepslate.add(BuiltInRegistries.ITEM.getKey(t.item()).toString());
+        }
+        // ores that sit in softer ground (Railcraft's saltpeter in sand): the ground the ore dictionary names and the item's own name tell, as for 1.12
+        Map<String, Set<String>> soft = new LinkedHashMap<>();
+        for (String id : oreItems) {
+            if (stone.contains(id) || deepslate.contains(id)) continue;
+            var key = ResourceLocation.tryParse(id);
+            if (key == null || key.getNamespace().equals("minecraft")) continue;
+            List<String> texts = new ArrayList<>(oreNamesOf.getOrDefault(id, Set.of()));
+            texts.add(key.getPath());
+            String ground = org.kylepitcock.legacyconnector.v1_12_2.bridge.OreHost.of(texts, null);
+            if (ground != null && !ground.isEmpty()) soft.computeIfAbsent(ground, k -> new LinkedHashSet<>()).add(id);
+        }
+        soft.forEach((ground, ids) -> {
+            items.add("c:ores_in_ground/" + ground, ids);
+            blockTags.add("c:ores_in_ground/" + ground, BlockTagMirror.blocksOf(ids));
+        });
+        items.add("c:ores_in_ground/stone", stone);
+        items.add("c:ores_in_ground/deepslate", deepslate);
+        blockTags.add("c:ores_in_ground/stone", BlockTagMirror.blocksOf(stone));
+        blockTags.add("c:ores_in_ground/deepslate", BlockTagMirror.blocksOf(deepslate));
+    }
+
+    /**
+     * The mods' sapling items: every subtype of a {@code BlockSapling}, and subtypes of other plant blocks that are named saplings (1.4.7 mods
+     * keep a sapling and a flower in one plant block, told apart by the item's name only).
+     */
+    private static Set<String> saplingItems() {
+        Set<String> out = new LinkedHashSet<>();
+        for (var block : BlockBridge.modBlocks()) {
+            if (!(block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockBush)) continue;
+            try {
+                Item item = Item.getItemFromBlock(block);
+                if (item == null) continue;
+                boolean all = block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockSapling;
+                for (int meta : metasOf(item)) {
+                    ItemStack stack = new ItemStack(item, 1, meta);
+                    if (!all) {
+                        String name;
+                        try {
+                            name = item.getUnlocalizedName(stack);
+                        } catch (RuntimeException e) {
+                            continue; // a name table that does not have this metadata
+                        }
+                        if (name == null || !name.toLowerCase(java.util.Locale.ROOT).contains("sapling")) continue;
+                    }
+                    collectIds(ingredient(stack), out);
+                }
+            } catch (RuntimeException | LinkageError e) {
+                LOG.debug("No sapling tag for {}", block, e);
+            }
+        }
+        out.removeIf(id -> id.startsWith("minecraft:"));
+        return out;
     }
 
     private static void putTag(Map<String, Supplier<byte[]>> out, String kind, ResourceLocation tag, Set<String> ids) {

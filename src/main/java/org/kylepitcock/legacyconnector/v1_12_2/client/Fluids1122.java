@@ -126,25 +126,20 @@ public final class Fluids1122 {
 
         @Override
         public int getTintColor(FluidState state, BlockAndTintGetter getter, BlockPos pos) {
-            int base = getTintColor();
-            // 1.12 mods tint their fluid in the world through the fluid block's colour handler (biome-dependent swamp water, ...);
-            // the fluid's own colour is often plain white. The handler's colour, times the fluid's, is what the block showed.
-            if (state == null || getter == null || pos == null) return base;
+            // Forge's fluid model tinted with the fluid's colour, and a mod's block colour handler (tint index 0: Betweenlands' swamp water takes
+            // its colour from the biome there) coloured the fluid block the same way
             try {
-                int block = net.minecraft.client.Minecraft.getInstance().getBlockColors().getColor(state.createLegacyBlock(), getter, pos, 0);
-                if (block == -1) return base;
-                return multiply(base, block | 0xFF000000);
+                var block = legacy.getBlock();
+                var handler = block == null ? null : Colors1122.blocks().mcc$handler(block);
+                if (handler != null && getter != null && pos != null) {
+                    int color = handler.colorMultiplier(block.getDefaultState(), Colors1122.world(), // the client world, as block colour handlers get it (a chunk region has no biomes of its own)
+                            new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ()), 0);
+                    if (color != -1) return opaque(color);
+                }
             } catch (RuntimeException | LinkageError e) {
-                return base;
+                RenderErrors1122.report("a legacy block colour handler of a fluid", e);
             }
-        }
-
-        private static int multiply(int a, int b) {
-            int alpha = (a >>> 24) & 0xFF;
-            int r = ((a >> 16) & 0xFF) * ((b >> 16) & 0xFF) / 255;
-            int g = ((a >> 8) & 0xFF) * ((b >> 8) & 0xFF) / 255;
-            int bl = (a & 0xFF) * (b & 0xFF) / 255;
-            return alpha << 24 | r << 16 | g << 8 | bl;
+            return getTintColor();
         }
 
         @Override

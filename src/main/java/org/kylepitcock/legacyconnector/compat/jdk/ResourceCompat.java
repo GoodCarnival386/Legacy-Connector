@@ -20,7 +20,8 @@ import java.util.regex.Pattern;
  * Resource URLs as legacy mods expect them. Mod jars are served through NeoForge's union file system
  * ({@code union:/path/mod.jar%23123!/assets/x}); 1.7.10 mods check for the {@code jar:}/{@code file:} protocols to list
  * their own files or find their jar, and give up on anything else. Union URLs become the equivalent
- * {@code jar:file:} URL (or, for a jar's own location, its {@code file:} URL); both read the same bytes.
+ * {@code jar:file:} URL; both read the same bytes. A class's code source location is the {@code jar:file:...!/} URL FML's
+ * class loaders gave (see {@link #getLocation}); the layer's own code reads the jar file through {@link #fileLocation}.
  */
 public final class ResourceCompat {
     private static final Pattern UNION = Pattern.compile("^union:(.*?)(?:%23\\d+)?!(/.*)?$");
@@ -130,12 +131,11 @@ public final class ResourceCompat {
     }
 
     /**
-     * The asset path as the translated jar stores it: legacy resource names are case sensitive and may hold any character, but the
-     * translator writes every file below {@code assets/} under its modern resource pack name (lower case, characters a resource
-     * location cannot hold as {@code _}: LegacyResourceConverter.normalizePath, the same as {@code Ids.normalizePath}). Enchiridion's
-     * wiki reads {@code /assets/enchiridion/wiki/Enchiridion 2/.../Abstract-Landscape.png}, stored as {@code .../enchiridion_2/.../abstract-landscape.png}.
+     * The asset path as the translated jar names it, or null when that is the name asked for: legacy resource names are free
+     * (case, spaces), but the translated jars follow the modern resource pack rules, lower case with {@code _} for every other
+     * character (IC2 Classic reads {@code assets/ic2/sounds/Machines/Electro Furnace/ElectroFurnaceLoop.ogg}).
      */
-    private static String lowerAssets(String name) {
+    static String lowerAssets(String name) {
         int at = name.indexOf("assets/");
         if (at < 0) return null;
         String lower = name.substring(0, at) + org.kylepitcock.legacyconnector.core.Ids.normalizePath(name.substring(at));
@@ -144,11 +144,81 @@ public final class ResourceCompat {
 
     public static Enumeration<URL> getResources(ClassLoader loader, String name) throws IOException {
         List<URL> out = new ArrayList<>();
-        for (Enumeration<URL> e = loader.getResources(name); e.hasMoreElements(); ) out.add(legacy(e.nextElement()));
+        for (Enumeration<URL> e = loader.getResources(name); e.hasMoreElements(); ) {
+            URL original = e.nextElement();
+            URL converted = legacy(original);
+            // the jar: form may name an entry the translated jar does not have (a manifest it dropped); a caller that reads every
+            // META-INF/MANIFEST.MF (Logistics Pipes) treats the IOException as fatal, so such a URL stays in its readable union form
+            if (converted != original && !readable(converted)) converted = original;
+            out.add(converted);
+        }
         return Collections.enumeration(out);
     }
 
+    private static boolean readable(URL url) {
+        try (java.io.InputStream in = url.openStream()) {
+            return true;
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
+    }
+
+    /**
+     * {@code CodeSource.getLocation()} as legacy mods saw it. From 1.3 on, FML's class loaders (RelaunchClassLoader, then LaunchWrapper's
+     * LaunchClassLoader) built a class's code source from the URL of its class file, {@code jar:file:/path/mod.jar!/pkg/Name.class}; mods
+     * cut that at the {@code !} to find their jar (OpenComputers and Computronics mount their Lua files this way and found none with a
+     * plain {@code file:} URL). A jar answers {@code jar:file:/path/mod.jar!/}, which reads the same way. ModLoader-era mods (Beta 1.7.3,
+     * 1.2.5) were loaded by a plain URL class loader whose code source was the jar's {@code file:} URL, and folders stay {@code file:}.
+     *
+     * <p>A legacy mod's location is the jar the user installed, not the translated copy in the cache: a mod that reads its own jar
+     * expects the files it shipped (OpenOS's {@code lib/tools/programLocations.lua} is lower-cased in the translated jar, and the
+     * Lua {@code require} of the original name failed).</p>
+     */
     public static URL getLocation(CodeSource source) {
+        URL file = fileLocation(source);
+        if (file == null || !"file".equals(file.getProtocol())) return file;
+        var mod = recordOf(file);
+        if (mod != null) {
+            try {
+                file = mod.originalFile().toUri().toURL();
+            } catch (MalformedURLException | RuntimeException e) {
+                // keep the translated jar
+            }
+        }
+        if (!isArchive(file.getPath()) || mod != null && ("b1.7.3".equals(mod.version) || "1.2.5".equals(mod.version))) return file;
+        try {
+            return new URL("jar:" + file.toExternalForm() + "!/");
+        } catch (MalformedURLException e) {
+            return file;
+        }
+    }
+
+    private static boolean isArchive(String path) {
+        String lower = path == null ? "" : path.toLowerCase(java.util.Locale.ROOT);
+        return lower.endsWith(".jar") || lower.endsWith(".zip");
+    }
+
+    /** The legacy mod loaded from this (translated) jar, or null for a library or a modern jar. */
+    private static org.kylepitcock.legacyconnector.core.LegacyModRecord recordOf(URL file) {
+        Path path;
+        try {
+            path = Path.of(file.toURI()).normalize();
+        } catch (URISyntaxException | IllegalArgumentException e) {
+            return null;
+        }
+        for (var mod : org.kylepitcock.legacyconnector.core.LegacyMods.all()) {
+            try {
+                Path source = mod.sourceFile();
+                if (source != null && source.normalize().equals(path)) return mod;
+            } catch (RuntimeException ignored) {
+                // a record without a container
+            }
+        }
+        return null;
+    }
+
+    /** The jar or folder a class was loaded from as a {@code file:} URL (union URLs resolved), for code that needs the file itself. */
+    public static URL fileLocation(CodeSource source) {
         URL url = source.getLocation();
         if (url == null || !"union".equals(url.getProtocol())) return url;
         Matcher m = UNION.matcher(url.toString());
@@ -165,7 +235,7 @@ public final class ResourceCompat {
         String directory = "assets/arsmagica2/textures/items/spells/icons/";
         List<String> icons = new ArrayList<>();
         CodeSource source = anchor.getProtectionDomain().getCodeSource();
-        URL location = source == null ? null : getLocation(source);
+        URL location = source == null ? null : fileLocation(source);
         if (location == null || !location.getProtocol().equals("file")) return icons;
 
         Path path = Path.of(location.toURI());

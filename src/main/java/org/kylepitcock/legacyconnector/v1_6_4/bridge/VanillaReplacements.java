@@ -33,7 +33,14 @@ public final class VanillaReplacements {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Recipes");
     private static final Map<Item, Item> REPLACED = new IdentityHashMap<>();
 
+    /** Modern item id of a mod's item to the vanilla item that also serves wherever ingredients name it. */
+    private static final Map<String, String> STAND_INS = new java.util.concurrent.ConcurrentHashMap<>();
+
     private VanillaReplacements() {}
+
+    public static void standIn(String modItem, String vanillaItem) {
+        STAND_INS.put(modItem, vanillaItem);
+    }
 
     /** {@code replacement} took the id of the vanilla item {@code vanilla}, which the mod had cleared. */
     public static synchronized void note(Item vanilla, Item replacement) {
@@ -60,6 +67,13 @@ public final class VanillaReplacements {
         return BuiltInRegistries.ITEM.getKey(new ItemStack(item, 1, 0).mcc$modern().getItem()).toString();
     }
 
+    /** The same for a legacy stack a mod hands out (a broken cart's drop): the stack itself when its item was not replaced. */
+    public static ItemStack held(ItemStack stack) {
+        var modern = stack.mcc$modern();
+        var replaced = result(modern);
+        return replaced == modern ? stack : ItemStack.mcc$wrap(replaced);
+    }
+
     /** A recipe result naming a replaced vanilla item ({@code new ItemStack(Item.minecartEmpty)} carried the id) is the replacement. */
     public static net.minecraft.world.item.ItemStack result(net.minecraft.world.item.ItemStack stack) {
         synchronized (VanillaReplacements.class) {
@@ -71,6 +85,10 @@ public final class VanillaReplacements {
 
     /** Adds the replacement of every replaced vanilla item among the item ids an ingredient accepts. */
     public static void widen(Set<String> ingredientIds) {
+        for (String id : new ArrayList<>(ingredientIds)) {
+            String vanilla = STAND_INS.get(id);
+            if (vanilla != null) ingredientIds.add(vanilla);
+        }
         synchronized (VanillaReplacements.class) {
             if (REPLACED.isEmpty()) return;
         }

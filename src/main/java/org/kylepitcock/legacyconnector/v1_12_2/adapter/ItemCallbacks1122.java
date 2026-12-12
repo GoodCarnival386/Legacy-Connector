@@ -88,7 +88,8 @@ final class ItemCallbacks1122 {
         boolean damageBar = legacy.getHasSubtypes() && legacy.getMaxDamage() > 0;
         durabilityBar = damageBar || o("showDurabilityBar", S);
         durability = damageBar || o("getDurabilityForDisplay", S);
-        durabilityColor = damageBar || o("getRGBDurabilityForDisplay", S);
+        // 1.12 colours the bar from getDurabilityForDisplay; an item that answers that itself (charge) has no modern max damage to colour from
+        durabilityColor = durabilityBar || durability || o("getRGBDurabilityForDisplay", S);
         created = o("onCreated", S, W, P);
         entityItemUpdate = o("onEntityItemUpdate", legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem.class);
         sneakBypass = o("doesSneakBypassUse", S, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class, B, P);
@@ -168,12 +169,26 @@ final class ItemCallbacks1122 {
         net.minecraft.world.item.ItemStack held = player.getItemInHand(hand);
         EntityPlayer p = player(player);
         if (p == null) return InteractionResultHolder.pass(held);
+        int countBefore = held.getCount();
+        int damageBefore = held.getDamageValue();
+        var snapshot = held.copy();
         try {
             var r = legacy.onItemRightClick(world(level), p, hand(hand));
             if (r == null) return InteractionResultHolder.pass(held);
             net.minecraft.world.item.ItemStack out = held;
             // the held stack handed back stays the modern stack in the hand (its changes written to it), not a converted copy of it
             if (r.getResult() instanceof ItemStack s) out = s == p.getHeldItem(hand(hand)) ? player.getItemInHand(hand) : Stacks1122.toModernLive(s);
+            if (player.isCreative() && !snapshot.isEmpty()) {
+                Stacks1122.flushViews();
+                org.kylepitcock.legacyconnector.v1_12_2.entity.LiveStacks1122.flushAll();
+                // 1.12's PlayerInteractionManager gave a creative player's stack its old size and damage back (IC2's scrap box was used up)
+                if (out.isEmpty() && snapshot.getItem() != net.minecraft.world.item.Items.AIR && player.getItemInHand(hand).isEmpty()) {
+                    out = snapshot;
+                } else if (out.getItem() == snapshot.getItem()) {
+                    if (out.getCount() < countBefore) out.setCount(countBefore);
+                    if (out.isDamageableItem()) out.setDamageValue(damageBefore);
+                }
+            }
             // 1.12 never swung the arm for a successful right click in the air (processRightClick only reset the equip animation); a
             // modern SUCCESS swings it, and the swing called onEntitySwing: items that switch modes on a swing (Cavern's bow) switched on every shot
             return switch (r.getType()) {
@@ -510,7 +525,8 @@ final class ItemCallbacks1122 {
             Level level = context == null ? null : context.level();
             legacy.addInformation(Stacks1122.fromModern(stack), level == null ? null : world(level), out,
                     legacyconnector.v1_12_2.net.minecraft.client.util.ITooltipFlag.mcc$of(flag != null && flag.isAdvanced()));
-            for (String s : out) if (s != null && s != name) lines.add(net.minecraft.network.chat.Component.literal(s));
+            // both versions' getItemToolTip drew every line below the name in grey (a formatting code in the line still wins)
+            for (String s : out) if (s != null && s != name) lines.add(net.minecraft.network.chat.Component.literal(s).withStyle(net.minecraft.ChatFormatting.GRAY));
         } catch (RuntimeException | LinkageError e) {
             failure("addInformation", e);
         }

@@ -109,6 +109,7 @@ public final class Client1122 {
         // 1.12.2 fluids: textures and colours of their fluid types, render layers of those placed in the world
         modBus.addListener((net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent e) -> {
             if (present()) Fluids1122.onRegisterClientExtensions(e);
+            if (present()) BlockEffects1122.register(e);
         });
         // items whose model is built in (a mod's TileEntityItemStackRenderer or registerTESRItemStack): drawn by the legacy renderer
         modBus.addListener((net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent e) -> {
@@ -208,6 +209,7 @@ public final class Client1122 {
             if (baked != null) event.getModels().put(destination, baked);
         }
         BakedRegistry1122 registry = new BakedRegistry1122(event.getModels());
+        var meshesBefore = DynamicItemMeshes1122.registered();
         try {
             MinecraftForge.EVENT_BUS.post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.ModelBakeEvent(
                     legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelManager.mcc$instance(), registry,
@@ -228,7 +230,7 @@ public final class Client1122 {
             RenderErrors1122.report("wrapping the models of custom render types", e);
         }
         try {
-            DynamicItemMeshes1122.wrap(event.getModels());
+            DynamicItemMeshes1122.wrap(event.getModels(), meshesBefore, registry.putByName);
         } catch (RuntimeException | LinkageError e) {
             RenderErrors1122.report("installing dynamic item meshes", e);
         }

@@ -12,17 +12,25 @@ import legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.PopulateChunk
 
 /**
  * The terrain events 1.12.2 posted while it populated a chunk, before the mods' world generators ran: populate Pre, the biome
- * decorator's decorate Pre, ore Pre and Post (around vanilla's ores), decorate Post, populate Post. The modern generator makes the
- * vanilla features, so only the events go out; mods generate from them (ores on ore Post, structures on populate Post). Nothing is
- * built when no handler listens.
+ * decorator's decorate Pre, ore Pre and Post (around vanilla's ores), one Decorate per kind of decoration (terrain bus), decorate Post,
+ * populate Post. The modern generator makes the vanilla features, so only the events go out; mods generate from them (ores on ore Post,
+ * flowers on Decorate FLOWERS, structures on populate Post). A DENY result cannot take the modern feature away. Nothing is built when no
+ * handler listens.
  */
 public final class TerrainEvents1122 {
-    /** Handlers keep a chunk's state in plain fields between the events: one chunk at a time. */
-    private static final Object LOCK = new Object();
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/WorldGen");
     private static final java.util.concurrent.atomic.AtomicInteger FAILURES = new java.util.concurrent.atomic.AtomicInteger();
 
     private TerrainEvents1122() {}
+
+    /**
+     * Runs a legacy chunk event post with each handler under its mod's lock, the one that mod's world generators hold: 1.12.2/1.7.10 posted
+     * chunk load/unload/populate events and ran generators on the one server thread, so mods keep plain (unsynchronised) sets and fields
+     * shared between them, while here generation runs on the worldgen thread.
+     */
+    public static void exclusive(Runnable post) {
+        org.kylepitcock.legacyconnector.core.event.ReflectiveEventBus.withModLocks(post);
+    }
 
     public static boolean wanted() {
         var bus = MinecraftForge.EVENT_BUS;
@@ -30,6 +38,8 @@ public final class TerrainEvents1122 {
         return bus.mcc$hasListeners(PopulateChunkEvent.Pre.class) || bus.mcc$hasListeners(PopulateChunkEvent.Post.class)
                 || bus.mcc$hasListeners(PopulateChunkEvent.class) || bus.mcc$hasListeners(DecorateBiomeEvent.Pre.class)
                 || bus.mcc$hasListeners(DecorateBiomeEvent.Post.class) || bus.mcc$hasListeners(DecorateBiomeEvent.class)
+                || MinecraftForge.TERRAIN_GEN_BUS.mcc$hasListeners(DecorateBiomeEvent.Decorate.class)
+                || MinecraftForge.TERRAIN_GEN_BUS.mcc$hasListeners(DecorateBiomeEvent.class)
                 || ores.mcc$hasListeners(OreGenEvent.Pre.class) || ores.mcc$hasListeners(OreGenEvent.Post.class) || ores.mcc$hasListeners(OreGenEvent.class);
     }
 
@@ -42,18 +52,22 @@ public final class TerrainEvents1122 {
         rand.setSeed(chunkX * a + chunkZ * b ^ seed);
         BlockPos corner = new BlockPos(chunkX << 4, 0, chunkZ << 4);
         ChunkPos chunk = new ChunkPos(chunkX, chunkZ);
-        synchronized (LOCK) {
+        exclusive(() -> {
             try {
                 MinecraftForge.EVENT_BUS.post(new PopulateChunkEvent.Pre(generator, world, rand, chunkX, chunkZ, false));
                 MinecraftForge.EVENT_BUS.post(new DecorateBiomeEvent.Pre(world, rand, chunk));
                 MinecraftForge.ORE_GEN_BUS.post(new OreGenEvent.Pre(world, rand, corner));
                 MinecraftForge.ORE_GEN_BUS.post(new OreGenEvent.Post(world, rand, corner));
+                for (var type : DecorateBiomeEvent.Decorate.EventType.values()) {
+                    if (type == DecorateBiomeEvent.Decorate.EventType.CUSTOM) continue;
+                    MinecraftForge.TERRAIN_GEN_BUS.post(new DecorateBiomeEvent.Decorate(world, rand, chunk, corner, type));
+                }
                 MinecraftForge.EVENT_BUS.post(new DecorateBiomeEvent.Post(world, rand, chunk));
                 MinecraftForge.EVENT_BUS.post(new PopulateChunkEvent.Post(generator, world, rand, chunkX, chunkZ, false));
             } catch (RuntimeException | LinkageError e) {
                 int n = FAILURES.incrementAndGet();
                 if (n <= 3 || n % 500 == 0) LOG.error("A 1.12.2 terrain event handler failed in chunk {},{} ({} failures so far)", chunkX, chunkZ, n, e);
             }
-        }
+        });
     }
 }

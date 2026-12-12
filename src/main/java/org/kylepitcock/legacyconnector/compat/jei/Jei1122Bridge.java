@@ -838,8 +838,14 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
 
         /** The legacy layout of a recipe: the category's own code run on its wrapper. */
         Layout layoutOf(Recipe recipe) {
+            return layoutOf(recipe, null);
+        }
+
+        Layout layoutOf(Recipe recipe, legacyconnector.v1_12_2.mezz.jei.api.recipe.IFocus<?> focus) {
             Ingredients ingredients = new Ingredients();
             Layout layout = new Layout(legacy);
+            layout.focus = focus;
+            layout.ingredients = ingredients;
             try {
                 recipe.wrapper().getIngredients(ingredients);
                 if (recipe.wrapper() instanceof legacyconnector.v1_12_2.mezz.jei.api.recipe.wrapper.ICustomCraftingRecipeWrapper custom) {
@@ -855,7 +861,15 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
 
         @Override
         public void setRecipe(IRecipeLayoutBuilder builder, Recipe recipe, IFocusGroup focuses) {
-            layoutOf(recipe).emit(builder);
+            // categories whose slots cycle through several recipes narrow them to what was looked up (Thermal's Fluid Transposer)
+            legacyconnector.v1_12_2.mezz.jei.api.recipe.IFocus<?> focus = null;
+            try {
+                var first = focuses == null ? null : focuses.getAllFocuses().stream().findFirst().orElse(null);
+                if (first != null) focus = legacyFocus(first);
+            } catch (RuntimeException | LinkageError e) {
+                if (FAILED.add(legacy.getClass())) LOG.debug("1.12.2 JEI focus of {} not passed on: {}", uid, e.toString());
+            }
+            layoutOf(recipe, focus).emit(builder);
         }
 
         /** JEI 4 drew the background at the recipe's origin, then the category's extras and the wrapper's info, as legacy GUI drawing. */
@@ -1111,7 +1125,41 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
             return (legacyconnector.v1_12_2.mezz.jei.api.gui.IGuiIngredientGroup<T>) items;
         }
 
-        @Override public legacyconnector.v1_12_2.mezz.jei.api.recipe.IFocus<?> getFocus() { return null; }
+        legacyconnector.v1_12_2.mezz.jei.api.recipe.IFocus<?> focus;
+        /** What the wrapper declared: JEI 4 found recipes by it, not by the slot flags a category passes to init (Thermal's pyrolysis tank says "input" for its creosote output). */
+        Ingredients ingredients;
+
+        /** The slot's role: the declared flag, unless the wrapper lists the slot's content only as an output (or only as an input). */
+        RecipeIngredientRole roleOf(Slot<?> s) {
+            boolean declared = s.input;
+            RecipeIngredientRole fallback = declared ? RecipeIngredientRole.INPUT : RecipeIngredientRole.OUTPUT;
+            if (ingredients == null) return fallback;
+            Object first = null;
+            for (Object o : s.stacks) if (o != null) { first = o; break; }
+            if (first == null) return fallback;
+            Class<?> key = Ingredients.key(first.getClass());
+            boolean in = listed(ingredients.inputs.get(key), first);
+            boolean out = listed(ingredients.outputs.get(key), first);
+            if (in != out) return in ? RecipeIngredientRole.INPUT : RecipeIngredientRole.OUTPUT;
+            return fallback;
+        }
+
+        private static boolean listed(List<List<?>> lists, Object o) {
+            if (lists == null) return false;
+            for (List<?> l : lists) {
+                for (Object x : l) {
+                    if (x == null) continue;
+                    if (o instanceof legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack f && x instanceof legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack g) {
+                        if (f.isFluidEqual(g)) return true;
+                    } else if (o instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemStack a && x instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemStack b) {
+                        if (a.isItemEqual(b)) return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        @Override public legacyconnector.v1_12_2.mezz.jei.api.recipe.IFocus<?> getFocus() { return focus; }
         @Override public void setRecipeTransferButton(int posX, int posY) {}
         @Override public void setShapeless() { shapeless = true; }
 
@@ -1130,15 +1178,26 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
             }
         }
 
+        /** An input that is an ore also takes its deepslate variant (legacy code sees the same item), so a lookup of that finds the recipe. */
+        private static void addDeepslate(List<net.minecraft.world.item.ItemStack> stacks) {
+            for (var stack : List.copyOf(stacks)) {
+                var twin = org.kylepitcock.legacyconnector.v1_12_2.bridge.TwinOres1122.deepslateForm(stack.getItem());
+                if (twin != null && stacks.stream().noneMatch(o -> o.is(twin))) {
+                    stacks.add(new net.minecraft.world.item.ItemStack(twin.builtInRegistryHolder(), stack.getCount(), stack.getComponentsPatch()));
+                }
+            }
+        }
+
         /** The legacy slots as modern ones (an item slot's item sat one pixel inside its frame). */
         void emit(IRecipeLayoutBuilder builder) {
             for (var e : items.slots.entrySet()) {
                 int index = e.getKey();
                 var s = e.getValue();
-                IRecipeSlotBuilder slot = builder.addSlot(s.input ? RecipeIngredientRole.INPUT : RecipeIngredientRole.OUTPUT, s.x + s.insetX, s.y + s.insetY);
+                IRecipeSlotBuilder slot = builder.addSlot(roleOf(s), s.x + s.insetX, s.y + s.insetY);
                 List<net.minecraft.world.item.ItemStack> stacks = new ArrayList<>();
                 // a slot of an ingredient type of the mod's own (Mekanism's gases) holds objects of that type: left out, not bridged
                 for (Object o : s.stacks) if (o instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemStack st && !st.isEmpty()) stacks.add(Stacks1122.toModern(st));
+                if (s.input) addDeepslate(stacks);
                 slot.addItemStacks(stacks);
                 if (s.background != null) slot.setBackground(modern(s.background), -1, -1);
                 if (!items.tooltips.isEmpty()) {
@@ -1160,7 +1219,7 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
             for (var e : fluids.slots.entrySet()) {
                 int index = e.getKey();
                 var s = e.getValue();
-                IRecipeSlotBuilder slot = builder.addSlot(s.input ? RecipeIngredientRole.INPUT : RecipeIngredientRole.OUTPUT, s.x, s.y);
+                IRecipeSlotBuilder slot = builder.addSlot(roleOf(s), s.x, s.y);
                 List<net.neoforged.neoforge.fluids.FluidStack> stacks = new ArrayList<>();
                 for (Object o : s.stacks) {
                     var m = o instanceof legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack st ? FluidBridge1122.toModern(st) : null;

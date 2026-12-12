@@ -65,6 +65,7 @@ public class OreDictionary {
      */
     public static int[] getOreIDs(ItemStack stack) {
         if (stack == null || stack.getItem() == null) return new int[0];
+        drainPending(); // registrations made before their block had an item (Forestry's ores) count too
         java.util.TreeSet<Integer> found = new java.util.TreeSet<>();
         Map<Integer, List<Integer>> forItem = byItem.get(stack.getItem());
         if (forItem != null) {

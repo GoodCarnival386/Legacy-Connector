@@ -99,6 +99,13 @@ public class RegistryBuilder<T> {
         return this;
     }
 
+    public RegistryBuilder<T> add(IForgeRegistry.MissingFactory<T> factory) {
+        return set(factory);
+    }
+
+    public RegistryBuilder<T> missing(IForgeRegistry.MissingFactory<T> factory) {
+        return set(factory);
+    }
     public ResourceLocation mcc$name() {
         return registryName;
     }

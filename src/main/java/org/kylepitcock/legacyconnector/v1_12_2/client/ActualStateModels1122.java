@@ -62,15 +62,31 @@ final class ActualStateModels1122 {
                 if (!Legacy1122Block.overrides(block, "getActualState", S, A, P)) continue;
                 // the models of the metadata states, as baked from the modern blockstate file
                 BakedModel[] byMeta = new BakedModel[16];
+                boolean custom = false;
                 for (int meta = 0; meta < 16; meta++) {
-                    BakedModel m = models.get(BlockModelShaper.stateToModelLocation(modern.stateForMeta(meta)));
-                    if (m instanceof View) m = null; // wrapped already
+                    BakedModel m = models.get(BlockModelShaper.stateToModelLocation(org.kylepitcock.legacyconnector.v1_12_2.bridge.SubtypeBlocks1122.canonical(modern.stateForMeta(meta))));
+                    if (m instanceof Models1122.ModernView || m instanceof View) custom = true; // a mod model: it is asked with the actual state itself
                     byMeta[meta] = m;
                 }
-                // A mod's own model (custom loader) is wrapped too when a state beyond the metadata has a model of its own: each variant of the
-                // blockstate file was baked into its own model instance, and an instance cannot turn into its sibling. 1.12 drew the variant of
-                // the actual state (The Betweenlands' stacked plants: is_top picks the leaf tuft or the stalk, each a nested loader model; every
-                // block drew the metadata state's tuft). A mod model with one instance for all states has no such model and stays unwrapped.
+                boolean putStates = false;
+                if (!put.isEmpty()) {
+                    for (IBlockState state : block.getBlockState().getValidStates()) {
+                        if (put.containsKey(StatesBridge1122.canonical(state))) {
+                            putStates = true;
+                            break;
+                        }
+                    }
+                }
+                // a mod's loader model drawn for states beyond the metadata (connections): those states have models of their own
+                if (!putStates) {
+                    for (IBlockState state : block.getBlockState().getValidStates()) {
+                        if (CustomModels1122.isStateModel(own.get(state))) {
+                            putStates = true;
+                            break;
+                        }
+                    }
+                }
+                if (custom && !putStates) continue;
                 // every legacy state: its own model if it has one, else its metadata's model (1.12 had a variant for each)
                 Map<IBlockState, BakedModel> byState = new HashMap<>();
                 boolean differs = false;
@@ -88,7 +104,7 @@ final class ActualStateModels1122 {
                 if (!differs) continue;
                 for (int meta = 0; meta < 16; meta++) {
                     if (byMeta[meta] == null) continue;
-                    ModelResourceLocation location = BlockModelShaper.stateToModelLocation(modern.stateForMeta(meta));
+                    ModelResourceLocation location = BlockModelShaper.stateToModelLocation(org.kylepitcock.legacyconnector.v1_12_2.bridge.SubtypeBlocks1122.canonical(modern.stateForMeta(meta)));
                     models.put(location, new View(byMeta[meta], block, byState));
                     wrapped++;
                 }

@@ -26,7 +26,7 @@ public class StateMap extends StateMapperBase {
         if (name == null) {
             path = state.getBlock().getRegistryName().toString();
         } else {
-            // 1.12's StateMap: "<block's namespace>:<value><suffix>" (Wizardry's runestones: ebwizardry:fire_runestone, not minecraft:)
+            // vanilla: String.format("%s:%s", the block's own namespace, property value); without it ebwizardry:crystal_block asked for minecraft:magic_crystal_block
             path = state.getBlock().getRegistryName().getNamespace() + ":" + ((IProperty) name).getName(map.remove(name));
         }
         if (suffix != null) path += suffix;
