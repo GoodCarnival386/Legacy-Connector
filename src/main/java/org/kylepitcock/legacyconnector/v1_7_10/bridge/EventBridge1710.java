@@ -1078,9 +1078,17 @@ public final class EventBridge1710 {
         gameBus.addListener((net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent e) -> {
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.MouseEvent.class)) return;
             if (!mouseEventsInGame()) return;
+            int wheel = (int) Math.signum(e.getScrollDeltaY()) * 120;
             var event = new legacyconnector.v1_7_10.net.minecraftforge.client.event.MouseEvent((int) e.getMouseX(), (int) e.getMouseY(), 0, 0,
-                    (int) Math.signum(e.getScrollDeltaY()) * 120, -1, false);
-            if (forge().post(event)) e.setCanceled(true);
+                    wheel, -1, false);
+            // handlers read the wheel through LWJGL (Mouse.getEventDWheel()), as vanilla did, not from the event: without the event's own wheel it
+            // answered the last SCREEN scroll, always the same direction (Fisk's speedsters could lower their speed setting but never raise it)
+            legacyconnector.v1_7_10.org.lwjgl.input.Mouse.mcc$setEventWheel(wheel, true);
+            try {
+                if (forge().post(event)) e.setCanceled(true);
+            } finally {
+                legacyconnector.v1_7_10.org.lwjgl.input.Mouse.mcc$setEventWheel(0, false);
+            }
         });
         // Forge 1.7.10 posted MouseEvent for plain mouse movement too (button -1, dx/dy = movement, positive y up)
         double[] lastPos = {Double.NaN, Double.NaN};

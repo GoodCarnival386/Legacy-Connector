@@ -33,6 +33,21 @@ public final class SpawnerAnimals {
         return 0;
     }
 
+    /**
+     * The initial animals of a chunk a legacy generator populates: the modern chunk-generation spawning of the generation region (the
+     * biome's creature list and its creature probability, as 1.7.10 used the biome's; entities are added the way vanilla does it for a
+     * freshly generated chunk).
+     */
     public static void performWorldGenSpawning(World world, BiomeGenBase biome, int x, int z, int width, int height, Random random) {
+        if (world == null) return;
+        if (!(world.mcc$access() instanceof net.minecraft.world.level.ServerLevelAccessor server)) return;
+        try {
+            var pos = new net.minecraft.core.BlockPos(x + width / 2, server.getSeaLevel(), z + height / 2);
+            var chunk = new net.minecraft.world.level.ChunkPos(pos);
+            net.minecraft.world.level.NaturalSpawner.spawnMobsForChunkGeneration(server, server.getBiome(pos), chunk,
+                    net.minecraft.util.RandomSource.create(random == null ? 0L : random.nextLong()));
+        } catch (RuntimeException e) {
+            // generation must not fail for its animals
+        }
     }
 }

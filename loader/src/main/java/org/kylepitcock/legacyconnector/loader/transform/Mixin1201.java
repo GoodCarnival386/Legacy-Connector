@@ -100,6 +100,12 @@ final class Mixin1201 {
         return null;
     }
 
+    /** A class dropped from its config stays in the jar: without {@code @Mixin} it is a plain class, so a later load of it (Mixin: "Illegal classload request for accessor mixin") cannot fail. */
+    private static void stripMixinMarker(ClassNode node) {
+        if (node.invisibleAnnotations != null) node.invisibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
+        if (node.visibleAnnotations != null) node.visibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
+    }
+
     /** Fixes the annotations of one class (already renamed to Mojang class names); records it in {@code st} when it must be dropped from its config. */
     static int apply(ClassNode node, Map<String, String> srg, Mc1201Hierarchy h, Mc1201Tables t, Stats st) {
         return apply(node, srg, h, t, st, java.util.function.UnaryOperator.identity());
@@ -183,6 +189,14 @@ final class Mixin1201 {
         if (shadow != null) {
             st.dropped.add(node.name + " (@Shadow " + shadow + " does not exist in " + targets.get(0) + ")");
             st.droppedClasses.add(node.name);
+            stripMixinMarker(node);
+            return 0;
+        }
+        // a class mixin cannot target a Minecraft class that is an interface in 1.21.1 (SpriteResourceLoader): Mixin refuses it at config load
+        if (!targets.isEmpty() && (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0
+                && targets.stream().allMatch(Mc1201Migration.CLASSES_THAT_BECAME_INTERFACES::contains)) {
+            st.dropped.add(node.name + " (target " + targets.get(0) + " is an interface in 1.21.1)");
+            st.droppedClasses.add(node.name);
             return 0;
         }
         // a mixin whose targets are all gone from 1.21.1 cannot apply
@@ -196,6 +210,7 @@ final class Mixin1201 {
             if (!anyPresent && missing != null) {
                 st.dropped.add(node.name + " (target " + missing + ")");
                 st.droppedClasses.add(node.name);
+                stripMixinMarker(node);
                 return 0;
             }
         }
@@ -220,7 +235,9 @@ final class Mixin1201 {
             "net/minecraft/server/level/WorldGenRegion.cache", "worldGenRegionCache",
             "net/minecraft/client/renderer/ShaderInstance.blend", "shaderInstanceBlend",
             "com/mojang/blaze3d/vertex/VertexFormat.offsets", "vertexFormatOffsets",
-            "net/minecraft/world/entity/AreaEffectCloud.effects", "areaEffectCloudEffects");
+            "net/minecraft/world/entity/AreaEffectCloud.effects", "areaEffectCloudEffects",
+            "net/minecraft/network/syncher/SynchedEntityData.itemsById", "synchedEntityDataItemsById",
+            "net/minecraft/network/syncher/SynchedEntityData.lock", "synchedEntityDataLock");
 
     /**
      * An abstract {@code @Accessor getX()} of a field in {@link #REMOVED_INSTANCE_FIELDS} cannot apply (Mixin fails with "No candidates", or the class is dropped and
@@ -339,6 +356,11 @@ final class Mixin1201 {
             if (a == null) continue;
             String name = null;
             if (a.values != null) for (int i = 0; i + 1 < a.values.size(); i += 2) if ("value".equals(a.values.get(i)) && a.values.get(i + 1) instanceof String v) name = v;
+            if (name == null && acc != null && inv == null) { // @Accessor without a value: getEffect / setEffect / isX name the field
+                String n = m.name;
+                n = n.startsWith("get") || n.startsWith("set") ? n.substring(3) : n.startsWith("is") ? n.substring(2) : "";
+                if (!n.isEmpty()) name = Character.toLowerCase(n.charAt(0)) + n.substring(1);
+            }
             if (name == null || name.startsWith("<") || name.matches("[fm]_\\d+_.*")) continue; // an SRG name not mapped here: unknown, not absent
             Boolean found;
             if (inv != null) {
@@ -654,25 +676,27 @@ final class Mixin1201 {
     }
 
     /**
-     * A {@code @Shadow} method that 1.21.1 moved from the mixin's target into a superclass (ServerGamePacketListenerImpl.isSingleplayerOwner went to
-     * ServerCommonPacketListenerImpl): Mixin only finds shadow methods declared in the target class itself. Same remedy as for fields: the shadow goes and the
-     * mixin's own calls name the declaring superclass. Returns the number of methods retargeted.
+     * An abstract {@code @Shadow} method the 1.21.1 target no longer declares itself but inherits from a Minecraft superclass (AbstractMinecart.getHurtTime moved
+     * to VehicleEntity): Mixin does not find it in the target class and refuses the whole mixin. The shadow is removed and the mixin's calls go to the declaring class.
      */
     static int retargetInheritedShadowMethods(ClassNode node, List<String> targets, Mc1201Hierarchy h) {
         if (targets.size() != 1) return 0;
         String target = targets.get(0);
         if (!target.startsWith("net/minecraft/") || McMembers1201.get(target) == null) return 0;
         McMembers1201.Members own = McMembers1201.get(target);
-        java.util.Map<String, String> owners = new java.util.HashMap<>(); // name + desc -> declaring superclass
+        java.util.Map<String, String> owners = new java.util.HashMap<>(); // name+desc -> declaring superclass
         for (MethodNode m : node.methods) {
-            if ((m.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) == 0 || (m.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0) continue;
-            if (!plainShadow(m.invisibleAnnotations, m.visibleAnnotations)) continue;
+            if ((m.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) == 0) continue;
+            if (!hasShadow(m.invisibleAnnotations) && !hasShadow(m.visibleAnnotations)) continue;
+            if (shadowHasPrefix(m.invisibleAnnotations) || shadowHasPrefix(m.visibleAnnotations)) continue;
             String key = m.name + m.desc;
             if (own.methods().contains(key)) continue;
-            for (String sup : h.supers(target)) {
-                String declaring = declaringMethodClass(sup, key, h, new java.util.HashSet<>());
-                if (declaring != null && declaring.startsWith("net/minecraft/")) { owners.put(key, declaring); break; }
+            String declaring = null;
+            for (String s : h.supers(target)) {
+                declaring = declaringClass(s, key, h, new java.util.HashSet<>(), true);
+                if (declaring != null) break;
             }
+            if (declaring != null && declaring.startsWith("net/minecraft/")) owners.put(key, declaring);
         }
         if (owners.isEmpty()) return 0;
         for (MethodNode m : node.methods) {
@@ -682,29 +706,22 @@ final class Mixin1201 {
                 if (declaring != null) mi.owner = declaring;
             }
         }
-        node.methods.removeIf(m -> (m.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) != 0 && owners.containsKey(m.name + m.desc) && plainShadow(m.invisibleAnnotations, m.visibleAnnotations));
+        node.methods.removeIf(m -> (m.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) != 0 && owners.containsKey(m.name + m.desc)
+                && (hasShadow(m.invisibleAnnotations) || hasShadow(m.visibleAnnotations)));
         return owners.size();
     }
 
-    private static String declaringMethodClass(String owner, String key, Mc1201Hierarchy h, java.util.Set<String> seen) {
-        if (owner.startsWith("java/") || !seen.add(owner)) return null;
-        McMembers1201.Members mm = McMembers1201.get(owner);
-        if (mm == null) return null;
-        if (mm.methods().contains(key)) return owner;
-        for (String s : h.supers(owner)) {
-            String r = declaringMethodClass(s, key, h, seen);
-            if (r != null) return r;
-        }
-        return null;
+    private static String declaringClass(String owner, String fieldKey, Mc1201Hierarchy h, java.util.Set<String> seen) {
+        return declaringClass(owner, fieldKey, h, seen, false);
     }
 
-    private static String declaringClass(String owner, String fieldKey, Mc1201Hierarchy h, java.util.Set<String> seen) {
+    private static String declaringClass(String owner, String fieldKey, Mc1201Hierarchy h, java.util.Set<String> seen, boolean method) {
         if (owner.startsWith("java/") || !seen.add(owner)) return null;
         McMembers1201.Members mm = McMembers1201.get(owner);
         if (mm == null) return null;
-        if (mm.fields().contains(fieldKey)) return owner;
+        if ((method ? mm.methods() : mm.fields()).contains(fieldKey)) return owner;
         for (String s : h.supers(owner)) {
-            String r = declaringClass(s, fieldKey, h, seen);
+            String r = declaringClass(s, fieldKey, h, seen, method);
             if (r != null) return r;
         }
         return null;

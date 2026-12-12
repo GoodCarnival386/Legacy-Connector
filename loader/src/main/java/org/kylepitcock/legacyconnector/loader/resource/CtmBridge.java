@@ -45,19 +45,23 @@ final class CtmBridge {
             Matcher m = TEXTURE.matcher(meta.getKey());
             if (png == null || !m.matches()) continue;
             try {
-                convert(new Sheet(m.group(1), m.group(2), m.group(3), png, meta.getValue()), output);
+                convert(new Sheet(m.group(1), m.group(2), m.group(3), png, meta.getValue()), pngs, output);
             } catch (IOException | RuntimeException e) {
                 // a texture this cannot slice keeps its sheet
             }
         }
     }
 
-    private static void convert(Sheet sheet, Map<String, byte[]> output) throws IOException {
+    private static void convert(Sheet sheet, Map<String, byte[]> pngsOf, Map<String, byte[]> output) throws IOException {
         JsonElement root = JsonParser.parseString(new String(sheet.meta(), StandardCharsets.UTF_8));
         if (!root.isJsonObject() || !root.getAsJsonObject().has("ctm") || !root.getAsJsonObject().get("ctm").isJsonObject()) return;
         JsonObject ctm = root.getAsJsonObject().getAsJsonObject("ctm");
         if (!ctm.has("type") || !ctm.get("type").isJsonPrimitive()) return;
         String type = ctm.get("type").getAsString().toLowerCase(java.util.Locale.ROOT);
+        if (type.equals("ctm")) {
+            convertCompact(sheet, ctm, pngsOf, output);
+            return;
+        }
         boolean random = type.equals("random") || type.equals("r");
         if (!random && !type.equals("pattern")) return;
         int size = ctm.has("extra") && ctm.get("extra").isJsonObject() && ctm.getAsJsonObject("extra").has("size")
@@ -94,5 +98,61 @@ final class CtmBridge {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         ImageIO.write(image, "png", out);
         return out.toByteArray();
+    }
+
+    // Quadrant order of the CTM mod's sheet: bottom-left, bottom-right, top-right, top-left; the cell (4x4 grid) each state takes per quadrant
+    private static final int[] FULL = {4, 5, 1, 0};
+    private static final int[] VERTICAL = {6, 7, 3, 2};
+    private static final int[] HORIZONTAL = {12, 13, 9, 8};
+    private static final int[] INNER = {14, 15, 11, 10};
+    /** Destination of each quadrant in a tile (column, row): bottom-left, bottom-right, top-right, top-left. */
+    private static final int[][] QUADRANT = {{0, 1}, {1, 1}, {1, 0}, {0, 0}};
+
+    /**
+     * The CTM mod's {@code ctm} type: the sprite is the unconnected tile and a second sheet ({@code extra} texture, 2x2 tiles) holds sixteen
+     * quarter pieces: for each quadrant the cell where it is joined on both sides with the diagonal joined (FULL), only vertically,
+     * only horizontally, or on both sides but not the diagonal (INNER). Continuity's {@code ctm_compact} takes five tiles that show one such
+     * state in all four quadrants (0 unconnected, 1 full, 2 vertical, 3 horizontal, 4 inner corner), so those are cut out here.
+     */
+    private static void convertCompact(Sheet sheet, JsonObject ctm, Map<String, byte[]> pngsOf, Map<String, byte[]> output) throws IOException {
+        if (!ctm.has("textures") || !ctm.get("textures").isJsonArray() || ctm.getAsJsonArray("textures").isEmpty()) return;
+        String ref = ctm.getAsJsonArray("textures").get(0).getAsString();
+        int colon = ref.indexOf(':');
+        String ns = colon < 0 ? sheet.namespace() : ref.substring(0, colon);
+        String rest = colon < 0 ? ref : ref.substring(colon + 1);
+        int slash = rest.indexOf('/');
+        if (slash < 0) return;
+        String sub = rest.substring(slash + 1);
+        byte[] extraPng = null;
+        for (String folder : new String[] {rest.substring(0, slash), "block", "blocks"}) {
+            extraPng = pngsOf.get("assets/" + ns + "/textures/" + folder + "/" + sub + ".png");
+            if (extraPng != null) break;
+        }
+        if (extraPng == null) return;
+        BufferedImage extra = ImageIO.read(new ByteArrayInputStream(extraPng));
+        BufferedImage base = ImageIO.read(new ByteArrayInputStream(sheet.png()));
+        if (extra == null || base == null || extra.getWidth() != extra.getHeight() || extra.getWidth() % 4 != 0 || extra.getHeight() < 4) return;
+        int piece = extra.getWidth() / 4;
+        int tile = piece * 2;
+        // the base sprite may use another resolution than the sheet: scale it (nearest) to the tile size
+        BufferedImage baseTile = new BufferedImage(tile, tile, BufferedImage.TYPE_INT_ARGB);
+        for (int x = 0; x < tile; x++) {
+            for (int y = 0; y < tile; y++) baseTile.setRGB(x, y, base.getRGB(x * base.getWidth() / tile, y * base.getHeight() / tile));
+        }
+        int[][] states = {null, FULL, VERTICAL, HORIZONTAL, INNER};
+        String dir = "assets/minecraft/optifine/ctm/legacyconnector/" + sheet.namespace() + "/" + sheet.folder() + "_" + sheet.path().replace('/', '_');
+        for (int t = 0; t < 5; t++) {
+            BufferedImage out = new BufferedImage(tile, tile, BufferedImage.TYPE_INT_ARGB);
+            for (int q = 0; q < 4; q++) {
+                int dx = QUADRANT[q][0] * piece, dy = QUADRANT[q][1] * piece;
+                BufferedImage src = states[t] == null ? baseTile : extra;
+                int sx = states[t] == null ? dx : (states[t][q] % 4) * piece;
+                int sy = states[t] == null ? dy : (states[t][q] / 4) * piece;
+                for (int x = 0; x < piece; x++) for (int y = 0; y < piece; y++) out.setRGB(dx + x, dy + y, src.getRGB(sx + x, sy + y));
+            }
+            output.put(dir + "/" + t + ".png", write(out));
+        }
+        String props = "method=ctm_compact\ntiles=0-4\nmatchTiles=" + sheet.namespace() + ':' + sheet.folder() + '/' + sheet.path() + "\n";
+        output.put(dir + "/ctm.properties", props.getBytes(StandardCharsets.UTF_8));
     }
 }
