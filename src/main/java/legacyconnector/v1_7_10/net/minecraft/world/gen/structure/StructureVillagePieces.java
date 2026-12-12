@@ -74,6 +74,20 @@ public class StructureVillagePieces {
             this.field_143014_b = tag.getByte("Desert") == 1;
         }
 
+        /**
+         * Whether this piece belongs to a village legacy code lays out itself (its start has the world's chunk manager): then its wells, roads and
+         * villagers are built here. The starts and roads that stand for a modern village have none, and the modern village builds its own.
+         */
+        boolean mcc$legacyLayout() {
+            return this.mcc$startPiece != null && this.mcc$startPiece.worldChunkMngr != null;
+        }
+
+        /** The biome look of a start piece, which is made before its village has one. */
+        void mcc$own(Start start) {
+            this.mcc$startPiece = start;
+            this.field_143014_b = start.inDesert;
+        }
+
         protected StructureComponent getNextComponentNN(Start start, List list, Random rand, int y, int offset) {
             switch (this.coordBaseMode) {
                 case 0:
@@ -134,8 +148,57 @@ public class StructureVillagePieces {
 
         /** Builds the vanilla building of this plot inside {@code clip}. */
         protected boolean mcc$build(String kind, World world, Random rand, StructureBoundingBox clip) {
-            org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaVillageBuildings.place(kind, this.field_143014_b, this.coordBaseMode, this.boundingBox, world, rand, clip);
+            if (!this.mcc$legacyLayout()) {
+                org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaVillageBuildings.place(kind, this.field_143014_b, this.coordBaseMode, this.boundingBox, world, rand, clip);
+                return true;
+            }
+            int ground = this.mcc$surface(world);
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaVillageBuildings.place(kind, this.field_143014_b, this.coordBaseMode, this.boundingBox, world, rand, clip, ground);
+            int profession = switch (kind) {
+                case "library" -> 1;
+                case "church" -> 2;
+                case "smithy" -> 3;
+                case "hall" -> 4;
+                case "field", "large_field" -> -1;
+                default -> 0;
+            };
+            if (profession >= 0) this.mcc$settle(world, clip, ground, profession);
             return true;
+        }
+
+        private int mcc$surface = Integer.MIN_VALUE;
+
+        /** The air above the ground at the plot: one height for every chunk the piece crosses, asked of the generator once. */
+        protected int mcc$surface(World world) {
+            if (this.mcc$surface == Integer.MIN_VALUE) {
+                this.mcc$surface = org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaVillageBuildings.surface(world, this.boundingBox);
+            }
+            return this.mcc$surface;
+        }
+
+        /** Puts the building's villager on a free floor near its middle, once (by the chunk that holds the middle). */
+        private void mcc$settle(World world, StructureBoundingBox clip, int ground, int profession) {
+            int cx = (this.boundingBox.minX + this.boundingBox.maxX) / 2, cz = (this.boundingBox.minZ + this.boundingBox.maxZ) / 2;
+            if (this.villagersSpawned > 0 || cx < clip.minX || cx > clip.maxX || cz < clip.minZ || cz > clip.maxZ) return;
+            for (int r = 0; r <= 3; r++) {
+                for (int x = Math.max(cx - r, clip.minX); x <= Math.min(cx + r, clip.maxX); x++) {
+                    for (int z = Math.max(cz - r, clip.minZ); z <= Math.min(cz + r, clip.maxZ); z++) {
+                        if (Math.max(Math.abs(x - cx), Math.abs(z - cz)) != r) continue;
+                        for (int y = ground - 1; y <= ground + 2; y++) {
+                            if (!world.isAirBlock(x, y, z) || !world.isAirBlock(x, y + 1, z) || !world.getBlock(x, y - 1, z).getMaterial().blocksMovement()) continue;
+                            this.villagersSpawned = 1;
+                            org.kylepitcock.legacyconnector.v1_7_10.bridge.VillagerBridge.spawn(world, profession, x + 0.5D, y, z + 0.5D);
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+
+        /** Sets a block of this piece in its biome's material, at world coordinates. */
+        protected void mcc$set(World world, StructureBoundingBox clip, int x, int y, int z, Block block) {
+            if (!clip.isVecInside(x, y, z)) return;
+            world.setBlock(x, y, z, this.func_151558_b(block, 0), this.func_151557_c(block, 0), 2);
         }
 
         protected static boolean canVillageGoDeeper(StructureBoundingBox box) {
@@ -231,8 +294,46 @@ public class StructureVillagePieces {
             this.boundingBox = new StructureBoundingBox(x, 64, z, x + 6 - 1, 78, z + 6 - 1);
         }
 
+        /** The village's first roads: one from the middle of each side. */
+        @Override
+        public void buildComponent(StructureComponent parent, List list, Random rand) {
+            if (!this.mcc$legacyLayout() || !(parent instanceof Start start)) return;
+            StructureBoundingBox b = this.boundingBox;
+            int y = b.maxY - 4, type = this.getComponentType();
+            mcc$nextRoad(start, list, rand, b.minX - 1, y, b.minZ + 1, 1, type);
+            mcc$nextRoad(start, list, rand, b.maxX + 1, y, b.minZ + 1, 3, type);
+            mcc$nextRoad(start, list, rand, b.minX + 1, y, b.minZ - 1, 2, type);
+            mcc$nextRoad(start, list, rand, b.minX + 1, y, b.maxZ + 1, 0, type);
+        }
+
+        /** A walled two by two pool under a roof on four posts, with a gravel walk around it. */
         @Override
         public boolean addComponentParts(World world, Random rand, StructureBoundingBox box) {
+            if (!this.mcc$legacyLayout()) return true;
+            int ground = this.mcc$surface(world);
+            StructureBoundingBox b = this.boundingBox;
+            for (int x = Math.max(b.minX, box.minX); x <= Math.min(b.maxX, box.maxX); x++) {
+                for (int z = Math.max(b.minZ, box.minZ); z <= Math.min(b.maxZ, box.maxZ); z++) {
+                    int dx = Math.min(x - b.minX, b.maxX - x), dz = Math.min(z - b.minZ, b.maxZ - z);
+                    boolean walk = dx == 0 || dz == 0, pool = dx == 2 && dz == 2, post = dx == 1 && dz == 1;
+                    for (int y = ground; y <= ground + 4; y++) if (!world.isAirBlock(x, y, z)) this.mcc$set(world, box, x, y, z, Blocks.air);
+                    for (int y = ground - 1; y > ground - 5; y--) {
+                        this.mcc$set(world, box, x, y, z, walk && y == ground - 1 ? Blocks.gravel : pool && y > ground - 4 ? Blocks.water : Blocks.cobblestone);
+                    }
+                    // down to the terrain where the ground falls away
+                    for (int y = ground - 5; y > Math.max(1, ground - 16); y--) {
+                        if (world.getBlock(x, y, z).getMaterial().blocksMovement()) break;
+                        this.mcc$set(world, box, x, y, z, Blocks.cobblestone);
+                    }
+                    if (walk) continue;
+                    if (!pool) this.mcc$set(world, box, x, ground, z, Blocks.cobblestone);
+                    if (post) {
+                        this.mcc$set(world, box, x, ground + 1, z, Blocks.fence);
+                        this.mcc$set(world, box, x, ground + 2, z, Blocks.fence);
+                    }
+                    this.mcc$set(world, box, x, ground + 3, z, Blocks.cobblestone);
+                }
+            }
             return true;
         }
     }
@@ -247,8 +348,63 @@ public class StructureVillagePieces {
             this.boundingBox = box;
         }
 
+        /** The longest road from a point that meets nothing: three wide, in steps of seven blocks; null when not even the shortest fits. */
+        public static StructureBoundingBox func_74933_a(Start start, List list, Random rand, int x, int y, int z, int facing) {
+            for (int steps = 3 + rand.nextInt(3); steps > 0; steps--) {
+                StructureBoundingBox box = StructureBoundingBox.getComponentToAddBoundingBox(x, y, z, 0, 0, 0, 3, 3, steps * 7, facing);
+                if (StructureComponent.findIntersecting(list, box) == null) return box;
+            }
+            return null;
+        }
+
+        /** Buildings at uneven distances along both sides, and where any stand, side roads from the far end two times in three. */
+        @Override
+        public void buildComponent(StructureComponent parent, List list, Random rand) {
+            if (!this.mcc$legacyLayout() || !(parent instanceof Start start)) return;
+            boolean alongX = (this.coordBaseMode & 1) == 1;
+            int length = alongX ? this.boundingBox.getXSize() : this.boundingBox.getZSize();
+            boolean lived = false;
+            for (int side = 0; side < 2; side++) {
+                for (int at = rand.nextInt(5); at < length - 8; at += 2 + rand.nextInt(5)) {
+                    StructureComponent house = side == 0 ? this.getNextComponentNN(start, list, rand, 0, at) : this.getNextComponentPP(start, list, rand, 0, at);
+                    if (house == null || house.getBoundingBox() == null) continue;
+                    lived = true;
+                    at += alongX ? house.getBoundingBox().getXSize() : house.getBoundingBox().getZSize();
+                }
+            }
+            if (!lived) return;
+            StructureBoundingBox b = this.boundingBox;
+            int type = this.getComponentType();
+            // the three blocks at the end of this road
+            int endX = this.coordBaseMode == 3 ? b.maxX - 2 : b.minX, endZ = this.coordBaseMode == 0 ? b.maxZ - 2 : b.minZ;
+            if (rand.nextInt(3) > 0) {
+                if (alongX) mcc$nextRoad(start, list, rand, endX, b.minY, b.minZ - 1, 2, type);
+                else mcc$nextRoad(start, list, rand, b.minX - 1, b.minY, endZ, 1, type);
+            }
+            if (rand.nextInt(3) > 0) {
+                if (alongX) mcc$nextRoad(start, list, rand, endX, b.minY, b.maxZ + 1, 0, type);
+                else mcc$nextRoad(start, list, rand, b.maxX + 1, b.minY, endZ, 3, type);
+            }
+        }
+
+        /** The road lies on the terrain as it finds it: gravel on land, planks over water, nothing over the void. */
         @Override
         public boolean addComponentParts(World world, Random rand, StructureBoundingBox box) {
+            if (!this.mcc$legacyLayout()) return true;
+            StructureBoundingBox b = this.boundingBox;
+            for (int x = Math.max(b.minX, box.minX); x <= Math.min(b.maxX, box.maxX); x++) {
+                for (int z = Math.max(b.minZ, box.minZ); z <= Math.min(b.maxZ, box.maxZ); z++) {
+                    int y = world.getTopSolidOrLiquidBlock(x, z) - 1;
+                    if (y <= 1) continue;
+                    boolean wet = false;
+                    while (y < 250 && world.getBlock(x, y + 1, z).getMaterial().isLiquid()) {
+                        wet = true;
+                        y++;
+                    }
+                    this.mcc$set(world, box, x, y, z, wet ? Blocks.planks : Blocks.gravel);
+                    if (!wet && !world.getBlock(x, y - 1, z).getMaterial().blocksMovement()) this.mcc$set(world, box, x, y - 1, z, Blocks.cobblestone);
+                }
+            }
             return true;
         }
     }
@@ -272,6 +428,11 @@ public class StructureVillagePieces {
             this.worldChunkMngr = manager;
             this.structureVillageWeightedPieceList = pieces;
             this.terrainType = terrainType;
+            if (manager == null) return;
+            this.biome = manager.getBiomeGenAt(x, z);
+            this.inDesert = this.biome == legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.desert
+                    || this.biome == legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.desertHills;
+            this.mcc$own(this);
         }
 
         public WorldChunkManager getWorldChunkManager() {
@@ -497,6 +658,47 @@ public class StructureVillagePieces {
         out.add(new PieceWeight(House2.class, 15, 1));
         out.add(new PieceWeight(House3.class, 8, 1));
         return out;
+    }
+
+    /** The buildings of a whole village laid out here: 1.7.10's kinds, weights and limits (which grow with the size), then mods' own. */
+    static List<PieceWeight> mcc$villageWeights(Random rand, int size) {
+        java.util.ArrayList<PieceWeight> out = new java.util.ArrayList<>();
+        mcc$weight(out, rand, House4Garden.class, 4, 2 + size, 4 + size * 2);
+        mcc$weight(out, rand, Church.class, 20, size, 1 + size);
+        mcc$weight(out, rand, House1.class, 20, size, 2 + size);
+        mcc$weight(out, rand, WoodHut.class, 3, 2 + size, 5 + size * 3);
+        mcc$weight(out, rand, Hall.class, 15, size, 2 + size);
+        mcc$weight(out, rand, Field1.class, 3, 1 + size, 4 + size);
+        mcc$weight(out, rand, Field2.class, 3, 2 + size, 4 + size * 2);
+        mcc$weight(out, rand, House2.class, 15, 0, 1 + size);
+        mcc$weight(out, rand, House3.class, 8, size, 3 + size * 2);
+        for (var handler : org.kylepitcock.legacyconnector.v1_7_10.bridge.VillagerBridge.creationHandlers()) {
+            try {
+                PieceWeight weight = handler.getVillagePieceWeight(rand, size);
+                if (weight != null && weight.villagePiecesLimit > 0) out.add(weight);
+            } catch (RuntimeException | LinkageError e) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Villages").debug("Village creation handler {} has no weight: {}", handler.getClass().getName(), e.toString());
+            }
+        }
+        return out;
+    }
+
+    /** Adds a kind with a limit between two numbers; a limit of none leaves it out (a limit of 0 means no limit to the pieces' choice). */
+    private static void mcc$weight(List<PieceWeight> out, Random rand, Class<?> piece, int weight, int min, int max) {
+        int limit = min + rand.nextInt(Math.max(1, max - min + 1));
+        if (limit > 0) out.add(new PieceWeight(piece, weight, limit));
+    }
+
+    /** A road from a point, within 112 blocks of the start; it joins the pieces and the start's pending roads. */
+    static StructureComponent mcc$nextRoad(Start start, List list, Random rand, int x, int y, int z, int facing, int type) {
+        if (type > 3 + start.terrainType) return null;
+        if (Math.abs(x - start.getBoundingBox().minX) > 112 || Math.abs(z - start.getBoundingBox().minZ) > 112) return null;
+        StructureBoundingBox box = Path.func_74933_a(start, list, rand, x, y, z, facing);
+        if (box == null || box.minY <= 10) return null;
+        Path road = new Path(start, type, rand, box, facing);
+        list.add(road);
+        start.field_74930_j.add(road);
+        return road;
     }
 
     /** One building of a weight: a vanilla one through its factory, a mod's through its village creation handler. */

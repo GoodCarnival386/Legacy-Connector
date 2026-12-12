@@ -318,3 +318,10 @@ chunks another instance built through `recreateStructures`, the hook 1.12 runs f
 other, never beside the first instance's terrain, population or structure replay. Thread safety in the shim: `GenLayer`'s chunk seed is
 per thread, `MapGenStructureData` and `MapGenStructure.initializeStructureData` lock the shared per-world structure data. 1.12.2 mod
 dimensions also skip the concentric-ring (stronghold) placement search, which scanned their biome sources at world load.
+
+## Villages (1.7.10)
+
+The overworld's villages are the modern game's. A mod dimension's chunk provider brings its own through `MapGenVillage` or a subclass: those are laid out
+as in 1.7.10 (a well, roads, buildings along them, mods' village buildings included) with the modern village's buildings on the plots, one villager in each
+house. Roads follow the terrain; a building stands at one height, read from the terrain the provider makes there. Villages a mod lays out from
+`StructureVillagePieces.Start` with the world's chunk manager get the same wells and roads.

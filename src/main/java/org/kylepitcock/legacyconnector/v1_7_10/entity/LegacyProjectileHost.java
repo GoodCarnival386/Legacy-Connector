@@ -231,6 +231,12 @@ public class LegacyProjectileHost extends net.minecraft.world.entity.projectile.
         if (legacy != null) legacy.onCollideWithPlayer((legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer) EntityBridge.wrap(player));
     }
 
+    /** Forge 1.7.10 {@code shouldRiderSit}: stand-on vehicles (OreSpawn's Hoverboard) say false, and the renderers ask the vehicle. */
+    @Override
+    public boolean shouldRiderSit() {
+        return legacy == null || legacy.shouldRiderSit();
+    }
+
     @Override
     public boolean isPickable() {
         if (legacy == null) return false;

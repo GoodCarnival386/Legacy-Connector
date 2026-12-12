@@ -130,6 +130,8 @@ public final class MapGenStructures1710 {
     private static List<ResourceLocation> biomes(MapGenStructure g) {
         Set<BiomeGenBase> legacy = new LinkedHashSet<>();
         for (Class<?> c = g.getClass(); c != null && c != MapGenStructure.class && legacy.isEmpty(); c = c.getSuperclass()) {
+            // the village biomes of the game do not bind a subclass with a rule of its own
+            if (c == legacyconnector.v1_7_10.net.minecraft.world.gen.structure.MapGenVillage.class) break;
             for (Field f : c.getDeclaredFields()) {
                 if (!Collection.class.isAssignableFrom(f.getType()) && f.getType() != BiomeGenBase[].class) continue;
                 try {

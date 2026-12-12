@@ -110,6 +110,11 @@ public final class Sprites1122 {
         white.addProperty("type", "single");
         white.addProperty("resource", FORGE_WHITE.toString());
         sources.add(white);
+        if (ConnectedTextures1122.sourceRegistered()) {
+            com.google.gson.JsonObject tiles = new com.google.gson.JsonObject();
+            tiles.addProperty("type", ConnectedTextures1122.SOURCE.toString());
+            sources.add(tiles);
+        }
         for (ResourceLocation id : EXTRA) {
             if (id.equals(FORGE_WHITE)) continue;
             com.google.gson.JsonObject single = new com.google.gson.JsonObject();

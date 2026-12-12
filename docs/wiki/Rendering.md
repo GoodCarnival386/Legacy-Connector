@@ -89,12 +89,24 @@ Back to [Home](Home.md); see also [Entities](Entities.md). The GL emulation is c
 
 ## Connected textures (Chisel, CTM)
 
-The 1.12 Connected Textures Mod keeps its settings in `<texture>.png.mcmeta` (`"ctm": {"type": ..., "extra": {"size": N}}`) and its own model
-loader picks the tile. The loader's `CtmBridge` converts the two sheet types that would otherwise be stitched as one squeezed sprite: a
-`random` sheet (N x N variants) or `pattern` sheet (N x N tiles) becomes its first tile as the sprite, and every tile is written as a numbered
-image beside an OptiFine-format `ctm.properties` (`method=random` / `method=repeat`) under `assets/minecraft/optifine/ctm/legacyconnector/`, which
-the modern connected textures mod Continuity (NeoForge build) reads. Without Continuity the first tile shows. Connected-edge types (`ctm`,
-`CTMH`, `pillar`, `sctm`) keep their plain sprite; mapping them to Continuity's `ctm`/`horizontal`/`vertical` methods is not done yet.
+The 1.12 Connected Textures Mod keeps its settings in `<texture>.png.mcmeta` (`"ctm": {"type": ..., "textures": [...], "extra": {...}}`) and its
+own model loader picks the tile. The loader's `CtmBridge` cuts the sheets into tiles and writes them beside an OptiFine-format `ctm.properties`
+under `assets/minecraft/optifine/ctm/legacyconnector/`; a texture that is a sheet itself keeps its first tile as the sprite. Animated sheets are cut
+frame by frame.
+
+| 1.12 type | Written as |
+|---|---|
+| `random` | `method=random` |
+| `pattern` | `method=repeat` |
+| `ar` | `method=repeat`, a fixed 8 x 8 field (columns alternate as in 1.12, rows are random) |
+| `ctm` | `method=ctm_compact` |
+| `ctmh` | `method=horizontal` |
+| `pillar`, `ctmv` | `method=vertical` on the sides |
+| `sctm` | `method=ctm` |
+
+With Continuity installed, Continuity draws them. Without it the runtime does (`ConnectedTextures1122`): the tiles join the block atlas through the
+sprite source `legacyconnector:connected_textures`, and the models of legacy blocks with such a texture pick the tile of each quad from the neighbours
+when the chunk is compiled. Not done: `connect_to`, pillars lying on their side, the `edges` and `eldritch` types, `light` and `layer`.
 
 ## Iris and Sodium
 
