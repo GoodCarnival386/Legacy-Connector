@@ -337,6 +337,11 @@ final class Mixin1201 {
             if (a == null) continue;
             String name = null;
             if (a.values != null) for (int i = 0; i + 1 < a.values.size(); i += 2) if ("value".equals(a.values.get(i)) && a.values.get(i + 1) instanceof String v) name = v;
+            if (name == null && acc != null && inv == null) { // @Accessor without a value: getEffect / setEffect / isX name the field
+                String n = m.name;
+                n = n.startsWith("get") || n.startsWith("set") ? n.substring(3) : n.startsWith("is") ? n.substring(2) : "";
+                if (!n.isEmpty()) name = Character.toLowerCase(n.charAt(0)) + n.substring(1);
+            }
             if (name == null || name.startsWith("<") || name.matches("[fm]_\\d+_.*")) continue; // an SRG name not mapped here: unknown, not absent
             Boolean found;
             if (inv != null) {
