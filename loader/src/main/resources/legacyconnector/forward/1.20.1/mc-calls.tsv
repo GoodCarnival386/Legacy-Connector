@@ -1270,3 +1270,4 @@ net/minecraft/world/level/storage/loot/parameters/LootContextParamSets	get	(Lnet
 net/minecraft/world/level/storage/loot/parameters/LootContextParamSets	getKey	(Lnet/minecraft/world/level/storage/loot/parameters/LootContextParamSet;)Lnet/minecraft/resources/ResourceLocation;	Round11Compat	lootParamSetKey	-
 net/minecraft/util/StringRepresentable	fromEnum	(Ljava/util/function/Supplier;)Lnet/minecraft/util/StringRepresentable$EnumCodec;	MiscCompat	fromEnum	-
 net/minecraft/world/level/pathfinder/NodeEvaluator	$get$level	()Lnet/minecraft/world/level/PathNavigationRegion;	BridgeHelpers	evaluatorLevel
+net/minecraft/world/entity/LivingEntity	getActiveEffectsMap	()Ljava/util/Map;	EffectMapView1201	of	-
