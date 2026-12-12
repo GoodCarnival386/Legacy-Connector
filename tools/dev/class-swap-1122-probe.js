@@ -38,11 +38,22 @@ if (typeof swapState === 'undefined') {
     }
     if (S.tick !== 120) return;
 
+    // a real player needs a connection (teleports and packets): a Connection over an embedded channel
+    function connect(pl) {
+        var Connection = Java.type('net.minecraft.network.Connection'), PacketFlow = Java.type('net.minecraft.network.protocol.PacketFlow');
+        var conn = new Connection(PacketFlow.SERVERBOUND);
+        var f = Connection.class.getDeclaredField('channel');
+        f.setAccessible(true);
+        f.set(conn, new (Java.type('io.netty.channel.embedded.EmbeddedChannel'))());
+        var Cookie = Java.type('net.minecraft.server.network.CommonListenerCookie');
+        pl.connection = new (Java.type('net.minecraft.server.network.ServerGamePacketListenerImpl'))(server, conn, pl, Cookie.createInitial(pl.getGameProfile(), false));
+    }
     var level = S.overworld;
     var p;
     step('real ServerPlayer view', function () {
         p = new ServerPlayer(server, level, new GameProfile(UUID.randomUUID(), 'SwapTester'), ClientInformation.createDefault());
         p.setPos(4.5, 200, 4.5);
+        connect(p);
         var view = Bridge.wrap(p);
         return view.getClass().getName() + ' (EntityPlayerMP subclass: ' + (view instanceof Java.type('legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP')) + ')';
     });
@@ -102,6 +113,7 @@ if (typeof swapState === 'undefined') {
         }
         if (turf === null) return 'no turf state';
         var q = new ServerPlayer(server, S.moon, new GameProfile(UUID.randomUUID(), 'MoonWalker'), ClientInformation.createDefault());
+        connect(q);
         var legacyWorld = Java.type('org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122').wrap(S.moon);
         var BlockPos = Java.type('legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos');
         for (var x = 0; x < 6; x++) for (var z = 0; z < 6; z++) {

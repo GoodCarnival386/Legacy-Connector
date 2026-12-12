@@ -14,3 +14,10 @@ Not done / ideas
 - Other recorded Galacticraft hooks (camera, fog/sky colours, footprints renderer, armor damage) are listed in `tools/dev/agent-tasks/coremod-sites-1122.md`.
 - Entities other than players are not swapped (same mechanism, no slots written).
 - The transformer's own "did not complete injection" ERROR lines appear in the log during the scan (it checks per-class counts; the scan shows it only some classes). Harmless.
+
+Server run (Galacticraft 1.12.2 alone, `tools/dev/class-swap-1122-probe.js`): the legacy view of a real ServerPlayer is GCEntityPlayerMP; Shift keeps the player
+on a lander in the air and lets go on the ground (RIDE and DISMOUNT overrides dispatched); move, hurt, spectator, knockback dispatched. Moon footprints
+not exercised (no Moon level in the plain server). Two defects found by the run and fixed: a client class loaded while reporting on a dedicated server
+crashed the start (the dist cleaner throws a RuntimeException), and the constructor match prefixed non-shim types (GameProfile) with the shim package.
+Probe over 11 other 1.12.2 coremod jars (OpenComputers, NTM, Future MC, Quark, Ice and Fire, Mekanism, ...): no class swaps, so the rule is not Galacticraft-shaped but
+only Galacticraft uses it in the local library. 1.7.10 adapter: gated, not run on a server.
