@@ -399,6 +399,12 @@ public final class LegacyPrograms {
         p.geometryPending = true;
     }
 
+    /** Fixed-function state a bound program reads changes: geometry batched with the old state is drawn first. */
+    public static void stateAboutToChange() {
+        Program p = current;
+        if (p != null) beforeStateChange(p);
+    }
+
     private static void beforeStateChange(Program p) {
         if (p.geometryPending) {
             p.geometryPending = false;
