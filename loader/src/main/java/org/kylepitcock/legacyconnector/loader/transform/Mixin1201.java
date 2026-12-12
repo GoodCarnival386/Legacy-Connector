@@ -174,6 +174,7 @@ final class Mixin1201 {
             }
         }
         st.shadowsRetargeted += retargetInheritedShadowFields(node, targets, h);
+        st.shadowsRetargeted += retargetInheritedShadowMethods(node, targets, h);
         st.unusedShadowsRemoved += rerouteShadowedCalls(node, targets, h, t);
         st.unusedShadowsRemoved += removeUnusedMissingShadows(node, targets, h, st.repair.notes);
         st.repair.dropped += (int) st.repair.notes.stream().filter(n -> n.startsWith("Mixin " + node.name + ": injector ")).count();
@@ -631,6 +632,51 @@ final class Mixin1201 {
         return owners.size();
     }
 
+    /**
+     * A {@code @Shadow} method that 1.21.1 moved from the mixin's target into a superclass (ServerGamePacketListenerImpl.isSingleplayerOwner went to
+     * ServerCommonPacketListenerImpl): Mixin only finds shadow methods declared in the target class itself. Same remedy as for fields: the shadow goes and the
+     * mixin's own calls name the declaring superclass. Returns the number of methods retargeted.
+     */
+    static int retargetInheritedShadowMethods(ClassNode node, List<String> targets, Mc1201Hierarchy h) {
+        if (targets.size() != 1) return 0;
+        String target = targets.get(0);
+        if (!target.startsWith("net/minecraft/") || McMembers1201.get(target) == null) return 0;
+        McMembers1201.Members own = McMembers1201.get(target);
+        java.util.Map<String, String> owners = new java.util.HashMap<>(); // name + desc -> declaring superclass
+        for (MethodNode m : node.methods) {
+            if ((m.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) == 0 || (m.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0) continue;
+            if (!plainShadow(m.invisibleAnnotations, m.visibleAnnotations)) continue;
+            String key = m.name + m.desc;
+            if (own.methods().contains(key)) continue;
+            for (String sup : h.supers(target)) {
+                String declaring = declaringMethodClass(sup, key, h, new java.util.HashSet<>());
+                if (declaring != null && declaring.startsWith("net/minecraft/")) { owners.put(key, declaring); break; }
+            }
+        }
+        if (owners.isEmpty()) return 0;
+        for (MethodNode m : node.methods) {
+            for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+                if (!(in instanceof org.objectweb.asm.tree.MethodInsnNode mi) || !mi.owner.equals(node.name)) continue;
+                String declaring = owners.get(mi.name + mi.desc);
+                if (declaring != null) mi.owner = declaring;
+            }
+        }
+        node.methods.removeIf(m -> (m.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) != 0 && owners.containsKey(m.name + m.desc) && plainShadow(m.invisibleAnnotations, m.visibleAnnotations));
+        return owners.size();
+    }
+
+    private static String declaringMethodClass(String owner, String key, Mc1201Hierarchy h, java.util.Set<String> seen) {
+        if (owner.startsWith("java/") || !seen.add(owner)) return null;
+        McMembers1201.Members mm = McMembers1201.get(owner);
+        if (mm == null) return null;
+        if (mm.methods().contains(key)) return owner;
+        for (String s : h.supers(owner)) {
+            String r = declaringMethodClass(s, key, h, seen);
+            if (r != null) return r;
+        }
+        return null;
+    }
+
     private static String declaringClass(String owner, String fieldKey, Mc1201Hierarchy h, java.util.Set<String> seen) {
         if (owner.startsWith("java/") || !seen.add(owner)) return null;
         McMembers1201.Members mm = McMembers1201.get(owner);
@@ -652,6 +698,19 @@ final class Mixin1201 {
         return a != null && a.values != null && a.values.contains("prefix");
     }
 
+    /** True/false for a method of a JDK class or interface ({@code name(desc)ret}), null when the class cannot be loaded. */
+    private static Boolean jdkHasMethod(String owner, String key) {
+        try {
+            Class<?> k = Class.forName(owner.replace('/', '.'), false, ClassLoader.getPlatformClassLoader());
+            for (java.lang.reflect.Method m : k.getDeclaredMethods()) {
+                if ((m.getName() + Type.getMethodDescriptor(m)).equals(key)) return true;
+            }
+            return false;
+        } catch (ClassNotFoundException | LinkageError e) {
+            return null;
+        }
+    }
+
     /** True/false when the class chain is known, null when it leaves into classes the index does not know (then nothing is claimed). */
     private static Boolean hasMember(String owner, String key, boolean method, Mc1201Hierarchy h, java.util.Set<String> seen) {
         // Record declares nothing else: without it every member a record lacks (MapDecoration.getType) was "unknown" and the shadow stayed
@@ -659,7 +718,11 @@ final class Mixin1201 {
         if (!seen.add(owner)) return false;
         if (!method && owner.startsWith("java/")) return false; // a shadowed field is never one of the JDK's (an interface above the target, BiFunction, made the answer unknown)
         McMembers1201.Members mm = McMembers1201.get(owner);
-        if (mm == null) return null;
+        if (mm == null) {
+            // a JDK interface above the target (MobEffectInstance implements Comparable): its methods are known by reflection, so the answer stays definite
+            if (method && owner.startsWith("java/")) return jdkHasMethod(owner, key);
+            return null;
+        }
         if ((method ? mm.methods() : mm.fields()).contains(key)) return true;
         Boolean result = false;
         for (String s : h.supers(owner)) {
