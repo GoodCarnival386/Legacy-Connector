@@ -355,7 +355,9 @@ public abstract class EntityPlayer extends EntityLivingBase {
 
     @Override
     public float getEyeHeight() {
-        return mcc$player().getEyeHeight();
+        try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(mcc$player(), org.kylepitcock.legacyconnector.core.swap.SwapSlot.EYE_HEIGHT)) {
+            return mcc$player().getEyeHeight();
+        }
     }
 
     public float getDefaultEyeHeight() {
@@ -789,7 +791,10 @@ public abstract class EntityPlayer extends EntityLivingBase {
 
     /** The yaw a sleeping player faces in its bed (1.12: south 90, north 270, east 180, west 0). */
     public float getBedOrientationInDegrees() {
-        var d = mcc$player().getBedOrientation();
+        net.minecraft.core.Direction d;
+        try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(mcc$player(), org.kylepitcock.legacyconnector.core.swap.SwapSlot.BED_ORIENTATION)) {
+            d = mcc$player().getBedOrientation();
+        }
         if (d == null) return 0.0F;
         return switch (d) {
             case SOUTH -> 90.0F;

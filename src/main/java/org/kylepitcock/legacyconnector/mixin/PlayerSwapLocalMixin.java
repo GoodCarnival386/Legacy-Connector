@@ -62,4 +62,11 @@ public abstract class PlayerSwapLocalMixin {
         Object result = PlayerSwapRuntime.call(this, SwapSlot.MOUNT, vehicle, force, null);
         if (result != PlayerSwapRuntime.NOT_HANDLED) cir.setReturnValue((Boolean) result);
     }
+
+    @Inject(method = "isEffectiveAi", at = @At("HEAD"), cancellable = true, require = 0)
+    private void legacyconnector$swapIsEffectiveAi(CallbackInfoReturnable<Boolean> cir) {
+        if (!ClassSwaps.ACTIVE || !PlayerSwapRuntime.wants(this, SwapSlot.SERVER_WORLD)) return;
+        Object result = PlayerSwapRuntime.call(this, SwapSlot.SERVER_WORLD, null, null, null);
+        if (result != PlayerSwapRuntime.NOT_HANDLED) cir.setReturnValue((Boolean) result);
+    }
 }

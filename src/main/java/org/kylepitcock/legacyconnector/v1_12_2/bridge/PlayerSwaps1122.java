@@ -92,6 +92,12 @@ public final class PlayerSwaps1122 extends AbstractPlayerSwaps {
             case SPECTATOR -> "isSpectator";
             case SNEAKING -> "isSneaking";
             case IN_WALL -> "isEntityInsideOpaqueBlock";
+            case SERVER_WORLD -> "isServerWorld";
+            case EYE_HEIGHT -> "getEyeHeight";
+            case BED_ORIENTATION -> "getBedOrientationInDegrees";
+            case CAPE -> "getLocationCape";
+            case BRIGHTNESS -> "getBrightnessForRender";
+            case CLONE, PORTAL -> null; // 1.12.2's clonePlayer(EntityPlayer, boolean) and setPortal(BlockPos) are not overridden by any local coremod class; add the shim forward first
         };
     }
 
@@ -133,6 +139,25 @@ public final class PlayerSwaps1122 extends AbstractPlayerSwaps {
             }
             case IN_WALL -> {
                 return view.isEntityInsideOpaqueBlock();
+            }
+            case SERVER_WORLD -> {
+                return view.isServerWorld();
+            }
+            case EYE_HEIGHT -> {
+                return view.getEyeHeight();
+            }
+            case BED_ORIENTATION -> {
+                return PlayerSwapRuntime.bedDirection(((legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer) view).getBedOrientationInDegrees());
+            }
+            case CAPE -> {
+                var cape = ((legacyconnector.v1_12_2.net.minecraft.client.entity.AbstractClientPlayer) view).getLocationCape();
+                return cape == null ? PlayerSwapRuntime.VOID : cape.mcc$modern();
+            }
+            case BRIGHTNESS -> {
+                return view.getBrightnessForRender();
+            }
+            case CLONE, PORTAL -> {
+                // no override of these in 1.12.2 is dispatched (methodName is null)
             }
         }
         return PlayerSwapRuntime.VOID;

@@ -25,7 +25,28 @@ public final class PlayerSwapRuntime {
     private static final AtomicInteger FAILURES = new AtomicInteger();
     private static final java.util.concurrent.atomic.AtomicIntegerArray DISPATCHED = new java.util.concurrent.atomic.AtomicIntegerArray(SwapSlot.values().length);
 
+    private static final ThreadLocal<Object[]> PENDING = new ThreadLocal<>();
+
     private PlayerSwapRuntime() {}
+
+    /**
+     * The modern arguments of the call point while an override of {@code slot} runs for {@code self}, for a shim method whose {@code super} call has no
+     * arguments of its own ({@code setInPortal()} replays {@code setAsInsidePortal(portal, pos)}); null outside such a dispatch.
+     */
+    public static Object[] pending(Object self, SwapSlot slot) {
+        Object[] p = PENDING.get();
+        return p != null && p[0] == self && p[1] == slot ? p : null;
+    }
+
+    /** The direction of a legacy bed orientation in degrees (1.12/1.7.10: west 0, south 90, east 180, north 270), the nearest one for other angles. */
+    public static net.minecraft.core.Direction bedDirection(float degrees) {
+        return switch ((int) (Math.floorMod(Math.round(degrees / 90.0F), 4))) {
+            case 1 -> net.minecraft.core.Direction.SOUTH;
+            case 2 -> net.minecraft.core.Direction.EAST;
+            case 3 -> net.minecraft.core.Direction.NORTH;
+            default -> net.minecraft.core.Direction.WEST;
+        };
+    }
 
     public static void register(SwapAdapter adapter) {
         if (!ADAPTERS.contains(adapter)) ADAPTERS.add(adapter);
@@ -55,13 +76,17 @@ public final class PlayerSwapRuntime {
         Player player = (Player) self;
         SwapAdapter adapter = adapterFor(player, slot);
         if (adapter == null) return NOT_HANDLED;
+        Object[] before = PENDING.get();
         try (SwapGuard.Scope scope = SwapGuard.forward(player, slot)) {
+            PENDING.set(new Object[] {player, slot, a, b, c});
             Object result = adapter.invoke(player, slot, a, b, c);
             DISPATCHED.incrementAndGet(slot.ordinal());
             return result;
         } catch (RuntimeException | LinkageError e) {
             if (FAILURES.incrementAndGet() <= 3) LOG.warn("A swapped player class's {} override failed (the game's own {} runs instead): {}", slot.legacy, slot.modern, e.toString(), e);
             return NOT_HANDLED;
+        } finally {
+            if (before == null) PENDING.remove(); else PENDING.set(before);
         }
     }
 }
