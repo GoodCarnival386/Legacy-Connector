@@ -21,8 +21,9 @@ import org.slf4j.LoggerFactory;
  * Stand-in mods embedded in the distributable jar ({@code META-INF/legacyconnector/standins/}, each jar as plain entries through
  * {@link EmbeddedJar}, as the distributable carries no nested archives): modern mods that provide a modern
  * mod id on top of a hosted legacy mod, so add-ons written for the modern mod run on the legacy one. {@code index.txt} lists one per
- * line: {@code <jar file> <provided mod id> <legacy mod id>}. A stand-in is added when a legacy jar declares the legacy mod id and no
- * installed native mod already provides the modern id (a real install always wins). {@code -Dlegacyconnector.standins=false} turns
+ * line: {@code <jar file> <provided mod id> <legacy mod id>}. A stand-in is added when a legacy jar declares the legacy mod id, a native
+ * mod of the pack names the modern id as a dependency (required or optional: something calls for it), and no installed native mod already
+ * provides the modern id (a real install always wins). Without a mod that calls for it, the legacy mod and its own add-ons run alone. {@code -Dlegacyconnector.standins=false} turns
  * them all off. Development runs, which have no distributable jar, read them from the folder {@code -Dlegacyconnector.standinsDir} (the
  * build's {@code build/standins}, filled by {@code syncStandIns}).
  */
@@ -43,11 +44,20 @@ final class StandIns {
         for (LegacyJar jar : legacy) for (LegacyModDecl mod : jar.mods) if (mod.legacyId != null) legacyIds.add(mod.legacyId);
         List<Path> out = new ArrayList<>();
         Set<String> nativeIds = null;
+        Set<String> wanted = null;
         for (Entry e : entries) {
             if (!legacyIds.contains(e.legacyId)) continue;
-            if (nativeIds == null) nativeIds = nativeModIds(nativeArchives);
+            if (nativeIds == null) {
+                nativeIds = new TreeSet<>();
+                wanted = new TreeSet<>();
+                nativeModIds(nativeArchives, nativeIds, wanted);
+            }
             if (nativeIds.contains(e.provides)) {
                 LOG.info("Legacy Connector: {} is installed, so the embedded {} stand-in on {} is not used", e.provides, e.provides, e.legacyId);
+                continue;
+            }
+            if (!wanted.contains(e.provides)) {
+                LOG.info("Legacy Connector: no mod of the pack calls for {}, so the embedded {} stand-in on {} is not used", e.provides, e.provides, e.legacyId);
                 continue;
             }
             try {
@@ -85,22 +95,40 @@ final class StandIns {
         return out;
     }
 
-    private static Set<String> nativeModIds(List<Path> archives) {
-        Set<String> ids = new TreeSet<>();
+    /** The mod ids the archives declare into {@code ids}, and the ids their dependency tables name into {@code wanted}. */
+    private static void nativeModIds(List<Path> archives, Set<String> ids, Set<String> wanted) {
         for (Path archive : archives) {
             try (ZipFile zip = new ZipFile(archive.toFile())) {
                 for (String name : new String[] {"META-INF/neoforge.mods.toml", "META-INF/mods.toml"}) {
                     ZipEntry entry = zip.getEntry(name);
                     if (entry == null) continue;
                     try (InputStream in = zip.getInputStream(entry)) {
-                        ids.addAll(declaredModIds(new String(in.readAllBytes(), StandardCharsets.UTF_8)));
+                        String toml = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+                        ids.addAll(declaredModIds(toml));
+                        wanted.addAll(dependencyIds(toml));
                     }
                 }
             } catch (IOException e) {
                 // not a readable mod archive: nothing it could provide
             }
         }
-        return ids;
+    }
+
+    /** The mod ids a mods.toml depends on: {@code modId} keys inside {@code [[dependencies.<mod>]]} tables. */
+    static List<String> dependencyIds(String toml) {
+        List<String> out = new ArrayList<>();
+        boolean inDeps = false;
+        for (String line : toml.split("\\R")) {
+            String t = line.trim();
+            if (t.startsWith("[")) {
+                inDeps = t.replace(" ", "").startsWith("[[dependencies.");
+                continue;
+            }
+            if (!inDeps) continue;
+            Matcher m = MOD_ID.matcher(t);
+            if (m.find()) out.add(m.group(1));
+        }
+        return out;
     }
 
     /** The mod ids a mods.toml declares: {@code modId} keys inside {@code [[mods]]} tables only (dependency tables name other mods). */

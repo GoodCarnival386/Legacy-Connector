@@ -21,4 +21,20 @@ class StandInsTest {
                 """;
         assertEquals(List.of("casters_gauntlet", "second"), StandIns.declaredModIds(toml));
     }
+
+    @Test
+    void dependencyTablesNameTheModsCalledFor() {
+        String toml = """
+                [[mods]]
+                modId = "casters_gauntlet"
+                [[dependencies.casters_gauntlet]]
+                modId = "thaumaturge"
+                type = "required"
+                [[ dependencies.casters_gauntlet ]]
+                    modId="neoforge"
+                [[mods]]
+                modId = "second"
+                """;
+        assertEquals(List.of("thaumaturge", "neoforge"), StandIns.dependencyIds(toml));
+    }
 }

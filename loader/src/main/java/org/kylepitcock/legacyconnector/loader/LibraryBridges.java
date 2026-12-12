@@ -306,7 +306,7 @@ public final class LibraryBridges {
             for (Path p : files.filter(f -> f.toString().endsWith(".jar")).toList()) {
                 try (ZipFile zip = new ZipFile(p.toFile())) {
                     ZipEntry e = zip.getEntry("META-INF/neoforge.mods.toml");
-                    if (e == null) continue;
+                    if (e == null || LegacyApiProviders.keptOut(p)) continue;
                     nativeJars.add(p);
                     try (InputStream in = zip.getInputStream(e)) {
                         Matcher m = MOD_ID.matcher(new String(in.readAllBytes(), StandardCharsets.UTF_8));

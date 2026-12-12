@@ -114,6 +114,7 @@ public final class VersionTwins {
         Map<String, String> renamed = new LinkedHashMap<>();
         for (String[] row : RENAMED) {
             if (!row[0].equals(baseId(older.modernId)) && !row[0].equals(baseId(newer.modernId))) continue;
+            if (row[2].equals("-")) continue;
             if (a.containsKey(row[1]) && b.containsKey(row[2]) && !same.contains(row[1])) renamed.put(row[1], row[2]);
         }
         int smaller = Math.min(a.size(), b.size());
@@ -126,6 +127,11 @@ public final class VersionTwins {
         Map<String, String> all = new LinkedHashMap<>();
         for (String name : same) all.put(name, name);
         all.putAll(renamed);
+        // items kept apart (a "-" row): counted above as shared content, never paired
+        for (String[] row : RENAMED) {
+            if (!row[2].equals("-") || !row[0].equals(baseId(older.modernId)) && !row[0].equals(baseId(newer.modernId))) continue;
+            all.keySet().removeIf(name -> name.equalsIgnoreCase(row[1]));
+        }
         int states = 0;
         for (var e : all.entrySet()) {
             String name = e.getKey();

@@ -513,6 +513,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     }
                 }
             }
+            // a native mod that backs a legacy mod's API with another mod stays out when the pack holds the real legacy mod
+            LegacyApiProviders.standDown(legacy, nativeModArchives, context::addLocated);
             SplitPackageResolver.PackageConflicts moduleConflicts = new SplitPackageResolver.PackageConflicts(List.of(), Set.of());
             SplitPackageResolver.nativeLibraries(nativeModArchives);
             if (runtimeJar != null && !nativeModArchives.isEmpty()) {
