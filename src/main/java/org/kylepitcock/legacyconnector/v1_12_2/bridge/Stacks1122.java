@@ -50,6 +50,11 @@ public final class Stacks1122 {
             int value = stack.getMetadata();
             net.minecraft.world.item.component.CustomData.update(DataComponents.CUSTOM_DATA, out, t -> t.putInt(DAMAGE_VALUE, value));
         }
+        // a metadata value no subtype stands for on an item without durability (IC2 Classic's mower: getSubItems lists only the off state, the
+        // mod sets damage 1 for on): the value rides along as the legacy-meta component, 1.12's stack kept any damage
+        if (item.mcc$vanillaModern == null && stack.getMetadata() > 0 && stack.getMetadata() < Short.MAX_VALUE && !ItemBridge1122.hasVariant(item, stack.getMetadata())
+                && item.getMaxDamage() <= 0 && !item.isDamageable() && !out.isDamageableItem())
+            out.set(org.kylepitcock.legacyconnector.core.data.CompatComponents.legacyMeta(), stack.getMetadata());
         var backing = stack.mcc$backing();
         addModernOnly(backing != null && !backing.isEmpty() ? modernOnly(backing) : stack.mcc$modernExtra, out);
         boolean bookChanged = backing != null ? stack.mcc$bookFieldsChanged()
@@ -85,7 +90,7 @@ public final class Stacks1122 {
         boolean any = false;
         for (var e : patch.entrySet()) {
             var type = e.getKey();
-            if (e.getValue().isEmpty() || CONVERTED.contains(type) || display && (type == DataComponents.CUSTOM_NAME || type == DataComponents.LORE)) continue;
+            if (e.getValue().isEmpty() || CONVERTED.contains(type) || type == org.kylepitcock.legacyconnector.core.data.CompatComponents.legacyMeta() || display && (type == DataComponents.CUSTOM_NAME || type == DataComponents.LORE)) continue;
             out.set((net.minecraft.core.component.DataComponentType<Object>) type, (Object) e.getValue().get());
             any = true;
         }
@@ -308,7 +313,14 @@ public final class Stacks1122 {
      */
     public static void followSubtype(ItemStack view, net.minecraft.world.item.ItemStack backing, int meta) {
         Item item = view.getItem();
-        if (item == null || item.mcc$vanillaModern != null || !ItemBridge1122.hasVariant(item, meta)) return;
+        if (item == null || item.mcc$vanillaModern != null || item.isDamageable() || item.getMaxDamage() > 0) return;
+        var meta$ = org.kylepitcock.legacyconnector.core.data.CompatComponents.legacyMeta();
+        if (!ItemBridge1122.hasVariant(item, meta)) {
+            // no subtype for this value: it stays on the stack as a component
+            if (meta > 0 && meta < Short.MAX_VALUE) backing.set(meta$, meta); else backing.remove(meta$);
+            return;
+        }
+        backing.remove(meta$);
         net.minecraft.world.item.Item variant = ItemBridge1122.modern(item, meta);
         if (variant == null || variant == backing.getItem()) return;
         var patch = backing.getComponentsPatch();
@@ -377,6 +389,8 @@ public final class Stacks1122 {
         }
         var mapId = stack.get(DataComponents.MAP_ID);
         if (mapId != null) meta = mapId.id();
+        var legacyMeta = standIn ? null : stack.get(org.kylepitcock.legacyconnector.core.data.CompatComponents.legacyMeta());
+        if (legacyMeta != null && legacyMeta > 0) meta = legacyMeta;
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         net.minecraft.nbt.CompoundTag dataTag = data == null ? null : data.copyTag();
         dataTag = WrittenBooks1122.mergeFromModern(stack, dataTag);
