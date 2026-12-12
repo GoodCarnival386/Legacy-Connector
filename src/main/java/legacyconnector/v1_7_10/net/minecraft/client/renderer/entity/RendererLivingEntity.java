@@ -45,7 +45,7 @@ public abstract class RendererLivingEntity extends Render {
         try {
             mainModel.onGround = renderSwingProgress(entity, partialTicks);
             if (renderPassModel != null) renderPassModel.onGround = mainModel.onGround;
-            mainModel.isRiding = m.isPassenger();
+            mainModel.isRiding = m.isPassenger() && (m.getVehicle() == null || m.getVehicle().shouldRiderSit());
             mainModel.isChild = m.isBaby();
             if (renderPassModel != null) {
                 renderPassModel.isRiding = mainModel.isRiding;
