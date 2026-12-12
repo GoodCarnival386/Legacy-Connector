@@ -228,7 +228,6 @@ All taken in a real NeoForge 1.21.1 client, with unmodified legacy mods that hav
 </tr>
 <tr>
 <td><img src="docs/images/legacy-village-components.png" alt="Legacy village components in a modern village"><br><sub><b>Villages in All the Mods 10</b>: Witchery's town walls and Thaumcraft's wizard tower in a vanilla village</sub></td>
-<td><img src="docs/images/orespawn-king-bossbar.png" alt="OreSpawn's The King with its boss bar"><br><sub><b>OreSpawn (1.7.10)</b>: The King, with a modern boss bar</sub></td>
 </tr>
 <tr>
 <td><img src="docs/images/atum-creatures.png" alt="Atum's creatures"><br><sub><b>Atum 2 (1.12.2)</b>: the desert dimension and its creatures, from Atum's own chunk generator</sub></td>

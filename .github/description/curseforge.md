@@ -101,10 +101,6 @@ All taken in a real game client on NeoForge 1.21.1, with unmodified legacy mods 
 
 ![Fisk's Superheroes Doctor Octopus](https://raw.githubusercontent.com/KyleBeep/Legacy-Connector/master/docs/images/fisk-doc-ock.png)
 
-**OreSpawn's The King, with a modern boss bar**
-
-![OreSpawn's The King](https://raw.githubusercontent.com/KyleBeep/Legacy-Connector/master/docs/images/orespawn-king-bossbar.png)
-
 **A vanilla village in All the Mods 10 with Witchery's town walls, keep, and watchtowers, and Thaumcraft's wizard tower, built by their legacy village code**
 
 ![Legacy village components](https://raw.githubusercontent.com/KyleBeep/Legacy-Connector/master/docs/images/legacy-village-components.png)
