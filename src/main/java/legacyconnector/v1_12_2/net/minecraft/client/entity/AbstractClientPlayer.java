@@ -12,7 +12,9 @@ public abstract class AbstractClientPlayer extends legacyconnector.v1_12_2.net.m
 
     @Override
     public boolean isSpectator() {
-        return mcc$player().isSpectator();
+        try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(mcc$player(), org.kylepitcock.legacyconnector.core.swap.SwapSlot.SPECTATOR)) {
+            return mcc$player().isSpectator();
+        }
     }
 
     @Override

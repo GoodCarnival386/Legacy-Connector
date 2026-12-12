@@ -121,7 +121,9 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_1
 
     @Override
     public boolean isSpectator() {
-        return mcc$serverPlayer().isSpectator();
+        try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(mcc$serverPlayer(), org.kylepitcock.legacyconnector.core.swap.SwapSlot.SPECTATOR)) {
+            return mcc$serverPlayer().isSpectator();
+        }
     }
 
     @Override
