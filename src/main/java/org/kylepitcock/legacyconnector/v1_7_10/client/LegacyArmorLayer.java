@@ -88,7 +88,7 @@ public class LegacyArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>
                 String path = armor.getArmorTexture(legacyStack, legacyEntity, slot, null);
                 ResourceLocation texture = path != null ? textureOf(path) : defaultTexture(armor, slot, "");
                 model.isSneak = entity.isCrouching();
-                model.isRiding = entity.isPassenger();
+                model.isRiding = entity.isPassenger() && (entity.getVehicle() == null || entity.getVehicle().shouldRiderSit());
                 model.isChild = entity.isBaby();
                 model.onGround = entity.getAttackAnim(partialTick);
                 model.heldItemRight = entity.getMainHandItem().isEmpty() ? 0 : 1;
