@@ -183,7 +183,7 @@ final class Mixin1201 {
         st.shadowsRetargeted += retargetInheritedShadowMethods(node, targets, h);
         wrapActiveEffectsShadow(node, targets, h);
         st.unusedShadowsRemoved += rerouteShadowedCalls(node, targets, h, t);
-        st.unusedShadowsRemoved += removeUnusedMissingShadows(node, targets, h, st.repair.notes);
+        st.unusedShadowsRemoved += removeUnusedMissingShadows(node, targets, h, st.repair.notes, t);
         st.repair.dropped += (int) st.repair.notes.stream().filter(n -> n.startsWith("Mixin " + node.name + ": injector ")).count();
         String shadow = missingShadow(node, targets, h);
         if (shadow != null) {
@@ -445,7 +445,7 @@ final class Mixin1201 {
      * removed; one that only some injector handlers use takes those handlers with it, so the other injectors of the class still apply. A missing member that
      * ordinary mixin code uses stays, and the mixin is dropped. Returns the number of shadow members removed.
      */
-    static int removeUnusedMissingShadows(ClassNode node, List<String> targets, Mc1201Hierarchy h, List<String> notes) {
+    static int removeUnusedMissingShadows(ClassNode node, List<String> targets, Mc1201Hierarchy h, List<String> notes, Mc1201Tables t) {
         if (targets.size() != 1) return 0;
         String target = targets.get(0);
         if (!target.startsWith("net/minecraft/") || McMembers1201.get(target) == null) return 0;
@@ -469,6 +469,11 @@ final class Mixin1201 {
         Set<MethodNode> stubbed = new java.util.LinkedHashSet<>();
         for (FieldNode f : node.fields) {
             if (!plainShadow(f.invisibleAnnotations, f.visibleAnnotations) || !Boolean.FALSE.equals(hasMember(target, f.name + ":" + f.desc, false, h, new java.util.HashSet<>()))) continue;
+            if (rerouteShadowedField(node, f, target, t)) {
+                goneFields.add(f);
+                notes.add("Mixin " + node.name + ": shadow field " + f.name + " (retyped in 1.21.1) goes through the migration helpers");
+                continue;
+            }
             Set<MethodNode> u = users.getOrDefault(f.name + ":" + f.desc, Set.of());
             // the field has a stand-in helper (AreaEffectCloud.effects): reads go to it, the shadow goes
             String helper = REMOVED_INSTANCE_FIELDS.get(target + "." + f.name);
@@ -493,6 +498,36 @@ final class Mixin1201 {
         }
         for (MethodNode m : handlers) notes.add("Mixin " + node.name + ": injector " + m.name + " dropped: it uses a @Shadow member that " + target + " no longer has");
         return goneFields.size() + goneMethods.size();
+    }
+
+    /**
+     * A {@code @Shadow} field whose type changed in 1.21.1 (LootPool.entries: array to List) and whose reads and writes have {@code $get$name} / {@code $set$name}
+     * rows in {@code mc-calls.tsv} (the same helpers any other 1.20.1 class gets): the mixin's own accesses go to them with the shadowed object as receiver, so the
+     * rest of the mixin (an interface it makes the target implement) still applies. False (nothing changed) when a row is missing or the field is two slots wide.
+     */
+    static boolean rerouteShadowedField(ClassNode node, FieldNode f, String target, Mc1201Tables t) {
+        Mc1201Tables.Call get = t.calls.get(target + ".$get$" + f.name + "()" + f.desc);
+        Mc1201Tables.Call set = t.calls.get(target + ".$set$" + f.name + "(" + f.desc + ")V");
+        if (get == null || set == null || get.helper().startsWith("=") || set.helper().startsWith("=") || f.desc.equals("J") || f.desc.equals("D")) return false;
+        for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+            if (!(in instanceof org.objectweb.asm.tree.FieldInsnNode fi) || !fi.owner.equals(node.name) || !fi.name.equals(f.name) || !fi.desc.equals(f.desc)) continue;
+            int op = fi.getOpcode();
+            org.objectweb.asm.tree.InsnList l = new org.objectweb.asm.tree.InsnList();
+            if (op == org.objectweb.asm.Opcodes.GETFIELD) {
+                l.add(new org.objectweb.asm.tree.TypeInsnNode(org.objectweb.asm.Opcodes.CHECKCAST, target));
+                l.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, get.helper(), get.helperName(),
+                        get.helperDesc() != null ? get.helperDesc() : "(L" + target + ";)" + f.desc, false));
+            } else if (op == org.objectweb.asm.Opcodes.PUTFIELD) {
+                l.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.SWAP));
+                l.add(new org.objectweb.asm.tree.TypeInsnNode(org.objectweb.asm.Opcodes.CHECKCAST, target));
+                l.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.SWAP));
+                l.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, set.helper(), set.helperName(),
+                        set.helperDesc() != null ? set.helperDesc() : "(L" + target + ";" + f.desc + ")V", false));
+            } else continue;
+            m.instructions.insertBefore(fi, l);
+            m.instructions.remove(fi);
+        }
+        return true;
     }
 
     /**
