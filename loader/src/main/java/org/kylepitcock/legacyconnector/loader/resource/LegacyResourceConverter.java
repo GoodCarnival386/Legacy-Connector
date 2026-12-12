@@ -128,6 +128,9 @@ public final class LegacyResourceConverter {
             // models/**.json as a model and logs an error per file. Staged outside the pack; the legacy resource manager finds it at its original path.
             output.putIfAbsent(RAW_ROOT + modern, data);
             return true;
+        } else if (modern.endsWith(".json") && modern.contains("/blockstates/") && new String(data, java.nio.charset.StandardCharsets.UTF_8).isBlank()) {
+            // an empty placeholder file (an unused blockstate a mod left empty): the modern model manager logs a JsonNull error per file
+            return true;
         } else if (modern.endsWith(".json") && (modern.contains("/models/") || modern.contains("/blockstates/"))) {
             data = lowercaseResourceRefs(data);
             if (modern.contains("/models/")) {
