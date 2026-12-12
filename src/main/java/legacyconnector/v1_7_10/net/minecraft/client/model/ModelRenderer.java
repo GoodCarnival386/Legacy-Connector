@@ -34,6 +34,8 @@ public class ModelRenderer {
     /** 1.7.10 compiled a part into a display list the first time it was drawn; code that copies models (Morph) keeps only the parts that were. */
     public boolean compiled;
     public int displayList;
+    /** The scale of the first render call: 1.7.10 baked the boxes into the display list at that scale and reused it for every later call. */
+    private float compiledScale = 0.0625F;
 
     public ModelRenderer(ModelBase model, String name) {
         this.textureWidth = 64.0F;
@@ -98,13 +100,14 @@ public class ModelRenderer {
         if (!compiled) {
             displayList = org.kylepitcock.legacyconnector.v1_7_10.client.DisplayLists.generate(1);
             compiled = true;
+            compiledScale = scale;
         }
         PoseStack pose = RenderContext.pose();
         if (pose == null) return;
         pose.pushPose();
         pose.translate(offsetX, offsetY, offsetZ);
         transform(pose, scale);
-        draw(pose, scale);
+        draw(pose, compiledScale);
         if (childModels != null) for (Object c : childModels) ((ModelRenderer) c).render(scale);
         pose.popPose();
     }
