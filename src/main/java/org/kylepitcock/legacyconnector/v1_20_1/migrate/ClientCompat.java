@@ -285,4 +285,13 @@ public final class ClientCompat {
     }
 
     public static void setListY1(net.minecraft.client.gui.components.AbstractSelectionList<?> list, int y1) { list.setHeight(y1 - list.getY()); }
+
+    /** {@code SpriteSources.register(String, Codec)}: 1.21.1 takes the map form of the codec. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static net.minecraft.client.renderer.texture.atlas.SpriteSourceType registerSpriteSource(
+            String id, com.mojang.serialization.Codec codec) {
+        return net.minecraft.client.renderer.texture.atlas.SpriteSources.register(
+                id, codec instanceof com.mojang.serialization.MapCodec.MapCodecCodec m
+                        ? m.codec() : com.mojang.serialization.MapCodec.assumeMapUnsafe(codec));
+    }
 }

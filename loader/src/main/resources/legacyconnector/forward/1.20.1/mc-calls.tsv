@@ -1269,3 +1269,4 @@ net/minecraft/world/level/storage/loot/functions/ApplyBonusCount$Formula	seriali
 net/minecraft/world/level/storage/loot/parameters/LootContextParamSets	get	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/level/storage/loot/parameters/LootContextParamSet;	Round11Compat	lootParamSet	-
 net/minecraft/world/level/storage/loot/parameters/LootContextParamSets	getKey	(Lnet/minecraft/world/level/storage/loot/parameters/LootContextParamSet;)Lnet/minecraft/resources/ResourceLocation;	Round11Compat	lootParamSetKey	-
 net/minecraft/util/StringRepresentable	fromEnum	(Ljava/util/function/Supplier;)Lnet/minecraft/util/StringRepresentable$EnumCodec;	MiscCompat	fromEnum	-
+net/minecraft/client/renderer/texture/atlas/SpriteSources	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/client/renderer/texture/atlas/SpriteSourceType;	ClientCompat	registerSpriteSource	-
