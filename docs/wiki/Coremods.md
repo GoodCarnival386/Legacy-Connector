@@ -106,6 +106,15 @@ subclass overrides game methods (`move`, `updateRidden`, `dismountRidingEntity`,
 - **Limits.** Only classes constructed through a recorded `new` are swapped. The override's `super` calls are the shim, so a coremod that also edits a base
   method sees its own change twice only if both are replayed. The client slots have not been exercised in a game client.
 
+## Transformers that cannot run offline
+
+The scan shows each Minecraft class to the transformers of that version's jars only. A transformer that fails while Minecraft is scanned is recorded
+(`LegacyCoreModTransformers.scanFailures()`); one that gives up by asking the game to exit (it found nothing to patch, or the wrong build of its target:
+Logistics Pipes' Thermal Dynamics handler) is warned about once and ignored, the game is not asked to exit. Transformers of 1.4.7 to 1.6.4 that name
+obfuscated vanilla classes (`uk`, `c`) get them as bare classes (`notchStub`, the notch tables). The `codechicken.lib.asm` package that CodeChickenCore's and
+NEI's transformers use is the real CodeChickenLib one: it runs when the CodeChickenLib jar is in the pack (NEI always needs it); without that jar these
+transformers fail at creation.
+
 ## Reading the scan when a transformer rewrites every class
 
 A transformer that routes every class through ASM (Galacticraft's reference rewrite) changes bytes everywhere; the scan therefore compares structure (members,
