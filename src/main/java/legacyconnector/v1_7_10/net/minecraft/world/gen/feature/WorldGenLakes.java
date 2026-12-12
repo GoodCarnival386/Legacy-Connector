@@ -49,6 +49,18 @@ public class WorldGenLakes extends WorldGenerator {
                 }
             }
         }
+        // vanilla's abort check: liquid on the upper rim, or a non-solid, different block on the lower rim (a slope: the downhill side has no ground)
+        for (int px = 0; px < 16; px++) {
+            for (int pz = 0; pz < 16; pz++) {
+                for (int py = 0; py < 8; py++) {
+                    if (!rim(shape, px, pz, py)) continue;
+                    Block b = world.getBlock(x + px, y + py, z + pz);
+                    var material = b.getMaterial();
+                    if (py >= 4 && material.isLiquid()) return false;
+                    if (py < 4 && !material.isSolid() && b != field_150556_a) return false;
+                }
+            }
+        }
         for (int px = 0; px < 16; px++) {
             for (int pz = 0; pz < 16; pz++) {
                 for (int py = 0; py < 8; py++) {
@@ -58,6 +70,53 @@ public class WorldGenLakes extends WorldGenerator {
                 }
             }
         }
+        // grass over the dirt the cleared part exposed
+        for (int px = 0; px < 16; px++) {
+            for (int pz = 0; pz < 16; pz++) {
+                for (int py = 4; py < 8; py++) {
+                    if (!shape[(px * 16 + pz) * 8 + py]) continue;
+                    try {
+                        if (world.getBlock(x + px, y + py - 1, z + pz) == Blocks.dirt
+                                && world.getSavedLightValue(legacyconnector.v1_7_10.net.minecraft.world.EnumSkyBlock.Sky, x + px, y + py, z + pz) > 0) {
+                            var biome = world.getBiomeGenForCoords(x + px, z + pz);
+                            world.setBlock(x + px, y + py - 1, z + pz, biome != null && biome.topBlock == Blocks.mycelium ? Blocks.mycelium : Blocks.grass, 0, 2);
+                        }
+                    } catch (RuntimeException e) {
+                        // a generation view without light data: no grass pass
+                    }
+                }
+            }
+        }
+        if (field_150556_a.getMaterial() == legacyconnector.v1_7_10.net.minecraft.block.material.Material.lava) {
+            for (int px = 0; px < 16; px++) {
+                for (int pz = 0; pz < 16; pz++) {
+                    for (int py = 0; py < 8; py++) {
+                        if (rim(shape, px, pz, py) && (py < 4 || random.nextInt(2) != 0) && world.getBlock(x + px, y + py, z + pz).getMaterial().isSolid()) {
+                            world.setBlock(x + px, y + py, z + pz, Blocks.stone, 0, 2);
+                        }
+                    }
+                }
+            }
+        }
+        if (field_150556_a.getMaterial() == legacyconnector.v1_7_10.net.minecraft.block.material.Material.water) {
+            for (int px = 0; px < 16; px++) {
+                for (int pz = 0; pz < 16; pz++) {
+                    try {
+                        if (world.isBlockFreezable(x + px, y + 4, z + pz)) world.setBlock(x + px, y + 4, z + pz, Blocks.ice, 0, 2);
+                    } catch (RuntimeException e) {
+                        // a generation view that cannot say: no ice pass
+                    }
+                }
+            }
+        }
         return true;
+    }
+
+    /** A cell outside the shape that touches it. */
+    private static boolean rim(boolean[] s, int x, int z, int y) {
+        if (s[(x * 16 + z) * 8 + y]) return false;
+        return x < 15 && s[((x + 1) * 16 + z) * 8 + y] || x > 0 && s[((x - 1) * 16 + z) * 8 + y]
+                || z < 15 && s[(x * 16 + z + 1) * 8 + y] || z > 0 && s[(x * 16 + z - 1) * 8 + y]
+                || y < 7 && s[(x * 16 + z) * 8 + y + 1] || y > 0 && s[(x * 16 + z) * 8 + y - 1];
     }
 }

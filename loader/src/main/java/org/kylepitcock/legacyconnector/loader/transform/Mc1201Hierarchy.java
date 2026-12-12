@@ -108,6 +108,26 @@ public final class Mc1201Hierarchy {
         return false;
     }
 
+    /** True when a class of the mod (or a peer jar) on the way up from {@code owner} declares the field itself: it is not Minecraft's. */
+    boolean declaredByModOrPeer(String owner, String name, String desc) {
+        while (owner != null) {
+            ClassNode local = mod.get(owner);
+            if (local != null) {
+                if (local.fields.stream().anyMatch(field -> field.name.equals(name) && field.desc.equals(desc))) return true;
+                owner = local.superName;
+                continue;
+            }
+            var peer = peers.get(owner);
+            if (peer != null) {
+                if (peer.hasField(name, desc)) return true;
+                owner = peer.superName;
+                continue;
+            }
+            return false;
+        }
+        return false;
+    }
+
     /** Direct supertypes (super class first). */
     public List<String> supers(String name) {
         List<String> out = new ArrayList<>(3);
