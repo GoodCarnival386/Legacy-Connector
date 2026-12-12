@@ -93,3 +93,14 @@ Mods needed for testing may be downloaded from any source (owner, 2026-12-12); j
 ## Not the layer's defect [no-fix]
 - #340 TFC-Florae patches an older TerraFirmaCraft; #381 Cavern II keeps its own 0-256 height.
 - #489 Cacophony against the native Alex's Caves port: the two mods mismatch; depends on #519 for the Forge build.
+
+## Worker changes during the day (2026-12-12)
+The first workers on queues D, E, F, G and C's added queue stalled or handed back early; replaced by fresh workers:
+- 1.12.2 rendering (queue D leftovers #470 + queue L + #501 point 5): new worker, headless client A, notes `docs/agent-notes/worker-l-2026-12-12.md`.
+- Pre-1.7.10 (queue J): new worker, notes `worker-j-2026-12-12.md`.
+- 1.7.10 behaviour (queue I: #143, #128, #403, #337, #144): new worker.
+- Server leftovers of G (#233, #114 radiation/bombs, #293 1.12.2, #289/#345, #342, #383, #324 explosions, #295): new worker, notes `worker-g2-2026-12-12.md`.
+- #184/#178, #183, #151/#132: new worker, headless client B, notes `worker-f2-2026-12-12.md`.
+- 1.7.10 rendering (queue K + #128 portal rendering): new worker, code only, no client, notes `worker-k-2026-12-12.md`.
+Owner rules added: headless runs only at the very end of a queue, one run with all the queue's mods; gate once per ~10 fixes.
+Done: #504 (fixed, server-run), #311 (no layer defect, commented).
