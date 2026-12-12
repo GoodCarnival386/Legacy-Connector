@@ -266,6 +266,7 @@ public final class LegacyCoreModTransformers {
             apiLoader.loadClass(fmlPkg + ".relauncher.FMLLaunchHandler").getMethod("mcc$setClassLoader", Object.class).invoke(null, lcl);
             apiLoader.loadClass(fmlPkg + ".relauncher.FMLInjectionData").getField("mcVersion").set(null, coremods.get(0).version.id());
             launch.getField("minecraftHome").set(null, gameDir.toFile());
+            installUnmapper(apiLoader, api, coremods.get(0).version.id());
             @SuppressWarnings("unchecked")
             Map<String, Object> blackboard = (Map<String, Object>) launch.getField("blackboard").get(null);
             blackboard.put("fml.deobfuscatedEnvironment", Boolean.FALSE);
@@ -450,6 +451,18 @@ public final class LegacyCoreModTransformers {
         } catch (Throwable e) {
             LOG.warn("Legacy Connector: legacy coremod transformers are not applied", e);
             return empty();
+        }
+    }
+
+    /** FML's remapper unmaps SRG class names to the obfuscated ones; the stand-in does so for the version's notch table (see {@code FMLDeobfuscatingRemapper.mcc$unmapper}). */
+    private static void installUnmapper(ClassLoader apiLoader, LegacyVersion api, String mc) {
+        try {
+            var notch = org.kylepitcock.legacyconnector.loader.mapping.NotchNames.get(mc);
+            if (notch.isEmpty()) return;
+            String cls = (api == LegacyVersion.V1_12_2 ? "net.minecraftforge.fml" : "cpw.mods.fml") + ".common.asm.transformers.deobf.FMLDeobfuscatingRemapper";
+            apiLoader.loadClass(cls).getField("mcc$unmapper").set(null, (UnaryOperator<String>) notch::notchClass);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            LOG.debug("Legacy Connector: the coremod remapper has no notch names: {}", e.toString());
         }
     }
 
@@ -697,6 +710,24 @@ public final class LegacyCoreModTransformers {
         }
     }
 
+    /**
+     * Whether {@code after} differs from {@code before} in structure (super class, interfaces, members, instructions) and not only in bytes: a transformer that
+     * hands every class it sees through a ClassWriter (Galacticraft's) changes the constant pool order of thousands of classes without touching them.
+     */
+    static boolean changedStructure(byte[] before, byte[] after) {
+        try {
+            return !CoremodHookDiscovery.sameStructure(structure(before), structure(after));
+        } catch (RuntimeException e) {
+            return true;
+        }
+    }
+
+    private static org.objectweb.asm.tree.ClassNode structure(byte[] bytes) {
+        org.objectweb.asm.tree.ClassNode node = new org.objectweb.asm.tree.ClassNode();
+        new org.objectweb.asm.ClassReader(bytes).accept(node, org.objectweb.asm.ClassReader.SKIP_DEBUG | org.objectweb.asm.ClassReader.SKIP_FRAMES);
+        return node;
+    }
+
     /** What one transformer made of a Minecraft class it was shown. */
     public interface VanillaResult {
         void accept(String transformer, byte[] transformed);
@@ -721,7 +752,7 @@ public final class LegacyCoreModTransformers {
                 } finally {
                     CoremodLogQuiet.exit();
                 }
-                if (next != null && !java.util.Arrays.equals(next, bytes)) out.accept(t.name, next);
+                if (next != null && !java.util.Arrays.equals(next, bytes) && changedStructure(bytes, next)) out.accept(t.name, next);
             } catch (Throwable e) {
                 Throwable cause = cause(e);
                 int n = failures.merge(t.name + "#vanilla", 1, Integer::sum);

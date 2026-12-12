@@ -167,7 +167,33 @@ public final class NetworkBridge {
 
         public void sendToServer(IMessage message) {
             if (TRACE && traced++ < 400) LOG.info("Legacy message {} on channel {} sent to the server", message.getClass().getName(), name);
-            PacketDistributor.sendToServer(encode(message));
+            LegacyPayload payload = encode(message);
+            // A mod's mob that "sends to the server" from its own server-side tick (Advanced Lightsabers' Sith ghost throwing its saber): FML's
+            // integrated server looped such a message back through the client's channel; the modern client-to-server send throws on the server.
+            var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+            if (server != null && server.isSameThread()) {
+                var players = server.getPlayerList().getPlayers();
+                if (players.isEmpty()) return;
+                handleLocally(payload, players.get(0));
+                return;
+            }
+            PacketDistributor.sendToServer(payload);
+        }
+
+        private void handleLocally(LegacyPayload payload, ServerPlayer player) {
+            var handler = serverHandlers.get(payload.discriminator());
+            Class<? extends IMessage> type = types.get(payload.discriminator());
+            if (handler == null && type != null) handler = serverByType.get(type);
+            if (handler == null || type == null) return;
+            try {
+                var ctor = type.getDeclaredConstructor();
+                ctor.setAccessible(true);
+                IMessage message = ctor.newInstance();
+                message.fromBytes(org.kylepitcock.legacyconnector.core.network.LegacyBuffers.message(payload.discriminator(), payload.data()));
+                handler.onMessage(message, new MessageContext(Side.SERVER, new NetHandlerPlayServer((EntityPlayerMP) EntityBridge.wrap(player))));
+            } catch (Exception e) {
+                LOG.error("Legacy message {} on channel {} failed", type.getName(), name, e);
+            }
         }
 
         public void sendTo(IMessage message, ServerPlayer player) {

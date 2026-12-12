@@ -171,6 +171,25 @@ public final class CoremodHookDiscovery {
         return v.equals("m1") ? "-1" : v;
     }
 
+    /**
+     * Whether two versions of a class are the same for everything the scan reads: super class, interfaces, fields (name, descriptor, access) and methods
+     * (name, descriptor, access, instruction text). Constant pool order, debug info and frames do not count.
+     */
+    public static boolean sameStructure(ClassNode a, ClassNode b) {
+        if (!java.util.Objects.equals(a.superName, b.superName) || a.access != b.access || !new java.util.HashSet<>(a.interfaces).equals(new java.util.HashSet<>(b.interfaces))) return false;
+        if (a.fields.size() != b.fields.size() || a.methods.size() != b.methods.size()) return false;
+        Map<String, Integer> fields = new HashMap<>();
+        a.fields.forEach(f -> fields.put(f.name + ":" + f.desc, f.access));
+        for (var f : b.fields) if (!java.util.Objects.equals(fields.get(f.name + ":" + f.desc), f.access)) return false;
+        Map<String, org.objectweb.asm.tree.MethodNode> methods = new HashMap<>();
+        a.methods.forEach(m -> methods.put(m.name + m.desc, m));
+        for (var m : b.methods) {
+            var old = methods.get(m.name + m.desc);
+            if (old == null || old.access != m.access || !text(old).equals(text(m))) return false;
+        }
+        return true;
+    }
+
     /** The edits that turn instruction list {@code a} into {@code b} (longest common subsequence). */
     public static List<Run> runs(List<String> a, List<String> b) {
         int n = a.size();

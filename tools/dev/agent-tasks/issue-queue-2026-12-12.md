@@ -47,7 +47,7 @@ Mods needed for testing may be downloaded from any source (owner, 2026-12-12); j
 - #309 GeckoLib ClassCircularityError with JujutsuCraft: confirm fixed or fix.
 - #482, #484, #494, #497: only untested; run each on a server and fix what the log shows.
 
-## I [running, with worker C; #245, #112 with worker G] 1.7.10 behaviour
+## I [worker finished 2026-12-12: #403, #128 fixes merged; #337, #144 no defect found; #143 open, needs a client] 1.7.10 behaviour
 - #143 Ars Magica 2: ender boots client half, "unlocking the secrets of the arcane", compendium text and creation animation.
 - #128 Portal Gun 1.7.10: item sounds, portal jank, items duplicating when broken.
 - #403 Advanced Lightsabers: one half of the double Sith coffin empty; two-handed pose (mod's coremod hook into ModelBiped not applied).
@@ -56,7 +56,7 @@ Mods needed for testing may be downloaded from any source (owner, 2026-12-12); j
 - #245 LOTR: axe throw, juice mug, poison bottle (untested).
 - #112 ProjectE: points left open in the last comment.
 
-## J [running, with worker E] pre-1.7.10
+## J [worker finished 2026-12-12: #323 collision merged; #310, #328 no defect found; #325 hill castles ok; #312 and the #323 model open, need a client] pre-1.7.10
 - #312 RedPower 1.2.5: microblock and cover visuals and names, pick block, dark insulated wire icons.
 - #310 RedPower 1.4.7: windmill turning only after a storm. (Pick block on covers is wrong in native 1.4.7 too: no-fix.)
 - #323 Railcraft 1.4.7: Metal Post model and bounding box.
@@ -64,7 +64,7 @@ Mods needed for testing may be downloaded from any source (owner, 2026-12-12); j
 - #325 Witches and more 1.6.4: castles in hills, mountains, snow.
 - #382 Forestry 1.4.7, #248 TE 1.4.7, #388 Sun's Son: confirm on a server what can be confirmed.
 
-## K [running, with worker F; #324 explosions with worker G] 1.7.10 rendering
+## K [code worker finished 2026-12-12 (#103, sky fog merged); the no-cause points are with the client-diagnosis worker, session c] 1.7.10 rendering
 - #103 Legends: spinning Symbiote model, generator's flickering red pillar, Iron Man suits drawing with the player, flight animations flashing, suits on armor stands look like leather.
 - #105 Traincraft: uneven track brightness.
 - #370 LOTR: sky rendering and z-fighting in its dimension.
@@ -104,3 +104,6 @@ The first workers on queues D, E, F, G and C's added queue stalled or handed bac
 - 1.7.10 rendering (queue K + #128 portal rendering): new worker, code only, no client, notes `worker-k-2026-12-12.md`.
 Owner rules added: headless runs only at the very end of a queue, one run with all the queue's mods; gate once per ~10 fixes.
 Done: #504 (fixed, server-run), #311 (no layer defect, commented).
+
+- Later on 2026-12-12: two feature workers started: generic player-class-swap coremod support (#336, replaces the Galacticraft compat class) and legacy shader programs (GLSL 120 translator, real programs; #470, #316, #114).
+- #517 (Terramity guidebook recipe and seven advancements, Patchouli component) added to the 1.20.1 leftovers worker on the owner's request.

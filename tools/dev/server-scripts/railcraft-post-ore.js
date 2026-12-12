@@ -47,7 +47,7 @@ if (tick == 40) {
       try {
         var bp = base;
         lvl.setBlock(bp, st, 3);
-        var cs = st.getCollisionShape(lvl, bp);
+        var CC = Java.type("net.minecraft.world.phys.shapes.CollisionContext"); var cs = st.getCollisionShape(lvl, bp, CC.empty()); // 3 args: the 2 argument form answers the worldless cached shape
         var sh = st.getShape(lvl, bp);
         if (id.indexOf("rcmetalpostblock") > 0 && typeof gonce === 'undefined') {
           gonce = true;
@@ -62,7 +62,7 @@ if (tick == 40) {
             out("LEGACY BOX " + box);
           } catch (err) { var c = err; while (c.getCause && c.getCause()) c = c.getCause(); out("LEGACY FAIL " + c + " " + (c.getStackTrace ? c.getStackTrace()[0] + " " + c.getStackTrace()[1] : "")); }
         }
-        out("POST " + id + " " + st + " collision " + cs.bounds() + " empty=" + cs.isEmpty() + " shape " + sh.bounds() + " empty=" + sh.isEmpty());
+        out("POST " + id + " " + st + " largeCollision=" + st.hasLargeCollisionShape() + " collision " + cs.bounds() + " empty=" + cs.isEmpty() + " shape " + sh.bounds() + " empty=" + sh.isEmpty());
         lvl.setBlock(bp, Java.type("net.minecraft.world.level.block.Blocks").AIR.defaultBlockState(), 3);
       } catch (err) { out("POST " + id + " failed " + err); }
     });

@@ -74,10 +74,7 @@ public class StructureVillagePieces {
             this.field_143014_b = tag.getByte("Desert") == 1;
         }
 
-        /**
-         * Whether this piece belongs to a village legacy code lays out itself (its start has the world's chunk manager): then its wells, roads and
-         * villagers are built here. The starts and roads that stand for a modern village have none, and the modern village builds its own.
-         */
+        /** Whether this piece belongs to a village legacy code lays out itself: its start has the world's chunk manager (the stand-ins for a modern village have none). */
         boolean mcc$legacyLayout() {
             return this.mcc$startPiece != null && this.mcc$startPiece.worldChunkMngr != null;
         }
@@ -195,12 +192,6 @@ public class StructureVillagePieces {
             }
         }
 
-        /** Sets a block of this piece in its biome's material, at world coordinates. */
-        protected void mcc$set(World world, StructureBoundingBox clip, int x, int y, int z, Block block) {
-            if (!clip.isVecInside(x, y, z)) return;
-            world.setBlock(x, y, z, this.func_151558_b(block, 0), this.func_151557_c(block, 0), 2);
-        }
-
         protected static boolean canVillageGoDeeper(StructureBoundingBox box) {
             return box != null && box.minY > 10;
         }
@@ -294,44 +285,43 @@ public class StructureVillagePieces {
             this.boundingBox = new StructureBoundingBox(x, 64, z, x + 6 - 1, 78, z + 6 - 1);
         }
 
-        /** The village's first roads: one from the middle of each side. */
+        /** The four paths leaving the well. */
         @Override
         public void buildComponent(StructureComponent parent, List list, Random rand) {
-            if (!this.mcc$legacyLayout() || !(parent instanceof Start start)) return;
-            StructureBoundingBox b = this.boundingBox;
-            int y = b.maxY - 4, type = this.getComponentType();
-            mcc$nextRoad(start, list, rand, b.minX - 1, y, b.minZ + 1, 1, type);
-            mcc$nextRoad(start, list, rand, b.maxX + 1, y, b.minZ + 1, 3, type);
-            mcc$nextRoad(start, list, rand, b.minX + 1, y, b.minZ - 1, 2, type);
-            mcc$nextRoad(start, list, rand, b.minX + 1, y, b.maxZ + 1, 0, type);
+            Start start = (Start) parent;
+            getNextComponentVillagePath(start, list, rand, this.boundingBox.minX - 1, this.boundingBox.maxY - 4, this.boundingBox.minZ + 1, 1, this.getComponentType());
+            getNextComponentVillagePath(start, list, rand, this.boundingBox.maxX - 3, this.boundingBox.maxY - 4, this.boundingBox.minZ - 1, 2, this.getComponentType());
+            getNextComponentVillagePath(start, list, rand, this.boundingBox.maxX + 1, this.boundingBox.maxY - 4, this.boundingBox.maxZ - 3, 3, this.getComponentType());
+            getNextComponentVillagePath(start, list, rand, this.boundingBox.minX + 1, this.boundingBox.maxY - 4, this.boundingBox.maxZ + 1, 0, this.getComponentType());
         }
 
-        /** A walled two by two pool under a roof on four posts, with a gravel walk around it. */
+        /** 1.7.10's well: a cobblestone shaft of water with a fenced roof. */
         @Override
         public boolean addComponentParts(World world, Random rand, StructureBoundingBox box) {
-            if (!this.mcc$legacyLayout()) return true;
-            int ground = this.mcc$surface(world);
-            StructureBoundingBox b = this.boundingBox;
-            for (int x = Math.max(b.minX, box.minX); x <= Math.min(b.maxX, box.maxX); x++) {
-                for (int z = Math.max(b.minZ, box.minZ); z <= Math.min(b.maxZ, box.maxZ); z++) {
-                    int dx = Math.min(x - b.minX, b.maxX - x), dz = Math.min(z - b.minZ, b.maxZ - z);
-                    boolean walk = dx == 0 || dz == 0, pool = dx == 2 && dz == 2, post = dx == 1 && dz == 1;
-                    for (int y = ground; y <= ground + 4; y++) if (!world.isAirBlock(x, y, z)) this.mcc$set(world, box, x, y, z, Blocks.air);
-                    for (int y = ground - 1; y > ground - 5; y--) {
-                        this.mcc$set(world, box, x, y, z, walk && y == ground - 1 ? Blocks.gravel : pool && y > ground - 4 ? Blocks.water : Blocks.cobblestone);
+            if (!(this instanceof Start) && this.getClass() != Well.class) return true;
+            if (this.field_143015_k < 0) {
+                this.field_143015_k = this.getAverageGroundLevel(world, box);
+                if (this.field_143015_k < 0) return true;
+                this.boundingBox.offset(0, this.field_143015_k - this.boundingBox.maxY + 3, 0);
+            }
+            this.fillWithBlocks(world, box, 1, 0, 1, 4, 12, 4, Blocks.cobblestone, Blocks.flowing_water, false);
+            this.placeBlockAtCurrentPosition(world, Blocks.air, 0, 2, 12, 2, box);
+            this.placeBlockAtCurrentPosition(world, Blocks.air, 0, 3, 12, 2, box);
+            this.placeBlockAtCurrentPosition(world, Blocks.air, 0, 2, 12, 3, box);
+            this.placeBlockAtCurrentPosition(world, Blocks.air, 0, 3, 12, 3, box);
+            for (int i = 13; i <= 14; i++) {
+                this.placeBlockAtCurrentPosition(world, Blocks.fence, 0, 1, i, 1, box);
+                this.placeBlockAtCurrentPosition(world, Blocks.fence, 0, 4, i, 1, box);
+                this.placeBlockAtCurrentPosition(world, Blocks.fence, 0, 1, i, 4, box);
+                this.placeBlockAtCurrentPosition(world, Blocks.fence, 0, 4, i, 4, box);
+            }
+            this.fillWithBlocks(world, box, 1, 15, 1, 4, 15, 4, Blocks.cobblestone, Blocks.cobblestone, false);
+            for (int k = 0; k <= 5; k++) {
+                for (int l = 0; l <= 5; l++) {
+                    if (l == 0 || l == 5 || k == 0 || k == 5) {
+                        this.placeBlockAtCurrentPosition(world, Blocks.gravel, 0, l, 11, k, box);
+                        this.clearCurrentPositionBlocksUpwards(world, l, 12, k, box);
                     }
-                    // down to the terrain where the ground falls away
-                    for (int y = ground - 5; y > Math.max(1, ground - 16); y--) {
-                        if (world.getBlock(x, y, z).getMaterial().blocksMovement()) break;
-                        this.mcc$set(world, box, x, y, z, Blocks.cobblestone);
-                    }
-                    if (walk) continue;
-                    if (!pool) this.mcc$set(world, box, x, ground, z, Blocks.cobblestone);
-                    if (post) {
-                        this.mcc$set(world, box, x, ground + 1, z, Blocks.fence);
-                        this.mcc$set(world, box, x, ground + 2, z, Blocks.fence);
-                    }
-                    this.mcc$set(world, box, x, ground + 3, z, Blocks.cobblestone);
                 }
             }
             return true;
@@ -342,67 +332,77 @@ public class StructureVillagePieces {
         public Path() {
         }
 
+        private int length;
+
         public Path(Start start, int type, Random rand, StructureBoundingBox box, int facing) {
             super(start, type);
             this.coordBaseMode = facing;
             this.boundingBox = box;
+            this.length = Math.max(box.getXSize(), box.getZSize());
         }
 
-        /** The longest road from a point that meets nothing: three wide, in steps of seven blocks; null when not even the shortest fits. */
+        /** The plot of a street of 3 to 5 sections in front of (x, y, z), shortened until it meets nothing; null when even one section collides. */
         public static StructureBoundingBox func_74933_a(Start start, List list, Random rand, int x, int y, int z, int facing) {
-            for (int steps = 3 + rand.nextInt(3); steps > 0; steps--) {
-                StructureBoundingBox box = StructureBoundingBox.getComponentToAddBoundingBox(x, y, z, 0, 0, 0, 3, 3, steps * 7, facing);
+            for (int i = 7 * legacyconnector.v1_7_10.net.minecraft.util.MathHelper.getRandomIntegerInRange(rand, 3, 5); i >= 7; i -= 7) {
+                StructureBoundingBox box = StructureBoundingBox.getComponentToAddBoundingBox(x, y, z, 0, 0, 0, 3, 3, i, facing);
                 if (StructureComponent.findIntersecting(list, box) == null) return box;
             }
             return null;
         }
 
-        /** Buildings at uneven distances along both sides, and where any stand, side roads from the far end two times in three. */
+        /** Buildings along both sides, and sometimes a street leaving at the end. */
         @Override
         public void buildComponent(StructureComponent parent, List list, Random rand) {
-            if (!this.mcc$legacyLayout() || !(parent instanceof Start start)) return;
-            boolean alongX = (this.coordBaseMode & 1) == 1;
-            int length = alongX ? this.boundingBox.getXSize() : this.boundingBox.getZSize();
-            boolean lived = false;
-            for (int side = 0; side < 2; side++) {
-                for (int at = rand.nextInt(5); at < length - 8; at += 2 + rand.nextInt(5)) {
-                    StructureComponent house = side == 0 ? this.getNextComponentNN(start, list, rand, 0, at) : this.getNextComponentPP(start, list, rand, 0, at);
-                    if (house == null || house.getBoundingBox() == null) continue;
-                    lived = true;
-                    at += alongX ? house.getBoundingBox().getXSize() : house.getBoundingBox().getZSize();
+            Start start = (Start) parent;
+            boolean flag = false;
+            for (int i = rand.nextInt(5); i < this.length - 8; i += 2 + rand.nextInt(5)) {
+                StructureComponent c = this.getNextComponentNN(start, list, rand, 0, i);
+                if (c != null) {
+                    i += Math.max(c.getBoundingBox().getXSize(), c.getBoundingBox().getZSize());
+                    flag = true;
                 }
             }
-            if (!lived) return;
+            for (int i = rand.nextInt(5); i < this.length - 8; i += 2 + rand.nextInt(5)) {
+                StructureComponent c = this.getNextComponentPP(start, list, rand, 0, i);
+                if (c != null) {
+                    i += Math.max(c.getBoundingBox().getXSize(), c.getBoundingBox().getZSize());
+                    flag = true;
+                }
+            }
             StructureBoundingBox b = this.boundingBox;
             int type = this.getComponentType();
-            // the three blocks at the end of this road
-            int endX = this.coordBaseMode == 3 ? b.maxX - 2 : b.minX, endZ = this.coordBaseMode == 0 ? b.maxZ - 2 : b.minZ;
-            if (rand.nextInt(3) > 0) {
-                if (alongX) mcc$nextRoad(start, list, rand, endX, b.minY, b.minZ - 1, 2, type);
-                else mcc$nextRoad(start, list, rand, b.minX - 1, b.minY, endZ, 1, type);
+            if (flag && rand.nextInt(3) > 0) {
+                switch (this.coordBaseMode) {
+                    case 0 -> getNextComponentVillagePath(start, list, rand, b.minX - 1, b.minY, b.maxZ - 2, 1, type);
+                    case 1 -> getNextComponentVillagePath(start, list, rand, b.minX, b.minY, b.minZ - 1, 2, type);
+                    case 2 -> getNextComponentVillagePath(start, list, rand, b.minX - 1, b.minY, b.minZ, 1, type);
+                    default -> getNextComponentVillagePath(start, list, rand, b.maxX - 2, b.minY, b.minZ - 1, 2, type);
+                }
             }
-            if (rand.nextInt(3) > 0) {
-                if (alongX) mcc$nextRoad(start, list, rand, endX, b.minY, b.maxZ + 1, 0, type);
-                else mcc$nextRoad(start, list, rand, b.maxX + 1, b.minY, endZ, 3, type);
+            if (flag && rand.nextInt(3) > 0) {
+                switch (this.coordBaseMode) {
+                    case 0 -> getNextComponentVillagePath(start, list, rand, b.maxX + 1, b.minY, b.maxZ - 2, 3, type);
+                    case 1 -> getNextComponentVillagePath(start, list, rand, b.minX, b.minY, b.maxZ + 1, 0, type);
+                    case 2 -> getNextComponentVillagePath(start, list, rand, b.maxX + 1, b.minY, b.minZ, 3, type);
+                    default -> getNextComponentVillagePath(start, list, rand, b.maxX - 2, b.minY, b.maxZ + 1, 0, type);
+                }
             }
         }
 
-        /** The road lies on the terrain as it finds it: gravel on land, planks over water, nothing over the void. */
+        /** The street: gravel on the ground (planks over water), cobblestone below. */
         @Override
         public boolean addComponentParts(World world, Random rand, StructureBoundingBox box) {
-            if (!this.mcc$legacyLayout()) return true;
-            StructureBoundingBox b = this.boundingBox;
-            for (int x = Math.max(b.minX, box.minX); x <= Math.min(b.maxX, box.maxX); x++) {
-                for (int z = Math.max(b.minZ, box.minZ); z <= Math.min(b.maxZ, box.maxZ); z++) {
+            for (int x = this.boundingBox.minX; x <= this.boundingBox.maxX; x++) {
+                for (int z = this.boundingBox.minZ; z <= this.boundingBox.maxZ; z++) {
+                    if (!box.isVecInside(x, 64, z)) continue;
                     int y = world.getTopSolidOrLiquidBlock(x, z) - 1;
-                    if (y <= 1) continue;
-                    boolean wet = false;
-                    while (y < 250 && world.getBlock(x, y + 1, z).getMaterial().isLiquid()) {
-                        wet = true;
-                        y++;
+                    if (y < 1) continue;
+                    Block top = world.getBlock(x, y, z);
+                    if (top.getMaterial().isLiquid()) world.setBlock(x, y, z, Blocks.planks, 0, 2);
+                    else {
+                        world.setBlock(x, y, z, Blocks.gravel, 0, 2);
+                        world.setBlock(x, y - 1, z, Blocks.cobblestone, 0, 2);
                     }
-                    this.mcc$set(world, box, x, y, z, wet ? Blocks.planks : Blocks.gravel);
-                    if (!wet && !world.getBlock(x, y - 1, z).getMaterial().blocksMovement()) this.mcc$set(world, box, x, y - 1, z, Blocks.cobblestone);
                 }
             }
             return true;
@@ -660,45 +660,46 @@ public class StructureVillagePieces {
         return out;
     }
 
-    /** The buildings of a whole village laid out here: 1.7.10's kinds, weights and limits (which grow with the size), then mods' own. */
-    static List<PieceWeight> mcc$villageWeights(Random rand, int size) {
-        java.util.ArrayList<PieceWeight> out = new java.util.ArrayList<>();
-        mcc$weight(out, rand, House4Garden.class, 4, 2 + size, 4 + size * 2);
-        mcc$weight(out, rand, Church.class, 20, size, 1 + size);
-        mcc$weight(out, rand, House1.class, 20, size, 2 + size);
-        mcc$weight(out, rand, WoodHut.class, 3, 2 + size, 5 + size * 3);
-        mcc$weight(out, rand, Hall.class, 15, size, 2 + size);
-        mcc$weight(out, rand, Field1.class, 3, 1 + size, 4 + size);
-        mcc$weight(out, rand, Field2.class, 3, 2 + size, 4 + size * 2);
-        mcc$weight(out, rand, House2.class, 15, 0, 1 + size);
-        mcc$weight(out, rand, House3.class, 8, size, 3 + size * 2);
+    /** 1.7.10's village piece list: vanilla's buildings with their per-village limits, then the mods' (creation handlers). */
+    public static List getStructureVillageWeightedPieceList(Random rand, int size) {
+        List<PieceWeight> out = new java.util.ArrayList<>();
+        out.add(new PieceWeight(House4Garden.class, 4, legacyconnector.v1_7_10.net.minecraft.util.MathHelper.getRandomIntegerInRange(rand, 2 + size, 4 + size * 2)));
+        out.add(new PieceWeight(Church.class, 20, legacyconnector.v1_7_10.net.minecraft.util.MathHelper.getRandomIntegerInRange(rand, 0 + size, 1 + size)));
+        out.add(new PieceWeight(House1.class, 20, legacyconnector.v1_7_10.net.minecraft.util.MathHelper.getRandomIntegerInRange(rand, 0 + size, 2 + size)));
+        out.add(new PieceWeight(WoodHut.class, 3, legacyconnector.v1_7_10.net.minecraft.util.MathHelper.getRandomIntegerInRange(rand, 2 + size, 5 + size * 3)));
+        out.add(new PieceWeight(Hall.class, 15, legacyconnector.v1_7_10.net.minecraft.util.MathHelper.getRandomIntegerInRange(rand, 0 + size, 2 + size)));
+        out.add(new PieceWeight(Field1.class, 3, legacyconnector.v1_7_10.net.minecraft.util.MathHelper.getRandomIntegerInRange(rand, 1 + size, 4 + size)));
+        out.add(new PieceWeight(Field2.class, 3, legacyconnector.v1_7_10.net.minecraft.util.MathHelper.getRandomIntegerInRange(rand, 2 + size, 4 + size * 2)));
+        out.add(new PieceWeight(House2.class, 15, legacyconnector.v1_7_10.net.minecraft.util.MathHelper.getRandomIntegerInRange(rand, 0, 1 + size)));
+        out.add(new PieceWeight(House3.class, 8, legacyconnector.v1_7_10.net.minecraft.util.MathHelper.getRandomIntegerInRange(rand, 0 + size, 3 + size * 2)));
         for (var handler : org.kylepitcock.legacyconnector.v1_7_10.bridge.VillagerBridge.creationHandlers()) {
             try {
-                PieceWeight weight = handler.getVillagePieceWeight(rand, size);
-                if (weight != null && weight.villagePiecesLimit > 0) out.add(weight);
+                PieceWeight w = handler.getVillagePieceWeight(rand, size);
+                if (w != null) out.add(w);
             } catch (RuntimeException | LinkageError e) {
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Villages").debug("Village creation handler {} has no weight: {}", handler.getClass().getName(), e.toString());
+                // a handler that cannot answer adds nothing
             }
         }
+        out.removeIf(w -> w.villagePiecesLimit == 0);
         return out;
     }
 
-    /** Adds a kind with a limit between two numbers; a limit of none leaves it out (a limit of 0 means no limit to the pieces' choice). */
-    private static void mcc$weight(List<PieceWeight> out, Random rand, Class<?> piece, int weight, int min, int max) {
-        int limit = min + rand.nextInt(Math.max(1, max - min + 1));
-        if (limit > 0) out.add(new PieceWeight(piece, weight, limit));
-    }
-
-    /** A road from a point, within 112 blocks of the start; it joins the pieces and the start's pending roads. */
-    static StructureComponent mcc$nextRoad(Start start, List list, Random rand, int x, int y, int z, int facing, int type) {
-        if (type > 3 + start.terrainType) return null;
+    /** A street continuing the layout from (x, y, z), or null (too deep, too far from the start, blocked, or outside the village's biomes). */
+    public static StructureComponent getNextComponentVillagePath(Start start, List list, Random rand, int x, int y, int z, int facing, int type) {
+        if (start == null || type > 3 + start.terrainType || start.getBoundingBox() == null) return null;
         if (Math.abs(x - start.getBoundingBox().minX) > 112 || Math.abs(z - start.getBoundingBox().minZ) > 112) return null;
         StructureBoundingBox box = Path.func_74933_a(start, list, rand, x, y, z, facing);
         if (box == null || box.minY <= 10) return null;
-        Path road = new Path(start, type, rand, box, facing);
-        list.add(road);
-        start.field_74930_j.add(road);
-        return road;
+        Path path = new Path(start, type, rand, box, facing);
+        int cx = (box.minX + box.maxX) / 2;
+        int cz = (box.minZ + box.maxZ) / 2;
+        int span = box.maxX - box.minX > box.maxZ - box.minZ ? box.maxX - box.minX + 1 : box.maxZ - box.minZ + 1;
+        if (start.worldChunkMngr == null || start.worldChunkMngr.areBiomesViable(cx, cz, span / 2, MapGenVillage.villageSpawnBiomes)) {
+            list.add(path);
+            start.field_74930_j.add(path);
+            return path;
+        }
+        return null;
     }
 
     /** One building of a weight: a vanilla one through its factory, a mod's through its village creation handler. */
@@ -726,7 +727,7 @@ public class StructureVillagePieces {
      * spawn, five tries, within 112 blocks of the start. The building joins the pieces and the start's pending list, whose
      * entries the planner lets extend the layout in turn.
      */
-    private static StructureComponent getNextVillageStructureComponent(Start start, List list, Random rand, int x, int y, int z, int facing, int type) {
+    static StructureComponent getNextVillageStructureComponent(Start start, List list, Random rand, int x, int y, int z, int facing, int type) {
         if (start == null || type > 50 || start.getBoundingBox() == null) return null;
         if (Math.abs(x - start.getBoundingBox().minX) > 112 || Math.abs(z - start.getBoundingBox().minZ) > 112) return null;
         List<?> weights = start.structureVillageWeightedPieceList;

@@ -304,12 +304,51 @@ public final class Mc1201Hierarchy {
         };
     }
 
+    /** The superclass chain of a class, from the maps of this index or (JDK classes) by reflection; null when a link of the chain is unknown. */
+    private List<String> chain(String name) {
+        List<String> out = new ArrayList<>();
+        String c = name;
+        for (int guard = 0; guard < 64 && c != null; guard++) {
+            out.add(c);
+            if (c.equals("java/lang/Object")) return out;
+            String sup;
+            ClassNode n = mod.get(c);
+            if (n != null) sup = n.superName;
+            else if (mc().containsKey(c)) sup = mc().get(c).superName();
+            else if (peers.containsKey(c)) sup = peers.get(c).superName;
+            else {
+                try {
+                    Class<?> k = Class.forName(c.replace('/', '.'), false, ClassLoader.getPlatformClassLoader());
+                    if (k.isInterface()) return null;
+                    Class<?> sk = k.getSuperclass();
+                    sup = sk == null ? null : sk.getName().replace('.', '/');
+                } catch (ClassNotFoundException | LinkageError e) {
+                    return null;
+                }
+            }
+            c = sup;
+        }
+        return null;
+    }
+
+    private String commonViaChains(String a, String b) {
+        List<String> ca = chain(a);
+        List<String> cb = chain(b);
+        if (ca == null || cb == null) return null;
+        for (String x : ca) if (cb.contains(x)) return x;
+        return null;
+    }
+
     String commonSuperClass(String a, String b, java.util.function.Supplier<String> fallback) {
         if (a.equals(b)) return a;
         // classes of the other jars of the set count as known: a mod method that merges two types of a library jar (ProjectRed: two CodeChickenLib
         // Transformation subclasses at a branch target) otherwise got a frame typed Object, which the JVM rejects at the next call on it (VerifyError)
         boolean known = (mod.containsKey(a) || mc().containsKey(a) || peers.containsKey(a)) && (mod.containsKey(b) || mc().containsKey(b) || peers.containsKey(b));
         if (!known) {
+            // a JDK class next to a Minecraft one (a multi-catch of IllegalArgumentException | ResourceLocationException): the ASM fallback cannot load the Minecraft
+            // class and answered Object, a handler frame the JVM rejects when the exception is used as RuntimeException (Mana and Artifice: VerifyError)
+            String viaChains = commonViaChains(a, b);
+            if (viaChains != null) return viaChains;
             try {
                 return fallback.get();
             } catch (RuntimeException | LinkageError e) {

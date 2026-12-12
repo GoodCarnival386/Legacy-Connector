@@ -31,4 +31,48 @@ public class EntityAIAvoidEntity extends GoalTask1122 {
         };
     }
 
+
+    private static final java.lang.reflect.Field TO_AVOID = toAvoidField();
+
+    private static java.lang.reflect.Field toAvoidField() {
+        try {
+            var f = net.minecraft.world.entity.ai.goal.AvoidEntityGoal.class.getDeclaredField("toAvoid");
+            f.setAccessible(true);
+            return f;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** 1.12.2's task keeps the entity it runs from in {@code closestLivingEntity}; mod subclasses read it in shouldContinueExecuting and updateTask. */
+    private void mcc$syncClosest() {
+        var g = mcc$goal();
+        if (g == null || TO_AVOID == null) return;
+        try {
+            Object m = TO_AVOID.get(g);
+            closestLivingEntity = m instanceof net.minecraft.world.entity.Entity e
+                    ? org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(e) : null;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            // leave the previous value
+        }
+    }
+
+    @Override
+    public boolean shouldExecute() {
+        boolean r = super.shouldExecute();
+        mcc$syncClosest();
+        return r;
+    }
+
+    @Override
+    public boolean shouldContinueExecuting() {
+        mcc$syncClosest();
+        return super.shouldContinueExecuting();
+    }
+
+    @Override
+    public void resetTask() {
+        super.resetTask();
+        closestLivingEntity = null;
+    }
 }

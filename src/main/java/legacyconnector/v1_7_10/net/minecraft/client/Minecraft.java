@@ -287,6 +287,18 @@ public class Minecraft {
         // the game owns the mouse grab; setIngameFocus/setIngameNotInFocus do the switching
     }
 
+    /**
+     * {@code Minecraft.refreshTexturePacksScheduled}: mods that add a resource pack at run time (Portal Gun's downloaded sound pack)
+     * set it so the game reloads its resources at the end of the frame; reading it answers false (the reload is queued at once).
+     */
+    public static boolean mcc$get$refreshTexturePacksScheduled(Minecraft m) {
+        return false;
+    }
+
+    public static void mcc$set$refreshTexturePacksScheduled(Minecraft m, boolean scheduled) {
+        if (scheduled) m.scheduleResourcesRefresh();
+    }
+
     public static int mcc$get$displayWidth(Minecraft m) {
         return mc().getWindow().getWidth();
     }

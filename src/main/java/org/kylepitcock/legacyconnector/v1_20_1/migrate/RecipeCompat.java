@@ -136,7 +136,14 @@ public final class RecipeCompat {
             var m = serializer.getClass().getMethod(name, params);
             // a default method of a mod's own interface (Mantle's LoggingRecipeSerializer.fromNetwork) is the mod's legacy method too; one of the game's interfaces is not
             Class<?> owner = m.getDeclaringClass();
-            return owner.isInterface() && (owner.getName().startsWith("net.minecraft.") || owner.getName().startsWith("net.neoforged.")) ? null : m;
+            if (owner.isInterface() && (owner.getName().startsWith("net.minecraft.") || owner.getName().startsWith("net.neoforged."))) return null;
+            // a public method of a package-private serializer class (Botania's ArmorUpgradeRecipe.Serializer) cannot be invoked from here without this
+            try {
+                m.setAccessible(true);
+            } catch (RuntimeException ignored) {
+                // not ours to open: the call reports it
+            }
+            return m;
         } catch (NoSuchMethodException e) {
             return null;
         }

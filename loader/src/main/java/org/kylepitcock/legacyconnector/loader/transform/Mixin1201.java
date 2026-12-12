@@ -100,6 +100,12 @@ final class Mixin1201 {
         return null;
     }
 
+    /** A class dropped from its config stays in the jar: without {@code @Mixin} it is a plain class, so a later load of it (Mixin: "Illegal classload request for accessor mixin") cannot fail. */
+    private static void stripMixinMarker(ClassNode node) {
+        if (node.invisibleAnnotations != null) node.invisibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
+        if (node.visibleAnnotations != null) node.visibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
+    }
+
     /** Fixes the annotations of one class (already renamed to Mojang class names); records it in {@code st} when it must be dropped from its config. */
     static int apply(ClassNode node, Map<String, String> srg, Mc1201Hierarchy h, Mc1201Tables t, Stats st) {
         return apply(node, srg, h, t, st, java.util.function.UnaryOperator.identity());
@@ -174,12 +180,22 @@ final class Mixin1201 {
             }
         }
         st.shadowsRetargeted += retargetInheritedShadowFields(node, targets, h);
+        st.shadowsRetargeted += retargetInheritedShadowMethods(node, targets, h);
+        wrapActiveEffectsShadow(node, targets, h);
         st.unusedShadowsRemoved += rerouteShadowedCalls(node, targets, h, t);
         st.unusedShadowsRemoved += removeUnusedMissingShadows(node, targets, h, st.repair.notes);
         st.repair.dropped += (int) st.repair.notes.stream().filter(n -> n.startsWith("Mixin " + node.name + ": injector ")).count();
         String shadow = missingShadow(node, targets, h);
         if (shadow != null) {
             st.dropped.add(node.name + " (@Shadow " + shadow + " does not exist in " + targets.get(0) + ")");
+            st.droppedClasses.add(node.name);
+            stripMixinMarker(node);
+            return 0;
+        }
+        // a class mixin cannot target a Minecraft class that is an interface in 1.21.1 (SpriteResourceLoader): Mixin refuses it at config load
+        if (!targets.isEmpty() && (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0
+                && targets.stream().allMatch(Mc1201Migration.CLASSES_THAT_BECAME_INTERFACES::contains)) {
+            st.dropped.add(node.name + " (target " + targets.get(0) + " is an interface in 1.21.1)");
             st.droppedClasses.add(node.name);
             return 0;
         }
@@ -194,6 +210,7 @@ final class Mixin1201 {
             if (!anyPresent && missing != null) {
                 st.dropped.add(node.name + " (target " + missing + ")");
                 st.droppedClasses.add(node.name);
+                stripMixinMarker(node);
                 return 0;
             }
         }
@@ -218,7 +235,9 @@ final class Mixin1201 {
             "net/minecraft/server/level/WorldGenRegion.cache", "worldGenRegionCache",
             "net/minecraft/client/renderer/ShaderInstance.blend", "shaderInstanceBlend",
             "com/mojang/blaze3d/vertex/VertexFormat.offsets", "vertexFormatOffsets",
-            "net/minecraft/world/entity/AreaEffectCloud.effects", "areaEffectCloudEffects");
+            "net/minecraft/world/entity/AreaEffectCloud.effects", "areaEffectCloudEffects",
+            "net/minecraft/network/syncher/SynchedEntityData.itemsById", "synchedEntityDataItemsById",
+            "net/minecraft/network/syncher/SynchedEntityData.lock", "synchedEntityDataLock");
 
     /**
      * An abstract {@code @Accessor getX()} of a field in {@link #REMOVED_INSTANCE_FIELDS} cannot apply (Mixin fails with "No candidates", or the class is dropped and
@@ -365,6 +384,11 @@ final class Mixin1201 {
             if (a == null) continue;
             String name = null;
             if (a.values != null) for (int i = 0; i + 1 < a.values.size(); i += 2) if ("value".equals(a.values.get(i)) && a.values.get(i + 1) instanceof String v) name = v;
+            if (name == null && acc != null && inv == null) { // @Accessor without a value: getEffect / setEffect / isX name the field
+                String n = m.name;
+                n = n.startsWith("get") || n.startsWith("set") ? n.substring(3) : n.startsWith("is") ? n.substring(2) : "";
+                if (!n.isEmpty()) name = Character.toLowerCase(n.charAt(0)) + n.substring(1);
+            }
             if (name == null || name.startsWith("<") || name.matches("[fm]_\\d+_.*")) continue; // an SRG name not mapped here: unknown, not absent
             Boolean found;
             if (inv != null) {
@@ -460,23 +484,20 @@ final class Mixin1201 {
         for (FieldNode f : node.fields) {
             if (!plainShadow(f.invisibleAnnotations, f.visibleAnnotations) || !Boolean.FALSE.equals(hasMember(target, f.name + ":" + f.desc, false, h, new java.util.HashSet<>()))) continue;
             Set<MethodNode> u = users.getOrDefault(f.name + ":" + f.desc, Set.of());
-            if (u.stream().allMatch(m -> isLoneHandler(m, users))) {
+            // the field has a stand-in helper (AreaEffectCloud.effects): reads go to it, the shadow goes
+            String helper = REMOVED_INSTANCE_FIELDS.get(target + "." + f.name);
+            if (helper != null && redirectFieldReads(node, f, helper)) {
                 goneFields.add(f);
-                handlers.addAll(u);
-            } else if (u.stream().allMatch(m -> isLoneHandler(m, users) || isPlainMethod(m))) {
-                // plain methods (an interface the mixin adds to the target) read the gone field: they answer a default, the mixin and its interface stay
-                goneFields.add(f);
-                for (MethodNode m : u) (isPlainMethod(m) ? stubbed : handlers).add(m);
+                continue;
             }
+            if (classifyUsers(u, users, handlers, stubbed)) goneFields.add(f);
         }
         for (MethodNode s : node.methods) {
             if (!plainShadow(s.invisibleAnnotations, s.visibleAnnotations) || !Boolean.FALSE.equals(hasMember(target, s.name + s.desc, true, h, new java.util.HashSet<>()))) continue;
             Set<MethodNode> u = users.getOrDefault(s.name + s.desc, Set.of());
-            if (u.stream().allMatch(m -> isLoneHandler(m, users))) {
-                goneMethods.add(s);
-                handlers.addAll(u);
-            }
+            if (classifyUsers(u, users, handlers, stubbed)) goneMethods.add(s);
         }
+        stubbed.removeAll(handlers);
         node.fields.removeAll(goneFields);
         node.methods.removeAll(goneMethods);
         node.methods.removeAll(handlers);
@@ -552,11 +573,45 @@ final class Mixin1201 {
         return 1;
     }
 
+    /**
+     * Sorts the methods that use a gone {@code @Shadow} member: injector handlers nobody else calls are dropped; a plain or {@code @Unique} helper that only such
+     * handlers call goes with them (the feature is skipped, nothing throws); any other plain method (an implemented interface method) answers a default.
+     * False when a user is something else (the shadow then stays and the mixin is dropped as before).
+     */
+    private static boolean classifyUsers(Set<MethodNode> u, java.util.Map<String, Set<MethodNode>> users, Set<MethodNode> handlers, Set<MethodNode> stubbed) {
+        for (MethodNode m : u) if (!isLoneHandler(m, users) && !isPlainMethod(m)) return false;
+        for (MethodNode m : u) {
+            if (isLoneHandler(m, users)) { handlers.add(m); continue; }
+            Set<MethodNode> callers = users.getOrDefault(m.name + m.desc, Set.of());
+            if (!callers.isEmpty() && (m.access & org.objectweb.asm.Opcodes.ACC_PUBLIC) == 0 && callers.stream().allMatch(c -> isLoneHandler(c, users))) {
+                handlers.add(m);
+                handlers.addAll(callers);
+            } else stubbed.add(m);
+        }
+        return true;
+    }
+
+    /** Reads of a gone shadow field that has a helper ({@link #REMOVED_INSTANCE_FIELDS}) call it; false (nothing changed) when the field is also written. */
+    private static boolean redirectFieldReads(ClassNode node, FieldNode f, String helper) {
+        List<org.objectweb.asm.tree.FieldInsnNode> reads = new ArrayList<>();
+        for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+            if (in instanceof org.objectweb.asm.tree.FieldInsnNode fi && fi.owner.equals(node.name) && fi.name.equals(f.name) && fi.desc.equals(f.desc)) {
+                if (fi.getOpcode() != org.objectweb.asm.Opcodes.GETFIELD) return false;
+                reads.add(fi);
+            }
+        }
+        for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+            if (in instanceof org.objectweb.asm.tree.FieldInsnNode fi && reads.contains(fi))
+                m.instructions.set(fi, new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round6Compat", helper, "(Ljava/lang/Object;)" + f.desc, false));
+        }
+        return true;
+    }
+
     /** A method with no Mixin annotation at all, no abstract/native/constructor: ordinary code of the mixin (an implemented interface method, a helper). */
     private static boolean isPlainMethod(MethodNode m) {
         if ((m.access & (org.objectweb.asm.Opcodes.ACC_ABSTRACT | org.objectweb.asm.Opcodes.ACC_NATIVE)) != 0 || m.name.startsWith("<")) return false;
         for (List<AnnotationNode> l : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
-            if (l != null) for (AnnotationNode a : l) if (ours(a.desc)) return false;
+            if (l != null) for (AnnotationNode a : l) if (ours(a.desc) && !a.desc.equals("Lorg/spongepowered/asm/mixin/Unique;")) return false;
         }
         return true;
     }
@@ -628,13 +683,73 @@ final class Mixin1201 {
         return owners.size();
     }
 
+    /**
+     * A mixin's {@code @Shadow Map<MobEffect, MobEffectInstance> activeEffects} of a living entity: 1.21.1 keys the map by {@code Holder<MobEffect>}, so the mixin's
+     * loops over the keys died with a ClassCastException (Roundabout's tickEffects hook). Reads go through a view keyed by MobEffect that writes through.
+     */
+    static void wrapActiveEffectsShadow(ClassNode node, List<String> targets, Mc1201Hierarchy h) {
+        if (targets.size() != 1 || !h.isSubclassOf(targets.get(0), "net/minecraft/world/entity/LivingEntity")) return;
+        boolean has = false;
+        for (FieldNode f : node.fields) has |= f.name.equals("activeEffects") && f.desc.equals("Ljava/util/Map;") && (hasShadow(f.invisibleAnnotations) || hasShadow(f.visibleAnnotations));
+        if (!has) return;
+        for (MethodNode m : node.methods) {
+            for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+                if (in instanceof org.objectweb.asm.tree.FieldInsnNode fi && fi.getOpcode() == org.objectweb.asm.Opcodes.GETFIELD && fi.owner.equals(node.name)
+                        && fi.name.equals("activeEffects") && fi.desc.equals("Ljava/util/Map;")) {
+                    m.instructions.insert(fi, new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC,
+                            "org/kylepitcock/legacyconnector/v1_20_1/migrate/EffectMapView1201", "of", "(Ljava/util/Map;)Ljava/util/Map;", false));
+                }
+            }
+        }
+    }
+
+    /**
+     * An abstract {@code @Shadow} method the 1.21.1 target no longer declares itself but inherits from a Minecraft superclass (AbstractMinecart.getHurtTime moved
+     * to VehicleEntity): Mixin does not find it in the target class and refuses the whole mixin. The shadow is removed and the mixin's calls go to the declaring class.
+     */
+    static int retargetInheritedShadowMethods(ClassNode node, List<String> targets, Mc1201Hierarchy h) {
+        if (targets.size() != 1) return 0;
+        String target = targets.get(0);
+        if (!target.startsWith("net/minecraft/") || McMembers1201.get(target) == null) return 0;
+        McMembers1201.Members own = McMembers1201.get(target);
+        java.util.Map<String, String> owners = new java.util.HashMap<>(); // name+desc -> declaring superclass
+        for (MethodNode m : node.methods) {
+            if ((m.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) == 0) continue;
+            if (!hasShadow(m.invisibleAnnotations) && !hasShadow(m.visibleAnnotations)) continue;
+            if (shadowHasPrefix(m.invisibleAnnotations) || shadowHasPrefix(m.visibleAnnotations)) continue;
+            String key = m.name + m.desc;
+            if (own.methods().contains(key)) continue;
+            String declaring = null;
+            for (String s : h.supers(target)) {
+                declaring = declaringClass(s, key, h, new java.util.HashSet<>(), true);
+                if (declaring != null) break;
+            }
+            if (declaring != null && declaring.startsWith("net/minecraft/")) owners.put(key, declaring);
+        }
+        if (owners.isEmpty()) return 0;
+        for (MethodNode m : node.methods) {
+            for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+                if (!(in instanceof org.objectweb.asm.tree.MethodInsnNode mi) || !mi.owner.equals(node.name)) continue;
+                String declaring = owners.get(mi.name + mi.desc);
+                if (declaring != null) mi.owner = declaring;
+            }
+        }
+        node.methods.removeIf(m -> (m.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) != 0 && owners.containsKey(m.name + m.desc)
+                && (hasShadow(m.invisibleAnnotations) || hasShadow(m.visibleAnnotations)));
+        return owners.size();
+    }
+
     private static String declaringClass(String owner, String fieldKey, Mc1201Hierarchy h, java.util.Set<String> seen) {
+        return declaringClass(owner, fieldKey, h, seen, false);
+    }
+
+    private static String declaringClass(String owner, String fieldKey, Mc1201Hierarchy h, java.util.Set<String> seen, boolean method) {
         if (owner.startsWith("java/") || !seen.add(owner)) return null;
         McMembers1201.Members mm = McMembers1201.get(owner);
         if (mm == null) return null;
-        if (mm.fields().contains(fieldKey)) return owner;
+        if ((method ? mm.methods() : mm.fields()).contains(fieldKey)) return owner;
         for (String s : h.supers(owner)) {
-            String r = declaringClass(s, fieldKey, h, seen);
+            String r = declaringClass(s, fieldKey, h, seen, method);
             if (r != null) return r;
         }
         return null;
@@ -649,6 +764,19 @@ final class Mixin1201 {
         return a != null && a.values != null && a.values.contains("prefix");
     }
 
+    /** True/false for a method of a JDK class or interface ({@code name(desc)ret}), null when the class cannot be loaded. */
+    private static Boolean jdkHasMethod(String owner, String key) {
+        try {
+            Class<?> k = Class.forName(owner.replace('/', '.'), false, ClassLoader.getPlatformClassLoader());
+            for (java.lang.reflect.Method m : k.getDeclaredMethods()) {
+                if ((m.getName() + Type.getMethodDescriptor(m)).equals(key)) return true;
+            }
+            return false;
+        } catch (ClassNotFoundException | LinkageError e) {
+            return null;
+        }
+    }
+
     /** True/false when the class chain is known, null when it leaves into classes the index does not know (then nothing is claimed). */
     private static Boolean hasMember(String owner, String key, boolean method, Mc1201Hierarchy h, java.util.Set<String> seen) {
         // Record declares nothing else: without it every member a record lacks (MapDecoration.getType) was "unknown" and the shadow stayed
@@ -656,7 +784,11 @@ final class Mixin1201 {
         if (!seen.add(owner)) return false;
         if (!method && owner.startsWith("java/")) return false; // a shadowed field is never one of the JDK's (an interface above the target, BiFunction, made the answer unknown)
         McMembers1201.Members mm = McMembers1201.get(owner);
-        if (mm == null) return null;
+        if (mm == null) {
+            // a JDK interface above the target (MobEffectInstance implements Comparable): its methods are known by reflection, so the answer stays definite
+            if (method && owner.startsWith("java/")) return jdkHasMethod(owner, key);
+            return null;
+        }
         if ((method ? mm.methods() : mm.fields()).contains(key)) return true;
         Boolean result = false;
         for (String s : h.supers(owner)) {

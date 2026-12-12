@@ -94,6 +94,8 @@ public final class LegacyBlockCore {
     private final boolean customHardness;
     private final VoxelShape[] staticShapes = new VoxelShape[16];
     private final boolean collisionList;
+    /** The block computes its own collision box per position (so it may stand taller than its cell, which the state cache cannot know). */
+    private final boolean customCollisionBox;
     /** The mod's block answers the ray trace itself: a multipart block (RedPower's wires, covers and machines) picks the part a ray meets and leaves its bounds. */
     private final boolean ownRaycast;
     private final boolean ladder;
@@ -161,6 +163,7 @@ public final class LegacyBlockCore {
                 || overrides(legacy, "getBlockHardness", World.class, int.class, int.class, int.class);
         this.ownRaycast = overrides(legacy, "collisionRayTrace", World.class, int.class, int.class, int.class,
                 legacyconnector.v1_7_10.net.minecraft.util.Vec3.class, legacyconnector.v1_7_10.net.minecraft.util.Vec3.class);
+        this.customCollisionBox = declaresBelowBlock(legacy, "getCollisionBoundingBoxFromPool", World.class, int.class, int.class, int.class);
         this.collisionList = declaresBelowBlock(legacy, "addCollisionBoxesToList", World.class, int.class, int.class, int.class, AxisAlignedBB.class,
                 java.util.List.class, legacyconnector.v1_7_10.net.minecraft.entity.Entity.class);
         this.ladder = overrides(legacy, "isLadder", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class,
@@ -608,6 +611,11 @@ public final class LegacyBlockCore {
     /** A member's subtype name key, or null. */
     public String memberDescription() {
         return memberDescription;
+    }
+
+    /** See {@link LegacyBlockAdapter#mayCollideBeyondCell}. */
+    public boolean mayCollideBeyondCell() {
+        return hasCollision && (dynamicBounds || collisionList || customCollisionBox);
     }
 
     /** Whether the block's bounds are its own for good: nothing moves them with the world. */

@@ -134,11 +134,39 @@ public class ChunkProviderServer implements IChunkProvider {
     @Deprecated
     public it.unimi.dsi.fastutil.longs.Long2ObjectMap<Chunk> loadedChunks;
 
-    /** loadedChunks: the loaded chunks by packed position (a snapshot of the modern chunk map; changes to it are not loads or unloads). */
+    /**
+     * loadedChunks: the loaded chunks by packed position. A lookup (what mods do: {@code loadedChunks.get(ChunkPos.asLong(x, z))}, per rad
+     * source per tick for NTM's radiation) asks the chunk map for that one chunk; only iterating the map takes a snapshot of all of them.
+     * Changes to it are not loads or unloads.
+     */
     public static it.unimi.dsi.fastutil.longs.Long2ObjectMap<Chunk> mcc$get$loadedChunks(ChunkProviderServer p) {
-        it.unimi.dsi.fastutil.longs.Long2ObjectMap<Chunk> out = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
-        for (Chunk c : p.getLoadedChunks()) out.put(legacyconnector.v1_12_2.net.minecraft.util.math.ChunkPos.asLong(c.x, c.z), c);
-        return out;
+        return new it.unimi.dsi.fastutil.longs.AbstractLong2ObjectMap<Chunk>() {
+            private it.unimi.dsi.fastutil.longs.Long2ObjectMap<Chunk> snapshot() {
+                it.unimi.dsi.fastutil.longs.Long2ObjectMap<Chunk> out = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+                for (Chunk c : p.getLoadedChunks()) out.put(legacyconnector.v1_12_2.net.minecraft.util.math.ChunkPos.asLong(c.x, c.z), c);
+                return out;
+            }
+
+            @Override
+            public Chunk get(long key) {
+                return p.getLoadedChunk((int) (key & 4294967295L), (int) (key >> 32 & 4294967295L));
+            }
+
+            @Override
+            public boolean containsKey(long key) {
+                return get(key) != null;
+            }
+
+            @Override
+            public int size() {
+                return p.getLoadedChunkCount();
+            }
+
+            @Override
+            public it.unimi.dsi.fastutil.objects.ObjectSet<it.unimi.dsi.fastutil.longs.Long2ObjectMap.Entry<Chunk>> long2ObjectEntrySet() {
+                return snapshot().long2ObjectEntrySet();
+            }
+        };
     }
 
     public static void mcc$set$loadedChunks(ChunkProviderServer p, it.unimi.dsi.fastutil.longs.Long2ObjectMap<Chunk> v) {

@@ -28,7 +28,18 @@ public class FMLDeobfuscatingRemapper extends Remapper {
         return typeName;
     }
 
+    /**
+     * Set by the loader (class name in SRG form to its notch name, or null): FML's real remapper unmaps to the obfuscated names, and a transformer that
+     * matches the class it is shown by those names (Galacticraft's, which builds its name table from this in its constructor) finds nothing when this is identity.
+     */
+    public static volatile java.util.function.UnaryOperator<String> mcc$unmapper;
+
     public String unmap(String typeName) {
+        java.util.function.UnaryOperator<String> notch = mcc$unmapper;
+        if (notch != null) {
+            String obf = notch.apply(typeName);
+            if (obf != null) return obf;
+        }
         return typeName;
     }
 

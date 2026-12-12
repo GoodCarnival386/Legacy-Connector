@@ -32,6 +32,11 @@ class VillageLayoutTest {
         public BiomeGenBase getBiomeGenAt(int x, int z) {
             return biome;
         }
+
+        @Override
+        public boolean areBiomesViable(int x, int z, int radius, List<?> allowed) {
+            return allowed.contains(biome);
+        }
     }
 
     private static final int LIMIT = 9;
@@ -127,10 +132,9 @@ class VillageLayoutTest {
     }
 
     @Test
-    void standInsForModernVillagesStayEmpty() {
-        List<StructureComponent> pieces = new ArrayList<>();
-        var start = new StructureVillagePieces.Start(null, 0, new Random(1), 0, 0, new ArrayList<>(), 0);
-        start.buildComponent(start, pieces, new Random(1));
-        assertTrue(pieces.isEmpty());
+    void aVillageWithoutAWorldHoldsNoPieces() {
+        var start = new MapGenVillage.Start(null, new Random(1), 3, 4, 0);
+        assertTrue(start.getComponents().isEmpty());
+        assertTrue(start.isSizeableStructure());
     }
 }

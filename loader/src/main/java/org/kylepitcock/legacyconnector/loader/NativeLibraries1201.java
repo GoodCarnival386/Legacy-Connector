@@ -80,6 +80,8 @@ public final class NativeLibraries1201 {
         Set<String> roots = new java.util.TreeSet<>();
         for (LegacyJar jar : jars) {
             if (jar.version != LegacyVersion.V1_20_1 || jar.mods.isEmpty() || isolated.contains(jar) || replacing(jar, modernIds) != null) continue;
+            // a library the mod carries inside itself (META-INF/jarjar) is translated and loaded with it: its API is what the mod links against too
+            for (NestedLibrary n : nestedLibraries(jar, modernIds)) roots.addAll(n.roots());
             boolean library = true;
             for (LegacyModDecl m : jar.mods) library &= table().containsKey(m.legacyId.toLowerCase(Locale.ROOT));
             if (!library) continue;
@@ -98,6 +100,44 @@ public final class NativeLibraries1201 {
         return roots;
     }
 
+    /** A table library nested in a mod jar: its mod ids and the package roots of its classes. */
+    record NestedLibrary(Set<String> modIds, Set<String> roots) {}
+
+    /** The Forge mods nested under {@code META-INF/jarjar/} whose ids are all libraries of the table that have no native 1.21.1 build installed. */
+    static List<NestedLibrary> nestedLibraries(LegacyJar jar, Set<String> modernIds) {
+        List<NestedLibrary> out = new ArrayList<>();
+        try (ZipFile zip = new ZipFile(jar.existing().toFile())) {
+            for (var en = zip.entries(); en.hasMoreElements();) {
+                ZipEntry ze = en.nextElement();
+                if (!ze.getName().startsWith("META-INF/jarjar/") || !ze.getName().endsWith(".jar")) continue;
+                Set<String> ids = new java.util.HashSet<>();
+                Set<String> roots = new java.util.TreeSet<>();
+                try (java.util.zip.ZipInputStream in = new java.util.zip.ZipInputStream(zip.getInputStream(ze))) {
+                    for (ZipEntry n; (n = in.getNextEntry()) != null;) {
+                        String name = n.getName();
+                        if (name.equals("META-INF/mods.toml")) {
+                            // only the [[mods]] blocks name the jar's own mods (the dependency blocks list other ids)
+                            String toml = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+                            for (String block : toml.split("(?m)^\\s*\\[\\[")) {
+                                if (!block.startsWith("mods]]")) continue;
+                                Matcher m = MOD_ID.matcher(block);
+                                if (m.find()) ids.add(m.group(1).toLowerCase(Locale.ROOT));
+                            }
+                        } else if (name.endsWith(".class") && !name.startsWith("META-INF/")) {
+                            String[] parts = name.split("/");
+                            if (parts.length >= 4) roots.add(parts[0] + "/" + parts[1] + "/" + parts[2] + "/");
+                        }
+                    }
+                }
+                if (ids.isEmpty() || !table().keySet().containsAll(ids) || ids.stream().anyMatch(modernIds::contains)) continue;
+                out.add(new NestedLibrary(ids, roots));
+            }
+        } catch (IOException | RuntimeException ignored) {
+            // unreadable: FML reports it
+        }
+        return out;
+    }
+
     private static final Pattern MOD_ID = Pattern.compile("modId\\s*=\\s*\"([^\"]+)\"");
 
     /**
@@ -106,7 +146,10 @@ public final class NativeLibraries1201 {
      */
     public static List<String> missing(List<LegacyJar> jars, Set<String> modernIds) {
         Set<String> legacyIds = new java.util.HashSet<>();
-        for (LegacyJar j : jars) if (j.version == LegacyVersion.V1_20_1) for (LegacyModDecl m : j.mods) legacyIds.add(m.legacyId.toLowerCase(Locale.ROOT));
+        for (LegacyJar j : jars) if (j.version == LegacyVersion.V1_20_1) {
+            for (LegacyModDecl m : j.mods) legacyIds.add(m.legacyId.toLowerCase(Locale.ROOT));
+            for (NestedLibrary n : nestedLibraries(j, modernIds)) legacyIds.addAll(n.modIds());
+        }
         List<String> out = new ArrayList<>();
         Set<String> reported = new java.util.HashSet<>();
         for (LegacyJar j : jars) {

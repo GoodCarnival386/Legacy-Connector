@@ -50,6 +50,15 @@ public interface LegacyBlockAdapter extends LegacyBlockHostBase {
         LegacyBlockCore.mcc$addedNow(level, pos);
     }
 
+    /**
+     * Whether the block's collision may reach outside its cell (a post 1.5 high). The state cache that answers {@code hasLargeCollisionShape}
+     * is built without a world, where such a block reports a plain cube; the mixin asks here so entities still collide with the part that sticks out.
+     */
+    default boolean mayCollideBeyondCell() {
+        LegacyBlockCore core = mcc$core();
+        return core != null && core.mayCollideBeyondCell();
+    }
+
     /** This host as the modern block it is. */
     default net.minecraft.world.level.block.Block block() {
         return (net.minecraft.world.level.block.Block) this;

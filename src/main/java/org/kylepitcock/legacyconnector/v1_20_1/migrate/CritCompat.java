@@ -138,6 +138,12 @@ public final class CritCompat {
         return encode(EntityPredicate.CODEC, predicate);
     }
 
+    /** {@code DamageSourcePredicate.fromJson(JsonElement)} (1.20.1): a predicate that is codec-decoded in 1.21.1; absent or malformed JSON is the match-anything predicate. */
+    public static net.minecraft.advancements.critereon.DamageSourcePredicate damageSourceFromJson(JsonElement json) {
+        net.minecraft.advancements.critereon.DamageSourcePredicate p = decode(net.minecraft.advancements.critereon.DamageSourcePredicate.CODEC, json);
+        return p == null ? new net.minecraft.advancements.critereon.DamageSourcePredicate(java.util.List.of(), java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.empty()) : p;
+    }
+
     public static LocationPredicate locationFromJson(JsonElement json) {
         LocationPredicate p = decode(LocationPredicate.CODEC, json);
         return p == null ? anyLocation() : p;

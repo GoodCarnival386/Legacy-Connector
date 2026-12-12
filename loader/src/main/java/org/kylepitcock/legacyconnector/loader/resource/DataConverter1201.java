@@ -1811,6 +1811,11 @@ public final class DataConverter1201 {
             for (Map.Entry<String, JsonElement> en : inner.entrySet()) o.add(en.getKey(), en.getValue());
             c.hit("int_provider");
         }
+        // a root placer (mangrove roots) without trunk_offset_y: 1.20.1 read it as optional, 1.21.1 requires it, and one unparsable feature fails the whole data load
+        if (o.has("root_provider") && o.has("type") && !o.has("trunk_offset_y")) {
+            o.addProperty("trunk_offset_y", 0);
+            c.hit("root_placer_offset");
+        }
         if (o.has("particle") && o.get("particle").isJsonObject()) particleOptions(o.getAsJsonObject("particle"), c);
         if (o.has("spawners") && o.get("spawners").isJsonObject() && !o.has("type")) {
             JsonObject spawners = o.getAsJsonObject("spawners");

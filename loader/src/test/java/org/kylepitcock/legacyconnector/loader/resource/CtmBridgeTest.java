@@ -143,4 +143,22 @@ class CtmBridgeTest {
         assertEquals(16, sprite.getWidth());
         assertEquals(48, sprite.getHeight());
     }
+
+    @Test
+    void ctmTypeBecomesFiveCompactTiles() throws Exception {
+        var converter = new LegacyResourceConverter();
+        converter.accept("assets/chisel/textures/blocks/marble/dent.png", sheet(16));
+        converter.accept("assets/chisel/textures/blocks/marble/dent-ctm.png", sheet(32));
+        converter.accept("assets/chisel/textures/blocks/marble/dent.png.mcmeta",
+                meta("{\"ctm\":{\"ctm_version\":1,\"type\":\"ctm\",\"textures\":[\"chisel:blocks/marble/dent-ctm\"]}}"));
+        Map<String, byte[]> out = converter.finish();
+        String dir = "assets/minecraft/optifine/ctm/legacyconnector/chisel/blocks_marble_dent/";
+        for (int i = 0; i < 5; i++) {
+            BufferedImage tile = ImageIO.read(new ByteArrayInputStream(out.get(dir + i + ".png")));
+            assertEquals(16, tile.getWidth());
+        }
+        String props = new String(out.get(dir + "ctm.properties"), StandardCharsets.UTF_8);
+        assertTrue(props.contains("method=ctm_compact"));
+        assertTrue(props.contains("tiles=0-4"));
+    }
 }
