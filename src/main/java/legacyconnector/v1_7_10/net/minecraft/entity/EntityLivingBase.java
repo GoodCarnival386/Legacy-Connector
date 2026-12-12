@@ -25,8 +25,13 @@ public abstract class EntityLivingBase extends Entity {
 
     @Deprecated
     public float rotationYawHead;
+    /** Phantom field: last tick's head yaw, which renderers lerp with {@code rotationYawHead} (a field that stayed 0 made models turn from 0 to the head yaw every frame). */
+    @Deprecated
+    public float prevRotationYawHead;
     @Deprecated
     public float renderYawOffset;
+    @Deprecated
+    public float prevRenderYawOffset;
     @Deprecated
     public int hurtTime;
     /** Phantom field: ticks since a player (or a machine that says so) last hit it; 0 means no experience and rare drops. */
@@ -162,6 +167,22 @@ public abstract class EntityLivingBase extends Entity {
 
     public static void mcc$set$rotationYawHead(EntityLivingBase e, float v) {
         if (e.mcc$entity != null) e.mcc$living().setYHeadRot(v);
+    }
+
+    public static float mcc$get$prevRotationYawHead(EntityLivingBase e) {
+        return e.mcc$entity == null ? 0 : e.mcc$living().yHeadRotO;
+    }
+
+    public static void mcc$set$prevRotationYawHead(EntityLivingBase e, float v) {
+        if (e.mcc$entity != null) e.mcc$living().yHeadRotO = v;
+    }
+
+    public static float mcc$get$prevRenderYawOffset(EntityLivingBase e) {
+        return e.mcc$entity == null ? 0 : e.mcc$living().yBodyRotO;
+    }
+
+    public static void mcc$set$prevRenderYawOffset(EntityLivingBase e, float v) {
+        if (e.mcc$entity != null) e.mcc$living().yBodyRotO = v;
     }
 
     public static float mcc$get$renderYawOffset(EntityLivingBase e) {
