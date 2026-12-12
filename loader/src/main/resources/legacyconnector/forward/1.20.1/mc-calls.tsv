@@ -1273,3 +1273,5 @@ net/minecraft/world/level/pathfinder/NodeEvaluator	$get$level	()Lnet/minecraft/w
 net/minecraft/world/entity/LivingEntity	getActiveEffectsMap	()Ljava/util/Map;	EffectMapView1201	of	-
 net/minecraft/client/renderer/texture/atlas/SpriteSources	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/client/renderer/texture/atlas/SpriteSourceType;	ClientCompat	registerSpriteSource	-
 net/minecraft/advancements/critereon/DamageSourcePredicate	fromJson	(Lcom/google/gson/JsonElement;)Lnet/minecraft/advancements/critereon/DamageSourcePredicate;	CritCompat	damageSourceFromJson	-
+net/minecraft/world/entity/npc/InventoryCarrier	writeInventoryToTag	(Lnet/minecraft/nbt/CompoundTag;)V	Round6Compat	writeInventoryToTag	-
+net/minecraft/world/entity/npc/InventoryCarrier	readInventoryFromTag	(Lnet/minecraft/nbt/CompoundTag;)V	Round6Compat	readInventoryFromTag	-

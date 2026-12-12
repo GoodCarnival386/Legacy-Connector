@@ -250,6 +250,16 @@ public final class Round6Compat {
         return out;
     }
 
+    /** {@code InventoryCarrier.writeInventoryToTag(CompoundTag)}: 1.21.1 takes the registry lookup too, the entity's own. */
+    public static void writeInventoryToTag(net.minecraft.world.entity.npc.InventoryCarrier carrier, net.minecraft.nbt.CompoundTag tag) {
+        carrier.writeInventoryToTag(tag, ((net.minecraft.world.entity.Entity) carrier).registryAccess());
+    }
+
+    /** {@code InventoryCarrier.readInventoryFromTag(CompoundTag)}, see {@link #writeInventoryToTag}. */
+    public static void readInventoryFromTag(net.minecraft.world.entity.npc.InventoryCarrier carrier, net.minecraft.nbt.CompoundTag tag) {
+        carrier.readInventoryFromTag(tag, ((net.minecraft.world.entity.Entity) carrier).registryAccess());
+    }
+
     /** The mixin accessor {@code SynchedEntityData.itemsById} (an Int2ObjectMap in 1.20.1, the array indexed by data id in 1.21.1): a copy of the used slots. */
     public static it.unimi.dsi.fastutil.ints.Int2ObjectMap<net.minecraft.network.syncher.SynchedEntityData.DataItem<?>> synchedEntityDataItemsById(Object data) {
         it.unimi.dsi.fastutil.ints.Int2ObjectMap<net.minecraft.network.syncher.SynchedEntityData.DataItem<?>> out = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
