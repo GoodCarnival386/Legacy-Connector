@@ -310,7 +310,6 @@ public abstract class TileEntity implements ICapabilityProvider {
 
     @Override
     public boolean hasCapability(Capability<?> capability, EnumFacing facing) {
-        if (capability == null) return false;
         for (ICapabilityProvider p : mcc$caps().values()) {
             if (p.hasCapability(capability, facing)) return true;
         }
@@ -319,7 +318,6 @@ public abstract class TileEntity implements ICapabilityProvider {
 
     @Override
     public <T> T getCapability(Capability<T> capability, EnumFacing facing) {
-        if (capability == null) return null;
         for (ICapabilityProvider p : mcc$caps().values()) {
             T t = p.getCapability(capability, facing);
             if (t != null) return t;

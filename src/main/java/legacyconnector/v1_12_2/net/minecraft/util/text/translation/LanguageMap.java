@@ -61,6 +61,10 @@ public class LanguageMap {
      * dye colours with {@code item.fireworksCharge.<colour>} (BuildCraft's "Red Pipe Wire"); 1.21 names them {@code color.minecraft.<colour>}.
      */
     public static String modernKey(String key) {
+        if (key != null && key.startsWith("effect.")) {
+            String effect = org.kylepitcock.legacyconnector.v1_12_2.bridge.Vanilla1122.modernEffectKey(key);
+            return effect == null ? key : effect;
+        }
         if (key == null || !key.startsWith(FIREWORK_COLOUR)) return key;
         String colour = key.substring(FIREWORK_COLOUR.length());
         if (colour.equals("silver")) colour = "light_gray";

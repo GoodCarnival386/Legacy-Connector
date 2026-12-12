@@ -1060,7 +1060,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             }
             if (!splitSubmitted) submitSplitPackages(split, List.of(), context, pipeline, keep);
             writeReport(gameDir, outcomes, split);
-            saveRuntimeReads(cacheDir);
+            saveRuntimeReads(cacheDir, legacy, modSet, keep);
             warnRiskyMods(pipeline, gameDir, modsDir, risky);
             pruneCache(cacheDir, keep);
         } catch (IOException e) {
@@ -1470,16 +1470,26 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         return md.digest();
     }
 
+    private static Path synthJarPath(Path cacheDir, LegacyVersion version, byte[] demandBytes) {
+        MessageDigest md = SplitPackageResolver.sha256();
+        md.update(demandBytes);
+        md.update(LOADER_DIGEST);
+        if (runtimeDigest != null) md.update(runtimeDigest);
+        if (indexDigest != null) md.update(indexDigest);
+        return cacheDir.resolve("legacyconnector-synth-" + version.id() + "-" + HexFormat.of().formatHex(md.digest()).substring(0, 16) + ".jar");
+    }
+
+    /** The synthesized API jars of this launch and their inputs (version, demand), so a changed runtime key can carry them over. */
+    private static final Map<Path, Object[]> SYNTH_DEMAND = new java.util.concurrent.ConcurrentHashMap<>();
+
     private static Path buildSynthJar(Path cacheDir, LegacyVersion version, ShimIndex index, SynthDemand demand) throws IOException {
         Path tmpDemand = Files.createTempFile(cacheDir, "demand", ".txt");
         try {
             demand.write(tmpDemand);
             MessageDigest md = SplitPackageResolver.sha256();
-            md.update(Files.readAllBytes(tmpDemand));
-            md.update(LOADER_DIGEST);
-            if (runtimeDigest != null) md.update(runtimeDigest);
-            if (indexDigest != null) md.update(indexDigest);
-            Path target = cacheDir.resolve("legacyconnector-synth-" + version.id() + "-" + HexFormat.of().formatHex(md.digest()).substring(0, 16) + ".jar");
+            byte[] demandBytes = Files.readAllBytes(tmpDemand);
+            Path target = synthJarPath(cacheDir, version, demandBytes);
+            SYNTH_DEMAND.put(target, new Object[] {version, demandBytes});
             if (Files.exists(target)) return target;
             long start = System.nanoTime();
             Map<String, byte[]> classes = new SynthJarBuilder(version, index, LegacyModLocator.class.getClassLoader(), demand).build();
@@ -1949,12 +1959,16 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         // like a development run: the key holds what translation reads of the runtime (RuntimeReads), not the whole jar, so a new
         // build whose shim index and coremod-visible classes are unchanged keeps every translation (each build used to re-translate all)
         embeddedRuntime = true;
+        embeddedRuntimeJar = target;
+        embeddedRuntimeWhole = whole;
         runtimeDigest = embeddedRuntimeReadsDigest(cacheDir, target, whole);
         return target;
     }
 
     /** Whether the runtime is the jar embedded in the loader (a game launch), not development build folders. */
     private static volatile boolean embeddedRuntime;
+    private static volatile Path embeddedRuntimeJar;
+    private static volatile byte[] embeddedRuntimeWhole;
 
     /**
      * Cache key for the embedded runtime: as {@link #devRuntimeReadsDigest}, the content (or absence) of the entries earlier translations read
@@ -2023,19 +2037,79 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     /** Whether a jar was translated in this launch: only then are the runtime reads of this mod set known (cache hits read nothing). */
     private static volatile boolean translatedThisLaunch;
 
-    /** Adds this launch's {@code RuntimeReads} to the record (a union: entries of other mod sets stay). */
-    private static void saveRuntimeReads(Path cacheDir) {
-        if ((LoaderFlags.RUNTIME_CLASSES.get() == null && !embeddedRuntime) || !translatedThisLaunch) return;
+    /**
+     * Adds this launch's {@code RuntimeReads} to the record (a union: entries of other mod sets stay). A changed record changes the runtime
+     * part of every cache key (the first record of a cache replaces the whole-runtime key), so the translations of this launch, made with
+     * this very runtime, are carried over to their keys under the new record: without that, the next launch re-translated every jar.
+     */
+    private static void saveRuntimeReads(Path cacheDir, List<LegacyJar> legacy, Map<LegacyVersion, byte[]> modSet, Set<Path> keep) {
+        if (writeRuntimeReads(cacheDir)) carryOverToNewRuntimeKey(cacheDir, legacy, modSet, keep);
+    }
+
+    private static void carryOverToNewRuntimeKey(Path cacheDir, List<LegacyJar> legacy, Map<LegacyVersion, byte[]> modSet, Set<Path> keep) {
+        byte[] old = runtimeDigest;
+        byte[] next = embeddedRuntime ? embeddedRuntimeReadsDigest(cacheDir, embeddedRuntimeJar, embeddedRuntimeWhole) : devRuntimeReadsDigest(cacheDir);
+        if (next == null || java.util.Arrays.equals(old, next)) return;
+        Map<Path, Path> moves = new java.util.LinkedHashMap<>();
+        try {
+            for (LegacyJar jar : legacy) {
+                try {
+                    runtimeDigest = old;
+                    Path from = cacheDir.resolve(cacheName(jar, modSet.get(jar.version)));
+                    if (!Files.isRegularFile(from) || !Files.isRegularFile(from.resolveSibling(from.getFileName() + ".synth.txt"))) continue;
+                    runtimeDigest = next;
+                    Path to = cacheDir.resolve(cacheName(jar, modSet.get(jar.version)));
+                    Map<String, Path> a = sharedParts(from), b = sharedParts(to);
+                    for (String part : a.keySet()) if (Files.isRegularFile(a.get(part))) moves.put(a.get(part), b.get(part));
+                } catch (IOException | RuntimeException e) {
+                    LOG.debug("Legacy Connector: cannot carry {} over to the new runtime key", jar.fileName(), e);
+                }
+            }
+            for (var e : SYNTH_DEMAND.entrySet()) {
+                if (!Files.isRegularFile(e.getKey())) continue;
+                runtimeDigest = next;
+                moves.put(e.getKey(), synthJarPath(cacheDir, (LegacyVersion) e.getValue()[0], (byte[]) e.getValue()[1]));
+            }
+        } finally {
+            runtimeDigest = old; // the rest of this launch keeps the files it already uses
+        }
+        int carried = 0;
+        for (var m : moves.entrySet()) {
+            Path from = m.getKey(), to = m.getValue();
+            if (from.equals(to)) continue;
+            try {
+                if (!Files.exists(to)) {
+                    // a hard link: the translation is in use by this launch (Windows refuses to move an open jar) and costs no space twice
+                    try {
+                        Files.createLink(to, from);
+                    } catch (IOException | UnsupportedOperationException e) {
+                        Files.copy(from, to);
+                    }
+                }
+                keep.add(to);
+                carried++;
+            } catch (IOException e) {
+                LOG.debug("Legacy Connector: cannot carry {} over to {}", from, to, e);
+            }
+        }
+        LOG.info("Legacy Connector: the record of runtime class files changed; {} cached file(s) carried over to the new key", carried);
+    }
+
+    /** Writes the union of the record and this launch's reads; true when the record changed (or was created). */
+    private static boolean writeRuntimeReads(Path cacheDir) {
+        if ((LoaderFlags.RUNTIME_CLASSES.get() == null && !embeddedRuntime) || !translatedThisLaunch) return false;
         var reads = org.kylepitcock.legacyconnector.loader.transform.RuntimeReads.entries();
         Path list = cacheDir.resolve(RUNTIME_READS);
         try {
             java.util.TreeSet<String> all = new java.util.TreeSet<>(reads);
             boolean existed = Files.isRegularFile(list);
             if (existed) for (String line : Files.readAllLines(list, StandardCharsets.UTF_8)) if (!line.isBlank()) all.add(line);
-            if (existed && all.size() == Files.readAllLines(list, StandardCharsets.UTF_8).stream().filter(l -> !l.isBlank()).count()) return;
+            if (existed && all.size() == Files.readAllLines(list, StandardCharsets.UTF_8).stream().filter(l -> !l.isBlank()).count()) return false;
             Files.write(list, all, StandardCharsets.UTF_8);
+            return true;
         } catch (IOException e) {
             LOG.debug("Legacy Connector: cannot write {}", list, e);
+            return false;
         }
     }
 

@@ -93,6 +93,7 @@ public final class Legacy1122BlockCore {
     private final boolean collisionList;
     private final boolean pushReaction;
     private final boolean relativeHardness;
+    private final boolean positionHardness;
     /** The block traces rays over its collision boxes and has no bounding box of its own (1.12 stairs): those boxes are its outline. */
     private final boolean tracedBoxes;
     /**
@@ -171,6 +172,7 @@ public final class Legacy1122BlockCore {
                 boolean.class);
         this.pushReaction = overrides(legacy, "getPushReaction", S);
         this.relativeHardness = overrides(legacy, "getPlayerRelativeBlockHardness", S, EntityPlayer.class, W, P);
+        this.positionHardness = overrides(legacy, "getBlockHardness", S, W, P);
         Class<?> A = legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class;
         this.bounds = overrides(legacy, "getBoundingBox", S, A, P);
         this.collisionBox = overrides(legacy, "getCollisionBoundingBox", S, A, P);
@@ -1000,6 +1002,19 @@ public final class Legacy1122BlockCore {
                 failure("getPlayerRelativeBlockHardness", e);
             } finally {
                 guard[0] = false;
+            }
+        }
+        if (positionHardness && getter instanceof Level level) {
+            // 1.12's ForgeHooks.blockStrength: the block's own hardness at the position (a tree trunk's grows with its radius); the modern
+            // state only knows one fixed destroy time
+            try {
+                float hardness = legacy.getBlockHardness(state(state), world(level), pos(pos));
+                if (hardness < 0.0F) return 0.0F;
+                boolean harvests = net.neoforged.neoforge.event.EventHooks.doPlayerHarvestCheck(player, state, level, pos);
+                return player.getDigSpeed(state, pos) / hardness / (harvests ? 30.0F : 100.0F);
+            } catch (RuntimeException | LinkageError e) {
+                LegacyCall.failed("getDestroyProgress", legacy, e, null);
+                failure("getBlockHardness", e);
             }
         }
         return host.mcc$super$getDestroyProgress(state, player, getter, pos);

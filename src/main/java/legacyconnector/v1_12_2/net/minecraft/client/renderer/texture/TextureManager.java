@@ -207,7 +207,7 @@ public class TextureManager implements ITickable, IResourceManagerReloadListener
         try {
             var modern = mcc$modern(location);
             int id = net.minecraft.client.Minecraft.getInstance().getTextureManager().getTexture(modern).getId();
-            org.lwjgl.opengl.GL11C.glBindTexture(org.lwjgl.opengl.GL11C.GL_TEXTURE_2D, id);
+            com.mojang.blaze3d.platform.GlStateManager._bindTexture(id); // through the state cache: a raw bind left the modern renderer skipping its own next bind
             int w = org.lwjgl.opengl.GL11C.glGetTexLevelParameteri(org.lwjgl.opengl.GL11C.GL_TEXTURE_2D, 0, org.lwjgl.opengl.GL11C.GL_TEXTURE_WIDTH);
             int h = org.lwjgl.opengl.GL11C.glGetTexLevelParameteri(org.lwjgl.opengl.GL11C.GL_TEXTURE_2D, 0, org.lwjgl.opengl.GL11C.GL_TEXTURE_HEIGHT);
             if (w <= 0 || h <= 0) return null;

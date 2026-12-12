@@ -2498,7 +2498,6 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public boolean hasCapability(legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.Capability<?> capability, EnumFacing facing) {
-        if (capability == null) return false;
         World owner = mcc$capsOwner();
         if (owner != this) return owner.hasCapability(capability, facing);
         for (var p : mcc$worldCaps().values()) {
@@ -2508,7 +2507,6 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public <T> T getCapability(legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.Capability<T> capability, EnumFacing facing) {
-        if (capability == null) return null;
         World owner = mcc$capsOwner();
         if (owner != this) return owner.getCapability(capability, facing);
         for (var p : mcc$worldCaps().values()) {

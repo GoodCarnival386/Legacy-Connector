@@ -44,7 +44,9 @@ public final class ScreenEvents1122 {
     public static void register() {
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onOpening);
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onTickAfterScreens);
+        NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onInitPre);
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onInit);
+        NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onEffectPanel);
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onRenderPre);
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onRenderPost);
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onBackground);
@@ -152,10 +154,31 @@ public final class ScreenEvents1122 {
     }
 
     private static void onMousePressed(ScreenEvent.MouseButtonPressed.Pre e) {
-        if (mouseInput(e.getScreen(), e.getMouseX(), e.getMouseY(), e.getButton(), true, 0, true)) e.setCanceled(true);
+        if (mouseInput(e.getScreen(), e.getMouseX(), e.getMouseY(), e.getButton(), true, 0, true)) {
+            e.setCanceled(true);
+            return;
+        }
+        pressed = null;
+        if (e.getButton() != 0 || e.getScreen() != mirroredScreen.get()) return;
+        for (Mirror m : shownMirrors) {
+            if (!m.widget.active || !m.widget.visible || !m.widget.isMouseOver(e.getMouseX(), e.getMouseY())) continue;
+            // Forge announced the presses of the screen's own buttons too
+            m.readPosition();
+            GuiScreen view = legacyOf(e.getScreen());
+            if (post(new GuiScreenEvent.ActionPerformedEvent.Pre(view, m.button, view.mcc$buttons()))) e.setCanceled(true);
+            else pressed = m;
+            return;
+        }
     }
 
     private static void onMousePressedPost(ScreenEvent.MouseButtonPressed.Post e) {
+        Mirror m = pressed;
+        pressed = null;
+        if (m != null && e.getButton() == 0 && net.minecraft.client.Minecraft.getInstance().screen == e.getScreen()) {
+            m.readPosition();
+            GuiScreen view = legacyOf(e.getScreen());
+            post(new GuiScreenEvent.ActionPerformedEvent.Post(view, m.button, view.mcc$buttons()));
+        }
         mouseInput(e.getScreen(), e.getMouseX(), e.getMouseY(), e.getButton(), true, 0, false);
     }
 
@@ -237,6 +260,7 @@ public final class ScreenEvents1122 {
         } finally {
             openingFrom = null;
         }
+        if (!cancelled && legacy.getGui() == original && original instanceof ModernScreens1122.CreateWorldView view) view.mcc$applySelection();
         if (cancelled) {
             e.setCanceled(true);
         } else if (legacy.getGui() != original && !org.kylepitcock.legacyconnector.v1_7_10.client.ScreenGuard.broken(legacy.getGui()) && !(original instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.GuiWorldSelection
@@ -252,6 +276,7 @@ public final class ScreenEvents1122 {
         boolean open = net.minecraft.client.Minecraft.getInstance().screen != null;
         if (screenOpen && !open && wants(GuiOpenEvent.class)) MinecraftForge.EVENT_BUS.post(new GuiOpenEvent(null));
         screenOpen = open;
+        if (!open && !shownMirrors.isEmpty()) shownMirrors = List.of();
     }
 
     /** A legacy screen being displayed: true if a handler cancelled it; {@code replace[0]} is the screen to show instead. */
@@ -286,6 +311,52 @@ public final class ScreenEvents1122 {
         for (GuiButton b : new ArrayList<>(adopted.mcc$buttons())) e.addListener(new ButtonWidget(adopted, b, true));
     }
 
+    /** The screen's own buttons as last shown to the handlers of the open screen, and the one being pressed. */
+    private static List<Mirror> shownMirrors = List.of();
+    private static java.lang.ref.WeakReference<Screen> mirroredScreen = new java.lang.ref.WeakReference<>(null);
+    private static Mirror pressed;
+    /** The screen whose InitGuiEvent.Pre was posted before its own init. */
+    private static java.lang.ref.WeakReference<Screen> preDone = new java.lang.ref.WeakReference<>(null);
+
+    /**
+     * Forge posted InitGuiEvent.Pre before the screen set itself up. A screen with a recipe book reads whether the book is open then, so a
+     * handler that closes the book (mods replacing its button) must run first: later, the window stands aside for a book that is closed.
+     */
+    private static void onInitPre(ScreenEvent.Init.Pre e) {
+        Screen screen = e.getScreen();
+        if (legacyHost(screen) || !(screen instanceof net.minecraft.client.gui.screens.recipebook.RecipeUpdateListener)
+                || !wants(GuiScreenEvent.InitGuiEvent.Pre.class)) return;
+        GuiScreen view = legacyOf(screen);
+        view.setGuiSize(screen.width, screen.height);
+        view.mcc$buttons().clear();
+        post(new GuiScreenEvent.InitGuiEvent.Pre(view, view.mcc$buttons()));
+        preDone = new java.lang.ref.WeakReference<>(screen);
+    }
+
+    /** A handler of InitGuiEvent.Post opened or closed the recipe book: the screen is laid out again for it before it is drawn. */
+    private static void followRecipeBook(Screen screen) {
+        if (!(screen instanceof net.minecraft.client.gui.screens.recipebook.RecipeUpdateListener listener)) return;
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.player == null || !(mc.player.containerMenu instanceof net.minecraft.world.inventory.RecipeBookMenu<?, ?> menu)) return;
+        if (listener.getRecipeBookComponent().isVisible() == mc.player.getRecipeBook().isOpen(menu.getRecipeBookType())) return;
+        mc.tell(() -> {
+            if (mc.screen == screen) screen.resize(mc, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+        });
+    }
+
+    /** The effect list beside the inventory starts after the buttons mods put there (1.12.2 drew it on the other side of the window). */
+    private static void onEffectPanel(ScreenEvent.RenderInventoryMobEffects e) {
+        if (!(e.getScreen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen) || legacyHost(screen)) return;
+        int left = e.getHorizontalOffset();
+        int right = left;
+        for (int[] a : org.kylepitcock.legacyconnector.client.LegacyWidgets.areas(screen)) {
+            if (a[0] >= left - 8 && a[0] < left + 32 && a[1] < screen.getGuiTop() + screen.getYSize() && a[1] + a[3] > screen.getGuiTop()) right = Math.max(right, a[0] + a[2] + 2);
+        }
+        if (right == left || screen.width - right < 32) return;
+        e.setHorizontalOffset(right);
+        if (screen.width - right < 120) e.setCompact(true);
+    }
+
     private static void onInit(ScreenEvent.Init.Post e) {
         Screen screen = e.getScreen();
         if (legacyHost(screen)) return; // their InitGuiEvents are posted by GuiScreen.setWorldAndResolution
@@ -294,6 +365,7 @@ public final class ScreenEvents1122 {
             adopted = ADOPTED.get(screen);
         }
         if (adopted != null) addAdoptedButtons(e, screen, adopted);
+        applyWorldTypeSelection(screen);
         // a listener of Pre or Post does not count as one of the base class
         if (!wants(GuiScreenEvent.InitGuiEvent.Pre.class) && !wants(GuiScreenEvent.InitGuiEvent.Post.class)) return;
         List<ButtonWidget> widgets = new ArrayList<>();
@@ -304,6 +376,18 @@ public final class ScreenEvents1122 {
             e.addListener(widget);
         }
         org.kylepitcock.legacyconnector.client.ResizedScreens.watch(screen, resized -> replaceButtons(resized, widgets));
+        followRecipeBook(screen);
+        applyWorldTypeSelection(screen); // a handler of the InitGuiEvents may have picked the world type
+    }
+
+    /** The world type a legacy mod picked on the create-world screen's view (GuiCreateWorld.selectedIndex) becomes the screen's world preset. */
+    private static void applyWorldTypeSelection(Screen screen) {
+        if (!(screen instanceof net.minecraft.client.gui.screens.worldselection.CreateWorldScreen)) return;
+        GuiScreen view;
+        synchronized (VIEWS) {
+            view = VIEWS.get(screen);
+        }
+        if (view instanceof ModernScreens1122.CreateWorldView create) create.mcc$applySelection();
     }
 
     private record Placed(GuiScreen view, List<GuiButton> added) {}
@@ -316,7 +400,8 @@ public final class ScreenEvents1122 {
         List<GuiButton> buttons = view.mcc$buttons();
         buttons.clear();
         // as in 1.12 the list is empty for Pre (a listener of the base InitGuiEvent gets Pre and Post and would add its buttons twice); the screen's own buttons come after
-        post(new GuiScreenEvent.InitGuiEvent.Pre(view, buttons));
+        if (preDone.get() == screen) preDone = new java.lang.ref.WeakReference<>(null);
+        else post(new GuiScreenEvent.InitGuiEvent.Pre(view, buttons));
         // the screen's own buttons, as GuiButtons, so handlers can find "Mods", place theirs beside it, move or remove vanilla ones
         List<Mirror> mirrors = new ArrayList<>();
         int index = 0;
@@ -324,18 +409,21 @@ public final class ScreenEvents1122 {
             if (child instanceof net.minecraft.client.gui.components.AbstractButton w) {
                 Mirror m = new Mirror(w, mirrorId(w, index++));
                 mirrors.add(m);
-                buttons.add(m);
+                buttons.add(m.button);
             }
         }
         post(new GuiScreenEvent.InitGuiEvent.Post(view, buttons));
         List<int[]> taken = new ArrayList<>();
         for (Mirror m : mirrors) {
-            m.syncBack(buttons.contains(m));
-            if (buttons.contains(m) && m.visible) taken.add(new int[] {m.x, m.y, m.width, m.height});
+            boolean kept = buttons.contains(m.button);
+            m.syncBack(kept);
+            if (kept && m.button.visible) taken.add(new int[] {m.button.x, m.button.y, m.button.width, m.button.height});
         }
+        shownMirrors = mirrors;
+        mirroredScreen = new java.lang.ref.WeakReference<>(screen);
         List<GuiButton> added = new ArrayList<>();
         for (GuiButton b : new ArrayList<>(buttons)) {
-            if (b instanceof Mirror) continue;
+            if (mirrors.stream().anyMatch(m -> m.button == b)) continue;
             if (b.visible) {
                 // mods placed their buttons for the old layout: one on top of a vanilla button moves to the nearest free spot
                 int[] spot = org.kylepitcock.legacyconnector.client.ButtonPlacement.freeSpot(new int[] {b.x, b.y, b.width, b.height}, taken, screen.width, screen.height);
@@ -371,6 +459,7 @@ public final class ScreenEvents1122 {
 
     /** 1.12.2's button ids for the title and pause screens' buttons that mods look for; others are numbered from 1000. */
     private static int mirrorId(net.minecraft.client.gui.components.AbstractButton w, int index) {
+        if (recipeBookButton(w)) return 10;
         if (w.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t) {
             switch (t.getKey()) {
                 case "menu.singleplayer" -> {
@@ -409,21 +498,37 @@ public final class ScreenEvents1122 {
         return 1000 + index;
     }
 
+    private static boolean recipeBookButton(net.minecraft.client.gui.components.AbstractButton w) {
+        return w instanceof net.minecraft.client.gui.components.ImageButton && Fields1122.get(net.minecraft.client.gui.components.ImageButton.class, w, "sprites")
+                == net.minecraft.client.gui.screens.recipebook.RecipeBookComponent.RECIPE_BUTTON_SPRITES;
+    }
+
     /** One of the screen's own buttons, as a GuiButton the handlers can read, move, rename, hide or remove. */
-    private static final class Mirror extends GuiButton {
+    private static final class Mirror {
+        /** A GuiButtonImage for the recipe book's button, as in 1.12.2 (mods look for that class and id 10). */
+        private final GuiButton button;
         private final net.minecraft.client.gui.components.AbstractButton widget;
         private final int x0;
         private final int y0;
         private final String text0;
 
         Mirror(net.minecraft.client.gui.components.AbstractButton widget, int id) {
-            super(id, widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight(), widget.getMessage().getString());
+            this.button = recipeBookButton(widget)
+                    ? new legacyconnector.v1_12_2.net.minecraft.client.gui.GuiButtonImage(id, widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight(), 178, 0, 19,
+                            new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("textures/gui/container/inventory.png"))
+                    : new GuiButton(id, widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight(), widget.getMessage().getString());
             this.widget = widget;
-            this.x0 = x;
-            this.y0 = y;
-            this.text0 = displayString;
-            this.enabled = widget.active;
-            this.visible = widget.visible;
+            this.x0 = button.x;
+            this.y0 = button.y;
+            this.text0 = button.displayString;
+            button.enabled = widget.active;
+            button.visible = widget.visible;
+        }
+
+        /** Where the screen has the button now (the recipe book's moves with the window). */
+        void readPosition() {
+            button.x = widget.getX();
+            button.y = widget.getY();
         }
 
         void syncBack(boolean kept) {
@@ -432,12 +537,13 @@ public final class ScreenEvents1122 {
                 widget.active = false;
                 return;
             }
-            if (x != x0 || y != y0) widget.setPosition(x, y);
-            if (width != widget.getWidth()) widget.setWidth(width);
-            if (height != widget.getHeight()) widget.setHeight(height);
-            widget.visible = visible;
-            widget.active = enabled;
-            if (displayString != null && !displayString.equals(text0)) widget.setMessage(Component.literal(displayString));
+            GuiButton b = button;
+            if (b.x != x0 || b.y != y0) widget.setPosition(b.x, b.y);
+            if (b.width != widget.getWidth()) widget.setWidth(b.width);
+            if (b.height != widget.getHeight()) widget.setHeight(b.height);
+            widget.visible = b.visible;
+            widget.active = b.enabled;
+            if (b.displayString != null && !b.displayString.equals(text0)) widget.setMessage(Component.literal(b.displayString));
         }
     }
 

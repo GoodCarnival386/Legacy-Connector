@@ -402,9 +402,22 @@ public class RenderManager {
             if (entity.mcc$entity != null) LegacyEntityRenderer1122.drawModern(entity.mcc$entity, x, y, z, entityYaw, partialTicks);
         }
 
+        /**
+         * The texture the modern renderer draws the entity with, as 1.12's renderer for it answered (map and radar mods draw mob icons
+         * from it, and found no texture for any vanilla mob).
+         */
         @Override
         protected legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation getEntityTexture(Entity entity) {
-            return null;
+            net.minecraft.world.entity.Entity modern = entity == null ? null : entity.mcc$entity;
+            if (modern == null) return null;
+            try {
+                net.minecraft.client.renderer.entity.EntityRenderer<? super net.minecraft.world.entity.Entity> renderer =
+                        net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(modern);
+                net.minecraft.resources.ResourceLocation id = renderer == null ? null : renderer.getTextureLocation(modern);
+                return id == null ? null : new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(id.getNamespace(), id.getPath());
+            } catch (RuntimeException e) {
+                return null;
+            }
         }
     }
 }

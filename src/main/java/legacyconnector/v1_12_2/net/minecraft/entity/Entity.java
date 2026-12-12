@@ -1220,7 +1220,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     @Override
     public boolean hasCapability(Capability<?> capability, EnumFacing facing) {
-        if (capability == null || mcc$caps == null) return false;
+        // a null capability (an inject field nobody registered a capability for) is asked like any other, as in Forge: providers compare it with ==
+        if (mcc$caps == null) return false;
         for (ICapabilityProvider p : mcc$caps.values()) {
             if (p.hasCapability(capability, facing)) return true;
         }
@@ -1229,7 +1230,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     @Override
     public <T> T getCapability(Capability<T> capability, EnumFacing facing) {
-        if (capability == null || mcc$caps == null) return null;
+        if (mcc$caps == null) return null;
         for (ICapabilityProvider p : mcc$caps.values()) {
             T t = p.getCapability(capability, facing);
             if (t != null) return t;
@@ -2073,8 +2074,31 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         }
     }
 
+    /** Stuck in a block: speeds up towards the nearest side with room (1.12.2's rules); false when nothing collides. */
     public boolean pushOutOfBlocks(double x, double y, double z) {
-        return false;
+        var m = mcc$entity;
+        if (m == null || m.level().noCollision(m, m.getBoundingBox().deflate(1.0E-7D))) return false;
+        var level = m.level();
+        var pos = net.minecraft.core.BlockPos.containing(x, y, z);
+        double fx = x - pos.getX(), fy = y - pos.getY(), fz = z - pos.getZ();
+        var best = net.minecraft.core.Direction.UP;
+        double nearest = Double.MAX_VALUE;
+        for (var side : new net.minecraft.core.Direction[] {net.minecraft.core.Direction.WEST, net.minecraft.core.Direction.EAST,
+                net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.SOUTH, net.minecraft.core.Direction.UP}) {
+            double along = side.getAxis().choose(fx, fy, fz);
+            double distance = side.getAxisDirection() == net.minecraft.core.Direction.AxisDirection.POSITIVE ? 1.0D - along : along;
+            var next = pos.relative(side);
+            if (distance < nearest && !level.getBlockState(next).isCollisionShapeFullBlock(level, next)) {
+                nearest = distance;
+                best = side;
+            }
+        }
+        double speed = (rand.nextFloat() * 0.2F + 0.1F) * best.getAxisDirection().getStep();
+        var v = m.getDeltaMovement();
+        m.setDeltaMovement(best.getAxis() == net.minecraft.core.Direction.Axis.X ? speed : v.x * 0.75D,
+                best.getAxis() == net.minecraft.core.Direction.Axis.Y ? speed : v.y * 0.75D,
+                best.getAxis() == net.minecraft.core.Direction.Axis.Z ? speed : v.z * 0.75D);
+        return true;
     }
 
     // ------------------------------------------------------------------ names and teams

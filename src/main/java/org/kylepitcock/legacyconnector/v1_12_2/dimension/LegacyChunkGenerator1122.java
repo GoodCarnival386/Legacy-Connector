@@ -251,9 +251,14 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator {
         IChunkGenerator made = World.mcc$get$provider(world).createChunkGenerator();
         if (first && made != null && !worldType.isEmpty()) {
             // 1.12: the overworld's ChunkProviderServer holds the generator of the world type (RTG, Lost Cities read it)
-            world.mcc$serverChunkProvider().chunkGenerator = made;
+            legacyconnector.v1_12_2.net.minecraft.world.gen.ChunkProviderServer.mcc$set$chunkGenerator(world.mcc$serverChunkProvider(), made);
         }
         return made;
+    }
+
+    /** The mod's chunk generator, for legacy code that reads the dimension's chunk provider. */
+    public IChunkGenerator legacyGenerator() {
+        return legacy();
     }
 
     /** The mod's chunk generator (created once, from the provider of the dimension's level). */
@@ -270,7 +275,7 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator {
                         failed = true;
                     } else if (!worldType.isEmpty()) {
                         // 1.12: the overworld's ChunkProviderServer holds the generator of the world type (RTG, Lost Cities read it)
-                        world.mcc$serverChunkProvider().chunkGenerator = legacy;
+                        legacyconnector.v1_12_2.net.minecraft.world.gen.ChunkProviderServer.mcc$set$chunkGenerator(world.mcc$serverChunkProvider(), legacy);
                     }
                 } catch (RuntimeException | LinkageError e) {
                     LOG.error("The chunk generator of 1.12.2 dimension {} could not be created", dimension, e);

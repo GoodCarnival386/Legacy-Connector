@@ -67,21 +67,45 @@ public class GL11 extends GL11Guard {
 
     public static void glTexImage2D(int target, int level, int internalFormat, int width, int height, int border, int format, int type, java.nio.ByteBuffer pixels) {
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glTexImage2D", target, level, internalFormat, width, height, border, format, type, pixels);
+        if (!RenderSystem.isOnRenderThread()) {
+            java.nio.ByteBuffer copy = org.kylepitcock.legacyconnector.v1_7_10.client.PendingTextures.copy(pixels);
+            org.kylepitcock.legacyconnector.v1_7_10.client.PendingTextures.recordBound(real -> GL11Guard.glTexImage2D(target, level, internalFormat, width, height, border, format, type,
+                    org.kylepitcock.legacyconnector.v1_7_10.client.GlPixels.safe(copy, width, height, format, type)));
+            return;
+        }
         GL11Guard.glTexImage2D(target, level, internalFormat, width, height, border, format, type, org.kylepitcock.legacyconnector.v1_7_10.client.GlPixels.safe(pixels, width, height, format, type));
     }
 
     public static void glTexImage2D(int target, int level, int internalFormat, int width, int height, int border, int format, int type, java.nio.IntBuffer pixels) {
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glTexImage2D", target, level, internalFormat, width, height, border, format, type, pixels);
+        if (!RenderSystem.isOnRenderThread()) {
+            java.nio.IntBuffer copy = org.kylepitcock.legacyconnector.v1_7_10.client.PendingTextures.copy(pixels);
+            org.kylepitcock.legacyconnector.v1_7_10.client.PendingTextures.recordBound(real -> GL11Guard.glTexImage2D(target, level, internalFormat, width, height, border, format, type,
+                    org.kylepitcock.legacyconnector.v1_7_10.client.GlPixels.safe(copy, width, height, format, type)));
+            return;
+        }
         GL11Guard.glTexImage2D(target, level, internalFormat, width, height, border, format, type, org.kylepitcock.legacyconnector.v1_7_10.client.GlPixels.safe(pixels, width, height, format, type));
     }
 
     public static void glTexSubImage2D(int target, int level, int xOffset, int yOffset, int width, int height, int format, int type, java.nio.ByteBuffer pixels) {
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glTexSubImage2D", target, level, xOffset, yOffset, width, height, format, type, pixels);
+        if (!RenderSystem.isOnRenderThread()) {
+            java.nio.ByteBuffer copy = org.kylepitcock.legacyconnector.v1_7_10.client.PendingTextures.copy(pixels);
+            org.kylepitcock.legacyconnector.v1_7_10.client.PendingTextures.recordBound(real -> GL11Guard.glTexSubImage2D(target, level, xOffset, yOffset, width, height, format, type,
+                    org.kylepitcock.legacyconnector.v1_7_10.client.GlPixels.safe(copy, width, height, format, type)));
+            return;
+        }
         GL11Guard.glTexSubImage2D(target, level, xOffset, yOffset, width, height, format, type, org.kylepitcock.legacyconnector.v1_7_10.client.GlPixels.safe(pixels, width, height, format, type));
     }
 
     public static void glTexSubImage2D(int target, int level, int xOffset, int yOffset, int width, int height, int format, int type, java.nio.IntBuffer pixels) {
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glTexSubImage2D", target, level, xOffset, yOffset, width, height, format, type, pixels);
+        if (!RenderSystem.isOnRenderThread()) {
+            java.nio.IntBuffer copy = org.kylepitcock.legacyconnector.v1_7_10.client.PendingTextures.copy(pixels);
+            org.kylepitcock.legacyconnector.v1_7_10.client.PendingTextures.recordBound(real -> GL11Guard.glTexSubImage2D(target, level, xOffset, yOffset, width, height, format, type,
+                    org.kylepitcock.legacyconnector.v1_7_10.client.GlPixels.safe(copy, width, height, format, type)));
+            return;
+        }
         GL11Guard.glTexSubImage2D(target, level, xOffset, yOffset, width, height, format, type, org.kylepitcock.legacyconnector.v1_7_10.client.GlPixels.safe(pixels, width, height, format, type));
     }
 
@@ -359,7 +383,10 @@ public class GL11 extends GL11Guard {
     public static void glTexParameteri(int target, int pname, int legacyParam) {
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glTexParameteri", target, pname, legacyParam);
         if (DisplayLists.recording() && DisplayLists.record(() -> glTexParameteri(target, pname, legacyParam))) return;
-        if (!RenderSystem.isOnRenderThread()) return;
+        if (!RenderSystem.isOnRenderThread()) {
+            if (target == org.lwjgl.opengl.GL11.GL_TEXTURE_2D) org.kylepitcock.legacyconnector.v1_7_10.client.PendingTextures.recordBound(real -> rawTexParameteri(target, pname, legacyParam));
+            return;
+        }
         if (!coreTexParameter(pname)) return;
         int param = coreTexParameterValue(pname, legacyParam);
         if (target == org.lwjgl.opengl.GL11.GL_TEXTURE_2D) {
@@ -374,11 +401,52 @@ public class GL11 extends GL11Guard {
     public static void glTexParameterf(int target, int pname, float param) {
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glTexParameterf", target, pname, param);
         if (DisplayLists.recording() && DisplayLists.record(() -> glTexParameterf(target, pname, param))) return;
-        if (!RenderSystem.isOnRenderThread()) return;
+        if (!RenderSystem.isOnRenderThread()) {
+            if (target == org.lwjgl.opengl.GL11.GL_TEXTURE_2D) org.kylepitcock.legacyconnector.v1_7_10.client.PendingTextures.recordBound(real -> rawTexParameterf(target, pname, param));
+            return;
+        }
         if (!coreTexParameter(pname)) return;
         if (target == org.lwjgl.opengl.GL11.GL_TEXTURE_2D) RenderContext.bindCurrentTextureToGl();
+        rawTexParameterf(target, pname, param);
+    }
+
+    /** A texture parameter for the texture bound in GL now (a deferred call replayed into its texture, see PendingTextures). */
+    private static void rawTexParameteri(int target, int pname, int legacyParam) {
+        if (coreTexParameter(pname)) GL11Guard.glTexParameteri(target, pname, coreTexParameterValue(pname, legacyParam));
+    }
+
+    private static void rawTexParameterf(int target, int pname, float param) {
+        if (!coreTexParameter(pname)) return;
         if (isWrapParameter(pname) && param == GL_CLAMP_LEGACY) GL11Guard.glTexParameteri(target, pname, org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE);
         else GL11Guard.glTexParameterf(target, pname, param);
+    }
+
+    /**
+     * Texture names: on a loader thread (no GL context; mods' init had one in 1.12) a pending handle the render thread turns into a
+     * texture on first use (PendingTextures); a pending handle that is deleted is dropped with what was recorded for it.
+     */
+    public static int glGenTextures() {
+        return RenderSystem.isOnRenderThread() ? GL11Guard.glGenTextures() : org.kylepitcock.legacyconnector.v1_7_10.client.PendingTextures.generate();
+    }
+
+    public static void glGenTextures(java.nio.IntBuffer textures) {
+        if (RenderSystem.isOnRenderThread()) {
+            GL11Guard.glGenTextures(textures);
+            return;
+        }
+        for (int i = textures.position(); i < textures.limit(); i++) textures.put(i, org.kylepitcock.legacyconnector.v1_7_10.client.PendingTextures.generate());
+    }
+
+    public static void glDeleteTextures(int texture) {
+        if (org.kylepitcock.legacyconnector.v1_7_10.client.PendingTextures.isPending(texture)) {
+            org.kylepitcock.legacyconnector.v1_7_10.client.PendingTextures.delete(texture);
+            return;
+        }
+        GL11Guard.glDeleteTextures(texture);
+    }
+
+    public static void glDeleteTextures(java.nio.IntBuffer textures) {
+        for (int i = textures.position(); i < textures.limit(); i++) glDeleteTextures(textures.get(i));
     }
 
     /** GL_CLAMP (0x2900): a wrap mode the core profile removed (GL_INVALID_ENUM there); GL_CLAMP_TO_EDGE is what it looks like without a border. */
@@ -425,7 +493,11 @@ public class GL11 extends GL11Guard {
     public static void glBindTexture(int target, int texture) {
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glBindTexture", target, texture);
         if (DisplayLists.recording() && DisplayLists.record(() -> glBindTexture(target, texture))) return;
-        if (!RenderSystem.isOnRenderThread()) return;
+        if (!RenderSystem.isOnRenderThread()) {
+            // a loader thread (mods' init ran with the GL context in 1.12): calls that follow target this texture (PendingTextures)
+            if (target == org.lwjgl.opengl.GL11.GL_TEXTURE_2D) org.kylepitcock.legacyconnector.v1_7_10.client.PendingTextures.noteBind(texture);
+            return;
+        }
         if (target == org.lwjgl.opengl.GL11.GL_TEXTURE_2D) {
             // an animated tile that binds its sheet with raw GL (its id came from getTexture(path)): Animations147 learns the sheet from the path
             legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureManager.INSTANCE.mcc$noteBinding(texture);

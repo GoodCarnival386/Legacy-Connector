@@ -1342,7 +1342,10 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             // a block whose states are mapped in code (ModelLoader.setCustomStateMapper): the mapper names the blockstate file and variant
             ResourceLocation file = mappedTo;
             JsonObject mappedFile = readOriginal(file);
-            if (mappedFile != null) {
+            Acc vanilla = mappedFile != null ? null : vanillaVariant(file, mapped.getVariant());
+            if (vanilla != null) {
+                acc = vanilla;
+            } else if (mappedFile != null) {
                 // Forge looked the variant up by the mapper's variant string ("type=plastic" for a block whose state has no such property)
                 TreeMap<String, String> viaProps = new TreeMap<>(props);
                 for (String part : mapped.getVariant().split(",")) {
@@ -1367,6 +1370,76 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         } finally {
             FORGE_MARKER.set(before);
         }
+    }
+
+    /**
+     * The models of one of the game's own blocks that a state mapper names by 1.12.2's location ("minecraft:leaves#...,variant=oak"; a mod
+     * drawing its block as the vanilla one): the variant as that block's state, then the running game's blockstate file of it.
+     */
+    private static Acc vanillaVariant(ResourceLocation file, String variant) {
+        if (!file.getNamespace().equals("minecraft")) return null;
+        try {
+            net.minecraft.world.level.block.state.BlockState modern = null;
+            var legacy = org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.BLOCKS
+                    .find(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("minecraft", file.getPath()));
+            if (legacy != null) {
+                IBlockState state = legacy.getDefaultState();
+                for (String part : variant.split(",")) {
+                    int eq = part.indexOf('=');
+                    if (eq > 0) state = withNamed(state, part.substring(0, eq), part.substring(eq + 1));
+                }
+                modern = org.kylepitcock.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(state);
+            }
+            if (modern == null || modern.isAir()) {
+                modern = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(file).map(net.minecraft.world.level.block.Block::defaultBlockState).orElse(null);
+            }
+            if (modern == null || modern.isAir()) return null;
+            var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(modern.getBlock());
+            JsonObject json;
+            try (var in = net.minecraft.world.level.block.Block.class.getResourceAsStream("/assets/" + id.getNamespace() + "/blockstates/" + id.getPath() + ".json")) {
+                if (in == null) return null; // a dedicated server has no client assets
+                json = GSON.fromJson(new String(in.readAllBytes(), StandardCharsets.UTF_8), JsonObject.class);
+            }
+            TreeMap<String, String> props = new TreeMap<>();
+            for (var p : modern.getProperties()) props.put(p.getName(), valueName(modern, p));
+            Acc acc = new Acc();
+            acc.alts.add(new JsonObject());
+            if (json.has("variants")) {
+                for (var e : json.getAsJsonObject("variants").entrySet()) {
+                    if (e.getKey().isEmpty() || subsetMatches(e.getKey(), props)) {
+                        apply(acc, e.getValue());
+                        break;
+                    }
+                }
+            } else if (json.has("multipart")) {
+                for (JsonElement part : json.getAsJsonArray("multipart")) {
+                    JsonObject o = part.getAsJsonObject();
+                    if (o.has("when") && !whenMatches(o.getAsJsonObject("when"), props)) continue;
+                    JsonElement use = o.get("apply");
+                    if (use.isJsonArray()) use = use.getAsJsonArray().get(0);
+                    acc.subs.add(use.getAsJsonObject().deepCopy());
+                }
+            }
+            return usable(acc) ? acc : null;
+        } catch (java.io.IOException | RuntimeException | LinkageError e) {
+            return null;
+        }
+    }
+
+    private static <T extends Comparable<T>> String valueName(net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.world.level.block.state.properties.Property<T> p) {
+        return p.getName(state.getValue(p));
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static IBlockState withNamed(IBlockState state, String name, String value) {
+        for (Object o : state.getPropertyKeys()) {
+            IProperty p = (IProperty) o;
+            if (!p.getName().equals(name)) continue;
+            com.google.common.base.Optional parsed = p.parseValue(value);
+            return parsed.isPresent() ? state.withProperty(p, (Comparable) parsed.get()) : state;
+        }
+        return state;
     }
 
     private static boolean usable(Acc acc) {
@@ -2370,11 +2443,14 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         String defaultNamespace = blockId.getNamespace();
         JsonObject copy = new JsonObject();
         String model = null;
+        // the name as the file has it, for the mods' model loaders: some test its end ("oakbranch#dynamicthick"), which no modern id can hold
+        String loaderPath = null;
         for (var e : source.entrySet()) {
             String k = e.getKey();
             if (k.equals("model") && e.getValue().isJsonPrimitive()) {
                 String m = e.getValue().getAsString().toLowerCase(java.util.Locale.ROOT);
                 int colon = m.indexOf(':');
+                if (m.indexOf('#') > 0 || m.lastIndexOf(':') != colon) loaderPath = "block/" + m.substring(colon + 1);
                 String path = colon >= 0 ? m.substring(colon + 1) : m;
                 String normalized = Ids.normalizePath(path);
                 String ns = colon >= 0 ? m.substring(0, colon) : modelExists(defaultNamespace, "block/" + normalized) ? defaultNamespace : "minecraft";
@@ -2432,6 +2508,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             // variant is baked from that loader at ModelEvent (CustomModels1122), the blockstate gets a plain cube until then
             java.util.regex.Matcher meta = java.util.regex.Pattern.compile("(meta_(\\d+)|state_\\d+)(_\\d+)?(_sub(\\d+))?").matcher(key);
             IBlockState ofState = key.startsWith("state_") ? LOADER_STATE.get() : null;
+            if (loaderPath != null && loaderAccepts(modelNs, loaderPath)) modelPath = loaderPath;
             if (meta.matches() && loaderAccepts(modelNs, modelPath) && (ofState != null || meta.group(2) != null)) {
                 int n = meta.group(2) != null ? Integer.parseInt(meta.group(2)) : -1;
                 if (meta.group(4) != null) {

@@ -794,6 +794,15 @@ public final class LegacyResourceConverter {
             for (var e : obj.entrySet()) {
                 if (e.getValue() instanceof JsonPrimitive p && p.isString() && isRefKey(e.getKey(), key)) {
                     String fixed = normalizeRef(p.getAsString());
+                    // "mod:oakbranch#thick": the part after '#' tells the mod's own model loaders that the model is theirs (they test the end of
+                    // the name), so it stays; the runtime takes it off again where no loader claims the model
+                    // and so does a name with a second ':' ("loader_domain:kind:othermod:block/x.obj"), which only a loader can read
+                    if (e.getKey().equals("model")) {
+                        String raw = p.getAsString().toLowerCase(Locale.ROOT);
+                        int suffix = raw.indexOf('#');
+                        if (raw.indexOf(':') != raw.lastIndexOf(':')) fixed = raw;
+                        else if (suffix > 0) fixed = normalizeRef(raw.substring(0, suffix)) + raw.substring(suffix);
+                    }
                     // a parent that is no valid id names a model of the mod's own model loader (The Betweenlands'
                     // "item/internal/x$from_item(mod:x)"): the original name is kept for the runtime, which asks the loaders for it
                     if (e.getKey().equals("parent") && !fixed.equals(p.getAsString().toLowerCase(Locale.ROOT))) legacyParent = p.getAsString();

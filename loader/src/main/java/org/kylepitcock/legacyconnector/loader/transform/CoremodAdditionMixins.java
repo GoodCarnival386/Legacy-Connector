@@ -138,8 +138,12 @@ public final class CoremodAdditionMixins {
         for (MethodNode m : before.methods) oldMethods.add(m.name + m.desc);
 
         ClassNode mixin = new ClassNode();
-        mixin.version = Opcodes.V1_6;
-        mixin.access = Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT | Opcodes.ACC_SUPER;
+        // Mixin takes only an interface mixin for an interface target (a coremod that added a default method or a super interface to one): its added
+        // methods stay public default methods, which interface mixins may carry from Java 8 on
+        boolean targetInterface = (before.access & Opcodes.ACC_INTERFACE) != 0;
+        mixin.version = targetInterface ? Opcodes.V1_8 : Opcodes.V1_6;
+        mixin.access = targetInterface ? Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT | Opcodes.ACC_INTERFACE
+                : Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT | Opcodes.ACC_SUPER;
         mixin.name = pkg + before.name.substring(before.name.lastIndexOf('/') + 1).replace('$', '_') + "Additions";
         mixin.superName = "java/lang/Object";
         mixin.interfaces.addAll(interfaces);
@@ -155,7 +159,7 @@ public final class CoremodAdditionMixins {
             m.accept(copy);
             state(copy.instructions, before.name, added);
             copy.maxStack += 2;
-            for (AbstractInsnNode insn : copy.instructions) if (insn instanceof InvokeDynamicInsnNode) mixin.version = Opcodes.V1_8;
+            for (AbstractInsnNode insn : copy.instructions) if (insn instanceof InvokeDynamicInsnNode && mixin.version < Opcodes.V1_8) mixin.version = Opcodes.V1_8;
             mixin.methods.add(copy);
         }
         if (methodsOnly && mixin.methods.isEmpty()) return null;

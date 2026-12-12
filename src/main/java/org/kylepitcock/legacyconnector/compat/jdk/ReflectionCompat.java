@@ -461,6 +461,31 @@ public final class ReflectionCompat {
         }
     }
 
+    /** Whether reads of the field are redirected (a virtual field of the shim, or a field a coremod added): a plain handle sees the empty one. */
+    private static boolean isRedirected(Field field, boolean write) {
+        return org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodFields.isSlot(field) || virtualAccessor(field, write) != null;
+    }
+
+    /** The getter handle of a field, through {@link #get} for redirected fields (mods' reflection helpers turn fields into handles). */
+    public static java.lang.invoke.MethodHandle unreflectGetter(java.lang.invoke.MethodHandles.Lookup lookup, Field field)
+            throws IllegalAccessException {
+        java.util.Objects.requireNonNull(lookup);
+        java.util.Objects.requireNonNull(field);
+        if (!isRedirected(field, false)) return lookup.unreflectGetter(field);
+        try {
+            var getter = java.lang.invoke.MethodHandles.lookup().findStatic(ReflectionCompat.class, "get",
+                    java.lang.invoke.MethodType.methodType(Object.class, Field.class, Object.class));
+            getter = java.lang.invoke.MethodHandles.insertArguments(getter, 0, field);
+            if (Modifier.isStatic(field.getModifiers())) {
+                getter = java.lang.invoke.MethodHandles.insertArguments(getter, 0, new Object[] { null });
+                return getter.asType(java.lang.invoke.MethodType.methodType(field.getType()));
+            }
+            return getter.asType(java.lang.invoke.MethodType.methodType(field.getType(), field.getDeclaringClass()));
+        } catch (NoSuchMethodException impossible) {
+            throw new AssertionError(impossible);
+        }
+    }
+
     /** Recreate setters for the JDK 8 modifiers field and for a Field explicitly made non-final. */
     public static java.lang.invoke.MethodHandle unreflectSetter(java.lang.invoke.MethodHandles.Lookup lookup, Field field)
             throws IllegalAccessException {
@@ -471,6 +496,16 @@ public final class ReflectionCompat {
                 lookup.unreflectSetter(field); // retain caller access and accessibility checks
                 return java.lang.invoke.MethodHandles.lookup().findStatic(ReflectionCompat.class, "setModifierBits",
                         java.lang.invoke.MethodType.methodType(void.class, Field.class, int.class));
+            }
+            if (isRedirected(field, true)) {
+                var setter = java.lang.invoke.MethodHandles.lookup().findStatic(ReflectionCompat.class, "set",
+                        java.lang.invoke.MethodType.methodType(void.class, Field.class, Object.class, Object.class));
+                setter = java.lang.invoke.MethodHandles.insertArguments(setter, 0, field);
+                if (Modifier.isStatic(field.getModifiers())) {
+                    setter = java.lang.invoke.MethodHandles.insertArguments(setter, 0, new Object[] { null });
+                    return setter.asType(java.lang.invoke.MethodType.methodType(void.class, field.getType()));
+                }
+                return setter.asType(java.lang.invoke.MethodType.methodType(void.class, field.getDeclaringClass(), field.getType()));
             }
             if (!isUnfinalized(field) || !Modifier.isFinal(field.getModifiers())) return lookup.unreflectSetter(field);
             try {
@@ -708,24 +743,26 @@ public final class ReflectionCompat {
         }
     }
 
+    // A field a coremod or the shim only provides virtually has no value until something writes it; a primitive one reads as its default then.
+
     public static int getInt(Field field, Object target) throws IllegalAccessException {
-        return ((Number) get(field, target)).intValue();
+        return get(field, target) instanceof Number n ? n.intValue() : 0;
     }
 
     public static long getLong(Field field, Object target) throws IllegalAccessException {
-        return ((Number) get(field, target)).longValue();
+        return get(field, target) instanceof Number n ? n.longValue() : 0L;
     }
 
     public static boolean getBoolean(Field field, Object target) throws IllegalAccessException {
-        return (Boolean) get(field, target);
+        return get(field, target) instanceof Boolean b && b;
     }
 
     public static float getFloat(Field field, Object target) throws IllegalAccessException {
-        return ((Number) get(field, target)).floatValue();
+        return get(field, target) instanceof Number n ? n.floatValue() : 0.0F;
     }
 
     public static double getDouble(Field field, Object target) throws IllegalAccessException {
-        return ((Number) get(field, target)).doubleValue();
+        return get(field, target) instanceof Number n ? n.doubleValue() : 0.0D;
     }
 
     /**

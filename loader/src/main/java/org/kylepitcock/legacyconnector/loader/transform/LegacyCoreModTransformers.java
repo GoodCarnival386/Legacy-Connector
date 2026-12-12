@@ -1243,7 +1243,7 @@ public final class LegacyCoreModTransformers {
         }
     }
 
-    /** Classes of coremods compiled against ASM 5 use names ASM 9 replaced (see {@link LegacyRemapper#JDK_RELOCATIONS}). */
+    /** Classes of coremods compiled against ASM 5 use names ASM 9 replaced, and JDK classes removed since Java 8 (see {@link LegacyRemapper#JDK_RELOCATIONS}). */
     private static byte[] modernizeApi(byte[] bytes) {
         bytes = CoremodPatches.apply(bytes);
         bytes = LegacyAsmVisitorApi.upgrade(bytes);
@@ -1252,9 +1252,9 @@ public final class LegacyCoreModTransformers {
         bytes = AsmNodeCompat.apply(bytes);
         bytes = AsmVisitorCompat.apply(bytes);
         Map<String, String> renames = new HashMap<>();
-        for (var e : LegacyRemapper.JDK_RELOCATIONS.entrySet()) {
-            if (e.getKey().startsWith("org/objectweb/asm/")) renames.put(e.getKey(), e.getValue());
-        }
+        // the whole table, as translated jars get it: coremod code that runs in this pass (a transformer's static data built through
+        // sun.reflect.Reflection) needs the JDK replacements too; they are runtime classes this pass's class loader serves
+        renames.putAll(LegacyRemapper.JDK_RELOCATIONS);
         renames.put("org/objectweb/asm/ClassWriter", "org/kylepitcock/legacyconnector/loader/transform/CompatClassWriter");
         // ASM 6+ prints methods differently (" (itf)", typed LDC constants): coremods that checksum another mod's printed method need ASM 5's text
         renames.put("org/objectweb/asm/util/Textifier", "org/kylepitcock/legacyconnector/loader/transform/CompatTextifier");

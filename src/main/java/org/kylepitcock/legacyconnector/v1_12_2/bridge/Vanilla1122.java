@@ -380,8 +380,26 @@ public final class Vanilla1122 {
         return r != null ? r : joinSound(words, index + 1, soFar + "_" + words[index]);
     }
 
+    /** Modern effect id = 1.12 potion name without its "effect." (its language key, and the name of the attribute modifiers it makes). */
+    private static final java.util.Map<String, String> EFFECT_NAMES = new java.util.HashMap<>();
+
+    static {
+        for (String pair : ("speed=moveSpeed slowness=moveSlowdown haste=digSpeed mining_fatigue=digSlowDown strength=damageBoost instant_health=heal instant_damage=harm jump_boos"
+                + "t=jump nausea=confusion regeneration=regeneration resistance=resistance fire_resistance=fireResistance water_breathing=waterBreathing invisibility=inv"
+                + "isibility blindness=blindness night_vision=nightVision hunger=hunger weakness=weakness poison=poison wither=wither health_boost=healthBoost absorption"
+                + "=absorption saturation=saturation glowing=glowing levitation=levitation luck=luck unluck=unluck").split(" ")) {
+            EFFECT_NAMES.put(pair.substring(0, pair.indexOf('=')), pair.substring(pair.indexOf('=') + 1));
+        }
+    }
+
+    /** The modern language key of a 1.12 vanilla potion name ("effect.moveSpeed"), or null. */
+    public static String modernEffectKey(String legacyKey) {
+        for (var e : EFFECT_NAMES.entrySet()) if (legacyKey.equals("effect." + e.getValue())) return "effect.minecraft." + e.getKey();
+        return null;
+    }
+
     public static legacyconnector.v1_12_2.net.minecraft.potion.Potion effect(String field) {
-        var p = new VanillaPotion();
+        var p = new VanillaPotion("effect." + EFFECT_NAMES.getOrDefault(field.toLowerCase(java.util.Locale.ROOT), field.toLowerCase(java.util.Locale.ROOT)));
         p.setRegistryName("minecraft", field.toLowerCase(java.util.Locale.ROOT));
         Registries1122.POTIONS.registerVanilla(p);
         return p;
@@ -393,7 +411,7 @@ public final class Vanilla1122 {
         var key = new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(id.getNamespace(), id.getPath());
         var known = Registries1122.POTIONS.find(key);
         if (known != null) return known;
-        var p = new VanillaPotion();
+        var p = new VanillaPotion(BuiltInRegistries.MOB_EFFECT.get(id).getDescriptionId());
         p.setRegistryName(id.getNamespace(), id.getPath());
         Registries1122.POTIONS.registerVanilla(p);
         return p;
@@ -408,8 +426,9 @@ public final class Vanilla1122 {
 
     /** A vanilla potion effect as a legacy object. */
     public static final class VanillaPotion extends legacyconnector.v1_12_2.net.minecraft.potion.Potion {
-        VanillaPotion() {
+        VanillaPotion(String name) {
             super(false, 0);
+            setPotionName(name);
         }
 
         @Override

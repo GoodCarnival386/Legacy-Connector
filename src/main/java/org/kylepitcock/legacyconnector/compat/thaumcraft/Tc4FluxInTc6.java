@@ -42,6 +42,7 @@ public final class Tc4FluxInTc6 {
         Class<?> blocks6 = find(loader, NEW, "thaumcraft.api.blocks.BlocksTC");
         Class<?> blocks4 = find(loader, OLD, "thaumcraft.common.config.ConfigBlocks");
         if (aura == null || blocks6 == null || blocks4 == null || blocks4.getName().equals(blocks6.getName())) return;
+        if (java.util.Arrays.stream(blocks4.getFields()).noneMatch(f -> f.getName().equals("blockFluxGas"))) return; // Thaumcraft 6's own ConfigBlocks: TC4 is absent
         try {
             pollute = aura.getMethod("polluteAura", legacyconnector.v1_12_2.net.minecraft.world.World.class,
                     legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class, float.class, boolean.class);

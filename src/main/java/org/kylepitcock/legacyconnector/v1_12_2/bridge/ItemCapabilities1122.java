@@ -59,7 +59,13 @@ public final class ItemCapabilities1122 {
             var method = lookup.findVirtual(type, "initCapabilities", INIT_TYPE);
             return lookup.revealDirect(method).getDeclaringClass() != Item.class;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
-            // Some non-public or non-exported mod classes cannot be accessed through publicLookup.
+            // a non-public item class: ask with the access of its own package
+            try {
+                var own = MethodHandles.privateLookupIn(type, MethodHandles.lookup());
+                return own.revealDirect(own.findVirtual(type, "initCapabilities", INIT_TYPE)).getDeclaringClass() != Item.class;
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError alsoDenied) {
+                // a package that is not opened to the layer
+            }
             // Their original initCapabilities callback remains the authority when each capability is requested.
             return unreadable(type, failure.toString());
         }
