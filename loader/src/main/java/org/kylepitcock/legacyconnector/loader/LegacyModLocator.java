@@ -456,6 +456,16 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                                 LOG.info("Legacy Connector: {} only declares mixin configs; they are applied with the legacy jar that holds the mixin classes", p.getFileName());
                                 continue;
                             }
+                            String tweak = jar == null && packaged == null ? MixinOnlyJars.tweakerOnly(p) : null;
+                            if (tweak != null) {
+                                // a LaunchWrapper tweaker with no Forge mod in it (a 1.x engine patch such as an FPS tweak): there is no
+                                // LaunchWrapper to run it on 1.21.1. Claimed so NeoForge's scan of mods/ does not call it "not a valid mod file".
+                                context.addLocated(p);
+                                LibraryBridges.EngineMod engine = LibraryBridges.engineModNamed(tweak);
+                                LOG.info("Legacy Connector: {} is a LaunchWrapper tweaker ({}), not a Forge mod; not loaded{}", p.getFileName(), tweak,
+                                        engine != null ? ": " + engine.reason() + (engine.replacement() == null || engine.replacement().isBlank() ? "" : " (use " + engine.replacement() + ")") : "");
+                                continue;
+                            }
                             if (jar == null && packaged == null && nativeModArchive(p)) nativeModArchives.add(p);
                             if (jar == null && LegacyJarInspector.takeDerivative(p)) {
                                 // a translated jar taken out of a cache: only Legacy Connector itself loads those, from its own cache

@@ -66,6 +66,27 @@ final class MixinOnlyJars {
         }
     }
 
+    /**
+     * The tweak's name (its {@code TweakName}, else the class) when the jar is only a LaunchWrapper tweaker: a {@code TweakClass} with no Forge
+     * coremod, no mod metadata of any loader and no mixin configs (those are {@link #isMixinOnly}'s); null otherwise.
+     */
+    static String tweakerOnly(java.nio.file.Path file) {
+        try (ZipFile zip = new ZipFile(file.toFile())) {
+            ZipEntry mf = zip.getEntry("META-INF/MANIFEST.MF");
+            if (mf == null) return null;
+            var attrs = new java.util.jar.Manifest(zip.getInputStream(mf)).getMainAttributes();
+            String tweak = attrs.getValue("TweakClass");
+            if (tweak == null || tweak.isBlank() || attrs.getValue("FMLCorePlugin") != null || attrs.getValue("MixinConfigs") != null) return null;
+            for (String meta : new String[] {"META-INF/neoforge.mods.toml", "META-INF/mods.toml", "fabric.mod.json", "mcmod.info", "quilt.mod.json"}) {
+                if (zip.getEntry(meta) != null) return null;
+            }
+            String name = attrs.getValue("TweakName");
+            return name != null && !name.isBlank() ? name.trim() : tweak.trim();
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
     private static void adoptFrom(List<LegacyJar> legacy, java.nio.file.Path file, LegacyJar self) {
         try (ZipFile zip = new ZipFile(file.toFile())) {
             ZipEntry mf = zip.getEntry("META-INF/MANIFEST.MF");

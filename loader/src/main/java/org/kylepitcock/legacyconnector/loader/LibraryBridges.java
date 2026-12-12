@@ -111,6 +111,17 @@ public final class LibraryBridges {
     }
 
     /** The row for a legacy mod id of a jar of the given Minecraft version ("1.7.10", "1.20.1", ...), or null. */
+    /** The engine-mod entry whose id or one of whose names is {@code name} (case ignored), or null. */
+    static EngineMod engineModNamed(String name) {
+        String key = name.toLowerCase(Locale.ROOT).replace(" ", "");
+        EngineMod m = ENGINE_MODS.get(key);
+        if (m != null) return m;
+        for (EngineMod e : ENGINE_MODS.values()) {
+            for (String n : e.names()) if (n.toLowerCase(Locale.ROOT).replace(" ", "").equals(key)) return e;
+        }
+        return null;
+    }
+
     static EngineMod engineMod(String legacyId, LegacyJar jar) {
         EngineMod m = ENGINE_MODS.get(legacyId.toLowerCase(Locale.ROOT));
         if (m == null) return null;

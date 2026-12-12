@@ -60,6 +60,7 @@ public final class AbsentDependencyStubber {
      */
     private static boolean stubMethod(MethodNode m, Hierarchy hierarchy, LinkReport report, String owner) {
         boolean changed = false;
+        java.util.Set<org.objectweb.asm.tree.LabelNode> targets = null;
         AbstractInsnNode insn = m.instructions.getFirst();
         while (insn != null) {
             if (insn.getOpcode() == Opcodes.INSTANCEOF && !((TypeInsnNode) insn).desc.startsWith("[") && absent(hierarchy, ((TypeInsnNode) insn).desc) != null
@@ -90,8 +91,11 @@ public final class AbsentDependencyStubber {
             AbstractInsnNode next = insn.getNext();
             m.instructions.insert(insn, body);
             m.instructions.remove(insn);
-            // Dead tail: real instructions until a frame (labels and line numbers stay; try/catch ranges use them).
-            while (next != null && !(next instanceof FrameNode)) {
+            // Dead tail: real instructions until a branch target (labels and line numbers stay; try/catch ranges use them). Class files
+            // older than Java 6 carry no stack-map frames, so a target is also a label that a jump, switch or handler names: stopping only
+            // at frames cut the rest of such a method, and the branches into it then ran off the end of the code.
+            if (targets == null) targets = branchTargets(m);
+            while (next != null && !(next instanceof FrameNode) && !(next instanceof org.objectweb.asm.tree.LabelNode l && targets.contains(l))) {
                 AbstractInsnNode after = next.getNext();
                 if (next.getOpcode() >= 0) m.instructions.remove(next);
                 next = after;
@@ -136,6 +140,23 @@ public final class AbsentDependencyStubber {
             }
         }
         return changed;
+    }
+
+    /** The labels control can reach other than by falling through: jump and switch targets, exception handlers. */
+    private static java.util.Set<org.objectweb.asm.tree.LabelNode> branchTargets(MethodNode m) {
+        java.util.Set<org.objectweb.asm.tree.LabelNode> out = new java.util.HashSet<>();
+        for (AbstractInsnNode n : m.instructions) {
+            if (n instanceof org.objectweb.asm.tree.JumpInsnNode j) out.add(j.label);
+            else if (n instanceof org.objectweb.asm.tree.TableSwitchInsnNode t) {
+                out.add(t.dflt);
+                out.addAll(t.labels);
+            } else if (n instanceof org.objectweb.asm.tree.LookupSwitchInsnNode t) {
+                out.add(t.dflt);
+                out.addAll(t.labels);
+            }
+        }
+        for (TryCatchBlockNode t : m.tryCatchBlocks) out.add(t.handler);
+        return out;
     }
 
     /** Compressed stack-map frames depend on all preceding frames, including ones pruned below. */

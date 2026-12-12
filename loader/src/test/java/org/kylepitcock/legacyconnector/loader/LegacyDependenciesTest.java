@@ -109,4 +109,15 @@ class LegacyDependenciesTest {
         String bridged = java.text.MessageFormat.format(LegacyDependencies.issueKey(problems.get(1)), LegacyDependencies.issueArgs(problems.get(1), "1.12.2"));
         assertEquals("Thermal Expansion (1.12.2) requires Baubles (provided on 1.21.1 by curios): install curios. Thermal Expansion may fail to load or miss features without it.", bridged);
     }
+
+    @Test
+    void commaSeparatedInstructionsAreSeparateEntries() {
+        LegacyModDecl m = new LegacyModDecl();
+        m.dependencies = "required-after:wizardry, after:alchemy, after:potions;required-after:forge@[14.23,)";
+        List<LegacyModDecl.Dependency> deps = m.parsedDependencies();
+        assertEquals(List.of("wizardry", "alchemy", "potions", "forge"), deps.stream().map(LegacyModDecl.Dependency::legacyId).toList());
+        assertTrue(deps.get(0).required());
+        assertFalse(deps.get(1).required());
+        assertEquals("[14.23,)", deps.get(3).versionRange());
+    }
 }
