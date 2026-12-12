@@ -62,6 +62,12 @@ public final class LegacyIcons {
             put(sheet, "experience_bar_progress", 0, 69);
             put(sheet, "jump_bar_background", 0, 84);
             put(sheet, "jump_bar_progress", 0, 89);
+            // attack indicator row of 1.9+ (1.12): hotbar variant 18x18, crosshair bar 16x4 and the full-charge sword 16x16
+            put(sheet, "hotbar_attack_indicator_background", 0, 94);
+            put(sheet, "hotbar_attack_indicator_progress", 18, 94);
+            put(sheet, "crosshair_attack_indicator_background", 36, 94);
+            put(sheet, "crosshair_attack_indicator_progress", 52, 94);
+            put(sheet, "crosshair_attack_indicator_full", 68, 94);
             Minecraft.getInstance().getTextureManager().register(LOCATION, new DynamicTexture(sheet));
         } catch (RuntimeException e) {
             LoggerFactory.getLogger("LegacyConnector/Hud").warn("Could not compose the legacy icons sheet: {}", e.toString());
