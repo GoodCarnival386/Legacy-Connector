@@ -24,12 +24,18 @@ public final class LegacyApiLibraries1122 {
     private static final Logger LOG = LoggerFactory.getLogger("Legacy Connector");
 
     public static List<SideBySide.Unit> discover(Path modsDir, Path workDir, Set<String> modern, List<LegacyJar> jars) throws IOException {
+        return discover(modsDir, workDir, modern, jars, Set.of());
+    }
+
+    /** As above; the jars of {@code donorSources} only lend classes to a provider ({@link LegacyApiDonors}) and are left alone. */
+    public static List<SideBySide.Unit> discover(Path modsDir, Path workDir, Set<String> modern, List<LegacyJar> jars, Set<Path> donorSources) throws IOException {
         Path dir = modsDir.resolve("1.12.2/api");
         if (!Files.isDirectory(dir)) return List.of();
         Files.createDirectories(workDir);
         List<SideBySide.Unit> units = new ArrayList<>();
         try (var paths = Files.list(dir)) {
             for (Path path : paths.filter(p -> p.getFileName().toString().endsWith(".jar")).sorted().toList()) {
+                if (donorSources.contains(path.toAbsolutePath().normalize())) continue;
                 try {
                     add(path, workDir, modern, jars, units);
                 } catch (IOException | RuntimeException e) {

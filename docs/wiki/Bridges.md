@@ -94,6 +94,17 @@ A 1.12.2 mod jar whose mod id a native mod of the pack already holds (the same m
 1.21.1) is moved there by itself (loader `NativeSuccessorApis1122`), since both copies cannot hold one mod id; jars a library bridge
 replaces are left to the bridge, and `mods.nativeApi.exclude = id, id` keeps a jar where it is.
 
+### Providers that take classes from your own copy (`legacy-classes.txt`)
+
+A provider (a native mod that answers a legacy mod's API with another mod, `legacyconnector-legacy-api-for` in its `neoforge.mods.toml`) can
+list in `META-INF/legacyconnector/legacy-classes.txt` the classes of the legacy mod that add-ons still link against and it does not
+implement itself (one pattern per line; `*` stays inside one folder, `**` spans folders). The provider jar then holds only its own code. Put your
+own copy of the legacy mod in `mods/<version>/api/`: each launch it is translated like any legacy jar (never loaded as a mod) and the listed
+classes are added to a copy of the provider in the cache, which loads in place of the provider; the provider's own classes win over a listed
+class of the same name (loader `LegacyApiDonors`). Without the copy the game shows a warning and the provider loads without those classes.
+That jar is not used as an API library of its own. A copy of the legacy mod elsewhere in `mods` means the pack runs the real mod, and the
+provider stays out. Example: `examples/thaumaturge-tc6-api` (Thaumcraft 6 API on Thaumaturge).
+
 Legacy Connector extracts the classes under each original mod entry point's package into a local library. It relocates those classes and their 1.12.2 callers together. The native mod owns its original packages, resources and lifecycle. The extracted library contains no other original resources, service registrations, automatic subscribers or configuration registrations. The one exception is textures: the jar's `assets/<ns>/textures/**` are extracted to `.legacyconnector/api/assets/` and served as the bottom-most "API library textures" pack, because add-ons draw them (TAIGA's molten fluids and their buckets use `tconstruct:blocks/fluids/molten_metal`); a mod's own copy of the same texture wins. The library's object holders (`@GameRegistry.ObjectHolder` classes and fields) hold the native mod's blocks, items and effects of the
 same name (`v1_12_2/bridge/ApiLibraryHolders1122`, run with every holder pass); a native version that renamed something names it in the
 `id` rows of its `modern-names` table (`core/ModernNames`: Twilight Forest's `force_field` is `violet_force_field`, `frosty` is

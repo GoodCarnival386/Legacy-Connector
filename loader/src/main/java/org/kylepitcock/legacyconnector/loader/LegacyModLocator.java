@@ -515,6 +515,13 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             }
             // a native mod that backs a legacy mod's API with another mod stays out when the pack holds the real legacy mod
             LegacyApiProviders.standDown(legacy, nativeModArchives, context::addLocated);
+            // a provider that takes classes from the user's own copy of the legacy mod (mods/<version>/api/): merged below, once translated
+            List<LegacyApiDonors.Donor> donors = LegacyApiDonors.find(modsDir, nativeModArchives);
+            for (LegacyApiDonors.Donor d : donors) {
+                if (d.source() != null) continue;
+                LOG.warn("Legacy Connector: {}", d.missing());
+                pipeline.addIssue(ModLoadingIssue.warning("{0}", d.missing()));
+            }
             SplitPackageResolver.PackageConflicts moduleConflicts = new SplitPackageResolver.PackageConflicts(List.of(), Set.of());
             SplitPackageResolver.nativeLibraries(nativeModArchives);
             if (runtimeJar != null && !nativeModArchives.isEmpty()) {
@@ -551,7 +558,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             List<SideBySide.Unit> crossVersionUnits = dropDuplicateMods(legacy, SideBySide.enabled(LibraryBridges.readConfig(modsDir)));
             boolean tinkersReplaced = org.kylepitcock.legacyconnector.loader.compat.TinkersReplaced1710.apply(legacy, LibraryBridges.seenModernIds());
             List<SideBySide.Unit> apiUnits = SideBySide.enabled(LibraryBridges.readConfig(modsDir))
-                    ? LegacyApiLibraries1122.discover(modsDir, gameDir.resolve(".legacyconnector/api"), LibraryBridges.seenModernIds(), legacy)
+                    ? LegacyApiLibraries1122.discover(modsDir, gameDir.resolve(".legacyconnector/api"), LibraryBridges.seenModernIds(), legacy, LegacyApiDonors.sources(donors))
                     : List.of();
             crossVersionUnits = new ArrayList<>(crossVersionUnits);
             crossVersionUnits.addAll(apiUnits);
@@ -997,6 +1004,36 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             // ClassNodes and 230 MB in a 35-mod pack) are not read again and must not stay for the game's life
             org.kylepitcock.legacyconnector.loader.transform.CoremodAdditionMixins.clear();
             if (shared != null) LOG.info("Legacy Connector: {}", shared.summary());
+
+            // providers that take classes from the user's copy of a legacy mod: the copy is translated (never loaded as a mod) and the listed
+            // classes go into a copy of the provider jar, which loads in its place
+            for (LegacyApiDonors.Donor d : donors) {
+                LegacyJar src = d.source();
+                if (src == null) continue;
+                try {
+                    Path out = cacheDir.resolve("donor-" + cacheName(src, modSet.getOrDefault(src.version, new byte[0])));
+                    Path demandFile = out.resolveSibling(out.getFileName() + ".synth.txt");
+                    if (!Files.exists(out) || !Files.exists(demandFile)) {
+                        Map<String, ClassInfo> srcPeers = peers.computeIfAbsent(src.version, v -> scanPeers(transformer, legacy, v, bridges));
+                        long start = System.nanoTime();
+                        LegacyJarTransformer.Result result = transformer.transform(src, out, srcPeers);
+                        result.demand.write(demandFile);
+                        LOG.info("Legacy Connector: translated {} for {} ({} classes) in {} ms", src.fileName(), d.provider().getFileName(), result.classes,
+                                (System.nanoTime() - start) / 1_000_000);
+                    }
+                    demand.computeIfAbsent(src.version, v -> new SynthDemand()).merge(SynthDemand.read(demandFile));
+                    keep.add(out);
+                    keep.add(demandFile);
+                    Path merged = LegacyApiDonors.merge(d, out, cacheDir);
+                    keep.add(merged);
+                    context.addLocated(d.provider());
+                    pipeline.addPath(merged, ModFileDiscoveryAttributes.DEFAULT, IncompatibleFileReporting.ERROR);
+                } catch (IOException | RuntimeException e) {
+                    String text = "{0} could not take its classes from " + src.fileName() + " (" + e + "); it loads without them";
+                    LOG.error("Legacy Connector: {}", text.replace("{0}", d.provider().getFileName().toString()), e);
+                    pipeline.addIssue(ModLoadingIssue.warning(text, d.provider().getFileName().toString()));
+                }
+            }
 
             // One generated jar per legacy version with every API class/member the shim lacks, for all mods at once
             // (mods pass these types to each other, so there must be exactly one copy of each).
