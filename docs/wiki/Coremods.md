@@ -95,9 +95,16 @@ subclass overrides game methods (`move`, `updateRidden`, `dismountRidingEntity`,
   class that are forwarded and the ones with "no place yet". Left without a place: 1.7.10 `isClientWorld` (the shim answers the opposite of the 1.7.10 method),
   1.12.2 `clonePlayer`/`setPortal` (no local class overrides them; add the shim forward and the adapter name). New slots are a mixin handler, a
   `SwapGuard.forward` in the shim where its `super` reaches the modern method, and a case in the adapters.
-- **Limits.** Only classes constructed through a recorded `new` are swapped; entities other than players are not (the mechanism is the same, the slots are
-  not written). The override's `super` calls are the shim, so a coremod that also edits a base method sees its own change twice only if both are replayed. The
-  client slots have not been exercised in a game client.
+- **Other entities (1.12.2).** The slot machinery is not tied to players: `AbstractPlayerSwaps` builds the mod subclass for any entity whose legacy vanilla
+  class (the shim class `VanillaEntities1122` picks for its type) has a recorded `new` swap, on join (`EntityJoinLevelEvent`) and in `EntityBridge1122.create`.
+  It is dormant unless a swap names a class other than a player's (`ClassSwaps.NON_PLAYER`), so a pack with only a player swap pays nothing. Tick
+  (`ServerLevel`/`ClientLevel.tickNonPassenger`) and living update (`LivingEntity.tick`'s call of `aiStep`) are wrapped at the one call site every class
+  passes through; move, sneaking, mount, dismount, knockback, in wall, eye height, server world, bed orientation and portal are the heads on `Entity` and
+  `LivingEntity` already there. Not covered: hurt and ride for a mob (the modern subclasses such as `Zombie.hurt` override and run their remainder inside the
+  forwarded call, which the player classes do not), 1.7.10 (no table from a modern entity type to its legacy class: its typed mob views are an `instanceof`
+  chain). No local jar has such a swap: tested only with a synthetic class (`EntitySwapsTest`) and compiled.
+- **Limits.** Only classes constructed through a recorded `new` are swapped. The override's `super` calls are the shim, so a coremod that also edits a base
+  method sees its own change twice only if both are replayed. The client slots have not been exercised in a game client.
 
 ## Reading the scan when a transformer rewrites every class
 

@@ -28,8 +28,13 @@ public final class PlayerSwaps1710 extends AbstractPlayerSwaps {
     }
 
     /** The view for {@code EntityBridge.create}: the swapped mod class, or null. */
-    public static Entity view(Player modern) {
+    public static Entity view(net.minecraft.world.entity.Entity modern) {
         return (Entity) INSTANCE.swappedView(modern);
+    }
+
+    /** 1.7.10 has no table from a modern entity type to its legacy vanilla class (the typed mob views are made by an instanceof chain): only players are swapped. */
+    private String nonPlayerClass(net.minecraft.world.entity.Entity entity) {
+        return null;
     }
 
     @Override
@@ -43,7 +48,8 @@ public final class PlayerSwaps1710 extends AbstractPlayerSwaps {
     }
 
     @Override
-    protected String vanillaClass(Player player) {
+    protected String vanillaClass(net.minecraft.world.entity.Entity entity) {
+        if (!(entity instanceof Player player)) return nonPlayerClass(entity);
         if (player instanceof net.neoforged.neoforge.common.util.FakePlayer) return null;
         if (player instanceof ServerPlayer) return "net/minecraft/entity/player/EntityPlayerMP";
         if (!player.level().isClientSide()) return null;
@@ -56,19 +62,20 @@ public final class PlayerSwaps1710 extends AbstractPlayerSwaps {
     }
 
     @Override
-    protected Object currentView(Player player) {
+    protected Object currentView(net.minecraft.world.entity.Entity entity) {
+        if (!(entity instanceof Player player)) return EntityBridge.existing(entity);
         return EntityBridge.wrap(player);
     }
 
     @Override
-    protected Object construct(Player player, Callable<?> constructor) throws ReflectiveOperationException {
+    protected Object construct(net.minecraft.world.entity.Entity player, Callable<?> constructor) throws ReflectiveOperationException {
         Entity view = (Entity) EntityBridge.construct(player, constructor);
         if (view.mcc$entity != player) view.mcc$entity = player;
         return view;
     }
 
     @Override
-    protected Object argument(Class<?> type, Player player) {
+    protected Object argument(Class<?> type, net.minecraft.world.entity.Entity player) {
         if (legacyconnector.v1_7_10.net.minecraft.world.World.class.isAssignableFrom(type)) {
             var world = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(player.level());
             return type.isInstance(world) ? world : null;
@@ -76,7 +83,7 @@ public final class PlayerSwaps1710 extends AbstractPlayerSwaps {
         if (type == legacyconnector.v1_7_10.net.minecraft.server.MinecraftServer.class && player instanceof ServerPlayer sp) {
             return legacyconnector.v1_7_10.net.minecraft.server.MinecraftServer.mcc$wrap(sp.server);
         }
-        if (type == com.mojang.authlib.GameProfile.class) return player.getGameProfile();
+        if (type == com.mojang.authlib.GameProfile.class && player instanceof Player p) return p.getGameProfile();
         if (type == legacyconnector.v1_7_10.net.minecraft.client.Minecraft.class) return legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
         return null;
     }
@@ -120,7 +127,7 @@ public final class PlayerSwaps1710 extends AbstractPlayerSwaps {
     }
 
     @Override
-    public Object invoke(Player player, SwapSlot slot, Object a, Object b, Object c) {
+    public Object invoke(net.minecraft.world.entity.Entity player, SwapSlot slot, Object a, Object b, Object c) {
         Entity view = EntityBridge.wrap(player);
         switch (slot) {
             case TICK -> view.onUpdate();
