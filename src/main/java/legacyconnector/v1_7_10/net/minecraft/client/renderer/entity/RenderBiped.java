@@ -79,6 +79,39 @@ public class RenderBiped extends RenderLiving {
                 : mcc$armorPass(entity, pass);
     }
 
+    /**
+     * 1.7.10's {@code RenderBiped.doRender}: the models learn what the entity holds and whether it sneaks before they are posed
+     * (a held item raises the arm: {@code heldItemRight}, which mods' pose code such as two-handed sabers reads), and the flags are
+     * cleared afterwards.
+     */
+    @Override
+    public void doRender(legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving entity, double x, double y, double z, float yaw, float partialTicks) {
+        func_82420_a(entity, entity.getHeldItem());
+        try {
+            super.doRender(entity, x, y, z, yaw, partialTicks);
+        } finally {
+            ModelBiped[] models = {modelBipedMain, field_82423_g, field_82425_h};
+            for (ModelBiped m : models) {
+                if (m == null) continue;
+                m.aimedBow = false;
+                m.isSneak = false;
+                m.heldItemRight = 0;
+            }
+        }
+    }
+
+    /** 1.7.10's {@code RenderBiped.func_82420_a}: the held-item and sneak flags of the main and armour models. */
+    protected void func_82420_a(legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving entity, legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack) {
+        int held = stack != null ? 1 : 0;
+        boolean sneak = entity.isSneaking();
+        ModelBiped[] models = {modelBipedMain, field_82423_g, field_82425_h};
+        for (ModelBiped m : models) {
+            if (m == null) continue;
+            m.heldItemRight = held;
+            m.isSneak = sneak;
+        }
+    }
+
     /** 1.7.10's {@code RenderBiped.shouldRenderPass}: the armour pass, which mods' renderers override and call. */
     protected int shouldRenderPass(legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving entity, int pass, float partialTicks) {
         return mcc$armorPass(entity, pass);
