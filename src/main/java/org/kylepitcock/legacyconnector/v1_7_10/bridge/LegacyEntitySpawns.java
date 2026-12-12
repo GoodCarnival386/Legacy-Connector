@@ -135,6 +135,39 @@ public final class LegacyEntitySpawns {
         return false;
     }
 
+    private static volatile boolean collected;
+
+    /**
+     * Every creature type each mob class is listed under (addSpawn, the vanilla biome lists, the mods' own biomes' lists) and its one modern
+     * category from that, once: the biome data and the spawn modifiers both file the mob under the type's category, so they must agree.
+     */
+    static synchronized void collectListed() {
+        if (collected) return;
+        collected = true;
+        Map<Class<?>, Set<EnumCreatureType>> listed = new java.util.HashMap<>();
+        List<EntityRegistry.Spawn> spawns = new ArrayList<>(EntityRegistry.mcc$spawns());
+        spawns.addAll(vanillaListAdditions(spawns));
+        for (EntityRegistry.Spawn s : spawns) {
+            if (s.weight() > 0 && s.type() != null) listed.computeIfAbsent(s.entityClass(), k -> new LinkedHashSet<>()).add(s.type());
+        }
+        for (BiomeGenBase b : LegacyBiomes.allModBiomes()) {
+            for (EnumCreatureType type : new EnumCreatureType[] {EnumCreatureType.monster, EnumCreatureType.creature, EnumCreatureType.waterCreature, EnumCreatureType.ambient}) {
+                try {
+                    var list = b.getSpawnableList(type);
+                    if (list == null) continue;
+                    for (var e : list) if (e != null && e.itemWeight > 0 && e.entityClass != null) listed.computeIfAbsent(e.entityClass, k -> new LinkedHashSet<>()).add(type);
+                } catch (RuntimeException | LinkageError e) {
+                    // an unreadable list adds nothing
+                }
+            }
+        }
+        LISTED.putAll(listed);
+        listed.forEach((cls, types) -> {
+            LegacyHosts.Info info = LegacyHosts.info(cls);
+            if (info != null && !types.isEmpty()) adoptCategory(info.type(), chosenCategory(types, types.iterator().next()));
+        });
+    }
+
     private static net.minecraft.world.entity.MobCategory chosenCategory(Set<EnumCreatureType> all, EnumCreatureType own) {
         if (all == null || all.size() < 2) return own.mcc$modern();
         for (EnumCreatureType t : new EnumCreatureType[] {EnumCreatureType.monster, EnumCreatureType.waterCreature, EnumCreatureType.creature, EnumCreatureType.ambient}) {
@@ -171,14 +204,10 @@ public final class LegacyEntitySpawns {
         int n = 0;
         List<EntityRegistry.Spawn> spawns = new ArrayList<>(EntityRegistry.mcc$spawns());
         spawns.addAll(vanillaListAdditions(spawns));
-        // a mob listed under several creature types has one modern category: the most specific one wins, whatever order the mod listed
-        Map<Class<?>, Set<EnumCreatureType>> listed = new java.util.HashMap<>();
-        for (EntityRegistry.Spawn s : spawns) if (s.weight() > 0 && s.type() != null) listed.computeIfAbsent(s.entityClass(), k -> new LinkedHashSet<>()).add(s.type());
-        LISTED.putAll(listed);
+        collectListed();
         for (EntityRegistry.Spawn s : spawns) {
             LegacyHosts.Info info = LegacyHosts.info(s.entityClass());
             if (info == null || s.weight() <= 0) continue;
-            adoptCategory(info.type(), chosenCategory(listed.get(s.entityClass()), s.type()));
             Set<String> biomes = new LinkedHashSet<>();
             for (BiomeGenBase b : s.biomes()) {
                 ResourceLocation id = modernBiome(b);
@@ -245,7 +274,7 @@ public final class LegacyEntitySpawns {
      * hierarchy), and the natural spawner only runs the categories it knows: a mob registered as MISC would never
      * spawn. The kind the mod passed to addSpawn is authoritative.
      */
-    private static void adoptCategory(net.minecraft.world.entity.EntityType<?> type, net.minecraft.world.entity.MobCategory wanted) {
+    static void adoptCategory(net.minecraft.world.entity.EntityType<?> type, net.minecraft.world.entity.MobCategory wanted) {
         if (type == null || wanted == null || type.getCategory() == wanted) return;
         try {
             java.lang.reflect.Field f = org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.getDeclaredField(net.minecraft.world.entity.EntityType.class, "category");

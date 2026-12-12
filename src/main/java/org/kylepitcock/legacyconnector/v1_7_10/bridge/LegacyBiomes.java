@@ -318,27 +318,36 @@ public final class LegacyBiomes {
         var types = new legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType[] {
                 legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType.monster, legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType.creature,
                 legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType.waterCreature, legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType.ambient};
+        LegacyEntitySpawns.collectListed();
+        JsonArray[] lists = new JsonArray[categories.length];
+        boolean[] failed = new boolean[categories.length];
+        for (int i = 0; i < categories.length; i++) lists[i] = new JsonArray();
         for (int i = 0; i < categories.length; i++) {
-            JsonArray list = new JsonArray();
             try {
                 var entries = b.getSpawnableList(types[i]);
-                if (entries != null) {
-                    for (var entry : entries) {
-                        ResourceLocation typeId = SpawnClasses.modernId(entry.entityClass);
-                        if (typeId == null || entry.itemWeight <= 0) continue;
-                        JsonObject o = new JsonObject();
-                        o.addProperty("type", typeId.toString());
-                        o.addProperty("weight", entry.itemWeight);
-                        o.addProperty("minCount", Math.max(1, entry.minGroupCount));
-                        o.addProperty("maxCount", Math.max(Math.max(1, entry.minGroupCount), entry.maxGroupCount));
-                        list.add(o);
+                if (entries == null) continue;
+                for (var entry : entries) {
+                    ResourceLocation typeId = SpawnClasses.modernId(entry.entityClass);
+                    if (typeId == null || entry.itemWeight <= 0) continue;
+                    // a type has one modern category and the modifiers' lists must match it ("added under AMBIENT but registered as CREATURE"
+                    // made mobs count against another cap): the type's own category decides the list, a MISC one takes the legacy list's
+                    int target = i;
+                    var modern = SpawnClasses.modernType(entry.entityClass);
+                    if (modern != null) {
+                        for (int c = 0; c < types.length; c++) if (types[c].mcc$modern() == modern.getCategory()) target = c;
                     }
+                    JsonObject o = new JsonObject();
+                    o.addProperty("type", typeId.toString());
+                    o.addProperty("weight", entry.itemWeight);
+                    o.addProperty("minCount", Math.max(1, entry.minGroupCount));
+                    o.addProperty("maxCount", Math.max(Math.max(1, entry.minGroupCount), entry.maxGroupCount));
+                    lists[target].add(o);
                 }
             } catch (RuntimeException | LinkageError e) {
-                continue; // keep the template's list for this category
+                failed[i] = true; // keep the template's list for this category
             }
-            spawners.add(categories[i], list);
         }
+        for (int i = 0; i < categories.length; i++) if (!failed[i]) spawners.add(categories[i], lists[i]);
     }
 
     /**

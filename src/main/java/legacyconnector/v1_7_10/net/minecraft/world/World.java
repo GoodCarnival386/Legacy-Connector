@@ -1584,7 +1584,14 @@ public class World implements IBlockAccess {
             return loaded == null ? new legacyconnector.v1_7_10.net.minecraft.world.chunk.EmptyChunk(this, cx, cz)
                     : new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(this, loaded);
         }
-        var access = lvl().getChunk(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.EMPTY, false);
+        net.minecraft.world.level.chunk.ChunkAccess access;
+        try {
+            access = lvl().getChunk(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.EMPTY, false);
+        } catch (net.minecraft.ReportedException e) {
+            // a generation region asked for a chunk beyond its radius ("Exception generating new chunk"): not available, as for any unloaded chunk
+            // (OreSpawn's mosquito nests write into the neighbour of a chunk at the edge of the region)
+            access = null;
+        }
         if (access == null && lvl() == mcc$liveLevel() && mcc$liveLevel() instanceof net.minecraft.server.level.ServerLevel level && level.getServer().isSameThread()) {
             access = level.getChunk(cx, cz);
         }
