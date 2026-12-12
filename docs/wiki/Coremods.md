@@ -87,9 +87,14 @@ subclass overrides game methods (`move`, `updateRidden`, `dismountRidingEntity`,
   (a nested modern call inside the same slot runs natively, so there is no recursion). Tick-like slots have no shim behaviour of their own for a view: while
   `SwapGuard.inside` is set the shim's `onUpdate`/`onLivingUpdate` call the modern `tick`/`aiStep`.
 - **Slots** (`SwapSlot`): tick, living update, ride (`updateRidden`), dismount, mount (`startRiding`; 1.7.10 `mountEntity(vehicle)` both ways), move, wake up, hurt,
-  knockback, spectator (1.12.2 only), sneaking, inside wall. The start-up report names the overrides of the swapped class that are forwarded and the ones
-  with "no place yet" (no modern call point: `isServerWorld`, `getEyeHeight` of the player, `getBedOrientationInDegrees`, `getLocationCape`,
-  `getBrightnessForRender`, `clonePlayer`, `setInPortal`...). New slots are a mixin handler, a `SwapGuard.forward` in the shim and a case in the adapter.
+  knockback, spectator (1.12.2 only), sneaking, inside wall, server world (`isServerWorld` at `isEffectiveAi`, 1.12.2), eye height (inside the final
+  `Entity.getEyeHeight()`), bed orientation (`getBedOrientationInDegrees` at `getBedOrientation`, degrees mapped back to the nearest direction), cape
+  (`getLocationCape` replaces the cape texture of the `getSkin` result, client), brightness (`getBrightnessForRender` at `EntityRenderer.getPackedLightCoords`),
+  clone (1.7.10 `clonePlayer` at `ServerPlayer.restoreFrom`, called on the new player) and portal (1.7.10 `setInPortal` at `setAsInsidePortal`; the shim's
+  `super` call replays the game's call with the arguments of the dispatch, `PlayerSwapRuntime.pending`). The start-up report names the overrides of the swapped
+  class that are forwarded and the ones with "no place yet". Left without a place: 1.7.10 `isClientWorld` (the shim answers the opposite of the 1.7.10 method),
+  1.12.2 `clonePlayer`/`setPortal` (no local class overrides them; add the shim forward and the adapter name). New slots are a mixin handler, a
+  `SwapGuard.forward` in the shim where its `super` reaches the modern method, and a case in the adapters.
 - **Limits.** Only classes constructed through a recorded `new` are swapped; entities other than players are not (the mechanism is the same, the slots are
   not written). The override's `super` calls are the shim, so a coremod that also edits a base method sees its own change twice only if both are replayed. The
   client slots have not been exercised in a game client.

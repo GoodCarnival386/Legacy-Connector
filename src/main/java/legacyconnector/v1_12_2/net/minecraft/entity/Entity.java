@@ -1502,7 +1502,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public float getEyeHeight() {
         var m = mcc$entity;
-        return m != null ? m.getEyeHeight() : mcc$local_height * 0.85F;
+        if (m == null) return mcc$local_height * 0.85F;
+        try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(m, org.kylepitcock.legacyconnector.core.swap.SwapSlot.EYE_HEIGHT)) {
+            return m.getEyeHeight();
+        }
     }
 
     public double getYOffset() {

@@ -57,8 +57,10 @@ public abstract class AbstractClientPlayer extends legacyconnector.v1_12_2.net.m
     }
 
     public legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation getLocationCape() {
-        var info = getPlayerInfo();
-        return info == null ? null : info.getLocationCape();
+        try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(mcc$player(), org.kylepitcock.legacyconnector.core.swap.SwapSlot.CAPE)) {
+            var info = getPlayerInfo();
+            return info == null ? null : info.getLocationCape();
+        }
     }
 
     public legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation getLocationElytra() {

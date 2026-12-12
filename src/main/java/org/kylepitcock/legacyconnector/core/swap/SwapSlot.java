@@ -29,7 +29,21 @@ public enum SwapSlot {
     /** Entity.isSneaking ({@code Entity.isShiftKeyDown}). */
     SNEAKING("isSneaking", "isShiftKeyDown"),
     /** Entity.isEntityInsideOpaqueBlock ({@code Entity.isInWall}). */
-    IN_WALL("isEntityInsideOpaqueBlock", "isInWall");
+    IN_WALL("isEntityInsideOpaqueBlock", "isInWall"),
+    /** EntityLivingBase.isServerWorld ({@code Entity.isEffectiveAi}: the side that runs the AI and movement). */
+    SERVER_WORLD("isServerWorld", "isEffectiveAi"),
+    /** Entity.getEyeHeight ({@code Entity.getEyeHeight}, final in the modern game: the handler sits inside it). */
+    EYE_HEIGHT("getEyeHeight", "getEyeHeight"),
+    /** EntityPlayer.getBedOrientationInDegrees ({@code LivingEntity.getBedOrientation}, a direction: the degrees are mapped back to the nearest one). */
+    BED_ORIENTATION("getBedOrientationInDegrees", "getBedOrientation"),
+    /** AbstractClientPlayer.getLocationCape ({@code AbstractClientPlayer.getSkin}: the cape texture of the returned skin is replaced). */
+    CAPE("getLocationCape", "getSkin"),
+    /** Entity.getBrightnessForRender ({@code EntityRenderer.getPackedLightCoords}: the same sky and block light packing). */
+    BRIGHTNESS("getBrightnessForRender", "getPackedLightCoords"),
+    /** EntityPlayerMP.clonePlayer: copying the old player into the new one at respawn ({@code ServerPlayer.restoreFrom}, called on the new player). */
+    CLONE("clonePlayer", "restoreFrom"),
+    /** Entity.setInPortal: standing in a portal block ({@code Entity.setAsInsidePortal}; the shim's super call replays it with the pending arguments). */
+    PORTAL("setInPortal", "setAsInsidePortal");
 
     public final String legacy;
     public final String modern;

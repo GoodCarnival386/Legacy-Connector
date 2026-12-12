@@ -20,4 +20,19 @@ class SwapGuardTest {
         assertTrue(SwapSlot.DISMOUNT.legacy.equals("dismountRidingEntity") && SwapSlot.DISMOUNT.modern.equals("stopRiding"));
         assertTrue(SwapSlot.RIDE.legacy.equals("updateRidden") && SwapSlot.RIDE.modern.equals("rideTick"));
     }
+
+    @Test
+    void bedDegreesMapBackToTheNearestDirection() {
+        assertTrue(PlayerSwapRuntime.bedDirection(0.0F) == net.minecraft.core.Direction.WEST);
+        assertTrue(PlayerSwapRuntime.bedDirection(90.0F) == net.minecraft.core.Direction.SOUTH);
+        assertTrue(PlayerSwapRuntime.bedDirection(180.0F) == net.minecraft.core.Direction.EAST);
+        assertTrue(PlayerSwapRuntime.bedDirection(270.0F) == net.minecraft.core.Direction.NORTH);
+        assertTrue(PlayerSwapRuntime.bedDirection(-90.0F) == net.minecraft.core.Direction.NORTH);
+        assertTrue(PlayerSwapRuntime.bedDirection(100.0F) == net.minecraft.core.Direction.SOUTH);
+    }
+
+    @Test
+    void pendingArgumentsAreOnlyVisibleToTheDispatchedEntityAndSlot() {
+        assertTrue(PlayerSwapRuntime.pending(new Object(), SwapSlot.PORTAL) == null);
+    }
 }

@@ -95,6 +95,13 @@ public final class PlayerSwaps1710 extends AbstractPlayerSwaps {
             case SPECTATOR -> null;
             case SNEAKING -> "isSneaking";
             case IN_WALL -> "isEntityInsideOpaqueBlock";
+            case SERVER_WORLD -> null; // the shim's isClientWorld answers "is the client", the opposite of the 1.7.10 method of that name; no local class overrides it
+            case EYE_HEIGHT -> "getEyeHeight";
+            case BED_ORIENTATION -> "getBedOrientationInDegrees";
+            case CAPE -> "getLocationCape";
+            case BRIGHTNESS -> "getBrightnessForRender";
+            case CLONE -> "clonePlayer";
+            case PORTAL -> "setInPortal";
         };
     }
 
@@ -106,6 +113,8 @@ public final class PlayerSwaps1710 extends AbstractPlayerSwaps {
             case KNOCKBACK -> 4;
             case HURT -> 2;
             case DISMOUNT, MOUNT -> 1;
+            case CLONE -> 2;
+            case BRIGHTNESS -> 1;
             default -> 0;
         };
     }
@@ -136,6 +145,25 @@ public final class PlayerSwaps1710 extends AbstractPlayerSwaps {
             }
             case IN_WALL -> {
                 return view.isEntityInsideOpaqueBlock();
+            }
+            case EYE_HEIGHT -> {
+                return view.getEyeHeight();
+            }
+            case BED_ORIENTATION -> {
+                return PlayerSwapRuntime.bedDirection(((legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer) view).getBedOrientationInDegrees());
+            }
+            case CAPE -> {
+                var cape = ((legacyconnector.v1_7_10.net.minecraft.client.entity.AbstractClientPlayer) view).getLocationCape();
+                return cape == null ? PlayerSwapRuntime.VOID : cape.mcc$modern();
+            }
+            case BRIGHTNESS -> {
+                return view.getBrightnessForRender(a instanceof Float f ? f : 0.0F);
+            }
+            case CLONE -> ((legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer) view).clonePlayer(
+                    (legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer) EntityBridge.wrap((net.minecraft.world.entity.Entity) a), (Boolean) b);
+            case PORTAL -> view.setInPortal();
+            case SERVER_WORLD -> {
+                // methodName is null: never dispatched
             }
             default -> {
                 return PlayerSwapRuntime.NOT_HANDLED;
