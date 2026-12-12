@@ -301,6 +301,22 @@ public final class Stacks1122 {
         return toModern(stack);
     }
 
+    /**
+     * A legacy mod that sets the damage of a stack of a subtype item (IC2 Classic's mower and Nano saber switch on and off that way) selects
+     * another subtype, which is another modern item: the stack the view stands for becomes that item in place (1.12 changed the stack
+     * the slot held, and the modern stack's item is final, so it goes through the accessor, as 1.7.10's ItemStack.setItem does).
+     */
+    public static void followSubtype(ItemStack view, net.minecraft.world.item.ItemStack backing, int meta) {
+        Item item = view.getItem();
+        if (item == null || item.mcc$vanillaModern != null || !ItemBridge1122.hasVariant(item, meta)) return;
+        net.minecraft.world.item.Item variant = ItemBridge1122.modern(item, meta);
+        if (variant == null || variant == backing.getItem()) return;
+        var patch = backing.getComponentsPatch();
+        var access = (org.kylepitcock.legacyconnector.mixin.ItemStackItemAccess) (Object) backing;
+        access.legacyconnector$setItem(variant);
+        access.legacyconnector$setComponents(net.minecraft.core.component.PatchedDataComponentMap.fromPatch(variant.components(), patch));
+    }
+
     public static void touched(ItemStack view) {
         TOUCHED.add(view);
     }
