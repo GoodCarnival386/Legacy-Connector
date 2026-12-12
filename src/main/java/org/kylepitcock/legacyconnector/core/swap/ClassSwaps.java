@@ -26,10 +26,13 @@ public final class ClassSwaps {
     private static final List<Swap> ALL = new ArrayList<>();
     /** Whether any version has a swap the run time can replay (cheap test of the hot mixin handlers). */
     public static final boolean ACTIVE;
+    /** Whether a swap names a class other than a player's (the entity handlers then look at every entity, else only at players). */
+    public static final boolean NON_PLAYER;
 
     static {
         load();
         ACTIVE = BY_VANILLA.size() > 0;
+        NON_PLAYER = BY_VANILLA.values().stream().anyMatch(s -> !s.vanilla().contains("Player"));
     }
 
     private ClassSwaps() {}

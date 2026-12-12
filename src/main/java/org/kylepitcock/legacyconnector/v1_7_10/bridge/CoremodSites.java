@@ -139,6 +139,21 @@ public final class CoremodSites {
     public static final Site STEP_DISTANCE = site("footstep distance", new Class<?>[] {ENTITY, int.class},
             "net/minecraft/entity/Entity.func_70091_d(DDD)V#const:1").returns(float.class);
 
+    /**
+     * Item.getMovingObjectPositionFromPlayer, first thing: the hook answers with its own ray trace of the player's reach (a coremod that rotates the eye
+     * and look direction for the entity's gravity); no answer (null) leaves the game's trace. Values: world, player, whether liquids are hit.
+     */
+    public static final Site ITEM_RAY_TRACE = site("item ray trace from the player",
+            new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.world.World.class, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class, boolean.class},
+            "net/minecraft/item/Item.func_77621_a(Lnet/minecraft/world/World;Lnet/minecraft/entity/player/EntityPlayer;Z)Lnet/minecraft/util/MovingObjectPosition;#head");
+
+    /** {@link #ITEM_RAY_TRACE}: the hook's trace (a legacy result, the shim's {@code Item.getMovingObjectPositionFromPlayer} returns it), or null. */
+    public static legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition itemRayTrace(
+            legacyconnector.v1_7_10.net.minecraft.world.World world, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, boolean liquids) {
+        if (!ITEM_RAY_TRACE.listed() || !ITEM_RAY_TRACE.active()) return null;
+        return ITEM_RAY_TRACE.replace(null, world, player, liquids) instanceof legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition m ? m : null;
+    }
+
     /** World.getRainStrength: a hook that stands in for the whole answer (dimensions without rain). Values: world, partial tick. */
     public static final Site RAIN_STRENGTH = site("rain strength", new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.world.World.class, float.class},
             "net/minecraft/world/World.func_72867_j(F)F#after:aload 0").returns(float.class);
@@ -640,7 +655,11 @@ public final class CoremodSites {
                 : entity instanceof net.minecraft.world.entity.projectile.AbstractArrow ? GRAVITY_ARROW : null;
         if (site == null || !site.active()) return gravity;
         double constant = site == GRAVITY_LIVING ? 0.08 : site == GRAVITY_ITEM ? 0.03999999910593033 : 0.05;
-        Object[] values = {EntityBridge.wrap(entity)};
+        return scaleGravity(site, constant, gravity, EntityBridge.wrap(entity));
+    }
+
+    /** The modern gravity scaled by each hook's answer over the constant it stands in for (shared with the other legacy versions' sites). */
+    public static double scaleGravity(Site site, double constant, double gravity, Object... values) {
         for (Bound b : site.bound()) {
             if (!b.combiner && site.call(b, values) instanceof Number n) gravity *= n.doubleValue() / constant;
         }
