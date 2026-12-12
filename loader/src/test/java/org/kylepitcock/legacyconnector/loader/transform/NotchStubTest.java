@@ -22,4 +22,11 @@ class NotchStubTest {
         assertNull(LegacyCoreModTransformers.notchStub("net/minecraft/block/Block"));
         assertNull(LegacyCoreModTransformers.notchStub("NotAnObfuscatedName"));
     }
+
+    @Test
+    void anExitRequestIsRecognisedThroughItsCauses() {
+        var exit = new IllegalStateException("Legacy mod requested the game to exit (code 1); the mod is disabled instead");
+        org.junit.jupiter.api.Assertions.assertTrue(LegacyCoreModTransformers.isExitRequest(new RuntimeException("wrapped", exit)));
+        org.junit.jupiter.api.Assertions.assertFalse(LegacyCoreModTransformers.isExitRequest(new RuntimeException("other")));
+    }
 }

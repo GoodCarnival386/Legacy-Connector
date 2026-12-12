@@ -642,6 +642,22 @@ public final class LegacyCoreModTransformers {
         return node;
     }
 
+    /** The transformers that failed while Minecraft's classes were scanned, by name, with the first reason (an exit request is one of them). */
+    private final Map<String, String> scanFailures = new java.util.LinkedHashMap<>();
+
+    public synchronized Map<String, String> scanFailures() {
+        return Map.copyOf(scanFailures);
+    }
+
+    /** Whether the failure is a legacy mod's request that the game exit ({@code FMLCommonHandler.exitJava}, see {@code JdkCompat.exitRequested}). */
+    static boolean isExitRequest(Throwable cause) {
+        for (Throwable t = cause; t != null; t = t.getCause()) {
+            if (t.getMessage() != null && t.getMessage().startsWith("Legacy mod requested the game to exit")) return true;
+            if (t.getCause() == t) break;
+        }
+        return false;
+    }
+
     /** What one transformer made of a Minecraft class it was shown. */
     public interface VanillaResult {
         void accept(String transformer, byte[] transformed);
@@ -665,6 +681,11 @@ public final class LegacyCoreModTransformers {
                 Throwable cause = cause(e);
                 int n = failures.merge(t.name + "#vanilla", 1, Integer::sum);
                 if (n <= 3) LOG.debug("Legacy Connector: class transformer {} failed on Minecraft's {}: {}", t.name, transformedName, cause.toString());
+                // a transformer that gives up by asking the game to exit (it found nothing to patch, or the wrong build of its target) is a recorded failure of
+                // that transformer, once: the game goes on and its hooks are simply not listed
+                if (scanFailures.putIfAbsent(t.name, isExitRequest(cause) ? "asked the game to exit on " + transformedName : cause.toString() + " on " + transformedName) == null && isExitRequest(cause)) {
+                    LOG.warn("Legacy Connector: class transformer {} asked the game to exit while Minecraft's {} was scanned; ignored, its patch of Minecraft is not replayed", t.name, transformedName);
+                }
             }
         }
     }
