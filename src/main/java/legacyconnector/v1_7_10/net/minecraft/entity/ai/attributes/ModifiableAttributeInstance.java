@@ -27,6 +27,7 @@ public class ModifiableAttributeInstance implements IAttributeInstance {
     public ModifiableAttributeInstance(BaseAttributeMap map, IAttribute attribute) {
         this.attributeMap = map;
         this.genericAttribute = attribute;
+        this.mcc$reach = mcc$isReach(attribute);
         this.baseValue = attribute.getDefaultValue();
         for (int i = 0; i < 3; i++) mapByOperation.put(i, new HashSet<>());
     }
@@ -82,6 +83,34 @@ public class ModifiableAttributeInstance implements IAttributeInstance {
     protected void flagForUpdate() {
         this.needsUpdate = true;
         this.attributeMap.addInstanceToUpdate(this);
+        if (mcc$reach) mcc$applyReach();
+    }
+
+    private static final net.minecraft.resources.ResourceLocation MCC_REACH = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "legacy_reach_attribute");
+    /** 1.7.10's server-side block reach (Forge's ItemInWorldManager.blockReachDistance default). */
+    private static final double MCC_LEGACY_REACH = 5.0D;
+    private final boolean mcc$reach;
+
+    /** A mod's own reach attribute ("generic.reachDistance", "&lt;mod&gt;.reachDistance"): its value was the player's block reach. */
+    private static boolean mcc$isReach(IAttribute attribute) {
+        String name = attribute == null ? null : attribute.getAttributeUnlocalizedName();
+        return name != null && name.toLowerCase(java.util.Locale.ROOT).endsWith("reachdistance");
+    }
+
+    /**
+     * Mods that moved the block reach into an attribute of their own read it back from their hooks in Forge's reach getters; 1.21 reads
+     * its own attribute: the difference from 1.7.10's reach becomes a modifier of the player's block interaction range (server side, synced
+     * to the client by 1.21).
+     */
+    private void mcc$applyReach() {
+        net.minecraft.world.entity.LivingEntity owner = attributeMap.mcc$owner();
+        if (!(owner instanceof net.minecraft.world.entity.player.Player player) || player.level().isClientSide) return;
+        var range = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.BLOCK_INTERACTION_RANGE);
+        if (range == null) return;
+        double extra = getAttributeValue() - MCC_LEGACY_REACH;
+        range.removeModifier(MCC_REACH);
+        if (Math.abs(extra) > 1.0E-6D) range.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(MCC_REACH, extra,
+                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
     }
 
     @Override

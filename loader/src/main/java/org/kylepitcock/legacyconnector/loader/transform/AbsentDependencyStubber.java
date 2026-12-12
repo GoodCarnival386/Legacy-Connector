@@ -34,7 +34,7 @@ public final class AbsentDependencyStubber {
     public static int apply(ClassNode node, Hierarchy hierarchy, LinkReport report) {
         int stubbed = 0;
         for (MethodNode m : node.methods) {
-            if (m.instructions.size() == 0 || guarded(m)) continue;
+            if (m.instructions.size() == 0 || guarded(m) || patternOnly(m)) continue;
             String unverifiable = failsVerification(node.name, m, hierarchy);
             if (unverifiable != null) {
                 failWhole(m, unverifiable);
@@ -45,6 +45,19 @@ public final class AbsentDependencyStubber {
             if (stubMethod(m, hierarchy, report, node.name)) stubbed++;
         }
         return stubbed;
+    }
+
+    /** Annotations of methods whose code is data: a library reads the instructions from the class file as a pattern and never runs them. */
+    private static final java.util.Set<String> PATTERN_ANNOTATIONS = java.util.Set.of(
+            // KASMLib's HookReplacer (ASJCore, Alfheim): startFROM ... startTO ... stop() markers around the code to find and its replacement;
+            // a stub would drop the stop() marker and the library's container parser throws, failing the whole coremod plugin
+            "Lcom/KAIIIAK/classManipulators/HookReplacer;");
+
+    private static boolean patternOnly(MethodNode m) {
+        for (var list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+            if (list != null) for (var a : list) if (PATTERN_ANNOTATIONS.contains(a.desc)) return true;
+        }
+        return false;
     }
 
     /**
@@ -169,8 +182,20 @@ public final class AbsentDependencyStubber {
      */
     private static boolean stubMethod(MethodNode m, Hierarchy hierarchy, LinkReport report, String owner) {
         boolean changed = false;
+        java.util.Set<org.objectweb.asm.tree.LabelNode> targets = null;
         AbstractInsnNode insn = m.instructions.getFirst();
         while (insn != null) {
+            if (insn.getOpcode() == Opcodes.INSTANCEOF && !((TypeInsnNode) insn).desc.startsWith("[") && absent(hierarchy, ((TypeInsnNode) insn).desc) != null
+                    && hierarchy.requiredLibrary(((TypeInsnNode) insn).desc) == null) {
+                // Nothing is an instance of a class that exists nowhere: an optional-integration test ("is this tile one of the other
+                // mod's?") is false instead of throwing (RotaryCraft asked whether a tile was ChromatiCraft's NBTTile; BUGS.md #3272).
+                AbstractInsnNode next = insn.getNext();
+                m.instructions.insertBefore(insn, new InsnNode(Opcodes.POP));
+                m.instructions.insertBefore(insn, new InsnNode(Opcodes.ICONST_0));
+                m.instructions.remove(insn);
+                insn = next;
+                continue;
+            }
             String missing = insn.getOpcode() >= 0 && !untypedFieldUse(m, insn, hierarchy) ? missingIn(insn, hierarchy) : null;
             if (missing == null) missing = unverifiableReturn(m, insn, hierarchy);
             if (missing == null) {
@@ -188,8 +213,11 @@ public final class AbsentDependencyStubber {
             AbstractInsnNode next = insn.getNext();
             m.instructions.insert(insn, body);
             m.instructions.remove(insn);
-            // Dead tail: real instructions until a frame (labels and line numbers stay; try/catch ranges use them).
-            while (next != null && !(next instanceof FrameNode)) {
+            // Dead tail: real instructions until a branch target (labels and line numbers stay; try/catch ranges use them). Class files
+            // older than Java 6 carry no stack-map frames, so a target is also a label that a jump, switch or handler names: stopping only
+            // at frames cut the rest of such a method, and the branches into it then ran off the end of the code.
+            if (targets == null) targets = branchTargets(m);
+            while (next != null && !(next instanceof FrameNode) && !(next instanceof org.objectweb.asm.tree.LabelNode l && targets.contains(l))) {
                 AbstractInsnNode after = next.getNext();
                 if (next.getOpcode() >= 0) m.instructions.remove(next);
                 next = after;
@@ -234,6 +262,23 @@ public final class AbsentDependencyStubber {
             }
         }
         return changed;
+    }
+
+    /** The labels control can reach other than by falling through: jump and switch targets, exception handlers. */
+    private static java.util.Set<org.objectweb.asm.tree.LabelNode> branchTargets(MethodNode m) {
+        java.util.Set<org.objectweb.asm.tree.LabelNode> out = new java.util.HashSet<>();
+        for (AbstractInsnNode n : m.instructions) {
+            if (n instanceof org.objectweb.asm.tree.JumpInsnNode j) out.add(j.label);
+            else if (n instanceof org.objectweb.asm.tree.TableSwitchInsnNode t) {
+                out.add(t.dflt);
+                out.addAll(t.labels);
+            } else if (n instanceof org.objectweb.asm.tree.LookupSwitchInsnNode t) {
+                out.add(t.dflt);
+                out.addAll(t.labels);
+            }
+        }
+        for (TryCatchBlockNode t : m.tryCatchBlocks) out.add(t.handler);
+        return out;
     }
 
     /** Compressed stack-map frames depend on all preceding frames, including ones pruned below. */

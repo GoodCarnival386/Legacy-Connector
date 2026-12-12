@@ -94,19 +94,18 @@ public class RegistryBuilder<T> {
         return this;
     }
 
-    /** NeoForge has no missing-entry factory: accepted and ignored. */
+    /** Forge 1.20.1: the factory of stand-ins for unknown ids (see {@link IForgeRegistry.MissingFactory}). */
     public RegistryBuilder<T> set(IForgeRegistry.MissingFactory<T> factory) {
         return this;
     }
 
     public RegistryBuilder<T> add(IForgeRegistry.MissingFactory<T> factory) {
-        return this;
+        return set(factory);
     }
 
     public RegistryBuilder<T> missing(IForgeRegistry.MissingFactory<T> factory) {
-        return this;
+        return set(factory);
     }
-
     public ResourceLocation mcc$name() {
         return registryName;
     }

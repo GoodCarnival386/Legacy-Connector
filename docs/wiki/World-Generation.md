@@ -13,6 +13,14 @@ instance of the class the legacy game passed there (`ChunkProviderHell`/`ChunkGe
 `...Generate`/`...Overworld` or `...Flat` in the overworld; a do-nothing stand-in, `GeneratorProviders1710`/`1122`), because many mods
 split the dimensions with `instanceof` and let the overworld be the default branch.
 
+The world's own generator, `WorldServer.theChunkProviderServer.currentChunkProvider` (1.7.10), is the mod's chunk provider in a legacy
+mod dimension. In every other server world it is created on first read: an instance of the same vanilla class, backed by the level's
+modern `ChunkGenerator` (`ModernTerrain1710`). Mods use it to regenerate or inspect a chunk's original terrain. Its `provideChunk`
+runs biomes, noise and surface on a detached proto chunk and returns a detached legacy array chunk, so it never writes to the world
+and the terrain matches the world's, except for carvers and features. Its `populate` runs the level's biome decoration on a loaded
+chunk (server thread only) without the legacy world generators: as in 1.7.10, those come from `GameRegistry.generateWorld`, which
+callers run separately.
+
 ### Where legacy biomes generate
 
 In a default world, legacy biomes enter the overworld the way a modern biome mod adds its biomes: as climate parameter points
@@ -83,6 +91,11 @@ modern feature:
 - Blocks a generator writes past the region (the chunk and its eight neighbours; legacy Minecraft generated any chunk a
   generator touched) are kept and placed when that chunk is loaded (`DeferredGenWrites`), in every dimension and both versions,
   so a template wider than three chunks (a 1.12.2 city) is placed whole. The shifted deep-layer pass defers nothing.
+- Reads past the region (`GenerationFarReads`; a generator that tests the ground far from its chunk, such as a cave or dungeon
+  generator) answer in this order: a block still waiting to be placed there, the block of a loaded chunk, the block of a chunk another
+  worker has already filled with terrain (status NOISE or later), else the chunk generator's base column (rock, water and air without
+  surface or carvers). Base columns cost a full noise evaluation each, so they are shared by all generation threads of a level in a
+  lock-free table instead of being recomputed per thread.
 - To remove one generator, use a `neoforge:remove_features` biome modifier with its id (or the tag for all) in step
   `top_layer_modification`; to change it, override its configured or placed feature (e.g. add placement modifiers, or point
   it at `minecraft:no_op`). A generator whose placed feature exists in the world is never run by the catch-all, even when a
@@ -135,7 +148,7 @@ solid rock, air above legacy y=256; only ore writes are kept above y=0, and only
 continues into the band above it instead of ending at the old floor line: veins can cross y=0, CustomOreGen #82). Legacy ores stay exactly as common as in the original mod: the deep pass keeps only ore writes (natural overworld stone
 replaced by another block), and an ore that lands in legacy y 0-63, the band both passes cover, is kept by exactly one of the two
 passes, chosen per 8x8x8 cell (not per block: a per-block choice thinned every vein to a checkerboard). A chunk gets the 1.7.10 number of ores, the bottom 64 blocks of them spread over -64..63; underground
-structures are built once, by the normal pass. This deep pass is a native placed feature per
+structures are built once, by the normal pass. A block with a tile entity is never counted as an ore (a structure controller, chest or spawner set into rock stays with the normal pass), and a block the deep pass refuses, including one above its band, still answers `getTileEntity` with a throwaway stand-in, so a generator that reads back the tile of the block it just placed (ChromatiCraft's dungeon controllers) goes on. This deep pass is a native placed feature per
 generator, `<modid>:legacy_worldgen_deep/<generator class, lowercased>` (feature type `legacyconnector:legacy_worldgen_deep`,
 config `{"generator": "<that id>"}`), added to every biome by a biome modifier with the same id (step `underground_ores`).
 Its placement is a `minecraft:height_range` whose y is where legacy y=0 lands (default `{"above_bottom": 0}`); the
@@ -244,8 +257,24 @@ does not change: the same generator builds at the same places in the same decora
 - Cost: one block read per legacy write while a generator runs (the replaced block), and per chunk one empty structure check per
   generator. `/locate` with spacing 1 reads every chunk's saved structure data out to the nearest find (vanilla's own path; slow only
   when nothing is found within the radius).
-- Limits: one id per generator (a generator that builds several kinds of structure, like ChromatiCraft's dungeon generator, finds the
-  nearest of any kind); runs undone by `InPlaceStructureGuard` are not recorded; generators without a placed feature (registered after
+- Structure classes (`core/worldgen/LegacyStructureClasses`, 1.7.10 family: `v1_7_10/bridge/StructureClasses1710`): one generator
+  usually builds several kinds of structure, each by a class of its own. Every class of a legacy mod built on `WorldGenerator` itself
+  (not on the API's tree, plant, ore or lake generators) or on `StructureComponent` (not village houses) is a structure of its own,
+  `<mod>:legacy/<class>` (`ComponentWitchHut` -> `witch_hut`, `WorldGenMound` -> `mound`; generator string `class:<name>` in the
+  structure file). The classes come from the mods' jars (FML's scan data, followed up to the first API class), so the ids exist before
+  the data pack is built; a world generator class counts only when its code builds like a structure (it places or reads tile entities,
+  names chest loot, or writes blocks from 12 or more places; plant and ore generators loop over a few writes). A recorded build goes
+  to the outermost such class on the stack when the run made its first non-natural block (one stack walk per run that builds), else
+  to the generator's own id. The list is logged ("N legacy structure class(es) are structures of their own ...").
+- `/place structure` (`LegacyPlace`, set by `PlaceCommandLegacyStructureMixin` for the command's thread only, so chunk generation and
+  `/locate` never start one): a structure class is built where the command stands, under its mod's lock, as its generator builds it:
+  a world generator by its no-argument (or `boolean notify`) constructor and `generate` at that position; a component by a constructor
+  of the usual stand-alone forms (`(Random, x, z)`, `(direction, Random, x, z)`, `(Random, x, y, z)`, `(direction, Random, x, y, z)`),
+  continued by `buildComponent` and built whole. A legacy `MapGenStructure` made modern (`<mod>:legacy/<name>` of the section above)
+  lays out its start at the command's chunk without its own spacing check (`MapGenStructure.mcc$startAt`). Not placeable: a
+  generator's own id (running the whole generator again would also add its ores and plants), components that take other constructor
+  forms, and a structure that refuses the ground there (as it would in its own generation; logged "built nothing").
+- Limits: a generator that builds without classes of its own (ChromatiCraft's dungeon generator) keeps one id for all it builds; runs undone by `InPlaceStructureGuard` are not recorded; generators without a placed feature (registered after
   the data was built) and mod dimensions are not observed; 1.12.2 generators are not observed yet (their world does not report writes).
   Thresholds: `-Dlegacyconnector.locatable.buildMin`, `...madeMin`. Off: `structures.locatable=false` ([Configuration](Configuration.md)),
   which keeps the structures defined without biomes (so recorded starts still load) and records nothing.
@@ -260,6 +289,8 @@ vanilla makes it (its pools are not changed): the buildings become extra pieces 
 (`legacyconnector:legacy_village_building`), beside its streets with the front to the road, on free and dry ground only (a plot
 touching any other piece is skipped). How many: the share mod buildings had in a 1.7.10 village (their weights against vanilla's 91),
 counted against the village's own houses, and each building at most as often per village as 1.7.10 allowed (`villagePiecesLimit`).
+When a coremod replaced 1.7.10's village piece list (DragonAPI gives its buildings a per-village chance from the village's start chunk), that list is
+built for each village (a legacy `MapGenVillage.Start` at the modern village's start chunk), and a building it leaves out is not added there.
 Each added piece also carries the village's streets and other pieces, which its legacy component sees in 1.7.10's component
 list: streets as `Path`s, buildings as one-block `Path` strips along their street (code that takes the village's extent from its
 paths then covers the modern buildings, which reach deeper than 1.7.10's). This is how Witchery's town walls come back: its
@@ -268,9 +299,19 @@ the paths of the list it was given (each path widened by 20 blocks along it and 
 wall stands outside the village with gaps at its streets. Handlers are told apart by handler class and component class (Witchery's
 district registers one handler class for its wall, keep, watchtowers and town clusters), small components are added too (they take
 no house's place), and handlers that only add vanilla's own 1.7.10 houses (Witchery's town clusters) are left out, as the modern
-village has its own. Witchery's `TownWallMode`/`TownKeepMode` and cluster settings apply as in 1.7.10. Limits: the wall's block
-entity keeps the paths in memory only (as in 1.7.10), so a chunk saved before it ticked gets no wall, and the wall reads chunks
-that are not loaded as air.
+village has its own. Witchery's `TownWallMode`/`TownKeepMode` and cluster settings apply as in 1.7.10. The wall's block
+entity keeps the paths in memory only, not in its NBT (as in 1.7.10, which decorated loaded chunks only). A modern chunk is generated
+ahead and may be written to disk before it loads, so a legacy tile entity saved from a chunk that is still generating is kept as the
+object it is (`v1_7_10/adapter/GenerationTiles`, up to 512 per level, oldest dropped) and is the tile entity again when its chunk
+loads, if the saved data names the same tile entity; this applies to every legacy tile entity a generator or village piece set up in
+memory. Limits: a wall post saved and then dropped from that list, or left over a server restart before its chunk loaded, still
+gets no wall; the wall reads chunks that are not loaded as air.
+Water in a village that got legacy buildings is bearded: legacy components build anywhere around the village (walls, fences, outer
+paths) and their ground scans stop only at solid ground, so across a modern river (much deeper than 1.7.10's) they built down on the
+river bed, under the water. The village area (streets plus 11 blocks, legacy pieces plus 1) gets one `legacy_marker` piece per 8-block
+tile of water, its bottom at the water surface (more of them, up to 6, for deeper water: the fill fades with depth and the pieces add up);
+the noise step then builds land under them with the village's own terrain adaptation (vanilla: `beard_thin`), as it does under
+vanilla's houses. Marker pieces place nothing.
 **1.6.4, 1.5.2 and 1.4.7 village buildings** (the `v1_6_4` forward layer) ride the 1.7.10 path unchanged: those versions call the same
 `VillagerRegistry.registerVillageCreationHandler`, the loader renames `ComponentVillage`/`ComponentVillageStartPiece`/`StructureVillagePieceWeight` (flat
 `net.minecraft.src` names in 1.4.7) to the 1.7.10 `StructureVillagePieces` classes, and the components' int-id building calls (`placeBlockAtCurrentPosition`,
@@ -311,3 +352,28 @@ by a built-in renderer; every legacy `Fluid` also gets a modern fluid, and fluid
 are exposed as NeoForge `FluidHandler` capabilities. `Keyboard`, `Mouse` and `KeyBinding` read the modern window and
 register with the controls screen. ForgeMultipart's runtime mixin compiler works (Scala signatures of translated classes are rewritten to the relocated names, and ASM 5's lenient descriptor parsing is kept). Shaders written for the fixed-function pipeline are virtual (they compile "successfully"
 and have no effect); VBO and vertex-array calls are emulated on top of immediate mode.
+
+
+## Legacy emulation mode
+
+`legacyEmulation.enabled = true` (off by default) turns vanilla 1.21 features back to how 1.7.10 and 1.12.2 played, for every mod: it works
+on the game's own generation steps and the common `c:` tags, never on mod names (`core/emulation/LegacyEmulation`). Each part has its own
+switch (`legacyEmulation.noRawOres`, `noDeepslate`, `noTuff`, `noCopper`, all on once the mode is on).
+
+- **No raw ores.** A global loot modifier: a block in `c:ores` whose drops hold raw materials (`c:raw_materials`, or `raw_*` items) drops one
+  of itself instead. At server start and every reload, each ore of `c:ores/<m>` that no recipe smelts gets the smelting and blasting
+  recipe of its `c:raw_materials/<m>`. The raw iron, copper and gold blocks of ore veins become ore.
+- **No deepslate** (generation only). The surface rule's deepslate (any surface rule, so packs and mod dimensions too) is stone; ore
+  features whose targets only match deepslate also place in stone; deepslate ores that features or veins place become the stone-layer ore
+  (`ns:deepslate_x` / `x_deepslate` without the deepslate part, if that block exists), else the deepslate ore stays. What structures place
+  (ancient cities, trial chambers) is left alone. Client side, the textures of deepslate ores without a stone version get stone in place of
+  their deepslate pixels (`OreTextureSweep`).
+- **No tuff.** Tuff targets leave ore features, tuff that features place into the ground is not placed, and ore veins' tuff filler is stone.
+- **No vanilla copper.** Copper ore targets and copper veins are gone (the vein's granite stays), loot loses the game's copper items and
+  they leave the creative tabs. Recipes that make one of them are left out; recipes that take one take its common tag instead
+  (`c:ingots/copper`, `c:raw_materials/copper`, `c:storage_blocks/copper`, `c:storage_blocks/raw_copper`, `c:ores/copper`), so the spyglass,
+  lightning rod, brush and mods' recipes work with any mod's copper. A recipe that takes a copper item without a common tag (cut copper,
+  bulbs) is left out. Copper that other mods add stays.
+
+Hooks: `SurfaceRules$StateRule.tryApply`, `NoiseChunk.getInterpolatedState` (ore veins), `WorldGenRegion.setBlock` (features),
+`OreFeature`/`ScatteredOreFeature` targets, `StructureStart.placeInChunk` (marks structure placement), `RecipeManager.apply`.

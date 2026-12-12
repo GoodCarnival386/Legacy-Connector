@@ -69,6 +69,11 @@ public final class McpMappings {
         return value;
     }
 
+    /** Every MCP method name of this version (private methods included): the names vanilla's methods had. */
+    public java.util.Set<String> methodNames() {
+        return new java.util.HashSet<>(methods.values());
+    }
+
     public int size() {
         return methods.size() + fields.size();
     }

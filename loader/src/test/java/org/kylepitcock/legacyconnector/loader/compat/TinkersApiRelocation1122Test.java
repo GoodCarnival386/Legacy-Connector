@@ -41,16 +41,29 @@ class TinkersApiRelocation1122Test {
     }
 
     @Test
-    void leavesTheJarAloneWithoutModernFoundryOrForOtherVersions(@TempDir Path mods) throws IOException {
+    void leavesTheJarAloneWithoutModernFoundryOrTinkers1710(@TempDir Path mods) throws IOException {
+        LegacyJar tinkers = jar(mods.resolve("TConstruct-1.12.2.jar"), "tconstruct", LegacyVersion.V1_12_2);
+        LegacyJar other = jar(mods.resolve("Other-1.7.10.jar"), "other", LegacyVersion.V1_7_10);
+        List<LegacyJar> legacy = new ArrayList<>(List.of(tinkers, other));
+
+        TinkersApiRelocation1122.apply(mods, legacy, Set.of());
+
+        assertEquals(2, legacy.size());
+        assertTrue(Files.exists(mods.resolve("TConstruct-1.12.2.jar")));
+    }
+
+    @Test
+    void bothTinkersVersionsRunSideBySide(@TempDir Path mods) throws IOException {
+        // since 9d9986d2c both versions load next to each other (one smeltery for both); only Modern Foundry replaces the 1.12.2 jar
         LegacyJar tinkers = jar(mods.resolve("TConstruct-1.12.2.jar"), "tconstruct", LegacyVersion.V1_12_2);
         LegacyJar old = jar(mods.resolve("TConstruct-1.7.10.jar"), "TConstruct", LegacyVersion.V1_7_10);
         List<LegacyJar> legacy = new ArrayList<>(List.of(tinkers, old));
 
         TinkersApiRelocation1122.apply(mods, legacy, Set.of());
-        assertEquals(2, legacy.size());
 
-        TinkersApiRelocation1122.apply(mods, legacy, Set.of("modernfoundry"));
-        assertEquals(List.of(old), legacy);
+        assertEquals(List.of(tinkers, old), legacy);
+        assertTrue(Files.exists(mods.resolve("TConstruct-1.12.2.jar")));
+        assertFalse(Files.exists(mods.resolve("1.12.2/api/TConstruct-1.12.2.jar")));
         assertTrue(Files.exists(mods.resolve("TConstruct-1.7.10.jar")));
     }
 

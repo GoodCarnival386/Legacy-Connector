@@ -43,19 +43,38 @@ public final class BlockSelfTest {
     private static final Map<String, Integer> tilesWritten = new java.util.TreeMap<>();
     private static final Map<String, String> tilesWriteThrew = new java.util.TreeMap<>();
     private static int skipped;
+    /** Metadata values of tile entity blocks that the mod itself makes no tile entity for (see {@link #unusedTileMeta}). */
+    private static int unusedMetas;
+
+    /**
+     * A tile entity block whose legacy {@code createTileEntity} gives nothing for this metadata: the mod never places that value (ReactorCraft's
+     * pipe block has machines at 2 and 3 only, BetterStorage's door and armor stand keep their container in the lower half), and 1.7.10 fails
+     * there the same way. Placing it only reports the mod's own null tile entity as a problem.
+     */
+    private static boolean unusedTileMeta(ServerLevel level, LegacyBlockAdapter adapter, int meta) {
+        try {
+            if (!(adapter.legacy() instanceof Block legacy) || !legacy.hasTileEntity(meta)) return false;
+            return legacy.createTileEntity(legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), meta) == null;
+        } catch (RuntimeException | LinkageError e) {
+            return false; // unknown: test it
+        }
+    }
     private static boolean stopping;
 
     private BlockSelfTest() {}
 
     public static void register() {
-        if (!Flags.ENTITY_SELF_TEST.on()) return;
+        if (!org.kylepitcock.legacyconnector.core.flags.SelfTests.on("blocks")) return;
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> start(e.getServer()));
-        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> tick(e.getServer()));
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
+            if (SelfTestClock.ran()) tick(e.getServer());
+        });
         // Other dev fixtures stop the server early (the fixture mod after its own test): report what there is.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> {
             if (ticks >= 0 && ticks < 60) {
                 stopping = true;
                 ticks = 59;
+                SelfTestClock.end(e.getServer(), "block");
                 tick(e.getServer());
             }
         });
@@ -89,11 +108,15 @@ public final class BlockSelfTest {
                         skipped++;
                         continue;
                     }
+                    if (modernBlock instanceof LegacyBlockAdapter adapter && unusedTileMeta(level, adapter, meta)) {
+                        unusedMetas++;
+                        continue;
+                    }
                     BlockState state = modernBlock.defaultBlockState();
                     if (modernBlock instanceof LegacyBlockAdapter) {
                         state = state.setValue(LegacyBlockAdapter.META, meta);
-                    } else if (modernBlock instanceof org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Block) {
-                        state = state.setValue(org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Block.META, meta);
+                    } else if (modernBlock instanceof org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Block m) {
+                        state = m.stateForMeta(meta);
                     }
                     level.setBlock(pos, state, 3);
                     if (!level.getBlockState(pos).is(modernBlock)) {
@@ -127,7 +150,9 @@ public final class BlockSelfTest {
         startFluids(level, baseX, baseZ + 84, y0 + 20);
         biomeArrayTest(level, spawn);
         ticks = 0;
-        LOG.info("Placed {} legacy blocks for the self test ({} outside the loaded area)", placed, skipped);
+        SelfTestClock.begin(server, "block", 60);
+        LOG.info("Placed {} legacy blocks for the self test ({} outside the loaded area, {} metadata values without the mod's own tile entity left out)",
+                placed, skipped, unusedMetas);
     }
 
     /**
@@ -412,6 +437,18 @@ public final class BlockSelfTest {
             player.closeContainer();
         } catch (RuntimeException | LinkageError ex) {
             problems.put(name, stage + " threw " + describe(ex));
+        } finally {
+            // every item clicks the same face: a block an item placed there would cover it, and the next block items' placement checks
+            // would run against that block's tile entity (1.7.10 asks the new block for its collision box before checking that the
+            // spot is free: ChromatiCraft's lamp cast the spawner reprogrammer's tile). A player cannot click a covered face.
+            BlockPos above = ground.above();
+            if (!level.getBlockState(above).isAir()) {
+                try {
+                    level.removeBlock(above, false);
+                } catch (RuntimeException | LinkageError ignored) {
+                    level.setBlock(above, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
+                }
+            }
         }
     }
 }

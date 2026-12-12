@@ -15,10 +15,12 @@ technical documentation; the [README](../../README.md) has installation and the 
 | [Library candidates](Library-Candidates.md) | Modern libraries that could replace hand-rolled code (Pehkui adopted for entity size) |
 | [World generation](World-Generation.md) | Biomes, world types, structures, fluids and input |
 | [Mod dimensions](Mod-Dimensions.md) | Dimensions registered by legacy mods, runtime dimensions, mixed 1.7.10/1.12.2 packs |
+| [Name mappings](Name-Mappings.md) | Readable names for numbered dimensions, biomes and unreadable block/item ids; the resolved table |
 | [Entities](Entities.md) | Entity hosts, AI, attributes, renderers and models |
 | [Rendering](Rendering.md) | Textures, block models, tile entity renderers, item renderers |
 | [Create and Sable](Create-and-Sable.md) | Legacy blocks on Create contraptions and Aeronautics/Sable ships |
 | [Recipes](Recipes.md) | Changing legacy recipes with data packs, KubeJS and MineTweaker |
+| [Port fixes](Port-Fixes.md) | Bug fixes for individual mods, applied to the original 1.7.10 jars |
 | [Configuration](Configuration.md) | `config/legacyconnector.properties` |
 | [Diagnostic switches](Diagnostic-Switches.md) | Every `-Dlegacyconnector.*` system property: type, default, what it does (generated from the code) |
 | [Performance](Performance.md) | Measured memory, frame rate and startup cost |

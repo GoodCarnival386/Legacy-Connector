@@ -111,6 +111,17 @@ public final class LibraryBridges {
     }
 
     /** The row for a legacy mod id of a jar of the given Minecraft version ("1.7.10", "1.20.1", ...), or null. */
+    /** The engine-mod entry whose id or one of whose names is {@code name} (case ignored), or null. */
+    static EngineMod engineModNamed(String name) {
+        String key = name.toLowerCase(Locale.ROOT).replace(" ", "");
+        EngineMod m = ENGINE_MODS.get(key);
+        if (m != null) return m;
+        for (EngineMod e : ENGINE_MODS.values()) {
+            for (String n : e.names()) if (n.toLowerCase(Locale.ROOT).replace(" ", "").equals(key)) return e;
+        }
+        return null;
+    }
+
     static EngineMod engineMod(String legacyId, LegacyJar jar) {
         EngineMod m = ENGINE_MODS.get(legacyId.toLowerCase(Locale.ROOT));
         if (m == null) return null;
@@ -204,8 +215,6 @@ public final class LibraryBridges {
         return reason;
     }
 
-    private static final Pattern MOD_ID = Pattern.compile("modId\\s*=\\s*\"([a-z0-9_.-]+)\"");
-
     private LibraryBridges() {}
 
     /**
@@ -221,7 +230,10 @@ public final class LibraryBridges {
         applyUserConfig(config);
         String forced = LoaderFlags.BRIDGES.get("").toLowerCase(Locale.ROOT);
         List<Bridge> out = new ArrayList<>();
-        boolean realBaubles = hasJarNamed(modsDir, "baubles");
+        // a real Baubles in a version folder (mods/1.12.2/, where jars that bundle Mixin must go) counts as well: otherwise the bridge
+        // stood in for it without Curios and every player got an empty Baubles inventory in place of Baubles' own slots
+        boolean realBaubles = hasJarNamed(modsDir, "baubles") || hasJarNamed(modsDir.resolve("1.7.10"), "baubles")
+                || hasJarNamed(modsDir.resolve("1.12.2"), "baubles");
         // only a legacy CodeChickenLib counts: packs like ATM10 ship the modern one (CodeChickenLib-1.21.1-...), which legacy code cannot
         // use. A 1.12.2 one counts too (CodeChickenLib-1.12.2-3.2.3.358-universal.jar): without it, mods built on the real library
         // (a BakingVertexBuffer passed where a BufferBuilder is expected) linked against the synthesized stand-in and failed to verify
@@ -284,6 +296,10 @@ public final class LibraryBridges {
         return !"false".equalsIgnoreCase(config.getProperty("bridges." + b.configKey + ".enabled", "true").trim());
     }
 
+    /**
+     * The ids of the native mods in the folder. Only {@code [[mods]]} tables count: a dependency table (often an optional one) names a mod that may
+     * not be installed at all, and counting it switched on the bridge to it (a legacy mod was told CraftTweaker is loaded and failed on its classes).
+     */
     static Set<String> modernModIds(Path modsDir) {
         Set<String> ids = new HashSet<>();
         java.util.List<Path> nativeJars = new java.util.ArrayList<>();
@@ -292,12 +308,12 @@ public final class LibraryBridges {
             for (Path p : files.filter(f -> f.toString().endsWith(".jar")).toList()) {
                 try (ZipFile zip = new ZipFile(p.toFile())) {
                     ZipEntry e = zip.getEntry("META-INF/neoforge.mods.toml");
-                    if (e == null) continue;
+                    if (e == null || LegacyApiProviders.keptOut(p)) continue;
                     nativeJars.add(p);
                     try (InputStream in = zip.getInputStream(e)) {
-                        Matcher m = MOD_ID.matcher(new String(in.readAllBytes(), StandardCharsets.UTF_8));
-                        while (m.find()) ids.add(m.group(1));
+                        ids.addAll(StandIns.declaredModIds(new String(in.readAllBytes(), StandardCharsets.UTF_8)));
                     }
+                    nestedModIds(zip, ids);
                 } catch (IOException | RuntimeException ignored) {
                     // not a readable jar; FML reports it
                 }
@@ -307,6 +323,19 @@ public final class LibraryBridges {
         }
         org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201.setJars(nativeJars);
         return ids;
+    }
+
+    /** The mods a native jar carries in {@code META-INF/jarjar/}: FML loads them too. */
+    private static void nestedModIds(ZipFile zip, Set<String> ids) throws IOException {
+        for (ZipEntry nested : zip.stream().filter(n -> n.getName().startsWith("META-INF/jarjar/") && n.getName().endsWith(".jar")).toList()) {
+            try (java.util.zip.ZipInputStream in = new java.util.zip.ZipInputStream(zip.getInputStream(nested))) {
+                for (ZipEntry n; (n = in.getNextEntry()) != null;) {
+                    if (!n.getName().equals("META-INF/neoforge.mods.toml")) continue;
+                    ids.addAll(StandIns.declaredModIds(new String(in.readAllBytes(), StandardCharsets.UTF_8)));
+                    break;
+                }
+            }
+        }
     }
 
     /** True if this legacy jar is the library a bridge replaces (it declares the bridged mod id). */

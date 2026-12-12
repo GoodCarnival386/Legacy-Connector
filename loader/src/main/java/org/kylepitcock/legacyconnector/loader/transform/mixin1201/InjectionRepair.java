@@ -256,7 +256,7 @@ public final class InjectionRepair {
         List<String> owners = ownerPart != null ? List.of(ownerPart.substring(1, ownerPart.length() - 1)) : hosts;
         List<Outcome> outs = new ArrayList<>();
         for (String owner : owners) {
-            HostIndex.Lookup lk = idx.hasClass(owner) ? idx.methods(owner, name) : null;
+            HostIndex.Lookup lk = idx.hasClass(owner) ? idx.methods(owner, TargetRemap.renamed(owner, name)) : null;
             if (lk == null) {
                 // an owner the index lacks is a class 1.21.1 no longer has only when it is a Minecraft class
                 outs.add(ownerPart != null && owner.startsWith("net/minecraft/") ? Outcome.dead("class " + owner.replace('/', '.') + " does not exist in 1.21.1").at(owner + "." + name) : Outcome.KEEP);
@@ -287,6 +287,9 @@ public final class InjectionRepair {
 
     private static Outcome one(HostIndex idx, String injector, MethodNode handler, String owner, String ownerPart, String name, String desc, String hint, HostIndex.Lookup lk, AnnotationNode a) {
         Outcome o = oneInner(idx, injector, handler, owner, ownerPart, name, desc, hint, lk, a);
+        // a renamed target is reachable only through its table remap (any other repair would keep the old name)
+        if (!TargetRemap.renamed(owner, name).equals(name) && o.kind != Kind.DEAD && o.kind != Kind.REMAP)
+            o = Outcome.dead("method " + name + " was renamed to " + TargetRemap.renamed(owner, name) + " in 1.21.1 and no table row rebuilds its old parameters");
         return o.kind == Kind.DEAD ? o.at(owner + "." + name + (desc != null ? desc : hint != null ? hint : "")) : o;
     }
 
@@ -325,7 +328,7 @@ public final class InjectionRepair {
             if (re != null && lk.declared().contains(re.newDesc()) && isPrefix(captured, Arrays.asList(Type.getArgumentTypes(old)))
                     && (re.returnConverted() ? !voidCb && Type.getReturnType(re.newDesc()).getSort() == Type.VOID : callbackFits(voidCb, re.newDesc()))
                     && captured.size() <= re.argMap().size()) {
-                return Outcome.remap(prefix + name + re.newDesc(), re);
+                return Outcome.remap(prefix + TargetRemap.renamed(owner, name) + re.newDesc(), re);
             }
         }
         if (old == null) {

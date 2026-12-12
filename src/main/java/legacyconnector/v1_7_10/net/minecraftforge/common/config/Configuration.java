@@ -301,6 +301,10 @@ public class Configuration {
                 prop = new Property(prop.getName(), prop.getString(), type);
                 cat.put(key, prop);
             }
+            if (!isChild && type == Property.Type.BOOLEAN) { // a toggle the player never changed follows the mod's current default (core.ConfigDefaults)
+                String follow = org.kylepitcock.legacyconnector.core.ConfigDefaults.follow(file, category, key, prop.getString(), defaultValue);
+                if (follow != null) prop.set(follow);
+            }
             prop.setDefaultValue(defaultValue);
             prop.comment = comment;
             return prop;
@@ -309,10 +313,12 @@ public class Configuration {
             prop.setValue(defaultValue);
             prop.comment = comment;
             cat.put(key, prop);
+            if (!isChild && type == Property.Type.BOOLEAN) org.kylepitcock.legacyconnector.core.ConfigDefaults.created(file, category, key, defaultValue);
             return prop;
         }
         return null;
     }
+
 
     public Property get(String category, String key, String[] defaultValues, String comment, Property.Type type) {
         ConfigCategory cat = getCategory(category);
@@ -573,6 +579,8 @@ public class Configuration {
         String listName = null;
         List<String> list = null;
         int lineNum = 0;
+        // Forge 1.7.10: an empty file (a new config) has the defined version as its loaded one; mods compare the two without a null check
+        if (lines.isEmpty()) loadedConfigVersion = definedConfigVersion;
         for (String raw : lines) {
             lineNum++;
             String line = raw;
@@ -661,6 +669,7 @@ public class Configuration {
                 }
             }
             resetChangedState();
+            org.kylepitcock.legacyconnector.core.ConfigDefaults.saved(file);
         } catch (IOException e) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Config").error("Error while saving config {}", fileName, e);
         }
@@ -712,5 +721,36 @@ public class Configuration {
     }
 
     public static void enableGlobalConfig() {
+    }
+
+    /** The characters a name may hold without quotes. */
+    public static final com.google.common.base.CharMatcher allowedProperties =
+            com.google.common.base.CharMatcher.forPredicate(Character::isLetterOrDigit).or(com.google.common.base.CharMatcher.anyOf(ALLOWED_CHARS));
+
+    /** The config screen's entry class of a category. */
+    public Configuration setCategoryConfigEntryClass(String category, Class<? extends legacyconnector.v1_7_10.cpw.mods.fml.client.config.GuiConfigEntries.IConfigEntry> clazz) {
+        getCategory(category).setConfigEntryClass(clazz);
+        return this;
+    }
+
+    /** Takes over the properties both files have in the given categories (null: all of this file's). */
+    public void copyCategoryProps(Configuration fromConfig, String[] ctgys) {
+        if (ctgys == null) ctgys = getCategoryNames().toArray(new String[0]);
+        for (String ctgy : ctgys) {
+            if (!fromConfig.hasCategory(ctgy) || !hasCategory(ctgy)) continue;
+            ConfigCategory mine = getCategory(ctgy);
+            for (String key : new ArrayList<>(mine.keySet())) if (fromConfig.hasKey(ctgy, key)) mine.put(key, fromConfig.getCategory(ctgy).get(key));
+        }
+    }
+
+    public Property get(String category, String key, double[] defaultValues, String comment, double min, double max) {
+        return get(category, key, defaultValues, comment, min, max, false, -1);
+    }
+
+    public Property get(String category, String key, boolean[] defaultValues, String comment, boolean fixed, int maxLength) {
+        Property prop = get(category, key, defaultValues, comment);
+        prop.setIsListLengthFixed(fixed);
+        prop.setMaxListLength(maxLength);
+        return prop;
     }
 }

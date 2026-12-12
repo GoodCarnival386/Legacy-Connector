@@ -99,3 +99,15 @@ What was missing (and is added):
 4. **Tropicraft 1.4.7 `RenderPlayerTransformer`** (2 classes) and **Starminer 1.6.4 `SMTransformer`**: the transformers name OBFUSCATED vanilla classes (`uk`, `c`) while the loader serves deobfuscated names only; fix: serve those names through `NotchNames` as bare classes.
 5. 1.5.2: no failures.
 
+## Round 3 (2026-12-10): added instance fields reachable from everywhere
+
+Added instance fields were reachable only through the generated accessors (`CoremodState`); a mod's direct `getfield`/`putfield` went to the linker's
+missing-member storage and reflection found nothing (the 1.12.2 `ReflectionHelper` even returned its dummy field). Now: `loader/.../transform/CoremodAddedFields`
+finds each transformer's added instance fields and their constructor initialiser (`new X()` or a constant: the round-2 "constant store" gap) from the scan's
+before/after classes and rewrites every GETFIELD/PUTFIELD of them in the mod set (also through a jar subclass of the game class) into calls to the runtime
+`v1_7_10/bridge/CoremodFields` (same stack shape; fields the shim already has, real or `mcc$get$`, are left alone). `CoremodAdditionMixins` accessors use the
+same store. Reflection: `ReflectionCompat.getDeclaredField/getField` fall back to `CoremodFields.reflect`, a stand-in `Field` (`CoremodFields$Slot`) whose
+`get`/`set`/typed setters are routed to the store; the 1.12.2 `ReflectionHelper` does the same. Lists: `coremod-structure-<mc>.txt` gained an initialiser
+column, the hook list a store column (the added field a hook's result is written to). Limits: the stand-in reports the Slot member's name and declaring
+class; MethodHandles made from it do not reach the store; `Field.getByte/getShort/getChar` are not redirected for legacy code. Test:
+`loader/src/test/.../CoremodAddedFieldsTest`.

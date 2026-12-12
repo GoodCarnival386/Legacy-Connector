@@ -814,3 +814,23 @@ Magic Evolved 2 draws its spell effects through Photon (`/photon fx ...`); nothi
 - **`BufferUploader.drawWithShader/draw(null)`**: 1.21.1's `build()` answers null for a builder that got no vertex (1.20.1's empty `RenderedBuffer` drew nothing), Photon's loop threw a NullPointerException on the first empty particle type every frame and caught it with `printStackTrace` (tens of thousands of log lines). The calls now go through null-safe helpers (`mc-calls.tsv`).
 
 Open: a cache that survived `rm -rf .legacyconnector/cache` made a test game load an older translation (check `ModList.getModFileById(..).getFile().getFilePath()` against the cache folder when a fix seems to have no effect; deleting the whole `.legacyconnector` folder fixed it). Test recipe: `SCENARIO=control tools/dev/quick-shots.sh` with the three jars, then `tools/dev/js.sh` to run `photon fx photon:windtwister block 0 149 5` as the integrated server's player (player is at 0 150 0) several times in a row and read the frame with `Screenshot.takeScreenshot(mc.getMainRenderTarget())`. Screenshots: `docs/screenshots/magic-evolved-2/`.
+
+## 55. Status 2026-12-10: JavaScript coremods, registry stand-ins
+
+- **JavaScript coremods** (`META-INF/coremods.json`): NeoForge runs them with its own coremod engine, whose API class is
+  `net.neoforged.coremod.api.ASMAPI`. `JsCoremods1201` rewrites each listed script in the translated jar: Forge's `ASMAPI` becomes NeoForge's,
+  Forge class names go through the same renames and package moves as the bytecode (never to a facade class), SRG member names
+  (`m_1234_`, `f_1234_`, `func_`, `field_`) become Mojang names, and `ASMAPI.mapMethod`/`mapField` become identity calls, since the host
+  already runs with Mojang names.
+- **A registry entry that cannot be created** no longer takes the game down. NeoForge fails the whole `RegisterEvent` on one throwing
+  supplier, rolls every registry back to vanilla and stops; the mod's later entries that read the failed one then fail too ("Trying to access
+  unbound value"). `ForgeApi1201.drRegister` and `registerEventValue` register a plain stand-in block or item under the id instead and log
+  the cause once (`LegacyConnector/Registry`). Other registries still fail: they have no neutral stand-in.
+- **`=args` rows take float constants** (`8.0F`) for a parameter 1.21.1 added that 1.20.1 hard-wired in the super call:
+  `WitherRoseBlock(MobEffect, Properties)` becomes `WitherRoseBlock(Holder, 8.0F, Properties)`.
+- **Static `@Invoker`s of removed methods follow the call table.** A static invoker of a Minecraft method that 1.21.1 lacks
+  (`PotionBrewing.addMix` moved to the brewing builder) used to be skipped by Mixin, and its call sites then failed with
+  `NoSuchMethodError ...$md$...`. When `mc-calls.tsv` redirects plain calls of that method to a static helper with the same descriptor, the
+  invoker's body now calls the helper, its call sites go to the helper directly, and the interface leaves its mixin config. An invoker
+  without a value targets `invokeFoo`/`callFoo` as `foo`, as Mixin does.
+

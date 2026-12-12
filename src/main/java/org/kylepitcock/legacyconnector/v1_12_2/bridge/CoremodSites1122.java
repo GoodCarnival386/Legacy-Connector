@@ -712,6 +712,7 @@ public final class CoremodSites1122 {
     public static void register(net.neoforged.bus.api.IEventBus gameBus) {
         if (!CoremodSites.any()) return;
         CoremodSites.reportOnStart(gameBus);
+        CoremodSitesMore1122.register(gameBus); // round 6 (also initialises its sites before the start report)
         if (ENTITY_TICK.listed()) gameBus.addListener((net.neoforged.neoforge.event.tick.EntityTickEvent.Pre e) -> {
             if (ENTITY_TICK.active()) ENTITY_TICK.fire(EntityBridge1122.wrap(e.getEntity()));
         });

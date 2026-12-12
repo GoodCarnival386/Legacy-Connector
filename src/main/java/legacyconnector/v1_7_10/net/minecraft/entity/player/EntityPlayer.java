@@ -23,7 +23,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     protected float mcc$eyeHeightOverride = Float.NaN;
 
     public static float mcc$get$eyeHeight(EntityPlayer p) {
-        return p.getEyeHeight();
+        return Float.isNaN(p.mcc$eyeHeightOverride) ? p.getEyeHeight() : p.mcc$eyeHeightOverride;
     }
 
     public static void mcc$set$eyeHeight(EntityPlayer p, float v) {
@@ -35,9 +35,17 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         }
     }
 
+    /**
+     * The eye above {@code posY}. A mod's {@link #eyeHeight} counts from 1.7.10's default (0.12); {@code posY} here is the feet (the client's own
+     * player, whose posY is at eye level, answers in {@code EntityPlayerSP}), so the eye is the modern eye height plus the mod's change: the raw
+     * field put projectiles fired from {@code posY + getEyeHeight()} at the feet. With the size bridge linked the modern eye height already holds it.
+     */
     @Override
     public float getEyeHeight() {
-        return Float.isNaN(mcc$eyeHeightOverride) ? super.getEyeHeight() : mcc$eyeHeightOverride;
+        if (Float.isNaN(mcc$eyeHeightOverride)) return super.getEyeHeight();
+        if (mcc$entity == null) return mcc$eyeHeightOverride;
+        float modern = super.getEyeHeight();
+        return org.kylepitcock.legacyconnector.v1_7_10.entity.EntitySizes1710.appliesEyeHeight() ? modern : modern + (mcc$eyeHeightOverride - getDefaultEyeHeight());
     }
     /** The outcome of trying to sleep in a bed. */
     public enum EnumStatus {
@@ -87,11 +95,11 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         // a coremod's class swap constructs a mod subclass of the player class as the view of the game's own player
         if (org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge.takeViewBinding() instanceof Player bound) return bound;
         if (world != null && world.mcc$fullLevel() instanceof net.minecraft.server.level.ServerLevel s) {
-            return net.neoforged.neoforge.common.util.FakePlayerFactory.get(s, profile);
+            return org.kylepitcock.legacyconnector.core.LegacyFakePlayers.get(s, profile);
         }
         // A client level has no fake players: use the integrated server's overworld when there is one.
         net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        if (server != null) return net.neoforged.neoforge.common.util.FakePlayerFactory.get(server.overworld(), profile);
+        if (server != null) return org.kylepitcock.legacyconnector.core.LegacyFakePlayers.get(server.overworld(), profile);
         throw new IllegalStateException("Cannot create a stand-in player without a server");
     }
 
@@ -541,15 +549,12 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         var list = data.getList(ACHIEVEMENTS_TAG, 8);
         list.add(net.minecraft.nbt.StringTag.valueOf(achievement.statId));
         data.put(ACHIEVEMENTS_TAG, list);
-        String name = achievement.getStatName().getFormattedText();
         if (mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) {
-            // the advancement announces itself (toast and chat); one without an advancement (a vanilla step, a late registration) gets a notice
-            if (org.kylepitcock.legacyconnector.v1_7_10.bridge.Achievements1710.award(sp, achievement)) return;
-            if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient() && sp.getServer() != null && sp.getServer().isSingleplayer()
-                    || net.neoforged.fml.loading.FMLEnvironment.dist.isClient() && org.kylepitcock.legacyconnector.v1_7_10.client.LegacyToasts.isLocal(sp.getUUID())) {
-                org.kylepitcock.legacyconnector.v1_7_10.client.LegacyToasts.achievement(name);
-            } else {
-                sp.sendSystemMessage(net.minecraft.network.chat.Component.literal("Achievement get! " + name));
+            // the generated advancement announces it (vanilla toast and chat line); vanilla's own achievements are the game's
+            // advancements already. Only an achievement without an advancement keeps 1.7.10's line, in chat.
+            if (!org.kylepitcock.legacyconnector.v1_7_10.bridge.Achievements1710.award(sp, achievement)
+                    && !org.kylepitcock.legacyconnector.v1_7_10.bridge.Achievements1710.isVanilla(achievement)) {
+                sp.sendSystemMessage(net.minecraft.network.chat.Component.literal("Achievement get! " + achievement.getStatName().getFormattedText()));
             }
         }
     }

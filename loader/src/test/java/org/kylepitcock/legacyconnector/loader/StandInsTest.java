@@ -1,0 +1,40 @@
+package org.kylepitcock.legacyconnector.loader;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class StandInsTest {
+    @Test
+    void onlyModsTablesDeclareIds() {
+        String toml = """
+                modLoader = "javafml"
+                [[mods]]
+                modId = "casters_gauntlet"
+                version = "1.3.0"
+                [[dependencies.casters_gauntlet]]
+                modId = "thaumaturge"
+                type = "required"
+                [[ mods ]]
+                    modId="second"
+                """;
+        assertEquals(List.of("casters_gauntlet", "second"), StandIns.declaredModIds(toml));
+    }
+
+    @Test
+    void dependencyTablesNameTheModsCalledFor() {
+        String toml = """
+                [[mods]]
+                modId = "casters_gauntlet"
+                [[dependencies.casters_gauntlet]]
+                modId = "thaumaturge"
+                type = "required"
+                [[ dependencies.casters_gauntlet ]]
+                    modId="neoforge"
+                [[mods]]
+                modId = "second"
+                """;
+        assertEquals(List.of("thaumaturge", "neoforge"), StandIns.dependencyIds(toml));
+    }
+}

@@ -17,7 +17,10 @@ public final class Client1710 {
 
     public static void register(IEventBus modBus) {
         modBus.addListener(ClientGui::onRegisterScreens);
+        LegacyFontLines.register(modBus);
         modBus.addListener(LegacyDepthMaskShader::register);
+        modBus.addListener(LegacySkyFogShader::register);
+        modBus.addListener(LegacyFixedFunction::register);
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent e) -> {
             for (var key : legacyconnector.v1_7_10.net.minecraft.client.settings.KeyBinding.mcc$registered()) {
                 try {
@@ -140,7 +143,7 @@ public final class Client1710 {
             if (builtIn == null && legacyconnector.v1_7_10.cpw.mods.fml.client.registry.RenderingRegistry.mcc$blockHandler(renderId) == null) continue;
             var states = familyStates(block.mcc$modern);
             if (block.mcc$modern instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter a && a.deepVariant() != null) {
-                states.addAll(familyStates(a.deepVariant())); // the deepslate ore variant is drawn by the same handler
+                states.addAll(familyStates(a.deepVariant().block())); // the deepslate ore variant is drawn by the same handler
             }
             for (var state : states) {
                 var location = net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(state);

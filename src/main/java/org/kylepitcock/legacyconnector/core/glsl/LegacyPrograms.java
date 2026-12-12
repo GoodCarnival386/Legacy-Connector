@@ -105,6 +105,8 @@ public final class LegacyPrograms {
         final Map<String, Integer> userAttribLocations = new HashMap<>();
         final Map<VertexFormat, LegacyProgramShader> instances = new HashMap<>();
         final String label;
+        /** The legacy class that created it (the first caller outside the layer), for the census report. */
+        String owner = "?";
 
         Program(int id) {
             this.id = id;
@@ -208,8 +210,58 @@ public final class LegacyPrograms {
 
     public static int createProgram() {
         int id = NEXT.getAndIncrement();
-        PROGRAMS.put(id, new Program(id));
+        Program p = new Program(id);
+        p.owner = StackWalker.getInstance().walk(f -> f.map(StackWalker.StackFrame::getClassName)
+                .filter(c -> !c.startsWith("org.kylepitcock.legacyconnector.") && !c.startsWith("legacyconnector.")).findFirst().orElse("?"));
+        PROGRAMS.put(id, p);
         return id;
+    }
+
+    /**
+     * The shader census: makes the real program of every program legacy code has linked so far, for each vertex format it can be drawn with, and
+     * writes one line per program (OK or FAILED, the class that made it, its shaders' first lines) to {@code report}, with the log and the
+     * translated source of each failure. Render thread. Returns the summary line.
+     */
+    public static String census(java.nio.file.Path report) {
+        RenderSystem.assertOnRenderThread();
+        int ok = 0, failed = 0, unlinked = 0;
+        StringBuilder out = new StringBuilder(), fails = new StringBuilder();
+        List<Program> all = new ArrayList<>(PROGRAMS.values());
+        all.sort(java.util.Comparator.comparingInt(p -> p.id));
+        for (Program p : all) {
+            if (!p.linked && p.log.isEmpty()) {
+                unlinked++;
+                continue;
+            }
+            boolean good = p.usable();
+            for (VertexFormat f : new VertexFormat[] {DefaultVertexFormat.NEW_ENTITY, DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL, DefaultVertexFormat.BLOCK}) {
+                good = good && shaderFor(p, f) != null;
+            }
+            StringBuilder heads = new StringBuilder();
+            for (Shader sh : p.attached) {
+                String first = sh.source.strip().lines().filter(l -> !l.isBlank() && !l.startsWith("#version")).findFirst().orElse("");
+                heads.append(sh.type == VERTEX_SHADER ? " vs[" : sh.type == FRAGMENT_SHADER ? " fs[" : " other[")
+                        .append(Integer.toHexString(sh.source.hashCode())).append(' ').append(first.length() > 60 ? first.substring(0, 60) : first).append(']');
+            }
+            out.append(good ? "OK     " : "FAILED ").append(Integer.toHexString(p.id)).append(' ').append(p.owner).append(heads).append('\n');
+            if (good) {
+                ok++;
+                continue;
+            }
+            failed++;
+            fails.append("---- ").append(Integer.toHexString(p.id)).append(' ').append(p.owner).append('\n').append(p.log).append('\n');
+            if (p.translated != null) fails.append(p.translated.vertex()).append("\n----\n").append(p.translated.fragment()).append('\n');
+        }
+        String summary = "GLSL CENSUS: " + (ok + failed) + " legacy programs linked, " + ok + " ok, " + failed + " failed"
+                + (unlinked > 0 ? " (" + unlinked + " created but never linked by the mod)" : "");
+        try {
+            java.nio.file.Files.createDirectories(report.toAbsolutePath().getParent());
+            java.nio.file.Files.writeString(report, summary + "\n\n" + out + (fails.length() > 0 ? "\nFailures\n" + fails : ""));
+        } catch (java.io.IOException e) {
+            LOG.warn("Cannot write {}", report, e);
+        }
+        LOG.info("{} (report: {})", summary, report);
+        return summary;
     }
 
     public static void attach(int program, int shader) {

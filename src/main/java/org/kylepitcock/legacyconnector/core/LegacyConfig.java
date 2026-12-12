@@ -66,9 +66,72 @@ public final class LegacyConfig {
             # smelt 1:1 in legacy furnaces (deepslate and copper ores count as ores either way).
             oreDictionary.rawOresAsOres = true
 
+            # The same thing from different mods counts as one, as packs did with the ore dictionary: a legacy mod's plant, flower, sapling,
+            # leaves, log, planks, food or seed and another mod's (or vanilla's) with the same English name share a tag
+            # (legacyconnector:same/<kind>/<name>), and legacy recipes take any of them. Tools, armor, machines, ores and materials are never
+            # joined (no progression changes). false: each mod's item stays its own.
+            oreDictionary.sameThings = true
+
+            # Texture style. modern: legacy mods' copies of old vanilla art become the modern textures (modernizeTextures, oreBackgrounds,
+            # textures.modernLeaves). legacy: the reverse, legacy textures keep their old art and modern mods' ores get Programmer Art's
+            # stone behind them. auto (default): legacy while the Programmer Art resource pack is on, modern otherwise.
+            textures.style = auto
+
+            # Legacy emulation mode: vanilla 1.21 features that 1.7.10 and 1.12.2 did not have, turned back for every mod (keyed on the c: tags
+            # and the game's own world generation, so modern mods' ores follow too). Off by default; each switch below needs it on. New chunks
+            # only; restart after a change.
+            legacyEmulation.enabled = false
+            # Ores (c:ores) drop themselves instead of raw materials, and smelt like their raw material did; ore veins have no raw ore blocks.
+            legacyEmulation.noRawOres = true
+            # World generation makes stone instead of deepslate, and stone-layer ores instead of deepslate ores (an ore without a stone version
+            # keeps its deepslate ore). Structures such as ancient cities keep their deepslate.
+            legacyEmulation.noDeepslate = true
+            # No tuff blobs or tuff in ore veins (trial chambers keep theirs).
+            legacyEmulation.noTuff = true
+            # No vanilla copper: no copper ores or veins, recipes that make or use the game's copper items, copper in loot or the creative tabs.
+            # Mods' own copper stays.
+            legacyEmulation.noCopper = true
+
             # A mod that replaced the End's world provider (an End overhaul) generates the End: the central area is the mod's own,
             # the game's outer islands and end cities stay, and the vanilla dragon fight is off. false: the game's End.
             dimensions.replacedEnd = true
+
+            # Legacy mod dimensions have weather of their own (their own rain and thunder cycle, saved with the dimension; /weather run
+            # there sets it). false: they rain when the overworld does, as secondary dimensions do in vanilla.
+            dimensions.ownWeather = true
+
+            # Names of legacy mod dimensions, comma separated modid:dimensionId:name entries: lotr:100:middle_earth makes LOTR's dimension 100
+            # the dimension lotr:middle_earth. Dimensions without a name are legacyconnector:dim/<id>. "default" stands for the built-in names
+            # of popular mods (their default ids); "none" names nothing. The older key legacyconnector:dim_<id> keeps working everywhere
+            # (commands, existing worlds). Client and server need the same setting.
+            dimensions.names = default
+
+            # Names of legacy mod biomes (biomes.names) and blocks/items (blocks.names), the same way: comma separated
+            # modid:legacyIdOrName:name entries rename one mod's biome or block (and its item) to <mod namespace>:<name>; "default" stands
+            # for the shipped mapping lists (legacyconnector/names/*.tsv, docs/wiki/Name-Mappings.md), "none" uses the mods' own names.
+            # The names used before stay aliases, so existing worlds keep their biomes, blocks and items. Client and server need the same setting.
+            # Every server start writes the names in force (all kinds, with their legacy ids) to config/legacyconnector/names.txt.
+            biomes.names = default
+            blocks.names = default
+            # Status effects of legacy potions (<mod>:legacy_potion_<id> without a name): modid:potionId:name entries.
+            effects.names = default
+
+            # Modern terrain for legacy mod dimensions: the terrain is built from the game's modern noise, driven by each legacy biome's
+            # heights and surface blocks, with heights blended smoothly across biome borders and chunks generated in parallel. The
+            # mod's biome layout, decoration, structures and world generators stay as they are. Existing chunks keep their old terrain.
+            # false: every dimension keeps its mod's own terrain. eligible (default): dimensions whose generator follows the standard
+            # height-noise algorithm (checked at startup); map-driven or hand-shaped ones keep their own terrain. true: every mod
+            # dimension, also map-driven or hand-shaped ones, which then lose their own shape. The log line "modern terrain" gives each
+            # dimension's verdict.
+            worldgen.modernDimensionTerrain = eligible
+            # Per-dimension overrides, comma separated legacy dimension ids: "7=off" keeps that dimension's own terrain, "7" or "7=on"
+            # turns it on when the dimension's generator qualifies, "7=force" also when not.
+            worldgen.modernDimensionTerrain.dimensions =
+            # Extra relief for legacy mod dimensions that keep their own terrain: the mod's terrain rises and falls by up to N blocks over
+            # smooth hills, before its decoration runs (water fills back to the water line). default: the built-in table
+            # (legacyconnector/dimension-relief.tsv); otherwise comma separated "<dimension id>=<blocks>" entries that replace it,
+            # 0 turns one off, an empty value turns all off. New chunks only.
+            worldgen.dimensionRelief = default
 
             # Library bridges replace an outdated legacy library by its modern equivalent when that mod is installed.
             # Set one to false to load the legacy library itself instead (read by the loader at startup).
@@ -283,6 +346,14 @@ public final class LegacyConfig {
         return fallback;
     }
 
+    /**
+     * {@code compat.<name>}: a switch of one mod's compatibility code (code under a {@code compat/} package reads its own key, so the mod's
+     * name stays out of the core). Documented in docs/wiki/Configuration.md.
+     */
+    public static boolean compat(String name, boolean fallback) {
+        return bool("compat." + name, fallback);
+    }
+
     /** {@code bridges.<name>.enabled}: whether a library bridge (see {@code LibraryBridges} in the loader) is switched on; default true. */
     public static boolean bridgeEnabled(String name) {
         return bool("bridges." + name + ".enabled", true);
@@ -359,16 +430,16 @@ public final class LegacyConfig {
     }
 
     public static boolean modernizeTexturesEnabled() {
-        return bool("modernizeTextures", true);
+        return bool("modernizeTextures", true) && !org.kylepitcock.legacyconnector.core.pack.TextureStyle.old();
     }
 
     /** Whether legacy leaf textures that recolour the old vanilla leaves are rebuilt in the modern leaf pattern. */
     public static boolean modernLeavesEnabled() {
-        return bool("textures.modernLeaves", true);
+        return bool("textures.modernLeaves", true) && !org.kylepitcock.legacyconnector.core.pack.TextureStyle.old();
     }
 
     public static boolean oreBackgroundsEnabled() {
-        return bool("oreBackgrounds.enabled", true);
+        return bool("oreBackgrounds.enabled", true) && !org.kylepitcock.legacyconnector.core.pack.TextureStyle.old();
     }
 
     /** Vanilla block texture name (no folder or extension) replacing the given legacy host, or null to keep the old rock. */
@@ -392,14 +463,118 @@ public final class LegacyConfig {
         return out;
     }
 
+    /** A name mapping list ({@code dimensions.names}, {@code biomes.names}, {@code blocks.names}; {@code default}), see {@link NameMappings}. */
+    public static String names(String key) {
+        return string(key, "default");
+    }
+
+    /** {@code textures.style}: auto (default), modern or legacy; see core/pack/TextureStyle. */
+    public static String textureStyle() {
+        return string("textures.style", "auto");
+    }
+
+    /** {@code legacyEmulation.enabled} (off): legacy emulation mode (core/emulation/LegacyEmulation). */
+    public static boolean legacyEmulation() {
+        return bool("legacyEmulation.enabled", false);
+    }
+
+    /** One switch of legacy emulation mode, {@code legacyEmulation.<name>} (on; only counts with the mode on). */
+    public static boolean legacyEmulation(String name) {
+        return bool("legacyEmulation." + name, true);
+    }
+
     /** {@code dimensions.replacedEnd} (on): a mod that replaced the End's world provider generates the End (ReplacedEnd). */
     public static boolean replacedEnd() {
         return bool("dimensions.replacedEnd", true);
     }
 
+    /**
+     * {@code worldgen.modernDimensionTerrain}: false, eligible (default) or true. For {@code ModernTerrain1710} false is "off", true
+     * is "all" (every mod dimension); "off" and "all" are read as such. Anything unrecognised is the default.
+     */
+    public static String modernDimensionTerrain() {
+        String v = string("worldgen.modernDimensionTerrain", "eligible").trim().toLowerCase(Locale.ROOT);
+        if (v.equals("true") || v.equals("on") || v.equals("yes") || v.equals("all")) return "all";
+        if (v.equals("false") || v.equals("off") || v.equals("no")) return "off";
+        return "eligible";
+    }
+
+    private static volatile java.util.Map<String, Integer> relief;
+
+    /** {@code worldgen.dimensionRelief}: the extra relief (blocks) of a dimension, by its modern id; 0 for none. */
+    public static int dimensionRelief(String dimension) {
+        java.util.Map<String, Integer> table = relief;
+        if (table == null) {
+            table = new java.util.HashMap<>();
+            String v = string("worldgen.dimensionRelief", "default").trim();
+            if (v.equalsIgnoreCase("default")) {
+                try (var in = LegacyConfig.class.getResourceAsStream("/legacyconnector/dimension-relief.tsv")) {
+                    if (in != null) {
+                        for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) {
+                            if (line.isBlank() || line.startsWith("#")) continue;
+                            String[] cols = line.split("\t");
+                            if (cols.length >= 2) putRelief(table, cols[0], cols[1]);
+                        }
+                    }
+                } catch (java.io.IOException e) {
+                    // no built-in relief
+                }
+            } else {
+                for (String part : v.split(",")) {
+                    int eq = part.indexOf('=');
+                    if (eq > 0) putRelief(table, part.substring(0, eq), part.substring(eq + 1));
+                }
+            }
+            relief = table;
+        }
+        return table.getOrDefault(dimension, 0);
+    }
+
+    private static void putRelief(java.util.Map<String, Integer> table, String id, String blocks) {
+        try {
+            table.put(id.trim(), Math.max(0, Math.min(32, Integer.parseInt(blocks.trim()))));
+        } catch (NumberFormatException e) {
+            // ignored entry
+        }
+    }
+
+    /**
+     * The per-dimension override of {@code worldgen.modernDimensionTerrain.dimensions} for a legacy dimension id: "on", "force",
+     * "off", or null when the dimension is not listed.
+     */
+    public static String modernDimensionTerrain(int dimension) {
+        for (String part : string("worldgen.modernDimensionTerrain.dimensions", "").split(",")) {
+            String t = part.trim();
+            if (t.isEmpty()) continue;
+            int eq = t.indexOf('=');
+            String id = (eq < 0 ? t : t.substring(0, eq)).trim();
+            String mode = eq < 0 ? "on" : t.substring(eq + 1).trim().toLowerCase(Locale.ROOT);
+            try {
+                if (Integer.parseInt(id) != dimension) continue;
+            } catch (NumberFormatException e) {
+                continue;
+            }
+            return mode.equals("force") || mode.equals("off") ? mode : "on";
+        }
+        return null;
+    }
+
     /** {@code oreDictionary.rawOresAsOres} (on): raw iron, gold and copper are in the 1.12.2 ore dictionary as oreIron, oreGold, oreCopper (VanillaOres). */
     public static boolean rawOresAsOres() {
         return bool("oreDictionary.rawOresAsOres", true);
+    }
+
+    /**
+     * {@code oreDictionary.sameThings} (on): a legacy mod's plant, sapling, leaves, log, planks, food or seed and another mod's (or vanilla's) with the
+     * same name share a tag, and legacy recipes take any of them (core/recipe/SameThings).
+     */
+    public static boolean sameThings() {
+        return bool("oreDictionary.sameThings", true);
+    }
+
+    /** {@code dimensions.ownWeather} (on): legacy mod dimensions keep weather of their own (core/DimensionWeather). */
+    public static boolean dimensionOwnWeather() {
+        return bool("dimensions.ownWeather", true);
     }
 
     /** Whether legacy block subtypes are flattened into blocks of their own (see BlockFlattening1710). */
@@ -585,6 +760,20 @@ public final class LegacyConfig {
         return perf("cacheTextureLocations", true);
     }
 
+    /**
+     * {@code debug.dumpPacks} (JVM flag {@code -Dlegacyconnector.dumpPacks=<folder>}, which wins): every generated resource and data pack is
+     * written to {@code <folder>/<pack id>/} each time it is built (assets, recipes, tags, ...), for checking what the layer generated.
+     * {@code true} means {@code .legacyconnector/pack-dump} in the game folder; empty or {@code false}: off (default).
+     */
+    public static java.nio.file.Path dumpPacksDir() {
+        String v = org.kylepitcock.legacyconnector.core.flags.Flags.DUMP_PACKS.get();
+        if (v == null || v.isBlank()) v = string("debug.dumpPacks", "");
+        v = v.trim();
+        if (v.isEmpty() || v.equalsIgnoreCase("false")) return null;
+        if (v.equalsIgnoreCase("true")) return java.nio.file.Path.of(".legacyconnector", "pack-dump");
+        return java.nio.file.Path.of(v);
+    }
+
     /** Generated pack files move to a disk file once read instead of staying in memory for the session. */
     public static boolean perfPackSpill() {
         return perf("packSpill", true);
@@ -606,6 +795,14 @@ public final class LegacyConfig {
      */
     public static boolean perfBiomeJarCache() {
         return bool("perf.biomeJarCache", true);
+    }
+
+    /**
+     * {@code items.modernCombat}: legacy swords and tools join 1.21's attack cooldown as 1.9 fitted vanilla's (a sword swings at 1.6 and
+     * deals 1 less, pickaxes 1.2, shovels and axes 1.0). Off: they keep the bare-hand speed (no cooldown), as before.
+     */
+    public static boolean modernWeaponCombat() {
+        return bool("items.modernCombat", true);
     }
 
     /**

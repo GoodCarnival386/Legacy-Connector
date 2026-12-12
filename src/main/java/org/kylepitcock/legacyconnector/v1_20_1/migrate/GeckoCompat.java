@@ -33,22 +33,31 @@ public final class GeckoCompat {
         return ((argb >>> 24) & 255) / 255.0F;
     }
 
+    /** {@code GeckoLib.initialize()}: 4.9 initialises itself as a mod. */
+    public static void initialize() {
+    }
+
     /**
-     * {@code GeckoLibNetwork.registerSyncedAnimatable(animatable)} (items whose triggered animations are sent to clients): 4.9 has it as a static
-     * method of {@code SingletonGeoAnimatable}. Reflective because GeckoLib is no compile dependency.
+     * {@code GeckoLibNetwork.registerSyncedAnimatable(GeoAnimatable)} (GeckoLib 4.0 to 4.2): 4.9 moved the registration of an animatable
+     * whose animations the server triggers to {@code GeckoLibUtil}.
      */
     public static void registerSyncedAnimatable(Object animatable) {
         try {
-            ClassLoader loader = animatable.getClass().getClassLoader();
-            Class<?> type = Class.forName("software.bernie.geckolib.animatable.GeoAnimatable", false, loader);
-            Class.forName("software.bernie.geckolib.animatable.SingletonGeoAnimatable", true, loader)
-                    .getMethod("registerSyncedAnimatable", type).invoke(null, animatable);
+            Class<?> geo = Class.forName("software.bernie.geckolib.animatable.GeoAnimatable", false, animatable.getClass().getClassLoader());
+            java.lang.reflect.Method register;
+            try {
+                register = Class.forName("software.bernie.geckolib.util.GeckoLibUtil", true, geo.getClassLoader()).getMethod("registerSyncedAnimatable", geo);
+            } catch (ReflectiveOperationException e) {
+                // other 4.x builds keep it on SingletonGeoAnimatable
+                register = Class.forName("software.bernie.geckolib.animatable.SingletonGeoAnimatable", true, geo.getClassLoader())
+                        .getMethod("registerSyncedAnimatable", geo);
+            }
+            register.invoke(null, animatable);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            if (e.getCause() instanceof RuntimeException r) throw r;
+            throw new IllegalStateException(e.getCause());
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("GeckoLib's registerSyncedAnimatable is not there", e);
+            throw new IllegalStateException("GeckoLib 4.9 has no GeckoLibUtil.registerSyncedAnimatable", e);
         }
-    }
-
-    /** {@code GeckoLib.initialize()}: 4.9 initialises itself as a mod. */
-    public static void initialize() {
     }
 }

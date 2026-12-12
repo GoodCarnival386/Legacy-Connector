@@ -194,6 +194,17 @@ public final class Platform1122 implements LegacyPlatform {
         boolean client = FMLEnvironment.dist.isClient();
         List<String[]> targets = new ArrayList<>();
         for (var a : found) targets.add(new String[] {a.clazz().getClassName(), a.memberName()});
+        // the mod class can live outside the mod's own jar (a package several jars carry is merged into one shared jar), where its scan
+        // does not reach: its own @SidedProxy fields are read from the class
+        Class<?> main = mod.instance != null ? mod.instance.getClass() : mod.mainClass;
+        if (main != null) {
+            for (Field f : main.getDeclaredFields()) {
+                if (!f.isAnnotationPresent(SidedProxy.class)) continue;
+                boolean known = false;
+                for (String[] t : targets) known |= t[0].equals(main.getName()) && t[1].equals(f.getName());
+                if (!known) targets.add(new String[] {main.getName(), f.getName()});
+            }
+        }
         for (var t : targets) {
             Class<?> owner;
             try {
@@ -408,9 +419,19 @@ public final class Platform1122 implements LegacyPlatform {
         Loader.mcc$distributeState(LoaderState.PREINITIALIZATION, legacyconnector.v1_12_2.net.minecraftforge.fml.common.discovery.ASMDataTable.mcc$get(), Loader.instance().getConfigDir());
     }
 
+    private static boolean fillsInstalled;
+
+    /** What add-ons of this version need of a mod whose older version serves them, before the first mod's preInit. */
+    private static synchronized void installFills() {
+        if (fillsInstalled) return;
+        fillsInstalled = true;
+        org.kylepitcock.legacyconnector.core.crossversion.CrossFills.install("1.12.2");
+    }
+
     @Override
     public void preInit(LegacyModRecord mod) throws Exception {
         legacyconnector.v1_12_2.net.minecraftforge.common.config.ConfigManager.sync(mod.legacyId, legacyconnector.v1_12_2.net.minecraftforge.common.config.Config.Type.INSTANCE);
+        installFills();
         var event = new FMLPreInitializationEvent(mod);
         java.io.File own = new java.io.File(new java.io.File(Loader.instance().getConfigDir(), "1.12.2"), mod.legacyId);
         // a mod that once found the shared file unreadable keeps its own folder, so its settings are never overwritten or lost
@@ -473,6 +494,12 @@ public final class Platform1122 implements LegacyPlatform {
     }
 
     @Override
+    public void lateInterMod(LegacyModRecord mod) throws Exception {
+        var messages = legacyconnector.v1_12_2.net.minecraftforge.fml.common.event.FMLInterModComms.mcc$drain(mod.legacyId);
+        if (!messages.isEmpty()) dispatch(mod, new legacyconnector.v1_12_2.net.minecraftforge.fml.common.event.FMLInterModComms.IMCEvent(messages));
+    }
+
+    @Override
     public void coreModPhase(String phase) {
         if ("postInit".equals(phase)) {
             injectItemStackHolders(); // Forge reinjects after IMC, before postInit
@@ -519,6 +546,7 @@ public final class Platform1122 implements LegacyPlatform {
         post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.SOUND_EVENTS));
         post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.POTIONS));
         post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.ENCHANTMENTS));
+        injectObjectHolders(); // Forge posted the recipes event last, in init: recipe code reads the potion, sound and enchantment holders
         post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.RECIPES));
         // vanilla potion types are registry entries before any mod code runs (JSON recipe ingredients and constants name them)
         org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122R.registerVanillaPotionTypes();
@@ -611,6 +639,8 @@ public final class Platform1122 implements LegacyPlatform {
                 }
             }
         }
+        // API libraries (an original jar beside its native successor): their holders name the native mod's content
+        org.kylepitcock.legacyconnector.v1_12_2.bridge.ApiLibraryHolders1122.inject();
     }
 
     /** The registry whose entry type the field type is or extends (a holder may be typed by the entry's own class), quietly null if none. */
@@ -678,7 +708,10 @@ public final class Platform1122 implements LegacyPlatform {
         // multiblocks the mods made in preInit (before their blocks were modern blocks) go to the modern Patchouli now
         if (org.kylepitcock.legacyconnector.compat.patchouli.PatchouliBooks1122.active()) org.kylepitcock.legacyconnector.compat.patchouli.PatchouliApi1122.flush();
         PlacementSelfTest1122.register();
+        OracleSelfTest1122.register();
+        org.kylepitcock.legacyconnector.compat.Compat1122.beforeFluids();
         org.kylepitcock.legacyconnector.v1_12_2.bridge.FluidBridge1122.register();
+        org.kylepitcock.legacyconnector.compat.Compat1122.afterFluids();
         org.kylepitcock.legacyconnector.v1_12_2.bridge.TileEntityBridge1122.registerType();
         if (net.neoforged.fml.ModList.get().isLoaded("curios")) org.kylepitcock.legacyconnector.compat.curios.CuriosBaubles1122.registerItems();
         org.kylepitcock.legacyconnector.compat.waila.Waila1122.processPlugins();

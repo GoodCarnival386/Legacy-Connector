@@ -97,6 +97,8 @@ public class GameSettings {
         }
     }
     public boolean hideGUI = false;
+    /** 1.7.10's cloud switch (with renderDistanceChunks >= 4 it decided shouldRenderClouds); copied from the modern options by the coremod place of that method. */
+    public boolean clouds = true;
     public boolean showDebugInfo = false;
     public String language = "en_US";
     public boolean advancedItemTooltips = false;
@@ -131,7 +133,7 @@ public class GameSettings {
 
     public static String getKeyDisplayString(int code) {
         return code < 0
-            ? legacyconnector.v1_7_10.net.minecraft.client.resources.I18n.format("key.mouseButton", code + 101)
+            ? org.kylepitcock.legacyconnector.core.input.MouseButtons.displayName(code + 100)
             : legacyconnector.v1_7_10.org.lwjgl.input.Keyboard.getKeyName(code);
     }
 
@@ -200,10 +202,24 @@ public class GameSettings {
         return modern().getSoundSourceVolume(category.mcc$source());
     }
 
+    /**
+     * Sets a slider. Writing back the level it already has changes nothing: mods that add a category (DragonAPI's addSoundCategory) copy
+     * every level into a map of their own and put them back while they load, and the float round trip of the modern double moved the slider,
+     * whose update asks the sound manager the client may not have built yet (a loading thread runs beside the client's startup; ChromatiCraft
+     * then failed in preInit, "Could not add sound category", only on some starts). A real change made off the client thread, or before the
+     * sound manager exists, is applied on the client thread.
+     */
     public void setSoundLevel(legacyconnector.v1_7_10.net.minecraft.client.audio.SoundCategory category, float volume) {
         if (category == null) return;
-        if (!category.mcc$ownSlider()) mcc$addedLevels.put(category, volume);
-        else modern().getSoundSourceOptionInstance(category.mcc$source()).set((double) volume);
+        if (!category.mcc$ownSlider()) {
+            mcc$addedLevels.put(category, volume);
+            return;
+        }
+        net.minecraft.client.OptionInstance<Double> slider = modern().getSoundSourceOptionInstance(category.mcc$source());
+        if (slider.get().floatValue() == volume) return;
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc != null && (!mc.isSameThread() || mc.getSoundManager() == null)) mc.tell(() -> slider.set((double) volume));
+        else slider.set((double) volume);
     }
 
     /**
@@ -256,8 +272,15 @@ public class GameSettings {
         else modern().save();
     }
 
+    /**
+     * Reads options.txt again. Mods call it while they load (Hardcore Ender Expansion after adding its key binding), when the client is still
+     * being built: the modern options then fail on the parts not made yet (the GPU warnlist) and are left half read. The client read the file
+     * itself at startup, so a call before the client runs, or off its thread, reads it on the client thread.
+     */
     public void loadOptions() {
-        modern().load();
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc != null && (!mc.isSameThread() || mc.getGpuWarnlistManager() == null || mc.getSoundManager() == null)) mc.tell(() -> modern().load());
+        else modern().load();
     }
 
     public boolean shouldRenderClouds() {

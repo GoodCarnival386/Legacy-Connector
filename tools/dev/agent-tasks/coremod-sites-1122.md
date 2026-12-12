@@ -56,3 +56,96 @@ Recorded after the scan fixes (structure compare, `unmap` giving obfuscated name
 | ParticleManager.renderFootprints, RenderGlobal.getRenderPosY, RenderChunk.isGrating, RegionRenderCacheBuilder.setCurrentBuffer, ItemRenderer.renderLiquidOverlays, ModelBiped.setRotationAngles tail, GuiSleepMP.onSleepCancelled | various | none | legacy renderer state; open |
 | EntityLivingBase armor damage x2 | armorDamageHookF | none | open |
 | PlayerList / PlayerControllerMP / NetHandlerPlayClient `new` | class swap | handled by the class swap replay | applies |
+
+## Round 9: the last 7 (2026-12-10)
+
+The 7 rows round 8 left documented. Triage now: 452 replayed, 25 native, 103 bridged,
+0 not replayable. Compiled separately; the offline checks pass (`check_mod_specific`, `check_mixin_wrap_types`,
+`check_mixin_targets`, `gen_block_hosts --check`). The Coverage2 scan reads compiled classes, so it was not rerun for this round.
+
+- Doors (`bridge/CoremodSitesR9D1122`, `DoorBlockHook1122r9DMixin`; 5 SITE, 1 NATIVE): `notifyDoorFluids` after the `setBlock` of
+  `DoorBlock.useWithoutItem`/`setOpen`/`neighborChanged`; the two `setBlockToAirNoUpdate` keys at `playerWillDestroy` (head, and the wrapped
+  `DoublePlantBlock.preventDropFromBottomPart`); the third (`@2`) is dead code in patched 1.12 too (the transformer replaced its creative check with
+  `iconst_0`) and native. These fire when the Fluidlogged jar is loaded (bridge off). With the bridge on, `HeldFluids1122` keeps a fluid beside
+  blocks without a waterlogged state (one copy-on-write map per chunk behind a global "anything held" flag; read through
+  `LevelChunk.getFluidState`, `RenderChunkRegion`/`SectionCompiler` and Sodium's `ChunkBuilderMeshingTask`/`LevelSlice`; saved with the chunk,
+  synced by a payload), and the bridge runs the hook bodies itself. Not covered: buckets filling/draining a door, light through held water, held
+  lava (refused).
+- Workbench (`bridge/CoremodSitesR9E1122`, `CraftingMenuHook1122r9EMixin`; SITE): the hook runs in the shim `ContainerWorkbench` and at the end of
+  1.21 `CraftingMenu`'s constructor (level and position from `ContainerLevelAccess`); its answer goes into the field its transformer adds to the
+  container, now real storage (see the wiki Coremods page, "Structural additions": `CoremodAddedFields` + `CoremodFields`, direct and reflective
+  access). The same transformer's other edits are not hooks and are not replayed: the crafting table becoming a tile entity provider (1.21's
+  `CraftingTableBlock` is no `EntityBlock`, so on a vanilla table the hook answers null) and its body rewrites of the container.
+- Coremod-added fields also unblock round 8's chunk-render hook classes that read fields their transformer added to `RenderChunk`/`BufferBuilder`.
+
+## Round 8: the last documented rows (2026-12-10)
+
+The 31 rows round 7 left documented were taken up again ("Fix."): 24 now replay, 7 stay documented. Triage: 446 replayed, 24 native,
+103 bridged (Fluidlogged API), 7 not replayable. Offline scan (Coverage2): 443 bind; 3 bind at runtime only (two through older 1.7.10 sites,
+one through a mod's own ResourceLocation subclass).
+
+- Client rendering (`client/CoremodSitesR8A1122`, mixins `*Hook1122r8AMixin`): glint colour through our own tinted glint render types and
+  shader (`TintedGlint1122`, `assets/legacyconnector/shaders/core/tinted_glint.*`, set up only when a glint colour hook is listed; off under an
+  Iris pack), on the shim's `renderEffect` and 1.21's item foil buffers; the shim's `renderBlockDamage` made real and offered at 1.21's crack
+  pass; a fluid branch in the shim's `renderBlock`; nausea at `GameRenderer.renderLevel`'s view transform; pick ray at `GameRenderer.pick`;
+  camera offset at `Camera.setup`'s pull-back `move`.
+- Chunk rendering (`client/CoremodSitesR8B1122`, mixins `*Hook1122r8BMixin`): legacy `RenderChunk`/`CompiledChunk`/`ChunkCompileTaskGenerator`/
+  `RegionRenderCacheBuilder` views cached per 1.21 section; pre-render per section and layer at `LevelRenderer.renderSectionLayer` (translations
+  join CHUNK_OFFSET), section moved at `RenderSection.setOrigin`, post-render and upload per layer of a compile (quads hooks add are appended
+  to the 1.21 mesh), resort before 1.21's resort. Under Sodium these 1.21 methods do not run and the hooks do not fire. Hook classes that
+  reflect on fields their own transformer adds to RenderChunk/BufferBuilder bind but fail (the loader does not add coremod-added fields).
+- Gameplay (`bridge/` and `client/CoremodSitesR8C1122`, mixins `*Hook1122r8CMixin`): item physics replayed as a whole rewrite (gravity and
+  fluid motion answered by the hook, vertical drag and bounce removed, post and lava hooks) only while its hooks are listed; `Entity.move`
+  event object (cancel, mover type, x/y/z read generically); `/enchant` through a shim `CommandEnchant` view around 1.21's `EnchantCommand`;
+  the spawner DataFixer walker on the layer's legacy data fixer; `Minecraft.dispatchKeypresses` made real at `KeyboardHandler.keyPress`
+  (a hook that toggles the narrator suppresses the game's own Ctrl+B for that press); the world-selection getter and its draw call.
+
+Still documented (7): the 6 Fluidlogged door hooks (1.21.1 `DoorBlock` has no WATERLOGGED state and the bridge keeps no fluid storage of its
+own; adding the state would change every vanilla door) and `ContainerWorkbench.<init>` (the hook answers a crafting-table tile entity that the
+same mod adds through a body rewrite that is not a hook; 1.21's crafting table has no block entity).
+
+## Round 7: the not-replayable rows made replayable (2026-12-10)
+
+Every NOT_REPLAYABLE row of round 6 was taken up again, grouped by the patched 1.12.2 method; each place is keyed by that method, never by a mod. The triage table now reads:
+
+| State | Hooks |
+|---|---|
+| replayed (a site binds it; 165 before this round, 257 new) | 422 |
+| handled by 1.21 itself (`CoremodNative1122`; 12 before, 12 new) | 24 |
+| bridged: Fluidlogged API is a dependency bridge now, its jar and its coremod are not loaded | 103 |
+| not replayable (reason per row) | 31 |
+
+New site classes, each initialised from `CoremodSitesMore1122.register` so the start report sees their keys: `client/CoremodLightmap1122` (lightmap: sky and colour constants, gamma, End/Nether light, the finished lightmap), `client/CoremodSitesRender1122` and `CoremodSitesRender1122b` (entity, item, player, GUI, GL state, skins, capes, language, splash, text boxes, window), `bridge/CoremodSitesGame1122` and `CoremodSitesGame1122b` (pistons, anvil, enchanting, food, profiler, chests and container sizes, beds, entity size, item use, loot, dungeons, monument, damage sources, villages), `bridge/CoremodSitesModern1122` and `CoremodSitesModern1122b` (network handlers, item entities, camera, renderer, peaceful regeneration, recipe book, sprint, boats, elytra, book tooltips and creative tabs, brewing stack limits, input, boss bars, crosshair, piston heads, options data fix, server particles). The 1.21 mixins are the `*Hook*1122*Mixin`, `*Render1122*Mixin`, `*Game1122*Mixin` and `*Modern1122*Mixin` classes listed in the wiki Mixin-Audit page.
+
+Villages: 1.21 villages are jigsaw villages with neither the 1.12.2 church nor its door helper, so `SinglePoolElementGame1122Mixin` replays the church hook on the village temple templates (`village/<type>/[zombie/]houses/<type>_temple_N`, a legacy Church view facing north whose spot lands beside the temple's brewing stand, else lectern) and the per-biome door hook through a structure processor on `village/...` templates (the answered door keeps facing, half, hinge, open and powered; the template's own door stays when the hook answers 1.12.2's door of that village style).
+
+Fluidlogged API (`compat/fluidlogged`, shim `git/jbredwards/fluidlogged_api/api`): bridged to 1.21 waterlogging. Water only and sources only; a block needs a waterlogged state (legacy blocks get one through the bridge); doors are not waterloggable in 1.21.1, so the 6 door hooks stay documented; legacy world generation does not waterlog.
+
+Still not replayable (31): Fluidlogged door hooks (6); 1.12.2 chunk render objects (RenderChunk, ChunkRenderContainer, ChunkRenderDispatcher: 7, Sodium replaces that pipeline anyway); glint colour (4, the 1.21 glint render type takes no colour); legacy GL camera/projection calls with no 1.21 call (nausea, orientCamera translate, pick-ray rewrite: 3); block fluid render branch and crack sprite (2); halves of method rewrites whose other half is not a hook (item entity movement 3, narrator key 1, workbench tile 1); `Entity.move` event-object hook sharing a key with a void site (1); `CommandEnchant` (Brigadier), the spawner DataFixer walker, the world-selection instance call (3).
+
+Nothing of this round was run in game (the user runs the tests); mixin targets and wrapped-call descriptors were checked by compile, `generateShimIndex` and `check_mixin_wrap_types.py`.
+
+## Round 6: every hook of a 70-jar 1.12.2 set (2026-12-10)
+
+Hook list made offline, without a game: `tools/dev/coremod-hooks/HookList1122.java` runs each coremod jar's transformers over the 1.12.2 client classes (one jar at a time, with its reviewed dependencies) and records the static hook calls they insert, the same records `CoremodHookScan` writes at load time. 70 jars of the local 1.12.2 set insert hooks: 580 hook calls. `tools/dev/coremod-hooks/Coverage2.java` then initialises every site class and checks, per listed hook, that a site asks for its key and that its parameters, result type and constants bind the way `CoremodSites.bind` does (catches key typos and offered-type mistakes without a game).
+
+The whole table, one row per hook with its state and reason: `coremod-hooks-1122-triage.tsv`.
+
+| State | Hooks |
+|---|---|
+| replayed (a site binds it; 90 before this round, 75 new) | 165 |
+| handled by 1.21 itself (`CoremodNative1122`, reported as native, not missing) | 12 |
+| not replayable (reason per row, classes as in the wiki Coremods page) | 403 |
+
+New places (`CoremodSitesMore1122`, mixins `*Hook1122Mixin`; nothing tested in game yet, the mixin targets and INVOKE targets were checked against the 1.21.1 classes with javap):
+
+- Gravity constants of item, falling block, TNT, minecart, boat, XP orb, arrow, llama spit, shulker bullet and throwable (0.03 only): `Entity.getGravity` return, scaled by answer / 1.12.2 constant; an item gravity hook that moves the entity itself replaces `ItemEntity.applyGravity`.
+- Fire tick delay (`FireBlock.getFireTickDelay` constant 30); block hardness at a position (`BlockStateBase.getDestroySpeed` return); random block ticks (`ServerLevel.tickChunk`); block changed (`Level.setBlock` return); may place (`BlockItem.canPlace`).
+- Mobs and tools changing blocks (grass eating, farming villagers, rabbits raiding, endermen taking blocks, shovel paths), creeper swelling and target, tempting items, mobs that picked up items staying despawnable.
+- Seasons: freezing, snow and rain in a biome with a state object from a hook in the same method (`Biome.shouldFreeze`/`shouldSnow`, `Level.isRainingAt`); client rain/snow temperature and rain particles (`LevelRenderer.tickRain`, `renderSnowAndRain`).
+- Elytra: the flag, the stack worn as an elytra (server, client, update), start-gliding hooks; random teleport allowed (`LivingEntity.randomTeleport`, a refusal counts as a landing in liquid).
+- Item entity damage, item frame use, item use finished, running particles, entity inside a block, armour pieces not counted as worn, open container kept, player no-clip, natural regeneration rule, potion effect particles, splash potion effects, anvil enchantment level cap, post-attack effects of both sides.
+- Player list: world info sent, operator list changed; entity update start/end (`EntityTickEvent`), player update start/end (`ServerPlayer.doTick`).
+- 1.12.2 shim classes: `TileEntity.validate`/`invalidate`, `ContainerFurnace.transferStackInSlot`.
+
+Native (`CoremodNative1122`): per-tick chunk generation limits (2), the scheduled tick hash set, `NBTTagCompound.equals`, ghost-block resend, potion glint, XP orb merging, custom payload size limit (2), reach by game mode (3). Not replayable, by class: fluid inside any block (109), client rendering (136), client GUI (15), client player/input (14), client packet handlers (13), container sizes and stack limit 64 (26), enchantment lists and tables (16), pistons (10), whole call or method replaced (13), mod event objects (11), structure post-generation edits (6), engine internals (13), other legacy objects without counterpart (21).

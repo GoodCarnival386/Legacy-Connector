@@ -29,6 +29,9 @@ import org.slf4j.LoggerFactory;
  * fishing and critical hits. What 1.12 handlers decide (cancel, results, changed values) is carried back to the modern event.
  */
 public final class ForgeEvents1122 {
+    /** Set while a legacy mod's {@code Entity.changeDimension} runs: the travel then posts the legacy EntityTravelToDimensionEvent, as Forge 1.12 did. */
+    public static final ThreadLocal<Boolean> LEGACY_TRAVEL = new ThreadLocal<>();
+
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Events");
     private static final Map<Class<?>, Long> LAST_WARNING = new ConcurrentHashMap<>();
 
@@ -331,6 +334,10 @@ public final class ForgeEvents1122 {
         });
         game.addListener((net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent e) -> {
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.EntityTravelToDimensionEvent.class)) return;
+            // Forge 1.12 posted it only for Entity.changeDimension (portals and mods that call it); commands, other mods' teleporters and
+            // PlayerList.transferPlayerToDimension moved entities without it. The modern event fires for every dimension change: a mod that
+            // gates portals (cancelling here) would otherwise block /tp, /execute in and every other teleport too.
+            if (!Boolean.TRUE.equals(LEGACY_TRAVEL.get()) && e.getEntity().portalProcess == null) return;
             var view = entity(e.getEntity());
             if (view == null) return;
             int id = org.kylepitcock.legacyconnector.v1_12_2.bridge.EventBridge1122.dimensionId(e.getDimension());

@@ -1074,7 +1074,7 @@ public final class Mc1201Migration {
 
     /**
      * {@code =args}: the call keeps its name and receiver, its arguments are produced again from the old ones. The helper-name column lists one token per
-     * new parameter: {@code N} (old argument N unchanged), {@code true}/{@code false} (a new boolean constant), or {@code Class.method@a+b} (a static helper taking old arguments a and b, returning the new parameter),
+     * new parameter: {@code N} (old argument N unchanged), {@code true}/{@code false} (a new boolean constant), {@code 8.0F} (a new float constant), or {@code Class.method@a+b} (a static helper taking old arguments a and b, returning the new parameter),
      * and the helper-descriptor column is the new descriptor. The old arguments are spilled to fresh locals first, so any argument can be dropped, reordered or
      * converted (super constructors that lost an id, took a {@code Holder}...).
      */
@@ -1099,6 +1099,14 @@ public final class Mc1201Migration {
                             + call.owner + "." + call.name + call.desc);
                 }
                 il.add(new InsnNode(tok.equals("true") ? Opcodes.ICONST_1 : Opcodes.ICONST_0));
+                continue;
+            }
+            if (tok.matches("-?\\d+(\\.\\d+)?[Ff]")) {
+                // a new float parameter with a constant value ("8.0F": the wither rose's effect seconds that used to be hard-wired in the super call)
+                if (now[j].getSort() != Type.FLOAT) {
+                    throw new IllegalStateException("=args float constant for non-float parameter " + j + " in " + call.owner + "." + call.name + call.desc);
+                }
+                il.add(new org.objectweb.asm.tree.LdcInsnNode(Float.parseFloat(tok.substring(0, tok.length() - 1))));
                 continue;
             }
             int at = tok.indexOf('@');
@@ -1227,7 +1235,11 @@ public final class Mc1201Migration {
             // a row of a nearer owner for the same old method wins (Mob.getLootTable is final in 1.21.1: a Mob subclass bridges getDefaultLootTable instead)
             if (moreSpecificBridge(node, h, t, b)) continue;
             // a mod ancestor that already declares the 1.21.1-shaped method (same signature in both versions: inventoryTick) keeps running: the bridge calls it first
-            boolean callSuper = h.declaredIn(node.superName, b.newName(), b.newDesc()) == Origin.MOD;
+            // Not when an ancestor declares the old method too: its 1.21.1-shaped method is then the bridge generated for it, which dispatches
+            // back into this class's old override (the override's own super call already runs the ancestor's code), so every line a
+            // tooltip or similar collector method adds came out twice.
+            boolean callSuper = h.declaredIn(node.superName, b.newName(), b.newDesc()) == Origin.MOD
+                    && h.declaredIn(node.superName, b.oldName(), b.oldDesc()) != Origin.MOD;
             MethodNode bridge = bridge(node, old, b, callSuper);
             if (bridge == null) continue;
             if (t.superCallNeedsMark(b.oldName(), b.oldDesc()) && !node.superName.equals("java/lang/Object")) forwardMarkedSuper(node, bridge, b);

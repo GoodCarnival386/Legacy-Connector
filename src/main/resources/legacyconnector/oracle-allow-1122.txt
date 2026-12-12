@@ -1,0 +1,18 @@
+# Intended differences of the 1.12.2 shim's vanilla objects from 1.12.2's own classes (OracleSelfTest1122): regular expressions matched (find)
+# against "<kind> <name> <query>: 1.12.2=<value> shim=<value>". Each entry says why the shim answers differently.
+#
+# The oracle runs the VANILLA 1.12.2 jar, without Forge's patches: answers Forge added to vanilla classes show the shim base class's default on
+# the oracle side.
+#
+# Design: a vanilla block of the shim (Vanilla1122.VanillaBlock) keeps its state as ONE property meta (0-15) bound to the modern block, so its
+# states print as {meta=N} and every meta 0-15 is a valid state; 1.12.2's named properties are not modelled on the shim side.
+^block \S+ (state|defaultState|getActualState)(#\d+)?: 1\.12\.2=\S* shim=\{meta=\d+\}$
+^block \S+ metadata: 1\.12\.2=\[.*\] shim=\[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15\]$
+#
+# Oracle limit: the copied shulker box block asks its tile entity for vanilla methods through the copy's own AnimationStatus enum; the shim's
+# TileEntityShulkerBox has neither getAnimationStatus with that type nor getBoundingBox(IBlockState), so the oracle side cannot answer.
+^block minecraft:\w+_shulker_box (getBlockFaceShape|getBoundingBox|getCollisionBoundingBox)#\S*: 1\.12\.2=THROWS NoSuchMethodError
+#
+# Oracle limit: the copied leaves item asks its block for getWoodType(int); the copy's override returns the copy's own BlockPlanks.EnumType,
+# so it does not override the shim's BlockLeaves.getWoodType and the loader's stand-in for the abstract method answers null.
+^item minecraft:leaves2? getUnlocalizedName#\d+: 1\.12\.2=THROWS NullPointerException

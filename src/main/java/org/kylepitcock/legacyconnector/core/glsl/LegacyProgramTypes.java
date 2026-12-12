@@ -12,25 +12,32 @@ import org.kylepitcock.legacyconnector.compat.IrisState;
  * depth and blend state stay the wrapped type's. When the real shader cannot be made the wrapped type's own shader stays (unshaded).
  */
 public final class LegacyProgramTypes {
-    private record Key(RenderType base, int program) {}
+    private record Key(RenderType base, int program, float alphaRef) {}
 
     private static final Map<Key, RenderType> TYPES = new ConcurrentHashMap<>();
 
     private LegacyProgramTypes() {}
 
-    /** The type to draw with when a mod program is bound now, else {@code base} itself. */
-    public static RenderType wrap(RenderType base) {
+    /**
+     * The type to draw with when a mod program is bound now, else {@code base} itself.
+     *
+     * @param alphaRef the alpha test's reference (GL_GREATER), negative when the test is off
+     */
+    public static RenderType wrap(RenderType base, float alphaRef) {
         LegacyPrograms.Program p = LegacyPrograms.currentUsable();
         if (p == null) return base;
         LegacyPrograms.geometryWith(p);
-        return TYPES.computeIfAbsent(new Key(base, p.id()), k -> {
+        return TYPES.computeIfAbsent(new Key(base, p.id(), alphaRef), k -> {
             RenderType wrapper = new RenderType(base + "/legacy_program_" + k.program(), base.format(), base.mode(), base.bufferSize(),
                     base.affectsCrumbling(), base.sortOnUpload(), () -> {
                         base.setupRenderState();
                         LegacyPrograms.Program prog = LegacyPrograms.program(k.program());
                         if (prog != null && prog.usable()) {
                             var shader = LegacyPrograms.shaderFor(prog, base.format());
-                            if (shader != null) RenderSystem.setShader(() -> shader);
+                            if (shader != null) {
+                                shader.alphaRef(k.alphaRef());
+                                RenderSystem.setShader(() -> shader);
+                            }
                         }
                     }, base::clearRenderState) {};
             IrisState.copyBatchingClass(base, wrapper);

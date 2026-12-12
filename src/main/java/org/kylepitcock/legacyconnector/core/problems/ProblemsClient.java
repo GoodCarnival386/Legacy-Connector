@@ -236,6 +236,8 @@ final class ProblemsClient {
     private static void scanItems(Map<ModelResourceLocation, BakedModel> models, BakedModel missing) {
         Map<String, long[]> perMod = new java.util.HashMap<>();
         int checkedNames = 0, skippedNames = 0, failedNames = 0;
+        org.kylepitcock.legacyconnector.v1_7_10.adapter.ItemCallbacks.QUIET_NAMES.set(Boolean.TRUE);
+        try {
         for (var entry : BuiltInRegistries.ITEM.entrySet()) {
             ResourceLocation id = entry.getKey().location();
             if (!LegacyProblems.isLegacyNamespace(id.getNamespace())) continue;
@@ -258,6 +260,9 @@ final class ProblemsClient {
             } catch (RuntimeException | LinkageError ex) {
                 failedNames++; // a name that throws is not a missing name
             }
+        }
+        } finally {
+            org.kylepitcock.legacyconnector.v1_7_10.adapter.ItemCallbacks.QUIET_NAMES.remove();
         }
         if (skippedNames > 0 || failedNames > 0) LOG.info("Item name diagnostics checked {} items, skipped {} without a safe sample, and failed on {}",
                 checkedNames, skippedNames, failedNames);

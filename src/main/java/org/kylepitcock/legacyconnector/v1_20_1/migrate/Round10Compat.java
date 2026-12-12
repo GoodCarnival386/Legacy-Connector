@@ -1,7 +1,6 @@
 package org.kylepitcock.legacyconnector.v1_20_1.migrate;
 
 import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
 import net.minecraft.world.phys.Vec3;
 
@@ -14,7 +13,8 @@ public final class Round10Compat {
     // ---- AbstractHurtingProjectile.xPower / yPower / zPower -----------------------------------------------------------------------------------
 
     /** The acceleration vector a mod wrote last, per projectile (a field of three doubles in 1.20.1; the object is gone in 1.21.1). */
-    private static final Map<AbstractHurtingProjectile, double[]> POWER = new WeakHashMap<>();
+    // identity keys: Entity.equals compares ids, and the singleplayer client and server copies share one
+    private static final Map<AbstractHurtingProjectile, double[]> POWER = new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
     private static synchronized double[] power(AbstractHurtingProjectile p) {
         return POWER.computeIfAbsent(p, k -> {

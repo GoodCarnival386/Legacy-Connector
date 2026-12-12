@@ -230,9 +230,38 @@ public final class GlslTranslator {
         }
     }
 
+    /** Prefix of a name the mod declared that GLSL 1.50 took for itself; uniforms keep their own name towards the mod ({@link UniformDecl}). */
+    static final String RENAMED = "lc_r_";
+    /** Names 1.10/1.20 code could use for its variables that 1.50 made keywords, reserved words or (texture, inverse) built-in functions. */
+    private static final Pattern TAKEN_NAME = Pattern.compile("\\b(?!return\\b|else\\b)[A-Za-z_]\\w*\\s+(texture|inverse|smooth|flat|noperspective|layout|common|"
+            + "partition|active|filter|sample|precise|patch|subroutine)\\s*[;=,)\\[]");
+    private static final Pattern TEXCOORD_REDECLARED = Pattern.compile("\\bvarying\\s+vec4\\s+gl_TexCoord\\s*\\[\\s*\\w*\\s*\\]\\s*;");
+
+    /**
+     * The source with what only its own version allowed taken out: a redeclared {@code gl_TexCoord[n]} (the translation declares it) and, before
+     * GLSL 1.30, variables with names 1.50 took ({@code uniform sampler2D texture;}), renamed wherever the source itself declares them.
+     */
+    private static String prepare(String source) {
+        String s = TEXCOORD_REDECLARED.matcher(source).replaceAll("");
+        Matcher v = Pattern.compile("(?m)^\\s*#\\s*version\\s+(\\d+)").matcher(s);
+        if (v.find() && Integer.parseInt(v.group(1)) >= 130) return s;
+        Set<String> names = new LinkedHashSet<>();
+        Matcher m = TAKEN_NAME.matcher(s.replaceAll("(?s)/\\*.*?\\*/", " ").replaceAll("//[^\\n]*", " "));
+        while (m.find()) names.add(m.group(1));
+        if (names.isEmpty()) return s;
+        StringBuilder out = new StringBuilder();
+        for (Tok t : lex(s)) {
+            if (t.type == T.IDENT && names.contains(t.text)) out.append(RENAMED);
+            String text = t.text;
+            if (t.type == T.PP) for (String n : names) text = text.replaceAll("\\b" + n + "\\b", RENAMED + n);
+            out.append(text);
+        }
+        return out.toString();
+    }
+
     private static Info rewrite(Stage stage, String source) {
         Info in = new Info(stage);
-        List<Tok> toks = lex(source);
+        List<Tok> toks = lex(prepare(source));
         StringBuilder out = in.body;
         int n = toks.size();
         // identifiers declared by the mod itself must not be replaced (a local named like a built-in is invalid in GLSL anyway)
@@ -569,7 +598,7 @@ public final class GlslTranslator {
             if (eq >= 0) p = p.substring(0, eq).strip();
             Matcher nm = Pattern.compile("^([A-Za-z_][A-Za-z0-9_]*)\\s*(?:\\[\\s*(\\d+)\\s*\\])?$").matcher(p);
             if (nm.matches()) {
-                in.uniforms.add(new UniformDecl(type, nm.group(1), nm.group(2) == null ? 0 : Integer.parseInt(nm.group(2))));
+                in.uniforms.add(new UniformDecl(type, nm.group(1).startsWith(RENAMED) ? nm.group(1).substring(RENAMED.length()) : nm.group(1), nm.group(2) == null ? 0 : Integer.parseInt(nm.group(2))));
                 in.declared.add(nm.group(1));
             }
         }
@@ -584,6 +613,23 @@ public final class GlslTranslator {
     public static String stage(Stage stage, String source) {
         Linked l = stage == Stage.VERTEX ? link(source, null, true) : link(null, source, true);
         return stage == Stage.VERTEX ? l.vertex() : l.fragment();
+    }
+
+    /** 1.7.10's lightmap texture matrix (unit 1): lightmap coordinates 0..240 to texture space, the centre of each texel. */
+    private static final String LIGHTMAP_MATRIX = "mat4(vec4(0.00390625, 0.0, 0.0, 0.0), vec4(0.0, 0.00390625, 0.0, 0.0),"
+            + " vec4(0.0, 0.0, 0.00390625, 0.0), vec4(0.03125, 0.03125, 0.03125, 1.0))";
+
+    /**
+     * The fragment stage with the fixed-function alpha test, which ran after a mod's fragment shader in a compatibility context: fragments
+     * not above {@code lc_AlphaRef} are discarded, a negative reference turns the test off. A stage that declares its own output (GLSL 1.30)
+     * is returned as it is.
+     */
+    public static String withAlphaTest(String fragment) {
+        String out = fragment.contains("out vec4 lc_FragColor;") ? "lc_FragColor" : fragment.contains("out vec4 lc_FragData[") ? "lc_FragData[0]" : null;
+        int end = fragment.lastIndexOf('}');
+        if (out == null || end < 0) return fragment;
+        return fragment.substring(0, end).replaceFirst("#version 150\n", "#version 150\nuniform float lc_AlphaRef;\n")
+                + "    if (lc_AlphaRef >= 0.0 && !(" + out + ".a > lc_AlphaRef)) discard;\n}\n";
     }
 
     private static final String FIXED_VERTEX = """
@@ -661,7 +707,7 @@ public final class GlslTranslator {
                     + "uniform mat4 ModelViewMat;\nuniform mat4 ProjMat;\nuniform mat4 TextureMat;\n"
                     + "out vec4 lc_FrontColor;\nout float lc_FogFragCoord;\nout vec4 lc_TexCoord[" + Math.max(1, texCoords) + "];\n");
             StringBuilder extra = new StringBuilder("    lc_TexCoord[0] = TextureMat * vec4(UV0, 0.0, 1.0);\n");
-            if (texCoords > 1) extra.append("    lc_TexCoord[1] = vec4(vec2(UV2), 0.0, 1.0);\n");
+            if (texCoords > 1) extra.append("    lc_TexCoord[1] = " + LIGHTMAP_MATRIX + " * vec4(vec2(UV2), 0.0, 1.0);\n");
             for (int i = 2; i < texCoords; i++) extra.append("    lc_TexCoord[").append(i).append("] = vec4(0.0, 0.0, 0.0, 1.0);\n");
             vsCode = pre + FIXED_VERTEX.formatted(extra);
         }
@@ -742,7 +788,7 @@ public final class GlslTranslator {
         if ((n.contains("ProjMat") || ft) && !in.declared.contains("ProjMat")) pre.append("uniform mat4 ProjMat;\n");
         if (n.contains("lc_textureMatrix")) {
             pre.append("uniform mat4 TextureMat;\n");
-            pre.append("mat4 lc_textureMatrix(int i) { return i == 0 ? TextureMat : mat4(1.0); }\n");
+            pre.append("mat4 lc_textureMatrix(int i) { return i == 0 ? TextureMat : i == 1 ? " + LIGHTMAP_MATRIX + " : mat4(1.0); }\n");
         }
         if (ft) pre.append("vec4 lc_ftransform() { return ProjMat * ModelViewMat * vec4(Position, 1.0); }\n");
         if (n.contains("lc_Fog")) {

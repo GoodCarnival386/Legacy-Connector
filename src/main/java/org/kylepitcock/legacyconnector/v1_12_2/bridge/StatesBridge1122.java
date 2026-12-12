@@ -25,6 +25,7 @@ public final class StatesBridge1122 {
 
     /** The legacy block of a modern block (a legacy mod block or a vanilla one), or null. */
     public static Block legacyBlock(BlockState state) {
+        state = org.kylepitcock.legacyconnector.core.VersionTwins.as1122(state); // the same mod's block of another version reads as this version's own one
         if (state.getBlock() instanceof Legacy1122Block b) return b.legacy();
         IBlockState legacy = vanillaToLegacy(state);
         if (legacy != null) return legacy.getBlock();
@@ -35,6 +36,7 @@ public final class StatesBridge1122 {
     }
 
     public static IBlockState toLegacy(BlockState state) {
+        state = org.kylepitcock.legacyconnector.core.VersionTwins.as1122(state);
         if (state.getBlock() instanceof Legacy1122Block b) {
             try {
                 return b.legacy().getStateFromMeta(state.getValue(Legacy1122Block.META));
@@ -51,7 +53,12 @@ public final class StatesBridge1122 {
             return legacyconnector.v1_12_2.net.minecraft.init.Blocks.WATER.getDefaultState();
         }
         // a block 1.12.2 never had (a barrel, a modern mod's machine): its own stand-in, so legacy code does not see air where it stands
-        if (vanilla == null && !state.isAir()) vanilla = Vanilla1122.standInBlock(state.getBlock());
+        if (vanilla == null && !state.isAir()) {
+            vanilla = Vanilla1122.standInBlock(state.getBlock());
+            // a 1.7.10 mod's block: its metadata is the stand-in's
+            int meta = org.kylepitcock.legacyconnector.core.crossversion.CrossVersion.foreignMeta("1.12.2", state);
+            if (meta > 0) return vanilla.getStateFromMeta(meta);
+        }
         return vanilla == null ? null : vanilla.getDefaultState();
     }
 
@@ -135,7 +142,7 @@ public final class StatesBridge1122 {
             } catch (RuntimeException | LinkageError e) {
                 meta = 0;
             }
-            return SubtypeBlocks1122.canonical(b.defaultBlockState().setValue(Legacy1122Block.META, meta));
+            return SubtypeBlocks1122.canonical(b.stateForMeta(meta));
         }
         if (legacy.mcc$modern instanceof net.minecraft.world.level.block.Block vanilla) {
             if (state.getPropertyKeys().isEmpty()) return vanilla.defaultBlockState();
@@ -148,6 +155,9 @@ public final class StatesBridge1122 {
                 if (id >= 0) {
                     BlockState flat = VanillaFlattening.state(id, legacy.getMetaFromState(state) & 15);
                     if (flat != null && !flat.isAir()) out = flat;
+                } else {
+                    BlockState foreign = org.kylepitcock.legacyconnector.core.crossversion.CrossVersion.foreignState("1.12.2", vanilla, legacy.getMetaFromState(state) & 15);
+                    if (foreign != null && !foreign.isAir()) out = foreign;
                 }
             } catch (RuntimeException | LinkageError e) {
                 // the block's default state

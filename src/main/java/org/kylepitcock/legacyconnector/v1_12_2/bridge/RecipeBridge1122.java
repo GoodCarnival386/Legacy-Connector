@@ -227,7 +227,7 @@ public final class RecipeBridge1122 {
     }
 
     private static JsonElement result(ItemStack output) {
-        net.minecraft.world.item.ItemStack modern = Stacks1122.toModern(output).copy();
+        net.minecraft.world.item.ItemStack modern = org.kylepitcock.legacyconnector.core.VersionTwins.result(Stacks1122.toModern(output).copy());
         if (modern.isEmpty()) throw new IllegalArgumentException("empty result");
         if (modern.getCount() > modern.getMaxStackSize()) modern.setCount(modern.getMaxStackSize());
         var ops = RegistryOps.create(JsonOps.INSTANCE, RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY));
@@ -272,6 +272,7 @@ public final class RecipeBridge1122 {
             var twin = TwinOres1122.deepslateForm(BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(id)));
             if (twin != null) ids.add(BuiltInRegistries.ITEM.getKey(twin).toString());
         }
+        org.kylepitcock.legacyconnector.core.VersionTwins.widen(ids); // the same item of the mod's other legacy version
         if (ids.isEmpty()) return null;
         if (ids.size() == 1) {
             JsonObject j = new JsonObject();
@@ -339,12 +340,46 @@ public final class RecipeBridge1122 {
             }
         }
         for (String name : TAG_NAMES) tags.computeIfAbsent(name, k -> new LinkedHashSet<>());
+        // as the 1.7.10 export: a grouped common tag is also listed in its parent (c:ingots holds c:ingots/tin), and the blocks of mirrored
+        // tags (storage blocks, logs, planks, saplings, wooden slabs and stairs) get the block tag. Ores have their block tags from ToolTags1122.
+        var items = new org.kylepitcock.legacyconnector.v1_7_10.bridge.CommonTags();
+        Map<String, Set<String>> blockTags = new LinkedHashMap<>();
+        Map<String, Set<String>> itemsOfBlock = null;
         for (var e : tags.entrySet()) {
             var tag = OreDictBridge.tagFor(e.getKey());
+            items.add(tag.toString(), e.getValue());
+            if (tags.get(e.getKey()).isEmpty()) items.tags().computeIfAbsent(tag.toString(), k -> new LinkedHashSet<>());
+            if (!org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockTagMirror.mirrored(tag) || tag.toString().startsWith("c:ores")) continue;
+            if (itemsOfBlock == null) itemsOfBlock = itemsOfBlocks();
+            // a 1.12 block holds all its subtypes: it takes the tag only when every item of the block has it (a block of copper and tin is no copper block)
+            for (var b : itemsOfBlock.entrySet()) {
+                if (!b.getKey().startsWith("minecraft:") && e.getValue().containsAll(b.getValue()) && !java.util.Collections.disjoint(e.getValue(), b.getValue())) {
+                    blockTags.computeIfAbsent(tag.toString(), k -> new LinkedHashSet<>()).add(b.getKey());
+                }
+            }
+        }
+        items.tags().forEach((tag, ids) -> writeTag(out, "item", tag, ids));
+        blockTags.forEach((tag, ids) -> writeTag(out, "block", tag, ids));
+    }
+
+    /** Each modern block of a block item, by id, with the ids of every item that places it. */
+    private static Map<String, Set<String>> itemsOfBlocks() {
+        Map<String, Set<String>> out = new LinkedHashMap<>();
+        for (var item : BuiltInRegistries.ITEM) {
+            if (item instanceof net.minecraft.world.item.BlockItem bi) {
+                out.computeIfAbsent(BuiltInRegistries.BLOCK.getKey(bi.getBlock()).toString(), k -> new LinkedHashSet<>()).add(BuiltInRegistries.ITEM.getKey(item).toString());
+            }
+        }
+        return out;
+    }
+
+    private static void writeTag(Map<String, Supplier<byte[]>> out, String kind, String tagName, Set<String> ids) {
+        var tag = net.minecraft.resources.ResourceLocation.parse(tagName);
+        {
             JsonObject json = new JsonObject();
             json.addProperty("replace", false);
             JsonArray values = new JsonArray();
-            for (String id : e.getValue()) {
+            for (String id : ids) {
                 JsonObject v = new JsonObject();
                 v.addProperty("id", id);
                 v.addProperty("required", false);
@@ -352,7 +387,7 @@ public final class RecipeBridge1122 {
             }
             json.add("values", values);
             byte[] bytes = GSON.toJson(json).getBytes(StandardCharsets.UTF_8);
-            out.merge("data/" + tag.getNamespace() + "/tags/item/" + tag.getPath() + ".json", () -> bytes, (a, b) -> a);
+            out.merge("data/" + tag.getNamespace() + "/tags/" + kind + "/" + tag.getPath() + ".json", () -> bytes, (a, b) -> a);
         }
     }
 }
