@@ -85,7 +85,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     public void mcc$bind(net.minecraft.world.item.ItemStack backing) {
         this.mcc$backing = backing;
         this.mcc$seenData = backing.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-        this.mcc$seenStored = backing.get(net.minecraft.core.component.DataComponents.STORED_ENCHANTMENTS);
+        this.mcc$seenStored = backing.get(org.kylepitcock.legacyconnector.v1_12_2.bridge.StoredEnchantments1122.typeFor(backing));
         this.mcc$seenBook = backing.get(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT);
         this.mcc$seenTag = stackTagCompound == null ? null : stackTagCompound.mcc$modern().copy();
     }
@@ -137,8 +137,9 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
             stackTagCompound = data == null ? null : new NBTTagCompound(data.copyTag());
             mcc$seenTag = stackTagCompound == null ? null : stackTagCompound.mcc$modern().copy();
         }
-        if (b.getItem() == net.minecraft.world.item.Items.ENCHANTED_BOOK) {
-            var stored = b.get(net.minecraft.core.component.DataComponents.STORED_ENCHANTMENTS);
+        {
+            // a book's stored enchantments, any other item's own enchantments (ench)
+            var stored = b.get(org.kylepitcock.legacyconnector.v1_12_2.bridge.StoredEnchantments1122.typeFor(b));
             var current = stackTagCompound == null ? null : stackTagCompound.mcc$modern();
             if ((dataChanged || !java.util.Objects.equals(stored, mcc$seenStored)) && java.util.Objects.equals(current, mcc$seenTag)) {
                 var merged = org.kylepitcock.legacyconnector.v1_12_2.bridge.StoredEnchantments1122.mergeFromModern(b, current);
@@ -174,9 +175,10 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         if (java.util.Objects.equals(now, mcc$seenTag == null || mcc$seenTag.isEmpty() ? null : mcc$seenTag)) {
             if (mcc$storedPending) {
                 var pending = now == null ? new net.minecraft.nbt.CompoundTag() : now.copy();
-                if (!pending.contains("StoredEnchantments", 9)) pending.put("StoredEnchantments", new net.minecraft.nbt.ListTag());
-                mcc$storedPending = !org.kylepitcock.legacyconnector.v1_12_2.bridge.StoredEnchantments1122.toModern(pending, b);
-                mcc$seenStored = b.get(net.minecraft.core.component.DataComponents.STORED_ENCHANTMENTS);
+                String key = org.kylepitcock.legacyconnector.v1_12_2.bridge.StoredEnchantments1122.keyFor(b);
+                if (!pending.contains(key, 9)) pending.put(key, new net.minecraft.nbt.ListTag());
+                mcc$storedPending = !org.kylepitcock.legacyconnector.v1_12_2.bridge.StoredEnchantments1122.anyToModern(pending, b);
+                mcc$seenStored = b.get(org.kylepitcock.legacyconnector.v1_12_2.bridge.StoredEnchantments1122.typeFor(b));
             }
             return;
         }
@@ -230,15 +232,15 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
             if (was.contains("Name", 8) && !is.contains("Name", 8)) b.remove(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
             if (was.contains("Lore", 9) && !is.contains("Lore", 9)) b.remove(net.minecraft.core.component.DataComponents.LORE);
         }
-        if (b.getItem() == net.minecraft.world.item.Items.ENCHANTED_BOOK
-                && !java.util.Objects.equals(before == null ? null : before.get("StoredEnchantments"), now == null ? null : now.get("StoredEnchantments"))) {
-            if (now == null || !now.contains("StoredEnchantments", 9)) {
+        String enchKey = org.kylepitcock.legacyconnector.v1_12_2.bridge.StoredEnchantments1122.keyFor(b);
+        if (!java.util.Objects.equals(before == null ? null : before.get(enchKey), now == null ? null : now.get(enchKey))) {
+            if (now == null || !now.contains(enchKey, 9)) {
                 now = now == null ? new net.minecraft.nbt.CompoundTag() : now.copy();
-                now.put("StoredEnchantments", new net.minecraft.nbt.ListTag());
+                now.put(enchKey, new net.minecraft.nbt.ListTag());
             }
-            mcc$storedPending = !org.kylepitcock.legacyconnector.v1_12_2.bridge.StoredEnchantments1122.toModern(now, b);
+            mcc$storedPending = !org.kylepitcock.legacyconnector.v1_12_2.bridge.StoredEnchantments1122.anyToModern(now, b);
         }
-        mcc$seenStored = b.get(net.minecraft.core.component.DataComponents.STORED_ENCHANTMENTS);
+        mcc$seenStored = b.get(org.kylepitcock.legacyconnector.v1_12_2.bridge.StoredEnchantments1122.typeFor(b));
         if (!org.kylepitcock.legacyconnector.v1_12_2.bridge.WrittenBooks1122.sameFields(before, now))
             mcc$seenBook = b.get(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT);
         mcc$seenData = b.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);

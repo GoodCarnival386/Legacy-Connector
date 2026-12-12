@@ -378,6 +378,55 @@ public class Legacy1122RailBlock extends BaseRailBlock implements Legacy1122Bloc
     }
 
     @Override
+    public int getFlammability(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.core.Direction direction) {
+        Legacy1122BlockCore c = core;
+        return c == null ? super.getFlammability(state, level, pos, direction) : c.getFlammability(state, level, pos, direction);
+    }
+
+    @Override
+    public int getFireSpreadSpeed(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.core.Direction direction) {
+        Legacy1122BlockCore c = core;
+        return c == null ? super.getFireSpreadSpeed(state, level, pos, direction) : c.getFireSpreadSpeed(state, level, pos, direction);
+    }
+
+    @Override
+    public boolean isFlammable(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.core.Direction direction) {
+        Legacy1122BlockCore c = core;
+        return c == null ? super.isFlammable(state, level, pos, direction) : c.isFlammable(state, level, pos, direction);
+    }
+
+    @Override
+    public net.neoforged.neoforge.common.util.TriState canSustainPlant(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.core.Direction facing, BlockState plant) {
+        Legacy1122BlockCore c = core;
+        return c == null ? super.canSustainPlant(state, level, pos, facing, plant) : c.canSustainPlant(state, level, pos, facing, plant);
+    }
+
+    @Override
+    public void onBlockExploded(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        Legacy1122BlockCore c = core;
+        if (c == null) super.onBlockExploded(state, level, pos, explosion);
+        else c.onBlockExploded(state, level, pos, explosion);
+    }
+
+    @Override
+    public float getEnchantPowerBonus(BlockState state, LevelReader level, BlockPos pos) {
+        Legacy1122BlockCore c = core;
+        return c == null ? super.getEnchantPowerBonus(state, level, pos) : c.getEnchantPowerBonus(state, level, pos);
+    }
+
+    @Override
+    public boolean canEntityDestroy(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, Entity entity) {
+        Legacy1122BlockCore c = core;
+        return c == null ? super.canEntityDestroy(state, level, pos, entity) : c.canEntityDestroy(state, level, pos, entity);
+    }
+
+    @Override
+    public net.minecraft.world.level.pathfinder.PathType getBlockPathType(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, @javax.annotation.Nullable net.minecraft.world.entity.Mob mob) {
+        Legacy1122BlockCore c = core;
+        return c == null ? super.getBlockPathType(state, level, pos, mob) : c.getBlockPathType(state, level, pos, mob);
+    }
+
+    @Override
     protected net.minecraft.world.phys.shapes.VoxelShape getBlockSupportShape(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos) {
         Legacy1122BlockCore c = core;
         return c == null ? super.getBlockSupportShape(state, getter, pos) : c.getBlockSupportShape(state, getter, pos);
@@ -629,6 +678,46 @@ public class Legacy1122RailBlock extends BaseRailBlock implements Legacy1122Bloc
     @Override
     public boolean mcc$super$isFireSource(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos, net.minecraft.core.Direction side) {
         return super.isFireSource(state, level, pos, side);
+    }
+
+    @Override
+    public int mcc$super$getFlammability(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.core.Direction direction) {
+        return super.getFlammability(state, level, pos, direction);
+    }
+
+    @Override
+    public int mcc$super$getFireSpreadSpeed(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.core.Direction direction) {
+        return super.getFireSpreadSpeed(state, level, pos, direction);
+    }
+
+    @Override
+    public boolean mcc$super$isFlammable(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.core.Direction direction) {
+        return super.isFlammable(state, level, pos, direction);
+    }
+
+    @Override
+    public net.neoforged.neoforge.common.util.TriState mcc$super$canSustainPlant(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.core.Direction facing, BlockState plant) {
+        return super.canSustainPlant(state, level, pos, facing, plant);
+    }
+
+    @Override
+    public void mcc$super$onBlockExploded(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        super.onBlockExploded(state, level, pos, explosion);
+    }
+
+    @Override
+    public float mcc$super$getEnchantPowerBonus(BlockState state, LevelReader level, BlockPos pos) {
+        return super.getEnchantPowerBonus(state, level, pos);
+    }
+
+    @Override
+    public boolean mcc$super$canEntityDestroy(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, Entity entity) {
+        return super.canEntityDestroy(state, level, pos, entity);
+    }
+
+    @Override
+    public net.minecraft.world.level.pathfinder.PathType mcc$super$getBlockPathType(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, @javax.annotation.Nullable net.minecraft.world.entity.Mob mob) {
+        return super.getBlockPathType(state, level, pos, mob);
     }
 
     @Override

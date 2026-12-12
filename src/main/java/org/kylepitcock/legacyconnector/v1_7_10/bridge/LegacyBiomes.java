@@ -176,6 +176,13 @@ public final class LegacyBiomes {
      * {@code #minecraft:is_overworld}, ...): a legacy biome joins every tag that contains the vanilla biome it is modelled on.
      */
     private static void contributeTags(Map<String, Supplier<byte[]>> out) {
+        Map<String, String> templates = new java.util.LinkedHashMap<>();
+        for (BiomeGenBase b : modBiomes()) templates.put(b.mcc$modernId().toString(), "minecraft:" + templateFor(b));
+        contributeTags(out, templates);
+    }
+
+    /** Biome tags for legacy biomes of any version: each modern biome id joins the tags of its vanilla template ({@code minecraft:plains}). */
+    public static void contributeTags(Map<String, Supplier<byte[]>> out, Map<String, String> templateOf) {
         boolean cache = org.kylepitcock.legacyconnector.core.LegacyConfig.perfBiomeJarCache();
         List<net.minecraft.tags.TagKey<net.minecraft.world.level.biome.Biome>> keys = cache ? TAG_KEYS : null;
         if (keys == null) keys = biomeTagKeys();
@@ -183,8 +190,8 @@ public final class LegacyBiomes {
         // the members of the vanilla and NeoForge biome tags come from their jars, the same for the whole session
         Map<String, java.util.Set<String>> memberCache = cache ? TAG_MEMBERS : new HashMap<>();
         Map<String, List<String>> membership = new HashMap<>();
-        for (BiomeGenBase b : modBiomes()) {
-            String template = "minecraft:" + templateFor(b);
+        for (var biome : templateOf.entrySet()) {
+            String template = biome.getValue();
             for (var key : keys) {
                 java.util.Set<String> members;
                 synchronized (memberCache) {
@@ -192,7 +199,7 @@ public final class LegacyBiomes {
                 }
                 if (!members.contains(template)) continue;
                 membership.computeIfAbsent("data/" + key.location().getNamespace() + "/tags/worldgen/biome/" + key.location().getPath() + ".json", k -> new ArrayList<>())
-                        .add(b.mcc$modernId().toString());
+                        .add(biome.getKey());
             }
         }
         writeTags(out, membership);

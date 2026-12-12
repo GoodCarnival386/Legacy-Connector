@@ -115,7 +115,23 @@ public interface Legacy1122BlockHostBase {
 
     boolean mcc$super$canHarvestBlock(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos, Player player);
 
-    boolean mcc$super$isFireSource(BlockState state, LevelReader level, BlockPos pos, net.minecraft.core.Direction side);
+    boolean mcc$super$isFireSource(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos, net.minecraft.core.Direction side);
+
+    int mcc$super$getFlammability(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.core.Direction direction);
+
+    int mcc$super$getFireSpreadSpeed(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.core.Direction direction);
+
+    boolean mcc$super$isFlammable(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.core.Direction direction);
+
+    net.neoforged.neoforge.common.util.TriState mcc$super$canSustainPlant(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.core.Direction facing, BlockState plant);
+
+    void mcc$super$onBlockExploded(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.Explosion explosion);
+
+    float mcc$super$getEnchantPowerBonus(BlockState state, LevelReader level, BlockPos pos);
+
+    boolean mcc$super$canEntityDestroy(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, Entity entity);
+
+    net.minecraft.world.level.pathfinder.PathType mcc$super$getBlockPathType(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, @javax.annotation.Nullable net.minecraft.world.entity.Mob mob);
 
     net.minecraft.world.phys.shapes.VoxelShape mcc$super$getBlockSupportShape(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos);
 

@@ -65,6 +65,10 @@ public final class Stacks1122 {
             out.remove(DataComponents.WRITTEN_BOOK_CONTENT);
         if (modern == net.minecraft.world.item.Items.ENCHANTED_BOOK && tag != null)
             StoredEnchantments1122.toModern(tag.mcc$modern(), out);
+        // what 1.12 code enchanted (loot, trades, mob gear, rewards): the modern enchantments, so they glint and work
+        else if (tag != null && tag.mcc$modern().contains("ench", 9))
+            StoredEnchantments1122.enchToModern(tag.mcc$modern(), out);
+        if (tag != null && out.getItem() instanceof net.minecraft.world.item.SpawnEggItem) out = spawnEggToModern(tag.mcc$modern(), out);
         for (Hook hook : HOOKS) out = hook.toModern(stack, out);
         return out;
     }
@@ -145,6 +149,29 @@ public final class Stacks1122 {
      * 1.12's writable book tags (pages) as the modern book components (written books: WrittenBooks1122): a book a mod writes or hands out (Thaumcraft's
      * dream journal) opened empty. Signed pages are JSON text components or plain strings. The tag itself stays for legacy code.
      */
+    /**
+     * 1.12's spawn egg was one item whose {@code EntityTag} named the entity (ItemMonsterPlacer.applyEntityIdToItemStack): the modern egg of that
+     * entity, or, for an entity without one, the egg with the entity in its entity data (which the modern egg spawns).
+     */
+    static net.minecraft.world.item.ItemStack spawnEggToModern(net.minecraft.nbt.CompoundTag data, net.minecraft.world.item.ItemStack out) {
+        if (!data.contains("EntityTag", 10)) return out;
+        var entityTag = data.getCompound("EntityTag").copy();
+        String id = entityTag.getString("id");
+        if (id.isEmpty()) return out;
+        String modernId = Registries1122.modernEntityId(id);
+        var key = net.minecraft.resources.ResourceLocation.tryParse(modernId);
+        var type = key == null ? null : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(key).orElse(null);
+        if (type == null) return out;
+        var egg = net.minecraft.world.item.SpawnEggItem.byId(type);
+        if (egg != null && egg != out.getItem()) out = out.transmuteCopy(egg, out.getCount());
+        entityTag.remove("id");
+        if (egg == null || !entityTag.isEmpty()) {
+            entityTag.putString("id", modernId);
+            out.set(DataComponents.ENTITY_DATA, CustomData.of(entityTag));
+        }
+        return out;
+    }
+
     public static void bookToModern(net.minecraft.nbt.CompoundTag data, net.minecraft.world.item.ItemStack out) {
         if (!data.contains("pages", 9)) return;
         var pages = data.getList("pages", 8);
@@ -385,6 +412,8 @@ public final class Stacks1122 {
         var potion = stack.get(DataComponents.POTION_CONTENTS);
         if (potion != null && isPotionItem(stack.getItem())) potionFromModern(potion, out);
         if (stack.getItem() == net.minecraft.world.item.Items.ENCHANTED_BOOK) StoredEnchantments1122.fromModern(stack, out);
+        // the item's modern enchantments (enchanting table, anvil, modern loot) as its ench list, which 1.12 code reads
+        else if (stack.isEnchanted() || stack.getComponentsPatch().get(DataComponents.ENCHANTMENTS) != null) StoredEnchantments1122.enchFromModern(stack, out);
         if (standIn) keepComponents(stack, out);
         else out.mcc$modernExtra = modernOnly(stack);
         out.mcc$capKey(stack);

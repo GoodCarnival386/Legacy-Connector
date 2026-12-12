@@ -118,6 +118,14 @@ public final class Legacy1122BlockCore {
     private final boolean dropWithChance;
     private final boolean pickBlock;
     private final boolean explosionResistance;
+    private final boolean flammability;
+    private final boolean fireSpread;
+    private final boolean flammable;
+    private final boolean sustainsPlants;
+    private final boolean customExplosion;
+    private final boolean enchantBonus;
+    private final boolean entityDestroy;
+    private final boolean pathNode;
     private final boolean powerSource;
     private final boolean expDrop;
     private final boolean weakPower;
@@ -186,6 +194,16 @@ public final class Legacy1122BlockCore {
         this.strongPower = overrides(legacy, "getStrongPower", S, A, P, EnumFacing.class);
         this.explosionResistance = overrides(legacy, "getExplosionResistance", W, P, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class,
                 legacyconnector.v1_12_2.net.minecraft.world.Explosion.class);
+        Class<?> E = legacyconnector.v1_12_2.net.minecraft.entity.Entity.class;
+        this.flammability = overrides(legacy, "getFlammability", A, P, EnumFacing.class);
+        this.fireSpread = overrides(legacy, "getFireSpreadSpeed", A, P, EnumFacing.class);
+        this.flammable = overrides(legacy, "isFlammable", A, P, EnumFacing.class);
+        this.sustainsPlants = overrides(legacy, "canSustainPlant", S, A, P, EnumFacing.class, legacyconnector.v1_12_2.net.minecraftforge.common.IPlantable.class);
+        this.customExplosion = overrides(legacy, "onBlockExploded", W, P, legacyconnector.v1_12_2.net.minecraft.world.Explosion.class);
+        this.enchantBonus = overrides(legacy, "getEnchantPowerBonus", W, P);
+        this.entityDestroy = overrides(legacy, "canEntityDestroy", S, A, P, E);
+        this.pathNode = overrides(legacy, "getAiPathNodeType", S, A, P) || overrides(legacy, "getAiPathNodeType", S, A, P, legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving.class)
+                || legacy instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockDoor || legacy instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockFenceGate;
         host.mcc$registerDefaultState(host.mcc$synced(block.getStateDefinition().any().setValue(META, 0)));
     }
 
@@ -1010,6 +1028,183 @@ public final class Legacy1122BlockCore {
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("isFireSource", legacy, e, null);
             return false;
+        }
+    }
+
+    // ------------------------------------------------------------------ Forge hooks the 1.7.10 adapter has too
+
+    private static EnumFacing facing(net.minecraft.core.Direction d) {
+        return d == null ? null : EnumFacing.mcc$of(d);
+    }
+
+    /** Forge's {@code getFlammability}: how easily fire burns the block away, by the block's own rule. */
+    @HostOverride
+    public int getFlammability(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.core.Direction direction) {
+        if (!flammability) return host.mcc$super$getFlammability(state, level, pos, direction);
+        try {
+            return legacy.getFlammability(WorldBridge1122.access(level), pos(pos), facing(direction));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getFlammability", legacy, e, null);
+            return 0;
+        }
+    }
+
+    /** Forge's {@code getFireSpreadSpeed}: how easily fire spreads to the block. */
+    @HostOverride
+    public int getFireSpreadSpeed(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.core.Direction direction) {
+        if (!fireSpread) return host.mcc$super$getFireSpreadSpeed(state, level, pos, direction);
+        try {
+            return legacy.getFireSpreadSpeed(WorldBridge1122.access(level), pos(pos), facing(direction));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getFireSpreadSpeed", legacy, e, null);
+            return 0;
+        }
+    }
+
+    @HostOverride
+    public boolean isFlammable(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.core.Direction direction) {
+        if (flammable) {
+            try {
+                return legacy.isFlammable(WorldBridge1122.access(level), pos(pos), facing(direction));
+            } catch (RuntimeException | LinkageError e) {
+                LegacyCall.failed("isFlammable", legacy, e, null);
+                return false;
+            }
+        }
+        return flammability ? getFlammability(state, level, pos, direction) > 0 : host.mcc$super$isFlammable(state, level, pos, direction);
+    }
+
+    /**
+     * Forge's {@code canSustainPlant}: whether a plant grows on the block. A legacy plant is asked as itself; a modern plant (vanilla saplings, crops,
+     * flowers) as the legacy plant type of its kind, so the soil's rule answers for it too.
+     */
+    @HostOverride
+    public net.neoforged.neoforge.common.util.TriState canSustainPlant(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos,
+            net.minecraft.core.Direction facing, BlockState plant) {
+        if (!sustainsPlants) return host.mcc$super$canSustainPlant(state, level, pos, facing, plant);
+        legacyconnector.v1_12_2.net.minecraftforge.common.IPlantable plantable;
+        if (plant.getBlock() instanceof Legacy1122Block adapter) {
+            if (!(adapter.legacy() instanceof legacyconnector.v1_12_2.net.minecraftforge.common.IPlantable p)) return host.mcc$super$canSustainPlant(state, level, pos, facing, plant);
+            plantable = p;
+        } else {
+            plantable = ModernPlant.of(plant);
+            if (plantable == null) return host.mcc$super$canSustainPlant(state, level, pos, facing, plant);
+        }
+        try {
+            boolean ok = legacy.canSustainPlant(state(state), WorldBridge1122.access(level), pos(pos), facing(facing), plantable);
+            return ok ? net.neoforged.neoforge.common.util.TriState.TRUE : net.neoforged.neoforge.common.util.TriState.FALSE;
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("canSustainPlant", legacy, e, null);
+            return net.neoforged.neoforge.common.util.TriState.DEFAULT;
+        }
+    }
+
+    /** A modern plant block seen as the 1.12 {@code IPlantable} a soil's {@code canSustainPlant} asks about. */
+    private record ModernPlant(BlockState plant, legacyconnector.v1_12_2.net.minecraftforge.common.EnumPlantType type)
+            implements legacyconnector.v1_12_2.net.minecraftforge.common.IPlantable {
+        static ModernPlant of(BlockState plant) {
+            var block = plant.getBlock();
+            if (block instanceof net.minecraft.world.level.block.NetherWartBlock) return new ModernPlant(plant, legacyconnector.v1_12_2.net.minecraftforge.common.EnumPlantType.Nether);
+            if (block instanceof net.minecraft.world.level.block.CropBlock || block instanceof net.minecraft.world.level.block.StemBlock) {
+                return new ModernPlant(plant, legacyconnector.v1_12_2.net.minecraftforge.common.EnumPlantType.Crop);
+            }
+            if (block instanceof net.minecraft.world.level.block.CactusBlock || block instanceof net.minecraft.world.level.block.DeadBushBlock) {
+                return new ModernPlant(plant, legacyconnector.v1_12_2.net.minecraftforge.common.EnumPlantType.Desert);
+            }
+            if (block instanceof net.minecraft.world.level.block.SugarCaneBlock) return new ModernPlant(plant, legacyconnector.v1_12_2.net.minecraftforge.common.EnumPlantType.Beach);
+            if (block instanceof net.minecraft.world.level.block.BushBlock) return new ModernPlant(plant, legacyconnector.v1_12_2.net.minecraftforge.common.EnumPlantType.Plains);
+            return null;
+        }
+
+        @Override
+        public legacyconnector.v1_12_2.net.minecraftforge.common.EnumPlantType getPlantType(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world,
+                legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+            return type;
+        }
+
+        @Override
+        public IBlockState getPlant(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+            return state(plant);
+        }
+    }
+
+    /** Forge's {@code onBlockExploded}: the block's own reaction to being blown up (a mod's bomb block, a block that leaves another behind). */
+    @HostOverride
+    public void onBlockExploded(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        if (!customExplosion) {
+            host.mcc$super$onBlockExploded(state, level, pos, explosion);
+            return;
+        }
+        try {
+            World world = world(level);
+            var center = explosion.center();
+            legacy.onBlockExploded(world, pos(pos), new legacyconnector.v1_12_2.net.minecraft.world.Explosion(world, null, center.x, center.y, center.z,
+                    explosion.radius(), false, true));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("onBlockExploded", legacy, e, null);
+            host.mcc$super$onBlockExploded(state, level, pos, explosion);
+        }
+    }
+
+    /** Forge's {@code getEnchantPowerBonus}: a mod's bookshelf powers the enchanting table. */
+    @HostOverride
+    public float getEnchantPowerBonus(BlockState state, LevelReader level, BlockPos pos) {
+        if (!enchantBonus || !(level instanceof Level l)) return host.mcc$super$getEnchantPowerBonus(state, level, pos);
+        try {
+            return legacy.getEnchantPowerBonus(world(l), pos(pos));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getEnchantPowerBonus", legacy, e, null);
+            return 0.0F;
+        }
+    }
+
+    /** Forge's {@code canEntityDestroy}: whether the dragon or the wither may break the block. */
+    @HostOverride
+    public boolean canEntityDestroy(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, Entity entity) {
+        if (!entityDestroy) return host.mcc$super$canEntityDestroy(state, level, pos, entity);
+        try {
+            return legacy.canEntityDestroy(state(state), WorldBridge1122.access(level), pos(pos), EntityBridge1122.wrap(entity));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("canEntityDestroy", legacy, e, null);
+            return true;
+        }
+    }
+
+    /**
+     * Mob pathing: the block's own {@code getAiPathNodeType}, and mods' doors and fence gates as doors and gates (villagers and zombies open
+     * wooden doors, mobs walk through open gates), as the 1.7.10 adapter does.
+     */
+    @HostOverride
+    public net.minecraft.world.level.pathfinder.PathType getBlockPathType(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos,
+            @javax.annotation.Nullable net.minecraft.world.entity.Mob mob) {
+        if (!pathNode) return host.mcc$super$getBlockPathType(state, level, pos, mob);
+        try {
+            var access = WorldBridge1122.access(level);
+            IBlockState legacyState = state(state);
+            var node = legacy.getAiPathNodeType(legacyState, access, pos(pos),
+                    mob == null ? null : EntityBridge1122.wrap(mob) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving l ? l : null);
+            if (node == null) {
+                IBlockState actual = legacy.getActualState(legacyState, access, pos(pos));
+                if (legacy instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockDoor) {
+                    boolean open = actual.getValue(legacyconnector.v1_12_2.net.minecraft.block.BlockDoor.OPEN);
+                    if (open) return net.minecraft.world.level.pathfinder.PathType.DOOR_OPEN;
+                    return legacy.getMaterialLegacy() == legacyconnector.v1_12_2.net.minecraft.block.material.Material.IRON
+                            ? net.minecraft.world.level.pathfinder.PathType.DOOR_IRON_CLOSED : net.minecraft.world.level.pathfinder.PathType.DOOR_WOOD_CLOSED;
+                }
+                if (legacy instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockFenceGate) {
+                    return actual.getValue(legacyconnector.v1_12_2.net.minecraft.block.BlockFenceGate.OPEN) ? net.minecraft.world.level.pathfinder.PathType.OPEN
+                            : net.minecraft.world.level.pathfinder.PathType.FENCE;
+                }
+                return host.mcc$super$getBlockPathType(state, level, pos, mob);
+            }
+            return switch (node.name()) {
+                case "DANGER_CACTUS" -> net.minecraft.world.level.pathfinder.PathType.DANGER_OTHER;
+                case "DAMAGE_CACTUS" -> net.minecraft.world.level.pathfinder.PathType.DAMAGE_OTHER;
+                default -> net.minecraft.world.level.pathfinder.PathType.valueOf(node.name());
+            };
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getAiPathNodeType", legacy, e, null);
+            return host.mcc$super$getBlockPathType(state, level, pos, mob);
         }
     }
 
