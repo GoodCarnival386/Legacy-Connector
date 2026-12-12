@@ -74,6 +74,56 @@ loader picks the tile. The loader's `CtmBridge` converts the two sheet types tha
 image beside an OptiFine-format `ctm.properties` (`method=random` / `method=repeat`) under `assets/minecraft/optifine/ctm/legacyconnector/`, which
 the modern connected textures mod Continuity (NeoForge build) reads. Without Continuity the first tile shows. The CTM mod's `ctm` type (the bulk of Chisel's textures: the sprite plus a 32x32 sheet of quarter pieces named in `textures`) is cut into five `ctm_compact` tiles (unconnected, full, vertical, horizontal, inner corner; the piece table is from the CTM mod's `CTMLogic.submapOffsets` and Continuity's `getSpriteIndex`). `CTMH`, `pillar` and `sctm` keep their plain sprite.
 
+## Legacy shader programs
+
+1.7.10 and 1.12.2 mods compile their own GLSL (`#version 120` or none: `gl_Vertex`, `gl_Color`, `gl_MultiTexCoord0`,
+`gl_ModelViewProjectionMatrix`, `ftransform()`, `texture2D`, `varying`/`attribute`, `gl_FragColor`, `gl_TexCoord[]`...) through `GL20`,
+`ARBShaderObjects` and `OpenGlHelper` (Botania's Gaia Guardian, Avaritia's cosmic armour, Mystcraft's link panel, Betweenlands' world
+shader, NTM's effects, Fisk's Superheroes). The game runs a GL 3.2 core context. `render.legacyShaders` (default on, see
+[Configuration](Configuration.md)) makes them work; off, programs "link" and are never used and `ContextCapabilities`/`OpenGlHelper`
+report no shader support (the old behaviour: mods draw their fixed-function fallbacks).
+
+**Translator** (`core/glsl/GlslTranslator`, pure Java, unit tested with synthetic sources and, when the jars are around, the real
+shaders of the mods). A program is translated as a pair at `glLinkProgram` (built-in varyings must agree between the stages) to `#version 150`:
+`attribute`/`varying` become `in`/`out`, `texture2D`/`texture2DLod`/`textureCube`/`shadow2D`... become `texture*`, `gl_FragColor` and
+`gl_FragData[n]` become declared outputs, `#extension` lines go. The fixed-function built-ins map to what the game's vertex formats
+carry: `gl_Vertex` = `Position`, `gl_Color` = `Color`, `gl_Normal` = `Normal`, `gl_MultiTexCoord0` = `UV0`, `gl_MultiTexCoord1` = the lightmap `UV2`
+(0..240 like the old raw coordinates), `gl_ModelViewMatrix`/`gl_ProjectionMatrix`/`gl_ModelViewProjectionMatrix`/`gl_NormalMatrix`/`ftransform()` =
+the game's `ModelViewMat`/`ProjMat`, `gl_TextureMatrix[0]` = `TextureMat`, `gl_TexCoord[n]`, `gl_FrontColor`, `gl_FogFragCoord` are declared stage
+interfaces, and `gl_Fog`, `gl_LightSource[]`, `gl_LightModel`, `gl_FrontMaterial`, `gl_FrontLightProduct[]` are uniform structs the layer sets
+(fog from the game's fog, lights and material at GL's initial values: the layer has no emulated `glLight` state). A fragment input the vertex stage never
+writes becomes a plain variable (as undefined as it was), and a program with only one stage gets the other as the fixed-function pipeline did
+(transform, colour, texture coordinate and fog; colour times texture).
+
+**Programs** (`core/glsl/LegacyPrograms`, entry points `compat/jdk/GlCompat`, `OpenGlHelper` of both versions): shader and program objects are
+virtual ids, valid on any thread (mods set programs up on loading threads, where a driver call would abort the JVM). Compile status is the
+translation's; at link the render thread also compiles the translated program for real (entity vertex format) and reports the driver's log through
+`glGetProgramInfoLog`/`glGetInfoLogARB`, so a mod's own "did it link" check is truthful. Uniform locations are virtual indices (only declared
+uniforms have one, array elements and struct members are looked up by name); values are kept and uploaded to the real program whenever a draw applies
+it. A program that does not translate or compile stays unshaded: its draws use the game's shader, it is logged once (`LegacyConnector/Shaders`,
+first 40 problems) and nothing throws.
+
+**Drawing** (`LegacyProgramTypes`, `LegacyProgramShader`): while a mod program is bound (`glUseProgram`), `RenderContext.stated` wraps the
+render type the emulation chose into one whose setup, after the original's, replaces the shader by the program's real shader for that
+type's vertex format. The real shader is a `ShaderInstance` subclass made from in-memory sources, so the game's own `BufferUploader` draws (vertex
+array, `ModelViewMat`/`ProjMat`/`TextureMat`), Iris/Sodium paths are untouched and batching, sorting, depth and blend state stay the original type's.
+On `apply` it uploads the mod's uniforms, fog and light structs, binds the textures behind the mod's `sampler2D` uniforms (a sampler set to unit 0
+gets the texture legacy code bound, other units get what legacy code bound there with `glActiveTexture` + `glBindTexture`, unit 1 defaults to the
+game's lightmap) and gives vertex elements the format lacks their fixed-function default (white colour). Legacy drawing is batched, so a uniform
+or unit-texture change while geometry of that program is pending draws that geometry first, as immediate-mode GL drew at once. `gl_Vertex`
+is the vertex after the legacy matrix stack (camera relative, as the layer builds its buffers), `gl_ModelViewMatrix` the game's view matrix.
+
+**Post-processing chains** (`assets/<mod>/shaders/post/*.json`, `shaders/program/*.json|vsh|fsh`; `EntityRenderer.loadShader`, `ShaderGroup`):
+their JSON and conventions (`Position`, `ProjMat`, `InSize`, `OutSize`, `DiffuseSampler`) are the game's own `PostChain` format, only the GLSL was
+old. `ProgramLegacyGlslMixin` hands every source `Program.compileShaderInternal` is about to compile to `LegacyShaderSources`, which translates
+text with a version below 150 (or removed built-ins) stage by stage (`GlslTranslator.stage`) and leaves everything else alone.
+
+Limits: geometry shaders, `#include`, uniform blocks, user vertex attributes fed by `glVertexAttribPointer` (no vertex arrays of the mod reach
+the program), render targets a mod binds itself for a draw the layer batches (flushed on `glBindFramebuffer`), `gl_Fog` as a whole value,
+`gl_ClipVertex`. Legacy `glLight`/`glMaterial` values do not reach `gl_LightSource`/`gl_FrontMaterial`. Draws that do not go through the
+layer's render-type choice (`modelBuffer`, lines) stay unshaded. The shaders of mods that are not drawn by the emulated pipeline (a mod that renders
+into its own framebuffer and blits it) work only as far as that rendering reaches the layer's draws.
+
 ## Iris and Sodium
 
 Checked against Iris 1.8.14 and Sodium 0.8.13 (NeoForge 1.21.1) by reading their bytecode. The emulation registers no shader program of its
