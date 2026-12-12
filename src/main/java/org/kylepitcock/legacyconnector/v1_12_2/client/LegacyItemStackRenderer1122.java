@@ -97,7 +97,11 @@ public final class LegacyItemStackRenderer1122 extends BlockEntityWithoutLevelRe
             // the stack to their renderer (Lycanites' parts keep it in a static there)
             item.getMetadata(view);
             TileEntityItemStackRenderer teisr = item.getTileEntityItemStackRenderer();
-            if (teisr != null && teisr != TileEntityItemStackRenderer.instance) {
+            if (teisr != null && teisr == TileEntityItemStackRenderer.instance && teisr != TileEntityItemStackRenderer.mcc$default) {
+                // a mod replaced the global renderer by a wrapper (Botania's pylon items draw through it); it draws only the items it knows,
+                // so the tile entity renderer path below still runs for the others
+                teisr.renderByItem(view);
+            } else if (teisr != null && teisr != TileEntityItemStackRenderer.instance) {
                 teisr.renderByItem(view); // 1.12 called the one-argument form (it forwards to the two-argument one): Mekanism overrides only that, so its generators, energy cubes and jetpacks drew nothing
                 return;
             }
