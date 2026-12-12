@@ -47,7 +47,7 @@ Mods needed for testing may be downloaded from any source (owner, 2026-12-12); j
 - #309 GeckoLib ClassCircularityError with JujutsuCraft: confirm fixed or fix.
 - #482, #484, #494, #497: only untested; run each on a server and fix what the log shows.
 
-## I [queued] 1.7.10 behaviour
+## I [running, with worker C; #245, #112 with worker G] 1.7.10 behaviour
 - #143 Ars Magica 2: ender boots client half, "unlocking the secrets of the arcane", compendium text and creation animation.
 - #128 Portal Gun 1.7.10: item sounds, portal jank, items duplicating when broken.
 - #403 Advanced Lightsabers: one half of the double Sith coffin empty; two-handed pose (mod's coremod hook into ModelBiped not applied).
@@ -56,7 +56,7 @@ Mods needed for testing may be downloaded from any source (owner, 2026-12-12); j
 - #245 LOTR: axe throw, juice mug, poison bottle (untested).
 - #112 ProjectE: points left open in the last comment.
 
-## J [queued] pre-1.7.10
+## J [running, with worker E] pre-1.7.10
 - #312 RedPower 1.2.5: microblock and cover visuals and names, pick block, dark insulated wire icons.
 - #310 RedPower 1.4.7: windmill turning only after a storm. (Pick block on covers is wrong in native 1.4.7 too: no-fix.)
 - #323 Railcraft 1.4.7: Metal Post model and bounding box.
@@ -64,7 +64,7 @@ Mods needed for testing may be downloaded from any source (owner, 2026-12-12); j
 - #325 Witches and more 1.6.4: castles in hills, mountains, snow.
 - #382 Forestry 1.4.7, #248 TE 1.4.7, #388 Sun's Son: confirm on a server what can be confirmed.
 
-## K [queued] 1.7.10 rendering (needs a headless client)
+## K [running, with worker F; #324 explosions with worker G] 1.7.10 rendering
 - #103 Legends: spinning Symbiote model, generator's flickering red pillar, Iron Man suits drawing with the player, flight animations flashing, suits on armor stands look like leather.
 - #105 Traincraft: uneven track brightness.
 - #370 LOTR: sky rendering and z-fighting in its dimension.
@@ -73,7 +73,7 @@ Mods needed for testing may be downloaded from any source (owner, 2026-12-12); j
 - #324 IC2: geothermal generator flicker, charge pad texture, dynamite and machine explosions.
 - #147 HuajiAge: white square on thrown items.
 
-## L [queued] 1.12.2 rendering (needs a headless client)
+## L [running, with worker D; #114 radiation and bombs, #289/#345, #295 with worker G] 1.12.2 rendering
 - #114 HBM NTM: most models fail to load, radiation, bombs other than the MIRV.
 - #89 Chisel: connected textures (CTM bridge).
 - #125 Thaumcraft 6: points still open in the issue.
