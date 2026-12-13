@@ -7,3 +7,6 @@ call-to-stub	*ColorizerFoliage.getFoliageColor*	the constant is the vanilla valu
 vfield-read-constant	*GameSettings.mcc$get$anaglyph*	anaglyph 3D does not exist on 1.21.1; always off is the right answer
 vfield-read-constant	*GameSettings.mcc$get$fboEnable*	framebuffers are always on in 1.21.1
 vfield-write-dropped	*GameSettings.mcc$set$fboEnable*	framebuffers are always on in 1.21.1; the legacy switch has nothing to turn off
+override-removed-method	com/mojang/blaze3d/vertex/VertexConsumer.*	VertexConsumerBridge1201 adds addVertex/setColor/setUv... bridges to a class that declares vertex(DDD)
+override-removed-method	net/minecraft/data/*	data generators only run with --data, never in play (the mod ships its provider classes)
+facade-stub	*RegisterCapabilitiesEvent.register*	deliberate: a capability exists once CapabilityManager.get names it, nothing to register

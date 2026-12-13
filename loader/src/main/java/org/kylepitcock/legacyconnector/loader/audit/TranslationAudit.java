@@ -60,8 +60,18 @@ public final class TranslationAudit {
     public static final String OVERRIDE_ERA = "override-era-uncalled";
     public static final String REFLECT_UNRESOLVED = "reflection-unresolved";
     public static final String REFLECT_PHANTOM = "reflection-phantom-field";
+    // kinds of the 1.20.1 lane (transform/Audit1201)
+    public static final String OVERRIDE_REMOVED = "override-removed-method";
+    public static final String SOFT_HOT = "soft-link-hot";
+    public static final String SOFT_LINK = "soft-link";
+    public static final String MIXIN_DROPPED = "mixin-dropped";
+    public static final String MIXIN_NEUTRALISED = "mixin-neutralised";
+    public static final String EVENT_NEVER = "event-never-posted";
+    public static final String FACADE_STUB = "facade-stub";
+    public static final String DATA_NOT_CONVERTED = "data-not-converted";
     /** In report order; the first kinds are the clearest defects. */
-    public static final List<String> KINDS = List.of(OVERRIDE_DEAD, FIELD_READ_NEVER_WRITTEN, VFIELD_READ_LOCAL, VFIELD_READ_CONST, VFIELD_WRITE_DROPPED,
+    public static final List<String> KINDS = List.of(OVERRIDE_REMOVED, SOFT_HOT, MIXIN_DROPPED, EVENT_NEVER, FACADE_STUB, SOFT_LINK, MIXIN_NEUTRALISED, DATA_NOT_CONVERTED,
+            OVERRIDE_DEAD, FIELD_READ_NEVER_WRITTEN, VFIELD_READ_LOCAL, VFIELD_READ_CONST, VFIELD_WRITE_DROPPED,
             FIELD_WRITE_NEVER_READ, CALL_STUB, REFLECT_UNRESOLVED, REFLECT_PHANTOM, OVERRIDE_ERA, CALL_CONST, OVERRIDE_SHIM_ONLY);
 
     private static final int EXAMPLES = 3;
@@ -78,7 +88,7 @@ public final class TranslationAudit {
         /** Findings dropped by the allowlist. */
         public int allowed;
 
-        void add(String kind, String member, String site) {
+        public void add(String kind, String member, String site) {
             Agg a = findings.computeIfAbsent(kind, k -> new TreeMap<>()).computeIfAbsent(member, m -> new Agg());
             a.sites++;
             if (a.examples.size() < EXAMPLES && !a.examples.contains(site)) a.examples.add(site);
@@ -574,7 +584,7 @@ public final class TranslationAudit {
         }
     }
 
-    static String stubName(String stub) {
+    public static String stubName(String stub) {
         if (stub.equals("E")) return "empty body";
         if (stub.equals("T")) return "throws";
         if (stub.startsWith("C:")) return "returns constant " + stub.substring(2);

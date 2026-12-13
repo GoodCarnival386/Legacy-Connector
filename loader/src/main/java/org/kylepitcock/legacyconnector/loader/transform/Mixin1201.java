@@ -69,7 +69,14 @@ final class Mixin1201 {
          */
         String droppedSummary() {
             int n = repair.dropped + repair.atDropped + dropped.size() + refDropped.size();
-            if (n == 0) return null;
+            List<String> neutralised = new ArrayList<>();
+            for (String note : repair.notes) if (note.contains("answers a default") || note.contains("goes through the migration help")) neutralised.add(note);
+            if (n == 0 && neutralised.isEmpty()) return null;
+            if (n == 0) {   // only neutralised members (the offline audit reads them; the run-time summary skips the file's first line when it has no counts)
+                StringBuilder only = new StringBuilder("0 mixin injection(s) dropped; ").append(neutralised.size()).append(" member(s) neutralised").append((char) 10);
+                for (String note : neutralised) only.append("neutralised ").append(note).append((char) 10);
+                return only.toString();
+            }
             List<String> first = new ArrayList<>();
             for (String d : repair.droppedTargets) {
                 String t = d.split("	", -1)[1];
@@ -83,6 +90,7 @@ final class Mixin1201 {
             for (String d : repair.droppedTargets) sb.append(d.replace((char) 9, (char) 32)).append((char) 10);
             for (String d : dropped) sb.append("class ").append(d).append((char) 10);
             for (String d : refDropped) sb.append(d).append((char) 10);
+            for (String note : neutralised) sb.append("neutralised ").append(note).append((char) 10);
             if (!refDropped.isEmpty()) sb.append(refDropped.size()).append(" member(s)/class(es) mention a class that does not exist at run time (a library API generation the installed library lacks) and were removed").append((char) 10);
             return sb.toString();
         }

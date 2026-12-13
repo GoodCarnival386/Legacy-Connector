@@ -72,9 +72,29 @@ hooks of the legacy game the host replaced with something else the layer already
 1.7.10 and 1.12.2 have their own shims. 1.6.4, 1.5.2, 1.4.7 and 1.2.5 jars are renamed onto 1.7.10 names and call the `v1_6_4` forward layer
 or the 1.7.10 shim: they are audited like 1.7.10 jars against the same liveness index (one index, all shims: `v1_6_4` and `vb1_7_3` classes are
 indexed too). Liveness is the layer's, not per era; the era file is the place for "live for the layer, never called by that era's game".
-Beta 1.7.3 mods are audited against `vb1_7_3`. For the 1.20.1 lane (in-place remap onto NeoForge, no shim) the equivalents are different data:
-the soft-link list (`SoftLink1201`, symbols that throw only when run), dropped or neutralised mixins, and overrides of methods removed in 1.21.1;
-`tools/compat/probe.py --mc 1.20.1` and `gap1201` already report the first two.
+Beta 1.7.3 mods are audited against `vb1_7_3`. The 1.20.1 lane has no shim; its audit is the next section.
+
+### The 1.20.1 lane
+
+A 1.20.1 jar is translated in place, so there is no shim to compare against. The audit (`transform/Audit1201`, same channels: `<cache>.audit.json`, the
+report lines, `legacyconnector-audit.json`, `tools/compat/probe.py --mc 1.20.1` and `docs/data/audit-worklist-1.20.1.tsv`) reads the original jar (Forge
+1.20.1 jars name Minecraft's own methods with SRG ids `m_123_`, so a declared `m_` method is an override) and the translated jar. Offline: `gap1201`
+writes `<jar>.audit.json` next to every translated jar (`GAP1201_TRANSLATED_DIR`), and the probe puts it in the records.
+
+| Kind | Meaning |
+|---|---|
+| `override-removed-method` | A mod class overrides a Minecraft method that 1.21.1 no longer has (or with another descriptor: the example says what 1.21.1 has instead) and no row of `mc-overrides.tsv` / `mc-bridges.tsv` forwards it: the game never calls the mod's code. Table row or bridge goes in `forward/1.20.1/`. |
+| `soft-link-hot` | A soft link that throws (`SoftLink1201Runtime.fail`) in a tick/render/constructor/interaction method of an Entity, BlockEntity, Screen, renderer, menu or widget subclass. Run every tick, so the error repeats. |
+| `soft-link` | Every other soft link, with its treatment: `throws`, `ignored` (fluent), `no-op`, `default`. Grouped by missing symbol. |
+| `mixin-dropped` | A mixin class or injection the translation removed (target gone or reshaped), from `META-INF/legacyconnector/mixin-dropped.txt`. |
+| `mixin-neutralised` | A mixin member kept but answering a default or going through a migration helper. |
+| `event-never-posted` | A `@SubscribeEvent` handler or `addListener(Class)` whose event is a facade class nothing constructs (needs the `B` lines of the liveness file) or a class absent from 1.21.1. |
+| `facade-stub` | A call into a `legacyconnector/v1_20_1` facade method whose body is empty, constant or throws (the liveness stub classification). |
+| `reflection-unresolved` | An SRG name string (`m_123_` / `f_123_`) with no mapping or whose Mojang name no 1.21.1 class has as a method or field. |
+| `data-not-converted` | Data files left in a 1.20.1 layout (plural folders `recipes`, `loot_tables`, `tags/items`...) or with `forge:` types in recipes. |
+
+The allowlist (`audit-allowlist.tsv`) holds the reviewed benign shapes (for example VertexConsumer overrides, which `VertexConsumerBridge1201` bridges).
+The ranked fix packages of the first measurement are in `docs/agent-notes/audit-worklist-1201-2026-12-13.md`.
 
 ### Adding an audit
 

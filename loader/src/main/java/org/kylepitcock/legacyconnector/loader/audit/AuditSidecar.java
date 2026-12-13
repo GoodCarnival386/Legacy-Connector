@@ -32,7 +32,9 @@ public final class AuditSidecar {
                     return new Loaded(o.get("text").getAsString(), o.getAsJsonObject("audit"), o);
                 }
             }
-            TranslationAudit.Result r = TranslationAudit.run(translated, jar.version, index, source.get(), ALLOWLIST);
+            TranslationAudit.Result r = jar.version == org.kylepitcock.legacyconnector.loader.LegacyVersion.V1_20_1
+                    ? org.kylepitcock.legacyconnector.loader.transform.Audit1201.run(jar.path, translated, source.get(), ALLOWLIST)
+                    : TranslationAudit.run(translated, jar.version, index, source.get(), ALLOWLIST);
             JsonObject o = new JsonObject();
             o.addProperty("livenessDigest", source.digest());
             o.addProperty("jar", jar.fileName());
