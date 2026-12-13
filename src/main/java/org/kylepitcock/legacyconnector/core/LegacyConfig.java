@@ -118,18 +118,18 @@ public final class LegacyConfig {
             # Modern terrain for legacy mod dimensions: the terrain is built from the game's modern noise, driven by each legacy biome's
             # heights and surface blocks, with heights blended smoothly across biome borders and chunks generated in parallel. The
             # mod's biome layout, decoration, structures and world generators stay as they are. Existing chunks keep their old terrain.
-            # false: every dimension keeps its mod's own terrain. eligible (default): dimensions whose generator follows the standard
+            # false (default): every dimension keeps its mod's own terrain. eligible: dimensions whose generator follows the standard
             # height-noise algorithm (checked at startup); map-driven or hand-shaped ones keep their own terrain. true: every mod
             # dimension, also map-driven or hand-shaped ones, which then lose their own shape. The log line "modern terrain" gives each
             # dimension's verdict.
-            worldgen.modernDimensionTerrain = off
+            worldgen.modernDimensionTerrain = false
             # Per-dimension overrides, comma separated legacy dimension ids: "7=off" keeps that dimension's own terrain, "7" or "7=on"
             # turns it on when the dimension's generator qualifies, "7=force" also when not.
             worldgen.modernDimensionTerrain.dimensions =
             # Extra relief for legacy mod dimensions that keep their own terrain: the mod's terrain rises and falls by up to N blocks over
             # smooth hills, before its decoration runs (water fills back to the water line). default: the built-in table
             # (legacyconnector/dimension-relief.tsv); otherwise comma separated "<dimension id>=<blocks>" entries that replace it,
-            # 0 turns one off, an empty value turns all off. New chunks only.
+            # 0 turns one off; empty (the default): no extra relief. New chunks only.
             worldgen.dimensionRelief =
 
             # Library bridges replace an outdated legacy library by its modern equivalent when that mod is installed.
