@@ -28,3 +28,4 @@
 - **Botania 1.20.1: the Lexica Botania opens with its contents**, and Patchouli 1.20.1 books no longer crash the client when opened. Seen in a development client; mana transfer was not tested.
 - **Iron Chests 1.7.10 loads fully again** (it stopped partway through startup). Checked by the automated gate only.
 - **Legacy Tinkers' Construct 1.7.10 materials (also add-on materials such as ExtraTiC's) get a name and colour in Modern Foundry** instead of blank grey parts. Unverified in a client; the file format was taken from our 1.12.2 export, not checked against Modern Foundry itself.
+- **Alex's Mobs (1.20.1): the guide book should open again** with the installed Citadel (a method the book screen needs is now bridged). Found from the mod's code, without a crash report; unverified in a client.
