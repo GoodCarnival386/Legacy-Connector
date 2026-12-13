@@ -139,6 +139,12 @@ public final class Degraded {
 
     private static final java.util.List<Runnable> FLUSH_HOOKS = new java.util.concurrent.CopyOnWriteArrayList<>();
 
+    /** Runs the flush hooks and charges the sampled counts (before a summary is read). */
+    public static void flushForReport() {
+        runFlushHooks();
+        Ledgers.flush();
+    }
+
     /** Registers work to do just before the summary or the file is produced (an audit adding its "registered but never ran" entries). */
     public static void addFlushHook(Runnable hook) {
         FLUSH_HOOKS.add(hook);
