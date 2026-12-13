@@ -77,6 +77,7 @@ public final class Data1710 implements GeneratedPack.Contributor {
             out.put("data/" + rl[0] + "/tags/block/" + rl[1] + ".json", () -> bytes);
         }
         itemTags(out);
+        org.kylepitcock.legacyconnector.v1_7_10.bridge.CommonTags1710.contribute(out);
     }
 
     /**
