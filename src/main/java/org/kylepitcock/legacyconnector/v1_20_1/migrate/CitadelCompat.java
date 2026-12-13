@@ -36,4 +36,30 @@ public final class CitadelCompat {
             throw new IllegalStateException("Citadel event " + event.getClass().getName() + " has no getResult()", e);
         }
     }
+    // ------------------------------------------------------------------ Citadel.sendMSGToAll / sendMSGToServer, PacketBufferUtils item stacks
+
+    /** {@code Citadel.sendMSGToAll(msg)} of Citadel 2.6: 2.7 messages are payloads, sent to every player. */
+    public static void sendMSGToAll(Object message) {
+        if (message instanceof net.minecraft.network.protocol.common.custom.CustomPacketPayload payload) net.neoforged.neoforge.network.PacketDistributor.sendToAllPlayers(payload);
+    }
+
+    /** {@code Citadel.sendMSGToServer(msg)} of Citadel 2.6 (client to server). */
+    public static void sendMSGToServer(Object message) {
+        if (message instanceof net.minecraft.network.protocol.common.custom.CustomPacketPayload payload) net.neoforged.neoforge.network.PacketDistributor.sendToServer(payload);
+    }
+
+    /** {@code PacketBufferUtils.readItemStack(ByteBuf)}: the optional stack codec, over a registry-aware view of the buffer. */
+    public static net.minecraft.world.item.ItemStack readItemStack(io.netty.buffer.ByteBuf buf) {
+        return net.minecraft.world.item.ItemStack.OPTIONAL_STREAM_CODEC.decode(registryBuf(buf));
+    }
+
+    /** {@code PacketBufferUtils.writeItemStack(ByteBuf, ItemStack)}. */
+    public static void writeItemStack(io.netty.buffer.ByteBuf buf, net.minecraft.world.item.ItemStack stack) {
+        net.minecraft.world.item.ItemStack.OPTIONAL_STREAM_CODEC.encode(registryBuf(buf), stack);
+    }
+
+    private static net.minecraft.network.RegistryFriendlyByteBuf registryBuf(io.netty.buffer.ByteBuf buf) {
+        if (buf instanceof net.minecraft.network.RegistryFriendlyByteBuf r) return r;
+        return new net.minecraft.network.RegistryFriendlyByteBuf(buf, MigrateContext.registries());
+    }
 }

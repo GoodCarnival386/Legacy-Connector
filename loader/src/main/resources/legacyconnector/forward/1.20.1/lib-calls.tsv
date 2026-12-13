@@ -652,3 +652,7 @@ net/bettercombat/mixin/client/MinecraftClientAccessor	getEntityRenderDispatcher	
 # MolangParser.getVariable (4.8, answered a LazyVariable) is MathParser.getVariableFor in 4.9 (a Variable, which has the same get/set)
 software/bernie/geckolib/core/molang/MolangParser	getVariable	(Ljava/lang/String;)Lsoftware/bernie/geckolib/core/molang/LazyVariable;	GeckoCompat	molangVariable	(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;
 org/kylepitcock/legacyconnector/v1_20_1/migrate/GeckoMolangParser	getVariable	(Ljava/lang/String;)Lsoftware/bernie/geckolib/loading/math/value/Variable;	GeckoCompat	molangVariable	(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;
+com/github/alexthe666/citadel/Citadel	sendMSGToAll	(Ljava/lang/Object;)V	CitadelCompat	sendMSGToAll	-
+com/github/alexthe666/citadel/Citadel	sendMSGToServer	(Ljava/lang/Object;)V	CitadelCompat	sendMSGToServer	-
+com/github/alexthe666/citadel/server/message/PacketBufferUtils	readItemStack	(Lio/netty/buffer/ByteBuf;)Lnet/minecraft/world/item/ItemStack;	CitadelCompat	readItemStack	-
+com/github/alexthe666/citadel/server/message/PacketBufferUtils	writeItemStack	(Lio/netty/buffer/ByteBuf;Lnet/minecraft/world/item/ItemStack;)V	CitadelCompat	writeItemStack	-

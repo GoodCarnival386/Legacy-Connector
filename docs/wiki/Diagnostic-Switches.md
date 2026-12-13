@@ -15,7 +15,7 @@ How they behave:
 
 172 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
-### Debug (30)
+### Debug (31)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|

@@ -1390,3 +1390,4 @@ net/neoforged/neoforge/event/EventHooks	canEntityDespawn	(Lnet/minecraft/world/e
 net/minecraft/client/gui/screens/advancements/AdvancementTab	getAdvancement	()Lnet/minecraft/advancements/AdvancementHolder;	RoundCompat	tabAdvancement	-
 net/minecraft/world/item/MobBucketItem	getFishType	()Lnet/minecraft/world/entity/EntityType;	RoundCompat	fishType	-
 net/minecraft/world/entity/projectile/DragonFireball	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;DDD)V	RoundCompat	newDragonFireball	-
+net/minecraft/client/gui/screens/advancements/AdvancementWidget	$get$advancement	()Lnet/minecraft/advancements/AdvancementHolder;	RoundCompat	widgetAdvancement	-

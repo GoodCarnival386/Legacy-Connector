@@ -981,6 +981,23 @@ public final class RoundCompat {
         return tab.getRootNode().holder();
     }
 
+    private static volatile java.lang.reflect.Field widgetNode;
+
+    /** 1.20.1 field {@code AdvancementWidget.advancement}: 1.21.1 keeps the advancement node in the private field {@code advancementNode}. */
+    public static net.minecraft.advancements.AdvancementHolder widgetAdvancement(net.minecraft.client.gui.screens.advancements.AdvancementWidget widget) {
+        try {
+            java.lang.reflect.Field f = widgetNode;
+            if (f == null) {
+                f = net.minecraft.client.gui.screens.advancements.AdvancementWidget.class.getDeclaredField("advancementNode");
+                f.setAccessible(true);
+                widgetNode = f;
+            }
+            return ((net.minecraft.advancements.AdvancementNode) f.get(widget)).holder();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("AdvancementWidget has no advancement node field", e);
+        }
+    }
+
     private static volatile java.lang.reflect.Field bucketType;
 
     /** Forge 1.20.1 {@code MobBucketItem.getFishType()} (protected hook); 1.21.1 keeps the entity type in the private field {@code type}. */
