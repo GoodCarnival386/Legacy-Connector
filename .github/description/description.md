@@ -273,9 +273,12 @@ IDs tab-complete.
 
 ## Writing addons
 
-Other NeoForge mods can add modern support to legacy mods (every supported version) through a small public API (version 0.3): lifecycle events, access to legacy classes,
-modern/legacy stack and tile conversion, and NeoForge capabilities for legacy tile entities. Guide, support matrix and example addon (modern aspects for Thaumcraft 4):
+Other NeoForge mods can build on the legacy mods (every supported version) through a small public API that ships inside the jar (version 0.4): load phase events,
+access to legacy classes by their original names, conversion of items, blocks, fluids and tile entities between legacy and modern, NeoForge capabilities for legacy
+tile entities and items, and (new in 0.4, in the nightly builds) a read-only view of the legacy ore dictionary and tool materials and inter-mod messages to legacy mods.
+Guide, support matrix and example addon (modern aspects for Thaumcraft 4):
 [Addon API](https://github.com/KyleBeep/Legacy-Connector/blob/master/docs/wiki/Addon-API.md).
+[Legacy Connector Extras](https://github.com/KyleBeep/Legacy-Connector-Extras) is an optional addon built on it.
 
 ## Roadmap
 
