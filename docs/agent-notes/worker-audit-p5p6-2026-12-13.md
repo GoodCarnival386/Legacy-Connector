@@ -11,3 +11,10 @@ P5
 P6
 - 1.7.10 IFluidHandler adapter already honours canFill/canDrain/tank info; 1.6.4 ITankContainer already adapted (Liquids164). 1.12.2: isFluidValid also needs IFluidTankProperties.canFill().
 - Remaining tank-object members (getFluidAmount, getInfo, ILiquidTank, index fill/drain, canDrain) allowlisted with reasons.
+
+## Server verification (2026-12-13, headless, 1.7.10 with OreSpawn/Aether/Twilight Forest/Caveworld, 1.12.2 with Erebus)
+
+- Respawn without a stored bed: `missingRespawnBlock` is false then, so the hook keys on `getRespawnPosition() == null`. Aether (canRespawnHere false) dies to the overworld, Twilight Forest and OreSpawn dims (true) respawn in place at a safe spot; overworld/Nether/End unchanged. Aether bed explodes (bed_works false), others do not.
+- `recreateStructures` on a restarted world: 768 chunks drained, 69 ms in total, worst chunk 30 ms (log line every 128 chunks).
+- Erebus 1.12.2: `transferToErebus` from y=100 arrives at y=100 (the #526 height fix is intact). A tank whose `canFill()` is false reports `isFluidValid == false`.
+- Caveworld (#485): `World.removeEntity` discarded the player (the portal removes, revives with `isDead = false`, places), now a no-op for players; `World.getSeed` ignored the provider, so Cavenia's data (boss flag) never loaded and `getPossibleCreatures` returned null; vanilla item flattening made Caveworld's postInit (32767 damages per item) take minutes.
