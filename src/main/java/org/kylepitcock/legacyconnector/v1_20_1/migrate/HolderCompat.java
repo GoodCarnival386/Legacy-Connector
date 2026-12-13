@@ -113,6 +113,8 @@ public final class HolderCompat {
     /** 1.20.1 {@code MobEffect.addAttributeModifier(Attribute, String uuid, double, Operation)}: the attribute is a holder and the id a resource location now. */
     public static net.minecraft.world.effect.MobEffect addEffectModifier(net.minecraft.world.effect.MobEffect effect, Attribute attribute, String uuid,
             double amount, AttributeModifier.Operation op) {
+        // 1.20.1 AttackDamageMobEffect ignored the amount: its modifiers were worth multiplier * (amplifier + 1)
+        if (effect instanceof LegacyAttackDamageMobEffect a) amount = a.legacyModifierAmount();
         return effect.addAttributeModifier(holder(attribute), modifierId(uuid), amount, op);
     }
 

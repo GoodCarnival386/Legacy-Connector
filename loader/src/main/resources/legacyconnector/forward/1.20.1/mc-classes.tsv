@@ -191,3 +191,4 @@ net/minecraft/world/item/enchantment/UntouchingEnchantment	org/kylepitcock/legac
 net/minecraft/world/item/enchantment/VanishingCurseEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyVanishingCurseEnchantment
 net/minecraft/world/item/enchantment/WaterWalkerEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWaterWalkerEnchantment
 net/minecraft/world/item/enchantment/WaterWorkerEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWaterWorkerEnchantment
+net/minecraft/world/effect/AttackDamageMobEffect	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyAttackDamageMobEffect

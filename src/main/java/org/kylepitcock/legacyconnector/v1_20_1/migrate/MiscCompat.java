@@ -600,6 +600,10 @@ public final class MiscCompat {
         return registerLate(registry, ResourceLocation.parse(name), value);
     }
 
+    public static <V, T extends V> T registerLate(net.minecraft.core.Registry<V> registry, net.minecraft.resources.ResourceKey<V> key, T value) {
+        return registerLate(registry, key.location(), value);
+    }
+
     /** A 1.20.1 state's values ({@code ImmutableMap}) as the map a 1.21.1 state is built with (custom {@code BlockState}/{@code FluidState} constructors). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap stateValueMap(com.google.common.collect.ImmutableMap values) {
@@ -610,6 +614,46 @@ public final class MiscCompat {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static com.google.common.collect.ImmutableMap immutableStateValues(it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap values) {
         return values == null ? null : com.google.common.collect.ImmutableMap.copyOf((java.util.Map) values);
+    }
+
+    private static volatile java.lang.reflect.Field propertiesMapColor;
+
+    /**
+     * {@code BlockBehaviour.Properties.copy(block)} (1.21.1 {@code ofFullCopy}): the copy also takes the source's map color function, and in 1.21.1 some
+     * vanilla blocks that had a plain color in 1.20.1 read their own {@code waterlogged} state for it (the barrier became waterloggable). On a mod block
+     * without that property every state then fails to build ("Cannot get property ... waterlogged"). The copied function is kept; a state it cannot read gets
+     * the color of the source's default state, which is what the 1.20.1 copy gave.
+     */
+    @SuppressWarnings("unchecked")
+    public static net.minecraft.world.level.block.state.BlockBehaviour.Properties copyProperties(net.minecraft.world.level.block.state.BlockBehaviour source) {
+        net.minecraft.world.level.block.state.BlockBehaviour.Properties props = net.minecraft.world.level.block.state.BlockBehaviour.Properties.ofFullCopy(source);
+        java.util.function.Function<net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.material.MapColor> copied;
+        try {
+            java.lang.reflect.Field field = propertiesMapColor;
+            if (field == null) {
+                field = net.minecraft.world.level.block.state.BlockBehaviour.Properties.class.getDeclaredField("mapColor");
+                field.setAccessible(true);
+                propertiesMapColor = field;
+            }
+            copied = (java.util.function.Function<net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.material.MapColor>) field.get(props);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return props;   // the copy as it is
+        }
+        if (copied == null || !(source instanceof net.minecraft.world.level.block.Block block)) return props;
+        net.minecraft.world.level.material.MapColor fallback;
+        try {
+            fallback = copied.apply(block.defaultBlockState());
+        } catch (RuntimeException e) {
+            fallback = net.minecraft.world.level.material.MapColor.NONE;
+        }
+        net.minecraft.world.level.material.MapColor plain = fallback;
+        return props.mapColor(state -> {
+            try {
+                return copied.apply(state);
+            } catch (IllegalArgumentException e) {   // a property of the source block that this block does not have
+                return plain;
+            }
+        });
     }
 
     private static volatile java.lang.reflect.Field locationBlock;

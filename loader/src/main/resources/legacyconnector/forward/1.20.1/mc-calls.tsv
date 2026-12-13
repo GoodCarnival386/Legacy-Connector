@@ -151,6 +151,7 @@ net/minecraft/world/entity/LivingEntity	getMobType	()Lorg/kylepitcock/legacyconn
 net/minecraft/server/MinecraftServer	getLootData	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData;	MiscCompat	getLootData	-
 net/minecraft/core/Registry	register	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;Ljava/lang/Object;)Ljava/lang/Object;	MiscCompat	registerLate	-
 net/minecraft/core/Registry	register	(Lnet/minecraft/core/Registry;Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;	MiscCompat	registerLate	-
+net/minecraft/core/Registry	register	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;)Ljava/lang/Object;	MiscCompat	registerLate	-
 net/minecraft/world/item/ArmorItem	<init>	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;Lnet/minecraft/world/item/ArmorItem$Type;Lnet/minecraft/world/item/Item$Properties;)V	=args	ArmorCompat.holder@0,1,ArmorCompat.properties@0+1+2	(Lnet/minecraft/core/Holder;Lnet/minecraft/world/item/ArmorItem$Type;Lnet/minecraft/world/item/Item$Properties;)V
 net/minecraft/world/item/ArmorItem	getMaterial	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;	ArmorCompat	getMaterial	-
 net/minecraft/world/item/Equipable	getEquipSound	()Lnet/minecraft/sounds/SoundEvent;	ArmorCompat	getEquipSound	-
@@ -467,6 +468,7 @@ net/minecraft/server/packs/PathPackResources	<init>	(Ljava/lang/String;Ljava/nio
 net/neoforged/fml/config/ModConfig	<init>	(Lnet/neoforged/fml/config/ModConfig$Type;Lnet/neoforged/fml/config/IConfigSpec;Lnet/neoforged/fml/ModContainer;Ljava/lang/String;)V	RoundCompat	newModConfig	-
 net/neoforged/fml/config/ModConfig	<init>	(Lnet/neoforged/fml/config/ModConfig$Type;Lnet/neoforged/fml/config/IConfigSpec;Lnet/neoforged/fml/ModContainer;)V	RoundCompat	newModConfig	-
 net/neoforged/fml/ModContainer	addConfig	(Lnet/neoforged/fml/config/ModConfig;)V	RoundCompat	addConfig	-
+net/neoforged/fml/javafmlmod/FMLModContainer	addConfig	(Lnet/neoforged/fml/config/ModConfig;)V	RoundCompat	addConfig	(Lnet/neoforged/fml/ModContainer;Lnet/neoforged/fml/config/ModConfig;)V
 net/neoforged/fml/config/ModConfig	getConfigData	()Lcom/electronwill/nightconfig/core/CommentedConfig;	RoundCompat	getConfigData	(Ljava/lang/Object;)Lcom/electronwill/nightconfig/core/CommentedConfig;
 net/neoforged/fml/config/ModConfig	save	()V	RoundCompat	saveConfig	(Ljava/lang/Object;)V
 net/minecraft/world/effect/MobEffect	getAttributeModifiers	()Ljava/util/Map;	RoundCompat	getAttributeModifiers	-
@@ -794,6 +796,7 @@ net/minecraft/client/gui/components/AbstractSelectionList	$set$y1	(I)V	ClientCom
 net/minecraft/advancements/CriterionTrigger	getId	()Lnet/minecraft/resources/ResourceLocation;	Round5Compat	triggerId
 net/minecraft/world/item/CreativeModeTab$Builder	backgroundSuffix	(Ljava/lang/String;)Lnet/minecraft/world/item/CreativeModeTab$Builder;	Round5Compat	tabBackgroundSuffix
 net/minecraft/world/entity/EntityType	<init>	(Lnet/minecraft/world/entity/EntityType$EntityFactory;Lnet/minecraft/world/entity/MobCategory;ZZZZLcom/google/common/collect/ImmutableSet;Lnet/minecraft/world/entity/EntityDimensions;IILnet/minecraft/world/flag/FeatureFlagSet;)V	=args	0,1,2,3,4,5,6,7,Round5Compat.spawnScale@7,8,9,10	(Lnet/minecraft/world/entity/EntityType$EntityFactory;Lnet/minecraft/world/entity/MobCategory;ZZZZLcom/google/common/collect/ImmutableSet;Lnet/minecraft/world/entity/EntityDimensions;FIILnet/minecraft/world/flag/FeatureFlagSet;)V
+net/minecraft/world/entity/EntityType	<init>	(Lnet/minecraft/world/entity/EntityType$EntityFactory;Lnet/minecraft/world/entity/MobCategory;ZZZZLcom/google/common/collect/ImmutableSet;Lnet/minecraft/world/entity/EntityDimensions;IILnet/minecraft/world/flag/FeatureFlagSet;Ljava/util/function/Predicate;Ljava/util/function/ToIntFunction;Ljava/util/function/ToIntFunction;Ljava/util/function/BiFunction;)V	=args	0,1,2,3,4,5,6,7,Round5Compat.spawnScale@7,8,9,10,11,12,13	(Lnet/minecraft/world/entity/EntityType$EntityFactory;Lnet/minecraft/world/entity/MobCategory;ZZZZLcom/google/common/collect/ImmutableSet;Lnet/minecraft/world/entity/EntityDimensions;FIILnet/minecraft/world/flag/FeatureFlagSet;Ljava/util/function/Predicate;Ljava/util/function/ToIntFunction;Ljava/util/function/ToIntFunction;)V
 net/minecraft/world/level/block/ChangeOverTimeBlock	applyChangeOverTime	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V	=	changeOverTime
 net/minecraft/world/level/block/WeatheringCopper	applyChangeOverTime	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V	=	changeOverTime
 net/minecraft/world/entity/projectile/ThrowableItemProjectile	getItemRaw	()Lnet/minecraft/world/item/ItemStack;	=	getItem
@@ -1147,6 +1150,7 @@ net/minecraft/server/players/GameProfileCache	getAsync	(Ljava/lang/String;Ljava/
 net/minecraft/world/item/MapItem	makeKey	(I)Ljava/lang/String;	StorageCompat	mapKey	-
 net/minecraft/util/GsonHelper	getAsItem	(Lcom/google/gson/JsonObject;Ljava/lang/String;Lnet/minecraft/world/item/Item;)Lnet/minecraft/world/item/Item;	StorageCompat	getAsItem	-
 net/minecraft/world/level/saveddata/maps/MapDecoration	<init>	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMapDecorationType;BBBLnet/minecraft/network/chat/Component;)V	=args	LegacyMapDecorationType.holder@0,1,2,3,StorageCompat.optionalName@4	(Lnet/minecraft/core/Holder;BBBLjava/util/Optional;)V
+net/minecraft/world/entity/npc/VillagerTrades$TreasureMapForEmeralds	<init>	(ILnet/minecraft/tags/TagKey;Ljava/lang/String;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMapDecorationType;II)V	=args	0,1,2,LegacyMapDecorationType.holder@3,4,5	(ILnet/minecraft/tags/TagKey;Ljava/lang/String;Lnet/minecraft/core/Holder;II)V
 net/minecraft/world/entity/Entity	lerpTo	(DDDFFIZ)V	=pop	-	(DDDFFI)V
 net/minecraft/world/entity/animal/Cat	setVariant	(Lnet/minecraft/world/entity/animal/CatVariant;)V	GameObjectCompat	setCatVariant	-
 net/minecraft/world/entity/projectile/WitherSkull	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;DDD)V	GameObjectCompat	newWitherSkull	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;DDD)Lnet/minecraft/world/entity/projectile/WitherSkull;
@@ -1370,3 +1374,4 @@ net/neoforged/neoforge/common/ModConfigSpec	acceptConfig	(Lcom/electronwill/nigh
 net/minecraft/client/Minecraft	getSearchTree	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySearchRegistry$Key;)Lnet/minecraft/client/searchtree/SearchTree;	LegacySearchRegistry	getSearchTree	-
 net/minecraft/client/Minecraft	populateSearchTree	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySearchRegistry$Key;Ljava/util/List;)V	LegacySearchRegistry	populateSearchTree	-
 net/minecraft/client/searchtree/SearchTree	refresh	()V	LegacySearchRegistry	refresh	-
+net/minecraft/world/level/block/state/BlockBehaviour$Properties	ofFullCopy	(Lnet/minecraft/world/level/block/state/BlockBehaviour;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	MiscCompat	copyProperties	-

@@ -800,6 +800,7 @@ public final class RoundCompat {
     /** {@code MobEffect.getAttributeModifierValue(amplifier, modifier)}: the amount scaled by the level. */
     public static double getAttributeModifierValue(net.minecraft.world.effect.MobEffect effect, int amplifier,
             net.minecraft.world.entity.ai.attributes.AttributeModifier modifier) {
+        if (effect instanceof LegacyAttackDamageMobEffect a) return a.getAttributeModifierValue(amplifier, modifier);
         return modifier.amount() * (amplifier + 1);
     }
 

@@ -1880,4 +1880,47 @@ class Mc1201MigrationTest implements Opcodes {
         assertNotNull(find(m, MIGRATE + "ApiCompat", "parseCompressed"));
         assertNotNull(find(m, MIGRATE + "Round17Compat", "appendEnchantmentNames"));
     }
+    /** A call matching a marker row of the bridge tables ("-" as the new descriptor) once failed the whole jar inside the provider bridge check. */
+    @Test
+    void callMatchingAMarkerBridgeRowDoesNotFailTheClass() {
+        String curio = "top/theillusivec4/curios/api/type/capability/ICurio";
+        String desc = "(Ljava/lang/String;ILnet/minecraft/world/entity/LivingEntity;)V";
+        ClassNode user = cls("test/CurioUser", "java/lang/Object");
+        MethodNode m = method(user, ACC_PUBLIC, "tick", "(L" + curio + ";Lnet/minecraft/world/entity/LivingEntity;)V");
+        m.instructions.add(new VarInsnNode(ALOAD, 1));
+        m.instructions.add(new org.objectweb.asm.tree.LdcInsnNode("ring"));
+        m.instructions.add(new InsnNode(ICONST_0));
+        m.instructions.add(new VarInsnNode(ALOAD, 2));
+        m.instructions.add(new MethodInsnNode(INVOKEINTERFACE, curio, "curioAnimate", desc, true));
+        m.instructions.add(new InsnNode(RETURN));
+
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> apply(user));
+    }
+    /** A lambda for a library interface whose method lost a parameter: the adapter takes the new parameters and fills the old ones (lib-lambdas.tsv, sixth column). */
+    @Test
+    void lambdaOfAnInterfaceThatLostAParameterGetsAnAdapter() {
+        String sam = "dev/architectury/event/events/common/LootEvent$ModifyLootTable";
+        String context = "Ldev/architectury/event/events/common/LootEvent$LootTableModificationContext;";
+        String oldDesc = "(Lnet/minecraft/world/level/storage/loot/LootDataManager;Lnet/minecraft/resources/ResourceLocation;" + context + "Z)V";
+        String newDesc = "(Lnet/minecraft/resources/ResourceKey;" + context + "Z)V";
+        ClassNode events = cls("test/LootEvents", "java/lang/Object");
+        method(events, ACC_PRIVATE | ACC_STATIC, "onLoot", oldDesc).instructions.add(new InsnNode(RETURN));
+        MethodNode init = method(events, ACC_PUBLIC | ACC_STATIC, "init", "()L" + sam + ";");
+        Handle bootstrap = new Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+        InvokeDynamicInsnNode indy = new InvokeDynamicInsnNode("modifyLootTable", "()L" + sam + ";", bootstrap, Type.getMethodType(oldDesc),
+                new Handle(H_INVOKESTATIC, events.name, "onLoot", oldDesc, false), Type.getMethodType(oldDesc));
+        init.instructions.add(indy);
+        init.instructions.add(new InsnNode(ARETURN));
+
+        apply(events);
+
+        assertEquals(Type.getMethodType(newDesc), indy.bsmArgs[0]);
+        Handle adapter = (Handle) indy.bsmArgs[1];
+        MethodNode generated = findDeclared(events, adapter.getName(), adapter.getDesc());
+        assertNotNull(generated, "the adapter is a method of the class");
+        assertEquals(newDesc, generated.desc);
+        assertNotNull(find(generated, MIGRATE + "LootCompat", "keyLocation"), "the key becomes the old id");
+        assertNotNull(find(generated, events.name, "onLoot"));
+    }
 }

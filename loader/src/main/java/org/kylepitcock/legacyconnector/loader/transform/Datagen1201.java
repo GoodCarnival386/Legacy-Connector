@@ -24,7 +24,10 @@ import org.objectweb.asm.tree.TypeInsnNode;
  * providers), so keeping the code only produces unresolved references. This pass takes it out of the translated classes:
  * <ul>
  *   <li>a class that is a data provider (extends or implements a {@code net.minecraft.data}, model-generator or NeoForge data class, or a jar class that already is
- *       one, or is nested in one) becomes an empty shell: no fields, no interfaces, constructors that throw;</li>
+ *       one, or is nested in one) becomes an empty shell: no fields, no interfaces, constructors that do nothing (a registration may build one, as Registrate's
+ *       {@code blockstate(new Gen()::generate)} does, and only data generation calls it; a shell under another class of the jar throws, it has no plain super
+ *       constructor to call);</li>
+ *   <li>a method reference to an instance method of a shell (gone with the shell's methods) points to a generated method of the referring class that does nothing;</li>
  *   <li>a method of any other class that takes a {@code GatherDataEvent}, or whose body uses only-datagen classes (recipe/advancement builders, providers), keeps its
  *       signature and returns the default value.</li>
  * </ul>
@@ -129,6 +132,7 @@ final class Datagen1201 {
                 stats.classes++;
             }
             for (MethodNode m : n.methods) if (emptyIfDatagen(m, byName.keySet(), datagen)) stats.methods++;
+            if (!datagen.contains(n.name)) stats.methods += retargetShellReferences(n, datagen);
             if (!datagen.contains(n.name)) {
                 // abstract methods that only datagen implementations override
                 int before = n.methods.size();
@@ -211,10 +215,63 @@ final class Datagen1201 {
             m.tryCatchBlocks = new ArrayList<>();
             m.localVariables = null;
             m.instructions.clear();
-            throwing(m);
+            if ("java/lang/Object".equals(n.superName)) {
+                m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+                m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false));
+                m.instructions.add(new InsnNode(Opcodes.RETURN));
+                m.maxStack = 1;
+            } else {
+                throwing(m);
+            }
             kept.add(m);
         }
         n.methods = kept;
+    }
+
+    /**
+     * Lambda method references whose implementation is an instance method of a shell ({@code new Gen()::generate}, handed to a builder that calls it only in
+     * data generation): the shell has no instance methods left, so linking the reference would fail. It points to a new method of this class instead, taking
+     * the captured values and the interface's parameters and returning the default value.
+     */
+    private static int retargetShellReferences(ClassNode n, Set<String> datagen) {
+        int count = 0;
+        List<MethodNode> added = new ArrayList<>();
+        for (MethodNode m : n.methods) {
+            if (m.instructions == null) continue;
+            for (AbstractInsnNode insn : m.instructions) {
+                if (!(insn instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode d) || !d.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory")
+                        || d.bsmArgs.length < 3 || !(d.bsmArgs[1] instanceof org.objectweb.asm.Handle impl) || !(d.bsmArgs[2] instanceof Type instantiated)) continue;
+                int tag = impl.getTag();
+                if (tag == Opcodes.H_INVOKESTATIC || tag == Opcodes.H_NEWINVOKESPECIAL) continue;
+                // the method may be the shell's own or one it inherited from a library class (Registrate's SpecialBlockStateGen.generate): the bound receiver
+                // (the first captured value) is a shell either way, and no longer a subtype of the library class
+                Type[] captured = Type.getArgumentTypes(d.desc);
+                boolean shellReceiver = captured.length > 0 && captured[0].getSort() == Type.OBJECT && datagen.contains(captured[0].getInternalName());
+                if (!datagen.contains(impl.getOwner()) && !shellReceiver) continue;
+                StringBuilder desc = new StringBuilder("(");
+                for (Type t : Type.getArgumentTypes(d.desc)) desc.append(t.getDescriptor());
+                for (Type t : instantiated.getArgumentTypes()) desc.append(t.getDescriptor());
+                Type ret = instantiated.getReturnType();
+                desc.append(')').append(ret.getDescriptor());
+                MethodNode stub = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC, "mcc$datagen$" + (added.size()) + "$" + impl.getName(),
+                        desc.toString(), null, null);
+                switch (ret.getSort()) {
+                    case Type.VOID -> stub.instructions.add(new InsnNode(Opcodes.RETURN));
+                    case Type.LONG -> { stub.instructions.add(new InsnNode(Opcodes.LCONST_0)); stub.instructions.add(new InsnNode(Opcodes.LRETURN)); }
+                    case Type.FLOAT -> { stub.instructions.add(new InsnNode(Opcodes.FCONST_0)); stub.instructions.add(new InsnNode(Opcodes.FRETURN)); }
+                    case Type.DOUBLE -> { stub.instructions.add(new InsnNode(Opcodes.DCONST_0)); stub.instructions.add(new InsnNode(Opcodes.DRETURN)); }
+                    case Type.OBJECT, Type.ARRAY -> { stub.instructions.add(new InsnNode(Opcodes.ACONST_NULL)); stub.instructions.add(new InsnNode(Opcodes.ARETURN)); }
+                    default -> { stub.instructions.add(new InsnNode(Opcodes.ICONST_0)); stub.instructions.add(new InsnNode(Opcodes.IRETURN)); }
+                }
+                stub.maxStack = 2;
+                stub.maxLocals = Type.getArgumentsAndReturnSizes(stub.desc) >> 2;
+                added.add(stub);
+                d.bsmArgs[1] = new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, n.name, stub.name, stub.desc, (n.access & Opcodes.ACC_INTERFACE) != 0);
+                count++;
+            }
+        }
+        n.methods.addAll(added);
+        return count;
     }
 
     private static void throwing(MethodNode m) {
