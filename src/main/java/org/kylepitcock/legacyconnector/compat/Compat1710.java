@@ -12,6 +12,11 @@ public final class Compat1710 {
         org.kylepitcock.legacyconnector.compat.mods.redpower.RedPowerCopper.register();
     }
 
+    /** Before the 1.7.10 mods' preInit (the native registries are complete). */
+    public static void beforePreInit() {
+        org.kylepitcock.legacyconnector.compat.tinkers.TinkersStatics1710.fill();
+    }
+
     public static void register() {
         FoundryTinkers1710.register();
         org.kylepitcock.legacyconnector.compat.betterquesting.QuestBookBridge.register();
