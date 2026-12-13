@@ -117,9 +117,25 @@ public final class TinkersStatics1710 {
         int dir = directories(loader, ns);
         int own = ownFluids(loader);
         int types = fluidTypes(loader);
+        modFlux(loader);
         LOG.info("Tinkers' Construct 1.7.10 content holders for add-ons: {} hold {} content, {} were already set, {} have no counterpart there, "
                 + "{} hold the library's own molten fluid; {} smeltery fluid types registered; {} registry entries (casting tables, part patterns and casts)",
                 r.filled(), NativeTinkers.displayName(ns), r.kept(), r.missing(), own, types, dir);
+    }
+
+    /**
+     * {@code TinkerTools.modFlux}: add-ons (ExtraTiC) add their battery items to {@code modFlux.batteries} in postInit; the library built it in
+     * preInit. A plain instance (the native mod does the Flux modifier itself) only keeps those lists from being null.
+     */
+    private static void modFlux(ClassLoader loader) {
+        try {
+            var f = Class.forName("tconstruct.tools.TinkerTools", false, loader).getField("modFlux");
+            if (f.get(null) != null) return;
+            org.kylepitcock.legacyconnector.core.StaticFields.set(f,
+                    Class.forName("tconstruct.modifiers.tools.ModFlux", true, loader).getDeclaredConstructor().newInstance());
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            LOG.debug("Could not set TinkerTools.modFlux: {}", e.toString());
+        }
     }
 
     /**
