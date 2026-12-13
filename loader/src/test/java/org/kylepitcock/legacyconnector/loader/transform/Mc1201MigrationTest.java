@@ -98,6 +98,35 @@ class Mc1201MigrationTest implements Opcodes {
         assertNull(specialCall(bridge, parentName), "the child's bridge must not call the parent's bridge");
     }
 
+    /**
+     * A mod recipe interface gives {@code getResultItem(RegistryAccess)} a default body; its classes only inherit it. The interface gets the 1.21.1-shaped
+     * default calling the old one through {@code INVOKEINTERFACE} (callers of the 1.21.1 method hit AbstractMethodError before), and the class gets nothing.
+     */
+    @Test
+    void aModInterfaceWithADefaultOldMethodGetsThe1211ShapedDefault() {
+        String old = "(Lnet/minecraft/core/RegistryAccess;)L" + STACK + ";";
+        String shaped = "(L" + PROVIDER + ";)L" + STACK + ";";
+        ClassNode itf = cls("test/ICustomOutputRecipe", "java/lang/Object");
+        itf.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        itf.interfaces.add("net/minecraft/world/item/crafting/Recipe");
+        MethodNode def = method(itf, ACC_PUBLIC, "getResultItem", old);
+        def.instructions.add(new InsnNode(ACONST_NULL));
+        def.instructions.add(new InsnNode(ARETURN));
+        ClassNode recipe = cls("test/MeltingRecipe", "java/lang/Object");
+        recipe.interfaces.add(itf.name);
+
+        apply(itf, recipe);
+
+        MethodNode bridge = findDeclared(itf, "getResultItem", shaped);
+        assertNotNull(bridge, "the interface gets the 1.21.1-shaped default");
+        assertEquals(0, bridge.access & ACC_ABSTRACT);
+        MethodInsnNode call = find(bridge, itf.name, "getResultItem");
+        assertNotNull(call);
+        assertEquals(INVOKEINTERFACE, call.getOpcode());
+        assertTrue(call.itf);
+        assertNull(findDeclared(recipe, "getResultItem", shaped), "the class inherits the default");
+    }
+
     private static MethodInsnNode specialCall(MethodNode m, String owner) {
         for (AbstractInsnNode in : m.instructions) {
             if (in instanceof MethodInsnNode c && c.getOpcode() == INVOKESPECIAL && c.owner.equals(owner)) return c;

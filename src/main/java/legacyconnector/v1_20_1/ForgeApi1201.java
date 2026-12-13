@@ -53,14 +53,30 @@ public final class ForgeApi1201 {
     static boolean copyOnGameBus(net.neoforged.bus.api.IEventBus bus, Object owner) {
         if (bus != net.neoforged.neoforge.common.NeoForge.EVENT_BUS || owner == null) return false;
         Class<?> c = owner instanceof Class<?> k ? k : owner.getClass();
-        if (!c.getName().startsWith("legacyconnector_relocated.")) return false;
-        String unit = c.getModule().getName();
-        if (unit == null || !unit.endsWith(ISOLATED_SUFFIX)) return false;
+        String unit = copyBesideNative(c);
+        if (unit == null) return false;
         String base = unit.substring(0, unit.length() - ISOLATED_SUFFIX.length());
-        if (!net.neoforged.fml.ModList.get().isLoaded(base)) return false;
         if (SKIPPED_GAME_LISTENERS.computeIfAbsent(unit, u -> new java.util.concurrent.atomic.AtomicInteger()).getAndIncrement() == 0)
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/SideBySide").info("Game-bus listeners of {} left out: the native build of {} runs the game logic", unit, base);
         return true;
+    }
+
+    /** The unit id ({@code <id>_l1201}) when {@code c} is a class of a side-by-side copy whose native build is installed, else null. */
+    public static String copyBesideNative(Class<?> c) {
+        if (c == null || !c.getName().startsWith("legacyconnector_relocated.")) return null;
+        String unit = c.getModule().getName();
+        if (unit == null || !unit.endsWith(ISOLATED_SUFFIX)) return null;
+        String base = unit.substring(0, unit.length() - ISOLATED_SUFFIX.length());
+        return net.neoforged.fml.ModList.get() != null && net.neoforged.fml.ModList.get().isLoaded(base) ? unit : null;
+    }
+
+    /**
+     * A saved-data name ({@code data/<name>.dat}) the copy chose is the native build's name too: the level kept whichever object came first and the other
+     * build's code cast it to its own class. The copy's data gets the unit suffix; {@code code} is a lambda or object of the copy that tells its module.
+     */
+    public static String isolatedSavedDataName(Object code, String name) {
+        if (name == null || code == null) return name;
+        return copyBesideNative(code instanceof Class<?> k ? k : code.getClass()) != null ? name + ISOLATED_SUFFIX : name;
     }
 
     /**

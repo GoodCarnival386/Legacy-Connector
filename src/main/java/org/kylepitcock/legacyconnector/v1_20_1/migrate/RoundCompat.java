@@ -449,7 +449,7 @@ public final class RoundCompat {
         }, (tag, provider) -> {
             MigrateContext.remember(provider);
             return loader.apply(tag);
-        }, null), name);
+        }, null), legacyconnector.v1_20_1.ForgeApi1201.isolatedSavedDataName(loader, name));
     }
 
     public static void saveSavedData(net.minecraft.world.level.saveddata.SavedData data, java.io.File file) {

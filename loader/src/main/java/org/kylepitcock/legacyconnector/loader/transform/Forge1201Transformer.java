@@ -903,6 +903,10 @@ public final class Forge1201Transformer {
         if (modCtors > 0) result.notes.add("@Mod constructor taking FMLJavaModLoadingContext: a (IEventBus, ModContainer) constructor was generated for NeoForge");
         int subscribersMoved = Subscribers1201.apply(nodes);
         if (subscribersMoved > 0) result.notes.add("Event subscriber classes with instance handlers: " + subscribersMoved + " registered by the main class for their static handlers (Forge ignored the instance ones)");
+        if (ownUnit) {
+            int gameSubscribers = dropGameSubscribersBesideNative(nodes);
+            if (gameSubscribers > 0) result.notes.add("Side-by-side library next to its native build: " + gameSubscribers + " game-bus @EventBusSubscriber class(es) not registered (the native build runs the game logic; mod-bus subscribers stay)");
+        }
         int mixinHelpers = MixinPrivateHelpers1201.apply(nodes);
         if (mixinHelpers > 0) result.notes.add("Mixins: " + mixinHelpers + " private helper method(s) renamed because another mixin of the mod declares the same method non-private (NeoForge's Mixin fails the target class when both merge)");
         Mixin1201.redirectStandIns(nodes, mixinStats);
@@ -1351,6 +1355,41 @@ public final class Forge1201Transformer {
      * {@code assets/<id>/} files would shadow the native build's files of the same path (1.20.1 recipes naming ids the native build renamed: its recipe decoder
      * fails the whole datapack load), so the namespaces an installed native build owns are left to it.
      */
+    /**
+     * A side-by-side copy whose native build is installed: its {@code @EventBusSubscriber} classes for the game bus (Forge's default bus) lose the
+     * annotation, so NeoForge's automatic subscriber does not register them. Their handlers ran the copy's game logic against the native build's objects
+     * (a tick handler casting the native build's data to the copy's class). Listeners added in code are left out at run time ({@code copyOnGameBus}).
+     */
+    private int dropGameSubscribersBesideNative(List<ClassNode> nodes) {
+        Set<String> installed = org.kylepitcock.legacyconnector.loader.LibraryBridges.installedModernIds();
+        boolean besideNative = false;
+        for (String id : ownIds) {
+            boolean nativeBuild = installed.contains(id);
+            if (TranslationDeps.active()) TranslationDeps.record("native-modid", id, () -> String.valueOf(nativeBuild));
+            besideNative |= nativeBuild;
+        }
+        if (!besideNative) return 0;
+        int dropped = 0;
+        for (ClassNode node : nodes) {
+            if (node.visibleAnnotations == null) continue;
+            for (java.util.Iterator<org.objectweb.asm.tree.AnnotationNode> it = node.visibleAnnotations.iterator(); it.hasNext(); ) {
+                org.objectweb.asm.tree.AnnotationNode a = it.next();
+                if (!SUBSCRIBER_DESC.equals(a.desc) || subscriberBus(a).equals("MOD")) continue;
+                it.remove();
+                dropped++;
+            }
+        }
+        return dropped;
+    }
+
+    /** The {@code bus} of an {@code @EventBusSubscriber} ({@code GAME} when absent: Forge's default was its game bus, NeoForge's is too). */
+    private static String subscriberBus(org.objectweb.asm.tree.AnnotationNode a) {
+        if (a.values != null) for (int i = 0; i + 1 < a.values.size(); i += 2) {
+            if ("bus".equals(a.values.get(i)) && a.values.get(i + 1) instanceof String[] e && e.length == 2) return e[1];
+        }
+        return "GAME";
+    }
+
     private int dropNativeOwnedData(Map<String, byte[]> resources) {
         Set<String> installed = org.kylepitcock.legacyconnector.loader.LibraryBridges.installedModernIds();
         int before = resources.size();

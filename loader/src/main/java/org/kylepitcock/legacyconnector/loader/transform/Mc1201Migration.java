@@ -131,6 +131,10 @@ public final class Mc1201Migration {
             addInstanceValidate(node, c);
             addConditionCodec(node, c);
             addSerializerCodec(node, c);
+        } else {
+            // a mod interface that extends a vanilla type and gives the old method a default body (a recipe interface's getResultItem(RegistryAccess) answering
+            // EMPTY) gets the 1.21.1-shaped default too: classes that only inherit the default declare neither, and 1.21.1 callers hit AbstractMethodError
+            addInterfaceBridges(node, h, t, c);
         }
         return c;
     }
@@ -1317,6 +1321,22 @@ public final class Mc1201Migration {
         }
     }
 
+    /** The plain bridge rows for an interface's default methods (see {@link #addBridges}; no mark/self rows, no super forwarding). */
+    private static void addInterfaceBridges(ClassNode node, Mc1201Hierarchy h, Mc1201Tables t, Counts c) {
+        for (Bridge b : t.bridges) {
+            if (b.ret() != null && (b.ret().startsWith("mark:") || b.ret().startsWith("self:"))) continue;
+            MethodNode old = declared(node, b.oldName(), b.oldDesc());
+            if (old == null || (old.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT | Opcodes.ACC_PRIVATE)) != 0) continue;
+            if (declared(node, b.newName(), b.newDesc()) != null) continue;
+            if (!h.isSubclassOf(node.name, b.owner())) continue;
+            if (moreSpecificBridge(node, h, t, b)) continue;
+            MethodNode bridge = bridge(node, old, b, false);
+            if (bridge == null) continue;
+            node.methods.add(bridge);
+            c.bridges++;
+        }
+    }
+
     /**
      * {@code mark:Interface} and {@code self:Helper.method:Interface} rows: the old method has no 1.21.1 counterpart it could be called from with converted
      * arguments, so the layer calls it through an interface of the migrate package (its method must be public for that). With {@code self:} the 1.21.1 method is
@@ -1513,7 +1533,8 @@ public final class Mc1201Migration {
             stack += Math.max(newArgs[i].getSize(), oldArgs[p].getSize());
         }
         boolean priv = (old.access & Opcodes.ACC_PRIVATE) != 0;
-        il.add(new MethodInsnNode(priv ? Opcodes.INVOKESPECIAL : Opcodes.INVOKEVIRTUAL, node.name, b.oldName(), b.oldDesc(), (node.access & Opcodes.ACC_INTERFACE) != 0));
+        boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
+        il.add(new MethodInsnNode(priv ? Opcodes.INVOKESPECIAL : itf ? Opcodes.INVOKEINTERFACE : Opcodes.INVOKEVIRTUAL, node.name, b.oldName(), b.oldDesc(), itf));
         Type oldRet = Type.getReturnType(b.oldDesc());
         Type newRet = Type.getReturnType(b.newDesc());
         if (b.ret() != null && b.ret().startsWith("arg:")) {
