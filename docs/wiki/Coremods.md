@@ -16,7 +16,7 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
    When one is, the hook method of the translated mod is bound (parameters by type, to the values the place offers) and applied as cancel, notify, modify or
    replace. A helper of the mod's own at the site (`(ZZ)Z`, `(FF)F`...) combines the hook's answer with the vanilla value.
    - 1.7.10 places: `CoremodSites` (with `CoremodHooks` for the DragonAPI crafting and smelting hooks, which live under `compat/`).
-   - 1.12.2 places: `CoremodSites1122` (declared with 1.12.2 types on the same lists and binding).
+   - 1.12.2 places: `CoremodSites1122` (declared with 1.12.2 types on the same lists and binding). Client places for Galacticraft's fog colour (`ViewportEvent.ComputeFogColor`, `ClientEvents1122`), sky colour (`ClientLevel.getSkyColor`), lightmap sun brightness (`LightTexture` redirect of `getSkyDarken`) and third-person distance (`Camera.getMaxZoom` argument); gated only, not seen in a client.
    - 1.6.4, 1.5.2, 1.4.7: the lists are rewritten to 1.7.10 class names by `PreSeventeenKeys` (flat `net.minecraft.src` names and the forward renames) and
      replayed by the `CoremodSites` places. Only the in-bed check of OpenBlocks is hit so far (`tools/dev/agent-tasks/coremod-sites-pre17.md`).
 3. **Structural additions.** An interface that a transformer adds to a Minecraft class and that is a class of a mod jar, with the instance methods the
@@ -92,17 +92,17 @@ subclass overrides game methods (`move`, `updateRidden`, `dismountRidingEntity`,
   (`getLocationCape` replaces the cape texture of the `getSkin` result, client), brightness (`getBrightnessForRender` at `EntityRenderer.getPackedLightCoords`),
   clone (1.7.10 `clonePlayer` at `ServerPlayer.restoreFrom`, called on the new player) and portal (1.7.10 `setInPortal` at `setAsInsidePortal`; the shim's
   `super` call replays the game's call with the arguments of the dispatch, `PlayerSwapRuntime.pending`). The start-up report names the overrides of the swapped
-  class that are forwarded and the ones with "no place yet". Left without a place: 1.7.10 `isClientWorld` (the shim answers the opposite of the 1.7.10 method),
-  1.12.2 `clonePlayer`/`setPortal` (no local class overrides them; add the shim forward and the adapter name). New slots are a mixin handler, a
+  class that are forwarded and the ones with "no place yet". 1.7.10 `isClientWorld` is the server-world slot (the shim now answers like the legacy method: true on the logical server); 1.12.2 `copyFrom` (clone) and `setPortal` are slots like the 1.7.10 ones. New slots are a mixin handler, a
   `SwapGuard.forward` in the shim where its `super` reaches the modern method, and a case in the adapters.
-- **Other entities (1.12.2).** The slot machinery is not tied to players: `AbstractPlayerSwaps` builds the mod subclass for any entity whose legacy vanilla
-  class (the shim class `VanillaEntities1122` picks for its type) has a recorded `new` swap, on join (`EntityJoinLevelEvent`) and in `EntityBridge1122.create`.
-  It is dormant unless a swap names a class other than a player's (`ClassSwaps.NON_PLAYER`), so a pack with only a player swap pays nothing. Tick
-  (`ServerLevel`/`ClientLevel.tickNonPassenger`) and living update (`LivingEntity.tick`'s call of `aiStep`) are wrapped at the one call site every class
-  passes through; move, sneaking, mount, dismount, knockback, in wall, eye height, server world, bed orientation and portal are the heads on `Entity` and
-  `LivingEntity` already there. Not covered: hurt and ride for a mob (the modern subclasses such as `Zombie.hurt` override and run their remainder inside the
-  forwarded call, which the player classes do not), 1.7.10 (no table from a modern entity type to its legacy class: its typed mob views are an `instanceof`
-  chain). No local jar has such a swap: tested only with a synthetic class (`EntitySwapsTest`) and compiled.
+- **Other entities (1.12.2 and 1.7.10).** The slot machinery is not tied to players: `AbstractPlayerSwaps` builds the mod subclass for any entity whose legacy vanilla
+  class has a recorded `new` swap, on join (`EntityJoinLevelEvent`) and in `EntityBridge(1122).create`. 1.12.2 picks the class with `VanillaEntities1122`; 1.7.10 with
+  `VanillaMobViews.legacyClass` (the typed mob views' chain: zombie, creeper, wolf, ...; the shim `Entity(World)` constructor adopts the modern entity under the view
+  binding, as the player constructors do). It is dormant unless a swap names a class other than a player's (`ClassSwaps.NON_PLAYER`), so a pack with only a player
+  swap pays nothing. Tick (`ServerLevel`/`ClientLevel.tickNonPassenger`) and living update (`LivingEntity.tick`'s call of `aiStep`) are wrapped at the one call site every
+  class passes through; move, sneaking, mount, dismount, knockback, in wall, eye height, server world, bed orientation and portal are the heads on `Entity` and
+  `LivingEntity` already there. Hurt and ride are dispatched at the head of every vanilla class that overrides `hurt` / `rideTick` (`PlayerSwapMobHurtMixin`,
+  `PlayerSwapMobRideMixin`: the outermost call, so the forwarded call does not run a subclass remainder such as the zombie's reinforcements twice). No local jar has such
+  a swap: tested only with a synthetic class (`EntitySwapsTest`, 1.12.2) and compiled; the 1.7.10 mob swap is gated only.
 - **Limits.** Only classes constructed through a recorded `new` are swapped. The override's `super` calls are the shim, so a coremod that also edits a base
   method sees its own change twice only if both are replayed. The client slots have not been exercised in a game client.
 

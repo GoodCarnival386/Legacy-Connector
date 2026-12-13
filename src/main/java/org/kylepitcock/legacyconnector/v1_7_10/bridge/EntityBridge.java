@@ -156,6 +156,11 @@ public final class EntityBridge {
             return local ? new legacyconnector.v1_7_10.net.minecraft.client.entity.EntityClientPlayerMP(p)
                     : new legacyconnector.v1_7_10.net.minecraft.client.entity.EntityOtherPlayerMP(p);
         }
+        if (org.kylepitcock.legacyconnector.core.swap.ClassSwaps.NON_PLAYER) {
+            // a coremod made the game construct a mod subclass of this entity's class (dormant unless a swap names a class other than a player's)
+            Entity swapped = PlayerSwaps1710.view(modern);
+            if (swapped != null) return swapped;
+        }
         if (modern instanceof ItemEntity item) return new EntityItem(item);
         if (modern instanceof net.minecraft.world.entity.ExperienceOrb orb) return new legacyconnector.v1_7_10.net.minecraft.entity.item.EntityXPOrb(orb);
         if (modern instanceof net.minecraft.world.entity.npc.Villager villager) return new VillagerView(villager);
