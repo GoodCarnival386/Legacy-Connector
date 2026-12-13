@@ -39,7 +39,7 @@ import org.objectweb.asm.Type;
  * <li>{@link #FIELD_READ_NEVER_WRITTEN}: the mod reads a legacy field nothing ever writes (not the layer, not the mod itself).
  * Fields only a constructor sets are not reported: that is how value classes (Vec3d, AxisAlignedBB, Slot) work.</li>
  * <li>{@link #FIELD_WRITE_NEVER_READ}: the mod writes a legacy field no layer code ever reads back.</li>
- * <li>{@link #CALL_STUB}: the mod calls a shim method whose body is empty, a constant or a throw, that the layer itself never calls
+ * <li>{@link #CALL_STUB}: the mod calls a shim method whose body is empty or a throw ({@link #CALL_CONST}: returns a constant, often the right default), that the layer itself never calls
  * (the default of a hook the layer calls is not a stub).</li>
  * <li>{@link #VFIELD_READ_LOCAL}, {@link #VFIELD_READ_CONST}, {@link #VFIELD_WRITE_DROPPED}: the same checks for fields the shim shows through
  * {@code mcc$get$} / {@code mcc$set$} accessors.</li>
@@ -56,12 +56,13 @@ public final class TranslationAudit {
     public static final String VFIELD_READ_LOCAL = "vfield-read-never-updated";
     public static final String VFIELD_READ_CONST = "vfield-read-constant";
     public static final String VFIELD_WRITE_DROPPED = "vfield-write-dropped";
+    public static final String CALL_CONST = "call-to-constant-stub";
     public static final String OVERRIDE_ERA = "override-era-uncalled";
     public static final String REFLECT_UNRESOLVED = "reflection-unresolved";
     public static final String REFLECT_PHANTOM = "reflection-phantom-field";
     /** In report order; the first kinds are the clearest defects. */
     public static final List<String> KINDS = List.of(OVERRIDE_DEAD, FIELD_READ_NEVER_WRITTEN, VFIELD_READ_LOCAL, VFIELD_READ_CONST, VFIELD_WRITE_DROPPED,
-            FIELD_WRITE_NEVER_READ, CALL_STUB, REFLECT_UNRESOLVED, REFLECT_PHANTOM, OVERRIDE_ERA, OVERRIDE_SHIM_ONLY);
+            FIELD_WRITE_NEVER_READ, CALL_STUB, REFLECT_UNRESOLVED, REFLECT_PHANTOM, OVERRIDE_ERA, CALL_CONST, OVERRIDE_SHIM_ONLY);
 
     private static final int EXAMPLES = 3;
     private static final AuditEras ERAS = AuditEras.load();
@@ -451,7 +452,7 @@ public final class TranslationAudit {
                             }
                             if (op == Opcodes.INVOKESPECIAL && !owner.equals(self)) return; // super.foo(): the inherited default is meant
                             String stub = live.stub(key);
-                            if (stub != null && live.tier(key) != 'L') result.add(CALL_STUB, display(key) + "  [" + stubName(stub) + "]", site);
+                            if (stub != null && live.tier(key) != 'L') result.add(stub.startsWith("C:") ? CALL_CONST : CALL_STUB, display(key) + "  [" + stubName(stub) + "]", site);
                         }
 
                         void checkReflection(int op, String owner, String mname, String mdesc, String site) {

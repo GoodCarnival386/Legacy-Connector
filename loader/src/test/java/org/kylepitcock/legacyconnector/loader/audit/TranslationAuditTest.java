@@ -235,9 +235,10 @@ class TranslationAuditTest {
             m.visitInsn(RETURN);
         })));
         var stubs = r.findings.get(TranslationAudit.CALL_STUB);
-        assertEquals(2, stubs.size()); // stubby (once, the super call is skipped) and konst
-        assertTrue(stubs.keySet().stream().anyMatch(k -> k.startsWith("v1_7_10:net/Base.stubby()V")));
-        assertEquals(1, stubs.entrySet().stream().filter(e -> e.getKey().contains("stubby")).findFirst().get().getValue().sites);
+        assertEquals(1, stubs.size());
+        assertTrue(stubs.keySet().iterator().next().startsWith("v1_7_10:net/Base.stubby()V"));
+        assertEquals(1, stubs.values().iterator().next().sites); // the super call is skipped
+        assertEquals(1, r.findings.get(TranslationAudit.CALL_CONST).size()); // konst(): a constant, kept apart
     }
 
     @Test

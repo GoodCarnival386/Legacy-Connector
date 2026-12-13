@@ -23,6 +23,7 @@ technical documentation; the [README](../../README.md) has installation and the 
 | [Configuration](Configuration.md) | `config/legacyconnector.properties` |
 | [Diagnostic switches](Diagnostic-Switches.md) | Every `-Dlegacyconnector.*` system property: type, default, what it does (generated from the code) |
 | [Performance](Performance.md) | Measured memory, frame rate and startup cost |
+| [Diagnostics](Diagnostics.md) | What the report files, the bug report bundle and the offline probe tell you: the translation-time audit (overrides the layer never calls, fields nobody updates, stubs, reflection misses), how to read it, how to extend it |
 | [Troubleshooting](Troubleshooting.md) | Start-up failures (Mixin modules, file names, missing dependencies), join failures such as "length wider than 21-bit", measuring join payload sizes |
 | [Compatibility and status](Compatibility-and-Status.md) | Status per legacy version, known issues, reading the report |
 | [Development](Development.md) | Building, testing, project layout |
