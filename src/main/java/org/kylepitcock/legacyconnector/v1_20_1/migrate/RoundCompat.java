@@ -997,4 +997,9 @@ public final class RoundCompat {
             throw new IllegalStateException("MobBucketItem has no entity type field", e);
         }
     }
+
+    /** A legacy {@code String} resource id ({@code mod:folder/}) as the {@code ResourceLocation} 1.21.1 libraries ask for (Citadel's book text folder). */
+    public static net.minecraft.resources.ResourceLocation locationOf(String id) {
+        return net.minecraft.resources.ResourceLocation.parse(id);
+    }
 }
