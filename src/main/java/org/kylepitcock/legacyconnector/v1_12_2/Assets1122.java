@@ -1232,7 +1232,11 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             file.addProperty("parent", first); // the particle texture and the item transforms
             file.addProperty("loader", "neoforge:composite");
             JsonObject children = new JsonObject();
-            for (int i = 0; i < pieces.size(); i++) children.add("part" + i, rotated(pieces.get(i)));
+            for (int i = 0; i < pieces.size(); i++) {
+                JsonObject child = rotated(pieces.get(i));
+                if (pieces.get(i).has(PIECE_RENDER_TYPE)) child.add("render_type", pieces.get(i).get(PIECE_RENDER_TYPE));
+                children.add("part" + i, child);
+            }
             file.add("children", children);
         }
         String path = "block/lc1122/state/" + blockId.getPath() + "_" + Ids.normalizePath(key);
@@ -1514,6 +1518,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 if (forge == null) why = "custom loader " + a.get("model").getAsString();
             }
             JsonObject m = forge == null || !forge.has("model") ? null : blockModels(forge, id, key + (acc.alts.size() > 1 ? "_" + i : ""), out);
+            if (m != null && !a.has(ALT_SUBS)) m = withOtherLayers(a, m, id, key + (acc.alts.size() > 1 ? "_" + i : ""), out);
             if (m != null) {
                 int count = altSubChoices(a);
                 if (a.has(ALT_SUBS) && !a.getAsJsonArray(ALT_SUBS).isEmpty()) {
@@ -1768,6 +1773,90 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             // falls back to water's texture
         }
         return "minecraft:block/water_still";
+    }
+
+    /** The render type (as a model's {@code render_type}) of a Forge multi-layer layer name; null for the solid ones. */
+    private static String layerRenderType(String layer) {
+        return switch (layer) {
+            case "Translucent" -> "minecraft:translucent";
+            case "Cutout" -> "minecraft:cutout";
+            case "Cutout_Mipped" -> "minecraft:cutout_mipped";
+            default -> null;
+        };
+    }
+
+    /** Marks a composite piece with the render type its layer draws in (see stateModelFile). */
+    private static final String PIECE_RENDER_TYPE = "mcc$render";
+
+    /**
+     * A {@code forge:multi-layer} variant drew every layer in its own render layer in 1.12 (The Betweenlands' beam lens: a solid frame and a
+     * translucent crystal); {@link #customLoader} takes the first layer only. The first layer's model {@code m} and the models (and submodels)
+     * of the other distinct layers become one composite model whose children carry the render type of their layer. {@code m} itself when the
+     * variant has no other layer.
+     */
+    private static JsonObject withOtherLayers(JsonObject a, JsonObject m, ResourceLocation id, String key, Map<String, Supplier<byte[]>> out) {
+        if (!a.has("model") || !a.get("model").isJsonPrimitive() || !a.get("model").getAsString().equalsIgnoreCase("forge:multi-layer")) return m;
+        JsonObject custom = a.has("custom") && a.get("custom").isJsonObject() ? a.getAsJsonObject("custom") : null;
+        if (custom == null) return m;
+        List<JsonElement> pieces = new ArrayList<>();
+        pieces.add(m);
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        boolean first = true;
+        for (String layer : new String[] {"base", "Solid", "Cutout", "Cutout_Mipped", "Translucent"}) {
+            if (!custom.has(layer) || !custom.get(layer).isJsonPrimitive()) continue;
+            String ref = custom.get(layer).getAsString();
+            if (!seen.add(ref)) continue;
+            if (first) {
+                first = false; // the layer customLoader took (the first one that names a variant)
+                continue;
+            }
+            int hash = ref.indexOf('#');
+            String file = hash < 0 ? ref : ref.substring(0, hash);
+            String variant = hash < 0 ? "normal" : ref.substring(hash + 1);
+            int colon = file.indexOf(':');
+            ResourceLocation rl = ResourceLocation.fromNamespaceAndPath(colon < 0 ? id.getNamespace() : Ids.namespace(file.substring(0, colon)),
+                    Ids.normalizePath(colon < 0 ? file : file.substring(colon + 1)));
+            JsonObject other = readOriginal(rl);
+            if (other == null) continue;
+            Acc layerAcc = merge(other, new TreeMap<>(), List.of(variant));
+            List<JsonObject> models = new ArrayList<>();
+            if (!layerAcc.alts.isEmpty() && layerAcc.alts.get(0).has("model")
+                    && !layerAcc.alts.get(0).get("model").getAsString().toLowerCase(java.util.Locale.ROOT).startsWith("forge:")) {
+                models.add(layerAcc.alts.get(0).deepCopy());
+            }
+            JsonObject own = layerAcc.alts.isEmpty() ? new JsonObject() : layerAcc.alts.get(0);
+            for (JsonObject sub : layerAcc.subs) {
+                JsonObject copy = sub.deepCopy();
+                if (own.has("textures") && own.get("textures").isJsonObject()) {
+                    JsonObject textures = own.getAsJsonObject("textures").deepCopy();
+                    if (copy.has("textures") && copy.get("textures").isJsonObject()) for (var t : copy.getAsJsonObject("textures").entrySet()) textures.add(t.getKey(), t.getValue());
+                    copy.add("textures", textures);
+                }
+                models.add(copy);
+            }
+            int n = 0;
+            for (JsonObject piece : models) {
+                // the state's rotation (facing) turns every layer
+                for (String axis : new String[] {"x", "y"}) {
+                    if (a.has(axis)) addAngle(piece, axis, a.get(axis).getAsInt());
+                }
+                JsonObject rot = new JsonObject();
+                copyRotation(rot, a);
+                for (var r : rot.entrySet()) if (!a.has(r.getKey())) addAngle(piece, r.getKey(), r.getValue().getAsInt());
+                JsonObject resolved = piece.has("model") ? blockModels(piece, id, key + "_L" + layer + n++, out) : null;
+                if (resolved == null || !resolved.has("model")) continue;
+                String type = layerRenderType(layer);
+                if (type != null) resolved.addProperty(PIECE_RENDER_TYPE, type);
+                pieces.add(resolved);
+            }
+        }
+        if (pieces.size() < 2) return m;
+        ResourceLocation file = stateModelFile(id, key + "_layers", pieces, out);
+        if (file == null) return m;
+        JsonObject combined = new JsonObject();
+        combined.addProperty("model", file.toString());
+        if (m.has("weight")) combined.add("weight", m.get("weight"));
+        return combined;
     }
 
     private static JsonObject customLoader(JsonObject a, ResourceLocation id, int depth) {
