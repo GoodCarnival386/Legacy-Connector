@@ -132,11 +132,13 @@ if (tick == 50) {
 function itemKey(s) { return "" + BR.ITEM.getKey(s.getItem()); }
 function isPlayerSlot(s, sp) { var l = s.legacy ? s.legacy() : null; return l != null && l.inventory === LegacyPlayerInv(sp); }
 function invIndex(s) { return s.legacy().getSlotIndex(); }
+// ghost slots (AE2's SlotFakeTypeOnly config slots) hold a one-item copy of what was shift-clicked by design: no real items
+function isGhost(s) { var l = s.legacy ? s.legacy() : null; return l != null && /Fake|Phantom|Ghost/.test(String(l.getClass().getSimpleName())); }
 function census(menu, sp) {
   var m = {};
   var add = function (s) { if (s.isEmpty()) return; var k = itemKey(s); m[k] = (m[k] || 0) + s.getCount(); };
   var shown = {};
-  for (var i = 0; i < menu.slots.size(); i++) { var sl = menu.slots.get(i); add(sl.getItem()); if (isPlayerSlot(sl, sp)) shown[invIndex(sl)] = true; }
+  for (var i = 0; i < menu.slots.size(); i++) { var sl = menu.slots.get(i); if (!isGhost(sl)) add(sl.getItem()); if (isPlayerSlot(sl, sp)) shown[invIndex(sl)] = true; }
   var inv = sp.getInventory();
   for (var j = 0; j < inv.getContainerSize(); j++) if (!shown[j]) add(inv.getItem(j));
   add(menu.getCarried());
@@ -195,7 +197,7 @@ function runContainer(label, makeContainer) {
       if (!menu.getCarried().isEmpty()) menu.clicked(showing(10), 0, CT.PICKUP, sp);
     });
     step("close", function () { menu.removed(sp); sp.containerMenu = sp.inventoryMenu; });
-    out(label + ": " + (fails.length == 0 ? "PASS (census constant over pickup, shift, drag, pickup-all, close) " + trail.join(" ") : "FAIL " + fails.join(" ## ")));
+    out(label + ": " + (fails.length == 0 ? "PASS (census constant over pickup, shift, drag, pickup-all, close) " + trail.join(" ") : "FAIL " + fails.join(" ## ") + " TRAIL " + trail.join(" ")));
   }, label);
 }
 var LegacyPlayerInv = function (sp) { return T("legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer").mcc$get$inventory(EB.wrap(sp)); };
@@ -229,7 +231,15 @@ if (tick == 76 && G.baubleCont) X(function () {
   var items = new java.util.ArrayList();
   for (var i = 0; i < menu.slots.size(); i++) items.add(i == 3 ? stack("minecraft:stick", 4) : stack("minecraft:air", 1));
   menu.initializeContents(7, items, stack("minecraft:air", 1));
-  out("bauble box initializeContents(slot 3 stick x4) -> menu slot3=" + menu.slots.get(3).getItem() + " legacy=" + cont.getSlot(3).getStack() + " slots=" + menu.slots.size());
+  var snap = function (c) { var r = []; for (var i = 0; i < c.inventorySlots.size(); i++) { var s = c.getSlot(i).getStack(); r.push(s.isEmpty() ? "-" : s.getCount() + "x" + s.getItem().getRegistryName()); } return r.join(","); };
+  var ids = ["minecraft:stick", "minecraft:iron_ingot", "minecraft:coal"];
+  var mk = function (modern) { var l = new java.util.ArrayList(); for (var i = 0; i < menu.slots.size(); i++) l.add(modern ? stack(ids[i % 3], 2 + i % 5) : null); return l; };
+  var viaMenu = (function () { var l = mk(true); menu.initializeContents(7, l, stack("minecraft:air", 1)); return snap(cont); })();
+  // reset, then the mod's own setAll with the same legacy stacks
+  var LStacks = T("org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122");
+  for (var i = 0; i < cont.inventorySlots.size(); i++) cont.getSlot(i).putStack(T("legacyconnector.v1_12_2.net.minecraft.item.ItemStack").EMPTY);
+  var direct = (function () { var l = new java.util.ArrayList(); for (var i = 0; i < menu.slots.size(); i++) l.add(LStacks.fromModern(stack(ids[i % 3], 2 + i % 5))); cont.setAll(l); return snap(cont); })();
+  out("bauble box setAll: via menu == mod's own setAll: " + (viaMenu == direct) + "; menu=" + viaMenu.substring(0, 160) + " direct=" + direct.substring(0, 160));
   menu.removed(sp); sp.containerMenu = sp.inventoryMenu;
 }, "baubles setAll");
 // ---- (d) setItem / initializeContents forwarding, bounded call depth
