@@ -548,6 +548,8 @@ net/minecraft/world/entity/projectile/Fireball	<init>	(Lnet/minecraft/world/enti
 net/minecraft/world/entity/projectile/LargeFireball	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;DDDI)V	=args	0,1,RoundCompat.vec3@2+3+4,5	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/phys/Vec3;I)V
 net/minecraft/world/entity/projectile/SmallFireball	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;DDD)V	=args	0,1,RoundCompat.vec3@2+3+4	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/phys/Vec3;)V
 net/minecraft/world/level/block/ColoredFallingBlock	<init>	(ILnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	RoundCompat.colorRgba@0,1	(Lnet/minecraft/util/ColorRGBA;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
+net/minecraft/world/level/block/ColoredFallingBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	RoundCompat.gravelDust@0,0	(Lnet/minecraft/util/ColorRGBA;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
+net/minecraft/world/level/levelgen/WorldDimensions	dimensions	()Lnet/minecraft/core/Registry;	RoundCompat	worldDimensions	-
 # --- round 3 batch 7
 net/minecraft/world/level/block/state/BlockState	isPathfindable	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/pathfinder/PathComputationType;)Z	=args	2	(Lnet/minecraft/world/level/pathfinder/PathComputationType;)Z
 # --- round 3 batch 8 (client)
@@ -1347,3 +1349,4 @@ net/minecraft/world/entity/Entity	getMyRidingOffset	()D@special	MiscCompat	super
 net/minecraft/world/entity/Entity	getPassengersRidingOffset	()D@special	EntityCompat	superPassengersRidingOffset
 net/minecraft/world/entity/Mob	canBeLeashed	(Lnet/minecraft/world/entity/player/Player;)Z	OverrideHooks1201	canBeLeashed
 net/minecraft/world/entity/Mob	canBeLeashed	(Lnet/minecraft/world/entity/player/Player;)Z@special	OverrideHooks1201	superCanBeLeashed
+net/neoforged/neoforge/event/EventHooks	canEntityDespawn	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/level/ServerLevelAccessor;)Llegacyconnector/v1_20_1/net/minecraftforge/eventbus/api/Event$Result;	RoundCompat	canEntityDespawn	-
