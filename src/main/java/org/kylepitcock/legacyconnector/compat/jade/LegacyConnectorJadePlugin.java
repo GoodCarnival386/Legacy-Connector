@@ -186,6 +186,46 @@ public final class LegacyConnectorJadePlugin implements IWailaPlugin {
         }
     }
 
+    /**
+     * A legacy machine's Waila lines often print its tanks ("Water: 2000/4000 mB"), and Jade shows the same tank itself from the fluid
+     * capability the layer gives every legacy fluid tile (when its fluid display is on). A line is dropped only when it names a fluid
+     * that is in one of the tile's tanks and holds that tank's amount: whatever else a line says stays.
+     */
+    static List<String> withoutShownTanks(List<String> lines, BlockAccessor accessor, IPluginConfig config) {
+        try {
+            if (lines.isEmpty() || !config.get(snownee.jade.api.JadeIds.UNIVERSAL_FLUID_STORAGE) || accessor.getLevel() == null) return lines;
+            var handler = accessor.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, accessor.getPosition(), null);
+            if (handler == null) return lines;
+            List<String> names = new ArrayList<>();
+            List<String> amounts = new ArrayList<>();
+            for (int i = 0; i < handler.getTanks(); i++) {
+                var fluid = handler.getFluidInTank(i);
+                if (fluid.isEmpty()) continue;
+                names.add(fluid.getHoverName().getString().toLowerCase(java.util.Locale.ROOT));
+                amounts.add(Integer.toString(fluid.getAmount()));
+            }
+            if (names.isEmpty()) return lines;
+            List<String> kept = new ArrayList<>();
+            for (String line : lines) {
+                if (line != null && isShownTankLine(line, names, amounts)) continue;
+                kept.add(line);
+            }
+            return kept;
+        } catch (RuntimeException | LinkageError e) {
+            return lines;
+        }
+    }
+
+    private static boolean isShownTankLine(String line, List<String> names, List<String> amounts) {
+        String plain = line.replaceAll("\u00a7.", "").replace(",", "").replace(".", "").toLowerCase(java.util.Locale.ROOT);
+        for (int i = 0; i < names.size(); i++) {
+            if (!plain.contains(names.get(i).replace(".", ""))) continue;
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?<![0-9])" + amounts.get(i) + "(?![0-9])").matcher(plain);
+            if (m.find()) return true;
+        }
+        return false;
+    }
+
     /** Appends one line to Jade's tooltip. */
     static void addLine(ITooltip tooltip, String line) {
         // Waila layout markers (tabs, alignment, icons) have no Jade equivalent; drop them, keep the text.
@@ -238,7 +278,7 @@ public final class LegacyConnectorJadePlugin implements IWailaPlugin {
             } catch (RuntimeException | LinkageError e) {
                 return; // a broken legacy provider must not break Jade
             }
-            addLines(tooltip, lines);
+            addLines(tooltip, withoutShownTanks(lines, accessor, config));
         }
 
         private static List<String> call(IWailaDataProvider p, ItemStack stack, List<String> tip, Accessor a) {
