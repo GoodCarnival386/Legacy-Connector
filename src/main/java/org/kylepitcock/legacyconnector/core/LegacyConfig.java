@@ -50,9 +50,10 @@ public final class LegacyConfig {
             # Per-mod overrides, comma separated mod ids or generator class prefixes: these use the other mode than deepLayer.mode.
             deepLayer.splitMods =
             deepLayer.shiftedMods =
-            # Shifted mode only: an ore a generator places at or above this legacy height (default 64, sea level) stays at the height the mod
-            # chose; ores below it move down to the world bottom. 1000 or more moves every ore down (the older behaviour).
-            deepLayer.keepAboveY = 64
+            # Shifted mode only: spread the ores of legacy y 0-63 over the whole world (-64..63) instead of moving them all down: each ore vein is
+            # kept as a whole either at its own height or moved down to the bottom, and veins that start at or above y=64 stay where they are.
+            # false: every ore moves down by 64 (the older behaviour; ores meant for y 64+ then sit 64 lower).
+            deepLayer.spread = true
 
             # What legacy world generators build in place (shrines, towers, huts) is recorded as a modern structure where it is
             # built, so /locate structure <mod>:legacy/<name> finds the ones in chunks that have generated.
@@ -699,14 +700,10 @@ public final class LegacyConfig {
         return false;
     }
 
-    /** {@code deepLayer.keepAboveY} (64): the legacy height from which shifted-mode ores keep their own height (1000 and above: none). */
-    public static int deepKeepAboveY() {
-        int v = keepAboveY;
-        if (v < 0) keepAboveY = v = nonNegativeInt("deepLayer.keepAboveY", 64);
-        return v;
+    /** {@code deepLayer.spread} (on): see {@code OreSpread}. */
+    public static boolean deepSpread() {
+        return bool("deepLayer.spread", true);
     }
-
-    private static volatile int keepAboveY = -1;
 
     public static boolean deepLayerAllows(String generatorClass) {
         for (String prefix : excluded()) if (generatorClass.startsWith(prefix)) return false;

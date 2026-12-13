@@ -62,27 +62,28 @@ Not tried in a game with a real add-on or the real mods (IMC delivery to a hoste
 
 Issues #311 (1.12.2) and #293 (1.7.10) share one defect for the heights; the textures are 1.12.2 only.
 
-### Ore heights (fixed, not verified in a game)
+### Ore heights (reworked after the owner's "leave no gaps"; server-checked on 1.12.2)
 
-Cause: not a bug of the conversion but the documented cost of `deepLayer.mode = shifted` (World-Generation.md, "The deep layer"): every ore a legacy
-generator places is written by a second run of the generator whose legacy y=0 sits at the world bottom (-64), so ore heights were the mod's numbers - 64.
-The reporter's guess is exactly right: Thermal copper 40-75 and `copper_high` 48-96 (from `assets/thermalfoundation/world/01_thermalfoundation_ores.json`)
-landed at -24..32. Tin 20-55, silver 5-30, lead 10-35, nickel/platinum/iridium 5-25 land at -44..-9 and below, i.e. in deepslate, which is why only copper
-(the only ore reaching above modern y=0) had a stone variant in the screenshots.
+Cause of the report: the default `deepLayer.mode = shifted` wrote every ore of a generator with legacy y=0 at -64 (ore heights = mod's - 64). Thermal copper
+(40-75, `copper_high` 48-96) therefore ended at -24..32.
+Rule now (default `deepLayer.spread = true`, `core/worldgen/OreSpread`, used by `World.mcc$refuseOrePartition` 1.12.2 and `World.mcc$splitDrops` 1.7.10): the two
+runs of a generator are partitioned per VEIN. A vein is the run of ore writes within 10 blocks of its first write. First block at/above legacy y=64: stays at its
+height (normal run). Below: a hash of its start position puts it at its own height (legacy 0-63 = modern 0-63) or at the bottom (modern -64..-1), whole, also where it
+reaches above y=64. Bedrock-floor ores (bedrock ore, depth rock, #380) are never spread. `deepLayer.spread=false` = old pure shift. `split` mode, 1.4.7-1.6.4
+default and mod dimensions with other floors take other branches and are unchanged. Nothing in the path throws (pure arithmetic).
+Difference from the stretch idea: no distortion (a stretch of 0-63 over -64..63 would double veins in height); the spread is by coin per vein, so every legacy
+layer below 64 has veins in both halves. A mod's range that starts above 0 (copper 40+) still leaves modern 0..39 without copper because the mod had none there.
+Density: ore per chunk is the mod's own, but 64 legacy layers now cover 128 modern ones, so about half per layer; ores meant for y 64+ keep their density but only
+where the real terrain has stone (the normal run reads the real world: plains at y 64-70 are mostly air, as in the legacy world). Where the runs disagree
+about a vein's first block a vein can be doubled or lost (rare; see the totals below: about -4 to -16%).
 
-Rule decided (documented in World-Generation.md, Configuration.md, new key `deepLayer.keepAboveY`, default 64): legacy y < 64 (below sea level) is
-bedrock-relative and shifted down by 64 as before; an ore written at legacy y >= 64 (hills and mountains) keeps its own height (legacy y = modern y). Both
-come from the two runs of the same generator (same random sequence), partitioned by the ore's legacy height: shifted pass keeps ore writes below the
-pivot, normal pass keeps those at or above it. The partition is in `World.mcc$refuseOrePartition` (1.12.2, new 4-arg overload, old 3-arg kept for the
-test) and `World.mcc$splitDrops` (1.7.10, `if (shifted)` branch); `LegacyConfig.deepKeepAboveY()`. A vein that straddles y=63/64 is cut there (about one
-in seven veins of a copper-like 8-block cluster at heights spanning the pivot); that is the price, `deepLayer.keepAboveY=1000` restores the old behaviour.
-Not changed: ores meant for legacy 0-63 (tin, silver, lead ...) stay in -64..-1 (deepslate variants). If the maintainer wants some of them in the stone
-band too, `deepLayer.mode = split` (1.7.10 only, spreads the 0-63 band over -64..63) or a data pack moving the shifted feature are the existing tools; a
-different default is a design decision I did not take.
-
-Test: `ChunkOreView1122Test.oresAtOrAboveLegacySeaLevelStayWhereTheModPutThem` (the partition truth table). Not run: a server with the Thermal jars (a headless
-ore probe, `tools/dev/ore-probe.sh`, is the check: copper should now reach modern y=96, count per chunk unchanged). The 1.7.10 branch is the same two-line
-change but has no unit test (the method needs a generation region).
+Server check (1.12.2, seed 1710, 11x11 chunks, Thermal Foundation 2.6.7.1 + CoFHCore/CoFHWorld/CCL/RedstoneFlux; `tools/dev/ore-probe.sh` works in Git Bash;
+`ore-connectivity.js` now writes per-type y histograms `yhist` and separates 1.12.2 metas). Ore blocks by modern y range, before (`deepLayer.spread=false`) / after:
+copper total 9690 / 8140: [-64,0) 5183 / 2453, [0,32) 4506 / 105, [32,64) 0 / 2870, [64,100) 1 / 2712 (max y 95 / 95)
+tin 5422 / 5287: [-64,0) 5215 / 2537, [0,32) 197 / 1006, [32,64) 10 / 1575, [64,100) 0 / 169
+silver 2541 / 2372: [-64,0) 2541 / 1260, [0,32) 0 / 1109, [32,64) 0 / 3
+lead 2741 / 2641: [-64,0) 2741 / 1322, [0,32) 0 / 1262, [32,64) 0 / 57
+Not verified: 1.7.10 (same logic, no server run), any client look.
 
 ### Textures (1.12.2; fixed in code, unit-tested on a synthetic strip, not seen in a client)
 
@@ -113,4 +114,3 @@ tin/lead/silver being deepslate-only (see above) is the documented rule and shou
 
 - Server check of the ore heights with Thermal Foundation 1.12.2 (`test-mods-issues/311/ThermalFoundation-1.12.2-2.6.7.1-universal.jar` in the main checkout,
   needs CoFHCore, CoFHWorld, CodeChickenLib, RedstoneFlux next to it) and of the 1.7.10 jar; client look at the oil sand and netherrack textures.
-- Decide whether 0-63 ores should also appear in the stone band (see above).

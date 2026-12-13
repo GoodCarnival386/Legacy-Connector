@@ -114,15 +114,19 @@ bedrock ore, HBM's ore with its depth rock cap, #380) is an ore write of the dee
 veins are never cut at y=0 (nothing is chosen per cell), a generator keyed to bedrock-relative heights fills the real bottom, and the
 ore count per chunk is the mod's own.
 
-**The rule for legacy heights (after 0.5.6).** A legacy world had 0 at the bedrock and sea level at 62-63; a modern overworld has the same sea level
-but the bedrock 64 blocks lower. So an ore a generator places BELOW legacy y=64 (`deepLayer.keepAboveY`, default 64) is placed relative to the
-bedrock: legacy y + (-64), in -64..-1 (deepslate) for the ordinary 0-63 band. An ore placed AT OR ABOVE legacy y=64 (above sea level: hills, mountains)
-keeps its own height (legacy y = modern y), from the normal pass, so it is not pushed 64 blocks under the surface. Both come from the same
-run of the generator (same random sequence): the shifted pass keeps the ore writes below the pivot, the normal pass keeps those at or above it, so a
-vein is cut only if it itself straddles y=63/64. Until 0.5.6 every ore was shifted: an ore meant for y 40-96 (Thermal Foundation copper) ended at
--24..32 (#311, #293). `deepLayer.keepAboveY = 1000` gives that older behaviour back; a pivot of 0 keeps every ore at its own height (no deep ores
-from the shifted pass). Surface-relative ores below the pivot still follow the shift (use `deepLayer.splitMods` for a mod where that is wrong, or whose
-generators build stone-replacing structures: the normal pass refuses their stone-replacing blocks below the pivot and the shifted pass places them 64 lower). 1.7.10 mod dimensions keep `split`, and so do the generators of 1.4.7, 1.5.2 and 1.6.4 mods (their ores sit at y 0-63, which the shifted pass would put at -64..-1 only, #327 #328; `deepLayer.shiftedMods` still selects the shifted pass). `split` is the previous scheme, kept as the fallback and
+**The rule for legacy heights (`deepLayer.spread`, default on).** A legacy world had 0 at the bedrock and sea level at 62-63; a modern overworld has
+the same sea level but the bedrock 64 blocks lower. The two runs of a generator (same random sequence) split the ore VEINS, each vein kept as a whole
+by exactly one run (`core/worldgen/OreSpread`): a vein whose first block is at or above legacy y=64 stays at its own height (legacy y = modern y, from the
+normal pass: hills and mountains keep their ores); a vein that starts below y=64 goes, by a hash of where it starts, either to its own height (legacy 0-63 =
+modern 0-63) or to the bottom (legacy 0-63 = modern -64..-1). So the legacy band 0-63 is spread over modern -64..63 and no band is left empty, and a vein
+is never cut at a line (it follows its origin, also where it reaches above y=64). A vein is the run of ore writes within 10 blocks of its first write; the
+choice is made per vein and is the same in both runs, so a vein is written once. Bedrock ores (a bedrock-floor ore, HBM's depth rock, #380) are not
+spread: they always land on the real floor. Density: the mod's ore count per chunk is unchanged, but the 64 legacy layers now cover 128 modern
+ones, so an ore band is about half as dense per layer than the mod meant (the same total, spread over twice the height; ores meant for y 64+ keep
+their density). Where the two runs disagree about the first block of a vein (the normal run sees real terrain, the shifted one sees stone), a vein can
+be written twice or not at all, which is rare. `deepLayer.spread = false` gives the pure shift back (every ore at legacy y - 64: an ore meant for y 40-96
+ended at -24..32, #311 #293). Surface-relative ores below y=64 follow the same split (use `deepLayer.splitMods` for a mod where that is wrong, or whose
+generators build stone-replacing structures: the normal pass refuses their stone-replacing blocks of the moved veins and the shifted pass places them 64 lower). 1.7.10 mod dimensions keep `split`, and so do the generators of 1.4.7, 1.5.2 and 1.6.4 mods (their ores sit at y 0-63, which the shifted pass would put at -64..-1 only, #327 #328; `deepLayer.shiftedMods` still selects the shifted pass). `split` is the previous scheme, kept as the fallback and
 described below (for 1.12.2 it means no ores below y=0, as before this mode existed). The shifted pass is a placed feature per
 generator, `<modid>:legacy_worldgen_deep/<name>` (type `legacyconnector:legacy_generator_deep` for 1.12.2; `legacyconnector:legacy_worldgen_deep` for
 1.7.10), step `underground_ores`, placed `above_bottom 0`.

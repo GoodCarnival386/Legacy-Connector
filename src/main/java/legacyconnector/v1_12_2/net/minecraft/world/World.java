@@ -265,26 +265,26 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         int[] s = SHIFT.get();
         if (s[0] == 0 && s[1] == 0) return false;
         if (!(acc() instanceof net.minecraft.server.level.WorldGenRegion region)) return false;
-        return mcc$refuseOrePartition(region.getBlockState(p), state, s[0] != 0, p.getY() - s[0]);
+        return mcc$refuseOrePartition(region.getBlockState(p), state, s[0] != 0, p.getX(), p.getY() - s[0], p.getZ());
     }
 
     static boolean mcc$refuseOrePartition(BlockState current, BlockState state, boolean shiftedPass) {
-        return mcc$refuseOrePartition(current, state, shiftedPass, Integer.MIN_VALUE);
+        return mcc$refuseOrePartition(current, state, shiftedPass, false, 0, 0, 0);
     }
 
-    /**
-     * {@code legacyY}: the legacy height of the write (the generator's own y: the modern one in the normal pass, the shifted one in the
-     * shifted pass). An ore written at or above {@code deepLayer.keepAboveY} (64, legacy sea level) stays where the mod put it, from the normal
-     * pass; only the ores below it come from the shifted pass, which moves them down to the world bottom.
-     */
-    static boolean mcc$refuseOrePartition(BlockState current, BlockState state, boolean shiftedPass, int legacyY) {
+    /** The write's legacy position (the generator's own coordinates) decides which pass keeps an ore, see {@code OreSpread}. */
+    static boolean mcc$refuseOrePartition(BlockState current, BlockState state, boolean shiftedPass, int x, int legacyY, int z) {
+        return mcc$refuseOrePartition(current, state, shiftedPass, true, x, legacyY, z);
+    }
+
+    private static boolean mcc$refuseOrePartition(BlockState current, BlockState state, boolean shiftedPass, boolean spread, int x, int legacyY, int z) {
         boolean ore = state != null && !state.isAir() && current.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)
                 && !state.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD);
         // a bedrock ore (bedrock replaced by a solid block) belongs to the floor only the shifted pass reaches (#380)
-        if (state != null && !state.isAir() && current.is(net.minecraft.world.level.block.Blocks.BEDROCK)
-                && !state.is(net.minecraft.world.level.block.Blocks.BEDROCK)) ore = true;
-        boolean high = ore && legacyY >= org.kylepitcock.legacyconnector.core.LegacyConfig.deepKeepAboveY();
-        return shiftedPass ? !ore || high : ore && !high;
+        boolean bedrockOre = state != null && !state.isAir() && current.is(net.minecraft.world.level.block.Blocks.BEDROCK)
+                && !state.is(net.minecraft.world.level.block.Blocks.BEDROCK);
+        boolean natural = spread && ore && org.kylepitcock.legacyconnector.core.worldgen.OreSpread.natural(x, legacyY, z);
+        return org.kylepitcock.legacyconnector.core.worldgen.OreSpread.refuse(ore, bedrockOre, shiftedPass, natural);
     }
 
     /** An ore a legacy generator put into deepslate becomes its deepslate variant (vanilla's, or the one made for the mod's ore). */
