@@ -13,7 +13,7 @@
 set -e
 cd "$(dirname "$0")/../.."
 if [ -z "$JAVA_HOME" ] || ! "$JAVA_HOME/bin/java" -version 2>&1 | grep -q '"21'; then
-  for j in C:/scoop/apps/zulu21-jdk/current "C:/Program Files/Java/jdk-21" /usr/lib/jvm/java-21-openjdk*; do [ -x "$j/bin/java" ] && { export JAVA_HOME="$j"; break; }; done
+  for j in "C:/Program Files/Java/jdk-21" /usr/lib/jvm/java-21-openjdk*; do [ -x "$j/bin/java" ] && { export JAVA_HOME="$j"; break; }; done
 fi
 dir="$1"; dims="$2"; radius="${3:-6}"; shift 3 2>/dev/null || shift $#
 [ -z "$dir" ] && { sed -n 2,10p "$0"; exit 1; }
