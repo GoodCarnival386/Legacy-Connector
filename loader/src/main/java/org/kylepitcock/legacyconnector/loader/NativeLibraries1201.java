@@ -25,9 +25,13 @@ import java.util.zip.ZipFile;
  */
 public final class NativeLibraries1201 {
     /** A library with a native 1.21.1 build. */
-    public record Library(String modId, String name, String url, boolean preferSideBySide, boolean nativeOnly) {
+    public record Library(String modId, String name, String url, boolean preferSideBySide, boolean nativeOnly, String state) {
+        public Library(String modId, String name, String url, boolean preferSideBySide, boolean nativeOnly) {
+            this(modId, name, url, preferSideBySide, nativeOnly, "");
+        }
+
         public Library(String modId, String name, String url, boolean preferSideBySide) {
-            this(modId, name, url, preferSideBySide, false);
+            this(modId, name, url, preferSideBySide, false, "");
         }
     }
 
@@ -52,7 +56,8 @@ public final class NativeLibraries1201 {
                         String[] a = l.strip().split("\t");
                         if (a.length >= 3) {
                             Set<String> flags = flags(a.length >= 4 ? a[3] : "");
-                            m.put(a[0], new Library(a[0], a[1], a[2], flags.contains("sidebyside"), flags.contains("nativeonly")));
+                            m.put(a[0], new Library(a[0], a[1], a[2], flags.contains("sidebyside"), flags.contains("nativeonly"),
+                                    flags.contains("codeonly") ? "codeonly" : flags.contains("stateful") ? "stateful" : ""));
                         }
                     }
                 }
@@ -64,7 +69,7 @@ public final class NativeLibraries1201 {
         return t;
     }
 
-    /** The flags of the 4th column of libraries.tsv: comma or space separated, lower case ({@code sideBySide}, {@code nativeOnly}). */
+    /** The flags of the 4th column of libraries.tsv: comma or space separated, lower case ({@code sideBySide}, {@code nativeOnly}, {@code codeOnly} / {@code stateful}: override of {@link LibraryState1201}). */
     static Set<String> flags(String column) {
         Set<String> out = new java.util.HashSet<>();
         for (String f : column.split("[,\\s]+")) if (!f.isBlank()) out.add(f.toLowerCase(Locale.ROOT));
