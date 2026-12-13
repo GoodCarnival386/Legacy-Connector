@@ -104,6 +104,7 @@ public final class Mc1201Migration {
         swapPathPackSuper(node);
         swapProcessingRecipeSuper(node);
         swapItemPredicateSuper(node, c);
+        swapMinMaxBoundsSuper(node);
         renameBusConstant(node);
         keepAbstractOnlyInMethods(node);
         dropEmptySubscriber(node);
@@ -361,6 +362,26 @@ public final class Mc1201Migration {
         }
         node.superName = standIn;
         counts.itemPredicateStandIns.add(standIn);
+    }
+
+    /**
+     * A class extending {@code MinMaxBounds} (an abstract class in 1.20.1, an interface in 1.21.1: a range of its own number type for an advancement
+     * trigger): it extends the stand-in {@code LegacyMinMaxBounds}, which has the 1.20.1 fields, constructor and static helpers and implements the
+     * 1.21.1 interface, instead. The superclass constructor calls follow; calls of the inherited static helpers resolve through the new superclass.
+     */
+    private static void swapMinMaxBoundsSuper(ClassNode node) {
+        final String bounds = "net/minecraft/advancements/critereon/MinMaxBounds";
+        final String standIn = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMinMaxBounds";
+        if (!bounds.equals(node.superName)) return;
+        for (MethodNode m : node.methods) {
+            for (AbstractInsnNode in : m.instructions.toArray()) {
+                if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(bounds) && call.name.equals("<init>")) {
+                    call.owner = standIn;
+                    call.itf = false;
+                }
+            }
+        }
+        node.superName = standIn;
     }
 
     /**

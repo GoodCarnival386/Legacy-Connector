@@ -195,3 +195,6 @@ net/minecraft/world/effect/AttackDamageMobEffect	org/kylepitcock/legacyconnector
 net/minecraft/world/effect/HealthBoostMobEffect	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyHealthBoostMobEffect
 net/minecraft/util/ExtraCodecs$EitherCodec	com/mojang/serialization/codecs/EitherCodec
 net/minecraft/util/ExtraCodecs$XorCodec	com/mojang/serialization/codecs/XorCodec
+# MinMaxBounds is an interface in 1.21.1; a mod subclass extends LegacyMinMaxBounds, whose factories keep the 1.20.1 nullable arguments
+net/minecraft/advancements/critereon/MinMaxBounds$BoundsFactory	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMinMaxBounds$BoundsFactory
+net/minecraft/advancements/critereon/MinMaxBounds$BoundsFromReaderFactory	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMinMaxBounds$BoundsFromReaderFactory
