@@ -42,6 +42,7 @@ public final class NativeClasses1201 {
             index = null;
             deepClasses = null;
             deepPackages = null;
+            deepPackages4 = null;
             CLASSES.clear();
         }
     }
@@ -82,6 +83,30 @@ public final class NativeClasses1201 {
 
     /** The class as its native jar declares it, or null when no native jar of the set holds it. */
     public static Info info(String internalName) {
+        Info i = info0(internalName);
+        if (TranslationDeps.active()) TranslationDeps.record("native-info", internalName, () -> infoAnswer(i));
+        return i;
+    }
+
+    /** The answer a translation's dependency file keeps for {@link #info} (see {@link TranslationDeps}). */
+    public static String infoAnswer(Info i) {
+        if (i == null) return "-";
+        List<String> m = new ArrayList<>(i.methods());
+        Collections.sort(m);
+        return Integer.toHexString((String.join(",", i.supers()) + "|" + String.join(",", m)).hashCode()) + ":" + i.supers().size() + ":" + m.size();
+    }
+
+    /** The current answer to a recorded question of kind {@code native-info}, {@code native-presence} or {@code native-libpkg}; null for another kind. */
+    public static String answer(String kind, String internalName) {
+        return switch (kind) {
+            case "native-info" -> infoAnswer(info0(internalName));
+            case "native-presence" -> String.valueOf(presence0(internalName));
+            case "native-libpkg" -> String.valueOf(inLibraryPackage0(internalName));
+            default -> null;
+        };
+    }
+
+    private static Info info0(String internalName) {
         Info known = CLASSES.get(internalName);
         if (known != null) return known;
         if (jars.isEmpty()) return null;
@@ -117,28 +142,29 @@ public final class NativeClasses1201 {
 
     /** {@code name + descriptor} of the methods the class declares, or null when no native jar of the set holds it. */
     public static Set<String> methods(String internalName) {
-        Info i = info(internalName);
+        Info i = info(internalName); // recorded by info
         return i == null ? null : i.methods();
     }
 
     private static volatile Set<String> deepClasses;
     private static volatile Set<String> deepPackages;
+    private static volatile Set<String> deepPackages4;
 
     private static void deepIndex() {
         if (deepClasses != null) return;
         synchronized (NativeClasses1201.class) {
             if (deepClasses != null) return;
-            Set<String> classes = new HashSet<>(), packages = new HashSet<>();
+            Set<String> classes = new HashSet<>(), packages = new HashSet<>(), packages4 = new HashSet<>();
             for (Path jar : jars) {
                 try (ZipFile zip = new ZipFile(jar.toFile())) {
                     for (var en = zip.entries(); en.hasMoreElements(); ) {
                         ZipEntry e = en.nextElement();
                         String n = e.getName();
-                        if (n.endsWith(".class") && !n.startsWith("META-INF/")) addDeep(n, classes, packages);
+                        if (n.endsWith(".class") && !n.startsWith("META-INF/")) addDeep(n, classes, packages, packages4);
                         else if (n.startsWith("META-INF/jarjar/") && n.endsWith(".jar")) {
                             try (var zin = new java.util.zip.ZipInputStream(zip.getInputStream(e))) {
                                 for (ZipEntry ne; (ne = zin.getNextEntry()) != null; ) {
-                                    if (ne.getName().endsWith(".class") && !ne.getName().startsWith("META-INF/")) addDeep(ne.getName(), classes, packages);
+                                    if (ne.getName().endsWith(".class") && !ne.getName().startsWith("META-INF/")) addDeep(ne.getName(), classes, packages, packages4);
                                 }
                             }
                         }
@@ -148,15 +174,48 @@ public final class NativeClasses1201 {
                 }
             }
             deepPackages = packages;
+            deepPackages4 = packages4;
             deepClasses = classes;
         }
     }
 
-    private static void addDeep(String entry, Set<String> classes, Set<String> packages) {
+    private static void addDeep(String entry, Set<String> classes, Set<String> packages, Set<String> packages4) {
         String name = entry.substring(0, entry.length() - 6);
         classes.add(name);
         String pkg = packagePrefix(name);
         if (pkg != null) packages.add(pkg);
+        String pkg4 = packagePrefix(name, 4);
+        if (pkg4 != null) packages4.add(pkg4);
+    }
+
+    /** The first {@code segments} package segments of a class name, or null for a class in a shallower package. */
+    static String packagePrefix(String internalName, int segments) {
+        int at = -1;
+        for (int i = 0; i < segments; i++) {
+            at = internalName.indexOf('/', at + 1);
+            if (at < 0) return null;
+        }
+        return internalName.substring(0, at);
+    }
+
+    /**
+     * Whether a class sits in a package of an installed native library, judged one segment deeper than {@link #presence}: a class of a package with four or more
+     * segments must share its first four with a native class ({@code net/blay09/mods/balm} does not cover {@code net/blay09/mods/waystones}, nor
+     * {@code dev/latvian/mods/rhino} {@code dev/latvian/mods/kubejs}: one author's mods share three segments). A shallower class falls back to {@link #presence}.
+     */
+    public static boolean inLibraryPackage(String internalName) {
+        boolean r = inLibraryPackage0(internalName);
+        if (TranslationDeps.active()) TranslationDeps.record("native-libpkg", internalName, () -> String.valueOf(r));
+        return r;
+    }
+
+    private static boolean inLibraryPackage0(String internalName) {
+        if (jars.isEmpty()) return false;
+        deepIndex();
+        if (deepClasses.contains(internalName)) return true;
+        String pkg4 = packagePrefix(internalName, 4);
+        if (pkg4 != null) return deepPackages4.contains(pkg4);
+        return presence0(internalName) != null;
     }
 
     /** The first three package segments ({@code fuzs/puzzleslib/api}), or null for a class in a shallower package. */
@@ -172,6 +231,12 @@ public final class NativeClasses1201 {
      * first three package segments hold some class of a native jar), null when no native jar covers that package, so nothing is known about it.
      */
     public static Boolean presence(String internalName) {
+        Boolean r = presence0(internalName);
+        if (TranslationDeps.active()) TranslationDeps.record("native-presence", internalName, () -> String.valueOf(r));
+        return r;
+    }
+
+    private static Boolean presence0(String internalName) {
         if (jars.isEmpty()) return null;
         deepIndex();
         if (deepClasses.contains(internalName)) return Boolean.TRUE;

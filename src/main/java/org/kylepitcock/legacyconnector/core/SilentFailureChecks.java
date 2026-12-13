@@ -40,6 +40,7 @@ public final class SilentFailureChecks {
 
     public static void register() {
         if (!Flags.ENTITY_SELF_TEST.on()) return;
+        org.kylepitcock.legacyconnector.core.degraded.LedgerSummary.register();
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> {
             try {
                 new SilentFailureChecks().runAll();

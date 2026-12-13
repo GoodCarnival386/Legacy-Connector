@@ -9,7 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.slf4j.LoggerFactory;
 
 /**
- * The 1.12 {@code textures/gui/toasts.png}: 160x32 toast backgrounds, advancement at y 0, recipe at 32, system at 64, tutorial at 96.
+ * The 1.12 {@code textures/gui/toasts.png}: 160x32 toast backgrounds, advancement at y 0, recipe at 32, system at 64, tutorial at 96, the tutorial icons from (176, 0).
  * Vanilla made them GUI sprites in 1.20.2; legacy toasts (Wizardry's handbook toast) still blit from the sheet and drew the missing
  * texture, so it is composed once from the modern sprites at the old positions and registered under the old name.
  */
@@ -27,6 +27,9 @@ public final class LegacyToastSheet {
             NativeImage sheet = new NativeImage(NativeImage.Format.RGBA, 256, 256, true);
             String[] rows = {"advancement", "recipe", "system", "tutorial"};
             for (int row = 0; row < rows.length; row++) put(sheet, "toast/" + rows[row], 0, row * 32);
+            // the tutorial toasts' icons, 20x20 from (176, 0)
+            String[] icons = {"movement_keys", "mouse", "tree", "recipe_book", "wooden_planks"};
+            for (int i = 0; i < icons.length; i++) put(sheet, "toast/" + icons[i], 176 + i % 3 * 20, i / 3 * 20);
             Minecraft.getInstance().getTextureManager().register(LOCATION, new DynamicTexture(sheet));
         } catch (RuntimeException e) {
             LoggerFactory.getLogger("LegacyConnector/Gui").warn("Could not compose the legacy toasts sheet: {}", e.toString());

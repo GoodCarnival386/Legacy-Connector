@@ -63,6 +63,8 @@ public interface Legacy1122BlockHostBase {
 
     ItemInteractionResult mcc$super$useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit);
 
+    void mcc$super$handlePrecipitation(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.biome.Biome.Precipitation precipitation);
+
     void mcc$super$attack(BlockState state, Level level, BlockPos pos, Player player);
 
     void mcc$super$onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean moving);
@@ -132,8 +134,6 @@ public interface Legacy1122BlockHostBase {
     boolean mcc$super$canConnectRedstone(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, @javax.annotation.Nullable net.minecraft.core.Direction direction);
 
     BlockState mcc$super$rotate(BlockState state, LevelAccessor level, BlockPos pos, net.minecraft.world.level.block.Rotation rotation);
-
-    void mcc$super$handlePrecipitation(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.biome.Biome.Precipitation precipitation);
 
     float mcc$super$getEnchantPowerBonus(BlockState state, LevelReader level, BlockPos pos);
 

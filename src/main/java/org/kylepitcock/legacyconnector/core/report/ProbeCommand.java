@@ -121,7 +121,7 @@ public final class ProbeCommand {
         b.append('\n').append("== Looking at ==\n");
         try {
             if (eh != null && eh.getLocation().distanceToSqr(eye) < blockDist) entity(b, eh.getEntity());
-            else if (hit instanceof BlockHitResult bh && hit.getType() == HitResult.Type.BLOCK) block(b, player, bh);
+            else if (hit instanceof BlockHitResult bh && hit.getType() == HitResult.Type.BLOCK) block(b, player.level(), bh.getBlockPos());
             else b.append("nothing within ").append((int) REACH).append(" blocks\n");
         } catch (RuntimeException | LinkageError e) {
             b.append("probe of the target failed: ").append(e).append('\n');
@@ -144,9 +144,7 @@ public final class ProbeCommand {
 
     // ------------------------------------------------------------------ block
 
-    private static void block(StringBuilder b, ServerPlayer player, BlockHitResult hit) {
-        var level = player.level();
-        var pos = hit.getBlockPos();
+    private static void block(StringBuilder b, net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         var block = state.getBlock();
         b.append("Block at ").append(pos.toShortString()).append(": ").append(BuiltInRegistries.BLOCK.getKey(block)).append('\n');
@@ -302,6 +300,51 @@ public final class ProbeCommand {
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             return "(n/a)";
         }
+    }
+
+    // ------------------------------------------------------------------ self tests
+
+    /** Most probe files one server run writes for the self tests (a mod with hundreds of failing blocks should not flood the folder). */
+    static final int SELF_TEST_MAX = 40;
+    private static final java.util.concurrent.atomic.AtomicInteger SELF_TEST_WRITTEN = new java.util.concurrent.atomic.AtomicInteger();
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/Probe");
+
+    /**
+     * The probe of a block a self test found a problem with, written to {@code logs/legacyconnector-probe-selftest/<label>.txt} (the same
+     * sections as {@code /legacyconnector probe} looking at it, without a player): a failing test comes with the state the probe reads.
+     */
+    public static void selfTestBlock(String label, net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, String problem) {
+        selfTest(label, problem, b -> block(b, level, pos));
+    }
+
+    /** As {@link #selfTestBlock} for an entity the entity self test saw fail or vanish. */
+    public static void selfTestEntity(String label, Entity e, String problem) {
+        selfTest(label, problem, b -> entity(b, e));
+    }
+
+    private static void selfTest(String label, String problem, java.util.function.Consumer<StringBuilder> target) {
+        try {
+            if (SELF_TEST_WRITTEN.get() >= SELF_TEST_MAX) return;
+            StringBuilder b = new StringBuilder();
+            b.append("Legacy Connector self-test probe: ").append(label).append('\n').append("Problem: ").append(problem).append('\n').append('\n');
+            try {
+                target.accept(b);
+            } catch (RuntimeException | LinkageError e) {
+                b.append("probe of the target failed: ").append(e).append('\n');
+            }
+            Path dir = FMLPaths.GAMEDIR.get().resolve("logs").resolve("legacyconnector-probe-selftest");
+            Files.createDirectories(dir);
+            if (SELF_TEST_WRITTEN.incrementAndGet() > SELF_TEST_MAX) return;
+            Files.writeString(dir.resolve(ProbeText.fileName(label) + ".txt"), b.toString(), StandardCharsets.UTF_8);
+            if (SELF_TEST_WRITTEN.get() == SELF_TEST_MAX) LOG.info("Self-test probes: {} written, the rest are not", SELF_TEST_MAX);
+        } catch (IOException | RuntimeException e) {
+            // a probe never breaks the self test
+        }
+    }
+
+    /** Self-test probe files written in this run (the self test logs the count; tools/dev/verify reads it). */
+    public static int selfTestProbes() {
+        return Math.min(SELF_TEST_WRITTEN.get(), SELF_TEST_MAX);
     }
 
     /** Test hook. */

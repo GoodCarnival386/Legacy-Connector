@@ -332,7 +332,10 @@ public final class CoremodSitesGame1122b {
     /** ItemSlab.onItemUse, after the empty-stack check: false fails the use. Values: world, clicked position, clicked side, the stack. */
     public static final Site SLAB_USE = CoremodSites.site("slab item used", new Class<?>[] {WORLD, BLOCK_POS, FACING, ITEM_STACK},
             MC + "item/ItemSlab.func_180614_a(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;"
-                    + "Lnet/minecraft/util/EnumHand;Lnet/minecraft/util/EnumFacing;FFF)Lnet/minecraft/util/EnumActionResult;#after:ifne").returns(boolean.class);
+                    + "Lnet/minecraft/util/EnumHand;Lnet/minecraft/util/EnumFacing;FFF)Lnet/minecraft/util/EnumActionResult;#after:ifne",
+            // Forge's class: the same place, after the canPlayerEdit test, which javac compiled there as ifeq (jump to a FAIL at the end)
+            MC + "item/ItemSlab.func_180614_a(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;"
+                    + "Lnet/minecraft/util/EnumHand;Lnet/minecraft/util/EnumFacing;FFF)Lnet/minecraft/util/EnumActionResult;#after:ifeq").returns(boolean.class);
 
     public static boolean slabUseAllowed(Object world, Object pos, Object facing, Object stack) {
         if (!SLAB_USE.listed() || !SLAB_USE.active()) return true;

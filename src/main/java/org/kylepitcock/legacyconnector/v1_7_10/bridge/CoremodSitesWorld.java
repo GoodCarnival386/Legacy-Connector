@@ -63,7 +63,9 @@ public final class CoremodSitesWorld {
 
     /** EntityPlayerMP.onDeath, where it reads the keepInventory game rule: true keeps the inventory. Value: player. */
     public static final Site KEEP_INVENTORY = CoremodSites.site("player keeps the inventory on death", new Class<?>[] {PLAYER},
-            "net/minecraft/entity/player/EntityPlayerMP.func_70645_a(Lnet/minecraft/util/DamageSource;)V#replace:func_82736_K()Lnet/minecraft/world/GameRules;")
+            "net/minecraft/entity/player/EntityPlayerMP.func_70645_a(Lnet/minecraft/util/DamageSource;)V#replace:func_82736_K()Lnet/minecraft/world/GameRules;",
+            // the same rule read in EntityPlayer.onDeath (the base class drops the inventory there too; some builds of a coremod patch that one)
+            "net/minecraft/entity/player/EntityPlayer.func_70645_a(Lnet/minecraft/util/DamageSource;)V#replace:func_82736_K()Lnet/minecraft/world/GameRules;")
             .returns(boolean.class);
 
     /** EntityLivingBase.addPotionEffect, first thing: the hook answers the effect to apply. Values: effect, entity. */
@@ -97,10 +99,6 @@ public final class CoremodSitesWorld {
     public static final Site TILL = CoremodSites.site("hoe tills a block", new Class<?>[] {WORLD, int.class, int.class, int.class},
             "net/minecraft/item/ItemHoe.func_77648_a(Lnet/minecraft/item/ItemStack;Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/world/World;IIIIFFF)Z"
                     + "#replace:func_147449_b(IIILnet/minecraft/block/Block;)Z");
-
-    /** BlockFarmland.onFallenUpon, where it turns to dirt: the hook decides and sets it. Values: world, x, y, z, entity, fall distance. */
-    public static final Site TRAMPLE = CoremodSites.site("farmland trampled", new Class<?>[] {WORLD, int.class, int.class, int.class, ENTITY, float.class},
-            "net/minecraft/block/BlockFarmland.func_149746_a(Lnet/minecraft/world/World;IIILnet/minecraft/entity/Entity;F)V#replace:func_147449_b(IIILnet/minecraft/block/Block;)Z");
 
     /** MobSpawnerBaseLogic.updateSpawner, the spawned mob's getCanSpawnHere: true lets it spawn. Values: mob, spawner. */
     public static final Site SPAWNER_MOB = CoremodSites.site("spawner: the mob may spawn here", new Class<?>[] {LIVING, SPAWNER},
@@ -136,15 +134,6 @@ public final class CoremodSitesWorld {
                 BlockPos pos = e.getPos();
                 // the hook sets the farmland itself (as it did in place of the game's call); the game's own setBlock then sets the same state
                 TILL.stands(legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), pos.getX(), pos.getY(), pos.getZ());
-            });
-        }
-        if (TRAMPLE.listed()) {
-            gameBus.addListener((net.neoforged.neoforge.event.level.BlockEvent.FarmlandTrampleEvent e) -> {
-                if (e.isCanceled() || !(e.getLevel() instanceof ServerLevel level) || !TRAMPLE.active()) return;
-                BlockPos pos = e.getPos();
-                // the hook decides and turns the farmland to dirt itself: the game's own change is left out when it ran
-                if (TRAMPLE.stands(legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), pos.getX(), pos.getY(), pos.getZ(),
-                        e.getEntity() == null ? null : EntityBridge.wrap(e.getEntity()), e.getFallDistance())) e.setCanceled(true);
             });
         }
     }
@@ -527,6 +516,9 @@ public final class CoremodSitesWorld {
         var holder = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
                 .get(net.minecraft.world.item.enchantment.Enchantments.UNBREAKING).orElse(null);
         int unbreaking = holder == null ? 0 : stack.getEnchantmentLevel(holder);
+        // 1.7.10 asked only while the level was above zero; and never more points than can still matter (huge hits ran this billions of times)
+        if (unbreaking <= 0) return -1;
+        damage = (int) Math.min(damage, ((long) stack.getMaxDamage() - stack.getDamageValue() + 1) * (unbreaking + 1));
         Object legacy = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack);
         java.util.Random random = new java.util.Random(level.getRandom().nextLong());
         int left = 0;

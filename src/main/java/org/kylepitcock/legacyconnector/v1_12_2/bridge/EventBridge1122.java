@@ -128,9 +128,6 @@ public final class EventBridge1122 {
                 e.setCanceled(true);
             }
         });
-        // World.addEventListener: the listeners of a legacy world view hear of every entity of the level, not only of those added through its API
-        bus.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> worldListenerEntity(e.getLevel(), e.getEntity(), true));
-        bus.addListener((net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent e) -> worldListenerEntity(e.getLevel(), e.getEntity(), false));
         bus.addListener((net.neoforged.neoforge.event.level.LevelEvent.Load e) -> {
             // a world type with its own generator: the mod's generator exists before the mods hear of the world (RTG's onWorldLoad reads it)
             if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel sl) {
@@ -198,6 +195,8 @@ public final class EventBridge1122 {
         ArmorBridge1122.register(bus);
         registerInteractions(bus);
         registerAreaF(bus);
+        EntityEvents1122.register(bus);
+        CustomItemEntities1122.register(bus);
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) Client.register(bus);
     }
 
@@ -511,6 +510,8 @@ public final class EventBridge1122 {
                 if (WARNED_PROVIDER_TICK.compareAndSet(false, true)) LOG.warn("A world provider's onWorldUpdateEntities failed: {}", e.toString());
             }
         }
+        // both sides: 1.12.2's World.updateWeather asked the provider on the client too
+        if (phase == TickEvent.Phase.START) org.kylepitcock.legacyconnector.v1_12_2.dimension.DimensionTime1122.weather(level);
         if (level.isClientSide() || !wants(TickEvent.WorldTickEvent.class)) return;
         post(new TickEvent.WorldTickEvent(Side.SERVER, phase, WorldBridge1122.wrap(level)));
     }
@@ -655,24 +656,5 @@ public final class EventBridge1122 {
             if (picked.isEmpty()) return;
             post(new PlayerEvent.ItemPickupEvent(player(e.getPlayer()), item, Stacks1122.fromModern(picked)));
         });
-    }
-
-    private static boolean listenerFailureLogged;
-
-    /** Tells the world view's listeners ({@code World.addEventListener}) that an entity joined or left; nothing happens without a view and listeners. */
-    private static void worldListenerEntity(net.minecraft.world.level.Level level, net.minecraft.world.entity.Entity entity, boolean added) {
-        legacyconnector.v1_12_2.net.minecraft.world.World world = WorldBridge1122.peek(level);
-        if (world == null || world.mcc$listeners().isEmpty()) return;
-        try {
-            var view = EntityBridge1122.wrap(entity);
-            if (view == null) return;
-            if (added) world.onEntityAdded(view);
-            else world.onEntityRemoved(view);
-        } catch (RuntimeException | LinkageError ex) {
-            if (!listenerFailureLogged) {
-                listenerFailureLogged = true;
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.12.2").warn("A world event listener failed on an entity event", ex);
-            }
-        }
     }
 }

@@ -800,6 +800,7 @@ public final class RoundCompat {
     /** {@code MobEffect.getAttributeModifierValue(amplifier, modifier)}: the amount scaled by the level. */
     public static double getAttributeModifierValue(net.minecraft.world.effect.MobEffect effect, int amplifier,
             net.minecraft.world.entity.ai.attributes.AttributeModifier modifier) {
+        if (effect instanceof LegacyAttackDamageMobEffect a) return a.getAttributeModifierValue(amplifier, modifier);
         return modifier.amount() * (amplifier + 1);
     }
 
@@ -820,14 +821,25 @@ public final class RoundCompat {
     public static void addConfig(net.neoforged.fml.ModContainer container, net.neoforged.fml.config.ModConfig config) {
     }
 
-    public static com.electronwill.nightconfig.core.CommentedConfig getConfigData(net.neoforged.fml.config.ModConfig config) {
-        var loaded = config.getLoadedConfig();
+    /**
+     * {@code config.getConfigData()}. The receiver is an {@code Object}: the call may be made on a mod's own config subclass, which the loader moves to
+     * {@code LegacyModConfig} (no {@code ModConfig}); its data is that of the FML config behind it.
+     */
+    public static com.electronwill.nightconfig.core.CommentedConfig getConfigData(Object config) {
+        var loaded = loadedConfigOf(config);
         return loaded == null ? null : loaded.config();
     }
 
-    public static void saveConfig(net.neoforged.fml.config.ModConfig config) {
-        var loaded = config.getLoadedConfig();
+    /** {@code config.save()} (receiver: see {@link #getConfigData}). */
+    public static void saveConfig(Object config) {
+        var loaded = loadedConfigOf(config);
         if (loaded != null) loaded.save();
+    }
+
+    private static net.neoforged.fml.config.IConfigSpec.ILoadedConfig loadedConfigOf(Object config) {
+        if (config instanceof net.neoforged.fml.config.ModConfig m) return m.getLoadedConfig();
+        if (config instanceof legacyconnector.v1_20_1.net.minecraftforge.fml.config.LegacyModConfig l) return l.getLoadedConfig();
+        return null;
     }
 
     // ------------------------------------------------------------------ packs
@@ -962,5 +974,32 @@ public final class RoundCompat {
     /** The executor argument 1.20.1 passed to {@code ChunkGenerator.fillFromNoise}, which 1.21.1 dropped: the game's background executor (arg: the generator, unused). */
     public static java.util.concurrent.Executor backgroundExecutor(Object generator) {
         return net.minecraft.Util.backgroundExecutor();
+    }
+
+    /** 1.20.1 {@code AdvancementTab.getAdvancement()}: the tab's root advancement; 1.21.1 keeps the root as an {@code AdvancementNode}. */
+    public static net.minecraft.advancements.AdvancementHolder tabAdvancement(net.minecraft.client.gui.screens.advancements.AdvancementTab tab) {
+        return tab.getRootNode().holder();
+    }
+
+    private static volatile java.lang.reflect.Field bucketType;
+
+    /** Forge 1.20.1 {@code MobBucketItem.getFishType()} (protected hook); 1.21.1 keeps the entity type in the private field {@code type}. */
+    public static net.minecraft.world.entity.EntityType<?> fishType(net.minecraft.world.item.MobBucketItem item) {
+        try {
+            java.lang.reflect.Field f = bucketType;
+            if (f == null) {
+                f = net.minecraft.world.item.MobBucketItem.class.getDeclaredField("type");
+                f.setAccessible(true);
+                bucketType = f;
+            }
+            return (net.minecraft.world.entity.EntityType<?>) f.get(item);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("MobBucketItem has no entity type field", e);
+        }
+    }
+
+    /** A legacy {@code String} resource id ({@code mod:folder/}) as the {@code ResourceLocation} 1.21.1 libraries ask for (Citadel's book text folder). */
+    public static net.minecraft.resources.ResourceLocation locationOf(String id) {
+        return net.minecraft.resources.ResourceLocation.parse(id);
     }
 }

@@ -66,7 +66,8 @@ public final class ItemBridge {
     private static final Map<Item, Integer> IDS = new IdentityHashMap<>();
     private static final Map<Block, Item> BLOCK_ITEMS = new IdentityHashMap<>();
     private static final Map<Item, Block> ITEM_BLOCKS = new IdentityHashMap<>();
-    private static final Map<net.minecraft.world.item.Item, Object[]> VANILLA_REVERSE = new IdentityHashMap<>();
+    /** modern vanilla item -> {legacy wrapper, meta}, built on first use ({@link #buildVanillaReverse}) and read-only afterwards. */
+    private static volatile Map<net.minecraft.world.item.Item, Object[]> vanillaReverse;
     private static final List<Item> MOD_ITEMS = new ArrayList<>();
     private static final Map<String, ItemStack> CUSTOM_STACKS = new HashMap<>();
     private static int nextId = FIRST_MOD_ID;
@@ -454,7 +455,9 @@ public final class ItemBridge {
         // see BlockBridge.register: items an Immibis mod hands to Immibis Core are registered while no mod is active
         org.kylepitcock.legacyconnector.core.LegacyModRecord byPackage = owner == null && modId == null ? BlockBridge.ownerByPackage(item.getClass()) : null;
         String domain = modId != null ? modId : owner != null ? owner.getModId() : byPackage != null ? byPackage.legacyId : "minecraft";
-        String namespace = owner != null && modId == null ? owner.record().modernId : byPackage != null ? byPackage.modernId : Ids.modernModId(domain);
+        // a mod passing its own id gets its own namespace too (a copy next to another version's copy has its own, LegacyModRecord.modernId)
+        String namespace = owner != null && (modId == null || modId.equalsIgnoreCase(owner.record().legacyId)) ? owner.record().modernId
+                : byPackage != null ? byPackage.modernId : Ids.modernModId(domain);
         ResourceLocation derivedBase = ResourceLocation.fromNamespaceAndPath(namespace, Ids.normalizePath(name).replace('/', '_'));
         String legacyName = domain + ":" + name;
         // An ItemBlock registered under its block's name is that block's item (FML linked them by name): AE2 builds
@@ -1404,41 +1407,54 @@ public final class ItemBridge {
     private static Object[] vanillaReverse(net.minecraft.world.item.Item modern) {
         Object[] subtype = SUBTYPE_REVERSE.get(modern);
         if (subtype != null) return subtype;
-        if (VANILLA_REVERSE.isEmpty()) {
-            ensureVanilla();
-            BlockBridge.byId(0); // vanilla block wrappers exist
-            List<String> names = new ArrayList<>();
-            for (String n : BY_NAME.keySet()) if (n.startsWith("minecraft:") && BY_NAME.get(n).mcc$vanilla != null && BY_NAME.get(n).mcc$vanilla.legacyId() >= 0) names.add(n);
-            for (var e : VanillaFlattening.reverseItems(names).entrySet()) {
-                VANILLA_REVERSE.put(e.getKey(), new Object[] {BY_NAME.get((String) e.getValue()[0]), e.getValue()[1]});
-            }
-            // The four dyes 1.14 split off ink sac, cocoa beans, lapis and bone meal stand for the 1.7.10 dye damages of those four
-            // (Traincraft paints a train when the dye's damage is the colour's: a modern blue dye read as damage 0 painted nothing).
-            Item dyeItem = BY_NAME.get("minecraft:dye");
-            if (dyeItem != null) {
-                VANILLA_REVERSE.putIfAbsent(Items.BLACK_DYE, new Object[] {dyeItem, 0});
-                VANILLA_REVERSE.putIfAbsent(Items.BROWN_DYE, new Object[] {dyeItem, 3});
-                VANILLA_REVERSE.putIfAbsent(Items.BLUE_DYE, new Object[] {dyeItem, 4});
-                VANILLA_REVERSE.putIfAbsent(Items.WHITE_DYE, new Object[] {dyeItem, 15});
-            }
-            // Block items of vanilla blocks without an Items field ("stone", "wool", ...).
-            for (int id = 1; id < 256; id++) {
-                Block b = BlockBridge.byId(id);
-                if (b == null || b.mcc$vanilla == null) continue;
-                String n = b.mcc$vanilla.legacyName();
-                for (int meta = 0; meta < 16; meta++) {
-                    net.minecraft.world.item.Item it = vanillaItem(n, meta);
-                    if (it == Items.AIR || VANILLA_REVERSE.containsKey(it)) continue;
-                    VANILLA_REVERSE.put(it, new Object[] {fromBlock(b), meta});
-                }
-            }
-            // a deepslate ore is the stone ore to legacy code (the stack itself stays the deepslate one)
-            for (var e : new ArrayList<>(VANILLA_REVERSE.entrySet())) {
-                net.minecraft.world.item.Item deep = VanillaFlattening.deepslateOreItem(e.getKey());
-                if (deep != null) VANILLA_REVERSE.put(deep, e.getValue());
+        Map<net.minecraft.world.item.Item, Object[]> reverse = vanillaReverse;
+        if (reverse == null) reverse = buildVanillaReverse();
+        return reverse.get(modern);
+    }
+
+    /**
+     * Builds the table into a map of its own and publishes it whole: stacks are converted on the server thread, the render thread and generation
+     * threads (chest loot), and filling the shared map in place let a second thread read it half built (a vanilla item with no legacy
+     * counterpart) or corrupt it. No lock: two threads arriving together each build the same table and one copy is kept.
+     */
+    private static Map<net.minecraft.world.item.Item, Object[]> buildVanillaReverse() {
+        Map<net.minecraft.world.item.Item, Object[]> rev = new IdentityHashMap<>();
+        ensureVanilla();
+        BlockBridge.byId(0); // vanilla block wrappers exist
+        List<String> names = new ArrayList<>();
+        for (String n : BY_NAME.keySet()) if (n.startsWith("minecraft:") && BY_NAME.get(n).mcc$vanilla != null && BY_NAME.get(n).mcc$vanilla.legacyId() >= 0) names.add(n);
+        for (var e : VanillaFlattening.reverseItems(names).entrySet()) {
+            rev.put(e.getKey(), new Object[] {BY_NAME.get((String) e.getValue()[0]), e.getValue()[1]});
+        }
+        // The four dyes 1.14 split off ink sac, cocoa beans, lapis and bone meal stand for the 1.7.10 dye damages of those four
+        // (Traincraft paints a train when the dye's damage is the colour's: a modern blue dye read as damage 0 painted nothing).
+        Item dyeItem = BY_NAME.get("minecraft:dye");
+        if (dyeItem != null) {
+            rev.putIfAbsent(Items.BLACK_DYE, new Object[] {dyeItem, 0});
+            rev.putIfAbsent(Items.BROWN_DYE, new Object[] {dyeItem, 3});
+            rev.putIfAbsent(Items.BLUE_DYE, new Object[] {dyeItem, 4});
+            rev.putIfAbsent(Items.WHITE_DYE, new Object[] {dyeItem, 15});
+        }
+        // Block items of vanilla blocks without an Items field ("stone", "wool", ...).
+        for (int id = 1; id < 256; id++) {
+            Block b = BlockBridge.byId(id);
+            if (b == null || b.mcc$vanilla == null) continue;
+            String n = b.mcc$vanilla.legacyName();
+            for (int meta = 0; meta < 16; meta++) {
+                net.minecraft.world.item.Item it = vanillaItem(n, meta);
+                if (it == Items.AIR || rev.containsKey(it)) continue;
+                rev.put(it, new Object[] {fromBlock(b), meta});
             }
         }
-        return VANILLA_REVERSE.get(modern);
+        // a deepslate ore is the stone ore to legacy code (the stack itself stays the deepslate one)
+        for (var e : new ArrayList<>(rev.entrySet())) {
+            net.minecraft.world.item.Item deep = VanillaFlattening.deepslateOreItem(e.getKey());
+            if (deep != null) rev.put(deep, e.getValue());
+        }
+        Map<net.minecraft.world.item.Item, Object[]> published = vanillaReverse;
+        if (published != null) return published;
+        if (!rev.isEmpty()) vanillaReverse = rev; // empty: asked before the vanilla wrappers exist, built again on the next call
+        return rev;
     }
 
     public static int legacyDamage(Item item, net.minecraft.world.item.ItemStack stack) {
@@ -1586,7 +1602,7 @@ public final class ItemBridge {
         }
         nbt.setShort("id", (short) numeric);
         nbt.setByte("Count", (byte) stack.mcc$count());
-        nbt.setShort("Damage", (short) stack.getItemDamage());
+        nbt.setShort("Damage", (short) stack.mcc$legacyDamage()); // the field, as 1.7.10's writeToNBT
         // a stack of size 0 keeps its item (its modern stack is empty and names air: read back, the stack was air)
         nbt.setString("mcc:item", BuiltInRegistries.ITEM.getKey(stack.mcc$displayStack().getItem()).toString());
         String legacyName = nameOf(stack.getItem());

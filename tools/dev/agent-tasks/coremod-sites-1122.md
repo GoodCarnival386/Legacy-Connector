@@ -44,6 +44,45 @@ Run with `-PcoremodReport` to list every unmapped place in the log.
 | EntityRenderer.renderWorldPass (head) | Quark renderNausea | none: the hook rotates the GL modelview at the start of the world pass; the modern camera rotation is a PoseStack/Matrix built in GameRenderer.renderLevel, not GL state | no equivalent |
 | RenderBoat.doRender, RenderManager.renderEntity (after Render.doRender) | Quark renderBannerOnBoat, renderChain | none: both draw with legacy GL at the matrix of a vanilla renderer and receive the legacy Render/RenderManager; vanilla boats and entities are drawn by modern renderers whose matrix is not exposed as a legacy GL state at those points | no equivalent |
 
+## Round 10: Forge-patched keys and the hooks of newer sets (2026-12-12)
+
+Rechecked against the union of every recorded `coremod-hooks-1.12.2.txt` of the local run folders (289 hooks; 42 lists) with the offline coverage tool
+(initialises every `CoremodSites*` class and binds each listed hook). Before this round: 224 bound, 11 native, 4 listed but unbound (tool artifacts,
+see round 9), 50 without a place. After: 234 bound, 11 native, 4 artifacts, 40 without a place. New rows are at the end of
+`coremod-hooks-1122-triage.tsv` (state `OPEN` = no place, with the reason).
+
+Root cause of most new gaps: since b5d5ef45a the game scans Forge-patched classes, while the round 6 and 7 tables were made by `HookList1122` on vanilla
+classes. Forge adds locals (the stored chest stack of `EntityPlayerSP.onLivingUpdate` is local 9, not 8; the held stack of `attackTargetEntityWithCurrentItem`
+is loaded from 13), compiles the canPlayerEdit test of `ItemSlab.onItemUse` as `ifeq` (vanilla: `ifne`), and coremods hook Forge's own methods
+(`Block.getFlammability`, `getFireSpreadSpeed`, the four-argument `getSlipperiness`, `Enchantment.canApplyAtEnchantingTable`). Each new key was compared
+with the vanilla key in the Forge-patched bytecode. `HookList1122`/`HookList1710` now take the Forge universal jar (and the patch cache of a game run).
+
+| Site | Hook | Place on 1.21.1 | State |
+|---|---|---|---|
+| Enchantment.canApply after Forge's canApplyAtEnchantingTable | Quark canFortuneApply (newer build) | `ENCHANT_FITS` (existing) | key added |
+| EntityPlayerSP.onLivingUpdate `after:astore 9` | TA checkElytra | `ELYTRA_START_CLIENT` (existing) | key added |
+| EntityPlayer.attackTargetEntityWithCurrentItem `after:aload 13` | TA checkSweepingEdge | `SWEEPS` (existing) | key added |
+| ItemSlab.onItemUse `after:ifeq` | TA checkWardSlab | `SLAB_USE` (existing) | key added |
+| Block.getFlammability tail | TA checkWardFlammability | `FIRE_BURN` (existing; Forge's isFlammable through canCatchFire is not re-asked) | key added |
+| Block.getFireSpreadSpeed tail | TA checkWardFireEncouragement | new `FIRE_SPREAD_AT` in `FireCatchHook1122Mixin` (the neighbour's own position, before `FIRE_SPREAD`) | placed |
+| EntityLivingBase.travel after Forge's getSlipperiness (x2) | Wizardry slipperyHook (raw value, not times 0.91) | new `SLIPPERINESS_RAW` in `LivingEntitySlipperinessHookMixin` (before `SLIPPERINESS`) | placed |
+| World.getSunBrightnessBody `const:0.8`, `const:0.2` | HardcoreDarkness sky1, sky2 | new `SKY_BRIGHTNESS_SCALE`/`_FLOOR`, `ClientLevelSkyDarkenHookMixin` (0.8 and the second 0.2 of `getSkyDarken`, read from the transformer) | placed (client) |
+
+Left, with the reason in the table: Wings (8 hooks: flight checks, camera, body rotation, item slot), BNB Gaming Core / Triumph advancements (8; the
+advancement system is a 1.21 codec model, several need a place on `ServerAdvancementManager`/`PlayerAdvancements`), newer Quark/FutureMC hooks (boat update,
+snowman shearing, rarity, game type, piston move, recorded motion, bee nests on tree generation), DynamicLights `getLightValue` (light engine), CTM
+`canRenderInLayer`, misctweaks `isFireSource`, LibLib `Entity.onUpdate` start, RandomPatches dismount, window icon, language reload, eye height, and
+OpenMods render hooks (client, need a client to judge).
+
+Deliberately not placed:
+- Quark `shouldPistonMoveTE`: allowing it without moving the block entity data would lose that data.
+- NoNausea `const:1@3`/`@4`: `@n` counts hooked occurrences, not instruction occurrences. NoNausea patches 2 or 4 of the constants depending on its
+  config, so the existing strafe places (`const:1`, `const:1@2`) bind forward/back in the 4-constant mode. All four hook bodies are the same (−1
+  under nausea, else 1), so the strafe answer is still right; forward/back are not replayed.
+- EnderCore `renderItemOverlayIntoGUI` after `GlStateManager.enableDepth`: the anchor matches several calls.
+
+None of this was tested on a server or in a game client.
+
 ## Galacticraft 1.12.2 (probe 2026-12-12, #336)
 
 Recorded after the scan fixes (structure compare, `unmap` giving obfuscated names): 36 transformed class versions, hooks below, 4 class swaps (see Coremods.md).

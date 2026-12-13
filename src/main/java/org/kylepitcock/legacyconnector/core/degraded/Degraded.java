@@ -335,6 +335,26 @@ public final class Degraded {
         return e == null ? 0 : e.count();
     }
 
+    /**
+     * {distinct keys, occurrences} of a category over every owner, counting only keys the filter accepts (null: all); keys past the
+     * per-owner cap count as one key and one occurrence each. The self-test summary ({@link LedgerSummary}) reads these.
+     */
+    public static long[] totals(Category category, java.util.function.Predicate<String> keyFilter) {
+        long keys = 0, n = 0;
+        for (Cell c : BY_CATEGORY[category.ordinal()].values()) {
+            for (Entry e : c.entries.values()) {
+                if (keyFilter != null && !keyFilter.test(e.key)) continue;
+                keys++;
+                n += e.count();
+            }
+            if (keyFilter == null) {
+                keys += c.overflow.get();
+                n += c.overflow.get();
+            }
+        }
+        return new long[] {keys, n};
+    }
+
     /** Distinct events plus overflowed ones over everything. */
     public static long totalEvents() {
         long t = 0;

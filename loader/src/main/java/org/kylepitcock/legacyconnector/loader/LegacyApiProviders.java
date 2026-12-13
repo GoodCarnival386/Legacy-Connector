@@ -26,11 +26,19 @@ import org.slf4j.LoggerFactory;
  *
  * When the pack also holds that legacy mod itself, the add-ons run on the real one: the provider is kept out of the game (it would claim the
  * same mod id, and as a native mod of that id it would make {@link NativeSuccessorApis1122} demote the real mod to an API library).
+ *
+ * <p>Unless a native successor replaces that legacy mod: then its jar is only a class library that never runs (the successor owns the game
+ * content), and the provider stays. A successor is a native mod of the pack that declares the legacy mod's id itself, or one the provider
+ * names, comma separated:
+ *
+ * <pre>legacyconnector-legacy-api-successors = "&lt;native mod id&gt;, ..."</pre>
  */
 public final class LegacyApiProviders {
     private static final Logger LOG = LoggerFactory.getLogger("Legacy Connector");
     static final String KEY = "legacyconnector-legacy-api-for";
+    static final String SUCCESSORS_KEY = "legacyconnector-legacy-api-successors";
     private static final Pattern PROPERTY = Pattern.compile("(?m)^\\s*" + Pattern.quote(KEY) + "\\s*=\\s*\"([^\"]+)\"");
+    private static final Pattern SUCCESSORS = Pattern.compile("(?m)^\\s*" + Pattern.quote(SUCCESSORS_KEY) + "\\s*=\\s*\"([^\"]*)\"");
     /** Jars kept out by the last {@link #standDown} call: their mod ids are not native mods of the pack. */
     private static final Set<Path> KEPT_OUT = ConcurrentHashMap.newKeySet();
 
@@ -38,12 +46,28 @@ public final class LegacyApiProviders {
 
     /** The legacy mod id whose API this native jar provides, or null. */
     static String providedFor(Path jar) {
+        String toml = toml(jar);
+        if (toml == null) return null;
+        Matcher m = PROPERTY.matcher(toml);
+        return m.find() ? m.group(1).strip() : null;
+    }
+
+    /** The native mods a provider names as successors of its legacy mod (lower case). */
+    static Set<String> successorsOf(String toml) {
+        Set<String> out = new java.util.LinkedHashSet<>();
+        Matcher m = toml == null ? null : SUCCESSORS.matcher(toml);
+        if (m != null && m.find()) {
+            for (String id : m.group(1).split(",")) if (!id.isBlank()) out.add(id.strip().toLowerCase(Locale.ROOT));
+        }
+        return out;
+    }
+
+    private static String toml(Path jar) {
         try (ZipFile zip = new ZipFile(jar.toFile())) {
             ZipEntry e = zip.getEntry("META-INF/neoforge.mods.toml");
             if (e == null) return null;
             try (InputStream in = zip.getInputStream(e)) {
-                Matcher m = PROPERTY.matcher(new String(in.readAllBytes(), StandardCharsets.UTF_8));
-                return m.find() ? m.group(1).strip() : null;
+                return new String(in.readAllBytes(), StandardCharsets.UTF_8);
             }
         } catch (IOException | RuntimeException e) {
             return null;
@@ -57,11 +81,26 @@ public final class LegacyApiProviders {
     public static List<Path> standDown(List<LegacyJar> legacy, List<Path> nativeArchives, Consumer<Path> claim) {
         KEPT_OUT.clear();
         List<Path> out = new ArrayList<>();
+        // the mod ids of the pack's other native mods: a successor among them replaces the legacy mod
+        Set<String> nativeIds = new java.util.HashSet<>();
+        for (Path p : nativeArchives) {
+            String toml = toml(p);
+            if (toml == null || PROPERTY.matcher(toml).find()) continue;
+            for (String id : StandIns.declaredModIds(toml)) nativeIds.add(id.toLowerCase(Locale.ROOT));
+        }
         for (Path p : List.copyOf(nativeArchives)) {
-            String id = providedFor(p);
-            if (id == null) continue;
+            String toml = toml(p);
+            Matcher provided = toml == null ? null : PROPERTY.matcher(toml);
+            if (provided == null || !provided.find()) continue;
+            String id = provided.group(1).strip();
             LegacyJar real = holder(legacy, id);
             if (real == null) continue;
+            String successor = successor(id, real, successorsOf(toml), nativeIds);
+            if (successor != null) {
+                LOG.info("Legacy Connector: {} backs the API of '{}': the pack holds the legacy '{}' ({}), but the native mod '{}' replaces it, so "
+                        + "that jar only lends its classes and add-ons of '{}' run on the provider", p.getFileName(), id, id, real.fileName(), successor, id);
+                continue;
+            }
             nativeArchives.remove(p);
             KEPT_OUT.add(p.toAbsolutePath().normalize());
             claim.accept(p);
@@ -70,6 +109,23 @@ public final class LegacyApiProviders {
                     + "so add-ons of '{}' run on that one", p.getFileName(), id, id, real.fileName(), id);
         }
         return out;
+    }
+
+    /**
+     * The native mod that replaces the legacy mod {@code id} (held by {@code real}): one of the pack's native mods that declares the same id
+     * (or the modern id of the jar's mod), or one of the provider's named successors; null when none is installed.
+     */
+    static String successor(String id, LegacyJar real, Set<String> named, Set<String> nativeIds) {
+        String want = id.toLowerCase(Locale.ROOT);
+        if (nativeIds.contains(want)) return want;
+        for (LegacyModDecl m : real.mods) {
+            if (m.legacyId != null && (m.legacyId.equalsIgnoreCase(want) || m.modernId().equalsIgnoreCase(want))
+                    && nativeIds.contains(m.modernId().toLowerCase(Locale.ROOT))) {
+                return m.modernId().toLowerCase(Locale.ROOT);
+            }
+        }
+        for (String s : named) if (nativeIds.contains(s)) return s;
+        return null;
     }
 
     /** Whether the last {@link #standDown} call kept this jar out. */

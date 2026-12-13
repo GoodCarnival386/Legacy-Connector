@@ -434,11 +434,22 @@ public final class NameMappings {
                     LearnedNames.learn(base.getNamespace(), derivedSub.getPath(), now.getPath());
                 }
             }
+            boolean collided = false;
             if (now == null) {
                 now = ResourceLocation.fromNamespaceAndPath(base.getNamespace(), base.getPath() + "_" + sub);
                 source = OWN_BASES.contains(from) ? "name" : source(kind, legacyModId, base.getNamespace(), from.getPath()); // follows its base
+                if (taken != null && taken.test(now)) {
+                    // other content already has this id (a mod's block "leaves_3" beside subtype 3 of its block "leaves"): registering the
+                    // subtype there dropped that content's own item as a duplicate and handed its stacks to the subtype. The subtype moves
+                    // aside, and no alias is recorded (the numbered id belongs to the other content).
+                    ResourceLocation moved = unique(base.getNamespace(), now.getPath(), taken);
+                    LOG.warn("{} is the id of other content; subtype {} of {} becomes {}", now, sub, base, moved);
+                    now = moved;
+                    OWN_IDS.add(now);
+                    collided = true;
+                }
             }
-            if (!now.equals(derivedSub)) {
+            if (!now.equals(derivedSub) && !collided) {
                 ALIASES.computeIfAbsent(kind, k -> new LinkedHashMap<>()).putIfAbsent(derivedSub, now);
                 record(kind, base.getNamespace(), derivedSub.getPath(), now, source);
             }

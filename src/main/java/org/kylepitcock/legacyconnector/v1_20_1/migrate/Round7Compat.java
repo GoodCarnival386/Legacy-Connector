@@ -43,6 +43,8 @@ public final class Round7Compat {
      * The legacy {@code StructurePiece.createChest} overload resolves to the modern overload that accepts a loot table key.
      */
     public static java.lang.reflect.Method findMethod(Class<?> clazz, String name, Class<?>... params) {
+        java.lang.reflect.Method adapter = ReflectiveAdapters1201.find(clazz, name, params == null ? new Class<?>[0] : params);
+        if (adapter != null) return adapter;
         if (clazz == JigsawPlacement.class && "addPieces".equals(name) && params != null && params.length == 11
                 && params[0] == RandomState.class && params[1] == int.class && params[2] == boolean.class
                 && params[3] == ChunkGenerator.class && params[4] == StructureTemplateManager.class

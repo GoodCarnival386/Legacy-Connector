@@ -2,7 +2,10 @@
 """Run-time measurement of a folder of Forge 1.20.1 jars: which mods load on the headless server, and what the first failure of each one is.
 
 usage: corpus_run_1201.py <jar-dir> [<jar-dir> ...] [--batch 1] [--only frag,frag] [--skip-done] [--out build/devtools/c1201] [--autostop 60]
-                          [--native-dir DIR] [--timeout 600] [--limit N]
+                          [--native-dir DIR] [--timeout 600] [--limit N] [--port P] [--min-free-gb G]
+
+Runs on macOS/Linux and Windows (gradlew.bat; the server of this checkout is stopped through tools/dev/verify/kill-server.ps1). Gradle runs with
+--priority low --max-workers=2. On a shared machine pass --port (or set VERIFY_PORT_BASE: port = base + 1) and --min-free-gb 5.
 
 Portable (macOS/Linux; measure_1201.py + verify.sh need Windows and the ATM 9 folder). The jars are only read. For every mod (a jar of the jar dirs that is
 not only a library of another) it builds an isolated server directory `run-corpus1201/r<n>` with the mod, the 1.20.1 jars of its required dependencies
@@ -20,7 +23,7 @@ tools/dev/classify_runtime_1201.py <out>/results.json (the one-command measureme
 
 Server lock: each start takes one of the three /tmp/legacyconnector-server.lock slots (tools/dev/agent-tasks/BRIEF.md) and always releases it.
 """
-import argparse, io, json, os, pathlib, random, re, shutil, signal, socket, subprocess, time, urllib.parse, urllib.request, zipfile
+import argparse, io, json, os, pathlib, random, re, shutil, signal, socket, subprocess, tempfile, time, urllib.parse, urllib.request, zipfile
 
 try:
     import tomllib
@@ -30,7 +33,11 @@ except ImportError:
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 LIBS_TSV = ROOT / "loader/src/main/resources/legacyconnector/forward/1.20.1/libraries.tsv"
 BUILTIN = {"minecraft", "forge", "neoforge", "java", "mixin", "mixinextras", "javafml", "lowcodefml"}
-LOCKS = ["/tmp/legacyconnector-server.lock", "/tmp/legacyconnector-server.lock.2", "/tmp/legacyconnector-server.lock.3"]
+WINDOWS = os.name == "nt"
+# the lock slots live in /tmp (on Windows the temp folder, which Git Bash also calls /tmp)
+LOCK_DIR = tempfile.gettempdir() if WINDOWS else "/tmp"
+# machine-wide start slots; CORPUS_SLOTS raises the count when several runners share the machine (--min-free-gb then gates on memory)
+LOCKS = [os.path.join(LOCK_DIR, "legacyconnector-server.lock" + ("" if i == 0 else ".%d" % (i + 1))) for i in range(int(os.environ.get("CORPUS_SLOTS", "3")))]
 API = "https://api.modrinth.com/v2"
 UA = {"User-Agent": "legacyconnector-corpus-run"}
 
@@ -85,7 +92,60 @@ def jar_info(path):
         return {"ids": ids, "deps": deps, "version": ver}
 
 
-LANG_NATIVES = {"kotlinforforge": "kotlin-for-forge"}  # modLoader values other than javafml/lowcodefml: the native 1.21.1 language provider
+LANG_NATIVES = {"kotlinforforge": "kotlin-for-forge"}
+
+
+def lib_packages(ndir, libs):
+    """{library mod id: set of 3-segment package prefixes} from the native 1.21.1 builds already in ndir (their own classes, not nested jars)."""
+    out = {}
+    for j in sorted(ndir.glob("*.jar")):
+        try:
+            with zipfile.ZipFile(j) as z:
+                t = tomllib.loads(z.read("META-INF/neoforge.mods.toml").decode("utf-8", "replace"))
+            info = {"ids": {m["modId"] for m in t.get("mods", []) if m.get("modId")}}
+        except Exception:
+            info = jar_info(j)
+        if not info:
+            continue
+        ids = [i for i in info["ids"] if i in libs]
+        if not ids:
+            continue
+        pk = set()
+        try:
+            with zipfile.ZipFile(j) as z:
+                for n in z.namelist():
+                    parts = n.split("/")
+                    if n.endswith(".class") and not n.startswith("META-INF/") and len(parts) > 3:
+                        pk.add("/".join(parts[:3]))
+        except Exception:
+            continue
+        for i in ids:
+            out.setdefault(i, set()).update(pk)
+    return out
+
+
+def implicit_deps(path, own_ids, lib_pk, cache):
+    """Library mod ids whose packages the jar's classes reference without declaring the library (MCreator mods use GeckoLib so): a player has
+    the library installed, so the start gets its native build too. Cached per jar name and size in cache (a dict saved by the caller)."""
+    key = "%s|%d" % (path.name, path.stat().st_size)
+    if key in cache:
+        return set(cache[key])
+    found = set()
+    try:
+        with zipfile.ZipFile(path) as z:
+            own = {"/".join(n.split("/")[:3]) for n in z.namelist() if n.endswith(".class")}
+            wanted = {lib: [p.encode() + b"/" for p in pk if p not in own] for lib, pk in lib_pk.items() if lib not in own_ids}
+            for n in z.namelist():
+                if not n.endswith(".class") or not wanted:
+                    continue
+                data = z.read(n)
+                for lib in [l for l, pks in wanted.items() if any(x in data for x in pks)]:
+                    found.add(lib)
+                    del wanted[lib]
+    except Exception:
+        pass
+    cache[key] = sorted(found)
+    return found  # modLoader values other than javafml/lowcodefml: the native 1.21.1 language provider
 
 
 def vkey(v):
@@ -155,7 +215,15 @@ def native_jar(slug, ndir):
 
 
 # ---------------------------------------------------------------- server run
+PORT = [0]
+# one translation cache for every start and every shard (LEGACYCONNECTOR_SHARED_CACHE): run folders are wiped per start, so without it each start
+# translates all its jars again; a translation is reused while what it used of the mod set is unchanged (the loader's per-jar dependency files)
+SHARED_CACHE = [""]
+
+
 def free_port():
+    if PORT[0]:
+        return PORT[0]
     for _ in range(100):
         p = random.randrange(26000, 32000)
         try:
@@ -203,7 +271,45 @@ def take_lock():
         time.sleep(30)
 
 
+def free_memory_gb():
+    """Free physical memory in GB (Windows: Win32_OperatingSystem; elsewhere /proc/meminfo or vm_stat; None when unknown)."""
+    try:
+        if WINDOWS:
+            out = subprocess.run(["powershell", "-NoProfile", "-Command", "(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory"],
+                                 capture_output=True, text=True, timeout=60).stdout.strip()
+            return int(out) / 1024 / 1024
+        if os.path.exists("/proc/meminfo"):
+            for l in open("/proc/meminfo"):
+                if l.startswith("MemAvailable:"):
+                    return int(l.split()[1]) / 1024 / 1024
+    except Exception:
+        pass
+    return None
+
+
+MIN_FREE_GB = [0.0]
+
+
+def wait_for_memory():
+    """Shared machines: start a server only with MIN_FREE_GB of physical memory free; otherwise wait (checked every minute)."""
+    if not MIN_FREE_GB[0]:
+        return
+    said = False
+    while True:
+        gb = free_memory_gb()
+        if gb is None or gb >= MIN_FREE_GB[0]:
+            return
+        if not said:
+            print("  waiting for memory: %.1f GB free, %.1f GB wanted" % (gb, MIN_FREE_GB[0]), flush=True)
+            said = True
+        time.sleep(60)
+
+
 def kill_servers_in(run_dir):
+    if WINDOWS:  # the server java of THIS checkout (its program-args file lives under ROOT/build), as tools/dev/verify.sh does
+        subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ROOT / "tools/dev/verify/kill-server.ps1"), "-Root", str(ROOT)],
+                       capture_output=True, timeout=120)
+        return
     me = str(run_dir)
     for pid in subprocess.run(["pgrep", "-f", "serverSubTestRunProgramArgs"], capture_output=True, text=True).stdout.split():
         cwd = subprocess.run(["lsof", "-a", "-d", "cwd", "-p", pid, "-Fn"], capture_output=True, text=True).stdout
@@ -213,28 +319,111 @@ def kill_servers_in(run_dir):
             subprocess.run(["kill", "-9", pid], stderr=subprocess.DEVNULL)
 
 
+def gradle_cmd(run_dir, autostop):
+    """runServerSubTest at low priority (the daemon and the server it forks run below normal: other work on the machine goes first) and two workers."""
+    return ([str(ROOT / "gradlew.bat")] if WINDOWS else ["./gradlew"]) + [
+        "runServerSubTest", "-q", "--priority", "low", "--max-workers=2", "-PsubTestDir=" + str(run_dir), "-PautostopTicks=%d" % autostop]
+
+
+# One Gradle run per runner (writeServerSubTestLaunch builds the game and writes the server's java command, as tools/dev/verify.sh does);
+# every start then runs that java command in its run folder. A Gradle start per server start cost about 110 s of a 190 s start.
+DIRECT = [None]  # (argv, env additions) once written; None: one Gradle run per start (--gradle-per-start, or the launch file failed)
+
+
+def prepare_direct(autostop, env):
+    launch, envfile = ROOT / "build/moddev/serverSubTestLaunch.txt", ROOT / "build/moddev/serverSubTestLaunchEnv.txt"
+    log = ROOT / "build/devtools/corpus-launch-gradle.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    cmd = ([str(ROOT / "gradlew.bat")] if WINDOWS else ["./gradlew"]) + [
+        "writeServerSubTestLaunch", "-q", "--priority", "low", "--max-workers=2", "-PautostopTicks=%d" % autostop]
+    with open(log, "w") as out:
+        rc = subprocess.run(cmd, cwd=ROOT, env=env, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL).returncode
+    if rc != 0 or not launch.exists() or launch.stat().st_size == 0:
+        print("writeServerSubTestLaunch failed (%s): one Gradle run per start" % log, flush=True)
+        return None
+    argv = [l for l in launch.read_text(encoding="utf-8").splitlines() if l.strip()]
+    extra = {}
+    if envfile.exists():
+        for l in envfile.read_text(encoding="utf-8").splitlines():
+            if "=" in l:
+                k, v = l.split("=", 1)
+                extra[k] = v
+    return argv, extra
+
+
+# the self tests are over and the results logged once the server stops; saving a world the next start deletes cost about 25 s
+STOPPING = "[net.minecraft.server.MinecraftServer/]: Stopping server"
+
+
 def start(run_dir, autostop, timeout):
+    wait_for_memory()
     lock = take_lock()
     t0 = time.time()
     try:
         glog = run_dir.parent / (run_dir.name + "-gradle.log")
         env = dict(os.environ)
-        if "JAVA_HOME" not in env:
+        if SHARED_CACHE[0]:
+            env["LEGACYCONNECTOR_SHARED_CACHE"] = SHARED_CACHE[0]
+        if "JAVA_HOME" not in env and not WINDOWS:
             env["JAVA_HOME"] = subprocess.run(["/usr/libexec/java_home", "-v", "21"], capture_output=True, text=True).stdout.strip()
         with open(glog, "w") as out:
-            p = subprocess.Popen(["./gradlew", "runServerSubTest", "-q", "-PsubTestDir=" + str(run_dir), "-PautostopTicks=%d" % autostop],
-                                 cwd=ROOT, env=env, stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
+            if DIRECT[0]:
+                argv, extra = DIRECT[0]
+                env.update(extra)
+                # the game directory is the working directory (the program arguments say --gameDir .); below normal priority, as Gradle's --priority low
+                p = subprocess.Popen(argv, cwd=run_dir, env=env, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                     **({"creationflags": 0x4000} if WINDOWS else {"start_new_session": True}))
+            else:
+                p = subprocess.Popen(gradle_cmd(run_dir, autostop), cwd=ROOT, env=env, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                     **({} if WINDOWS else {"start_new_session": True}))
             try:
-                p.wait(timeout=timeout)
+                wait_or_fatal(p, run_dir / "logs/latest.log", timeout, stop_early=bool(DIRECT[0]))
             except subprocess.TimeoutExpired:
                 kill_servers_in(run_dir)
+                if WINDOWS:  # gradlew.bat -> the Gradle client java: end the whole tree (the daemon itself stays, as after any build)
+                    subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
                 p.kill()
+                p.wait()
         kill_servers_in(run_dir)
         log = run_dir / "logs/latest.log"
         text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
         return text, glog.read_text(encoding="utf-8", errors="replace") if glog.exists() else "", time.time() - t0
     finally:
         release_lock()
+
+
+# a start that hit one of these is over: the server JVM often stays alive after it (non-daemon mod threads), and waiting for the timeout
+# cost 10 minutes per failed start
+FATAL = ("Loading errors encountered:", "Crash report saved to", "Failed to start the minecraft server", "Encountered an unexpected exception")
+
+
+def wait_or_fatal(p, log, timeout, grace=10, stop_early=False):
+    """Waits for the server (or Gradle) process; returns early (raising TimeoutExpired so the caller ends it) once the server log shows a fatal
+    error, or with stop_early once the server is stopping (everything the runner reads is logged by then)."""
+    end = time.time() + timeout
+    seen = None
+    stopping = None
+    while True:
+        try:
+            p.wait(timeout=5)
+            return
+        except subprocess.TimeoutExpired:
+            pass
+        if time.time() > end:
+            raise subprocess.TimeoutExpired(p.args, timeout)
+        if seen is None:
+            try:
+                text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
+            except OSError:
+                text = ""
+            if any(m in text for m in FATAL):
+                seen = time.time()
+            elif stop_early and stopping is None and STOPPING in text:
+                stopping = time.time()
+            if stopping is not None and time.time() - stopping > 2:
+                raise subprocess.TimeoutExpired(p.args, timeout)
+        elif time.time() - seen > grace:  # let the log finish the error block first
+            raise subprocess.TimeoutExpired(p.args, timeout)
 
 
 def setup(run_dir, jars, natives, port):
@@ -261,14 +450,22 @@ def failed_mods(text):
         for j in range(i + 1, len(lines)):
             hit = re.match(r"^\t- (.*)$", lines[j])
             if not hit:
-                if lines[j].strip() == "" or lines[j].startswith("\tat "):
+                # each error ends with a tab-only line; the block ends at a line that is not indented (or the stack trace)
+                if not lines[j].startswith("\t") or lines[j].startswith("\tat "):
                     break
                 continue
             msg = hit.group(1)
             ident = re.search(r"\(([\w.\-]+)\) has failed to load correctly", msg) or re.search(r"\(([\w.\-]+)\) encountered an error", msg)
             req = re.match(r"Mod (\S+) requires", msg)
-            key = ident.group(1) if ident else (req.group(1) if req else msg[:60])
-            cause = msg
+            # "File <absolute path>.jar is for Minecraft Forge ...": FML refused a jar the layer did not take; key it by the jar's file name
+            # (no local path in keys or causes), the caller maps it back to the jar
+            refused = re.match(r"File (.+?\.jar) (.*)$", msg)
+            if refused:
+                name = re.split(r"[\\/]", refused.group(1))[-1]
+                key, cause = "jar:" + name, name + " " + refused.group(2)
+            else:
+                key = ident.group(1) if ident else (req.group(1) if req else msg[:60])
+                cause = msg
             if j + 1 < len(lines) and lines[j + 1].startswith("\t  "):
                 cause += " :: " + lines[j + 1].strip()
             out.setdefault(key, cause[:400])
@@ -387,6 +584,32 @@ def report_blocks(path):
     return out
 
 
+def crash_cause(text):
+    """The exception that stopped a start, or None: the entry under "Loading errors encountered" (mod loading), else the innermost "Caused by" of the
+    trace logged when the server failed to start (a crash while the world or its data load, after mod loading: no FATAL line names it)."""
+    lines = text.splitlines()
+    for i, l in enumerate(lines):
+        if "Loading errors encountered" in l:
+            parts = [x.strip() for x in lines[i + 1:i + 4] if x.strip() and not x.strip().startswith("at ")]
+            if parts:
+                return " :: ".join(parts[:2])[:400]
+    packs = next((i for i, l in enumerate(lines) if "Failed to load datapacks" in l), None)
+    if packs is not None:   # a data pack listener threw: the server logs the event error first, then gives up without a FATAL line
+        err = next((i for i, l in enumerate(lines[:packs]) if "/ERROR]" in l and "Exception caught during firing event" in l), None)
+        if err is None:
+            return lines[packs].strip()[:400]
+        causes = [l.strip() for l in lines[err:packs] if l.strip().startswith("Caused by:")]
+        return (causes[-1] if causes else lines[err].split("Exception caught during firing event:", 1)[-1].strip())[:400]
+    stop = next((i for i, l in enumerate(lines) if "Failed to start the minecraft server" in l or "Exception stopping the server" in l), None)
+    if stop is None:
+        return None
+    causes = [l.strip() for l in lines[stop:] if l.strip().startswith("Caused by:")]
+    if causes:
+        return causes[-1][:400]
+    first = next((l.strip() for l in lines[stop + 1:stop + 3] if l.strip() and not l.strip().startswith("at ")), "")
+    return first[:400] or None
+
+
 def diagnose(text, glog):
     if "FAILED TO BIND TO PORT" in text:
         return "port in use"
@@ -402,7 +625,8 @@ def diagnose(text, glog):
     if fatal:
         return fatal[0][:300]
     if "Done (" not in text:
-        return "server never printed Done"
+        crash = crash_cause(text)
+        return ("crashed before Done: " + crash) if crash else "server never printed Done"
     return ""
 
 
@@ -420,8 +644,25 @@ def main():
     ap.add_argument("--baseline", default="", help="TSV of jar names that must load (tools/dev/1201-corpus-baseline.tsv); after the run, prints every one that does not; --write-baseline rewrites it from the results")
     ap.add_argument("--write-baseline", action="store_true")
     ap.add_argument("--include-native", action="store_true", help="also run mods that have a NeoForge 1.21.1 build (default: they are recorded as status native and left out: the maintainer scope is mods without one; Modrinth lookup cached in tools/compat/native-modrinth.tsv)")
+    ap.add_argument("--shard", default="", help="i/n: measure only every n-th seed starting at i (0-based), so n runners in n worktrees share one corpus")
     ap.add_argument("--skip-done", action="store_true", help="skip seed mods already in <out>/results.json")
+    ap.add_argument("--redo", default="", help="with --skip-done: statuses to measure again (e.g. fails,stuck after a fix); other results are kept")
+    ap.add_argument("--port", type=int, default=0, help="server port of every start (default: VERIFY_PORT_BASE+1 when set, else a random free one)")
+    ap.add_argument("--shared-cache", default=os.environ.get("LEGACYCONNECTOR_SHARED_CACHE") or os.path.join(tempfile.gettempdir(), "legacyconnector-corpus-cache"),
+                    help="translation cache shared by all starts and shards (default: legacyconnector-corpus-cache in the temp folder; 'off' disables)")
+    ap.add_argument("--gradle-per-start", action="store_true", help="start each server through Gradle (runServerSubTest) instead of one writeServerSubTestLaunch per runner")
+    ap.add_argument("--min-free-gb", type=float, default=float(os.environ.get("CORPUS_MIN_FREE_GB", "0")), help="wait before each start until this much physical memory is free (shared machines)")
     a = ap.parse_args()
+    PORT[0] = a.port or (int(os.environ["VERIFY_PORT_BASE"]) + 1 if os.environ.get("VERIFY_PORT_BASE") else 0)
+    MIN_FREE_GB[0] = a.min_free_gb
+    SHARED_CACHE[0] = "" if a.shared_cache == "off" else str(pathlib.Path(a.shared_cache).resolve())
+    if SHARED_CACHE[0]:
+        os.makedirs(SHARED_CACHE[0], exist_ok=True)
+    if not a.gradle_per_start:
+        penv = dict(os.environ)
+        if SHARED_CACHE[0]:
+            penv["LEGACYCONNECTOR_SHARED_CACHE"] = SHARED_CACHE[0]  # build.gradle turns it into -Dlegacyconnector.sharedCache in the launch file
+        DIRECT[0] = prepare_direct(a.autostop, penv)
     out = pathlib.Path(a.out)
     (out / "logs").mkdir(parents=True, exist_ok=True)
     ndir = pathlib.Path(a.native_dir) if a.native_dir else pathlib.Path(a.dirs[0]).resolve().parent / "test-mods-1201-native"
@@ -436,6 +677,13 @@ def main():
             info = jar_info(p)
             if info and info["ids"]:
                 index[p] = info
+    # libraries a jar uses without declaring them (see implicit_deps)
+    lib_pk = lib_packages(ndir, libs)
+    icache_file = out / "implicit-deps.json"
+    icache = json.loads(icache_file.read_text()) if icache_file.exists() else {}
+    for p, i in index.items():
+        i["deps"] |= implicit_deps(p, i["ids"], lib_pk, icache) - i["ids"]
+    icache_file.write_text(json.dumps(icache, indent=0, sort_keys=True))
     by_id = {}
     for p, i in index.items():
         for mid in i["ids"]:
@@ -469,7 +717,11 @@ def main():
         seeds = [p for p in index if any(f in p.name.lower() for f in fr)]
     else:
         seeds = [p for p, i in index.items() if not (i["ids"] <= used_as_dep)]
-    seeds = [p for p in seeds if not (a.skip_done and p.name in results)]
+    if a.shard:   # before --skip-done: each shard's results file holds only its own seeds, so slicing what is left over would mix the shards
+        i, n = (int(x) for x in a.shard.split("/"))
+        seeds = sorted(seeds, key=lambda p: p.name)[i::n]
+    redo = {s.strip() for s in a.redo.split(",") if s.strip()}
+    seeds = [p for p in seeds if not (a.skip_done and p.name in results and results[p.name].get("status") not in redo)]
     pending_notes = {}
     if not a.include_native:
         import sys
@@ -552,7 +804,8 @@ def main():
                     if mine and not why:
                         rec[s] = {"status": "fails", "phase": "contained", "cause": held[mine[0]], "trace": trace_for(text, mine[0]), "iteration": it + 1, "mod": mine[0]}
                         continue
-                    r = {"status": "stuck" if why else "loads", "iteration": it + 1}
+                    # a lone seed whose start crashed with an exception failed (stuck = no exception: a hang or a timeout)
+                    r = {"status": ("fails" if crash_cause(text) else "stuck") if why else "loads", "iteration": it + 1}
                     if why:
                         r["cause"] = why
                     c = [counts[i] for i in index[s]["ids"] if i in counts]
@@ -569,8 +822,9 @@ def main():
                 break
             ph = phase_of(text)
             newdrop = set()
+            by_name = {p.name: p for p in by_id.values()}
             for mid, cause in failed.items():
-                jp = by_id.get(mid)
+                jp = by_name.get(mid[4:]) if mid.startswith("jar:") else by_id.get(mid)
                 if jp is None:
                     continue
                 owners = [s for s in live if jp in info[s][0]]
@@ -588,7 +842,8 @@ def main():
                         measure(part)
                     live = []
                     break
-                rec[live[0]] = {"status": "stuck", "phase": ph, "cause": diagnose(text, glog) or "; ".join(failed.values())[:300]}
+                rec[live[0]] = {"status": "fails" if crash_cause(text) else "stuck", "phase": ph,
+                                "cause": diagnose(text, glog) or "; ".join(failed.values())[:300]}
                 live = []
                 break
             live = [s for s in live if s not in newdrop]

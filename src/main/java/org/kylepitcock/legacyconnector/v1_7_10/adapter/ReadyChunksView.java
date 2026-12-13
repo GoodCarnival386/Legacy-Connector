@@ -10,8 +10,9 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 
 /**
- * A server level as legacy per-tick code saw it: blocks of a chunk that is not fully loaded read as air, as 1.7.10 only had loaded
- * chunks to read. Vanilla's ray clip reads through {@code Level.getBlockState}, which loads the chunk and waits for it: Hardcore Ender
+ * A server level for legacy per-tick ray traces: a chunk that is not fully loaded is not waited for. Its blocks read as solid stone, so a
+ * trace stops at its edge: 1.7.10 loaded the chunk and saw what was there, and a sight line checked through it (a mob's line of sight, a
+ * scanner looking for open sky) must not pass through terrain that is just not loaded yet. Vanilla's ray clip reads through {@code Level.getBlockState}, which loads the chunk and waits for it: Hardcore Ender
  * Expansion's Compendium casts a ray every player tick, and after a teleport into a dimension still generating the server waited on
  * a chunk for more than 40 s (the integrated server watchdog). See {@code World.unloaded} for the same rule on single reads.
  */
@@ -33,7 +34,7 @@ public final class ReadyChunksView implements BlockGetter {
 
     @Override
     public BlockState getBlockState(BlockPos pos) {
-        return ready(pos) ? level.getBlockState(pos) : Blocks.AIR.defaultBlockState();
+        return ready(pos) ? level.getBlockState(pos) : Blocks.STONE.defaultBlockState();
     }
 
     @Override

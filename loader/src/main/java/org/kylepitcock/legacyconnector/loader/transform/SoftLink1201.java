@@ -568,7 +568,17 @@ public final class SoftLink1201 implements Opcodes {
         Type t = Type.getType(fi.desc);
         int size = t.getSize();
         switch (fi.getOpcode()) {
-            case GETSTATIC -> l.add(defaultValue(t));
+            case GETSTATIC -> {
+                if (fi.owner.startsWith("net/minecraft/tags/") && fi.desc.equals("Lnet/minecraft/tags/TagKey;")) {
+                    // a vanilla tag constant 1.21.1 dropped: the key of the same tag, not a null the mod passes on
+                    l.add(new org.objectweb.asm.tree.LdcInsnNode(fi.owner));
+                    l.add(new org.objectweb.asm.tree.LdcInsnNode(fi.name));
+                    l.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKESTATIC, Mc1201Tables.HELPER_PACKAGE + "TagStandIns1201", "vanillaTag",
+                            "(Ljava/lang/String;Ljava/lang/String;)Lnet/minecraft/tags/TagKey;", false));
+                } else {
+                    l.add(defaultValue(t));
+                }
+            }
             case GETFIELD -> {
                 l.add(new InsnNode(POP));
                 l.add(defaultValue(t));

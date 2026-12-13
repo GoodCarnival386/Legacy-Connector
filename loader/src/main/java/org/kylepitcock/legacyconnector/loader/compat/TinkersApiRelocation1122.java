@@ -32,7 +32,9 @@ public final class TinkersApiRelocation1122 {
         if (!foundry && !modernIds.contains(LEGACY_ID)) return;
         String name = foundry ? "Modern Foundry" : "Neo Tinkers'";
         Path apiDir = modsDir.resolve("1.12.2").resolve("api");
-        if (move(apiDir, legacy, LEGACY_ID, "Tinkers' Construct", name) && foundry) LibraryBridges.addDefaultAlias(LEGACY_ID, FOUNDRY_ID);
+        boolean moved = move(apiDir, legacy, LEGACY_ID, "Tinkers' Construct", name);
+        // also on later launches, when the jar already sits in the api folder: the add-ons' dependency and the API library need the alias
+        if (foundry && (moved || holds(apiDir, LEGACY_ID))) LibraryBridges.addDefaultAlias(LEGACY_ID, FOUNDRY_ID);
         // The old Tinkers API is built on the old Mantle's classes, which a modern Mantle (same mod id) no longer has
         if (modernIds.contains(MANTLE_ID)) {
             move(apiDir, legacy, MANTLE_ID, "Mantle", "a modern Mantle");

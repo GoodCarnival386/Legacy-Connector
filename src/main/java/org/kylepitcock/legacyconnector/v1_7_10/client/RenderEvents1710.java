@@ -65,14 +65,16 @@ public final class RenderEvents1710 {
         }
         Minecraft mc = Minecraft.getInstance();
         var cam = e.getCamera().getPosition();
-        RenderManager.renderPosX = cam.x;
-        RenderManager.renderPosY = cam.y;
-        RenderManager.renderPosZ = cam.z;
+        var origin = legacyOrigin(e.getCamera(), e.getPartialTick().getGameTimeDeltaPartialTick(false));
+        RenderManager.renderPosX = origin.x;
+        RenderManager.renderPosY = origin.y;
+        RenderManager.renderPosZ = origin.z;
         var buffers = mc.renderBuffers().bufferSource();
         // Camera-relative and turned to the camera: at this stage neither the pose stack nor RenderSystem's model-view matrix
         // holds the camera rotation (only the event's model-view does), so everything legacy code drew here was unrotated
         // (Thaumcraft's particles and beams appeared turned by the camera's pitch and yaw, away from where they belong).
         var pose = org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.stagePose(e.getModelViewMatrix());
+        if (origin != cam) pose.translate(origin.x - cam.x, origin.y - cam.y, origin.z - cam.z);
         RenderContext.beginWorld(pose, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         RenderContext.disableLightmap();
         try {
@@ -85,6 +87,19 @@ public final class RenderEvents1710 {
             buffers.endBatch();
             unpinEye();
         }
+    }
+
+    /**
+     * Where 1.7.10's world drawing had its origin: the viewing player's interpolated position (its posY is the eye), also in third person,
+     * where the camera stands behind it. Handlers that offset by the player's position instead of RenderManager's (most of them) drew
+     * everything shifted by the camera's distance in F5. In first person this is the camera.
+     */
+    public static net.minecraft.world.phys.Vec3 legacyOrigin(net.minecraft.client.Camera camera, float partial) {
+        var cam = camera.getPosition();
+        var local = Minecraft.getInstance().player;
+        if (!camera.isDetached() || local == null || camera.getEntity() != local) return cam;
+        return new net.minecraft.world.phys.Vec3(net.minecraft.util.Mth.lerp(partial, local.xo, local.getX()),
+                net.minecraft.util.Mth.lerp(partial, local.yo, local.getY()) + local.getEyeHeight(), net.minecraft.util.Mth.lerp(partial, local.zo, local.getZ()));
     }
 
     /**

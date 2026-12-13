@@ -84,16 +84,6 @@ public final class HolderCompat {
         return new net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket.AttributeSnapshot(holder(attribute), base, modifiers);
     }
 
-    /** {@code ClientboundUpdateMobEffectPacket.getEffect()}: 1.21.1 returns the holder. */
-    public static MobEffect effectOf(net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket p) {
-        return p.getEffect().value();
-    }
-
-    /** {@code ClientboundRemoveMobEffectPacket.getEffect()} (1.20.1 had no level argument): 1.21.1's record holds the holder. */
-    public static MobEffect effectOf(net.minecraft.network.protocol.game.ClientboundRemoveMobEffectPacket p) {
-        return p.effect().value();
-    }
-
     public static boolean hasEffect(LivingEntity e, MobEffect effect) {
         return e.hasEffect(holder(effect));
     }
@@ -131,6 +121,8 @@ public final class HolderCompat {
     /** 1.20.1 {@code MobEffect.addAttributeModifier(Attribute, String uuid, double, Operation)}: the attribute is a holder and the id a resource location now. */
     public static net.minecraft.world.effect.MobEffect addEffectModifier(net.minecraft.world.effect.MobEffect effect, Attribute attribute, String uuid,
             double amount, AttributeModifier.Operation op) {
+        // 1.20.1 AttackDamageMobEffect ignored the amount: its modifiers were worth multiplier * (amplifier + 1)
+        if (effect instanceof LegacyAttackDamageMobEffect a) amount = a.legacyModifierAmount();
         return effect.addAttributeModifier(holder(attribute), modifierId(uuid), amount, op);
     }
 

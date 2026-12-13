@@ -122,6 +122,12 @@ public final class EntityCompat {
         return ImmutableMap.copyOf(state.getValues());
     }
 
+    /** {@code StateHolder.getValues()} (any state, fluid states too): an {@code ImmutableMap} in 1.20.1. */
+    public static ImmutableMap<net.minecraft.world.level.block.state.properties.Property<?>, Comparable<?>> holderValues(
+            net.minecraft.world.level.block.state.StateHolder<?, ?> state) {
+        return ImmutableMap.copyOf(state.getValues());
+    }
+
     public static UUID uuidFromString(String s) {
         return UUID.fromString(s.length() == 32 ? s.replaceFirst("(\\p{XDigit}{8})(\\p{XDigit}{4})(\\p{XDigit}{4})(\\p{XDigit}{4})(\\p{XDigit}+)", "$1-$2-$3-$4-$5") : s);
     }
@@ -150,9 +156,18 @@ public final class EntityCompat {
     /** {@code Item.getDefaultAttributeModifiers(slot)}: the attribute modifiers the item carries in its components for that slot. */
     public static Multimap<Attribute, AttributeModifier> defaultAttributeModifiers(Item item, EquipmentSlot slot) {
         ImmutableMultimap.Builder<Attribute, AttributeModifier> out = ImmutableMultimap.builder();
-        for (var entry : item.components().getOrDefault(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS,
-                net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY).modifiers()) {
+        var fromComponent = item.components().getOrDefault(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS,
+                net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY);
+        for (var entry : fromComponent.modifiers()) {
             if (entry.slot().test(slot)) out.put(entry.attribute().value(), entry.modifier());
+        }
+        // An armor item keeps its defense in the item's own default modifiers (ArmorItem.defaultModifiers), not in the prototype components; a mod's
+        // super.getDefaultAttributeModifiers(slot) call must see them (Saint's Dragons reads the armor modifier's id from it).
+        var own = item.getDefaultAttributeModifiers();
+        if (own != fromComponent) {
+            for (var entry : own.modifiers()) {
+                if (entry.slot().test(slot)) out.put(entry.attribute().value(), entry.modifier());
+            }
         }
         return out.build();
     }
@@ -173,6 +188,27 @@ public final class EntityCompat {
     public static boolean attrEventAdd(ItemAttributeModifierEvent event, Attribute attribute, AttributeModifier modifier) {
         event.addModifier(HolderCompat.holder(attribute), modifier, net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND);
         return true;
+    }
+
+    /** {@code ItemAttributeModifierEvent.getModifiers()}: the modifiers that apply in the event's slot (the main hand, see {@link #attrEventSlot}), read-only as in 1.20.1. */
+    public static com.google.common.collect.Multimap<Attribute, AttributeModifier> attrEventModifiers(ItemAttributeModifierEvent event) {
+        com.google.common.collect.ImmutableMultimap.Builder<Attribute, AttributeModifier> out = com.google.common.collect.ImmutableMultimap.builder();
+        for (var entry : event.getModifiers()) {
+            if (entry.slot().test(attrEventSlot(event))) out.put(entry.attribute().value(), entry.modifier());
+        }
+        return out.build();
+    }
+
+    /** {@code ItemAttributeModifierEvent.removeModifier(Attribute, AttributeModifier)}: modifiers are keyed by their id now. */
+    public static boolean attrEventRemove(ItemAttributeModifierEvent event, Attribute attribute, AttributeModifier modifier) {
+        return modifier != null && event.removeModifier(HolderCompat.holder(attribute), modifier.id());
+    }
+
+    /** {@code ItemAttributeModifierEvent.removeAttribute(Attribute)}: answers the removed modifiers of the event's slot, as 1.20.1 did. */
+    public static java.util.Collection<AttributeModifier> attrEventRemoveAll(ItemAttributeModifierEvent event, Attribute attribute) {
+        java.util.Collection<AttributeModifier> removed = java.util.List.copyOf(attrEventModifiers(event).get(attribute));
+        event.removeAllModifiersFor(HolderCompat.holder(attribute));
+        return removed;
     }
 
     public static EquipmentSlot attrEventSlot(ItemAttributeModifierEvent event) {

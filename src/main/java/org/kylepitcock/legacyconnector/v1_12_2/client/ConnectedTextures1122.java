@@ -64,7 +64,7 @@ final class ConnectedTextures1122 {
 
     /** Announces the atlas source; the generated atlas file names it only after this ran ({@link #sourceRegistered}). */
     static void register(net.neoforged.bus.api.IEventBus modBus) {
-        if (net.neoforged.fml.ModList.get().isLoaded("continuity")) return;
+        if (org.kylepitcock.legacyconnector.core.NativeMods.isLoaded("continuity")) return;
         listening = true;
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterSpriteSourceTypesEvent e) -> e.register(SOURCE, Tiles.TYPE));
     }
