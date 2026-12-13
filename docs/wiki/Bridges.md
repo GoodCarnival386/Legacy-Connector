@@ -842,6 +842,44 @@ a mod's track through its own hooks. Views of game carts keep the modern cart's 
   which stops on a legacy source block), and an empty bucket that no handler took fills from `FluidContainerRegistry` (the
   filled container the fluid's mod registered for the bucket), draining the block through `IFluidBlock` when it is one.
 
+## Common tags for legacy content (1.7.10, 1.12.2 and the versions on the 1.7.10 shim)
+
+Besides the ore dictionary tags (`c:ingots/...`, `c:ores/...`) and the tool/enchantable tags of "Mining tags", the generated data pack lists legacy content in the
+tags other mods read (`tags.common.enabled`, default on; names checked against NeoForge 21.1.268 `Tags` and vanilla 1.21.1). Only facts the legacy objects carry are used; no mod names.
+
+| Tag | Registry | Legacy fact |
+|---|---|---|
+| `c:bosses`, `c:capturing_not_supported`, `c:teleporting_not_supported` | entity type | 1.7.10 `IBossDisplayData`; 1.12.2 `isNonBoss() == false` (mob catchers and teleport items refuse them) |
+| `minecraft:undead` / `arthropod` / `illager` | entity type | `getCreatureAttribute()` of a class that declares it (asked on an allocated instance, no constructor run). The vanilla tags that include them (`sensitive_to_smite`, `inverted_healing_and_harm`, `ignores_poison_and_regen`, `can_breathe_under_water`, `sensitive_to_bane_of_arthropods`) follow by NeoForge's own tag nesting |
+| `minecraft:aquatic`, `minecraft:can_breathe_under_water` | entity type | `EntityWaterMob` subclass; `canBreatheUnderwater()` for the second |
+| `c:foods` | item | every `ItemFood` (and the foods of the ore dictionary lists below) |
+| `c:foods/fruit`, `vegetable`, `berry`, `raw_meat`, `cooked_meat`, `raw_fish`, `cooked_fish`, `bread`, `cookie`, `dough`, `soup`, `candy`, `pie` | item | ore dictionary names `listAllfruit`, `listAllveggie`, `listAllmeatraw`, `listAllporkcooked`, `listAllfishraw`, `foodBread`, ... (added next to the private tag recipes keep using, so no recipe starts to accept vanilla items); wolf-favourite meat that a smelting recipe turns into another food is raw and cooked meat |
+| `c:tools/shear`, `bow`, `ranged_weapon`, `fishing_rod`, `igniter`, `melee_weapon`, `mining_tool`, `shield` | item | `ItemShears`, `ItemBow`, `ItemFishingRod`, `ItemFlintAndSteel`, `ItemSword`/`ItemAxe`, `ItemPickaxe`, `ItemShield` (1.12.2) (`c:tools` and `c:armors` include the vanilla `minecraft:swords`... and `*_armor` tags the layer already fills) |
+| `c:buckets`, `c:buckets/milk` | item | `ItemBucket`, the universal bucket (1.12.2), `FluidContainerRegistry` buckets (1.7.10) |
+| `c:gaseous`, `c:milk`, `c:honey`, `c:experience` | fluid | `Fluid.isGaseous()`; the conventional names `milk`, `honey`, `xpjuice`/`experience` |
+
+Mod fluids are never put in `minecraft:water`/`lava` by this (1.12.2 does that for fluids of the water/lava material, see "1.12.2 fluids"). Tag files from
+several writers are merged (`core/tags/TagFiles`). Dump the membership on a headless server with `tools/dev/server-scripts/common-tags-dump.js`.
+
+## Legacy commands and permission nodes as NeoForge permissions
+
+Each legacy command (1.7.10 `ICommand`, 1.12.2 `ICommand`) and each 1.12.2 `PermissionAPI.registerNode` node is also a NeoForge `PermissionNode<Boolean>`
+(`permissions.native.enabled`, default on): `<modid>.command.<name>` for commands, the 1.12.2 node string for nodes (`ftbutilities.claims.modify` is mod
+`ftbutilities`). A permission mod (LuckPerms, FTB Ranks) can then grant or deny them. The node's default is the legacy answer (the command's own
+`canCommandSenderUseCommand` / `checkPermission`, the `DefaultPermissionLevel` of a node), so with NeoForge's default handler the result is what it was. Only real
+players are asked: the console, command blocks and fake players keep the legacy check.
+
+Timing: NeoForge gathers nodes in `handleServerStarting`, before the legacy mods' `serverStarting` handlers register their commands. A node cannot be added later,
+so a command registered after the gathering keeps the legacy check in that run and is remembered in `.legacyconnector/permission-nodes.txt`; the next start gathers it as a
+node. Nodes registered in mod init (all 1.12.2 `registerNode` calls, commands registered at init) are native from the first start. A 1.12.2 mod that installs its own
+`IPermissionHandler` keeps it (its nodes stay its own). `-Dlegacyconnector.permissionSelfTest=1` logs a self test (operator and player against a level-2 and a level-0 node).
+
+## Better Combat weapon data
+
+`compat.betterCombatWeapons` (default on): one `data/<namespace>/weapon_attributes/<item>.json` per legacy weapon item, `{"parent": "bettercombat:sword"}` (or `axe`,
+`pickaxe`) by legacy class (`ItemSword`, `ItemAxe`, `ItemPickaxe`; subclasses inherit; an item that is a sword only by enchantability is not a weapon). Format, path and
+preset names are those of Better Combat's 1.21.1 branch (README "Weapon Attributes"; presets in `data/bettercombat/weapon_attributes`: no preset exists for hoes and shovels, so they get none). Reach comes from the preset. The files do nothing without Better Combat.
+
 ## Mining tags
 
 Modern tools decide speed and drops from block tags, so the layer writes them from the legacy harvest rules
