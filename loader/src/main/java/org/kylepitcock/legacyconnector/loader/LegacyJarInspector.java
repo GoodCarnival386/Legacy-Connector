@@ -279,6 +279,22 @@ public final class LegacyJarInspector {
                 cr.accept(new ClassVisitor(Opcodes.ASM9) {
                     @Override
                     public org.objectweb.asm.MethodVisitor visitMethod(int access, String name, String desc, String sig, String[] ex) {
+                        if (name.equals("getModId") && desc.equals("()Ljava/lang/String;")) {
+                            // an override returning a constant (Thaumic Energistics' ThECore)
+                            return new org.objectweb.asm.MethodVisitor(Opcodes.ASM9) {
+                                String lastString;
+
+                                @Override
+                                public void visitLdcInsn(Object value) {
+                                    lastString = value instanceof String str ? str : null;
+                                }
+
+                                @Override
+                                public void visitInsn(int opcode) {
+                                    if (opcode == Opcodes.ARETURN && lastString != null && !jar.containerModIds.contains(lastString)) jar.containerModIds.add(lastString);
+                                }
+                            };
+                        }
                         if (!name.equals("<init>")) return null;
                         return new org.objectweb.asm.MethodVisitor(Opcodes.ASM9) {
                             String lastString;

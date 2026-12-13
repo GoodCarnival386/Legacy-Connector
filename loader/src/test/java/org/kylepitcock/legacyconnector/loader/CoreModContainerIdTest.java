@@ -29,6 +29,12 @@ class CoreModContainerIdTest {
         mv.visitInsn(Opcodes.RETURN);
         mv.visitMaxs(0, 0);
         mv.visitEnd();
+        var id = cw.visitMethod(Opcodes.ACC_PUBLIC, "getModId", "()Ljava/lang/String;", null, null);
+        id.visitCode();
+        id.visitLdcInsn("ExampleCore-2");
+        id.visitInsn(Opcodes.ARETURN);
+        id.visitMaxs(0, 0);
+        id.visitEnd();
         cw.visitEnd();
         Path path = dir.resolve("core.jar");
         try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(path))) {
@@ -41,6 +47,6 @@ class CoreModContainerIdTest {
         try (ZipFile zip = new ZipFile(path.toFile())) {
             LegacyJarInspector.addCoreModContainerIds(zip, jar);
         }
-        assertEquals(List.of("ExampleCore"), jar.containerModIds);
+        assertEquals(List.of("ExampleCore", "ExampleCore-2"), jar.containerModIds);
     }
 }
