@@ -47,6 +47,9 @@ final class Tc4Internals {
         fill(cl, "thaumcraft.common.config.ConfigItems");
         fill(cl, "thaumcraft.common.config.ConfigBlocks");
         wands(cl);
+        Tc4Roles.apply(cl);
+        Tc4Research.apply();
+        enchantments(cl);
     }
 
     /** The wand parts (API classes) the add-ons read from ConfigItems: built with approximate numbers, no wand item of Thaumcraft exists in the game. */
@@ -93,6 +96,45 @@ final class Tc4Internals {
         return new Block(Material.rock);
     }
 
+    /** {@code Config.enchHaste} and {@code Config.enchRepair}: Thaumcraft's own enchantments, built on free ids (add-ons read their cost data). */
+    private static void enchantments(ClassLoader cl) {
+        try {
+            Class<?> config = Class.forName("thaumcraft.common.config.Config", true, cl);
+            for (Field f : config.getFields()) {
+                if (!Modifier.isStatic(f.getModifiers()) || f.getType() != legacyconnector.v1_7_10.net.minecraft.enchantment.Enchantment.class
+                        || !f.getName().startsWith("ench") || f.get(null) != null) continue;
+                try {
+                    Constructor<?> k = Class.forName("thaumcraft.common.lib.enchantment.Enchantment" + f.getName().substring(4), true, cl).getDeclaredConstructor(int.class, int.class);
+                    int id = 70;
+                    while (id < 255 && legacyconnector.v1_7_10.net.minecraft.enchantment.Enchantment.enchantmentsList[id] != null) id++;
+                    f.set(null, k.newInstance(id, 2));
+                    LOG.info("Thaumcraft 4 internals: Config.{} built (enchantment id {})", f.getName(), id);
+                } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+                    LOG.info("Thaumcraft 4 internals: Config.{} left null: {}", f.getName(), e.toString());
+                }
+            }
+        } catch (ReflectiveOperationException | LinkageError e) {
+            LOG.warn("Thaumcraft 4 internals: Config enchantments not built: {}", e.toString());
+        }
+    }
+
+    private static final String[] ITEM_PACKAGES = {"", "wands.", "armor.", "baubles.", "equipment.", "relics.", "golems.", "wands.foci."};
+
+    /** A field typed as the plain Item class: Thaumcraft's own item class of that name ({@code itemWandCasting} is {@code ItemWandCasting}), when it builds without arguments. */
+    private static Object itemOfOwnClass(ClassLoader cl, String field) {
+        String simple = Character.toUpperCase(field.charAt(0)) + field.substring(1);
+        for (String pkg : ITEM_PACKAGES) {
+            try {
+                Constructor<?> c = Class.forName("thaumcraft.common.items." + pkg + simple, true, cl).getDeclaredConstructor();
+                c.setAccessible(true);
+                return c.newInstance();
+            } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+                // the next package
+            }
+        }
+        return null;
+    }
+
     private static void setIfNull(Class<?> c, String field, Object value) throws ReflectiveOperationException {
         Field f = c.getField(field);
         if (f.get(null) == null) f.set(null, value);
@@ -132,6 +174,14 @@ final class Tc4Internals {
                     f.set(null, block(cl, f.getName()));
                     filled++;
                     continue;
+                }
+                if (t == legacyconnector.v1_7_10.net.minecraft.item.Item.class && f.getName().startsWith("item")) {
+                    Object own = itemOfOwnClass(cl, f.getName());
+                    if (own != null) {
+                        f.set(null, own);
+                        filled++;
+                        continue;
+                    }
                 }
                 if (Modifier.isAbstract(t.getModifiers()) || t.isInterface()) {
                     left.add(f.getName());

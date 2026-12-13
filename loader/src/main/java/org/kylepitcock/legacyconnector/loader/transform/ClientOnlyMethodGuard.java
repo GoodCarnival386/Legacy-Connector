@@ -124,7 +124,11 @@ final class ClientOnlyMethodGuard {
     }
 
     private static boolean touchesClient(AbstractInsnNode insn, String[] client) {
-        if (insn instanceof MethodInsnNode mi) return isClient(mi.owner, client);
+        if (insn instanceof MethodInsnNode mi) {
+            // the render id counter is plain bookkeeping the dedicated server's FML had (mods read it in common init code, Thaumic Exploration's load)
+            if (mi.name.equals("getNextAvailableRenderId") && mi.owner.endsWith("fml/client/registry/RenderingRegistry")) return false;
+            return isClient(mi.owner, client);
+        }
         if (insn instanceof FieldInsnNode fi) return isClient(fi.owner, client);
         if (insn instanceof TypeInsnNode ti) return isClient(ti.desc, client);
         if (insn instanceof LdcInsnNode ldc && ldc.cst instanceof org.objectweb.asm.Type t && t.getSort() == org.objectweb.asm.Type.OBJECT) return isClient(t.getInternalName(), client);

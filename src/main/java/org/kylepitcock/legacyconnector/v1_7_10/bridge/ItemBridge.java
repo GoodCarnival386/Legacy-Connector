@@ -406,6 +406,15 @@ public final class ItemBridge {
         return item;
     }
 
+    /**
+     * Makes {@code item} the item of {@code block} ({@code Item.getItemFromBlock}, so {@code new ItemStack(block, 1, meta)}): for a block object a bridge
+     * hands out in place of a legacy library's block, whose stacks are modern items of another mod ({@link #wrapModernSubtypes}).
+     */
+    public static synchronized void aliasBlockItem(Block block, Item item) {
+        BLOCK_ITEMS.put(block, item);
+        cacheGeneration++;
+    }
+
     /** Modern items of subtype wrappers ({@link #wrapModernSubtypes}) to their wrapper and legacy meta. */
     private static final Map<net.minecraft.world.item.Item, Object[]> SUBTYPE_REVERSE = new IdentityHashMap<>();
 

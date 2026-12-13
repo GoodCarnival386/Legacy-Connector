@@ -188,7 +188,7 @@ final class Tc4Recipes {
 
     static JsonArray aspects(AspectList list) {
         Map<String, Integer> merged = new LinkedHashMap<>();
-        if (list != null) for (Aspect a : list.getAspects()) Tc4Aspects.add(merged, a.getTag(), list.getAmount(a));
+        if (list != null) for (Aspect a : list.getAspects()) if (a != null) Tc4Aspects.add(merged, a.getTag(), list.getAmount(a));
         JsonArray out = new JsonArray();
         merged.forEach((id, amount) -> {
             JsonObject e = new JsonObject();
