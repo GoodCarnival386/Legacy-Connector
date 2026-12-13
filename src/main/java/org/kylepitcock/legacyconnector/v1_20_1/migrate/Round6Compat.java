@@ -233,9 +233,13 @@ public final class Round6Compat {
         return DIRECTION_CODEC;
     }
 
-    /** The mixin accessor {@code ShaderInstance.blend} (read by particle/effect libraries to apply a shader's blend state): 1.21.1 moved blending to the render type, so the default alpha blend stands in. */
+    /**
+     * The mixin accessor {@code ShaderInstance.blend} (read by particle/effect libraries to apply a shader's blend state): the 1.20.1 blend entry of a
+     * 1.20.1 mod's core shader ({@link Blend1201}); a shader without one has 1.20.1's default (no blending), as in 1.20.1.
+     */
     public static com.mojang.blaze3d.shaders.BlendMode shaderInstanceBlend(Object shader) {
-        return new com.mojang.blaze3d.shaders.BlendMode();
+        Blend1201.Mode mode = shader instanceof Blend1201.Holder h ? h.legacyconnector$blend1201() : null;
+        return mode != null ? mode.toBlendMode() : new com.mojang.blaze3d.shaders.BlendMode();
     }
 
     /** The mixin accessor {@code VertexFormat.offsets} (an IntList in 1.20.1, the int array {@code offsetsByElement} in 1.21.1). */

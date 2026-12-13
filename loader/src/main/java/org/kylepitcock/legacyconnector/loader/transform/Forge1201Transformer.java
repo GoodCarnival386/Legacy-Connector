@@ -1135,7 +1135,7 @@ public final class Forge1201Transformer {
         if (dataStats.total() > 0) result.notes.add("Data and resources converted to the 1.21.1 formats: " + dataStats);
         int[] shaderFiles = {0};
         outResources = new LinkedHashMap<>(Shaders1201.convertAll(outResources, shaderFiles));
-        if (shaderFiles[0] > 0) result.notes.add("Core shaders given the 1.20.1 fog_distance overload: " + shaderFiles[0] + " file(s)");
+        if (shaderFiles[0] > 0) result.notes.add("Core shaders given the 1.20.1 fog_distance overload or blend entry: " + shaderFiles[0] + " file(s)");
         FunctionConverter1201.Stats functionStats = new FunctionConverter1201.Stats();
         outResources = new LinkedHashMap<>(FunctionConverter1201.convertAll(outResources, functionStats));
         if (functionStats.changedFiles > 0) {

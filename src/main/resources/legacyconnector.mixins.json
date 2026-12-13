@@ -362,6 +362,7 @@
     "ClientGuiCursorStackHookMixin",
     "ClientGuiInactiveProfilerHookMixin",
     "ClientShaderPassHookMixin",
+    "ShaderInstanceBlend1201Mixin",
     "ClientShaderWorldHookMixin",
     "ClientWorldListsHookMixin",
     "ClientGuiMusicHookMixin",

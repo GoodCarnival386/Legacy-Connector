@@ -175,6 +175,22 @@ into its own framebuffer and blits it) work only as far as that rendering reache
 Test: `./gradlew test --tests '*GlslDriverTest' -PglslDir=<dir of name.vert/name.frag pairs>` translates, compiles and links every pair with the real
 driver (hidden window); `LegacyPrograms.census` does it for every program the installed mods made (Development, "Shader census").
 
+## 1.20.1 core shaders
+
+1.20.1 mods register core shaders (`RegisterShadersEvent`) the same way 1.21.1 mods do, so they run as modern `ShaderInstance`s. Two things
+changed in between and are put back (loader `transform/Shaders1201`, runtime `v1_20_1/migrate/Blend1201`):
+
+- `fog_distance(mat4, vec3, int)`, removed in 1.20.5, is added back behind the shader's `fog.glsl` import, word for word. The `IViewRotMat`
+  uniform keeps its identity default: 1.21.1 hands entity positions over already without the view rotation, so `IViewRotMat * Position` and the
+  old overload give the same distances as in 1.20.1, for both fog shapes.
+- The definition's `"blend"` entry: 1.20.1 applied it every time the shader was bound; 1.21.1 no longer reads it. The loader copies it to
+  `legacyconnector:blend_1201`, and the shader applies it on bind (`ShaderInstanceBlend1201Mixin`); the mixin accessor `ShaderInstance.blend`
+  answers it too. Native shaders have no such key and are untouched. One 1.20.1 quirk is not kept: there a shader without the entry switched
+  blending off on bind through a cache that render types bypassed, which could leave a translucent render type drawn after a blending shader
+  without blending; here such shaders leave blending to their render type.
+
+Shader attributes are bound the same way in both versions (the vertex format's names), and post-processing chains kept their file format.
+
 ## Iris and Sodium
 
 Checked against Iris 1.8.14 and Sodium 0.8.13 (NeoForge 1.21.1) by reading their bytecode. While a shader pack is in use every legacy draw of
@@ -326,11 +342,19 @@ top of each other. `client/hud/HudLayout` finds every legacy HUD overlay by itse
   overlap pieces already placed moves by the smallest step that clears all of them (a piece beside the edge of what is in its way, or the
   shape against a screen edge). Whole-HUD overlays (ALL, TEXT, render tick) also avoid the hotbar and status bars and the effect
   icons in the top right corner. Overlays drawn for one vanilla element (they replace or decorate that element) only avoid each other.
+- **Before they show.** Which handlers exist is known from the event buses (`ReflectiveEventBus.handlers`) as soon as the mods have loaded, but
+  not where they draw: a mod works that out while drawing. So each overlay's last shape is saved in `config/legacyconnector-hud-shapes.json`
+  (with the GUI size it was measured at; at another size each piece keeps its distance to the nearest screen edge or the middle), and the layout
+  finds a place for every remembered hidden overlay against what is on the screen, so it appears there from its first frame. Hidden overlays
+  take no room. One that appears goes around the overlays already showing, they don't move for it. The first time an overlay ever draws it can
+  still overlap another for one frame, and so can two hidden ones that appear together.
 - **Moving** is a translation of the GUI pose around the handler, in a render frame of its own (legacy code that reloads the frame's matrix
   keeps the move), so the mod still draws everything itself.
 - **Editor.** Options > "Legacy HUD..." (also in Legacy Connector's config screen) opens `HudLayoutScreen`: every overlay drawn this session is
   a set of boxes (its pieces) over the live HUD (white: in place, blue: moved by the layout, yellow: placed by hand, grey: pinned; pinned ones
-  can still be dragged). Drag a box to place it, right-click to hand it
+  can still be dragged). Overlays not drawn yet this session are outlines without fill where they were last
+  time, and "Not seen yet" lists the handlers that have never drawn (some never will: mods use these events for other things too).
+  Drag a box to place it, right-click to hand it
   back to the layout, "Auto arrange" turns the automatic layout off, "Reset all" clears every placement.
 - Placements and the auto switch are saved in `config/legacyconnector-hud.json` (`{"auto": true, "offsets": {"<handler>#<element>": [dx, dy]}}`,
   GUI pixels from where the mod draws it; a placement is kept on screen when the window gets smaller).
