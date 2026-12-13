@@ -276,6 +276,18 @@ def failed_mods(text):
     return out
 
 
+def contained_mods(text):
+    """{mod id: cause} of mods whose load-phase handler threw but was contained by LoadGuard1201 (the start goes on: one start reports every such mod)."""
+    out = {}
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        m = re.search(r"Mod (\S+) threw in its (\S+) handler; the failure is contained", line)
+        if m and m.group(1) not in out:
+            exc = next((l.strip() for l in lines[i + 1:i + 4] if l and not l.startswith("\tat ")), "")
+            out[m.group(1)] = ("%s handler threw (contained): %s" % (m.group(2), exc))[:400]
+    return out
+
+
 HOST_FRAME = {"minecraft", "neoforge", "legacyconnector", "fml_loader", "fml_core", "neoforgespi", "java"}
 
 
@@ -506,7 +518,12 @@ def main():
                     break
                 counts, w = content_counts(text), warn_counts(text)
                 rb = report_blocks(rd / "logs/legacyconnector-report.txt")
+                held = contained_mods(text)
                 for s in live:
+                    mine = [i for i in index[s]["ids"] if i in held]
+                    if mine and not why:
+                        rec[s] = {"status": "fails", "phase": "contained", "cause": held[mine[0]], "trace": trace_for(text, mine[0]), "iteration": it + 1, "mod": mine[0]}
+                        continue
                     r = {"status": "stuck" if why else "loads", "iteration": it + 1}
                     if why:
                         r["cause"] = why

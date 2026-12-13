@@ -233,7 +233,10 @@ public final class ForgeApi1201 {
         for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) all.addAll(java.util.Arrays.asList(c.getDeclaredMethods()));
         for (java.lang.reflect.Method m : all) {
             net.neoforged.bus.api.SubscribeEvent sub = m.getAnnotation(net.neoforged.bus.api.SubscribeEvent.class);
-            if (sub == null || m.getParameterCount() != 1 || java.lang.reflect.Modifier.isStatic(m.getModifiers()) == isClass == false && isClass) continue;
+            if (sub == null || m.getParameterCount() != 1) continue;
+            // Forge's EventBus.register(Object) takes the instance methods of an object and the static ones of a Class, never the other kind (a mod that registers its
+            // instance AND has a @Mod.EventBusSubscriber class got each static handler once; both kinds together registered it twice: "Adding duplicate key" in RegisterEvent)
+            if (java.lang.reflect.Modifier.isStatic(m.getModifiers()) != isClass) continue;
             if (!net.neoforged.bus.api.Event.class.isAssignableFrom(m.getParameterTypes()[0])) continue;
             Class<? extends net.neoforged.bus.api.Event> eventType = (Class<? extends net.neoforged.bus.api.Event>) m.getParameterTypes()[0];
             m.setAccessible(true);

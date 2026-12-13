@@ -135,4 +135,61 @@ class LegacyJarInspectorForge1201Test {
         assertTrue(inspected.mods.stream().allMatch(mod -> mod.dependencies.isEmpty()),
                 "An ambiguous placeholder owner must not assign the dependency to either mod");
     }
+
+    // --- multi-loader jars: a neoforge.mods.toml without a Minecraft pin (C9) ---
+
+    private static byte[] modClass(String name, String annotationDesc, String referencedInternalName) {
+        var cw = new org.objectweb.asm.ClassWriter(0);
+        cw.visit(org.objectweb.asm.Opcodes.V17, org.objectweb.asm.Opcodes.ACC_PUBLIC, name, null, "java/lang/Object", null);
+        cw.visitAnnotation(annotationDesc, true).visitEnd();
+        var mv = cw.visitMethod(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_STATIC, "x", "()V", null, null);
+        mv.visitCode();
+        mv.visitTypeInsn(org.objectweb.asm.Opcodes.NEW, referencedInternalName);
+        mv.visitInsn(org.objectweb.asm.Opcodes.POP);
+        mv.visitInsn(org.objectweb.asm.Opcodes.RETURN);
+        mv.visitMaxs(1, 0);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    private static Path jar(Path dir, String neoToml, byte[] cls) throws Exception {
+        Path p = dir.resolve("multi.jar");
+        try (ZipOutputStream o = new ZipOutputStream(Files.newOutputStream(p))) {
+            o.putNextEntry(new ZipEntry("META-INF/mods.toml"));
+            o.write(("modLoader=\"javafml\"\nloaderVersion=\"*\"\n[[mods]]\nmodId=\"multi\"\nversion=\"1\"\n"
+                    + "[[dependencies.multi]]\nmodId=\"forge\"\nmandatory=true\nversionRange=\"*\"\nordering=\"NONE\"\nside=\"BOTH\"\n").getBytes(StandardCharsets.UTF_8));
+            o.closeEntry();
+            o.putNextEntry(new ZipEntry("META-INF/neoforge.mods.toml"));
+            o.write(neoToml.getBytes(StandardCharsets.UTF_8));
+            o.closeEntry();
+            o.putNextEntry(new ZipEntry("multi/Entry.class"));
+            o.write(cls);
+            o.closeEntry();
+        }
+        return p;
+    }
+
+    private static final String NEO_UNPINNED = "modLoader=\"javafml\"\nloaderVersion=\"*\"\n[[mods]]\nmodId=\"multi\"\nversion=\"1\"\n"
+            + "[[dependencies.multi]]\nmodId=\"neoforge\"\nmandatory=true\nversionRange=\"*\"\nordering=\"NONE\"\nside=\"BOTH\"\n";
+
+    @Test
+    void forgeBuildWithUnpinnedNeoForgeTomlIsTranslated(@TempDir Path dir) throws Exception {
+        Path p = jar(dir, NEO_UNPINNED, modClass("multi/Entry", "Lnet/minecraftforge/fml/common/Mod;", "net/minecraftforge/fml/ModList"));
+        LegacyJar j = LegacyJarInspector.inspect(p);
+        assertNotNull(j);
+        assertEquals(LegacyVersion.V1_20_1, j.version);
+    }
+
+    @Test
+    void realNeoForgeJarWithLeftoverModsTomlIsNotTranslated(@TempDir Path dir) throws Exception {
+        Path p = jar(dir, NEO_UNPINNED, modClass("multi/Entry", "Lnet/neoforged/fml/common/Mod;", "net/neoforged/fml/ModList"));
+        assertEquals(null, LegacyJarInspector.inspect(p));
+    }
+
+    @Test
+    void unpinnedJarWithoutAnyForgeEntryIsLeftAlone(@TempDir Path dir) throws Exception {
+        Path p = jar(dir, NEO_UNPINNED, modClass("multi/Entry", "Ljava/lang/Deprecated;", "java/lang/Object"));
+        assertEquals(null, LegacyJarInspector.inspect(p));
+    }
 }

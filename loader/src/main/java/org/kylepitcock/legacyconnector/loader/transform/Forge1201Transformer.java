@@ -883,6 +883,12 @@ public final class Forge1201Transformer {
         int mixinHelpers = MixinPrivateHelpers1201.apply(nodes);
         if (mixinHelpers > 0) result.notes.add("Mixins: " + mixinHelpers + " private helper method(s) renamed because another mixin of the mod declares the same method non-private (NeoForge's Mixin fails the target class when both merge)");
         Mixin1201.redirectStandIns(nodes, mixinStats);
+        {
+            // a mixin that mentions a class which is not there at run time (an API generation of an installed library) makes Mixin throw and the game stop: drop that member
+            Set<String> own = new HashSet<>(jarClasses);
+            int missingRefs = MixinMissingRefs1201.apply(nodes, n -> MixinMissingRefs1201.provenMissing(n, k -> own.contains(k) || peerNames.contains(k) || hierarchy.knows(k)), mixinStats);
+            if (missingRefs > 0) result.notes.add("Mixins: " + missingRefs + " member(s) removed because they reference a class that does not exist at run time (see mixin report lines)");
+        }
         for (ClassNode node : nodes) {
             int foreign = ForeignMixinRef1201.apply(node, jarClasses, peerNames, McMembers1201::hasClass);
             if (foreign > 0) {

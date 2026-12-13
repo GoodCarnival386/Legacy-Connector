@@ -56,6 +56,8 @@ final class Mixin1201 {
         int membersRenamed;
         int shadowsRetargeted;
         int unusedShadowsRemoved;
+        /** members and classes removed because they mention a class that does not exist at run time ({@link MixinMissingRefs1201}), one report line each */
+        final List<String> refDropped = new ArrayList<>();
         /** old descriptors from the jar's refmaps (mixin class to annotation string to descriptor), set by the transformer before the classes are processed */
         Map<String, Map<String, String>> refmaps = Map.of();
         /** the whole refmap values (mixin class to annotation string to SRG member text), for accessors/invokers whose name is implied by the handler's name */
@@ -66,7 +68,7 @@ final class Mixin1201 {
          * injection / injection point / mixin class. Null when nothing was dropped.
          */
         String droppedSummary() {
-            int n = repair.dropped + repair.atDropped + dropped.size();
+            int n = repair.dropped + repair.atDropped + dropped.size() + refDropped.size();
             if (n == 0) return null;
             List<String> first = new ArrayList<>();
             for (String d : repair.droppedTargets) {
@@ -80,12 +82,14 @@ final class Mixin1201 {
             sb.append((char) 10);
             for (String d : repair.droppedTargets) sb.append(d.replace((char) 9, (char) 32)).append((char) 10);
             for (String d : dropped) sb.append("class ").append(d).append((char) 10);
+            for (String d : refDropped) sb.append(d).append((char) 10);
+            if (!refDropped.isEmpty()) sb.append(refDropped.size()).append(" member(s)/class(es) mention a class that does not exist at run time (a library API generation the installed library lacks) and were removed").append((char) 10);
             return sb.toString();
         }
 
         String summary() {
             return mixinClasses + " mixin class(es), " + stringsMoved + " annotation name(s) moved to 1.21.1, " + requireRemoved + " injector requirement(s) relaxed, " + localsRelaxed + " local capture(s) set to FAILSOFT (a vanilla method whose locals changed skips that injection with a Mixin warning naming the mod's mixin), " + dropped.size()
-                    + " mixin(s) dropped (target missing in 1.21.1); target proof: " + repair.summary() + ", " + membersRenamed + " member name(s) renamed, " + shadowsRetargeted + " inherited @Shadow field(s) retargeted to the declaring superclass, " + unusedShadowsRemoved + " @Shadow member(s) 1.21.1 lacks removed (unused, or with the injectors that used them)";
+                    + " mixin(s) dropped (target missing in 1.21.1); target proof: " + repair.summary() + ", " + membersRenamed + " member name(s) renamed, " + shadowsRetargeted + " inherited @Shadow field(s) retargeted to the declaring superclass, " + unusedShadowsRemoved + " @Shadow member(s) 1.21.1 lacks removed (unused, or with the injectors that used them), " + refDropped.size() + " mixin member(s)/class(es) removed for a reference to a class missing at run time";
         }
     }
 
