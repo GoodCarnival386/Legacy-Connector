@@ -909,7 +909,7 @@ net/minecraft/client/renderer/blockentity/SkullBlockRenderer	getRenderType	(Lnet
 net/minecraft/client/resources/SkinManager	getInsecureSkinInformation	(Lcom/mojang/authlib/GameProfile;)Ljava/util/Map;	Round7ClientCompat	insecureSkinInformation
 net/minecraft/client/resources/model/BakedModel	useAmbientOcclusion	(Lnet/minecraft/world/level/block/state/BlockState;)Z	Round7ClientCompat	useAmbientOcclusion
 net/minecraft/client/resources/model/BakedModel	useAmbientOcclusion	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/client/renderer/RenderType;)Z	Round7ClientCompat	useAmbientOcclusion
-net/neoforged/fml/util/ObfuscationReflectionHelper	remapName	(Lcpw/mods/modlauncher/api/INameMappingService$Domain;Ljava/lang/String;)Ljava/lang/String;	Round7Compat	remapName	(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;
+net/neoforged/fml/util/ObfuscationReflectionHelper	remapName	(Llegacyconnector/v1_20_1/cpw/mods/modlauncher/api/INameMappingService$Domain;Ljava/lang/String;)Ljava/lang/String;	Round7Compat	remapName	(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;
 net/minecraft/advancements/DisplayInfo	getFrame	()Lnet/minecraft/advancements/AdvancementType;	Round7Compat	displayFrame
 net/minecraft/advancements/DisplayInfo	getBackground	()Lnet/minecraft/resources/ResourceLocation;	Round7Compat	displayBackground
 net/minecraft/world/item/ShieldItem	getColor	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/DyeColor;	Round7Compat	shieldColor
