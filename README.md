@@ -87,7 +87,7 @@ Don't want a bridge? Turn it off in `config/legacyconnector.properties` with `br
 | 1.4.7 | `mods/1.4.7/` | Alpha | RedPower 2, BuildCraft, ComputerCraft, Applied Energistics |
 | Forge 1.20.1 | `mods/1.20.1/` | Alpha | Remapped in place onto 1.21.1. CoFH Core, Thermal Foundation, Redstone Arsenal, Ensorcellation, Terramity, Palladium and Another Furniture reach a world; a 108-mod ATM 9 subset loads on a server, but the whole ATM 9 set does not reach a world in a client yet |
 | Beta 1.7.3 | `mods/b1.7.3/` | Alpha (contributor-maintained) | ModLoader and Forge 1.0 era mods: blocks, items, recipes, tile entities, GUIs, supported mob families; entities and world generation are incomplete |
-| 1.7.2 | `mods/1.7.2/` (or `mods/1.7.10/`) | Alpha | Forge 1.7.2 mods run on the 1.7.10 shim as they are (the two versions share SRG names and `cpw.mods.fml`); the few members 1.7.10 removed are bridged. Link-checked and server-tested, not played in a client ([details](docs/wiki/Legacy-1.7.2.md)) |
+| 1.7.2 | `mods/1.7.2/` (or `mods/1.7.10/`) | Alpha | Forge 1.7.2 mods run on the 1.7.10 shim as they are (the two versions share SRG names and `cpw.mods.fml`); the few members 1.7.10 removed are bridged. Link-checked on 17 real 1.7.2 jars; no server run yet, not played in a client ([details](docs/wiki/Legacy-1.7.2.md)) |
 | 1.2.5 | `mods/1.2.5/` | Alpha | Small ModLoader / early Forge mods, translated to the 1.4.7 layer; the big Forge-era mods are only link-probed, so expect mods that load and then do little ([status and limits](docs/wiki/Legacy-1.2.5.md)) |
 | 1.19.2, 1.18.2, 1.16.5 | | Planned | Built on top of the 1.20.1 pipeline ([plan](docs/wiki/Legacy-1.16-1.19-Plan.md)) |
 
