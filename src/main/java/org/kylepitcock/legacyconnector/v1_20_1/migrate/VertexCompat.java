@@ -68,8 +68,9 @@ public final class VertexCompat {
     public static void defaultColor(VertexConsumer c, int r, int g, int b, int a) {
         if (c instanceof CompatBufferBuilder cb) cb.defaultColor(r, g, b, a);
         else if (c instanceof Round15ClientDefaultedVertexConsumer d) d.defaultColor(r, g, b, a);
-        else if (c instanceof com.mojang.blaze3d.vertex.BufferBuilder) {
-            // only real buffer builders: a wrapper's setColor may overwrite a colour the mod wrote (1.21.1 BufferBuilder ignores a second colour)
+        else if (c instanceof com.mojang.blaze3d.vertex.BufferBuilder || SharedBufferCompat.isShared(c)) {
+            // only real buffer builders and the shared buffer source consumer (it passes setColor straight to one): a wrapper's setColor may overwrite a
+            // colour the mod wrote (1.21.1 BufferBuilder ignores a second colour)
             DEFAULT_COLORS.put(c, new int[] {r, g, b, a});
             anyDefaultColor = true;
         }
@@ -87,6 +88,10 @@ public final class VertexCompat {
      * throws "Missing elements in vertex" for a colour that is never written).
      */
     public static void endVertex(VertexConsumer c) {
+        if (c instanceof CompatBufferBuilder cb) {
+            cb.endVertex(); // its own default colour
+            return;
+        }
         if (anyDefaultColor) {
             int[] d = DEFAULT_COLORS.get(c);
             if (d != null) {
