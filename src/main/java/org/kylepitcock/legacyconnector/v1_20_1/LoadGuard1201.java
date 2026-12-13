@@ -67,6 +67,19 @@ public final class LoadGuard1201 {
         };
     }
 
+    /**
+     * Called by the catch block the loader wraps around a mod's mod-bus handler: swallows the exception when it belongs to a translated mod that is
+     * still loading, rethrows it otherwise.
+     */
+    public static void contain(Object event, Throwable t) {
+        String mod = activeMod();
+        if (t instanceof VirtualMachineError || loadingDone || !enabled() || mod == null || !Forge1201Runtime.modIds().contains(mod)) {
+            sneaky(t);
+            return;
+        }
+        fail(mod, event == null ? "?" : event.getClass().getSimpleName(), t);
+    }
+
     private static boolean enabled() {
         return !Flags.NO_LOAD_CONTAINMENT.on();
     }
