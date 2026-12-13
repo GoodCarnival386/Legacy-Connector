@@ -1647,7 +1647,8 @@ public abstract class Entity implements ICommandSender {
 
     public void onUpdate() {
         // a coremod's swapped player class runs this override from the modern tick (PlayerSwapRuntime): its super call is the modern tick itself
-        if (mcc$entity != null && org.kylepitcock.legacyconnector.core.swap.SwapGuard.inside(mcc$entity, org.kylepitcock.legacyconnector.core.swap.SwapSlot.TICK)) {
+        // a hosted mod entity (AE2 EntityChargedQuartz...) is driven by its host: its super call is the host's own super tick, never the modern tick again (StackOverflowError)
+        if (!mcc$hosted() && mcc$entity != null && org.kylepitcock.legacyconnector.core.swap.SwapGuard.inside(mcc$entity, org.kylepitcock.legacyconnector.core.swap.SwapSlot.TICK)) {
             mcc$entity.tick();
             return;
         }
