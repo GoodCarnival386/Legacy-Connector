@@ -171,4 +171,28 @@ public final class SoftLink1201Runtime {
         SITES.clear();
         LOGGED.set(0);
     }
+
+    private static final Set<String> CONTAINED = ConcurrentHashMap.newKeySet();
+
+    /**
+     * An entity's tick threw {@code e}: when a soft link of a translated mod is behind it, the entity is removed (logged once per mod and member) and
+     * true is returned so the server keeps running; false leaves the exception to vanilla's crash report.
+     */
+    public static boolean containEntityTick(net.minecraft.world.entity.Entity entity, Throwable e) {
+        SoftLinkException soft = null;
+        Throwable c = e;
+        for (int i = 0; c != null && i < 16; i++, c = c.getCause() == c ? null : c.getCause()) {
+            if (c instanceof SoftLinkException s) {
+                soft = s;
+                break;
+            }
+        }
+        if (soft == null) return false;
+        if (CONTAINED.add(soft.mod() + "|" + soft.symbol())) {
+            LOG.error("Entity {} of mod '{}' was removed: its tick needs {}, which Minecraft 1.21.1 does not have; the server keeps running (more entities of this kind "
+                    + "are removed silently)", net.minecraft.world.entity.EntityType.getKey(entity.getType()), soft.mod(), soft.symbol());
+        }
+        entity.discard();
+        return true;
+    }
 }
