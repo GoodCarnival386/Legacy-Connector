@@ -125,4 +125,19 @@ class Round543Test implements Opcodes {
         org.junit.jupiter.api.Assertions.assertTrue(paths.contains("assets/alexscaves/shaders/program/bumpy.json") && paths.contains("assets/alexscaves/shaders/program/bumpy.fsh") && paths.contains("assets/alexscaves/shaders/program/bumpy.vsh"));
         org.junit.jupiter.api.Assertions.assertNull(org.kylepitcock.legacyconnector.loader.resource.LegacyShaderConverter.restoreRemovedPostPrograms("x", "p", "{\"passes\":[{\"name\":\"blit\"}]}".getBytes()));
     }
+
+    /** #519: a mixin reads AdvancementWidget.advancement (absent in 1.21.1); the read is answered by the row, not by aconst_null. */
+    @Test
+    void absentAdvancementWidgetFieldReadIsAnsweredByTheRow() {
+        ClassNode n = cls("mod/TabMixin", "java/lang/Object");
+        MethodNode m = new MethodNode(ACC_PUBLIC, "hook", "(Lnet/minecraft/client/gui/screens/advancements/AdvancementWidget;)Ljava/lang/Object;", null, null);
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETFIELD, "net/minecraft/client/gui/screens/advancements/AdvancementWidget", "advancement", "Lnet/minecraft/advancements/AdvancementHolder;"));
+        m.instructions.add(new InsnNode(ARETURN));
+        m.maxStack = 1;
+        m.maxLocals = 2;
+        n.methods.add(m);
+        apply(n);
+        assertEquals(true, calls(m, "migrate/RoundCompat", "widgetAdvancement"));
+    }
 }
