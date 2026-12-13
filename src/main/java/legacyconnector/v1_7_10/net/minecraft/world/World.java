@@ -2120,7 +2120,7 @@ public class World implements IBlockAccess {
             cursor.set(at.x, at.y, at.z);
             if (cursor.asLong() == last) continue;
             last = cursor.asLong();
-            var state = view.getBlockState(cursor); // the trace's view: per-tick traces read unready chunks as air (ChromatiCraft's ExplorationMonitor)
+            var state = view.getBlockState(cursor); // the trace's view: per-tick traces stop at unready chunks
             if (state.getBlock() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter && state.liquid()
                     && org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.legacyMeta(state) == 0) {
                 // the face entered: the axis whose cell boundary was crossed last

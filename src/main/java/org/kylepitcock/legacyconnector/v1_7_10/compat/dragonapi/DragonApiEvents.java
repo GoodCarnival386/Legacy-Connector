@@ -108,11 +108,12 @@ public final class DragonApiEvents {
             if (entity instanceof net.minecraft.world.entity.item.ItemEntity) {
                 if (ITEM_UPDATE.wanted()) ITEM_UPDATE.post(EntityBridge.wrap(entity));
             } else if (entity instanceof net.minecraft.world.entity.ExperienceOrb) {
-                if (XP_UPDATE.wanted()) XP_UPDATE.post(EntityBridge.wrap(entity));
+                // the mod's own hook at the end of the orb's tick posts it when present
+                if (XP_UPDATE.wanted() && !org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites.XP_ORB_TICK.active()) XP_UPDATE.post(EntityBridge.wrap(entity));
             }
         });
         bus.addListener((net.neoforged.neoforge.event.tick.PlayerTickEvent.Post e) -> {
-            if (!ITEMSTACK_UPDATE.wanted()) return;
+            if (!ITEMSTACK_UPDATE.wanted() || org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites.ITEM_TICK.active()) return; // the mod's own hook posts it
             var player = e.getEntity();
             var items = player.getInventory().items;
             Object legacy = null;
@@ -133,7 +134,7 @@ public final class DragonApiEvents {
         });
         bus.addListener((net.neoforged.neoforge.event.entity.living.MobDespawnEvent e) -> {
             if (e.getResult() != net.neoforged.neoforge.event.entity.living.MobDespawnEvent.Result.DEFAULT || e.getEntity().isPersistenceRequired()
-                    || !FAR_DESPAWN.wanted()) return;
+                    || !FAR_DESPAWN.wanted() || org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites.FAR_DESPAWN.active()) return; // the mod's own hook posts it
             // the patched canDespawn() returned "vanilla && !post(event)": a cancelled event keeps the mob
             Event ev = FAR_DESPAWN.create(EntityBridge.wrap(e.getEntity()));
             if (ev != null && FAR_DESPAWN.send(ev)) e.setResult(net.neoforged.neoforge.event.entity.living.MobDespawnEvent.Result.DENY);
