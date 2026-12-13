@@ -13,9 +13,9 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-168 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+169 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
-### Debug (29)
+### Debug (30)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -32,6 +32,7 @@ How they behave:
 | `legacyconnector.debugItems` | string | `unset` | runtime | 1.12.2: any value logs the mod items registered at start. |
 | `legacyconnector.dumpPacks` | string | `unset` | runtime | A folder, or true for .legacyconnector/pack-dump: every generated resource and data pack is written there when built (wins over debug.dumpPacks in legacyconnector.properties). |
 | `legacyconnector.dumpQuads` | flag | `false` | runtime | Dumps the quads captured from legacy block renderers. |
+| `legacyconnector.earlyChunkLoad` | toggle | `true` | runtime | false: the legacy ChunkEvent.Load of a chunk is posted only when the chunk is promoted to a full chunk (after its decoration) instead of before the decoration of it and its neighbours, as 1.12.2 and 1.7.10 did (for comparing). |
 | `legacyconnector.entityDataDiag` | flag | `false` | runtime | 1.20.1: logs every synched entity data id a mod defines, with the caller. |
 | `legacyconnector.failFast` | flag | `false` | runtime | A legacy mod that throws in a lifecycle phase aborts the load with its exception instead of being logged and skipped. |
 | `legacyconnector.frameStallMs` | int | `1000` | runtime | Client: a frame that takes longer than this many milliseconds in a world is logged with the render and server thread stacks seen while it waited (0 = off). |
