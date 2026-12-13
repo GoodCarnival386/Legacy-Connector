@@ -69,7 +69,12 @@ public final class ModMetadataGenerator {
                 // Dependencies between mods of the same jar are implicit; FML rejects self-file cycles badly.
                 if (ids.contains(target) && !dep.required()) continue;
                 boolean required = dep.required() && (loadedMods == null || loadedMods.contains(target));
-                dependency(sb, mod.fmlId(), target, required, dep.ordering());
+                // Shim-hosted versions: presence only. The legacy lifecycle runs those mods in their after:/before: order itself
+                // (LegacyMods.ordered, which tolerates the cycles packs carry: A after:B and B after:A, chains through optional
+                // integrations), while NeoForge's sort rejects any cycle and stops the game. Forge 1.20.1 mods run as NeoForge mods, in
+                // NeoForge's order, so they keep theirs.
+                String ordering = jar.version == org.kylepitcock.legacyconnector.loader.LegacyVersion.V1_20_1 ? dep.ordering() : "NONE";
+                dependency(sb, mod.fmlId(), target, required, ordering);
             }
         }
         for (String config : jar.mixinConfigResources) {

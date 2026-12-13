@@ -16,6 +16,12 @@ import org.slf4j.LoggerFactory;
  * {@code RenderPlayer} subclass: player-model and render add-ons) draws every player itself in 1.7.10. The modern player renderer knows nothing of the
  * registration, so the mod's renderer never ran. This draws the player with the registered renderer, at the camera-relative position 1.7.10 passed, and
  * the caller cancels the modern draw; when the renderer throws the modern player is drawn instead (and the renderer is dropped after repeated failures).
+ *
+ * <p>A subclass that keeps the stock player model only adds to the player (DragonAPI's {@code CustomPlayerRenderer} draws a glow over some
+ * players and is vanilla for everyone else). Drawing the player through the legacy model would lose what the game's renderer has and 1.7.10
+ * had not: the 64x64 skin (the legacy model maps a 64x32 one, so every box showed the wrong part of the skin), slim arms, the skin's outer
+ * layers, held items, capes and the other mods' layers. For such a renderer the game draws the player and the legacy renderer runs after it
+ * for its additions only ({@link RenderPlayer#mcc$additionsOnly}). A renderer with a model of its own (player-model mods) still replaces the draw.
  */
 public final class LegacyPlayerRendererOverride {
     private static final int MAX_FAILURES = 5;
@@ -60,6 +66,7 @@ public final class LegacyPlayerRendererOverride {
         Render renderer = registered(player);
         if (renderer == null) return false;
         if (!(EntityBridge.wrap(player) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer legacy)) return false;
+        boolean additions = renderer instanceof RenderPlayer rp && rp.mcc$stockModel();
         var cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         LegacyEntityRenderer.updateRenderManager(cam, player);
         pose.pushPose();
@@ -67,19 +74,25 @@ public final class LegacyPlayerRendererOverride {
         pose.last().pose().identity();
         pose.last().normal().identity();
         RenderContext.beginWorld(pose, buffers, light, OverlayTexture.NO_OVERLAY);
+        RenderPlayer.mcc$additionsOnly = additions;
+        int previousPass = legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.mcc$swapRenderPass(0); // renderEntities' pass 0
         try {
             double y = at[1] + legacy.yOffset;
             renderer.doRender(legacy, at[0], y, at[2], Mth.lerp(partial, player.yRotO, player.getYRot()), partial);
             failures = 0;
             if (!logged) {
                 logged = true;
-                LoggerFactory.getLogger("LegacyConnector/Render").info("Players are drawn by the legacy renderer {} a mod registered for EntityPlayer", renderer.getClass().getName());
+                LoggerFactory.getLogger("LegacyConnector/Render").info(additions
+                        ? "The legacy renderer {} a mod registered for EntityPlayer keeps the player model: the game draws players, the renderer adds to them"
+                        : "Players are drawn by the legacy renderer {} a mod registered for EntityPlayer", renderer.getClass().getName());
             }
-            return true;
+            return !additions;
         } catch (RuntimeException | LinkageError e) {
             if (failures++ < 2) LoggerFactory.getLogger("LegacyConnector/Render").warn("The player renderer {} a mod registered failed; the modern player is drawn instead", renderer.getClass().getName(), e);
             return false;
         } finally {
+            legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.mcc$set$renderPass(previousPass);
+            RenderPlayer.mcc$additionsOnly = false;
             RenderContext.end();
             pose.popPose();
         }

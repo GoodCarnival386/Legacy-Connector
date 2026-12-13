@@ -119,11 +119,26 @@ public class ItemTool extends Item {
 
     @Override
     public float getStrVsBlock(ItemStack stack, Block block) {
+        if (mcc$vanillaShell() && block != null) {
+            // a vanilla pickaxe, axe or shovel: the modern tool's speed (1.7.10's pickaxe and axe also counted their materials: iron, rock, wood)
+            try {
+                return org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge.toModern(this, 1, 0).getDestroySpeed(org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.toModern(block, 0));
+            } catch (RuntimeException e) {
+                // the legacy answer
+            }
+        }
         return effectiveBlocksTool.contains(block) || effectiveFor(toolClass, block, 0) ? efficiencyOnProperMaterial : 1.0F;
     }
 
     @Override
     public float getDigSpeed(ItemStack stack, Block block, int meta) {
+        if (mcc$vanillaShell() && block != null) {
+            try {
+                return org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge.toModern(this, 1, 0).getDestroySpeed(org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.toModern(block, meta));
+            } catch (RuntimeException e) {
+                // the legacy answer
+            }
+        }
         return effectiveFor(toolClass, block, meta) || effectiveBlocksTool.contains(block) ? efficiencyOnProperMaterial : super.getDigSpeed(stack, block, meta);
     }
 

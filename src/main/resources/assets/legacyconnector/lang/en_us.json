@@ -1,5 +1,6 @@
 {
   "block.legacyconnector.deepslate_ore": "Deepslate %s",
+  "key.mouseButton": "Button %1$s",
   "legacyconnector.legacy_mods": "Legacy Mods",
   "legacyconnector.options.legacy_mod_settings": "Legacy Mod Settings",
   "legacyconnector.spawn_egg_prefix": "Spawn",
@@ -119,5 +120,25 @@
   "legacyconnector.report.written": "Bug report bundle written: %s",
   "legacyconnector.report.open_folder": "[copy path]",
   "legacyconnector.report.attach": "Attach %s to your GitHub issue (home folder, user name and session tokens are removed from it).",
-  "legacyconnector.report.failed": "Could not write the bug report bundle: %s"
+  "legacyconnector.report.failed": "Could not write the bug report bundle: %s",
+  "legacyconnector.achievement.get": "Achievement get!",
+  "legacyconnector.chat.achievement": "%s has just earned the achievement %s",
+  "tag.item.c.glass_blocks.white": "White Stained Glass",
+  "tag.item.c.glass_blocks.orange": "Orange Stained Glass",
+  "tag.item.c.glass_blocks.magenta": "Magenta Stained Glass",
+  "tag.item.c.glass_blocks.light_blue": "Light Blue Stained Glass",
+  "tag.item.c.glass_blocks.yellow": "Yellow Stained Glass",
+  "tag.item.c.glass_blocks.lime": "Lime Stained Glass",
+  "tag.item.c.glass_blocks.pink": "Pink Stained Glass",
+  "tag.item.c.glass_blocks.gray": "Gray Stained Glass",
+  "tag.item.c.glass_blocks.light_gray": "Light Gray Stained Glass",
+  "tag.item.c.glass_blocks.cyan": "Cyan Stained Glass",
+  "tag.item.c.glass_blocks.purple": "Purple Stained Glass",
+  "tag.item.c.glass_blocks.blue": "Blue Stained Glass",
+  "tag.item.c.glass_blocks.brown": "Brown Stained Glass",
+  "tag.item.c.glass_blocks.green": "Green Stained Glass",
+  "tag.item.c.glass_blocks.red": "Red Stained Glass",
+  "tag.item.c.glass_blocks.black": "Black Stained Glass",
+  "tag.item.c.glass_blocks.stained": "Stained Glass",
+  "tag.item.c.glass_panes.stained": "Stained Glass Panes"
 }

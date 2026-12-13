@@ -78,7 +78,7 @@ public final class LegacyJarInspector {
             // A Forge 1.20.1 mod speaks mods.toml: it is ours (in-place remap), unlike a NeoForge or later Forge mod.
             // (multi-loader jars also carry fabric.mod.json / quilt.mod.json: those are dropped when the jar is translated)
             // (not when mods.toml is a template left in a 1.7.x jar: mcmod.info, no minecraft dependency, cpw.mods.fml code and no net.minecraftforge.fml code)
-            boolean templateToml = strayTemplateModsToml(zip) || mismatchedEarlyModsToml(zip, path);
+            boolean templateToml = strayTemplateModsToml(zip) || mismatchedEarlyModsToml(zip, path) || staleForgeModsToml(zip, path) || universalLegacyJar(zip);
             // A 1.20.x jar that ships neoforge.mods.toml too (Terralith: both files, the same text, Minecraft pinned to [1.20,1.21)) is no NeoForge 1.21.1 mod:
             // NeoForge would reject it or ignore its data. Decided by the Minecraft range the neoforge file declares.
             if (!templateToml && zip.getEntry("META-INF/neoforge.mods.toml") != null) {
@@ -992,6 +992,155 @@ public final class LegacyJarInspector {
         }
     }
 
+    /** The lower bound of {@code loaderVersion} in a mods.toml ("[28,)" is 28), or -1. Forge 1.20.1 is loader 47. */
+    static int loaderLowerBound(String toml) {
+        var m = java.util.regex.Pattern.compile("(?m)^\\s*loaderVersion\\s*=\\s*[\"']\\s*[\\[(]\\s*(\\d+)").matcher(toml);
+        return m.find() ? Integer.parseInt(m.group(1)) : -1;
+    }
+
+    /**
+     * A 1.12.2 jar carrying a mods.toml written for an older Forge (a 1.14-1.19 template or a dual build: loader 28, 33; Mouse Tweaks,
+     * Mixin Compatibility, Botania Needs It): the toml cannot be a Forge 1.20.1 one (loaderVersion below 47, its minecraft range, if any,
+     * is not one made for 1.20) and the code is a 1.12 mod ({@code @Mod(modid = ...)}, no 1.13+ lifecycle API). Read as 1.20.1, its 1.12 {@code @Mod}
+     * became a NeoForge one without a value and the game did not start. Nothing else in the jar may speak against the 1.12 reading: the toml
+     * names one mod, any minecraft dependency is that mod's own, a 1.12 {@code @Mod} has that id and accepts 1.12.2, and the mod's
+     * mcmod.info entry, if there is one, is for 1.12.2.
+     */
+    /**
+     * One jar for several Minecraft versions (a mod's single Forge build: an mcmod.info and an FML core plugin for 1.8-1.12, a mods.toml for
+     * Forge 25+ with no Minecraft range). Its mods.toml was written for the Forge of 1.13-1.16, not for 1.20.1, so the jar is the legacy mod it also is:
+     * read as a 1.20.1 mod it kept its stand-ins for vanilla classes in net.minecraft packages (which split the game's module) and its modern
+     * Forge JS coremods. A Minecraft range that includes 1.20.1, or a Forge range from 1.20's (47) up, keeps it a 1.20.1 mod.
+     */
+    static boolean universalLegacyJar(ZipFile zip) throws IOException {
+        ZipEntry toml = zip.getEntry("META-INF/mods.toml");
+        if (toml == null || zip.getEntry("mcmod.info") == null || zip.getEntry("META-INF/neoforge.mods.toml") != null
+                || zip.getEntry("fabric.mod.json") != null || zip.getEntry("quilt.mod.json") != null) return false;
+        String text;
+        try (InputStream in = zip.getInputStream(toml)) {
+            text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        int loader = loaderLowerBound(text);
+        if (loader < 0 || loader >= 47) return false;
+        String mc = dependencyRange(text, "minecraft");
+        // a jar that pins a Minecraft version says which version it is for (decided by the other checks); this one names none
+        if (mc != null) return false;
+        String forge = dependencyRange(text, "forge");
+        if (forge != null && lowerBoundMajor(forge) >= 47) return false;
+        if (legacyCorePlugin(zip)) return true;
+        for (var entries = zip.entries(); entries.hasMoreElements(); ) {
+            ZipEntry entry = entries.nextElement();
+            if (entry.isDirectory() || !entry.getName().endsWith(".class")) continue;
+            try (InputStream in = zip.getInputStream(entry)) {
+                ClassReader reader = new ClassReader(in.readAllBytes());
+                if (!constantPoolText(reader).contains(MOD_1_12)) continue;
+                boolean[] modid = {false};
+                reader.accept(new ClassVisitor(Opcodes.ASM9) {
+                    @Override public AnnotationVisitor visitAnnotation(String descriptor, boolean visible) {
+                        if (!descriptor.equals(MOD_1_12)) return null;
+                        return new AnnotationVisitor(Opcodes.ASM9) {
+                            @Override public void visit(String name, Object value) {
+                                if ("modid".equals(name)) modid[0] = true;
+                            }
+                        };
+                    }
+                }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+                if (modid[0]) return true;
+            } catch (RuntimeException e) {
+                // an unreadable class decides nothing
+            }
+        }
+        return false;
+    }
+
+    static boolean staleForgeModsToml(ZipFile zip) throws IOException {
+        return staleForgeModsToml(zip, null);
+    }
+
+    static boolean staleForgeModsToml(ZipFile zip, Path path) throws IOException {
+        ZipEntry toml = zip.getEntry("META-INF/mods.toml");
+        if (toml == null || zip.getEntry("META-INF/neoforge.mods.toml") != null || zip.getEntry("fabric.mod.json") != null
+                || zip.getEntry("quilt.mod.json") != null) return false;
+        String text;
+        try (InputStream in = zip.getInputStream(toml)) {
+            text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        int loader = loaderLowerBound(text);
+        if (loader < 0 || loader >= 47) return false;
+        String tomlId = null;
+        var idPattern = java.util.regex.Pattern.compile("(?m)^\\s*modId\\s*=\\s*[\"']([^\"']+)[\"']");
+        int minecraftDeps = 0;
+        for (String block : text.split("(?m)^\\s*\\[\\[")) {
+            if (block.startsWith("mods]]")) {
+                var id = idPattern.matcher(block);
+                if (!id.find() || tomlId != null) return false; // no id, or several mods: not one 1.12 mod's leftover
+                tomlId = id.group(1);
+            } else if (block.startsWith("dependencies.")) {
+                int end = block.indexOf("]]");
+                if (end < 0) return false;
+                var id = idPattern.matcher(block);
+                if (!id.find() || !"minecraft".equals(id.group(1))) continue;
+                // the minecraft dependency must be the one mod's own, and there must be one
+                if (++minecraftDeps > 1 || tomlId == null || !tomlId.equals(block.substring("dependencies.".length(), end))) return false;
+            }
+        }
+        if (tomlId == null) return false;
+        String mc = dependencyRange(text, "minecraft");
+        // a range made for 1.20 ([1.20,1.21)) speaks for a 1.20.1 toml; an open one from an older template ([1.14.4,)) does not
+        if (mc != null && rangeContains(mc, new int[] {1, 20, 1}) && !rangeContains(mc, new int[] {1, 19, 2})) return false;
+        boolean legacyMod = false;
+        for (var entries = zip.entries(); entries.hasMoreElements(); ) {
+            ZipEntry entry = entries.nextElement();
+            if (entry.isDirectory() || !entry.getName().endsWith(".class")) continue;
+            try (InputStream in = zip.getInputStream(entry)) {
+                ClassReader reader = new ClassReader(in.readAllBytes());
+                String pool = constantPoolText(reader);
+                if (pool.contains("net/minecraftforge/fml/javafmlmod/") || pool.contains("net/minecraftforge/fml/event/lifecycle/")
+                        || pool.contains("net/minecraftforge/fml/ModLoadingContext")) return false;
+                if (!pool.contains(MOD_1_12)) continue;
+                boolean[] keys = {false, false}; // modid, value
+                reader.accept(new ClassVisitor(Opcodes.ASM9) {
+                    @Override public AnnotationVisitor visitAnnotation(String descriptor, boolean visible) {
+                        if (!descriptor.equals(MOD_1_12)) return null;
+                        return new AnnotationVisitor(Opcodes.ASM9) {
+                            @Override public void visit(String name, Object value) {
+                                if ("modid".equals(name)) keys[0] = true;
+                                if ("value".equals(name)) keys[1] = true;
+                            }
+                        };
+                    }
+                }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+                if (keys[1]) return false; // a 1.13+ @Mod("id")
+                if (!keys[0]) continue;
+                LegacyModDecl decl = readModAnnotation(reader);
+                if (decl == null || !tomlId.equals(decl.legacyId)) continue;
+                // a range the 1.12 @Mod declares must accept 1.12.2
+                if (decl.acceptedMinecraftVersions != null && !decl.acceptedMinecraftVersions.isBlank() && !unfilledPlaceholder(decl.acceptedMinecraftVersions)
+                        && !decl.acceptedMinecraftVersions.equals("1.12.2") && !rangeContains(decl.acceptedMinecraftVersions, new int[] {1, 12, 2})) return false;
+                legacyMod = true;
+            } catch (RuntimeException e) {
+                return false;
+            }
+        }
+        if (!legacyMod) return false;
+        // the mod's mcmod.info entry, if any, must be for 1.12.2
+        if (zip.getEntry("mcmod.info") != null) {
+            Map<String, JsonObject> info = readMcModInfo(zip, new LegacyJar(path != null ? path : Path.of(zip.getName())));
+            JsonObject item = info.get(tomlId);
+            String version = item == null ? null : str(item, "mcversion", null);
+            if (version != null && !version.isBlank() && !unfilledPlaceholder(version) && !version.startsWith("1.12")) return false;
+        }
+        return true;
+    }
+
+    /**
+     * A build-template value the mod's build never filled in ({@code "${mcversion}"}): it names no version, so it counts as absent (MixinCompat
+     * 0.8 ships {@code "mcversion": "${mcversion}"} beside Forge's example mods.toml; read as a version it made the jar a modern mod).
+     */
+    static boolean unfilledPlaceholder(String value) {
+        return value.contains("${");
+    }
+
     /** A pre-1.13 FML mod may include an early template TOML even though its actual entrypoint and mcmod.info
      * identify the same 1.12.2 mod. Require corroborating legacy evidence before disregarding the TOML. */
     static boolean mismatchedEarlyModsToml(ZipFile zip, Path path) throws IOException {
@@ -1097,7 +1246,9 @@ public final class LegacyJarInspector {
     }
 
     private static boolean legacyCorePlugin(ZipFile zip) throws IOException {
-        try (InputStream in = zip.getInputStream(zip.getEntry(JarFile.MANIFEST_NAME))) {
+        ZipEntry manifest = zip.getEntry(JarFile.MANIFEST_NAME);
+        if (manifest == null) return false;
+        try (InputStream in = zip.getInputStream(manifest)) {
             return new Manifest(in).getMainAttributes().getValue("FMLCorePlugin") != null;
         }
     }

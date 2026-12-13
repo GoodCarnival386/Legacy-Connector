@@ -180,6 +180,8 @@ public class LegacyItemAdapter extends net.minecraft.world.item.Item implements 
         if (a == net.neoforged.neoforge.common.ItemAbilities.SHOVEL_DIG || a == net.neoforged.neoforge.common.ItemAbilities.SHOVEL_FLATTEN) return "shovel";
         if (a == net.neoforged.neoforge.common.ItemAbilities.HOE_DIG || a == net.neoforged.neoforge.common.ItemAbilities.HOE_TILL) return "hoe";
         if (a == net.neoforged.neoforge.common.ItemAbilities.SWORD_DIG) return "sword";
+        // 1.21's sweep attack: a legacy sword sweeps like a vanilla one (items.modernCombat)
+        if (a == net.neoforged.neoforge.common.ItemAbilities.SWORD_SWEEP && org.kylepitcock.legacyconnector.core.LegacyConfig.modernWeaponCombat()) return "sword";
         if (a == net.neoforged.neoforge.common.ItemAbilities.SHEARS_DIG || a == net.neoforged.neoforge.common.ItemAbilities.SHEARS_HARVEST) return "shears";
         return null;
     }
@@ -221,6 +223,14 @@ public class LegacyItemAdapter extends net.minecraft.world.item.Item implements 
     @Override
     public boolean onEntityItemUpdate(ItemStack stack, ItemEntity entity) {
         return ItemCallbacks.entityItemUpdate(legacy, entity);
+    }
+
+    /** 1.7.10 coremods' answer to "does this enchantment fit the item" ({@code CoremodSitesWorld.ENCHANT_VALID}), else the game's. */
+    @Override
+    public boolean supportsEnchantment(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
+        Boolean hooked = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.ENCHANT_VALID.listed()
+                ? org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.enchantValid(stack, enchantment) : null;
+        return hooked != null ? hooked : super.supportsEnchantment(stack, enchantment);
     }
 
     @Override

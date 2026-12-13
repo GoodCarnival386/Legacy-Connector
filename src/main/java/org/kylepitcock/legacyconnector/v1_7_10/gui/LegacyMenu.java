@@ -47,6 +47,7 @@ public class LegacyMenu extends AbstractContainerMenu {
         boolean outermost = !inClick;
         inClick = true;
         try {
+            if (outermost && org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.SLOT_CLICK.listed() && org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.slotClickCanceled(legacy, slotId, button, legacyMode(type), player)) return;
             runClick(slotId, button, type, player);
         } finally {
             if (outermost) {
@@ -57,6 +58,19 @@ public class LegacyMenu extends AbstractContainerMenu {
     }
 
     private boolean inClick;
+
+    /** 1.7.10's click mode of a modern click type. */
+    private static int legacyMode(ClickType type) {
+        return switch (type) {
+            case PICKUP -> 0;
+            case QUICK_MOVE -> 1;
+            case SWAP -> 2;
+            case CLONE -> 3;
+            case THROW -> 4;
+            case QUICK_CRAFT -> 5;
+            case PICKUP_ALL -> 6;
+        };
+    }
 
     /**
      * A stack a click used up stays behind as a stack of size 0. Modern screens draw it as nothing and the server, which sees it as empty
@@ -149,8 +163,11 @@ public class LegacyMenu extends AbstractContainerMenu {
 
     @Override
     public boolean canTakeItemForPickAll(net.minecraft.world.item.ItemStack stack, net.minecraft.world.inventory.Slot slot) {
-        if (slot instanceof LegacySlot legacySlot && (legacySlot.isAm2SpellBook() || preDragEra && isPhantom(legacySlot.legacy())
-                || !legacy.func_94530_a(ItemStack.mcc$wrap(stack), legacySlot.legacy()))) return false;
+        if (slot instanceof LegacySlot legacySlot) {
+            if (legacySlot.isAm2SpellBook() || preDragEra && isPhantom(legacySlot.legacy())) return false;
+            // 1.7.10's double-click collect asked the container (func_94530_a, "can merge slot"): a ghost-item grid opts out there
+            if (!stack.isEmpty() && !legacy.func_94530_a(ItemStack.mcc$wrap(stack), legacySlot.legacy())) return false;
+        }
         return super.canTakeItemForPickAll(stack, slot);
     }
 

@@ -10,11 +10,8 @@ import net.minecraft.advancements.critereon.ContextAwarePredicate;
 import net.minecraft.advancements.critereon.EntityPredicate;
 import net.minecraft.advancements.critereon.ItemPredicate;
 import net.minecraft.advancements.critereon.LocationPredicate;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.RegistryOps;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -33,9 +30,8 @@ public final class CritCompat {
     static DynamicOps<?> ops() {
         DynamicOps<?> ops = CURRENT.get();
         if (ops != null) return ops;
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-        RegistryAccess access = server != null ? server.registryAccess() : null;
-        return access != null ? RegistryOps.create(JsonOps.INSTANCE, access) : JsonOps.INSTANCE;
+        // the running server's or client's registries, else the built-in ones (a mod reading trigger JSON while it loads)
+        return RegistryOps.create(JsonOps.INSTANCE, MigrateContext.registries());
     }
 
     public static <T> T decode(Codec<T> codec, JsonElement json) {

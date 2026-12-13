@@ -182,6 +182,26 @@ public final class HudEvents1710 {
         return MinecraftForge.EVENT_BUS.mcc$hasListeners(kind);
     }
 
+    /**
+     * GuiIngameForge bound {@code textures/gui/icons.png} before it posted the Pre event of each element it drew from that sheet, and
+     * handlers that replace an element draw from whatever is bound: Tinkers' Construct's hearts drew from the last texture of the frame
+     * (white and blue hearts) because nothing had bound the sheet.
+     */
+    private static boolean fromIcons(ElementType type) {
+        return switch (type) {
+            case HEALTH, ARMOR, FOOD, AIR, EXPERIENCE, CROSSHAIRS, HEALTHMOUNT, JUMPBAR, BOSSHEALTH -> true;
+            default -> false;
+        };
+    }
+
+    private static void bindIcons() {
+        try {
+            legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().getTextureManager().bindTexture(legacyconnector.v1_7_10.net.minecraft.client.gui.Gui.icons);
+        } catch (RuntimeException | LinkageError e) {
+            // no sheet: the handler draws from what is bound, as before
+        }
+    }
+
     /** Posts one overlay event; returns whether a Pre listener cancelled it. */
     private static boolean post(GuiGraphics graphics, float partial, ElementType type, boolean after) {
         Minecraft mc = Minecraft.getInstance();
@@ -196,10 +216,13 @@ public final class HudEvents1710 {
                 return MinecraftForge.EVENT_BUS.post(new RenderGameOverlayEvent.Text(root, new ArrayList<>(), new ArrayList<>()));
             }
             if (after) {
+                // GuiIngameForge drew these elements from icons.png and posted Post with it still bound (the experience bar's level text left the font)
+                if (fromIcons(type) && type != ElementType.EXPERIENCE) bindIcons();
                 MinecraftForge.EVENT_BUS.post(new RenderGameOverlayEvent.Post(root, type));
                 return false;
             }
             org.joml.Matrix4f start = new org.joml.Matrix4f(graphics.pose().last().pose());
+            if (fromIcons(type)) bindIcons();
             boolean canceled = MinecraftForge.EVENT_BUS.post(new RenderGameOverlayEvent.Pre(root, type));
             org.joml.Matrix4f now = RenderContext.pose().last().pose();
             if (!canceled && type != ElementType.ALL && !start.equals(now, 1.0e-4f)) preTransform = start.invert().mul(now);

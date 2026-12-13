@@ -242,6 +242,7 @@ public final class ClientEvents1710 {
         if (!wants(RenderItemInFrameEvent.class)) return;
         if (!(EntityBridge.wrap(e.getItemFrameEntity()) instanceof legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItemFrame frameEntity)) return;
         RenderContext.beginWorld(e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
+        RenderContext.bindTexture(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS); // RenderItemFrame bound the blocks atlas before posting
         try {
             if (MinecraftForge.EVENT_BUS.post(new RenderItemInFrameEvent(frameEntity,
                     legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderItemFrame.INSTANCE))) e.setCanceled(true);

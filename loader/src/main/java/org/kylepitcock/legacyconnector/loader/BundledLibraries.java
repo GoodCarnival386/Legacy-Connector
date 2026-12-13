@@ -32,7 +32,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * The libraries Minecraft 1.7.10 / 1.12.2 shipped that legacy mods use directly (Scala 2.11, trove, vecmath, typesafe config, akka,
- * javax.activation). They are NOT jar-in-jar entries of the runtime: a jar-in-jar library always enters the game module layer, and
+ * javax.activation, commons-codec where the game lacks it). They are NOT jar-in-jar entries of the runtime: a jar-in-jar library always enters the game module layer, and
  * a modern mod bundling the same packages (ScalableCatsForce ships Scala 2.13) then breaks the whole launch with a
  * {@code ResolutionException: Modules X and Y export package ... to module Z}. Instead their files are plain resources of the loader
  * jar ({@code META-INF/legacyconnector/libs/<library>/}, see {@link EmbeddedJar}); this class hands each library group to FML only when
@@ -66,7 +66,10 @@ final class BundledLibraries {
             new Group("vecmath", "vecmath", List.of("vecmath-"), List.of("javax/vecmath/"), true, true),
             new Group("activation", "javax.activation", List.of("jakarta.activation-"), List.of("javax/activation/"), false, true),
             new Group("lzma", "lzma (LZMA.LzmaInputStream, a Forge 1.7.10 library)", List.of("lzma-"), List.of("LZMA/"), false, true),
-            new Group("argo", "argo JSON parser (a Minecraft 1.6.4 launcher library)", List.of("argo-"), List.of("argo/"), false, true));
+            new Group("argo", "argo JSON parser (a Minecraft 1.6.4 launcher library)", List.of("argo-"), List.of("argo/"), false, true),
+            // The 1.7.10 / 1.12.2 dedicated servers had commons-codec as well as the clients; the 1.21.1 client still does, its dedicated
+            // server does not: a legacy mod's Base64 / DigestUtils failed with NoClassDefFoundError only there. Loaded where the game lacks it.
+            new Group("codec", "commons-codec", List.of("commons-codec-"), List.of("org/apache/commons/codec/"), false, true));
 
     /** What was decided, for the log and the report. */
     record Result(Map<LegacyJar, String> unsupported, List<String> notes) {
@@ -186,11 +189,12 @@ final class BundledLibraries {
                     for (var e : usage.entrySet()) if (e.getValue().contains(g.id)) unsupported.put(e.getKey(), reason);
                     continue;
                 }
-                // packages of all files of the group, and who else provides them
+                // packages of all files of the group, and who else provides them (the game itself first: its libraries are in its layers)
                 Map<String, Set<String>> clash = new LinkedHashMap<>(); // provider -> packages
+                Set<String> host = g.compatibleWithOthers ? SplitPackageResolver.hostPackages() : Set.of();
                 for (String f : byGroup.get(g)) {
                     for (String pkg : packages(read(f))) {
-                        String other = providers.get(pkg);
+                        String other = host.contains(pkg) ? "the game" : providers.get(pkg);
                         if (other != null) clash.computeIfAbsent(other, k -> new TreeSet<>()).add(pkg.replace('/', '.'));
                     }
                 }

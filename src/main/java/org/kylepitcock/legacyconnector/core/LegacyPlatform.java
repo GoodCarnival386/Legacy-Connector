@@ -29,6 +29,9 @@ public interface LegacyPlatform {
     /** After every mod's init, before any postInit: deliver inter-mod messages (FML order). */
     default void interMod(LegacyModRecord mod) throws Exception {}
 
+    /** Messages that arrived after the IMC phase (from NeoForge mods, see CrossImc): delivered as another IMC event, the loader state untouched. */
+    default void lateInterMod(LegacyModRecord mod) throws Exception {}
+
     void postInit(LegacyModRecord mod) throws Exception;
 
     /** After every mod's postInit: flush deferred registrations (block items, recipes, ...). */

@@ -476,7 +476,7 @@ public class InventoryPlayer implements IInventory {
 
     @Override
     public int getInventoryStackLimit() {
-        return inv().getMaxStackSize();
+        return org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122b.stackLimit(org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122b.LIMIT_PLAYER, inv().getMaxStackSize()); // coremod hook site (no-op unless listed)
     }
 
     @Override

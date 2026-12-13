@@ -38,7 +38,7 @@ import org.slf4j.LoggerFactory;
  * legacy blocks, fills the inventory with legacy items and writes a screenshot after each step, then quits. The
  * screenshots go to {@code legacyconnector.screenshotDir} (default {gameDir}/shots), so what the game really draws can be looked at.
  *
- * <p>Properties: {@code legacyconnector.shotWorldType} (preset id such as biomesoplenty:biomesop), {@code legacyconnector.shotMods}
+ * <p>Properties: {@code legacyconnector.shotWorldType} (preset id such as biomesoplenty:biomesop, or {@code void}), {@code legacyconnector.shotMods}
  * (comma list; default every legacy mod), {@code legacyconnector.shotBlocksPerMod} (default 24), {@code legacyconnector.shotItemsPerMod}
  * (default 36), {@code legacyconnector.shotTour} (terrain shots, default 6), {@code legacyconnector.shotSeed}.</p>
  */
@@ -59,6 +59,7 @@ public final class WorldScreenshotTest {
 
     public static void register() {
         if (Flags.SCREENSHOT_TEST.get() == null) return;
+        TestWindow.register();
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Opening e) -> {
             // A fresh game directory opens the narrator/accessibility onboarding first and waits for a click: skip it.
             // So do the loading warnings (a legacy mod's missing dependency): the test goes on to the title screen.
@@ -91,6 +92,29 @@ public final class WorldScreenshotTest {
         mc.options.tutorialStep = net.minecraft.client.tutorial.TutorialSteps.NONE;
         mc.options.cloudStatus().set(net.minecraft.client.CloudStatus.OFF);
         mc.options.renderDistance().set(intProp(Flags.SHOT_RENDER_DISTANCE, 16));
+        if ("renderoracle".equals(Flags.SHOT_SCENARIO.get(""))) {
+            // the rendering oracle (docs/wiki/Development.md, "Rendering oracle"): legacy GL scenarios against a CPU reference, then quit;
+            // silent for this session only (the options are never saved)
+            for (net.minecraft.sounds.SoundSource s : net.minecraft.sounds.SoundSource.values()) mc.options.getSoundSourceOptionInstance(s).set(0.0);
+            int[] quiet = {0};
+            add(m -> (quiet[0] = m.getOverlay() == null ? quiet[0] + 1 : 0) > 100, run(m -> {
+                org.kylepitcock.legacyconnector.client.renderoracle.RenderOracle.run(Flags.RENDER_ORACLE.get(""));
+                LOG.info("Screenshot test finished");
+                m.stop();
+            }));
+            return;
+        }
+        if ("glslcensus".equals(Flags.SHOT_SCENARIO.get(""))) {
+            // the shader census (docs/wiki/Development.md, "Shader census"): every legacy program the mods made is translated and linked, then quit
+            for (net.minecraft.sounds.SoundSource s : net.minecraft.sounds.SoundSource.values()) mc.options.getSoundSourceOptionInstance(s).set(0.0);
+            int[] quiet = {0};
+            add(m -> (quiet[0] = m.getOverlay() == null ? quiet[0] + 1 : 0) > 100, run(m -> {
+                org.kylepitcock.legacyconnector.core.glsl.LegacyPrograms.census(dir.toPath().resolve("glsl-census.txt"));
+                LOG.info("Screenshot test finished");
+                m.stop();
+            }));
+            return;
+        }
         if (Flags.SHOT_SCENARIO.get("").startsWith("title")) {
             // stays on the title screen (whatever a mod's menu made of it), shoots it and quits
             int[] quiet = {0};
@@ -162,7 +186,9 @@ public final class WorldScreenshotTest {
             state.setAllowCommands(true);
             state.setSeed(seed);
             if (!type.isEmpty()) {
-                var wanted = ResourceLocation.parse(type);
+                // "void": vanilla's flat preset "The Void" (air, a small stone platform at spawn), for block and mob checks with no terrain
+                boolean voidWorld = type.equals("void");
+                var wanted = ResourceLocation.parse(voidWorld ? "minecraft:flat" : type);
                 boolean found = false;
                 var all = new ArrayList<>(state.getNormalPresetList());
                 all.addAll(state.getAltPresetList());
@@ -172,6 +198,14 @@ public final class WorldScreenshotTest {
                         state.setWorldType(entry);
                         found = true;
                     }
+                }
+                if (found && voidWorld) {
+                    state.updateDimensions((registries, dims) -> {
+                        var preset = registries.registryOrThrow(net.minecraft.core.registries.Registries.FLAT_LEVEL_GENERATOR_PRESET)
+                                .getHolderOrThrow(net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorPresets.THE_VOID);
+                        return dims.replaceOverworldGenerator(registries,
+                                new net.minecraft.world.level.levelgen.FlatLevelSource(preset.value().settings()));
+                    });
                 }
                 if (!found) {
                     var names = new ArrayList<String>();
@@ -376,6 +410,17 @@ public final class WorldScreenshotTest {
         }
         if ("gui".equals(Flags.SHOT_SCENARIO.get())) {
             queueGuiScenario();
+            return;
+        }
+        if ("machines".equals(Flags.SHOT_SCENARIO.get())) {
+            // every legacy machine fed its first recipe and powered, then its GUI photographed (compat/nei/MachineAudit)
+            add(waitForWorld(), wait(40), command("gamemode creative"), command("time set noon"), command("gamerule doDaylightCycle false"),
+                    command("gamerule doMobSpawning false"), waitForTerrain(60));
+            add(mc -> org.kylepitcock.legacyconnector.compat.nei.MachineAudit.tick(mc, WorldScreenshotTest::shotNow));
+            add(run(mc -> {
+                LOG.info("Screenshot test finished");
+                mc.stop();
+            }));
             return;
         }
         // terrain tour: spectator camera above the surface at spread-out places, four headings and a straight-down shot
@@ -896,11 +941,14 @@ public final class WorldScreenshotTest {
             mc.stop();
             return;
         }
-        if (++ticks > WATCHDOG_TICKS && !Flags.SHOT_SCENARIO.get("").startsWith("control")) {
+        if (++ticks > WATCHDOG_TICKS && !Flags.SHOT_SCENARIO.get("").startsWith("control") && !"machines".equals(Flags.SHOT_SCENARIO.get(""))) {
             LOG.error("Screenshot test timed out");
             mc.stop();
             return;
         }
+        // Never act under a loading overlay: a player cannot click through one, and a world created while a resource reload
+        // runs never finishes loading (Minecraft.doWorldLoad ticks without running the reload's render-thread tasks).
+        if (mc.getOverlay() != null) return;
         Action a = QUEUE.peek();
         if (a == null) return;
         try {

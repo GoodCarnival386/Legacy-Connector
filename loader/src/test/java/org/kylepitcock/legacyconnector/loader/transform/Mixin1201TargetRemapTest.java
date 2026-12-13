@@ -240,7 +240,8 @@ class Mixin1201TargetRemapTest implements Opcodes {
                 String[] f = line.split("\t", -1);
                 TargetRemap.Entry e = TargetRemap.method(f[1], f[2], f[3]);
                 assertNotNull(e, line);
-                assertTrue(McMembers1201.get(f[1]).methods().contains(f[2] + e.newDesc()), "1.21.1 has " + f[1] + "." + f[2] + e.newDesc());
+                String name = TargetRemap.renamed(f[1], f[2]); // R rows: the 1.21.1 name of a renamed method
+                assertTrue(McMembers1201.get(f[1]).methods().contains(name + e.newDesc()), "1.21.1 has " + f[1] + "." + name + e.newDesc());
                 assertEquals(Type.getArgumentTypes(f[3]).length, e.argMap().size(), "one source per old parameter: " + line);
                 rows++;
             }

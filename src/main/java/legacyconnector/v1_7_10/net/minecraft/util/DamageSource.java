@@ -207,7 +207,7 @@ public class DamageSource {
         if (modern == null) return null;
         String type = modern.getMsgId();
         String legacyType = switch (type) {
-            case "outOfWorld" -> "outOfWorld";
+            case "outOfWorld", "genericKill" -> "outOfWorld"; // /kill: 1.7.10's command dealt outOfWorld damage
             case "player" -> "player";
             case "mob" -> "mob";
             default -> type;

@@ -15,6 +15,7 @@ technical documentation; the [README](../../README.md) has installation and the 
 | [Library candidates](Library-Candidates.md) | Modern libraries that could replace hand-rolled code (Pehkui adopted for entity size) |
 | [World generation](World-Generation.md) | Biomes, world types, structures, fluids and input |
 | [Mod dimensions](Mod-Dimensions.md) | Dimensions registered by legacy mods, runtime dimensions, mixed 1.7.10/1.12.2 packs |
+| [Name mappings](Name-Mappings.md) | Readable names for numbered dimensions, biomes and unreadable block/item ids; the resolved table |
 | [Entities](Entities.md) | Entity hosts, AI, attributes, renderers and models |
 | [Rendering](Rendering.md) | Textures, block models, tile entity renderers, item renderers |
 | [Create and Sable](Create-and-Sable.md) | Legacy blocks on Create contraptions and Aeronautics/Sable ships |

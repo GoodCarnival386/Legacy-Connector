@@ -20,7 +20,7 @@ public final class VillageSelfTest {
     private VillageSelfTest() {}
 
     public static void register() {
-        if (!Flags.ENTITY_SELF_TEST.on()) return;
+        if (!org.kylepitcock.legacyconnector.core.flags.SelfTests.on("villages")) return;
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> run(e.getServer()));
     }
 

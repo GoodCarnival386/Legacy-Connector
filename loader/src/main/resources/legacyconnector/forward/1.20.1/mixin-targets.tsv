@@ -41,4 +41,8 @@ M	net/minecraft/client/multiplayer/MultiPlayerGameMode	handlePlaceRecipe	(ILnet/
 M	net/minecraft/stats/RecipeBook	willHighlight	(Lnet/minecraft/world/item/crafting/Recipe;)Z	(Lnet/minecraft/world/item/crafting/RecipeHolder;)Z	MixinTargetCompat.recipeOf@0
 M	net/minecraft/world/entity/Entity	changeDimension	(Lnet/minecraft/server/level/ServerLevel;)Lnet/minecraft/world/entity/Entity;	(Lnet/minecraft/world/level/portal/DimensionTransition;)Lnet/minecraft/world/entity/Entity;	MixinTargetCompat.destinationLevel@0
 M	net/minecraft/client/multiplayer/ClientChunkCache	drop	(II)V	(Lnet/minecraft/world/level/ChunkPos;)V	MixinTargetCompat.chunkX@0,MixinTargetCompat.chunkZ@0
-M	net/minecraft/world/entity/player/Player	disableShield	(Z)V	()V	MixinTargetCompat.noFlag@
+# --- targets of tetra and other 1.20.1 mods; R rows: owner TAB old name TAB new name (a method 1.21.1 renamed; its M row keeps the old name)
+M	net/minecraft/world/item/enchantment/EnchantmentHelper	setEnchantments	(Ljava/util/Map;Lnet/minecraft/world/item/ItemStack;)V	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/enchantment/ItemEnchantments;)V	MixinTargetCompat.enchantmentMap@1,0
+M	net/minecraft/world/entity/player/Player	disableShield	(Z)V	()V	MixinTargetCompat.shieldDisabledByAxe@
+R	net/minecraft/world/inventory/GrindstoneMenu	removeNonCurses	removeNonCursesFrom
+M	net/minecraft/world/inventory/GrindstoneMenu	removeNonCurses	(Lnet/minecraft/world/item/ItemStack;II)Lnet/minecraft/world/item/ItemStack;	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;	0,MixinTargetCompat.zeroInt@,MixinTargetCompat.zeroInt@

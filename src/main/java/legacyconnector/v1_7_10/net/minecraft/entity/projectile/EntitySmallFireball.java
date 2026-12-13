@@ -23,12 +23,35 @@ public class EntitySmallFireball extends EntityFireball {
 
     @Override
     protected void onImpact(MovingObjectPosition position) {
-        if (position != null && position.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK) {
-            int x = position.blockX;
-            int y = position.blockY + 1;
-            int z = position.blockZ;
+        if (mcc$world().isRemote) return;
+        if (position.entityHit != null) {
+            if (!position.entityHit.isImmuneToFire()
+                    && position.entityHit.attackEntityFrom(legacyconnector.v1_7_10.net.minecraft.util.DamageSource.causeFireballDamage(this, shootingEntity), 5.0F)) {
+                position.entityHit.setFire(5);
+            }
+        } else {
+            int x = position.blockX, y = position.blockY, z = position.blockZ;
+            switch (position.sideHit) {
+                case 0 -> --y;
+                case 1 -> ++y;
+                case 2 -> --z;
+                case 3 -> ++z;
+                case 4 -> --x;
+                case 5 -> ++x;
+                default -> { }
+            }
             if (mcc$world().isAirBlock(x, y, z)) mcc$world().setBlock(x, y, z, legacyconnector.v1_7_10.net.minecraft.init.Blocks.fire);
         }
         setDead();
+    }
+
+    @Override
+    public boolean canBeCollidedWith() {
+        return false;
+    }
+
+    @Override
+    public boolean attackEntityFrom(legacyconnector.v1_7_10.net.minecraft.util.DamageSource source, float amount) {
+        return false;
     }
 }

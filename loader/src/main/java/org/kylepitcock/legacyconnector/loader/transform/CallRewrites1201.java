@@ -97,6 +97,32 @@ public final class CallRewrites1201 {
             "net/minecraft/server/level/ServerPlayer.awardRecipesByKey([Lnet/minecraft/resources/ResourceLocation;)V",
             new String[] {"awardRecipesByKey", "(Lnet/minecraft/server/level/ServerPlayer;[Lnet/minecraft/resources/ResourceLocation;)V"});
 
+    /**
+     * Chunk-loaded checks (owner.name+desc to {helper name, helper descriptor}): on a server level they answer whether the full chunk is
+     * ready now, not whether it has a ticket, so the mod's next read of it cannot park the server thread (see {@code Compat1201.hasChunk}).
+     */
+    private static final Map<String, String[]> CHUNK_QUERIES = chunkQueries();
+
+    private static Map<String, String[]> chunkQueries() {
+        String reader = "Lnet/minecraft/world/level/LevelReader;";
+        String pos = "Lnet/minecraft/core/BlockPos;";
+        Map<String, String[]> m = new java.util.HashMap<>();
+        for (String owner : new String[] {"net/minecraft/world/level/LevelReader", "net/minecraft/world/level/LevelAccessor",
+                "net/minecraft/world/level/CommonLevelAccessor", "net/minecraft/world/level/WorldGenLevel",
+                "net/minecraft/world/level/ServerLevelAccessor", "net/minecraft/world/level/Level", "net/minecraft/server/level/ServerLevel"}) {
+            m.put(owner + ".hasChunk(II)Z", new String[] {"hasChunk", "(" + reader + "II)Z"});
+            m.put(owner + ".hasChunkAt(II)Z", new String[] {"hasChunkAt", "(" + reader + "II)Z"});
+            m.put(owner + ".hasChunkAt(" + pos + ")Z", new String[] {"hasChunkAt", "(" + reader + pos + ")Z"});
+        }
+        for (String owner : new String[] {"net/minecraft/world/level/Level", "net/minecraft/server/level/ServerLevel"}) {
+            m.put(owner + ".isLoaded(" + pos + ")Z", new String[] {"isLoaded", "(Lnet/minecraft/world/level/Level;" + pos + ")Z"});
+        }
+        for (String owner : new String[] {"net/minecraft/world/level/chunk/ChunkSource", "net/minecraft/server/level/ServerChunkCache"}) {
+            m.put(owner + ".hasChunk(II)Z", new String[] {"hasChunk", "(Lnet/minecraft/world/level/chunk/ChunkSource;II)Z"});
+        }
+        return Map.copyOf(m);
+    }
+
     private static final String BLOCK = "net/minecraft/world/level/block/Block";
     private static final String STEM_GROWN = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyStemGrownBlock";
     private static final String STEM_BLOCK = "net/minecraft/world/level/block/StemBlock";
@@ -531,7 +557,9 @@ public final class CallRewrites1201 {
                         m.instructions.remove(call);
                         n++;
                     } else {
-                        String[] h = STATICS.get(call.owner + "." + call.name + call.desc);
+                        String key = call.owner + "." + call.name + call.desc;
+                        String[] h = STATICS.get(key);
+                        if (h == null && call.getOpcode() != Opcodes.INVOKESPECIAL) h = CHUNK_QUERIES.get(key); // super calls stay
                         if (h != null && call.getOpcode() != Opcodes.INVOKESTATIC) {
                             m.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS, h[0], h[1], false));
                             n++;

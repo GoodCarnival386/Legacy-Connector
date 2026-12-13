@@ -90,6 +90,12 @@ public class BlockLiquid extends legacyconnector.v1_7_10.net.minecraft.block.Blo
         return vec.normalize();
     }
 
+    /** 1.7.10: a liquid's neighbour is solid toward it unless it is the same liquid; always from above; never ice. */
+    @Override
+    public boolean isBlockSolid(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z, int side) {
+        return mcc$solid(world, x, y, z, side);
+    }
+
     private boolean mcc$solid(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z, int side) {
         legacyconnector.v1_7_10.net.minecraft.block.material.Material m = world.getBlock(x, y, z).getMaterial();
         if (m == blockMaterial) return false;
@@ -131,6 +137,30 @@ public class BlockLiquid extends legacyconnector.v1_7_10.net.minecraft.block.Blo
     @Override
     public legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB getCollisionBoundingBoxFromPool(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
         return null;
+    }
+
+    /**
+     * 1.7.10's BlockLiquid.shouldSideBeRendered: no face against the same liquid, the top always, else the block's check; that call is a coremod place
+     * (CoremodSitesBlockRender.LIQUID_SIDE).
+     */
+    @Override
+    public boolean shouldSideBeRendered(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z, int side) {
+        Block neighbour = world.getBlock(x, y, z);
+        if (neighbour != null && neighbour.getMaterial() == this.blockMaterial) return false;
+        if (side == 1) return true;
+        if (org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesBlockRender.LIQUID_SIDE.listed()) {
+            Boolean shown = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesBlockRender.liquidSide(this, world, x, y, z, side);
+            if (shown != null) return shown;
+        }
+        return super.shouldSideBeRendered(world, x, y, z, side);
+    }
+
+    /** Water's colour multiplier: a coremod place (CoremodSitesBlockRender.WATER_COLOR) answers it; otherwise white as before. */
+    @Override
+    public int colorMultiplier(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z) {
+        int color = super.colorMultiplier(world, x, y, z);
+        if (this.blockMaterial != legacyconnector.v1_7_10.net.minecraft.block.material.Material.water || !org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesBlockRender.WATER_COLOR.listed()) return color;
+        return org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesBlockRender.waterMultiplier(world, x, y, z, color);
     }
 
     @Override

@@ -106,6 +106,22 @@ public final class ModernLibraries {
         }
     }
 
+    /**
+     * Closes the library jars {@link #read} keeps open and forgets them (the next read reopens). Tests call it before their temporary
+     * folder is deleted: Windows cannot delete a jar that is still open.
+     */
+    public static void closeAll() {
+        for (var it = OPEN.values().iterator(); it.hasNext(); ) {
+            ZipFile zip = it.next();
+            it.remove();
+            try {
+                zip.close();
+            } catch (IOException ignored) {
+                // closing a read-only jar: nothing to recover
+            }
+        }
+    }
+
     /** What decides translations: library ids with their jar names, sizes and package sets (a cache key part). */
     public String fingerprint() {
         StringBuilder sb = new StringBuilder();

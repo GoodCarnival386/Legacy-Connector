@@ -100,6 +100,11 @@ public final class LegacyEntitySpawns {
     }
 
     /** The modern biome a legacy biome generates as, or null. */
+    /** Whether a legacy biome id is one of 1.7.10's own biomes (0-39 and its mutated variants; 128-167 has gaps mods fill). */
+    public static boolean isVanillaBiomeId(int id) {
+        return VANILLA.containsKey(id);
+    }
+
     public static ResourceLocation modernBiome(BiomeGenBase biome) {
         if (biome == null) return null;
         if (biome.mcc$isModBiome()) return biome.mcc$modernId();
@@ -199,6 +204,7 @@ public final class LegacyEntitySpawns {
     }
 
     public static void contribute(Map<String, Supplier<byte[]>> out) {
+        fortressSpawns(out);
         Set<ResourceLocation> generated = new java.util.HashSet<>();
         for (BiomeGenBase b : LegacyBiomes.allModBiomes()) generated.add(b.mcc$modernId());
         int n = 0;
@@ -227,6 +233,30 @@ public final class LegacyEntitySpawns {
             json.add("spawners", spawner);
             byte[] bytes = json.toString().getBytes(StandardCharsets.UTF_8);
             out.put("data/legacyconnector/neoforge/biome_modifier/spawns/" + info.id().getNamespace() + "_" + info.id().getPath() + "_" + (n++) + ".json", () -> bytes);
+        }
+    }
+
+    /** Mod mobs coremods added to the fortress spawn list ({@link CoremodSitesWorld#FORTRESS_SPAWNS}): spawn overrides of the modern fortress. */
+    private static void fortressSpawns(Map<String, Supplier<byte[]>> out) {
+        if (!CoremodSitesWorld.FORTRESS_SPAWNS.listed()) return;
+        int n = 0;
+        for (Object o : new legacyconnector.v1_7_10.net.minecraft.world.gen.structure.MapGenNetherBridge().getSpawnList()) {
+            if (!(o instanceof BiomeGenBase.SpawnListEntry e) || e.itemWeight <= 0) continue;
+            LegacyHosts.Info info = LegacyHosts.info(e.entityClass);
+            if (info == null) continue; // vanilla's own fortress mobs
+            adoptMiscCategory(info.type(), net.minecraft.world.entity.MobCategory.MONSTER);
+            JsonObject json = new JsonObject();
+            json.addProperty("type", "neoforge:add_spawns");
+            json.addProperty("structures", "minecraft:fortress");
+            JsonObject spawner = new JsonObject();
+            spawner.addProperty("type", info.id().toString());
+            spawner.addProperty("weight", e.itemWeight);
+            spawner.addProperty("minCount", Math.max(1, e.minGroupCount));
+            spawner.addProperty("maxCount", Math.max(Math.max(1, e.minGroupCount), e.maxGroupCount));
+            json.add("spawners", spawner);
+            byte[] bytes = json.toString().getBytes(StandardCharsets.UTF_8);
+            out.put("data/legacyconnector/neoforge/structure_modifier/fortress_spawns/" + info.id().getNamespace() + "_" + info.id().getPath() + "_" + (n++) + ".json",
+                    () -> bytes);
         }
     }
 
@@ -274,6 +304,11 @@ public final class LegacyEntitySpawns {
      * hierarchy), and the natural spawner only runs the categories it knows: a mob registered as MISC would never
      * spawn. The kind the mod passed to addSpawn is authoritative.
      */
+    /** {@link #adoptCategory} for a type the class hierarchy left as MISC (a MISC type in a biome's spawn list becomes a pig). */
+    static void adoptMiscCategory(net.minecraft.world.entity.EntityType<?> type, net.minecraft.world.entity.MobCategory wanted) {
+        if (type != null && type.getCategory() == net.minecraft.world.entity.MobCategory.MISC && LegacyHosts.info(type) != null) adoptCategory(type, wanted);
+    }
+
     static void adoptCategory(net.minecraft.world.entity.EntityType<?> type, net.minecraft.world.entity.MobCategory wanted) {
         if (type == null || wanted == null || type.getCategory() == wanted) return;
         try {

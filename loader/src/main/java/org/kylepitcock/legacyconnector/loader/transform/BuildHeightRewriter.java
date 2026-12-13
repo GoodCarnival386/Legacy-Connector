@@ -78,6 +78,9 @@ public final class BuildHeightRewriter {
                 rewritten += tileLocals(m, world, helperArg);
                 if (worldField == null) worldField = worldField(node, t -> worldLike.computeIfAbsent(t, n -> isWorldLike(n, world, access, hierarchy, 0)));
                 if (!worldField.isEmpty()) rewritten += doubleY(node, m, worldField, helperArg);
+                if (!worldField.isEmpty() && isSubclassOf(node.name, version.linkPrefix() + "net/minecraft/world/gen/feature/WorldGenerator", hierarchy, 0)) {
+                    rewritten += heightCaps(node.name, m, worldField, helperArg);
+                }
                 continue;
             }
             int worldSlot = slots[0], ySlot = slots[1];
@@ -173,6 +176,45 @@ public final class BuildHeightRewriter {
     }
 
     /** The descriptor of the class's only world field (declared in the class itself, not static), or "" when it has none or several. */
+    /**
+     * Tree generators cap their height at 1.7.10's top: {@code heightLimit = Math.min(heightLimit + basePos[1], 255) - basePos[1]} (vanilla's big oak and
+     * the generators copied from it, mods' massive trees), so a tree grown in a taller world stopped at y 254. In an instance
+     * method of a world generator holding one world field, {@code sipush 255|256} directly followed by {@code Math.min(II)I} becomes the world's
+     * {@code BuildHeight.lastY|top} (256 for generation views that keep 1.7.10's range). Only feature generators: there the constant is a height, not a
+     * colour channel.
+     */
+    private static int heightCaps(String owner, MethodNode m, String worldField, String helperArg) {
+        if ((m.access & Opcodes.ACC_STATIC) != 0) return 0;
+        String[] field = worldField.split(" ");
+        int n = 0;
+        for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+            if (insn.getOpcode() != Opcodes.SIPUSH) continue;
+            int k = ((IntInsnNode) insn).operand;
+            if (k != 255 && k != 256) continue;
+            AbstractInsnNode next = insn.getNext();
+            if (!(next instanceof MethodInsnNode mi) || mi.getOpcode() != Opcodes.INVOKESTATIC || !mi.owner.equals("java/lang/Math")
+                    || !mi.name.equals("min") || !mi.desc.equals("(II)I")) continue;
+            InsnList l = new InsnList();
+            l.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            l.add(new FieldInsnNode(Opcodes.GETFIELD, owner, field[0], field[1]));
+            l.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, k == 256 ? "top" : "lastY", helperArg, false));
+            AbstractInsnNode last = l.getLast();
+            m.instructions.insert(insn, l);
+            m.instructions.remove(insn);
+            insn = last;
+            n++;
+        }
+        if (n > 0) m.maxStack += 1;
+        return n;
+    }
+
+    private static boolean isSubclassOf(String name, String target, Hierarchy hierarchy, int depth) {
+        if (name == null || depth > 32 || name.startsWith("java/")) return false;
+        if (name.equals(target)) return true;
+        ClassInfo info = hierarchy.find(name);
+        return info != null && isSubclassOf(info.superName, target, hierarchy, depth + 1);
+    }
+
     private static String worldField(ClassNode node, java.util.function.Predicate<String> isWorld) {
         String found = "";
         for (var f : node.fields) {

@@ -149,7 +149,8 @@ public final class BugReport {
         for (LegacyMod m : legacy) {
             b.append(m.name()).append(" | ").append(m.legacyId()).append(" | ").append(m.version()).append(" | ")
                     .append(m.minecraftVersion() == null ? "?" : m.minecraftVersion().id()).append(" | ")
-                    .append(m.failed() ? "FAILED " + m.failureMessage().orElse("") : "ok").append(nl);
+                    .append(!m.failed() ? "ok" : (m.failedPhase().map(ph -> ph.equals("init") || ph.equals("imc") || ph.equals("postInit") || ph.equals("loadComplete")).orElse(false)
+                            ? "PARTLY LOADED (stopped in " + m.failedPhase().get() + ") " : "FAILED ") + m.failureMessage().orElse("")).append(nl);
         }
         List<String> modern = new ArrayList<>();
         for (var mod : ModList.get().getMods()) {

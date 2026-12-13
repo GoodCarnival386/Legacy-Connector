@@ -15,6 +15,8 @@ Requires JDK 21.
 LEVELTYPE=biomesoplenty:biomesop tools/dev/run-subset.sh biomesoplenty   # same, in a mod's world type
 tools/dev/run-subset.sh hbm thaumcraft     # server test over a few mods only, with the
                                 # block/item/entity self tests; the whole corpus takes minutes
+PARTS=blocks,entities tools/dev/run-subset.sh hbm   # only those self tests (-PselfTestParts=... on runServerSubTest): skips the
+                                # dimension, worldgen and village tests, about 6 of the 11 minutes of a pack run
 ./gradlew runClientTest         # client smoke test (run-clienttest, mods linked from run/mods): reports per mod
                                 # which models show the missing texture, then quits
 tools/dev/run-screenshot-test.sh agricraft appliedenergistics   # graphical test: creates a world (WORLDTYPE=biomesoplenty:biomesop
@@ -22,6 +24,12 @@ tools/dev/run-screenshot-test.sh agricraft appliedenergistics   # graphical test
 SCENARIO=village tools/dev/run-screenshot-test.sh witchery agricraft   # flies over the nearest village (legacy village components)
 SCENARIO=gui MODS=rftools tools/dev/run-screenshot-test.sh rftools mcjtylib   # right-clicks each block of the mods and
                                 # screenshots the screens that open (custom GUIs); SCENARIO=portal tests a Twilight Forest portal
+SCENARIO=machines WORLD=minecraft:flat tools/dev/quick-shots.sh   # machine audit: every recipe category whose machine is a legacy
+                                # block (or placed by a legacy placer item) is placed, fed its first recipe through the item/fluid
+                                # capabilities, powered (energy capability, coal, water, shaft power and per-element energy through the
+                                # machine's own receiver methods) and run at tick rate 200, 16 machines side by side per batch
+                                # (-Dlegacyconnector.machineAuditBatch); one MACHINE TEST PASS/MANUAL/FAIL line each, its GUI photographed.
+                                # MACHINE_AUDIT_LIST=1 lists the categories only, MACHINE_AUDIT_MODS=ns,... and MACHINE_AUDIT_ONLY=item ids narrow it
 tools/dev/docker-headless.sh run-screenshot-test.sh ...        # same, inside a Linux container with a virtual display
                                 # (Xvfb + Mesa; needs `colima start`), so no window opens on the desktop;
                                 # also works for run-client-test.sh
@@ -82,7 +90,10 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
 
 ## Test workflow notes
 
-- `./gradlew compileJava --rerun` is the compile check (compileJava is non-incremental: the shim access widener rewrites class files), then
+- `./gradlew compileJava` is the compile check. It is incremental (a change recompiles the changed sources and what depends on them):
+  javac's output (`build/classes/java/main`) stays as compiled, and `widenShimClasses` copies it to `build/classes/java/widened` and makes
+  the shim public and non-final there (`ShimAccessWidener`); that copy is the main source set's classes (runs, jars, the shim index).
+  `--rerun` forces a full recompile, needed only if the incremental state is suspect. Then
   `./gradlew generateShimIndex`, which catches "phantom field access" errors: shim code must read legacy fields that exist only as virtual
   fields through the `mcc$get$`/`mcc$set$` accessors.
 - `./gradlew checkShimMembers` (part of `check`) compares the public/protected members of the shim with `tools/dev/shim-members.txt.gz`:
@@ -91,8 +102,17 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
   `python tools/dev/check_shim_members.py --update` and say so in the commit.
 - `tools/dev/run-corpus.sh [dir]` runs the server self test over a whole directory of jars. Run only one server at a time and never compile
   while one runs.
-- Translation results are cached per jar and mod set (`run-*/.legacyconnector/cache`). After changing the loader, linker, stubber or shim,
-  delete the cache or the old translation is reused.
+- Translation results are cached per jar and mod set (`run-*/.legacyconnector/cache`). The key holds the loader build id (the compiled
+  loader plus every table under `loader/src/main/resources/legacyconnector`, so a new call, class or library row re-translates too), the runtime's
+  digest and the shim index digest, so a rebuilt loader, linker, stubber or shim re-translates by itself and no cache has to be deleted by
+  hand. Unused entries are pruned. Translation reads only the runtime classes that legacy coremods patch against
+  (`LegacyCoreModTransformers.ShimLoader`) besides the shim index, so a translating launch records those entries in
+  `cache/runtime-reads.txt` (`RuntimeReads`; a union over mod sets, kept by the pruning) and later launches hash just those entries, from the
+  embedded runtime jar in a game ("runtime keyed on the N class files legacy coremods read") or from the build folders in a development run
+  ("development runtime keyed on ..."), tens of ms. A new build that changes none of them and no shim member keeps every cached jar (before,
+  every game build re-translated all legacy jars, about 2 minutes for an 85-jar pack). Without the list (a new cache folder) the whole
+  embedded jar is hashed, or in a development run the `legacyconnector%%<dir>` entries of `fml.modFolders` ("development runtime hashed",
+  about 1.3 s); the launch that writes the list and the one after it translate again, once.
 - **API-only libraries beside native 1.12.2 replacements.** Put the original Forge 1.12.2 API jar under `mods/1.12.2/api/` and set
   `mods.alias.<legacy-id>=<native-id>` in `config/legacyconnector.properties` (for example, `mods.alias.tconstruct=modernfoundry`). The
   loader isolates classes under each declared mod's main package, strips Forge entrypoint/config annotations, and exposes the original
@@ -149,7 +169,7 @@ the sub-test directory, and `-PcoremodReport` to list the places without equival
   (a mixin that does not apply throws there) and drives what a server can reach. Run:
   `./gradlew runServerSubTest -PsubTestDir=run-cm -PserverTickScript=<abs path of the script> [-PautostopTicks=1500]`. With no player in the world,
   chunks only tick when forced: the 1.12.2 probe calls `level.setChunkForced(0, 0, true)` first.
-- `./gradlew probeCoremodHooks -PlegacyJar=a.jar,b.jar [-Psites=true] [-PvanillaJar=client-<mc>.jar]` lists what each coremod's transformers change; results
+- `./gradlew probeCoremodHooks -PlegacyJar=a.jar,b.jar [-Psites=true] [-PvanillaJar=client-<mc>.jar] [-PforgeJar=forge-<ver>-universal.jar]` (with -PforgeJar the classes are scanned as Forge patched them, as at run time) lists what each coremod's transformers change; results
   go to `tools/dev/agent-tasks/coremod-sites-*.md` and `coremod-structural-additions.md`.
 - Gameplay probes of single issues, in the same style (`-PserverTickScript`, optionally `-PserverTickScriptFrom=<tick>`; they load `lib.js` or
   `lib-reika.js` of their folder): `tools/dev/server-scripts/traincraft-diagonal.js`, `traincraft-slope.js`, `traincraft-fluids.js` (Traincraft, #105) and
@@ -178,6 +198,15 @@ To run the same check locally with JDK 21, review the [Minecraft EULA](https://a
 `MINECRAFT_EULA=true bash tools/dev/server-smoke.sh`. Each run keeps its world and logs in a fresh directory under
 `build/devtools/server-smoke/`. Use the regression suites below to verify individual legacy mods.
 
+## Dimension tour (would the watchdog have fired?)
+
+`-Dlegacyconnector.dimensionTour=true` on a server run visits every dimension in turn for `legacyconnector.dimensionTourSeconds` (75)
+the way a sprinting player would: a view-distance chunk ticket that moves 5.6 blocks a second in a straight line from spawn (0,0 outside
+the overworld), so chunks generate, load and tick as on a visit. Every gap between two server ticks is timed against the watchdog limit
+(`max-tick-time`, 60 s by default). While one tick runs past 10 s, 30 s and the limit, the server thread's stack is logged. At the end,
+one line per dimension ("longest tick gap", chunks loaded, `ok` or `WOULD WATCHDOG`) and the server stops. Set `max-tick-time=-1` in the
+run's server.properties, so a stall is measured instead of ending the run (`core/DimensionTour`).
+
 ## Regression suites
 
 `tools/dev/verify.sh [--update] [suite ...]` runs the headless server self test unattended over named jar sets and compares the result with a
@@ -196,7 +225,11 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   with a missing jar is reported as SKIP with the missing fragment, not as a failure. Fragments take `*` and `[`/`]` as wildcards.
 - **Run:** each suite gets a fresh game directory `run-verify/<suite>` (mods copied into `mods/<version>/`, eula and `server.properties` taken from the
   main checkout's `run-subtest` with a free port, no world, no translation cache) and runs `./gradlew runServerSubTest -PsubTestDir=... -PautostopTicks=700`
-  (`AUTOSTOP`, `SUITE_TIMEOUT` override). Only the server of this checkout is killed on a timeout (`verify/kill-server.ps1`).
+  (`AUTOSTOP`, `SUITE_TIMEOUT` override). Only the server of this checkout is killed on a timeout (`verify/kill-server.ps1`).
+  Gradle runs once per `verify.sh` call: `./gradlew writeServerSubTestLaunch` builds the game and writes the server's java command
+  (`build/moddev/serverSubTestLaunch.txt`), and every suite starts that command in its game directory (a Gradle start per suite cost about 35 s).
+  The ticks left after the self tests unfreeze the world run at full speed (`-PautostopSprint`, switch `legacyconnector.autostopSprint`): the same
+  ticks, less waiting. `VERIFY_GRADLE=1` runs Gradle per suite as before, `VERIFY_SPRINT=0` turns the sprint off; 1.2.5 suites always go through Gradle.
 - **Metrics** are parsed from `logs/latest.log` by `tools/dev/verify/verify.py` (`python verify.py parse <log> <crash-dir>`; unit tests:
   `python -m unittest discover -s tools/dev/verify`): failed mods, block self test (placed, still there, with problems), entity self test, silent
   failure checks, 1.12.2 item placement, legacy content counts, crash reports, `VerifyError` count and whether the block self test was reached.
@@ -217,6 +250,11 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   needs the same line.)
 - **Entity self test determinism:** the test pins the world to night with the daylight/weather cycles and mob griefing off (undead no longer burn
   in sunlight, whose timing made `entOk` vary between identical runs); the AI still runs, so an entity that dies from its own code counts as removed.
+- **Entity self test in a void level:** the entities spawn in `legacyconnector:selftest_void` (made at runtime: overworld dimension type, void
+  biome, no terrain, features or structures) on a stone floor walled with barriers, at x 1000. Mods' explosives and bosses read and clear
+  blocks far around them (a Shadow World asteroid's impact, Alfheim's Flügel arena around 0,0,0); in the real world that made the server
+  generate each chunk they touched, with the whole pack's decoration, one at a time on the main thread. The overworld is the fallback when
+  the level cannot be made.
 
 ## Re-rating stale rows (`tools/compat/rerate.py`)
 
@@ -283,6 +321,169 @@ What is asserted:
 - Registries: every host entity type is registered under its host id; every non-vanilla block has a default state, every non-vanilla item is not air and has a non-empty default stack, block items place registered blocks, and every non-vanilla sound event resolves to its own location.
 
 Not covered: music and sound playback (client only; a global hook that cancels or swallows sound events cannot be seen on a dedicated server), proxy login (Velocity modern forwarding needs a real proxy), client rendering (missing models, renderers, textures; see the screenshot tests).
+
+## Vanilla oracle (1.7.10's own classes against the shim)
+
+`tools/dev/scan_vanilla_overrides.py` finds vanilla queries the shim does not override at all. It cannot see a method that exists
+but answers differently from 1.7.10 (stairs that lost the model's explosion resistance). The oracle covers that: it runs 1.7.10's
+**real** block, item and tile entity classes on top of the shim, and compares their answers with the shim's vanilla objects.
+
+- Build: `sh tools/dev/oracle/build_oracle.sh` (needs the devtools: `tools/fetch_devtools.sh`; set `DEVTOOLS=` to use another checkout's
+  `build/devtools`). `BuildOracle.java` remaps the vanilla client jar to SRG names and copies every `Block*`/`Item*`/`TileEntity*` class
+  below its base (and their inner classes) to `lcoracle/...`. It points a copy's own calls (`this`, `super`, its statics) at the copies,
+  while references to other game classes keep their API names. It copies `Block.registerBlocks` and `Item.registerItems` into
+  `lcoracle/Registry`, so the oracle objects get vanilla's constructor arguments and setters. Their registries are collected by
+  `OracleRegistry`, which also answers `getItemFromBlock`/`getBlockFromItem` for oracle objects. It adds an empty `@Mod` (`lcoracle`)
+  so that the loader translates the jar like any 1.7.10 mod. Before writing, it verifies every method the way the JVM will, using
+  1.7.10's hierarchy with the copies under their originals:
+  - a setter that returns `this` under its 1.7.10 type gets the copy's type;
+  - a method that hands the copy to game code typed with the original class (a rail's shape update, a chest's neighbour check) throws
+    instead.
+
+  The build prints both lists. The jar holds Mojang's code: it stays in `build/devtools/oracle`, is never committed and never shipped.
+- Run: put `vanilla-oracle-1710.jar` in `<run>/mods/1.7.10/`, then run
+  `./gradlew runServerSubTest -PsubTestDir=<run> -PselfTestParts=oracle`. `OracleSelfTest` asks every block, item and tile entity the
+  same questions on both sides, with the same arguments:
+  - pure queries: per metadata the block keeps;
+  - world queries: at a scratch position over stone, after `setBlockBoundsBasedOnState`, as 1.7.10's callers did;
+  - item queries: per subtype 1.7.10 listed;
+  - inventory queries for the container tiles.
+
+  Each difference becomes `ORACLE MISMATCH <kind> <name> <query>: 1.7.10=<value> shim=<value>` (first 500 in the log). The summary line
+  is `ORACLE SELF TEST: N blocks, M items, T tile entities, A answers compared; X mismatches (Y allowed)`, and the full list goes to
+  `<run>/oracle-report.txt`. Without the jar the test logs that it was skipped.
+- Intended differences (the modern game's shapes, stack sizes, drops from loot tables) are regular expressions in
+  `src/main/resources/legacyconnector/oracle-allow.txt`, each with its reason.
+- The run also writes `<run>/oracle-vanilla-1710.tsv`, which is what 1.7.10's vanilla objects held:
+  - per block: hardness, resistance, light, opacity, slipperiness, sound, material, tab, neighbour brightness, random ticks, and per
+    metadata the map colour, dropped item and damage, plus the usual quantity, and whether it is an opaque cube and a normal block, its
+    render type and render pass;
+  - per item: tab, 3D, enchantability, and rarity per metadata.
+
+  The shim's vanilla shells load it from `src/main/resources/legacyconnector/v1_7_10/vanilla-objects.tsv` (`VanillaObjects1710`).
+  After changing what the table records, copy the file there and run again.
+- Limits:
+  - The oracle uses the vanilla jar without Forge's patches. Where Forge changed a vanilla class (stairs and top slabs solid on their
+    full sides, logs `isWood`), the oracle side shows the shim base class's default; the allowlist names those.
+  - It also uses the shim's `Material`/`MapColor` objects, so a mismatch can expose a shim constant (`Material.web` blocking movement
+    was one).
+  - Copies handed to game code under the original type (see the build) are not compared.
+- State (2026-12-08): 71,288 answers compared, 753 allowed. The 37 left are item unlocalized names: records (`item.record`), skull per
+  metadata, sandstone normal/carved, the tallgrass shrub, brewing stand, flower pot, cooked fish. They are open because the shim's
+  display names depend on the modern names. Fixed through the oracle: the table above; `Material.web`; obsidian's map colour; carpet;
+  carrot and potato drops (`BlockCarrot`, `BlockPotato`); dirt and stone brick drop damage; air, spawner and snow-layer answers;
+  dropper and brewing stand names; weighted pressure plates; the ender chest and daylight detector
+  tile views; armour render indices; beacon payments; and the lit redstone torch, which compared the bare legacy name with the
+  namespaced one and gave no power.
+
+### 1.12.2 oracle
+
+The same test for the 1.12.2 shim: 1.12.2's real `Block*`/`Item*`/`TileEntity*` classes against the shim's vanilla objects.
+
+- Inputs (never committed): `build/devtools/mojang/client-1.12.2.jar` and `build/devtools/mcp/srg1122.zip` (mcp_config-1.12.2,
+  `config/joined.tsrg`).
+- Build: `sh tools/dev/oracle/build_oracle_1122.sh` writes `build/devtools/oracle/vanilla-oracle-1122.jar`. `BuildOracle1122.java` works like
+  the 1.7.10 builder, with these differences:
+  - It reads TSRG and copies to `lcoracle1122/...`. Its `@Mod` is `net.minecraftforge.fml.common.Mod` (`lcoracle1122`,
+    `acceptedMinecraftVersions="[1.12.2]"`), so the loader translates the jar as a 1.12.2 mod.
+  - Inner classes are copied with their enums. 1.12.2's state properties need the real `BlockStone.EnumType`, because a `PropertyEnum` takes
+    only `IStringSerializable` values. Every copy and the registration point at the copied inner classes. A copy's own statics move with
+    it, its state properties among them, and so do the block registration's reads of them (`BlockPlanks.VARIANT`). The private
+    constants of `Block`/`Item` that the registration reads (`Block.AIR_ID`) are made again in the Registry from their initializers.
+  - `lcoracle1122/Registry` copies `Block.registerBlocks` and `Item.registerItems`, plus every static helper of the same class that is
+    private or touches the registries (`registerBlock`, `registerItem`, `registerItemBlock`). It also copies the anonymous classes the item
+    registration constructs (the `ItemMultiTexture` mappers).
+  - `Block.REGISTRY`, `Block.BLOCK_STATE_IDS`, `Item.REGISTRY` and `Item.BLOCK_TO_ITEM` become fields of the Registry. The registries'
+    calls (`register`, `putObject`, `getObject`, `getNameForObject`, `getIDForObject`, `getObjectById`, `containsKey`, `getKeys`,
+    `iterator`, `validateKey`, `getRandomObject`) go to `OracleRegistry1122`. Because of this, no oracle block or state ever reaches the
+    game's registries or state ids.
+  - Synthetic accessors (`access$000`) read the copy's own members.
+  - A cast to a class of the copy's own chain (`(BlockSlab) state.getBlock()`) casts to the copy, and an `instanceof` of such a class
+    accepts the copy or the game's class.
+- Run: put the jar in `<run>/mods/1.12.2/`, then run
+  `./gradlew runServerSubTest -PsubTestDir=<run> -PselfTestParts=oracle`. `OracleSelfTest1122` (registered in `Platform1122.afterPostInit`)
+  compares the following:
+  - Per block, without a world: the metadata it keeps (`getMetaFromState(getStateFromMeta(m)) == m`). Per kept metadata it then compares
+    each side's state by property names and values, the metadata round trip, the opaque/full/normal cube family, render type, light,
+    opacity, material, map colour, push reaction, power, the comparator flag, `hasTileEntity` and drops (`getItemDropped`, `damageDropped`,
+    `quantityDropped`).
+  - Per block, in the world: the shim's state is placed over stone at a scratch position. The oracle sees its own state there (an
+    `IBlockAccess` view over the real world), so 1.12.2's code reads its own properties. Compared: the actual state, bounding and collision
+    boxes, replaceability, hardness, comparator output, and per face the block face shape, `isSideSolid` and weak and strong power.
+  - Per item: stack size, damage, subtypes (search tab), enchantability, names, tab, container item, main-hand attribute modifiers, and per
+    subtype the use action and duration, rarity, glint and enchantability. Dig speed and harvestability are compared against sample blocks.
+  - Per tile entity: the inventory and sided-inventory queries, like the 1.7.10 test.
+
+  The output takes the 1.7.10 forms with a 1.12.2 suffix:
+  - `ORACLE MISMATCH <kind> <name> <query>: 1.12.2=<value> shim=<value>` lines;
+  - the summary line `ORACLE SELF TEST 1.12.2: N blocks, M items, T tile entities, A answers compared; X mismatches (Y allowed)`;
+  - the files `<run>/oracle-report-1122.txt` and `<run>/oracle-vanilla-1122.tsv`. The second holds what 1.12.2's objects answered per
+    block and metadata, and per item and subtype (rows `B|I <name> <meta|*> key=value...`; the `*` row holds the wide values and metadata
+    0's, a metadata row only what differs; plain values: constant names, map colour indexes, tab labels, 1/0).
+
+  The first stack trace per query and exception (either side) goes to `<run>/oracle-throws-1122.txt`; it tells an oracle defect from a
+  shim one. The allowlist is `src/main/resources/legacyconnector/oracle-allow-1122.txt`. Without the jar the test logs that it was skipped.
+- The vanilla table. `src/main/resources/legacyconnector/vanilla-1122.tsv` is a copy of `<run>/oracle-vanilla-1122.tsv`.
+  `bridge/VanillaTable1122` reads it, and the shim's vanilla blocks and items answer from it before their defaults; the table holds
+  plain values only, no Minecraft code. `Vanilla1122` and `VanillaBlocks1122` give each vanilla object its row by its 1.12 name
+  (`Block.mcc$vanilla`, `Item.mcc$vanilla`). The row also sets the fields 1.12.2's constructors set (hardness, resistance, light,
+  sound, name, stack size...). Mod blocks and items have no row.
+  - Per state from the table: material, map colour, the cube family, light, opacity, push reaction, power flag, face shapes, drops
+    (only answers that are the same for every random seed) and passability.
+  - Boxes: the table holds a state's outline and collision box (`bb`, `cbb`) only when 1.12.2 computed it without reading the world (the
+    oracle watches the world view it hands over). Boxes that read the world (doors, fences, walls, panes) and redstone power come from
+    `VanillaGeometry1122`, which asks the modern state the block and metadata flatten to (the world's own state at the position when it
+    is that state). `isSideSolid` stays the modern sturdy face.
+  - Items: translation keys, subtypes, tab, stack size, damage, rarity, glint, enchantability, use action and duration, and the
+    container item. A block item's key is its block's key with the item's per-metadata suffix, as 1.12.2's `ItemBlock` asked its block.
+  - Blocks that had a tile entity in 1.12.2 but have no block entity now (note block, flower pot): the table names the 1.12.2 class
+    (`te`), and `World.getTileEntity` hands out a view of that class (`TileViews1122.blockView`).
+  - Refresh after an oracle or shim change: rebuild the oracle jar, run the oracle, copy `<run>/oracle-vanilla-1122.tsv` over the
+    resource, and run the oracle again; the second run measures the shim with the new table.
+- Limits: the same as the 1.7.10 oracle (no Forge patches; oracle classes inherit the shim's `Block`/`Item` for what vanilla did not override;
+  methods that hand the copy to game code throw). In addition, oracle code that casts its world argument to `World` sees the view, which
+  is no `World`.
+- State (2026-12-11, with the vanilla table): 254 blocks, 411 items, 18 tile entities, 128872 answers compared; 1902 mismatches, 1664
+  allowed (block 1832, item 65, tile 5; before the table: 8561). Of the rest, 1252 are `isSideSolid` (the modern sturdy face, by design)
+  and 137 are states the test world cannot place. The smaller groups: map colours of shulker boxes and of mushroom-block metadata the
+  modern stem folds, boxes that read the world, leaves (opaque and solid on the oracle server, which renders fast graphics),
+  and oracle copies that compare `this` with `Blocks.X` (ore drops, the axe on vines).
+
+## Rendering oracle (GL emulation against a CPU reference)
+
+The legacy GL calls go through an emulation (`RenderContext`, the shim's `GL11`..`GL30`, 1.12.2's `GlStateManager`, the Tessellators,
+`Framebuffer`) that batches geometry into modern render types. The rendering oracle finds where that draws something different from what
+real fixed-function OpenGL drew for the same calls. Code: `org.kylepitcock.legacyconnector.client.renderoracle`.
+
+- **Recorder** (`RenderTrace`): every legacy GL entry point starts with a one-line hook `if (RenderTrace.on) RenderTrace.op(...)` (GL11 and
+  `GL11Guard`, GL13, GL14, GL30, both `OpenGlHelper`s, `GlStateManager`, both Tessellators, 1.12's `WorldVertexBufferUploader` and
+  `VertexBuffer.drawArrays`, both `TextureManager.bindTexture`s and both `Framebuffer`s; `tools/gen_gl_guard.py` emits the hooks of the
+  generated files). Off, a hook is one static field read. On, only calls made from outside the emulation are kept (GlStateManager calling
+  GL11 is the emulation's business), so a call the emulation drops still shows. `RenderContext.flushBatch` records an event (not drawn).
+- **Reference** (`RefGl`, `RefDriver`): a CPU OpenGL 1.x pipeline (matrix stacks, immediate mode and client arrays, every filled primitive,
+  clipping, perspective-correct texturing nearest/linear repeat/clamp, texgen object/eye linear with q, texture matrix, flat/smooth
+  shading, culling, scissor, viewport, fog linear/exp/exp2, alpha test, blending with separate factors, equations and the constant colour,
+  colour/depth masks, depth test, clears, display lists, push/pop attrib). The legacy helpers are modelled after the original code (1.7.10
+  Tessellator, 1.12.2 GlStateManager without its cache, both Framebuffers: creation leaves depth testing on and the window bound, a clear
+  returns to the window, `framebufferRender` leaves its orthographic matrices). Lighting, stencil, logic ops, sphere maps, programs and
+  other texture environments are not modelled: a scenario that needs them is reported SKIP.
+- **Scenarios** (`OracleScenarios`): short legacy drawing sequences through the 1.7.10 path (`v7.*`) and the 1.12.2 path (`v12.*`), in a
+  world frame and some also in a GUI frame (`@gui`) or a sky renderer's frame (`@sky`), each setting all the state it relies on. They
+  include the regressions the oracle was built for: `texgen_screen*` (texgen through GlStateManager), `fb_alpha_carve*` (separate alpha
+  blend factors), `fb_switch_batch`, `clear_after_batch`, `mask_clear_after_batch` (an alpha-only clear after batched geometry: the
+  Betweenlands' sky rift), `texgen_projected_cube` (eye-linear texgen through a projective texture matrix, divided per fragment),
+  `fog_linear_textured` (legacy fog parameters on textured geometry, also in a sky frame) and `program_units` (a GLSL program reading
+  three texture units; the reference models it with the scenario's `RefGl.ProgramModel`, any other program is skipped).
+- **Run**: `SCENARIO=renderoracle NOPERF=1 EXTRA="-PshotDir=run-shots-renderoracle" tools/dev/quick-shots.sh` (title screen, scenarios,
+  quit; `-PrenderOracle=<name fragments>` in `EXTRA` runs a subset). The log line is `RENDER ORACLE: N scenarios, M passed, K failed`;
+  `<game dir>/render-oracle/report.txt` lists each scenario, and each failing one has `main-` / `fbN-` `reference.png`, `emulated.png` and
+  `diff.png` (magenta = differs). Pixels count as equal within 6/255 per channel or when a neighbour matches (edges); the main target is
+  compared in RGB, framebuffers in RGBA; a scenario fails above max(16 pixels, 0.2 %). In a control session the same runs with
+  `tools/dev/js.sh "Java.type('org.kylepitcock.legacyconnector.client.renderoracle.RenderOracle').run('')"`.
+- **Live trace of a real frame**: in a control session, `tools/dev/js.sh "Java.type('org.kylepitcock.legacyconnector.client.renderoracle.RenderOracle').traceFrames(1)"`
+  writes the legacy calls of the next frame to `<game dir>/render-oracle/trace-<time>.txt`, each with the bound draw framebuffer, colour mask,
+  viewport and emulated quad count at that moment, and every batch flush with its callers.
+- Not covered yet: real vanilla renderers through the oracle jars (the 1.7.10 client jar is not in `build/devtools`; `tools/fetch_devtools.sh`).
 
 ## Link probe (automated compatibility results)
 
@@ -430,6 +631,13 @@ another mod's API (`legacyconnector/v*/codechicken`, `cofh`, `baubles`, `thaumcr
 in `tools/dev/mod-specific-baseline.txt` per file and can only go down: `python3 tools/dev/check_mod_specific.py --update` lowers the numbers after you
 remove some. A new mod-specific fix goes under a `compat/` package, labelled and keyed by mod id, so it stays easy to remove. If outside contributors
 start sending per-mod fixes, the next step is a plugin interface plus a separate optional jar for them (how Sinytra Connector does it with ConnectorExtras).
+
+**Unbounded world scans.** `tools/dev/ScanUnboundedScans.java` lists loops in legacy mod jars that step a coordinate by one, read the
+world there (1.7.10 and 1.12.2 block getters) and end only on what the world answers, with no counter bound: they relied on 1.7.10's
+bedrock floor and air above the top. Run it on the pack's jar folders (ASM, asm-tree and asm-analysis 9 on the class path):
+`java -cp "asm.jar;asm-tree.jar;asm-analysis.jar" tools/dev/ScanUnboundedScans.java mods/1.7.10 mods/1.12.2`. Upward scans end at the top (air,
+as in 1.7.10); downward ones end at the floor the shim worlds emulate below the lowest build height (one bedrock layer, air under it), so
+a new hit is a bug only if it reads the world through a path that does not emulate that floor.
 
 ## Bytecode check (VerifyError smoke test without the game)
 
