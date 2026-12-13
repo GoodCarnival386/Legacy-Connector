@@ -13,7 +13,7 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-165 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+166 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
 ### Debug (27)
 
@@ -154,7 +154,7 @@ How they behave:
 | `legacyconnector.structureVillageDistance` | int | `0` | runtime | Chunks (0 to 16) kept between a legacy structure start and a village placement chunk; 0 = off. |
 | `legacyconnector.vanilla<mc>` | path | `unset` | loader | Vanilla client jar of a legacy version (key written with the version without dots, for example vanilla1122); default: config coremods.vanillaJar or the launcher's copy. |
 
-### Workaround (3)
+### Workaround (4)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
