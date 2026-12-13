@@ -66,9 +66,9 @@ final class Tc4Internals {
             for (int i = 0; i < rods.length; i++) {
                 String tag = rods[i].toLowerCase(java.util.Locale.ROOT);
                 setIfNull(ci, "WAND_ROD_" + rods[i], new WandRod(tag, capacity[i], new ItemStack(rod, 1, i), 1 + i / 3));
-                if (i > 0) setIfNull(ci, "STAFF_ROD_" + rods[i], new StaffRod(tag + "_staff", capacity[i] * 4, new ItemStack(rod, 1, i + 50), 1 + i / 3));
+                if (i > 0) setIfNull(ci, "STAFF_ROD_" + rods[i], new StaffRod(tag, capacity[i] * 4, new ItemStack(rod, 1, i + 50), 1 + i / 3));
             }
-            setIfNull(ci, "STAFF_ROD_PRIMAL", new StaffRod("primal_staff", 500, new ItemStack(rod, 1, 100), 8));
+            setIfNull(ci, "STAFF_ROD_PRIMAL", new StaffRod("primal", 500, new ItemStack(rod, 1, 100), 8));
             LOG.info("Thaumcraft 4 internals: wand caps and rods of ConfigItems built (approximate capacity and discount)");
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
             LOG.warn("Thaumcraft 4 internals: wand caps and rods not built: {}", e.toString());
