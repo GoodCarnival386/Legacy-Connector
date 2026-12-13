@@ -149,6 +149,7 @@ full commit list. Empty the list after a stable release. Notes passed to the Rel
   replaces the rolling GitHub pre-release `nightly` (version `<latest release>-nightly.<run>.<sha>`, never sent to Modrinth/CurseForge). So a
   fix reaches players by pushing to master; point reporters to the nightly when their problem is fixed there. Do not cut a release for a
   single fix.
+- **Pre-flight:** a stable release needs a passing `tools/dev/release-preflight.sh` (gate, startup smoke suites, regression suites; wiki Development, "Release pre-flight"); post the table in the release notes or the issue.
 - **Stable** (less frequent, bigger): only when the maintainer asks or a batch of verified work has accumulated. Pre-1.0 versioning: bump
   the PATCH per release; bump the MINOR only for a milestone (a new legacy version supported); 1.0.0 is reserved for when the project is
   ready. Cut it from GitHub: Actions > **Release** > Run workflow (`.github/workflows/release.yml`; or
