@@ -8,7 +8,10 @@ import java.util.List;
 import legacyconnector.v1_7_10.net.minecraft.item.Item;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 import thaumcraft.api.wands.WandCap;
+import thaumcraft.api.wands.StaffRod;
 import thaumcraft.api.wands.WandRod;
+import legacyconnector.v1_7_10.net.minecraft.block.Block;
+import legacyconnector.v1_7_10.net.minecraft.block.material.Material;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -63,13 +66,31 @@ final class Tc4Internals {
             for (int i = 0; i < rods.length; i++) {
                 String tag = rods[i].toLowerCase(java.util.Locale.ROOT);
                 setIfNull(ci, "WAND_ROD_" + rods[i], new WandRod(tag, capacity[i], new ItemStack(rod, 1, i), 1 + i / 3));
-                if (i > 0) setIfNull(ci, "STAFF_ROD_" + rods[i], new WandRod(tag + "_staff", capacity[i] * 4, new ItemStack(rod, 1, i + 50), 1 + i / 3));
+                if (i > 0) setIfNull(ci, "STAFF_ROD_" + rods[i], new StaffRod(tag + "_staff", capacity[i] * 4, new ItemStack(rod, 1, i + 50), 1 + i / 3));
             }
-            setIfNull(ci, "STAFF_ROD_PRIMAL", new WandRod("primal_staff", 500, new ItemStack(rod, 1, 100), 8));
+            setIfNull(ci, "STAFF_ROD_PRIMAL", new StaffRod("primal_staff", 500, new ItemStack(rod, 1, 100), 8));
             LOG.info("Thaumcraft 4 internals: wand caps and rods of ConfigItems built (approximate capacity and discount)");
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
             LOG.warn("Thaumcraft 4 internals: wand caps and rods not built: {}", e.toString());
         }
+    }
+
+    /**
+     * A field typed as the plain Block class: Thaumcraft's own block class of that name ({@code blockTaint} to {@code thaumcraft.common.blocks.BlockTaint})
+     * when it builds without arguments, else a plain rock block. Never registered.
+     */
+    private static Block block(ClassLoader cl, String field) {
+        if (field.startsWith("block") && field.length() > 5) {
+            try {
+                Class<?> k = Class.forName("thaumcraft.common.blocks.Block" + Character.toUpperCase(field.charAt(5)) + field.substring(6), true, cl);
+                Constructor<?> c = k.getDeclaredConstructor();
+                c.setAccessible(true);
+                return (Block) c.newInstance();
+            } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+                // the plain stand-in below
+            }
+        }
+        return new Block(Material.rock);
     }
 
     private static void setIfNull(Class<?> c, String field, Object value) throws ReflectiveOperationException {
@@ -107,6 +128,11 @@ final class Tc4Internals {
             try {
                 if (f.get(null) != null) continue;
                 Class<?> t = f.getType();
+                if (t == Block.class) {
+                    f.set(null, block(cl, f.getName()));
+                    filled++;
+                    continue;
+                }
                 if (Modifier.isAbstract(t.getModifiers()) || t.isInterface()) {
                     left.add(f.getName());
                     continue;
