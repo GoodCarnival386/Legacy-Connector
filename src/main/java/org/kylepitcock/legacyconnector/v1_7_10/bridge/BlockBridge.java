@@ -472,6 +472,9 @@ public final class BlockBridge {
     /** Old id -> renamed id in a registry (a renamed legacy block or item, core/NameMappings): existing worlds and recipes resolve. */
     static void aliasRenamed(net.minecraft.core.Registry<?> registry, ResourceLocation old, ResourceLocation now) {
         if (old.equals(now) || registry.containsKey(old)) return;
+        // a block of that id gets its own item under it later: an alias would hand that item's id to this one (core/NameMappings moves a
+        // subtype aside when its numbered id is another block's)
+        if (registry == BuiltInRegistries.ITEM && BuiltInRegistries.BLOCK.containsKey(old)) return;
         try {
             registry.addAlias(old, now);
         } catch (IllegalArgumentException e) {
