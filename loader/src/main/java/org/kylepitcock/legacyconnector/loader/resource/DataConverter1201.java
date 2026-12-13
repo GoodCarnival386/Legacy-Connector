@@ -791,6 +791,15 @@ public final class DataConverter1201 {
                     generic(v, c, model);
                 }
             }
+            if (!model) {
+                // maps keyed by a registry id (an id-to-modifier mapping): a key that is a renamed id is renamed too
+                for (Map.Entry<String, String> rename : RENAMED_IDS.entrySet()) {
+                    if (o.has(rename.getKey()) && !o.has(rename.getValue())) {
+                        o.add(rename.getValue(), o.remove(rename.getKey()));
+                        c.hit("renamed_ids");
+                    }
+                }
+            }
             wrapIngredientArrays(o, c);
             if (o.has("forge_data")) {
                 JsonElement v = o.remove("forge_data");
