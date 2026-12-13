@@ -294,7 +294,7 @@ public final class LegacyResourceConverter {
                     if (a == 0 || a >= 26) continue;
                     if (argb == null) {
                         argb = new java.awt.image.BufferedImage(img.getWidth(), img.getHeight(), java.awt.image.BufferedImage.TYPE_INT_ARGB);
-                        java.awt.Graphics g = argb.getGraphics();
+                        java.awt.Graphics2D g = argb.createGraphics();
                         g.setComposite(java.awt.AlphaComposite.Src);
                         g.drawImage(img, 0, 0, null);
                         g.dispose();
