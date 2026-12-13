@@ -1,0 +1,235 @@
+# All the Mods 9 (Forge 1.20.1) deep dive, 2026-12-13
+
+Pack: 433 jars of the ATM 9 Prism instance (read-only copy). Mods with an official NeoForge 1.21.1 build run as that build (downloaded from Modrinth,
+listed in the jar ledger outside the repo); the rest is translated by the 1.20.1 layer. Performance mods in client tests: Sodium, Sodium Extra, Iris,
+ImmediatelyFast, FerriteCore, ModernFix, EntityCulling, MoreCulling, BadOptimizations, Clumps, Cloth Config (native 1.21.1 builds; C2ME left out).
+
+## 1. Offline probe
+
+`GAP1201_LIBS=<native builds folder> python tools/compat/atm9_run.py <pack> --out build/atm9 --no-native` (about 25 minutes on the shared machine).
+Without `GAP1201_LIBS` every reference into a library the pack gets as a native 1.21.1 build (JEI, Architectury, FTB Library, ...) counts as missing:
+the first run (no libs) showed 140 links and 36 false "regressions"; that run is not a measurement.
+
+| | jars |
+|---|---|
+| link (no unresolved reference) | 214 |
+| unresolved | 190 |
+| native library (`libraries.tsv`) | 29 |
+| official NeoForge 1.21.1 build by jar sha1 (runs as that build) | 216 (297 native jars with their dependencies) |
+| no 1.21.1 build (name search): link / unresolved | 91 / 58 |
+
+Ranked blockers (jars):
+- 20 `Enum.getIncorrectBlocksForDrops`, 14 `Record.codec`, 7 `Record.matches`, 6 `Record.assemble/getResultItem`: not real. The marked-super branch of
+  `Mc1201Migration` bridges called the superclass even when it is `Enum`/`Record`; the branch never runs, but it showed as unresolved. Fixed (transformer 284).
+- Native library API generation gaps (C4 class): JourneyMap client API v1 (7 jars; the 1.21.1 JourneyMap has the v2 API), Bookshelf 1.20 API (5),
+  Resourceful Lib/Config (6), Farmer's Delight `KnifeItem(Tier, float, float, Properties)` (4), Create `SmartFluidTankBehaviour.getCapability` (4), Game Stages (7, not in the pack).
+- The layer's own helpers/facades referenced but absent (11 jars): `ForgeApi1201.superTankRead/Write` (TConstruct), `LegacyPotionUtils.getAllEffects(Potion, Collection)`
+  (Blood Magic, Draconic), `addPotionTooltip(List, List, float)` (Gateways), `ForgeGui.screenWidth/screenHeight` (Sophisticated Storage), `AbstractWidget.renderTexture`
+  (Ars Nouveau through `ForgeSlider`), `LegacyFactorData.CODEC` (Tombstone), `LegacyEnchantment.getDamageBonus(int, MobType, ItemStack)` (MythicBotany), helper descriptor
+  mismatches of `ArmorItem.getArmorTexture` (Voidscape) and Catnip `PlacementOffset.placeInWorld` (Steam 'n' Rails, Create New Age). All added or fixed (batch 2).
+
+## 2. Headless server
+
+Whole-pack mode of `tools/dev/corpus_run_1201.py` (`--pack`): every start carries all native 1.21.1 builds of the set (official builds, matched by jar
+sha1 on Modrinth), the translated rest, and the pack's own 1.20.1 copies of the `libraries.tsv` libraries (the layer skips each for its native build or
+runs it side by side). Natives whose own dependencies have no native build fall back to translated (resolved before the first start):
+AE Additions (ae2things), Applied Mekanistics, Mekanism, Generators, Tools, XNet Gases, SFM (laserio/appmek chain), Ender IO (ftbultimine), Applied
+Botanics (botania), Create New Age (esl), JourneyMap Integration (ftbchunks). 209 native jars, 167 translated seeds, 173 pack mods run as native.
+
+Start history (each fixed generically, then rerun):
+
+1. `ResolutionException: modules scala.library and kotori_scala export package scala.compat`: dev class path carried Scala 2.11; the runner now
+   launches with `-PembeddedLibs` (as the release jar).
+2. 13 FML dependency errors between natives (native mods needing other native mods, nested jar-in-jar mods' deps, `incompatible` ranges): runner
+   resolves native deps (incl. nested jars' tomls and incompatible declarations) before the first start.
+3. `Mod create requires ponder 1.0.82, Currently ponder is 1.0.81`: see root cause R1.
+4. `VerifyError` in `WrittenBookItem.getName` (Items.<clinit>, every start dies): root cause R2.
+5. `MixinTargetAlreadyLoadedException: kubejs HolderMixin ... Holder was loaded too early`: root cause R3.
+6. With R1-R3 fixed the start reaches mod construction; 35 constructor failures, most of them translated mods calling 1.20.1 API of libraries that
+   ran native only (Balm, Farmer's Delight, Architectury, GeckoLib, Registrate...): the runner did not ship the 1.20.1 library copies the layer's
+   side-by-side fallback needs (fixed in the runner; next start pending).
+
+**Pass 26 (2026-12-13, transformer 301): the whole pack runs.** 214 jars at the first start (209 native builds of which 173 pack mods,
+167 translated seeds); after the runner left out the 33 seeds that fail to construct (section 5) and the native-race Runelic, the 7th start
+(174 jars) reached "Done (12.4s)", ran the self test and its planned autostop after 60 ticks with no exception (841 chunks, heap 3.9 of 10 GB;
+ModernFix: 334 s server load). Passes 18-25 each reached Done and stopped on the next fault (R13-R22). Result counts: native 173, loads 134,
+fails 33. Not yet tested in a game client.
+
+## 3. Client
+
+(pending)
+
+## 4. Root causes and fixes
+
+- **R1 nested 1.20.1 library shadows the native one** (Forge1201Transformer, transformer 285). A translated jar's jar-in-jar 1.20.1 mod (PonderJS
+  carries Ponder 1.0.81) went into FML's JarJar selection next to the native copy a native mod nests (Create 6: Ponder 1.0.82) and could win. A nested
+  1.20.1 mod whose ids an installed native mod declares (top level or nested) is now dropped, and its `metadata.json` entry with it. Generic.
+- **R2 JS coremods that load locals by slot number** (JsCoremods1201 + `coremod-guard.js`, transformer 286). Twilight Forest's `book.js` inserts
+  `ALOAD 2` + a hook taking `CompoundTag`; in 1.21.1 slot 2 of `WrittenBookItem.getName` is `WrittenBookContent`, the class fails verification in
+  `Items.<clinit>` and no world loads. Converted scripts that insert `VarInsnNode`s get a guard: after each METHOD/CLASS transformer it infers the
+  type of every newly loaded slot from the original method (parameters, or the single type all stores put there) and the parameter the inserted
+  call expects; when the slot holds a vanilla type that is not a subtype of that parameter (subtype sets from `mc-hierarchy.tsv.gz`, embedded per
+  script, only for types with at most 400 subtypes), the method is restored and a WARN names the patch. Checked with Nashorn on the real script
+  (WrittenBookContent local: undone; CompoundTag local: applied) and in the server start (log: "coremod patch book not applied"). Generic.
+- **R3 mixin config plugins loading game classes** (Early1201, transformer 287). AllTheLeaks' plugin calls `Method.invoke`/`Field.get` and
+  `LoadingModList.getModFileById`, rewritten to helpers in `ForgeApi1201`/`ForgeApiTail1201`; loading those facades loaded `Holder`,
+  `BlockGetter`, `LevelHeightAccessor`... while mixin configs were still being prepared, so every later mixin on them failed ("loaded too early";
+  KubeJS's `HolderMixin` first). Found with `-Xlog:class+load`. The reflection and FML-loading helpers (fieldGet/fieldSet/methodInvoke/
+  classGetConstructor/loadingFileById/modFileVersionString/launchHandler/loadingErrors) moved to `legacyconnector/v1_20_1/Early1201`, which names no
+  game class (rows prefixed `Early.` in `forge-call-rewrites.tsv`); the old ForgeApi1201 entry points delegate. Generic.
+- **R4 side-by-side library copies collide with their native build** (ForgeApi1201, ForgeApiTail1201, MiscCompat, LegacyModConfig,
+  FMLJavaModLoadingContext). A 1.20.1 copy that runs isolated next to the native build (`<id>_l1201`) still:
+  - created its registries (`RegistryBuilder`/`NewRegistryEvent`) first, so the native Aether's `aether:moa_type` failed. An isolated copy now gets
+    the native registry by name (a lazy wrapper).
+  - registered config files of the same name (Ars Nouveau `glyph_projectile.toml`): every path (`registerConfig(type, spec, file)`,
+    `ModContainer.addConfig`) inserts `_l1201` before the extension.
+  - registered its advancement triggers (`CriteriaTriggers.register` → `registerTrigger`) before the native deferred register:
+    "duplicate key trigger_type ars_nouveau:poof_mob". An isolated copy keeps its trigger objects unregistered.
+  - put entity attributes for the same entity types (its entity types are the native ones): "Duplicate DefaultAttributes entry". The copy's
+    `EntityAttributeCreationEvent.put` is skipped (new `forge-call-rewrites.tsv` row). Generic.
+- **R5 CraftTweaker `@NativeMethod` parameters** (`compat/CraftTweakerNativeMethods1201`, transformer 288). 1.20.1's element is a `Class[]`,
+  1.21.1's a `@MethodParameter[]`; the native CraftTweaker failed with AnnotationTypeMismatchException while gathering integration data from
+  translated Mekanism, stopping the whole pack. Converted to `@MethodParameter(type, name="argN")`. CraftTweaker's API bridge (an API, not one
+  mod's behaviour). Next failure there is open (section 5).
+- **R6 datagen pass emptied a runtime class nested in a provider** (Datagen1201, transformer 289). Sophisticated Backpacks keeps its loot
+  modifier class inside its loot modifier provider; the whole nest became a shell (no super class) and registering its codec failed with
+  IllegalAccessError. A nested class that extends a run-time game/loader class (not data generation) is kept. Generic, unit test added.
+- **R7 parallel mod constructors registering into one registry** (MiscCompat.registerLate). Potion-Blender and others register triggers from
+  their constructors; NeoForge constructs mods in parallel and `MappedRegistry` is not thread safe (ConcurrentModificationException).
+  Registrations through `registerLate` are serialized per registry. Generic.
+- **R8 side-by-side copies: load order, addon entries, leftovers** (ModMetadataGenerator, ForgeApi1201, ForgeApiTail1201, new
+  `MappedRegistryUnregisteredReportMixin`, transformer 291). A copy's mods.toml now orders it AFTER its native build. Its deferred registers
+  register only entries another mod put into them through the library's API (found from the call stack at `register` time: an addon's attribute in
+  Ars Nouveau's perk register) and only when the native build lacks the id; the copy's own entries stay the native build's (the copy would otherwise
+  add 86 blocks and 102 items the native build renamed or removed). The copy's duplicate `EntityAttributeCreationEvent.put` is ignored (the event
+  dispatch does not set the active container; the relocated caller tells the copy). Objects a copy built and never registered (a glyph item) are
+  dropped before the freeze with a WARN; any other unregistered object is now named in the log before vanilla's anonymous failure. Generic.
+- **R9 instance invokers of a removed static method** (Mixin1201, `LegacyBrewing.newBrewing`, transformer 292). Ars Elemental calls
+  `((PotionBrewingMixin) new PotionBrewing()).callAddMix(...)`: an instance `@Invoker` of the static 1.20.1 `addMix`. The invoker loses its annotation, its
+  call sites call the `mc-calls.tsv` helper (`LegacyBrewing.addPotionMix`) through a static bridge that drops the receiver, and `new PotionBrewing()`
+  gives the empty 1.21.1 instance. Generic.
+- **R10 WTHIT plugin manifests of translated jars** (`compat/WthitPlugins1201`, transformer 293). Native WTHIT 12 runs every `waila_plugins.json` /
+  `wthit_plugins.json` initializer at load-complete; a 1.20.1 plugin (Mekanism's needs `IData$Serializer`) stops the game. With native WTHIT installed
+  the manifests of translated jars are left out (Balm, Mekanism, Waystones, SecurityCraft lose their WTHIT tooltips). An API bridge decision, in compat.
+- **R11 a mod's own `CommandBuildContext`** (mc-bridges.tsv `self:` rows, `LegacyCommandBuildContext`, transformer 294). 1.20.1's interface had one method
+  (`holderLookup`); 1.21.1's is a `HolderLookup.Provider` with `lookup` and `listRegistries` abstract. Sophisticated Backpacks' item argument wraps the
+  context; the first datapack load failed with AbstractMethodError and the server stopped. Both methods are bridged (lookup from the mod's method,
+  listRegistries from the wrapped provider). Generic.
+- **R12 server-stripped `ArmorMaterial.getName()`** (`ArmorCompat`). 1.20.1's `ArmorMaterial.getName()` was `@OnlyIn(Dist.CLIENT)` and mods copy the
+  annotation onto their override (AllTheModium, Ars Elemental), so NeoForge's dist cleaner removes the method on a dedicated server. 1.20.1 never called
+  it there; the layer builds the 1.21.1 record on both sides and got AbstractMethodError, so every armor piece of those mods became a plain stand-in.
+  The server now uses the lower-cased enum constant name (it never draws the layer; the client keeps the real name). Generic.
+- **R13 run-time classes in a `datagen` package** (Datagen1201, transformer 296). The name rule shelled every class under `/datagen/` with a super class;
+  LaserIO keeps its card-clear recipe and serializer there (`extends ShapelessRecipe`, `ShapelessRecipe$Serializer`), the serializer lost its
+  interface and the first datapack load failed with ClassCastException. A class whose super class is a run-time game or loader class is kept. Generic.
+- **R14 data of side-by-side copies** (Forge1201Transformer `dropNativeOwnedData`, transformer 297). The 1.20.1 Ars Nouveau copy shipped its
+  `data/ars_nouveau/recipe/tomes/*.json` under the same paths as the native 5.14 build and won; the 1.20.1 tomes name glyphs 5.x renamed
+  (`ars_nouveau:burst`), the native decoder threw NPE and the datapack load failed. A copy's `data/<id>/` and `assets/<id>/` are left out when the
+  native build of `<id>` is installed (the copy is there for its classes). Generic.
+- **R15 `Ingredient.itemStacks` of an ingredient subclass** (`ApiCompat.ingredientStacks`). 1.20.1 code reads the cache field after `getItems()`; a
+  subclass that answers `getItems()` itself never fills it, and Thermal's furnace recipe refresh (tags updated, CoFH `IngredientWithCount`) failed the
+  datapack load with NPE. Any subclass of `Ingredient` now answers through its `getItems()`, and a plain ingredient whose `getItems()` leaves the field
+  empty gets null once (the mod's fill-then-write branch runs) and the filled array on the next read. The trigger here was the translated
+  **All The Leaks** 1.20.1 (mixins into `Ingredient`, CoFH's `IngredientWithCount`, recipe categories): a memory patch for the 1.20.1 engine and its
+  mods, now in `engine-mods.tsv` (never hosted; the native 1.21.1 build is the replacement). Generic.
+- **First full start (pass 18, 2026-12-13 13:16)**: the whole pack (174 jars + natives) reached "Done (16.4s)", generated the spawn area and stopped 13 s
+  later on the first neighbour update (below, R16). 134 translated seeds load, 33 fail, 173 run as their native build.
+- **R16 mixins of side-by-side copies** (Forge1201Transformer `muteMixinsBesideNative`, transformer 298). The copy's own mixins applied next to the
+  native build's: the Ars Nouveau copy's redstone mixin cast the native saved data to the copy's class on every signal query and stopped the server.
+  When the native build of a copied id is installed, the copy's mixin configs keep their names with empty lists. Generic.
+- **R17 capability names** (`CapabilityManager`). Forge 1.20.1 named a capability by the internal name of its type (`a/b/IFoo$Bar`); the layer used
+  `Class.getName()`. Voidscape keys its sub-capability table on `Type.getInternalName(type)` and looks it up by `getName()`, so every entity
+  attach failed with NPE (9 times in the first ticks, through Botania's Loonium mixin). Names are now internal names. Generic.
+- **R18 game-bus listeners of side-by-side copies** (`ForgeApi1201.copyOnGameBus`). Pass 20 reached Done again and stopped at ServerStarted: the Ars
+  copy's listener rebuilt its tome registry from the recipe manager, whose recipe type (the copy's registry holder) resolves to the native entry, and
+  cast the native recipes to the copy's class. A copy's game logic runs a second time against the native build's objects, so the listeners a copy puts
+  on the game bus (addListener, register, static subscribers, generic listeners) are left out when the native build of its id is loaded; its mod-bus
+  work stays. Copies of libraries without a native build keep everything. Generic.
+- **R19 reflected Forge-only fields** (`Early1201.classGetDeclaredField`, forge-call-rewrites.tsv, transformer 299). Pass 21 ran 17 s past Done; the first server tick initialised Sophisticated
+  Core's `ItemStackKey`, which reflects Forge 1.20.1's `ItemStack.capNBT` (capability data; 1.21.1 has components instead) in a static initializer, and
+  the server stopped. A lookup of that field now gets a static stand-in that holds null (a stack without capability data). Generic.
+- **R20 mod interfaces with a default old method** (`Mc1201Migration.addInterfaceBridges`, transformer 300). Pass 23 ran 18 s past Done; Zeta's
+  recipe crawler called `getResultItem(HolderLookup.Provider)` on a Tinkers melting recipe and got AbstractMethodError: Mantle's
+  `ICustomOutputRecipe` gives the 1.20.1 `getResultItem(RegistryAccess)` a default body, its classes only inherit it, and the bridge pass skipped
+  interfaces. An interface that extends a vanilla type and has a default old method now gets the 1.21.1-shaped default too (INVOKEINTERFACE call
+  of the old one; plain rows only). Test `aModInterfaceWithADefaultOldMethodGetsThe1211ShapedDefault`. Generic. Verified in pass 24 (gone).
+- **R21 saved data of side-by-side copies** (`ForgeApi1201.isolatedSavedDataName`, used by the `computeIfAbsent`/`get` helpers). Pass 24: the Ars
+  Nouveau copy put its own `RedstoneSavedData` into the level storage under the native build's name and the native level-tick listener cast it to its
+  class (ClassCastException, server stopped 19 s after Done). A copy whose native build is installed keeps its saved data under `<name>_l1201`
+  (decided by the module of the loader lambda). Generic.
+- **R22 annotated game-bus subscribers of side-by-side copies** (`Forge1201Transformer.dropGameSubscribersBesideNative`, transformer 301). Pass 25
+  (R21 verified: no saved-data cast) stopped 16 s after Done: the Ars copy's `EventQueue.serverTick` cast the native build's tome data to the copy's
+  class. That handler sits in an `@EventBusSubscriber` class, which NeoForge's automatic subscriber registers, so R18's run-time check never saw it.
+  A copy whose native build is installed loses its game-bus subscriber annotations at translation (mod-bus ones stay). Generic.
+- **Runner**: a failed datapack load ("can't proceed", the server idles afterwards) now ends the start at once and is blamed on the mod named in its
+  own exception (not on the mixin warnings earlier in the log); pack starts copy the previous start's `config/` (a pack's later launches find the
+  configs its first launch wrote: native Runelic/Bookshelf/Prickle race to create `runelic.json` on parallel datapack workers when the folder is empty,
+  a native bug that a fresh folder exposes on every start).
+- Earlier batch (not yet gated, see section 1): ArmorItem.getArmorTexture helper descriptor, AbstractWidget.renderTexture, Catnip
+  PlacementOffset.placeInWorld descriptor, FluidTank super read/write, ForgeGui screenWidth/Height, PotionUtils getAllEffects/addPotionTooltip,
+  Enchantment.getDamageBonus(int, MobType, ItemStack), FactorData CODEC; Mc1201Migration skips the super-forward on JDK superclasses (committed).
+
+Regression suites before the commit batch (this machine's jar folders: `JAR_ROOT` = main checkout, `ATM9_MODS` = the read-only ATM 9 copy,
+`ATM10_MODS` = the natives folder): cofh1201, thermal1201, ldlib1201, terralith1201, villages1201 PASS. fam164ic2 reported 2 block problems
+against a baseline of 0, not a regression: the picker took a different IC2 jar here (an `ex112` 1.12.2 build from an issue folder; 86 blocks / 509
+items against the baseline's 78 / 295) and the two lines are that build's `ic2:te`. The only change outside 1.20.1 is a log-only mixin.
+botania1122, tc4 and the other ATM 9 part suites have no jars on this machine.
+
+## 5. Open
+
+Native 1.21.1 mods that fail in the pack, all left out by the runner from then on:
+- **GregTech CEu (native)**: `CommonInit.init` loads a class whose frames are recomputed by some transformer, and the common-super-class lookup
+  loads `ClientLevel` on the dedicated server ("invalid dist"). No translated mixin targets GregTech; the transforming party is not yet found.
+- **CraftTweaker (native)** after R5: "No method found matching: ()" for `mods.mekanism.api.gear.ModuleData`: translated Mekanism 1.20.1 registers
+  native expansions of its API classes whose 1.20.1 method signatures CraftTweaker cannot find. Mekanism's own CraftTweaker integration
+  against the native CraftTweaker; not fixed.
+- **Advanced AE (native)**: mixes into AppliedFlux classes, but the pack's AppliedFlux is the translated 1.20.1 build (other class names);
+  AppliedFlux itself needs AE2 1.20.1's `AENetworkBlockEntity`.
+- **Ad Astra Giselle addon (native)**: needs native Mekanism (`ModuleRegistryObject`); the pack's Mekanism is translated.
+- **Productive Trees (native)**: needs ProductiveLib 1.21.1 classes, the pack's ProductiveLib is the 1.20.1 one.
+- **CC: Tweaked (native)**: its More Red integration runs when `morered` is loaded and reads `MoreRedAPI.CHANNELED_POWER_CAPABILITY`; the pack's
+  More Red is the translated 1.20.1 build, which has no such field (NoSuchFieldError in RegisterCapabilitiesEvent). The same mixed-set problem seen
+  from the native side: a native mod's optional integration meets the 1.20.1 build of the other mod. For the pack, leaving out More Red (small) beats
+  losing CC: Tweaked; the runner leaves out the mod that throws. Same for **Trash Cans (native)** with translated Mekanism
+  (`Capabilities.CHEMICAL`). Candidate generic fix, a design decision for the maintainer: when a native 1.21.1 mod asks `ModList.isLoaded(id)` and
+  `id` is a translated 1.20.1 mod, answer false (native integrations are compiled against the 1.21.1 API of the other mod). It would also switch off
+  integrations that work because the API did not change, so it is not done here.
+- **Dark Mode Everywhere, Euphoria Patcher (native)**: client-only mods that load client classes on a dedicated server (server-test artefact).
+- **Amendments (native)**: ConcurrentModificationException in Moonlight's `ConfigLangExporter.exportInDev`, which only runs because the test server
+  is a development environment (not a production launch).
+
+- **AE Additions (translated)**: Kotlin for Forge 5 (native) still ships the old `thedarkcolour.kotlinforforge.forge` package, but its
+  `registerObject(DeferredRegister, String, Function0)` takes Forge's `DeferredRegister` and returns an `ObjectHolderDelegate` holding a Forge
+  `RegistryObject` (neither exists on NeoForge); the translated call (NeoForge `DeferredRegister`) finds no such method. Only this mod of the pack uses
+  it; a bridge needs a Kotlin-typed delegate class (`ReadOnlyProperty`, `Function0`) over a NeoForge holder. Not done.
+
+Translated mods needing 1.20.1 APIs of native non-library mods (the native build changed them; a side-by-side copy only exists for library
+table entries): KubeJS addons (KubeJSPlugin), AE2 addons (AENetworkBlockEntity, ICellGuiHandler: appmek, ae2additions, ae2things), Create
+(SimplePacketBase), CC: Tweaked (TurtleUpgradeSerialiser), Botany Pots, ProductiveLib, Nitrogen (INBTSynchable, for aether_l1201), Iron's
+Spellbooks, Apotheosis (LootCategory), Registrate (EnchantmentBuilder), Farmer's Delight (ForgeTags; the 1.20.1 `KnifeItem(Tier, float, float,
+Properties)` and `MushroomColonyBlock`/`WildCropBlock` constructors: 71 Delightful knives, 2 Nether's Delight blocks and 1 Delightful crop become plain
+stand-ins), Chipped (`ModRecipeTypes` fields: 14 Sophisticated Storage/Backpacks items become stand-ins), Moonlight (`ConfigBuilder.setSynced`, for
+amendments_l1201), Balm (SyncConfigMessage). This is a mixed-set problem, not a missing bridge: a native content mod (AE2, Create, KubeJS...) next to translated
+addons written against its 1.20.1 API. A side-by-side copy fits code libraries only: a copy of a content mod would hand the addons blocks and
+block entities of its relocated classes while the world holds the native ones. Options: run the addon's own native build where one exists,
+or run the whole group (mod + addons) translated. Both are pack-composition choices for the player. A layer-side follow-up would be one report line
+per such pair ("<addon> needs the 1.20.1 API of <mod>; install <addon>'s 1.21.1 build or the 1.20.1 <mod>").
+
+### The 33 failing seeds of pass 26 (all open; the runner leaves each out after its first failing start)
+
+Start 1 fails 35 seeds every pass, not a baseline: they are open failures (two side-by-side units fold into their base ids, giving 33).
+First error per mod, grouped:
+
+| Cause | Mods (first error) |
+|---|---|
+| Translated addon needs the 1.20.1 API of a native content mod (mixed set, see above) | AE2 addons: Advanced AE, AppliedFlux, Extended AE, Applied Botanics, AE2 Things, AE Additions (+ Kotlin for Forge `registerObject`), Applied Mekanistics; Create: Steam 'n' Rails (`SimplePacketBase`); Advanced Peripherals (CC `TurtleUpgradeSerialiser`); All the Wizard Gear (Iron's Spellbooks `SimpleAttributeSpellBook`); Eidolon (Apotheosis `LootCategory`); Ender IO (Registrate `EnchantmentBuilder$EnchantmentFactory`); Dyenamics and Friends (Botany Pots `BlockBotanyPot`); Twilight Delight (Farmer's Delight `ForgeTags`); Lost Aether Content (Aether `AetherMoaTypes`) |
+| Translated mod needs the 1.20.1 API of a native library (Balm, LibX, L2, Polymorph) | Cooking for Blockheads (`ForgeBalmProviders`), Farming for Blockheads (`BalmItems.registerCreativeModeTab`), Crafting Tweaks and Waystones (`SyncConfigMessage.register`), Mythic Botany (LibX `RegistrationBuilder.disableRegistryTracking`), Refined Polymorph (`PolymorphApi.common`); L2 Serial (`FriendlyByteBuf.writeNbt` from the native L2 build) |
+| Native mod's integration meets a translated mod | CC: Tweaked (More Red), Trash Cans (Mekanism `Capabilities.CHEMICAL`), Ad Astra Giselle addon (Mekanism), CraftTweaker (Mekanism `ModuleData`) |
+| Client classes on the dedicated server (native) | Dark Mode Everywhere, Euphoria Patcher, GregTech CEu (common-super-class lookup loads `ClientLevel`), Cyclops Core (`ParticleEngine$SpriteParticleRegistration`, which knocks out EvilCraft and the Integrated Dynamics family) |
+| Translated-code faults, layer side, to investigate | Create 1.20.1 copy: VerifyError in a Steam 'n' Rails mixin handler merged into `Train` (`Bad local variable type`); Caupona: `minecraft:caupona:trees_walnut` (a namespaced name used where 1.21.1 expects a bare path, likely a `TreeGrower` name); Maiden's Merrymaking: "Cannot register DeferredRegister to more than one event bus"; Structurize (and MineColonies, Multi-Piston): "old mod on much newer vanilla, missing newest data versions" (`DataVersion` enum check); JER: "Missing registry minecraft:enchantment" at construction (enchantments are a datapack registry in 1.21.1) |
+| Other | SFM (native) `childConfig` reflection into the config library; Patchouli native rejects RebornStorage's 1.20.1 book (`use_resource_pack=false`); Twilight Forest (native) `GrassColorModifier.create` enum extension; Amendments copy (Moonlight `ConfigBuilder.setSynced`); Aether copy (`INBTSynchable`); MythicBotany |
+
+## 6. Next (queued 2026-12-13)
+
+ATM 8 (Minecraft 1.19.2) deep dive after this one. The jars are already copied to `_compat_jars/atm8-1.19.2/` (379). The README lists 1.19.2 as "Planned"
+(plan: `docs/wiki/Legacy-1.16-1.19-Plan.md`), so the 1.19.2 pipeline comes first, built as renames and diffs over the 1.20.1 pipeline.
