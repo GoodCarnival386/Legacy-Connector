@@ -944,16 +944,12 @@ public final class ItemBridge {
         return legacyAttackSpeed(item, org.kylepitcock.legacyconnector.core.LegacyConfig.modernWeaponCombat());
     }
 
-    /** Attacks per second that make the recharge instant (the player's base 4.0 plus this table's offset): the old game's "no cooldown". */
-    static final double NO_COOLDOWN_SPEED = 1024.0D;
-
-    /**
-     * The attack speed a legacy weapon is registered with: the 1.9 table with {@code items.modernCombat}, else {@link #NO_COOLDOWN_SPEED}
-     * with {@code combat.legacyAttacks} (the old game had no cooldown), else NaN (bare hand speed).
-     */
     static double registeredAttackSpeed(Item item, boolean modern, boolean legacyAttacks) {
-        if (modern) return legacyAttackSpeed(item, true);
-        return legacyAttacks ? NO_COOLDOWN_SPEED : Double.NaN;
+        return switch (LegacyCombat1710.mode(modern, legacyAttacks)) {
+            case MODERN_TABLE -> legacyAttackSpeed(item, true);
+            case NO_COOLDOWN -> LegacyCombat1710.NO_COOLDOWN_SPEED;
+            case BARE_HAND -> Double.NaN;
+        };
     }
 
     private static double legacyAttackSpeed(Item item, boolean modern) {
@@ -972,18 +968,7 @@ public final class ItemBridge {
         for (var entry : stack.getOrDefault(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS,
                 net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY).modifiers()) {
             if (entry.attribute().is(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED)
-                    && entry.modifier().amount() == NO_COOLDOWN_SPEED - 4.0D) return true;
-        }
-        return false;
-    }
-
-    /** Whether a tooltip line is the "Attack Speed" attribute line (a translatable whose arguments name the attack speed attribute). */
-    public static boolean isAttackSpeedLine(net.minecraft.network.chat.Component line) {
-        if (line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t) {
-            for (Object arg : t.getArgs()) {
-                if (arg instanceof net.minecraft.network.chat.Component c && c.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents n
-                        && n.getKey().equals("attribute.name.generic.attack_speed")) return true;
-            }
+                    && entry.modifier().amount() == LegacyCombat1710.NO_COOLDOWN_SPEED - 4.0D) return true;
         }
         return false;
     }
@@ -991,7 +976,7 @@ public final class ItemBridge {
     /** Drops the attack speed line of legacy weapons that have no cooldown (the number would only say 1024). */
     public static void hideNoCooldownLine(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) {
         if (!hasNoCooldownSpeed(e.getItemStack())) return;
-        e.getToolTip().removeIf(ItemBridge::isAttackSpeedLine);
+        e.getToolTip().removeIf(LegacyCombat1710::isAttackSpeedLine);
     }
 
     /**
