@@ -179,7 +179,11 @@ public final class Round9Compat {
      */
     public static InteractionResult cauldronInteract(net.minecraft.core.cauldron.CauldronInteraction interaction, BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, ItemStack stack) {
-        ItemInteractionResult result = interaction.interact(state, level, pos, player, hand, stack);
+        return cauldronResult(interaction.interact(state, level, pos, player, hand, stack));
+    }
+
+    /** The 1.21.1 cauldron result as the 1.20.1 {@code InteractionResult}. */
+    public static InteractionResult cauldronResult(ItemInteractionResult result) {
         return switch (result) {
             case SUCCESS -> InteractionResult.SUCCESS;
             case CONSUME -> InteractionResult.CONSUME;
