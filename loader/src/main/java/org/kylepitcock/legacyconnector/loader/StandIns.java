@@ -121,7 +121,7 @@ final class StandIns {
         for (String line : toml.split("\\R")) {
             String t = line.trim();
             if (t.startsWith("[")) {
-                inDeps = t.replace(" ", "").startsWith("[[dependencies.");
+                inDeps = tableHeader(t).startsWith("[[dependencies.");
                 continue;
             }
             if (!inDeps) continue;
@@ -131,6 +131,12 @@ final class StandIns {
         return out;
     }
 
+    /** A TOML table header without spaces and without a trailing comment ({@code [[mods]] #mandatory} is the header of the template mods.toml). */
+    static String tableHeader(String line) {
+        int hash = line.indexOf('#');
+        return (hash >= 0 ? line.substring(0, hash) : line).replace(" ", "").replace("\t", "");
+    }
+
     /** The mod ids a mods.toml declares: {@code modId} keys inside {@code [[mods]]} tables only (dependency tables name other mods). */
     static List<String> declaredModIds(String toml) {
         List<String> out = new ArrayList<>();
@@ -138,7 +144,7 @@ final class StandIns {
         for (String line : toml.split("\\R")) {
             String t = line.trim();
             if (t.startsWith("[")) {
-                inMods = t.replace(" ", "").equals("[[mods]]");
+                inMods = tableHeader(t).equals("[[mods]]");
                 continue;
             }
             if (!inMods) continue;
