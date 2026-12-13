@@ -573,6 +573,37 @@ public final class MiscCompat {
         return values == null ? null : com.google.common.collect.ImmutableMap.copyOf((java.util.Map) values);
     }
 
+    private static volatile java.lang.reflect.Field locationBlock;
+
+    /** {@code LocationPredicate.Builder.setBlock(BlockPredicate)}: 1.21.1 takes a builder; the built predicate goes into the builder's block slot. */
+    public static net.minecraft.advancements.critereon.LocationPredicate.Builder locationSetBlock(net.minecraft.advancements.critereon.LocationPredicate.Builder builder,
+            net.minecraft.advancements.critereon.BlockPredicate predicate) {
+        try {
+            java.lang.reflect.Field field = locationBlock;
+            if (field == null) {
+                field = net.minecraft.advancements.critereon.LocationPredicate.Builder.class.getDeclaredField("block");
+                field.setAccessible(true);
+                locationBlock = field;
+            }
+            field.set(builder, java.util.Optional.ofNullable(predicate));
+            return builder;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot set the block predicate of a location predicate", e);
+        }
+    }
+
+    /** {@code new AbstractPackResources(name, isBuiltin)} (a mod's pack class calling the 1.20.1 super constructor): the pack's location info. */
+    public static net.minecraft.server.packs.PackLocationInfo packLocation(String name, boolean builtin) {
+        return new net.minecraft.server.packs.PackLocationInfo(name, net.minecraft.network.chat.Component.literal(name),
+                builtin ? net.minecraft.server.packs.repository.PackSource.BUILT_IN : net.minecraft.server.packs.repository.PackSource.DEFAULT, java.util.Optional.empty());
+    }
+
+    /** {@code Ingredient.valueFromJson(JsonObject)}: {@code {"item": id}} or {@code {"tag": id}} through the 1.21.1 value codec. */
+    public static net.minecraft.world.item.crafting.Ingredient.Value ingredientValueFromJson(com.google.gson.JsonObject json) {
+        return net.minecraft.world.item.crafting.Ingredient.Value.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json)
+                .getOrThrow(com.google.gson.JsonParseException::new);
+    }
+
     private static volatile java.lang.reflect.Field serializerIds;
 
     /**

@@ -176,6 +176,27 @@ public final class EntityCompat {
         return true;
     }
 
+    /** {@code ItemAttributeModifierEvent.getModifiers()}: the modifiers that apply in the event's slot (the main hand, see {@link #attrEventSlot}), read-only as in 1.20.1. */
+    public static com.google.common.collect.Multimap<Attribute, AttributeModifier> attrEventModifiers(ItemAttributeModifierEvent event) {
+        com.google.common.collect.ImmutableMultimap.Builder<Attribute, AttributeModifier> out = com.google.common.collect.ImmutableMultimap.builder();
+        for (var entry : event.getModifiers()) {
+            if (entry.slot().test(attrEventSlot(event))) out.put(entry.attribute().value(), entry.modifier());
+        }
+        return out.build();
+    }
+
+    /** {@code ItemAttributeModifierEvent.removeModifier(Attribute, AttributeModifier)}: modifiers are keyed by their id now. */
+    public static boolean attrEventRemove(ItemAttributeModifierEvent event, Attribute attribute, AttributeModifier modifier) {
+        return modifier != null && event.removeModifier(HolderCompat.holder(attribute), modifier.id());
+    }
+
+    /** {@code ItemAttributeModifierEvent.removeAttribute(Attribute)}: answers the removed modifiers of the event's slot, as 1.20.1 did. */
+    public static java.util.Collection<AttributeModifier> attrEventRemoveAll(ItemAttributeModifierEvent event, Attribute attribute) {
+        java.util.Collection<AttributeModifier> removed = java.util.List.copyOf(attrEventModifiers(event).get(attribute));
+        event.removeAllModifiersFor(HolderCompat.holder(attribute));
+        return removed;
+    }
+
     public static EquipmentSlot attrEventSlot(ItemAttributeModifierEvent event) {
         return EquipmentSlot.MAINHAND;
     }

@@ -126,4 +126,64 @@ class Triage1201Test implements Opcodes {
         assertNotNull(built);
         assertEquals("(Lnet/minecraft/world/level/block/Block;" + RM + MC + ")V", built.desc);
     }
+
+    @Test
+    void attributeEventReadsAndRemovalsGoToHelpers() {
+        String ev = "net/neoforged/neoforge/event/ItemAttributeModifierEvent";
+        String attr = "Lnet/minecraft/world/entity/ai/attributes/Attribute;";
+        String[][] calls = {
+                {"getModifiers", "()Lcom/google/common/collect/Multimap;", "attrEventModifiers"},
+                {"removeModifier", "(" + attr + "Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;)Z", "attrEventRemove"},
+                {"removeAttribute", "(" + attr + ")Ljava/util/Collection;", "attrEventRemoveAll"}};
+        for (String[] c : calls) {
+            MethodInsnNode call = last(run(new MethodInsnNode(INVOKEVIRTUAL, ev, c[0], c[1], false)));
+            assertNotNull(call, c[0]);
+            assertEquals(MIGRATE + "EntityCompat", call.owner, c[0]);
+            assertEquals(c[2], call.name);
+            assertEquals("(L" + ev + ";" + c[1].substring(1), call.desc);
+        }
+    }
+
+    @Test
+    void locationBlockPredicateAndIngredientValueGoToHelpers() {
+        MethodInsnNode set = last(run(new MethodInsnNode(INVOKEVIRTUAL, "net/minecraft/advancements/critereon/LocationPredicate$Builder", "setBlock",
+                "(Lnet/minecraft/advancements/critereon/BlockPredicate;)Lnet/minecraft/advancements/critereon/LocationPredicate$Builder;", false)));
+        assertNotNull(set);
+        assertEquals(MIGRATE + "MiscCompat", set.owner);
+        assertEquals("locationSetBlock", set.name);
+        MethodInsnNode value = last(run(new MethodInsnNode(INVOKESTATIC, "net/minecraft/world/item/crafting/Ingredient", "valueFromJson",
+                "(Lcom/google/gson/JsonObject;)Lnet/minecraft/world/item/crafting/Ingredient$Value;", false)));
+        assertNotNull(value);
+        assertEquals(MIGRATE + "MiscCompat", value.owner);
+        assertEquals("ingredientValueFromJson", value.name);
+    }
+
+    @Test
+    void packResourcesSuperCallTakesALocationInfo() {
+        ClassNode c = new ClassNode();
+        c.version = V17;
+        c.access = ACC_PUBLIC;
+        c.name = "test/ModPack";
+        c.superName = "net/minecraft/server/packs/AbstractPackResources";
+        MethodNode init = new MethodNode(ACC_PUBLIC, "<init>", "(Ljava/lang/String;)V", null, null);
+        init.instructions.add(new VarInsnNode(ALOAD, 0));
+        init.instructions.add(new VarInsnNode(ALOAD, 1));
+        init.instructions.add(new InsnNode(ICONST_0));
+        init.instructions.add(new MethodInsnNode(INVOKESPECIAL, c.superName, "<init>", "(Ljava/lang/String;Z)V", false));
+        init.instructions.add(new InsnNode(RETURN));
+        init.maxLocals = 2;
+        c.methods.add(init);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(c);
+        Mc1201Migration.apply(c, h);
+        MethodInsnNode superCall = null;
+        boolean converted = false;
+        for (AbstractInsnNode in : init.instructions) {
+            if (in instanceof MethodInsnNode mi && mi.name.equals("<init>")) superCall = mi;
+            if (in instanceof MethodInsnNode mi && mi.name.equals("packLocation")) converted = true;
+        }
+        assertNotNull(superCall);
+        assertEquals("(Lnet/minecraft/server/packs/PackLocationInfo;)V", superCall.desc);
+        assertTrue(converted);
+    }
 }
