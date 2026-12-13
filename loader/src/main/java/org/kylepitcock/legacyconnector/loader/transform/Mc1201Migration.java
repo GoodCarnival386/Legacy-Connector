@@ -624,6 +624,8 @@ public final class Mc1201Migration {
         while (declared(node, draw, hook.desc) != null) draw += "$";
         render.name = originalHook;
         hook.name = draw;
+        // The old render() was final (Patchouli's GuiButtonBook); it is the renderWidget hook now and its subclasses override that (GuiButtonBookEye).
+        render.access &= ~Opcodes.ACC_FINAL;
         for (MethodNode method : node.methods) {
             if (method.instructions == null) continue;
             for (AbstractInsnNode in : method.instructions) {
@@ -818,7 +820,9 @@ public final class Mc1201Migration {
     /** Classes of 1.20.1 that are interfaces in 1.21.1 (DataResult: Datafixer Upper 6 to 8): static calls need an interface method reference. */
     static final java.util.Set<String> CLASSES_THAT_BECAME_INTERFACES = java.util.Set.of("com/mojang/serialization/DataResult", "net/minecraft/client/renderer/texture/atlas/SpriteResourceLoader");
 
-    private static final java.util.Set<String> CLASSES_THAT_WERE_INTERFACES = java.util.Set.of("software/bernie/geckolib/cache/object/GeoBone", "software/bernie/geckolib/core/animatable/model/CoreGeoBone");
+    private static final java.util.Set<String> CLASSES_THAT_WERE_INTERFACES = java.util.Set.of("software/bernie/geckolib/cache/object/GeoBone", "software/bernie/geckolib/core/animatable/model/CoreGeoBone",
+            "software/bernie/geckolib/model/GeoModel", "software/bernie/geckolib/core/animatable/model/CoreGeoModel",
+            "software/bernie/geckolib/cache/object/BakedGeoModel", "software/bernie/geckolib/core/animatable/model/CoreBakedGeoModel");
 
     /**
      * A lambda or method reference for a library functional interface whose method changed its parameters (Architectury's {@code ClientGuiEvent.RenderHud}:
@@ -1138,7 +1142,13 @@ public final class Mc1201Migration {
             castClientReceiver(m, call, rule.owner());
         }
         if (call.getOpcode() != Opcodes.INVOKESTATIC && hd.startsWith("(Ljava/lang/Object;") && call.desc.startsWith("()")) dropReceiverCast(m, call);
-        m.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, rule.helper(), rule.helperName(), hd, false));
+        MethodInsnNode replaced = new MethodInsnNode(Opcodes.INVOKESTATIC, rule.helper(), rule.helperName(), hd, false);
+        m.instructions.set(call, replaced);
+        // a helper that cannot name the library type it returns (the layer does not compile against it) answers Object: the caller gets its own type back
+        if (helperReturn.getSort() == Type.OBJECT && helperReturn.getInternalName().equals("java/lang/Object")
+                && oldReturn.getSort() == Type.OBJECT && !oldReturn.getInternalName().equals("java/lang/Object")) {
+            m.instructions.insert(replaced, new TypeInsnNode(Opcodes.CHECKCAST, oldReturn.getInternalName()));
+        }
         return true;
     }
 
@@ -1387,7 +1397,7 @@ public final class Mc1201Migration {
             // Not when an ancestor declares the old method too: its 1.21.1-shaped method is then the bridge generated for it, which dispatches
             // back into this class's old override (the override's own super call already runs the ancestor's code), so every line a
             // tooltip or similar collector method adds came out twice.
-            boolean callSuper = !isInterface && h.declaredIn(node.superName, b.newName(), b.newDesc()) == Origin.MOD
+            boolean callSuper = !isInterface && h.declaredInLegacyJars(node.superName, b.newName(), b.newDesc()) == Origin.MOD
                     && h.declaredIn(node.superName, b.oldName(), b.oldDesc()) != Origin.MOD;
             MethodNode bridge = bridge(node, old, b, callSuper);
             if (bridge == null) continue;
