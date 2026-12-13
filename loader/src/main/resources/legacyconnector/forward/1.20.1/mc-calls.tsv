@@ -1428,6 +1428,8 @@ net/minecraft/world/level/block/FlowerPotBlock	$set$potted	(Lnet/minecraft/world
 net/minecraft/data/worldgen/features/FeatureUtils	createKey	(Ljava/lang/String;)Lnet/minecraft/resources/ResourceKey;	WorldgenKeys1201	configuredFeature	-
 net/minecraft/data/worldgen/placement/PlacementUtils	createKey	(Ljava/lang/String;)Lnet/minecraft/resources/ResourceKey;	WorldgenKeys1201	placedFeature	-
 net/minecraft/data/worldgen/Pools	createKey	(Ljava/lang/String;)Lnet/minecraft/resources/ResourceKey;	WorldgenKeys1201	templatePool	-
+# IntProvider.codec(min, max, codec) (bounds check around a provider codec) is validateCodec in 1.21.1, same arguments
+net/minecraft/util/valueproviders/IntProvider	codec	(IILcom/mojang/serialization/Codec;)Lcom/mojang/serialization/Codec;	=	validateCodec
 net/minecraft/world/entity/ai/attributes/AttributeModifier	<init>	(Ljava/util/UUID;Ljava/util/function/Supplier;DLnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation;)V	Round19Compat	newModifier
 net/minecraft/world/entity/projectile/ThrownTrident	$get$tridentItem	()Lnet/minecraft/world/item/ItemStack;	Round19Compat	tridentItem	-
 net/minecraft/gametest/framework/TestFunction	<init>	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/world/level/block/Rotation;IJZIILjava/util/function/Consumer;)V	Round19Compat	newTestFunction
