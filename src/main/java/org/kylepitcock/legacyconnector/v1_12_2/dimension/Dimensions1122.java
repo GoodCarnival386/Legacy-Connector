@@ -42,7 +42,9 @@ public final class Dimensions1122 {
     public static ResourceLocation id(int dimension) {
         ResourceLocation known = KEYS.get(dimension);
         if (known != null) return known;
-        DimensionType type = dimension >= -1 && dimension <= 1 ? null : DimensionManager.getProviderType(dimension);
+        // an id no mod registered (a modern level's number) has no provider: its key is the plain one, not an exception
+        DimensionType type = dimension >= -1 && dimension <= 1 || !DimensionManager.isDimensionRegistered(dimension) ? null
+                : DimensionManager.getProviderType(dimension);
         ResourceLocation key = null;
         String mod = null, source = "derived";
         Class<?> provider = type == null ? null : type.mcc$providerClass();

@@ -1539,7 +1539,8 @@ public final class CoremodSites {
             // living entity that is no EntityLiving, which the patched 1.7.10 class never passed it) does not apply to that value
             for (int i = 0; i < types.length; i++) if (from[i] >= 0 && narrowed[i] == null && !types[i].isPrimitive()) narrowed[i] = types[i];
             method.setAccessible(true);
-            MethodHandle handle = MethodHandles.lookup().unreflect(method);
+            // fixed arity: a varargs hook (RandomPatches' particle hook ends in int...) would otherwise take its array as one element to collect
+            MethodHandle handle = MethodHandles.lookup().unreflect(method).asFixedArity();
             handle = handle.asType(handle.type().generic().changeReturnType(Object.class)).asSpreader(Object[].class, types.length)
                     .asType(MethodType.methodType(Object.class, Object[].class));
             return new Bound(className + "." + l.name + l.desc, handle, from, narrowed, fixed, combiner, owner.getClassLoader(), combiner ? null : guardOf(owner, method, from, offered), l.op);
