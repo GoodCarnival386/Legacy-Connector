@@ -144,7 +144,12 @@ public final class Dimensions1122 {
     public static ResourceKey<Level> alias(ResourceKey<Level> key) {
         if (key == null) return null;
         Integer id = plainIdOf(key.location());
-        if (id == null || DimensionManager.getProviderType(id) == null) return null;
+        if (id == null) return null;
+        try {
+            if (DimensionManager.getProviderType(id) == null) return null;
+        } catch (RuntimeException e) {
+            return null; // an unknown id throws in 1.12.2: no alias
+        }
         ResourceLocation current = id(id);
         return current.equals(key.location()) ? null : ResourceKey.create(Registries.DIMENSION, current);
     }
