@@ -214,10 +214,42 @@ final class Mixin1201 {
                 return 0;
             }
         }
+        // an @Overwrite whose target method is gone or reshaped fails the WHOLE mixin at apply time ("was not located in the target class"): the method alone goes
+        removeUnlocatedOverwrites(node, targets, new McHostIndex1201(h), st);
         // target proof: every injector against the 1.21.1 classes; added parameters re-signed, gone or unrepairable injections removed one by one
         int before = st.repair.handlersChanged;
         InjectionRepair.run(node, targets, new McHostIndex1201(h), hints, st.repair);
         return st.repair.handlersChanged - before;
+    }
+
+    private static final String OVERWRITE = "Lorg/spongepowered/asm/mixin/Overwrite;";
+
+    /**
+     * {@code @Overwrite} methods whose target is proven absent from the 1.21.1 class (no method of that name, or none with that descriptor): Mixin refuses the
+     * whole mixin class for one of them, so each is removed (the call sites of the mod keep linking to nothing; nobody calls an overwrite directly). Overwrites that
+     * name aliases, or whose class has several targets, stay: nothing is claimed.
+     */
+    static int removeUnlocatedOverwrites(ClassNode node, List<String> targets, org.kylepitcock.legacyconnector.loader.transform.mixin1201.HostIndex idx, Stats st) {
+        if (targets.size() != 1 || !idx.hasClass(targets.get(0))) return 0;
+        int removed = 0;
+        for (java.util.Iterator<MethodNode> it = node.methods.iterator(); it.hasNext(); ) {
+            MethodNode m = it.next();
+            AnnotationNode ow = find(m.invisibleAnnotations, OVERWRITE);
+            if (ow == null) ow = find(m.visibleAnnotations, OVERWRITE);
+            if (ow == null || ow.values != null && ow.values.contains("aliases")) continue;
+            org.kylepitcock.legacyconnector.loader.transform.mixin1201.HostIndex.Lookup lk = idx.methods(targets.get(0), m.name);
+            if (lk == null) continue;
+            String why = null;
+            if (lk.gone()) why = "method " + m.name + " does not exist in " + targets.get(0).replace('/', '.') + " (1.21.1)";
+            else if (!lk.declared().isEmpty() && !lk.declared().contains(m.desc)) why = "signature of " + m.name + m.desc + " changed in 1.21.1";
+            if (why == null) continue;
+            it.remove();
+            removed++;
+            st.repair.dropped++;
+            st.repair.droppedTargets.add("method\t" + targets.get(0) + "." + m.name + m.desc + "\t" + why + "\tOverwrite;");
+            st.repair.notes.add("Mixin " + node.name + ": @Overwrite " + m.name + m.desc + " dropped: " + why + " (that method keeps vanilla's behaviour; the rest of the mixin applies)");
+        }
+        return removed;
     }
 
     /**
@@ -993,6 +1025,11 @@ final class Mixin1201 {
             for (int i = 0; i + 1 < a.values.size(); i += 2) {
                 if ("require".equals(a.values.get(i)) && a.values.get(i + 1) instanceof Integer n && n > 0) {
                     a.values.set(i + 1, 0);
+                    ctx.st.requireRemoved++;
+                }
+                // allow = N (at most N injection points) throws when 1.21.1 offers more of the same shape: unlimited
+                if ("allow".equals(a.values.get(i)) && a.values.get(i + 1) instanceof Integer n && n >= 0) {
+                    a.values.set(i + 1, -1);
                     ctx.st.requireRemoved++;
                 }
             }
