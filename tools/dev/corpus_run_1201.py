@@ -97,6 +97,34 @@ def jar_info(path):
 LANG_NATIVES = {"kotlinforforge": "kotlin-for-forge"}
 
 
+def native_deps(path):
+    """Required mod ids of a native 1.21.1 build (its neoforge.mods.toml, type "required" by default), less its own and nested ids: a native
+    library brought in for a 1.20.1 mod may itself need another library."""
+    try:
+        with zipfile.ZipFile(path) as z:
+            t = tomllib.loads(z.read("META-INF/neoforge.mods.toml").decode("utf-8", "replace"))
+            nested = set()
+            for n in z.namelist():
+                if n.startswith("META-INF/jarjar/") and n.endswith(".jar"):
+                    try:
+                        with zipfile.ZipFile(io.BytesIO(z.read(n))) as zz:
+                            tt = tomllib.loads(zz.read("META-INF/neoforge.mods.toml").decode("utf-8", "replace"))
+                            nested |= {m["modId"] for m in tt.get("mods", []) if m.get("modId")}
+                    except Exception:
+                        pass
+    except Exception:
+        return set()
+    own = {m["modId"] for m in t.get("mods", []) if m.get("modId")} | nested
+    deps = set()
+    for lst in (t.get("dependencies") or {}).values():
+        if not isinstance(lst, list):
+            continue
+        for d in lst:
+            if d.get("type", "required") == "required" and d.get("modId") and d["modId"].lower() not in BUILTIN:
+                deps.add(d["modId"])
+    return deps - own
+
+
 def lib_packages(ndir, libs):
     """{library mod id: set of 3-segment package prefixes} from the native 1.21.1 builds already in ndir (their own classes, not nested jars)."""
     out = {}
@@ -723,6 +751,17 @@ def main():
     resfile = out / "results.json"
     results = json.loads(resfile.read_text()) if resfile.exists() else {}
 
+    def add_native(d, natives):
+        """The native build of library d and, through its own required libraries, theirs; False when d has none."""
+        nj = native_jar(libs.get(d) or LANG_NATIVES[d], ndir) if (d in libs or d in LANG_NATIVES) else None
+        if not nj:
+            return False
+        if nj not in natives:
+            natives[nj] = 1
+            for nd in sorted(native_deps(nj)):
+                add_native(nd, natives)  # one it cannot find is left to the start to report: the seed is not "missing-dep" for it
+        return True
+
     def closure(seed):
         jars, natives, missing, todo = {}, {}, [], [seed]
         while todo:
@@ -731,9 +770,8 @@ def main():
                 continue
             jars[p] = 1
             for d in index[p]["deps"]:
-                nj = native_jar(libs.get(d) or LANG_NATIVES[d], ndir) if (d in libs or d in LANG_NATIVES) else None
-                if nj:
-                    natives[nj] = 1
+                if add_native(d, natives):
+                    pass
                 elif d in by_id:
                     todo.append(by_id[d])
                 else:
