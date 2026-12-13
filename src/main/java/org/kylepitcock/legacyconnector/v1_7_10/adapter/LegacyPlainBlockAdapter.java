@@ -336,6 +336,12 @@ public class LegacyPlainBlockAdapter extends net.minecraft.world.level.block.Blo
     }
 
     @Override
+    public float getFriction(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos, net.minecraft.world.entity.Entity entity) {
+        LegacyBlockCore c = core;
+        return c == null ? super.getFriction(state, level, pos, entity) : c.getFriction(state, level, pos, entity);
+    }
+
+    @Override
     public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
         LegacyBlockCore c = core;
         return c == null ? super.getExplosionResistance(state, level, pos, explosion) : c.getExplosionResistance(state, level, pos, explosion);
@@ -636,6 +642,11 @@ public class LegacyPlainBlockAdapter extends net.minecraft.world.level.block.Blo
     @Override
     public int mcc$super$getExpDrop(BlockState state, LevelAccessor level, BlockPos pos, net.minecraft.world.level.block.entity.BlockEntity blockEntity, net.minecraft.world.entity.Entity breaker, net.minecraft.world.item.ItemStack tool) {
         return super.getExpDrop(state, level, pos, blockEntity, breaker, tool);
+    }
+
+    @Override
+    public float mcc$super$getFriction(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos, net.minecraft.world.entity.Entity entity) {
+        return super.getFriction(state, level, pos, entity);
     }
 
     @Override

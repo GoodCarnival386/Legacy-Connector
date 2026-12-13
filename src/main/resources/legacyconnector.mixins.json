@@ -226,6 +226,8 @@
     "PaneConnectHookMixin",
     "SkeletonSpawnedHookMixin",
     "SpiderSpawnedHookMixin",
+    "NoiseSurfaceHookMixin",
+    "VillagerOffersHookMixin",
     "VillagerSoundHookMixin",
     "ZombieSpawnedHookMixin",
     "HungerEffectExhaustionHookMixin",

@@ -1548,6 +1548,12 @@ public final class LegacyBlockCore {
         }
     }
 
+    /** 1.7.10 read the public {@code slipperiness} field each time something moved over the block, so a mod may change it at any time. */
+    @HostOverride
+    public float getFriction(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos, net.minecraft.world.entity.Entity entity) {
+        return legacy.slipperiness;
+    }
+
     /** Forge 1.7.10: an explosion asked the block at its position (warded blocks, reinforced metadata). */
     @HostOverride
     public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
