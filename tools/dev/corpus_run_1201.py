@@ -1,0 +1,576 @@
+#!/usr/bin/env python3
+"""Run-time measurement of a folder of Forge 1.20.1 jars: which mods load on the headless server, and what the first failure of each one is.
+
+usage: corpus_run_1201.py <jar-dir> [<jar-dir> ...] [--batch 1] [--only frag,frag] [--skip-done] [--out build/devtools/c1201] [--autostop 60]
+                          [--native-dir DIR] [--timeout 600] [--limit N]
+
+Portable (macOS/Linux; measure_1201.py + verify.sh need Windows and the ATM 9 folder). The jars are only read. For every mod (a jar of the jar dirs that is
+not only a library of another) it builds an isolated server directory `run-corpus1201/r<n>` with the mod, the 1.20.1 jars of its required dependencies
+(closure over mods.toml, newest version) in mods/1.20.1/ and, for the libraries in loader/.../forward/1.20.1/libraries.tsv, the native NeoForge 1.21.1 build
+(downloaded from Modrinth once into --native-dir, default <jar-dir>/../test-mods-1201-native), in mods/. Then it starts `./gradlew runServerSubTest`.
+
+--batch N puts N seed mods (plus their closure) into one start; a start that fails names the failed mods (FML "Loading errors encountered"), their jars are
+removed and the start repeats (the "iteration" of the result), so one start measures N mods in about the time of 2-4 starts. A start that fails without naming a
+mod is bisected. --batch 1 (default) is the cleanest signal (a failure is always that mod's), batches are faster.
+
+Result: <out>/results.json, one record per seed mod: status loads | fails | missing-dep (a required mod is not in the jar dirs, not a layer defect) | stuck,
+`phase`, `cause` (the FML error lines), `trace` (the first lines of the exception), `content` (blocks, items, entities, block entity types registered) when it
+loaded, `warn` (counts of notable log lines of a single-mod start). Logs of every start are kept in <out>/logs. Group the causes with
+tools/dev/classify_runtime_1201.py <out>/results.json (the one-command measurement is in tools/dev/agent-tasks/1201-gaps.md).
+
+Server lock: each start takes one of the three /tmp/legacyconnector-server.lock slots (tools/dev/agent-tasks/BRIEF.md) and always releases it.
+"""
+import argparse, io, json, os, pathlib, random, re, shutil, signal, socket, subprocess, time, urllib.parse, urllib.request, zipfile
+
+try:
+    import tomllib
+except ImportError:
+    import tomli as tomllib  # type: ignore
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+LIBS_TSV = ROOT / "loader/src/main/resources/legacyconnector/forward/1.20.1/libraries.tsv"
+BUILTIN = {"minecraft", "forge", "neoforge", "java", "mixin", "mixinextras", "javafml", "lowcodefml"}
+LOCKS = ["/tmp/legacyconnector-server.lock", "/tmp/legacyconnector-server.lock.2", "/tmp/legacyconnector-server.lock.3"]
+API = "https://api.modrinth.com/v2"
+UA = {"User-Agent": "legacyconnector-corpus-run"}
+
+
+# ---------------------------------------------------------------- jar index
+def read_mods_toml(z):
+    try:
+        raw = z.read("META-INF/mods.toml").decode("utf-8", "replace")
+    except KeyError:
+        return None
+    try:
+        return tomllib.loads(raw)
+    except Exception:
+        return None
+
+
+def jar_info(path):
+    """{ids, version, deps (required mod ids)} of a jar and of the jars nested in META-INF/jarjar; None for a non-mod."""
+    try:
+        z = zipfile.ZipFile(path)
+    except Exception:
+        return None
+    with z:
+        t = read_mods_toml(z)
+        if t is None:
+            return None
+        ids, deps, ver = set(), set(), ""
+        for m in t.get("mods", []):
+            if m.get("modId"):
+                ids.add(m["modId"])
+                ver = ver or str(m.get("version", ""))
+        for owner, lst in (t.get("dependencies") or {}).items():
+            if not isinstance(lst, list):
+                continue
+            for d in lst:
+                req = d.get("mandatory", d.get("type", "")) in (True, "required")
+                if req and d.get("modId") and d["modId"].lower() not in BUILTIN:
+                    deps.add(d["modId"])
+        for n in z.namelist():
+            if n.startswith("META-INF/jarjar/") and n.endswith(".jar"):
+                try:
+                    with zipfile.ZipFile(io.BytesIO(z.read(n))) as zz:
+                        for m in (read_mods_toml(zz) or {}).get("mods", []):
+                            if m.get("modId"):
+                                ids.add(m["modId"])
+                except Exception:
+                    pass
+        deps -= ids
+        loader = str(t.get("modLoader", "javafml"))
+        if loader in LANG_NATIVES:
+            deps.add(loader)
+        return {"ids": ids, "deps": deps, "version": ver}
+
+
+LANG_NATIVES = {"kotlinforforge": "kotlin-for-forge"}  # modLoader values other than javafml/lowcodefml: the native 1.21.1 language provider
+
+
+def vkey(v):
+    return [(0, int(x)) if x.isdigit() else (1, x) for x in re.split(r"[.\-+_]", v)]
+
+
+def load_libs():
+    out = {}
+    for l in LIBS_TSV.read_text(encoding="utf-8").splitlines():
+        if l.startswith("#") or not l.strip():
+            continue
+        c = l.split("\t")
+        out[c[0]] = c[2].rstrip("/").rsplit("/", 1)[-1]
+    return out
+
+
+def http(url):
+    for a in range(4):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=90) as r:
+                return r.read()
+        except Exception:
+            if a == 3:
+                return None
+            time.sleep(2 * (a + 1))
+
+
+DEV_NEOFORGE = (21, 1, 258)  # the NeoForge of the dev environment (build.gradle neo_version); a native library asking for more does not start
+
+
+def neoforge_floor(jar_bytes):
+    """Lowest NeoForge version the jar's neoforge.mods.toml asks for, as a tuple (0 if unknown)."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(jar_bytes)) as z:
+            t = tomllib.loads(z.read("META-INF/neoforge.mods.toml").decode("utf-8", "replace"))
+        for lst in (t.get("dependencies") or {}).values():
+            for d in lst:
+                if d.get("modId") == "neoforge":
+                    m = re.match(r"[\[(]\s*([\d.]+)", str(d.get("versionRange", "")))
+                    if m:
+                        return tuple(int(x) for x in m.group(1).split(".") if x.isdigit())
+    except Exception:
+        pass
+    return (0,)
+
+
+def native_jar(slug, ndir):
+    """The newest NeoForge 1.21.1 build of a Modrinth project that starts on the dev NeoForge, cached in ndir (None if there is none)."""
+    cached = sorted(ndir.glob(slug + "__*.jar"))
+    if cached:
+        return cached[-1]
+    q = urllib.parse.urlencode({"game_versions": json.dumps(["1.21.1"]), "loaders": json.dumps(["neoforge"])})
+    raw = http("%s/project/%s/version?%s" % (API, slug, q))
+    vs = json.loads(raw) if raw else []
+    for v in vs[:10]:
+        f = next((x for x in v["files"] if x.get("primary")), v["files"][0])
+        data = http(f["url"])
+        if not data:
+            continue
+        if neoforge_floor(data) > DEV_NEOFORGE:
+            continue
+        ndir.mkdir(parents=True, exist_ok=True)
+        dest = ndir / (slug + "__" + f["filename"])
+        dest.write_bytes(data)
+        return dest
+    return None
+
+
+# ---------------------------------------------------------------- server run
+def free_port():
+    for _ in range(100):
+        p = random.randrange(26000, 32000)
+        try:
+            for q in (p, p + 1):
+                with socket.socket() as s:
+                    s.bind(("", q))
+            return p
+        except OSError:
+            continue
+    return 25999
+
+
+HELD = []
+
+
+def release_lock(*_):
+    while HELD:
+        lk = HELD.pop()
+        try:
+            os.remove(lk + "/owner")
+        except OSError:
+            pass
+        try:
+            os.rmdir(lk)
+        except OSError:
+            pass
+    if _:
+        raise SystemExit(143)
+
+
+signal.signal(signal.SIGTERM, release_lock)
+signal.signal(signal.SIGINT, release_lock)
+
+
+def take_lock():
+    while True:
+        for s in LOCKS:
+            try:
+                os.mkdir(s)
+                HELD.append(s)
+                pathlib.Path(s, "owner").write_text("corpus_run_1201 pid %d in %s\n" % (os.getpid(), ROOT))
+                return s
+            except FileExistsError:
+                continue
+        time.sleep(30)
+
+
+def kill_servers_in(run_dir):
+    me = str(run_dir)
+    for pid in subprocess.run(["pgrep", "-f", "serverSubTestRunProgramArgs"], capture_output=True, text=True).stdout.split():
+        cwd = subprocess.run(["lsof", "-a", "-d", "cwd", "-p", pid, "-Fn"], capture_output=True, text=True).stdout
+        if ("n" + me) in cwd.splitlines():
+            subprocess.run(["kill", pid])
+            time.sleep(3)
+            subprocess.run(["kill", "-9", pid], stderr=subprocess.DEVNULL)
+
+
+def start(run_dir, autostop, timeout):
+    lock = take_lock()
+    t0 = time.time()
+    try:
+        glog = run_dir.parent / (run_dir.name + "-gradle.log")
+        env = dict(os.environ)
+        if "JAVA_HOME" not in env:
+            env["JAVA_HOME"] = subprocess.run(["/usr/libexec/java_home", "-v", "21"], capture_output=True, text=True).stdout.strip()
+        with open(glog, "w") as out:
+            p = subprocess.Popen(["./gradlew", "runServerSubTest", "-q", "-PsubTestDir=" + str(run_dir), "-PautostopTicks=%d" % autostop],
+                                 cwd=ROOT, env=env, stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
+            try:
+                p.wait(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                kill_servers_in(run_dir)
+                p.kill()
+        kill_servers_in(run_dir)
+        log = run_dir / "logs/latest.log"
+        text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
+        return text, glog.read_text(encoding="utf-8", errors="replace") if glog.exists() else "", time.time() - t0
+    finally:
+        release_lock()
+
+
+def setup(run_dir, jars, natives, port):
+    shutil.rmtree(run_dir, ignore_errors=True)
+    (run_dir / "mods").mkdir(parents=True)
+    for j in jars:  # like a player's mods folder: the 1.20.1 jars and the native 1.21.1 ones side by side (jars NeoForge itself accepts are found only there)
+        shutil.copy2(j, run_dir / "mods" / j.name)
+    for j in natives:
+        shutil.copy2(j, run_dir / "mods" / j.name)
+    (run_dir / "eula.txt").write_text("eula=true\n")
+    (run_dir / "server.properties").write_text(
+        "server-port=%d\nquery.port=%d\nonline-mode=false\nlevel-seed=1710\nlevel-type=minecraft\\:normal\nview-distance=3\nsimulation-distance=3\n"
+        "max-tick-time=-1\nenable-rcon=false\nspawn-protection=0\nenforce-secure-profile=false\n" % (port, port))
+
+
+# ---------------------------------------------------------------- log parsing
+def failed_mods(text):
+    """{mod id: cause} from FML's "Loading errors encountered:" block (cause = the error line plus the first exception line under it)."""
+    out = {}
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        if "Loading errors encountered:" not in line:
+            continue
+        for j in range(i + 1, len(lines)):
+            hit = re.match(r"^\t- (.*)$", lines[j])
+            if not hit:
+                if lines[j].strip() == "" or lines[j].startswith("\tat "):
+                    break
+                continue
+            msg = hit.group(1)
+            ident = re.search(r"\(([\w.\-]+)\) has failed to load correctly", msg) or re.search(r"\(([\w.\-]+)\) encountered an error", msg)
+            req = re.match(r"Mod (\S+) requires", msg)
+            key = ident.group(1) if ident else (req.group(1) if req else msg[:60])
+            cause = msg
+            if j + 1 < len(lines) and lines[j + 1].startswith("\t  "):
+                cause += " :: " + lines[j + 1].strip()
+            out.setdefault(key, cause[:400])
+        break
+    return out
+
+
+HOST_FRAME = {"minecraft", "neoforge", "legacyconnector", "fml_loader", "fml_core", "neoforgespi", "java"}
+
+
+def crash_mods(known_ids, *texts):
+    """Mods named by a start-killing exception that FML does not list: a mixin that cannot be applied while a class loads, or an exception of a mod's code
+    (a soft-linked stand-in executed, a failed world load) that stops the server. {mod id: cause}; the mod is the one named by the mixin message
+    ("from mod X") or, else, the first stack frame in a mod's own class (TRANSFORMER/<modid>@version/...)."""
+    out = {}
+    for text in texts:
+        lines = text.splitlines()
+        for i, l in enumerate(lines):
+            m = re.search(r"from mod (\S+)", l)
+            if m and m.group(1) in known_ids and ("Attach error" in l or "Mixin" in l or "mixin" in l):
+                chain = [x.strip() for x in lines[max(0, i - 40):i + 14] if re.match(r"\s*(Caused by|Exception in thread)", x)]
+                out.setdefault(m.group(1), ("mixin crash: " + l.strip()[:260] + " || " + " | ".join(c[:160] for c in chain[-3:]))[:900])
+        for i, l in enumerate(lines):
+            if "Failed to start the minecraft server" in l or "Exception in thread" in l or "Encountered an unexpected exception" in l:
+                for j in range(i + 1, min(i + 120, len(lines))):
+                    m = re.search(r"TRANSFORMER/([a-z0-9_]+)@", lines[j])
+                    if m and m.group(1) in known_ids and m.group(1) not in HOST_FRAME:
+                        exc = [x.strip() for x in lines[i + 1:i + 40] if re.match(r"\s*(Caused by|[\w.$]+(Exception|Error)\b)", x)]
+                        out.setdefault(m.group(1), ("server start failed: " + " | ".join(e[:200] for e in exc[:3]) + " || frame " + lines[j].strip()[:140])[:900])
+                        break
+                break
+    return out
+
+
+def phase_of(text):
+    hit = None
+    for m in re.finditer(r"Failed to wait for future ([\w ]+), (\d+) errors? found", text):
+        hit = m.group(1)
+    if hit:
+        return hit
+    return "pre-loading" if "Error during pre-loading phase" in text else "start"
+
+
+def trace_for(text, mod_id):
+    """First lines of the exception chain of a failed mod (exception, Caused by, first frames) from the log text."""
+    lines = text.splitlines()
+    for i, l in enumerate(lines):
+        if re.search(r"\(%s\) (has failed to load|encountered an error)" % re.escape(mod_id), l) or ("failed during" in l and mod_id in l):
+            seg = lines[i + 1:i + 60]
+            keep = [s.strip() for s in seg if re.match(r"\s*(Caused by|[\w.$]+(Exception|Error)\b|at )", s)]
+            return " | ".join(keep[:6])[:700]
+    return ""
+
+
+def content_counts(text):
+    out = {}
+    for m in re.finditer(r"^\s+([\w.\-]+): (\d+) blocks, (\d+) items, (\d+) entities, (\d+) block entity types", text, re.M):
+        out[m.group(1)] = [int(m.group(i)) for i in range(2, 6)]
+    return out
+
+
+WARN = [
+    ("mixin-skipped", re.compile(r"skipp(ed|ing) (\d+ )?mixin|mixin .* (dropped|skipped)|Mixin1201.*(drop|skip)", re.I)),
+    ("soft-link", re.compile(r"soft[- ]link", re.I)),
+    ("data-error", re.compile(r"Couldn't parse data file|Failed to load recipe|Parsing error loading recipe|loot table.*(error|invalid)", re.I)),
+    ("mixin-error", re.compile(r"InvalidMixinException|MixinApplyError|Mixin apply failed|Critical injection failure", re.I)),
+]
+
+
+def warn_counts(text):
+    out = {}
+    for l in text.splitlines():
+        if "/ERROR]" not in l and "/WARN]" not in l and "/FATAL]" not in l:
+            continue
+        for k, rx in WARN:
+            if rx.search(l):
+                out[k] = out.get(k, 0) + 1
+    return out
+
+
+def report_blocks(path):
+    """{jar name: {unresolved: n, notes: [...]}} from logs/legacyconnector-report.txt (one block per jar: header line, indented notes) plus the per-mod
+    'Runtime problems' lines at the end."""
+    out = {}
+    if not path.exists():
+        return out
+    cur = None
+    tail = []
+    for l in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        if l and not l[0].isspace() and ".jar" in l and "[" in l:
+            cur = out.setdefault(l.split("  [")[0].strip(), {"unresolved": 0, "notes": []})
+        elif l.startswith("Runtime problems"):
+            cur = None
+            tail = []
+        elif cur is not None and l.strip():
+            m = re.search(r"(\d+) unresolved link", l)
+            if m:
+                cur["unresolved"] = int(m.group(1))
+            if re.search(r"skipp|drop|fail|unresolved|stand-in|degrad", l, re.I):
+                cur["notes"].append(l.strip()[:300])
+        elif cur is None and l.strip().startswith(("problem", "census")) is False and l.strip():
+            tail.append(l.strip()[:300])
+    out["__runtime__"] = tail[:200]
+    return out
+
+
+def diagnose(text, glog):
+    if "FAILED TO BIND TO PORT" in text:
+        return "port in use"
+    ml = re.search(r"Missing language (\S+) version \S+ wanted by (\S+)", text)
+    if ml:
+        return "missing language provider %s wanted by %s" % (ml.group(1), ml.group(2))
+    for l in glog.splitlines():
+        if re.match(r"> Task \S+ FAILED", l) or l.startswith("FAILURE: Build failed"):
+            return "gradle: " + l[:200]
+    if not text:
+        return "no server log"
+    fatal = [l for l in text.splitlines() if "/FATAL]" in l or "Encountered an unexpected exception" in l or "Exception in thread" in l]
+    if fatal:
+        return fatal[0][:300]
+    if "Done (" not in text:
+        return "server never printed Done"
+    return ""
+
+
+# ---------------------------------------------------------------- main
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("dirs", nargs="+")
+    ap.add_argument("--batch", type=int, default=1)
+    ap.add_argument("--only", default="")
+    ap.add_argument("--out", default=str(ROOT / "build/devtools/c1201"))
+    ap.add_argument("--autostop", type=int, default=60)
+    ap.add_argument("--timeout", type=int, default=600)
+    ap.add_argument("--native-dir", default="")
+    ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--baseline", default="", help="TSV of jar names that must load (tools/dev/1201-corpus-baseline.tsv); after the run, prints every one that does not; --write-baseline rewrites it from the results")
+    ap.add_argument("--write-baseline", action="store_true")
+    ap.add_argument("--skip-done", action="store_true", help="skip seed mods already in <out>/results.json")
+    a = ap.parse_args()
+    out = pathlib.Path(a.out)
+    (out / "logs").mkdir(parents=True, exist_ok=True)
+    ndir = pathlib.Path(a.native_dir) if a.native_dir else pathlib.Path(a.dirs[0]).resolve().parent / "test-mods-1201-native"
+    libs = load_libs()
+
+    index = {}
+    for d in a.dirs:
+        for p in sorted(pathlib.Path(d).resolve().rglob("*.jar")):
+            n = p.name.lower()
+            if "fabric" in n and "forge" not in n:
+                continue
+            info = jar_info(p)
+            if info and info["ids"]:
+                index[p] = info
+    by_id = {}
+    for p, i in index.items():
+        for mid in i["ids"]:
+            if mid not in by_id or vkey(i["version"]) > vkey(index[by_id[mid]]["version"]):
+                by_id[mid] = p
+    used_as_dep = set()
+    for i in index.values():
+        used_as_dep |= i["deps"]
+    resfile = out / "results.json"
+    results = json.loads(resfile.read_text()) if resfile.exists() else {}
+
+    def closure(seed):
+        jars, natives, missing, todo = {}, {}, [], [seed]
+        while todo:
+            p = todo.pop()
+            if p in jars:
+                continue
+            jars[p] = 1
+            for d in index[p]["deps"]:
+                nj = native_jar(libs.get(d) or LANG_NATIVES[d], ndir) if (d in libs or d in LANG_NATIVES) else None
+                if nj:
+                    natives[nj] = 1
+                elif d in by_id:
+                    todo.append(by_id[d])
+                else:
+                    missing.append(d)
+        return list(jars), list(natives), missing
+
+    if a.only:
+        fr = [f.lower() for f in a.only.split(",")]
+        seeds = [p for p in index if any(f in p.name.lower() for f in fr)]
+    else:
+        seeds = [p for p, i in index.items() if not (i["ids"] <= used_as_dep)]
+    seeds = [p for p in seeds if not (a.skip_done and p.name in results)]
+    if a.limit:
+        seeds = seeds[:a.limit]
+    print("seeds: %d (of %d jars)" % (len(seeds), len(index)), flush=True)
+
+    counter = [0]
+
+    def merge(rec):
+        for s, r in rec.items():
+            r["jar"] = s.name
+            r["ids"] = sorted(index[s]["ids"])
+            results[s.name] = r
+        resfile.write_text(json.dumps(results, indent=1))
+
+    def measure(batch):
+        rec, info = {}, {}
+        for s in batch:
+            info[s] = closure(s)
+            if info[s][2]:
+                rec[s] = {"status": "missing-dep", "cause": "needs " + ", ".join(sorted(set(info[s][2])))}
+        live = [s for s in batch if s not in rec]
+        for it in range(40):
+            if not live:
+                break
+            jars, natives = {}, {}
+            for s in live:
+                jars.update(dict.fromkeys(info[s][0]))
+                natives.update(dict.fromkeys(info[s][1]))
+            counter[0] += 1
+            rd = ROOT / "run-corpus1201" / ("r%d" % counter[0])
+            setup(rd, list(jars), list(natives), free_port())
+            text, glog, secs = start(rd, a.autostop, a.timeout)
+            failed = failed_mods(text)
+            if not failed:
+                failed = crash_mods(set(by_id), glog, text)
+            print("  start %d (%d seeds, %d jars, %ds): %d failed %s" % (counter[0], len(live), len(jars), secs, len(failed), ", ".join(sorted(failed))[:120]), flush=True)
+            if (rd / "logs/latest.log").exists():
+                shutil.copy2(rd / "logs/latest.log", out / "logs" / ("r%d.log" % counter[0]))
+            if (rd / "logs/legacyconnector-report.txt").exists():
+                shutil.copy2(rd / "logs/legacyconnector-report.txt", out / "logs" / ("r%d.report.txt" % counter[0]))
+            if not failed:
+                why = "" if "Done (" in text else diagnose(text, glog)
+                if why and len(live) > 1:
+                    h = len(live) // 2
+                    for part in (live[:h], live[h:]):
+                        measure(part)
+                    live = []
+                    break
+                counts, w = content_counts(text), warn_counts(text)
+                rb = report_blocks(rd / "logs/legacyconnector-report.txt")
+                for s in live:
+                    r = {"status": "stuck" if why else "loads", "iteration": it + 1}
+                    if why:
+                        r["cause"] = why
+                    c = [counts[i] for i in index[s]["ids"] if i in counts]
+                    if c:
+                        r["content"] = c[0]
+                    if w and len(live) == 1:
+                        r["warn"] = w
+                    b = rb.get(s.name)
+                    if b:
+                        r["unresolved"] = b["unresolved"]
+                        r["notes"] = b["notes"][:8]
+                    rec[s] = r
+                live = []
+                break
+            ph = phase_of(text)
+            newdrop = set()
+            for mid, cause in failed.items():
+                jp = by_id.get(mid)
+                if jp is None:
+                    continue
+                owners = [s for s in live if jp in info[s][0]]
+                for s in owners:
+                    if s in newdrop:
+                        continue
+                    via = jp != s
+                    rec[s] = {"status": "fails", "phase": ph, "cause": ("dependency %s: " % mid if via else "") + cause,
+                              "trace": trace_for(text, mid), "iteration": it + 1, "mod": mid}
+                    newdrop.add(s)
+            if not newdrop:
+                if len(live) > 1:
+                    h = len(live) // 2
+                    for part in (live[:h], live[h:]):
+                        measure(part)
+                    live = []
+                    break
+                rec[live[0]] = {"status": "stuck", "phase": ph, "cause": diagnose(text, glog) or "; ".join(failed.values())[:300]}
+                live = []
+                break
+            live = [s for s in live if s not in newdrop]
+        for s in live:  # iteration limit reached: not measured, a later --skip-done run takes them
+            print("  not measured (iteration limit): " + s.name, flush=True)
+        merge(rec)
+
+    for i in range(0, len(seeds), a.batch):
+        b = seeds[i:i + a.batch]
+        print("batch %d-%d of %d: %s" % (i + 1, i + len(b), len(seeds), ", ".join(p.name[:24] for p in b[:4])), flush=True)
+        measure(b)
+    st = {}
+    for r in results.values():
+        st[r["status"]] = st.get(r["status"], 0) + 1
+    print("done:", st)
+    if a.baseline:
+        bp = pathlib.Path(a.baseline)
+        if a.write_baseline:
+            bp.write_text("# jars that load on the headless server (tools/dev/corpus_run_1201.py --baseline ... --write-baseline); a regression is one of these that no longer loads\n"
+                          + "".join(n + "\n" for n, r in sorted(results.items()) if r["status"] == "loads"))
+            print("baseline written:", bp)
+        elif bp.exists():
+            want = [l.strip() for l in bp.read_text().splitlines() if l.strip() and not l.startswith("#")]
+            bad = [n for n in want if n in results and results[n]["status"] != "loads"]
+            print("baseline: %d jars, %d regressed%s" % (len(want), len(bad), "".join("\n  REGRESSION %s: %s" % (n, results[n].get("cause", "")[:200]) for n in bad)))
+            raise SystemExit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    main()
