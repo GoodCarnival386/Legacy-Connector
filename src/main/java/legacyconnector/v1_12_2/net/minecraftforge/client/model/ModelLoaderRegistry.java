@@ -258,7 +258,8 @@ public class ModelLoaderRegistry {
          */
         @Override
         public java.util.Collection<ResourceLocation> getTextures() {
-            if (location == null || location instanceof ModelResourceLocation) return com.google.common.collect.ImmutableList.of();
+            if (location == null) return com.google.common.collect.ImmutableList.of();
+            if (location instanceof ModelResourceLocation variant) return variantTextures(variant);
             java.util.Set<ResourceLocation> out = new java.util.LinkedHashSet<>();
             if (textures != null) {
                 for (String texture : textures.values()) {
@@ -268,8 +269,30 @@ public class ModelLoaderRegistry {
                 }
             }
             String path = location.getPath();
-            readTextures(location.getNamespace(), path.startsWith("models/") ? path : "models/" + path, out, 0);
+            readTextures(location.getNamespace(), path.startsWith("models/") ? path : "models/" + path, out, 0, textures == null ? java.util.Set.of() : textures.keySet());
             return com.google.common.collect.ImmutableList.copyOf(out);
+        }
+
+        /**
+         * The textures of a blockstate variant's model, with the variant's own in place. Mods register the sprites of variants no block state
+         * has (an overlay drawn by a tile entity renderer) from this list.
+         */
+        private java.util.Collection<ResourceLocation> variantTextures(ModelResourceLocation variant) {
+            try {
+                var source = org.kylepitcock.legacyconnector.v1_12_2.client.LegacyVariants1122.resolve(
+                        org.kylepitcock.legacyconnector.v1_12_2.Assets1122.originalBlockstate(variant.getNamespace(), variant.getPath()), variant.getVariant());
+                if (source == null || !source.has("model") || !source.get("model").isJsonPrimitive()) return com.google.common.collect.ImmutableList.of();
+                ResourceLocation model = new ResourceLocation(source.get("model").getAsString());
+                if (model.getNamespace().equals("forge") || model.getPath().startsWith("builtin/")) return com.google.common.collect.ImmutableList.of();
+                java.util.Map<String, String> own = new java.util.LinkedHashMap<>();
+                if (source.has("textures") && source.get("textures").isJsonObject()) {
+                    for (var e : source.getAsJsonObject("textures").entrySet()) if (e.getValue().isJsonPrimitive()) own.put(e.getKey(), e.getValue().getAsString());
+                }
+                if (textures != null) own.putAll(textures);
+                return new GameModel(new ResourceLocation(model.getNamespace(), "block/" + model.getPath()), com.google.common.collect.ImmutableMap.copyOf(own), uvlock).getTextures();
+            } catch (RuntimeException e) {
+                return com.google.common.collect.ImmutableList.of(); // an unreadable file names no textures
+            }
         }
 
         /**
@@ -306,7 +329,7 @@ public class ModelLoaderRegistry {
             return com.google.common.collect.ImmutableList.copyOf(out);
         }
 
-        private static void readTextures(String namespace, String path, java.util.Set<ResourceLocation> out, int depth) {
+        private static void readTextures(String namespace, String path, java.util.Set<ResourceLocation> out, int depth, java.util.Set<String> replaced) {
             if (depth > 12) return;
             try {
                 var resource = legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().getResourceManager()
@@ -315,7 +338,7 @@ public class ModelLoaderRegistry {
                     var json = com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
                     if (json.has("textures") && json.get("textures").isJsonObject()) {
                         for (var e : json.getAsJsonObject("textures").entrySet()) {
-                            if (!e.getValue().isJsonPrimitive()) continue;
+                            if (!e.getValue().isJsonPrimitive() || replaced.contains(e.getKey())) continue;
                             String texture = e.getValue().getAsString();
                             if (!texture.startsWith("#")) out.add(new ResourceLocation(texture));
                         }
@@ -324,7 +347,7 @@ public class ModelLoaderRegistry {
                         String parent = json.get("parent").getAsString();
                         if (!parent.startsWith("builtin/")) {
                             ResourceLocation p = new ResourceLocation(parent);
-                            readTextures(p.getNamespace(), p.getPath().startsWith("models/") ? p.getPath() : "models/" + p.getPath(), out, depth + 1);
+                            readTextures(p.getNamespace(), p.getPath().startsWith("models/") ? p.getPath() : "models/" + p.getPath(), out, depth + 1, replaced);
                         }
                     }
                 }

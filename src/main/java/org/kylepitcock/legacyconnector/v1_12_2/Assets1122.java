@@ -1496,6 +1496,13 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             r.model = fallbackModel(id, null, key, out);
             return r;
         }
+        // Forge's multi-layer model draws one model per render layer: the first is the variant's model (with its weighted alternatives), the
+        // others are parts with their own layer
+        List<Map.Entry<String, List<JsonObject>>> layers = List.of();
+        if (acc.alts.size() == 1 && !acc.alts.get(0).has(ALT_SUBS)) {
+            layers = layerModels(acc.alts.get(0), id);
+            if (!layers.isEmpty()) acc.alts = new ArrayList<>(layers.get(0).getValue());
+        }
         JsonArray alts = new JsonArray();
         String why = null;
         int i = 0;
@@ -1547,7 +1554,22 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             JsonObject m = sub.has("model") ? blockModels(sub, id, key + "_sub" + r.parts.size(), out) : null;
             if (m != null) r.parts.add(m);
         }
-        if (resolved == acc.alts.size() && alts.size() > 0) {
+        for (int l = 1; l < layers.size(); l++) {
+            JsonArray models = new JsonArray();
+            int n = 0;
+            for (JsonObject a : layers.get(l).getValue()) {
+                JsonObject m = blockModels(a, id, key + "_layer" + l + "_" + n++, out);
+                if (m != null) models.add(withRenderType(m, "minecraft:" + layers.get(l).getKey(), id, out));
+            }
+            if (!models.isEmpty()) r.parts.add(models.size() == 1 ? models.get(0) : models);
+        }
+        if (resolved == acc.alts.size() && alts.size() == 1 && isLoaderPlaceholder(alts.get(0)) && r.parts.stream().anyMatch(p -> !isLoaderPlaceholder(p))
+                && markLoaderParts(id, key, r.parts)) {
+            // a mod loader's model with plain json submodels (a blank base and the posts and sides of a wall): the json parts are the game's
+            // model, and the loader's is drawn with them once it is baked (CustomModels1122)
+            r.parts.removeIf(Assets1122::isLoaderPlaceholder);
+            r.model = null;
+        } else if (resolved == acc.alts.size() && alts.size() > 0) {
             r.model = alts.size() == 1 ? alts.get(0) : alts;
         } else if (!r.parts.isEmpty() && !acc.alts.get(0).has("model")) {
             r.model = null; // only submodels
@@ -1770,6 +1792,50 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         return "minecraft:block/water_still";
     }
 
+    /** The cube {@link #blockModels} puts where a mod's model loader will bake the model. */
+    private static boolean isLoaderPlaceholder(JsonElement variant) {
+        String m = modelOf(variant);
+        return m != null && m.contains(":block/lc1122/") && m.contains("_fallback_");
+    }
+
+    /** Marked on a {@link LoaderVariant}'s source: the variant has json parts the game bakes, which the loader's model joins. */
+    public static final String JSON_PARTS = "legacyconnector:json_parts";
+
+    private static boolean markLoaderParts(ResourceLocation blockId, String key, List<JsonElement> parts) {
+        IBlockState ofState = key.startsWith("state_") ? LOADER_STATE.get() : null;
+        java.util.regex.Matcher meta = java.util.regex.Pattern.compile("meta_(\\d+)").matcher(key);
+        int n = ofState == null && meta.matches() ? Integer.parseInt(meta.group(1)) : -1;
+        for (LoaderVariant v : LOADER_VARIANTS) {
+            if (!v.block().equals(blockId) || v.meta() != n || !java.util.Objects.equals(v.state(), ofState)) continue;
+            // states with equal parts share one model file: the loader's model is part of what makes them equal
+            String loader = v.ns() + ":" + v.path() + GSON.toJson(v.source());
+            for (JsonElement p : parts) {
+                if (isLoaderPlaceholder(p) || !p.isJsonObject()) continue;
+                p.getAsJsonObject().addProperty("legacyconnector:loader", Integer.toHexString(loader.hashCode()));
+                break;
+            }
+            v.source().addProperty(JSON_PARTS, true);
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * The models of each render layer a {@code forge:multi-layer} variant names, turned as the variant is: layer name (solid, cutout_mipped,
+     * cutout, translucent) and the weighted alternatives. Empty for any other model, or when it names only a base.
+     */
+    private static List<Map.Entry<String, List<JsonObject>>> layerModels(JsonObject a, ResourceLocation id) {
+        List<Map.Entry<String, List<JsonObject>>> layers = new ArrayList<>();
+        if (!a.has("model") || !a.get("model").isJsonPrimitive() || !a.get("model").getAsString().equalsIgnoreCase("forge:multi-layer")
+                || !a.has("custom") || !a.get("custom").isJsonObject()) return layers;
+        JsonObject custom = a.getAsJsonObject("custom");
+        for (String layer : new String[] {"Solid", "Cutout_Mipped", "Cutout", "Translucent"}) {
+            List<JsonObject> models = layerAlternatives(a, custom, layer, id, 0);
+            if (!models.isEmpty()) layers.add(Map.entry(layer.toLowerCase(java.util.Locale.ROOT), models));
+        }
+        return layers;
+    }
+
     private static JsonObject customLoader(JsonObject a, ResourceLocation id, int depth) {
         String model = a.get("model").getAsString().toLowerCase(java.util.Locale.ROOT);
         JsonObject custom = a.has("custom") && a.get("custom").isJsonObject() ? a.getAsJsonObject("custom") : new JsonObject();
@@ -1785,7 +1851,16 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         }
         if (depth > 3 || !model.equals("forge:multi-layer")) return null;
         for (String layer : new String[] {"base", "Solid", "Cutout", "Cutout_Mipped", "Translucent"}) {
-            if (!custom.has(layer) || !custom.get(layer).isJsonPrimitive()) continue;
+            List<JsonObject> models = layerAlternatives(a, custom, layer, id, depth);
+            if (!models.isEmpty()) return models.get(0);
+        }
+        return null;
+    }
+
+    /** The alternatives of the variant ("mod:file#variant") one layer of a multi-layer model names, turned as {@code a} is. */
+    private static List<JsonObject> layerAlternatives(JsonObject a, JsonObject custom, String layer, ResourceLocation id, int depth) {
+        List<JsonObject> models = new ArrayList<>();
+            if (!custom.has(layer) || !custom.get(layer).isJsonPrimitive()) return models;
             String ref = custom.get(layer).getAsString();
             int hash = ref.indexOf('#');
             String file = hash < 0 ? ref : ref.substring(0, hash);
@@ -1794,10 +1869,10 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             ResourceLocation rl = ResourceLocation.fromNamespaceAndPath(colon < 0 ? id.getNamespace() : Ids.namespace(file.substring(0, colon)),
                     Ids.normalizePath(colon < 0 ? file : file.substring(colon + 1)));
             JsonObject other = readOriginal(rl);
-            if (other == null) continue;
+            if (other == null) return models;
             Acc acc = merge(other, new TreeMap<>(), List.of(variant));
-            if (acc.alts.isEmpty() || !acc.alts.get(0).has("model")) continue;
-            JsonObject b = acc.alts.get(0);
+        for (JsonObject b : acc.alts) {
+            if (!b.has("model") || !b.get("model").isJsonPrimitive()) continue;
             if (b.get("model").getAsString().toLowerCase(java.util.Locale.ROOT).startsWith("forge:")) {
                 b = customLoader(b, id, depth + 1);
                 if (b == null) continue;
@@ -1809,9 +1884,9 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             JsonObject rot = new JsonObject();
             copyRotation(rot, a);
             for (var r : rot.entrySet()) if (!a.has(r.getKey())) addAngle(b, r.getKey(), r.getValue().getAsInt());
-            return b;
+            models.add(b);
         }
-        return null;
+        return models;
     }
 
     private static Res resolveMultipart(JsonObject original, ResourceLocation id, IBlockState state, String key, Map<String, Supplier<byte[]>> out) {
@@ -2247,6 +2322,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         if (!variant.isJsonObject() || !variant.getAsJsonObject().has("model") || !variant.getAsJsonObject().get("model").isJsonPrimitive()) return variant;
         JsonObject copy = variant.getAsJsonObject().deepCopy();
         String model = copy.get("model").getAsString();
+        if (model.contains(":block/lc1122/rt/")) return copy; // has its own layer already (a part of a multi-layer model)
         Chain chain = new Chain();
         chainOf(model, out, chain, 0);
         int colon = model.indexOf(':');
