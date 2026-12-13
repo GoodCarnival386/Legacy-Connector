@@ -69,3 +69,14 @@ override-never-called	v1_12_2:net/minecraft/block/BlockLog.isWood*	the modern co
 call-to-constant-stub	v1_12_2:net/minecraft/block/Block.isFoliage*	the modern counterpart is the leaves block tag; false is right for blocks outside it
 call-to-constant-stub	v1_7_10:net/minecraft/block/Block.isFoliage*	the modern counterpart is the leaves block tag; false is right for blocks outside it
 override-never-called	v1_7_10:net/minecraft/block/Block.recolourBlock*	no vanilla or Forge 1.7.10 code calls it; paintbrushes and dye guns of mods call it on the block they hit and reach the override directly (vanilla coloured blocks answer in BlockColored)
+override-never-called	v1_7_10:net/minecraftforge/fluids/IFluidTank.getFluidAmount*	a tank object other mods call (BuildCraft/Waila-style displays); the layer reads getFluid().amount of a tile that is itself a tank and never needs the second view
+override-never-called	v1_7_10:net/minecraftforge/fluids/IFluidTank.getInfo*	mod-to-mod display call; the layer builds tank info through IFluidHandler.getTankInfo
+override-never-called	v1_7_10:net/minecraftforge/fluids/FluidTank.getFluidAmount*	same as IFluidTank.getFluidAmount
+override-never-called	v1_12_2:net/minecraftforge/fluids/IFluidTank.getFluidAmount*	a tank object other mods call; the layer reads getFluid().amount
+override-never-called	v1_12_2:net/minecraftforge/fluids/FluidTank.getFluidAmount*	same as IFluidTank.getFluidAmount
+override-never-called	v1_12_2:net/minecraftforge/fluids/capability/IFluidTankProperties.canDrain*	the modern handler has no per-tank drain query; the legacy handler's own drain enforces it
+override-never-called	v1_6_4:net/minecraftforge/liquids/ITankContainer.fill(I*	per-tank-index entry point called by other mods (pipes); the layer fills through the side-based fill
+override-never-called	v1_6_4:net/minecraftforge/liquids/ITankContainer.drain(II*	per-tank-index entry point called by other mods; the layer drains through the side-based drain
+override-never-called	v1_6_4:net/minecraftforge/liquids/ITankContainer.getTank*	the layer lists tanks through getTanks(side)
+override-never-called	v1_6_4:net/minecraftforge/liquids/ILiquidTank.*	the tank objects are read and written by the mods owning them; the layer goes through the tile's ITankContainer
+override-never-called	v1_6_4:net/minecraftforge/liquids/LiquidTank.*	same as ILiquidTank
