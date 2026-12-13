@@ -90,6 +90,8 @@ public final class Degraded {
         public final Ledger ledger;
         /** Most log lines this category prints in a session (older categories: unlimited, one per key). */
         public final int logLimit;
+        /** Whether the first occurrence keeps the caller's stack (counters of audits, whose call site is the audit itself, do not). */
+        final boolean stack;
         final java.util.concurrent.atomic.AtomicInteger logged = new java.util.concurrent.atomic.AtomicInteger();
 
         Category(String label) {
@@ -100,6 +102,7 @@ public final class Degraded {
             this.label = label;
             this.ledger = ledger;
             this.logLimit = logLimit;
+            this.stack = ledger == Ledger.SWALLOWED || ledger == Ledger.CENSUS;
         }
     }
 
@@ -215,7 +218,7 @@ public final class Degraded {
             }
             String text = message == null ? "" : message.get();
             Entry fresh = new Entry(key, text == null ? "" : text);
-            if (category.ledger != null) fresh.detail = thrown != null ? stackOf(thrown) : callerStack();
+            if (category.stack || thrown != null) fresh.detail = thrown != null ? stackOf(thrown) : callerStack();
             Entry prior = cell.entries.putIfAbsent(key, fresh);
             if (prior != null) {
                 prior.count.addAndGet(weight);
@@ -225,8 +228,9 @@ public final class Degraded {
             if (!quiet && category.logLimit > 0 && (category.ledger == null || category.logged.incrementAndGet() <= category.logLimit)) {
                 String tag = category.name().toLowerCase(java.util.Locale.ROOT);
                 String more = category.ledger != null && category.logged.get() == category.logLimit ? " [further " + tag + " entries only in " + FILE + "]" : "";
-                if (warn) LOG.warn("[{}] {}: {} ({}){}", tag, owner, fresh.message, key, more);
-                else LOG.info("[{}] {}: {} ({}){}", tag, owner, fresh.message, key, more);
+                String shown = fresh.message.isEmpty() ? key : fresh.message + " (" + key + ")";
+                if (warn) LOG.warn("[{}] {}: {}{}", tag, owner, shown, more);
+                else LOG.info("[{}] {}: {}{}", tag, owner, shown, more);
             }
         } catch (RuntimeException ignored) {
             // the reporting channel must never break the caller
@@ -240,15 +244,20 @@ public final class Degraded {
         StringBuilder sb = new StringBuilder();
         sb.append(t.toString());
         StackTraceElement[] st = t.getStackTrace();
-        for (int i = 0; i < st.length && i < STACK_FRAMES; i++) sb.append("\n  at ").append(st[i]);
+        for (int i = 0; i < st.length && i < STACK_FRAMES; i++) sb.append("\n  at ").append(shortFrame(st[i]));
         if (st.length > STACK_FRAMES) sb.append("\n  ... ").append(st.length - STACK_FRAMES).append(" more");
         Throwable c = t.getCause();
         if (c != null && c != t) {
             sb.append("\n  caused by ").append(c);
             StackTraceElement[] cs = c.getStackTrace();
-            if (cs.length > 0) sb.append("\n  at ").append(cs[0]);
+            if (cs.length > 0) sb.append("\n  at ").append(shortFrame(cs[0]));
         }
         return sb.toString();
+    }
+
+    /** A frame without the module loader prefix ({@code TRANSFORMER/<module>@<version>/}) that makes every line 70 characters longer. */
+    static String shortFrame(StackTraceElement f) {
+        return f.toString().replaceFirst("^TRANSFORMER/[^/]*/", "").replaceFirst("^java\\.base/", "");
     }
 
     /** The first frames of the current stack that are not this package's (first occurrence of a key only). */
@@ -259,7 +268,7 @@ public final class Degraded {
         for (StackTraceElement f : st) {
             String c = f.getClassName();
             if (c.startsWith("java.lang.Thread") || c.startsWith("org.kylepitcock.legacyconnector.core.degraded.")) continue;
-            sb.append(n == 0 ? "  at " : "\n  at ").append(f);
+            sb.append(n == 0 ? "  at " : "\n  at ").append(shortFrame(f));
             if (++n >= STACK_FRAMES) break;
         }
         return sb.toString();

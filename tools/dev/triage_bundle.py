@@ -39,6 +39,8 @@ HEADINGS = [
 ]
 
 BAD_WRITE = re.compile(r"dropped|refused|lost|NEVER RAN|rejected|drew nothing")
+# outcomes that are by design (the deep pass takes the ores, a structure keeps its own blocks): counted, not suspicious
+BY_DESIGN = re.compile(r"ore split|into a modern structure")
 
 
 def read_text(path):
@@ -94,7 +96,7 @@ def score(entries):
     for heading, key, count, msg, stack in entries:
         name, w_d, w_c = classify(heading)
         s = w_d + w_c * count / 1000.0
-        if name in ("generation writes", "generation tile entities", "generation entities", "generators", "render audit") and BAD_WRITE.search(key):
+        if name in ("generation writes", "generation tile entities", "generation entities", "generators", "render audit") and BAD_WRITE.search(key) and not BY_DESIGN.search(key):
             s = 5 + min(count, 10000) / 500.0
         elif name in ("generation writes", "generation tile entities", "generation entities", "generators", "render audit", "spawn audit"):
             s = 0

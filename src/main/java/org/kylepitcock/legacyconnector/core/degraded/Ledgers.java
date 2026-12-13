@@ -52,7 +52,7 @@ public final class Ledgers {
             Class<?> cls = legacy instanceof Class<?> c ? c : legacy == null ? null : legacy.getClass();
             String owner = cls != null ? DegradedOwners.of(cls) : ownerOfThrowable(t);
             StackTraceElement[] st = t.getStackTrace();
-            String key = site + (cls == null ? "" : " of " + cls.getName()) + ": " + t.getClass().getName() + (st.length > 0 ? " at " + st[0] : "");
+            String key = site + (cls == null ? "" : " of " + cls.getName()) + ": " + t.getClass().getName() + (st.length > 0 ? " at " + Degraded.shortFrame(st[0]) : "");
             Degraded.thrown(Category.SWALLOWED, owner, key, t);
         } catch (RuntimeException | LinkageError ignored) {
             // the ledger never breaks the caller

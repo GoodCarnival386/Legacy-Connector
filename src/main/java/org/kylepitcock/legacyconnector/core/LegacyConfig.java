@@ -146,12 +146,9 @@ public final class LegacyConfig {
             bridges.patchouli.enabled = true
 
             # Runtime diagnostics ledgers (counters and first-occurrence records written to logs/legacyconnector-degraded.txt and the bug
-            # report bundle; near-zero cost; see docs/wiki/Diagnostics.md). diag.ledgers = false turns all off; each can be set alone.
+            # report bundle; near-zero cost; see docs/wiki/Diagnostics.md). diag.ledgers = false turns all off; a single ledger
+            # (diag.swallowed, diag.census, diag.worldgen, diag.render) set to true or false overrides it.
             diag.ledgers = true
-            diag.swallowed = true
-            diag.census = true
-            diag.worldgen = true
-            diag.render = true
 
             # Performance. perf.* switches of Legacy Connector's own work are on by default (they change nothing but its speed);
             # see docs/wiki/Performance.md.

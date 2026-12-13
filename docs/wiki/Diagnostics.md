@@ -58,6 +58,30 @@ A generator that ran with no applied writes, or with its writes dropped, is the 
 
 The bundle command includes the newest probe text files (the screenshot is a PNG and not part of the zip: attach it to the issue by hand). Paths in the files are redacted by the bundle as for the logs; the probe itself writes no user names, absolute paths or server addresses.
 
+## A real report (OreSpawn 1.7.10, headless server self test)
+
+```
+  OreSpawn
+    exception swallowed by the layer (count, first stack): 1 distinct, 100 time(s)
+      1.7.10 entity tick on the server of danger.orespawn.UltimateFishHook: java.lang.NullPointerException at danger.orespawn.UltimateFishHook.onUpdate(UltimateFishHook.java:227) x100
+          java.lang.NullPointerException: Cannot invoke "...EntityPlayer.getCurrentEquippedItem()" because "this.angler" is null
+            at danger.orespawn.UltimateFishHook.onUpdate(UltimateFishHook.java:227)
+            at org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyEntityHost.tick(LegacyEntityHost.java:105)
+    world generation: block writes applied, deferred or dropped: 16 distinct, 188214 time(s)
+      danger.orespawn.OreSpawnWorld [minecraft:overworld] block dropped: ore split between normal and deep pass x110118
+      danger.orespawn.OreSpawnWorld [orespawn:ore_spawn] block applied x19255
+      danger.orespawn.OreSpawnWorld [orespawn:ore_spawn] block deferred until its chunk loads (past the region) x462
+      danger.orespawn.OreSpawnWorld [minecraft:overworld] block dropped: into a modern structure x150
+    world generation: generators and structures registered and run: 8 distinct, 1319 time(s)
+      danger.orespawn.OreSpawnWorld [minecraft:overworld] ran x1024
+```
+
+`python tools/dev/triage_bundle.py` on that bundle ranks OreSpawn first and lists the swallowed NullPointerException with its stack and the dropped generation writes (ore split and into-a-structure drops are counted but not scored: they are by design).
+
+## Cost
+
+Measured on a headless server run with OreSpawn (4 runs each with the ledgers on and off, the machine shared with other workers, so noisy): server start "Done" 8.0 s and 10.3 s with `diag.ledgers = false` against 8.1 s and 9.5 s on; mean server tick over the self test 16.1 and 14.4 ms off against 15.6 and 12.1 ms on. No difference beyond the noise. The cost is a map lookup and an atomic add per recorded event; generation counts are an array increment per block write (flushed once per generator run); renderers are sampled five times each.
+
 ## What is left
 
 - Spawn audit call sites (attempts and rejections per legacy entity type and rule): the heading and the API (`Ledgers.count(Category.SPAWN_AUDIT, ...)`) exist; the spawn rules live in several bridges and were not instrumented.
