@@ -172,9 +172,23 @@ public class DamageSource {
         return new ChatComponentTranslation("death.attack." + damageType, victim.getFormattedCommandSenderName());
     }
 
+    /** Damage types the modern game knows with a message of its own; other types and mods' subclasses carry their own death message. */
+    private static final java.util.Set<String> MCC$VANILLA_TYPES = java.util.Set.of("inFire", "onFire", "lava", "inWall", "drown",
+            "starve", "cactus", "fall", "outOfWorld", "magic", "wither", "anvil", "fallingBlock", "generic", "mob", "player", "arrow",
+            "thrown", "fireball", "explosion", "explosion.player", "indirectMagic", "thorns", "dragonBreath", "genericKill");
+
     /** Translates to the closest modern damage source. */
     public net.minecraft.world.damagesource.DamageSource mcc$modern(Level level) {
         if (mcc$original != null) return mcc$original;
+        var base = mcc$modernBase(level);
+        Class<?> c = getClass();
+        boolean plain = c == DamageSource.class || c == EntityDamageSource.class || c == EntityDamageSourceIndirect.class;
+        // a mod's own source: its death message (override or "death.attack.<type>" of its own language entry) must show
+        if (plain && (damageType == null || MCC$VANILLA_TYPES.contains(damageType))) return base;
+        return new org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyDamageSource1710(base, this);
+    }
+
+    private net.minecraft.world.damagesource.DamageSource mcc$modernBase(Level level) {
         DamageSources s = level.damageSources();
         var attacker = getEntity() == null ? null : getEntity().mcc$entity;
         var direct = getSourceOfDamage() == null ? null : getSourceOfDamage().mcc$entity;
@@ -205,6 +219,7 @@ public class DamageSource {
     /** Legacy view of a modern damage source (vanilla names and flags; attacker entities as legacy views). */
     public static DamageSource mcc$wrap(net.minecraft.world.damagesource.DamageSource modern) {
         if (modern == null) return null;
+        if (modern instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyDamageSource1710 own) return own.legacy();
         String type = modern.getMsgId();
         String legacyType = switch (type) {
             case "outOfWorld", "genericKill" -> "outOfWorld"; // /kill: 1.7.10's command dealt outOfWorld damage

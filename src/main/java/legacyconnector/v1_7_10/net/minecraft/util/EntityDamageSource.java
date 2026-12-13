@@ -15,4 +15,13 @@ public class EntityDamageSource extends DamageSource {
     public Entity getEntity() {
         return damageSourceEntity;
     }
+
+    /** "death.attack.&lt;type&gt;" naming the victim and the attacker (1.7.10 also named a renamed held item with the ".item" variant). */
+    @Override
+    public IChatComponent getDeathMessage(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase victim) {
+        Entity attacker = getEntity();
+        String key = "death.attack." + damageType;
+        if (attacker == null) return super.getDeathMessage(victim);
+        return new ChatComponentTranslation(key, victim.getFormattedCommandSenderName(), attacker.getFormattedCommandSenderName());
+    }
 }
