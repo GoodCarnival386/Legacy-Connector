@@ -39,6 +39,7 @@ public class ForgeChunkManager {
     /** The tickets of one level as saved data: written from the live tickets on save, read back once when the server starts. */
     private static final class Store extends net.minecraft.world.level.saveddata.SavedData {
         net.minecraft.nbt.ListTag loaded;
+        boolean legacyForced;
         ServerLevel owner;
 
         @Override
@@ -64,6 +65,7 @@ public class ForgeChunkManager {
                 }
             }
             tag.put("tickets", out);
+            tag.putBoolean("native", true); // the chunks are NeoForge forced chunks (older saves held them in the vanilla forced chunk list)
             return tag;
         }
     }
@@ -73,6 +75,7 @@ public class ForgeChunkManager {
             Store st = l.getDataStorage().computeIfAbsent(new net.minecraft.world.level.saveddata.SavedData.Factory<Store>(Store::new, (tag, reg) -> {
                 Store loaded = new Store();
                 loaded.loaded = tag.getList("tickets", 10);
+                loaded.legacyForced = !tag.getBoolean("native");
                 return loaded;
             }, null), STORE_NAME);
             st.owner = l;
@@ -93,6 +96,8 @@ public class ForgeChunkManager {
         Store st = store(level);
         net.minecraft.nbt.ListTag saved = st.loaded;
         st.loaded = null;
+        boolean migrate = st.legacyForced;
+        st.legacyForced = false;
         if (saved == null || saved.isEmpty()) return;
         World world = World.mcc$wrap(level);
         Map<String, java.util.List<Ticket>> byMod = new java.util.LinkedHashMap<>();
@@ -112,7 +117,8 @@ public class ForgeChunkManager {
                 synchronized (forced) {
                     forced.put(pair, t);
                 }
-                mcc$setForced(level, pair.chunkXPos, pair.chunkZPos, true);
+                if (migrate) mcc$setForced(level, pair.chunkXPos, pair.chunkZPos, false); // an older layer kept it in the vanilla list
+                org.kylepitcock.legacyconnector.core.LegacyChunkLoading.force(level, t.id, pair.chunkXPos, pair.chunkZPos, true);
             }
             byMod.computeIfAbsent(mod, k -> new java.util.ArrayList<>()).add(t);
         }
@@ -187,6 +193,8 @@ public class ForgeChunkManager {
         private int maxDepth;
         private String player;
         private Entity entity;
+        /** The owner of this ticket's chunks in NeoForge's forced chunk manager. */
+        final java.util.UUID id = java.util.UUID.randomUUID();
 
         Ticket(String modId, Type type, World world) {
             this.modId = modId;
@@ -371,7 +379,7 @@ public class ForgeChunkManager {
         synchronized (forced) {
             forced.put(chunk, ticket);
         }
-        mcc$setForced(level, chunk.chunkXPos, chunk.chunkZPos, true);
+        org.kylepitcock.legacyconnector.core.LegacyChunkLoading.force(level, ticket.id, chunk.chunkXPos, chunk.chunkZPos, true);
         markDirty(level);
         // Over the depth limit, the oldest chunk is released (Forge's behaviour).
         if (ticket.maxDepth > 0 && ticket.requestedChunks.size() > ticket.maxDepth) {
@@ -403,12 +411,13 @@ public class ForgeChunkManager {
         if (ticket == null || chunk == null || !ticket.requestedChunks.remove(chunk)) return;
         if (!(ticket.world.mcc$fullLevel() instanceof ServerLevel level)) return;
         SetMultimap<ChunkCoordIntPair, Ticket> forced = FORCED.get(level);
-        boolean stillHeld;
-        synchronized (forced) {
-            forced.remove(chunk, ticket);
-            stillHeld = forced.containsKey(chunk);
+        if (forced != null) {
+            synchronized (forced) {
+                forced.remove(chunk, ticket);
+            }
         }
-        if (!stillHeld) mcc$setForced(level, chunk.chunkXPos, chunk.chunkZPos, false);
+        // the chunk stays loaded while another ticket holds it: each ticket is its own owner of the native forced chunk
+        org.kylepitcock.legacyconnector.core.LegacyChunkLoading.force(level, ticket.id, chunk.chunkXPos, chunk.chunkZPos, false);
         markDirty(level);
     }
 
