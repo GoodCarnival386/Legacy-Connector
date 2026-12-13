@@ -48,6 +48,7 @@ public final class TopBridge1122 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/TheOneProbe");
     private static final Set<String> WARNED = ConcurrentHashMap.newKeySet();
     private static boolean done;
+    private static final java.util.concurrent.atomic.AtomicInteger FAILURES = new java.util.concurrent.atomic.AtomicInteger();
 
     private TopBridge1122() {}
 
@@ -112,7 +113,13 @@ public final class TopBridge1122 {
 
     // ------------------------------------------------------------------ running the providers
 
+    /** How many provider calls threw so far (the self test checks it stays at what broken fixtures cause). */
+    public static int failureCount() {
+        return FAILURES.get();
+    }
+
     private static void warnOnce(Object owner, String what, Throwable e) {
+        FAILURES.incrementAndGet();
         String key = owner.getClass().getName();
         if (WARNED.add(key)) LOG.warn("The One Probe {} {} failed (reported once): {}", what, key, e.toString());
     }

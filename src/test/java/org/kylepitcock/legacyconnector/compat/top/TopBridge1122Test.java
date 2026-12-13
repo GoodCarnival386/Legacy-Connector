@@ -87,7 +87,7 @@ class TopBridge1122Test {
     void emptyInfoYieldsNoNode() {
         assertNull(TopBridge1122.toNode(new ProbeInfo(), NO_STACKS));
         ProbeInfo blank = new ProbeInfo();
-        blank.horizontal().vertical().text("  ");
+        blank.horizontal().vertical().text("  ").text("{=n=}\u00a7r");
         assertNull(TopBridge1122.toNode(blank, NO_STACKS));
     }
 

@@ -333,6 +333,24 @@ above); *engine bridges* map a legacy system onto the 1.21 one it corresponds to
 | 1.12.2 | alpha: most of the API mods use is implemented on both sides; see the status table and issue #64 |
 | 1.20.1, 1.16.5, 1.2.5 bridges | planned, in that order |
 
+## The One Probe 1.12 → Jade
+
+The 1.12.2 TOP API (`mcjty.theoneprobe.api`, plus the `apiimpl`, `config` and `TheOneProbe` classes mods reach into) is re-implemented in the shim
+(`legacyconnector/v1_12_2/mcjty/theoneprobe`); a TOP 1.12.2 jar is not loaded when Jade is installed (`bridges.theoneprobe1122.enabled`). A modern
+TOP is left alone (the legacy providers reach Jade only; feeding a native TOP the same way is a possible follow-up).
+
+- **Collection** (`compat/top/TopBridge1122`): the `getTheOneProbe` IMC callback (a `Function<ITheOneProbe, Void>`) is run after every legacy mod's postInit; direct
+  `TheOneProbe.theOneProbeImp.registerProvider(...)` calls work at any time. Block, entity, config providers and display overrides are kept with the
+  registering mod. The log prints "Ran N The One Probe callback(s): ... per mod (block+entity): ...".
+- **Running** (`TopServer1122`): Jade asks the server for data when the player looks at a legacy block with a tile entity or a hosted entity; the server wraps
+  player, world and state as legacy objects and runs, in TOP's order, the config providers, the display overrides, the block's own
+  `IProbeInfoAccessor`/`IProbeInfoEntityAccessor`, then the providers. Sneaking gives `ProbeMode.EXTENDED`. A provider that throws is skipped and named once in the log.
+- **Wire format** (`TopNode`): the tree (text, item, item label, progress bar, entity name, vertical/horizontal layouts) is saved into Jade's server data
+  (capped at 96 nodes). The client (`compat/jade/LegacyJadeTop1122`) flattens layouts into lines (a horizontal layout is one line), resolves `{=x=}` style
+  classes and `{*key*}` translations and draws text, small item icons and Jade progress bars.
+- **Not drawn**: icons (`icon(...)`), custom `IElement`s and entity portraits (the name is shown); blocks without a tile entity get no data (Jade only asks
+  tile entities). `DefaultProbeInfoProvider` is a no-op (Jade shows names, harvest info and tanks itself).
+
 ## Forestry 4 → Forestry CE
 
 1.7.10 Forestry addons (Gendustry, Magic Bees, ...) are written against Forestry 4.x's `forestry.api`. With Forestry Community Edition

@@ -111,6 +111,11 @@ public sealed interface TopNode {
         }
     }
 
+    /** The text without TOP's style markers and section-sign codes. */
+    static String visible(String text) {
+        return text.replaceAll("\\{=.?=}", "").replaceAll("\u00a7.", "");
+    }
+
     private static String clip(String s) {
         if (s == null) return "";
         return s.length() > MAX_TEXT ? s.substring(0, MAX_TEXT) : s;
@@ -122,7 +127,7 @@ public sealed interface TopNode {
             for (TopNode c : l.children()) if (!isEmpty(c)) return false;
             return true;
         }
-        if (node instanceof Text t) return t.text().isBlank();
+        if (node instanceof Text t) return visible(t.text()).isBlank();
         return false;
     }
 }
