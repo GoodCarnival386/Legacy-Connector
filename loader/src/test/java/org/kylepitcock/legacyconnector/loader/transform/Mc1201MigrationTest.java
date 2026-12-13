@@ -508,6 +508,50 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     @Test
+    void legacyEquipmentSlotEnumerationUsesTheSixSlotView() {
+        String slot = "net/minecraft/world/entity/EquipmentSlot";
+        String desc = "()[L" + slot + ";";
+        ClassNode caller = cls("test/EquipmentWatcher", "java/lang/Object");
+        MethodNode read = method(caller, ACC_PUBLIC | ACC_STATIC, "slots", desc);
+        read.instructions.add(new MethodInsnNode(INVOKESTATIC, slot, "values", desc, false));
+        read.instructions.add(new InsnNode(ARETURN));
+
+        apply(caller);
+
+        assertNull(find(read, slot, "values"));
+        MethodInsnNode replacement = find(read, MIGRATE + "Round6Compat", "legacyEquipmentSlots");
+        assertNotNull(replacement);
+        assertEquals(desc, replacement.desc);
+        assertEquals(INVOKESTATIC, replacement.getOpcode());
+    }
+
+    @Test
+    void legacyClientAdvancementListenerReceivesHoldersFromModernCallbacks() {
+        ClassNode listener = cls("test/AdvancementCache", "java/lang/Object");
+        listener.interfaces.add("net/minecraft/client/multiplayer/ClientAdvancements$Listener");
+        String holder = "Lnet/minecraft/advancements/AdvancementHolder;";
+        String node = "Lnet/minecraft/advancements/AdvancementNode;";
+        String progress = "Lnet/minecraft/advancements/AdvancementProgress;";
+        var names = List.of("onAddAdvancementRoot", "onRemoveAdvancementRoot", "onAddAdvancementTask",
+                "onRemoveAdvancementTask", "onUpdateAdvancementProgress");
+        for (String name : names) {
+            String tail = name.equals("onUpdateAdvancementProgress") ? progress : "";
+            MethodNode old = method(listener, ACC_PUBLIC, name, "(" + holder + tail + ")V");
+            old.instructions.add(new InsnNode(RETURN));
+            old.maxLocals = tail.isEmpty() ? 2 : 3;
+        }
+        assertEquals(5, apply(listener).bridges);
+        for (String name : names) {
+            String tail = name.equals("onUpdateAdvancementProgress") ? progress : "";
+            var bridge = findDeclared(listener, name, "(" + node + tail + ")V");
+            assertNotNull(bridge, name);
+            assertEquals("(" + node + ")" + holder, find(bridge, MIGRATE + "AdvancementCompat", "nodeHolder").desc);
+            assertEquals("(" + holder + tail + ")V", find(bridge, listener.name, name).desc);
+        }
+        verify(listener);
+    }
+
+    @Test
     void recipeDefaultsSupplyModernMethodsToImplementationsInOtherJars() {
         String recipe = "net/minecraft/world/item/crafting/Recipe";
         String registry = "Lnet/minecraft/core/RegistryAccess;";

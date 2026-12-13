@@ -679,14 +679,32 @@ public final class MiddleCompat {
         return ingredient.isSimple();
     }
 
-    /** {@code Ingredient.checkInvalidation()}: ingredients no longer cache a stack list that needs invalidating. */
+    private static final java.util.concurrent.atomic.AtomicInteger INGREDIENT_GENERATION = new java.util.concurrent.atomic.AtomicInteger();
+    private static final java.util.concurrent.ConcurrentMap<net.minecraft.world.item.crafting.Ingredient, Integer> VALID_INGREDIENTS =
+            new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    /** Forge's generation check also invalidates caches maintained by legacy subclasses. */
     public static boolean checkInvalidation(net.minecraft.world.item.crafting.Ingredient ingredient) {
-        return false;
+        if (VALID_INGREDIENTS.getOrDefault(ingredient, 0) == INGREDIENT_GENERATION.get()) return false;
+        if (ingredient instanceof legacyconnector.v1_20_1.net.minecraftforge.common.crafting.AbstractIngredient legacy) {
+            legacy.mcc$invalidate();
+        } else {
+            invalidate(ingredient);
+        }
+        return true;
     }
 
-    public static void invalidate(net.minecraft.world.item.crafting.Ingredient ingredient) {}
+    public static void markValid(net.minecraft.world.item.crafting.Ingredient ingredient) {
+        VALID_INGREDIENTS.put(ingredient, INGREDIENT_GENERATION.get());
+    }
 
-    public static void invalidateAll() {}
+    public static void invalidate(net.minecraft.world.item.crafting.Ingredient ingredient) {
+        ingredient.itemStacks = null;
+    }
+
+    public static void invalidateAll() {
+        INGREDIENT_GENERATION.incrementAndGet();
+    }
 
     /** {@code Ingredient.merge(Collection)}: one ingredient accepting what any of them accepts. */
     public static net.minecraft.world.item.crafting.Ingredient merge(java.util.Collection<net.minecraft.world.item.crafting.Ingredient> ingredients) {
