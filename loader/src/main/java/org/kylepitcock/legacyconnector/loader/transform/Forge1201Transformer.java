@@ -407,6 +407,7 @@ public final class Forge1201Transformer {
     public LegacyJarTransformer.Result transform(LegacyJar jar, Path output, Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> peers) throws IOException {
         LegacyJarTransformer.Result result = new LegacyJarTransformer.Result();
         this.currentPeers = peers;
+        droppedNested.clear();
         Map<String, byte[]> classes = new LinkedHashMap<>();
         Map<String, byte[]> other = new LinkedHashMap<>();
         Manifest manifest = null;
@@ -919,10 +920,12 @@ public final class Forge1201Transformer {
             }
         }
         if (!plan.isEmpty()) for (ClassNode node : nodes) isolate(node);
+        int crafttweakerNativeMethods = 0;
         if (ownUnit) for (ClassNode node : nodes) renameInjectorHandlers(node, VER.id().replaceAll("[^a-z0-9]", ""));
         // the soft link runs when every class of the jar has been migrated: references to the mod's own members are judged by their final declarations
         for (ClassNode node : nodes) {
             org.kylepitcock.legacyconnector.loader.transform.compat.JadeProviderCompat1201.apply(node);
+            if (org.kylepitcock.legacyconnector.loader.transform.compat.CraftTweakerNativeMethods1201.apply(node) > 0) crafttweakerNativeMethods++;
             if (AlienEvoMolang1201.dropLegacyRollSinceClass(node.name)) {
                 result.notes.add("Replaced AlienEvo's obsolete McLib roll_since function class with the GeckoLib 4.9 MathFunction.Factory bridge");
                 continue;
@@ -956,6 +959,7 @@ public final class Forge1201Transformer {
             outClasses.put(node.name + ".class", bytes);
             result.classes++;
         }
+        if (crafttweakerNativeMethods > 0) result.notes.add("CraftTweaker @NativeMethod parameters (classes in 1.20.1, @MethodParameter in 1.21.1) converted in " + crafttweakerNativeMethods + " class(es)");
         for (String standIn : mc.itemPredicateStandIns) {
             if (outClasses.putIfAbsent(standIn + ".class", ItemPredicateStandIn1201.generate(standIn)) == null) result.classes++;
         }
@@ -1134,10 +1138,22 @@ public final class Forge1201Transformer {
             }
             outResources.put(name, data);
         }
+        byte[] jarJarMeta = outResources.get("META-INF/jarjar/metadata.json");
+        if (jarJarMeta != null && !droppedNested.isEmpty()) {   // nested jars dropped for their installed native build leave the metadata too
+            outResources.put("META-INF/jarjar/metadata.json", jarJarMetadata(new String(jarJarMeta, StandardCharsets.UTF_8), droppedNested).getBytes(StandardCharsets.UTF_8));
+        }
+        if (org.kylepitcock.legacyconnector.loader.transform.compat.WthitPlugins1201.dropManifests(outResources))
+            result.notes.add("WTHIT plugin manifest left out: the native 1.21.1 WTHIT is installed and the plugin is written against the 1.20.1 WTHIT API");
         if (coremodsConverted > 0) result.notes.add("JavaScript coremods: " + coremodsConverted + " script(s) use NeoForge's ASMAPI, NeoForge class names and Mojang member names");
         if (!plan.isEmpty()) {
             outResources = new LinkedHashMap<>(plan.rewriteResources(VER, outResources));
             if (ownUnit) dropDanglingProviders(outResources, outClasses.keySet());
+            if (ownUnit) {
+                int shadowed = dropNativeOwnedData(outResources);
+                if (shadowed > 0) result.notes.add("Side-by-side library: " + shadowed + " data/asset file(s) in the namespace of the installed native build left out (its own 1.21.1 data stays in charge)");
+                int muted = muteMixinsBesideNative(outResources);
+                if (muted > 0) result.notes.add("Side-by-side library: " + muted + " mixin(s) left out: the installed native build patches the game itself, the copy is there for its classes");
+            }
             if (ownUnit) result.notes.add("Side-by-side library: mod id(s) " + ownIds + " load as separate unit(s), packages relocated under " + SideBySide.prefix(VER));
             else result.notes.add("Side-by-side: references to isolated libraries " + plan.units().stream().filter(u -> u.version() == VER).map(SideBySide.Unit::modId).toList() + " link to their relocated copies");
         }
@@ -1301,6 +1317,53 @@ public final class Forge1201Transformer {
     }
 
     /**
+     * The mixins of a side-by-side copy whose native build is installed: they would patch the game a second time next to the native build's own mixins and
+     * read the copy's state, which the native build never fills (a copy's redstone mixin cast the native build's saved data to the copy's class on
+     * every signal query, and the server stopped on its first neighbour update). The configs stay (mods.toml names them) with empty mixin lists.
+     */
+    private int muteMixinsBesideNative(Map<String, byte[]> resources) {
+        Set<String> installed = org.kylepitcock.legacyconnector.loader.LibraryBridges.installedModernIds();
+        if (ownIds.stream().noneMatch(installed::contains)) return 0;
+        int muted = 0;
+        for (var e : resources.entrySet()) {
+            String n = e.getKey();
+            if (n.indexOf('/') >= 0 || !n.endsWith(".json") || !looksLikeMixinConfig(e.getValue())) continue;
+            JsonObject cfg;
+            try {
+                cfg = JsonParser.parseString(new String(e.getValue(), StandardCharsets.UTF_8)).getAsJsonObject();
+            } catch (RuntimeException bad) {
+                continue;
+            }
+            for (String list : new String[] {"mixins", "client", "server"}) {
+                if (cfg.get(list) instanceof JsonArray a) {
+                    muted += a.size();
+                    cfg.add(list, new JsonArray());
+                }
+            }
+            cfg.remove("plugin");
+            e.setValue(cfg.toString().getBytes(StandardCharsets.UTF_8));
+        }
+        return muted;
+    }
+
+    /**
+     * A side-by-side copy runs next to the native build of the same mod only to give translated addons the 1.20.1 classes. Its {@code data/<id>/} and
+     * {@code assets/<id>/} files would shadow the native build's files of the same path (1.20.1 recipes naming ids the native build renamed: its recipe decoder
+     * fails the whole datapack load), so the namespaces an installed native build owns are left to it.
+     */
+    private int dropNativeOwnedData(Map<String, byte[]> resources) {
+        Set<String> installed = org.kylepitcock.legacyconnector.loader.LibraryBridges.installedModernIds();
+        int before = resources.size();
+        for (String id : ownIds) {
+            boolean nativeBuild = installed.contains(id);
+            if (TranslationDeps.active()) TranslationDeps.record("native-modid", id, () -> String.valueOf(nativeBuild));
+            if (!nativeBuild) continue;
+            resources.keySet().removeIf(n -> n.startsWith("data/" + id + "/") || n.startsWith("assets/" + id + "/"));
+        }
+        return before - resources.size();
+    }
+
+    /**
      * Service files of an isolated library naming providers the jar does not contain (Citadel lists net.sourceforge.jaad..., which only its native
      * build has): the module system adds a provider's package to the automatic module, and the native copy exports the same package.
      */
@@ -1390,6 +1453,13 @@ public final class Forge1201Transformer {
                 nested.versionEvidence = "library nested in a Forge 1.20.1 jar; its classes name Forge or Minecraft classes";
             }
             if (nested == null || nested.version != LegacyVersion.V1_20_1) return data;
+            if (providedNatively(nested)) {
+                // the native 1.21.1 build of the same mod is installed (a library a native mod nests, such as Create 6's Ponder): FML's JarJar would pick one
+                // copy by version, and the 1.20.1 one (older, translated) then shadows the native one every native dependent asks for
+                result.notes.add("Dropped nested " + path.substring(path.lastIndexOf('/') + 1) + " (its native 1.21.1 build is installed)");
+                droppedNested.add(path);
+                return null;
+            }
             new Forge1201Transformer(shim).sideBySide(plan).transform(nested, out, currentPeers);
             result.notes.add("Translated nested " + path.substring(path.lastIndexOf('/') + 1));
             return Files.readAllBytes(out);
@@ -1397,6 +1467,20 @@ public final class Forge1201Transformer {
             Files.deleteIfExists(in);
             Files.deleteIfExists(out);
         }
+    }
+
+    /** Every mod id of a nested 1.20.1 mod is one an installed native mod declares (top level or its own jar-in-jar); recorded for the per-jar cache key. */
+    private static boolean providedNatively(LegacyJar nested) {
+        if (nested.mods.isEmpty()) return false;
+        java.util.Set<String> modern = org.kylepitcock.legacyconnector.loader.LibraryBridges.installedModernIds();
+        boolean all = true;
+        for (var m : nested.mods) {
+            String id = m.legacyId.toLowerCase(java.util.Locale.ROOT);
+            boolean has = modern.contains(id);
+            if (TranslationDeps.active()) TranslationDeps.record("native-modid", id, () -> String.valueOf(has));
+            all &= has;
+        }
+        return all;
     }
 
     /**
@@ -1420,8 +1504,15 @@ public final class Forge1201Transformer {
         }
     }
 
+    /** Nested jars of the jar being translated that were dropped because their native build is installed (their metadata entries go as well). */
+    private final java.util.Set<String> droppedNested = new java.util.HashSet<>();
+
     /** {@code META-INF/jarjar/metadata.json}: the entries of dropped nested jars go. */
     static String jarJarMetadata(String json) {
+        return jarJarMetadata(json, java.util.Set.of());
+    }
+
+    static String jarJarMetadata(String json, java.util.Set<String> dropped) {
         try {
             JsonObject root = JsonParser.parseString(json).getAsJsonObject();
             JsonArray jars = root.getAsJsonArray("jars");
@@ -1429,7 +1520,7 @@ public final class Forge1201Transformer {
             JsonArray kept = new JsonArray();
             for (JsonElement el : jars) {
                 String path = el.getAsJsonObject().has("path") ? el.getAsJsonObject().get("path").getAsString() : "";
-                if (!providedByHost(path)) kept.add(el);
+                if (!providedByHost(path) && !dropped.contains(path)) kept.add(el);
             }
             root.add("jars", kept);
             return root.toString();

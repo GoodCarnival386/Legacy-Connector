@@ -20,6 +20,23 @@ import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
  * {@code forward/1.20.1/forge-call-rewrites.tsv} with a {@code Tail.} prefix on the helper name; instance calls get the receiver first.
  */
 public final class ForgeApiTail1201 {
+
+    /**
+     * {@code EntityAttributeCreationEvent.put(type, attributes)}: a side-by-side library copy (next to its native build) puts the same entity types the native
+     * build already put (its entity types are the native ones), and NeoForge refuses a second entry ("Duplicate DefaultAttributes entry"). The copy's
+     * duplicate is ignored.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void attributeCreationPut(net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent event, net.minecraft.world.entity.EntityType type,
+            net.minecraft.world.entity.ai.attributes.AttributeSupplier attributes) {
+        // the active container is not set while the mod bus dispatches: the caller's relocated package (SideBySide) tells the copy
+        Class<?> caller = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).getCallerClass();
+        try {
+            event.put(type, attributes);
+        } catch (IllegalStateException duplicate) {   // the copy loads after the native build: the native attributes are in, an entity only the copy has is not
+            if (!caller.getName().startsWith("legacyconnector_relocated.")) throw duplicate;
+        }
+    }
     private ForgeApiTail1201() {}
 
     // ---- living / player events
@@ -205,7 +222,8 @@ public final class ForgeApiTail1201 {
     public static java.util.function.Supplier newRegistryCreateCallback(net.neoforged.neoforge.registries.NewRegistryEvent event,
             legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder builder, java.util.function.Consumer onCreate) {
         java.util.function.Supplier supplier = ForgeApi1201.newRegistryCreate(event, builder);
-        if (onCreate != null) onCreate.accept(supplier.get());
+        Object made = supplier.get();   // null: a side-by-side copy's registry the native build has not made yet
+        if (onCreate != null && made != null) onCreate.accept(made);
         return supplier;
     }
 

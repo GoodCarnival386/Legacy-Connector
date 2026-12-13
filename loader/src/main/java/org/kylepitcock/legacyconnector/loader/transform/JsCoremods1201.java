@@ -80,6 +80,47 @@ final class JsCoremods1201 {
         }
         m.appendTail(out);
         s = out.toString();
-        return MAP_CALL.matcher(s).replaceAll(Matcher.quoteReplacement("(function (n) { return n; })("));
+        s = MAP_CALL.matcher(s).replaceAll(Matcher.quoteReplacement("(function (n) { return n; })("));
+        return guarded(s);
+    }
+
+    private static final Pattern GAME_DESC = Pattern.compile("L((?:net/minecraft|com/mojang)/[A-Za-z0-9_$/]+);");
+    /** Above this many classes below a parameter type, the guard does not check it (a hook taking an Entity or an Item). */
+    private static final int SUBTYPE_CAP = 400;
+    private static volatile String guard;
+
+    /**
+     * A script that inserts local loads ({@code new VarInsnNode(...)}) gets {@code coremod-guard.js} appended: it undoes a patch whose loaded local no longer
+     * has the type the patch hands it as (slot numbers are 1.20.1's), checked against the Minecraft class tree for the game types its descriptors name.
+     */
+    static String guarded(String script) {
+        if (!script.contains("VarInsnNode") || !script.contains("initializeCoreMod")) return script;
+        String g = guard;
+        if (g == null) {
+            try (java.io.InputStream in = ForwardStage.D_1201.open("coremod-guard.js")) {
+                if (in == null) return script;
+                guard = g = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            } catch (java.io.IOException e) {
+                return script;
+            }
+        }
+        StringBuilder table = new StringBuilder("{");
+        Set<String> types = new java.util.TreeSet<>();
+        for (Matcher m = GAME_DESC.matcher(script); m.find();) types.add(m.group(1));
+        for (String t : types) {
+            Set<String> subs = Mc1201Hierarchy.minecraftSubtypes(t, SUBTYPE_CAP);
+            if (subs == null) continue;
+            if (table.length() > 1) table.append(',');
+            table.append('"').append(t).append("\":[");
+            boolean first = true;
+            for (String sub : subs) {
+                if (!first) table.append(',');
+                table.append('"').append(sub).append('"');
+                first = false;
+            }
+            table.append(']');
+        }
+        table.append('}');
+        return script + "\n" + g.replace("__LC_SUBTYPES__", table);
     }
 }

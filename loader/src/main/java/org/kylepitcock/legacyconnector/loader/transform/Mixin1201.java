@@ -52,6 +52,8 @@ final class Mixin1201 {
         final Map<String, String> standIns = new java.util.HashMap<>();
         /** stood-in instance accessors: "owner.name+desc" of the interface method to the Round6Compat helper taking the instance */
         final Map<String, String> instanceStandIns = new java.util.HashMap<>();
+        /** instance invokers of a static Minecraft method 1.21.1 dropped: "owner.name+desc" to "helperOwner#helper" (the receiver is dropped at the call site) */
+        final Map<String, String> staticInvokers = new java.util.HashMap<>();
         /** member renames applied from the tables (the "renamed" class of the proof) */
         int membersRenamed;
         int shadowsRetargeted;
@@ -315,6 +317,8 @@ final class Mixin1201 {
      */
     static boolean standInRemovedStaticMember(MethodNode m, String target, String mixinClass, Stats st, Mc1201Tables tables) {
         int acc = m.access;
+        if ((acc & org.objectweb.asm.Opcodes.ACC_STATIC) == 0 && (acc & org.objectweb.asm.Opcodes.ACC_ABSTRACT) != 0 && tables != null)
+            return standInInstanceInvokerOfStatic(m, target, mixinClass, st, tables);
         if ((acc & org.objectweb.asm.Opcodes.ACC_STATIC) == 0 || (acc & org.objectweb.asm.Opcodes.ACC_ABSTRACT) != 0) return false;
         boolean invoker = false;
         List<AnnotationNode> owner = m.invisibleAnnotations;
@@ -357,6 +361,40 @@ final class Mixin1201 {
         return true;
     }
 
+    /**
+     * An instance {@code @Invoker} of a STATIC Minecraft method (Mixin allows it; mods call it on any instance of the target, even one built only for that, as in
+     * {@code ((PotionBrewingAccessor) new PotionBrewing()).callAddMix(...)}) whose method 1.21.1 lacks and the call table redirects to a static helper: the
+     * annotation goes, the method gets a body calling the helper, and the call sites call the helper without the receiver ({@link #redirectStandIns}).
+     */
+    private static boolean standInInstanceInvokerOfStatic(MethodNode m, String target, String mixinClass, Stats st, Mc1201Tables tables) {
+        List<AnnotationNode> owner = m.invisibleAnnotations;
+        AnnotationNode a = find(owner, "Lorg/spongepowered/asm/mixin/gen/Invoker;");
+        if (a == null) { owner = m.visibleAnnotations; a = find(owner, "Lorg/spongepowered/asm/mixin/gen/Invoker;"); }
+        if (a == null) return false;
+        String name = null;
+        if (a.values != null) for (int i = 0; i + 1 < a.values.size(); i += 2) if ("value".equals(a.values.get(i)) && a.values.get(i + 1) instanceof String s) name = s;
+        if (name == null) name = invokerTargetName(m.name);
+        if (name == null) return false;
+        Mc1201Tables.Call rule = tables.calls.get(target + "." + name + m.desc);
+        if (rule == null || rule.helper().startsWith("=") || rule.helperDesc() != null && !rule.helperDesc().equals(m.desc)) return false;
+        if (McMembers1201.isStatic(target, name + m.desc) != null) return false;   // the host still has it (static or not): Mixin applies the invoker
+        String helperOwner = rule.helper().contains("/") ? rule.helper() : Mc1201Tables.HELPER_PACKAGE + rule.helper();
+        owner.remove(a);
+        st.staticInvokers.put(mixinClass + "." + m.name + m.desc, helperOwner + "#" + rule.helperName());
+        m.access &= ~org.objectweb.asm.Opcodes.ACC_ABSTRACT;
+        m.instructions.clear();
+        int slot = 1;
+        for (Type t : Type.getArgumentTypes(m.desc)) {
+            m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(t.getOpcode(org.objectweb.asm.Opcodes.ILOAD), slot));
+            slot += t.getSize();
+        }
+        m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, helperOwner, rule.helperName(), m.desc, false));
+        m.instructions.add(new org.objectweb.asm.tree.InsnNode(Type.getReturnType(m.desc).getOpcode(org.objectweb.asm.Opcodes.IRETURN)));
+        m.maxStack = Math.max(slot, 2);
+        m.maxLocals = slot;
+        return true;
+    }
+
     /** Mixin's default target of an {@code @Invoker} without a value: {@code invokeFoo}/{@code callFoo} invokes {@code foo}. */
     private static String invokerTargetName(String method) {
         for (String prefix : new String[] {"invoke", "call"}) {
@@ -372,8 +410,38 @@ final class Mixin1201 {
      * cannot be loaded (Mixin's IllegalClassLoadError), so nothing may reference it.
      */
     static int redirectStandIns(Iterable<ClassNode> nodes, Stats st) {
-        if (st.standIns.isEmpty() && st.instanceStandIns.isEmpty()) return 0;
+        if (st.standIns.isEmpty() && st.instanceStandIns.isEmpty() && st.staticInvokers.isEmpty()) return 0;
         int n = 0;
+        // instance invokers of a dropped static method: the call drops its receiver through a static bridge of the calling class
+        for (ClassNode c : nodes) {
+            java.util.Set<String> bridges = new HashSet<>();
+            List<MethodNode> added = new ArrayList<>();
+            for (MethodNode m : c.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+                if (!(in instanceof org.objectweb.asm.tree.MethodInsnNode mi) || mi.getOpcode() != org.objectweb.asm.Opcodes.INVOKEINTERFACE) continue;
+                String helper = st.staticInvokers.get(mi.owner + "." + mi.name + mi.desc);
+                if (helper == null) continue;
+                String bridgeName = "lc$staticInvoker$" + mi.name;
+                String bridgeDesc = "(Ljava/lang/Object;" + mi.desc.substring(1);
+                if (bridges.add(bridgeName + bridgeDesc)) {
+                    MethodNode b = new MethodNode(org.objectweb.asm.Opcodes.ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_STATIC | org.objectweb.asm.Opcodes.ACC_SYNTHETIC, bridgeName, bridgeDesc, null, null);
+                    int slot = 1;
+                    for (Type t : Type.getArgumentTypes(mi.desc)) {
+                        b.instructions.add(new org.objectweb.asm.tree.VarInsnNode(t.getOpcode(org.objectweb.asm.Opcodes.ILOAD), slot));
+                        slot += t.getSize();
+                    }
+                    int hash = helper.indexOf('#');
+                    b.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, helper.substring(0, hash), helper.substring(hash + 1), mi.desc, false));
+                    b.instructions.add(new org.objectweb.asm.tree.InsnNode(Type.getReturnType(mi.desc).getOpcode(org.objectweb.asm.Opcodes.IRETURN)));
+                    b.maxStack = Math.max(slot, 2);
+                    b.maxLocals = slot;
+                    added.add(b);
+                }
+                m.instructions.set(mi, new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, c.name, bridgeName, bridgeDesc,
+                        (c.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0));
+                n++;
+            }
+            c.methods.addAll(added);
+        }
         for (ClassNode c : nodes) for (MethodNode m : c.methods) {
             for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
                 if (!(in instanceof org.objectweb.asm.tree.MethodInsnNode mi) || mi.getOpcode() != org.objectweb.asm.Opcodes.INVOKEINTERFACE) continue;
@@ -389,6 +457,7 @@ final class Mixin1201 {
         // the cast to a stood-in accessor interface stays where the object goes into a local first ((Accessor) data stored, then used): it cannot hold and would load the interface
         java.util.Set<String> standInOwners = new java.util.HashSet<>();
         for (String k : st.instanceStandIns.keySet()) standInOwners.add(k.substring(0, k.indexOf('.')));
+        for (String k : st.staticInvokers.keySet()) standInOwners.add(k.substring(0, k.indexOf('.')));
         if (!standInOwners.isEmpty()) {
             for (ClassNode c : nodes) for (MethodNode m : c.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
                 if (in instanceof org.objectweb.asm.tree.TypeInsnNode cast && cast.getOpcode() == org.objectweb.asm.Opcodes.CHECKCAST && standInOwners.contains(cast.desc)) { m.instructions.remove(cast); n++; }

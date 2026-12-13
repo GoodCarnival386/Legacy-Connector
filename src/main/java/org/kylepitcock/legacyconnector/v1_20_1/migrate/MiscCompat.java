@@ -582,18 +582,21 @@ public final class MiscCompat {
 
     /**
      * {@code Registry.register} after the registries froze (a mod adding a custom stat or a similar entry in common setup, which 1.20.1 allowed until the game
-     * started): the registry is opened for this one entry.
+     * started): the registry is opened for this one entry. Mod constructors run in parallel and a registry is not thread safe (several mods registering
+     * triggers at once failed with a ConcurrentModificationException), so these registrations are serialized per registry.
      */
     public static <V, T extends V> T registerLate(net.minecraft.core.Registry<V> registry, ResourceLocation id, T value) {
-        if (registry instanceof net.minecraft.core.MappedRegistry<V> mapped && mapped.frozen) {
-            mapped.frozen = false;
-            try {
-                return net.minecraft.core.Registry.register(registry, id, value);
-            } finally {
-                mapped.frozen = true;
+        synchronized (registry) {
+            if (registry instanceof net.minecraft.core.MappedRegistry<V> mapped && mapped.frozen) {
+                mapped.frozen = false;
+                try {
+                    return net.minecraft.core.Registry.register(registry, id, value);
+                } finally {
+                    mapped.frozen = true;
+                }
             }
+            return net.minecraft.core.Registry.register(registry, id, value);
         }
-        return net.minecraft.core.Registry.register(registry, id, value);
     }
 
     public static <V, T extends V> T registerLate(net.minecraft.core.Registry<V> registry, String name, T value) {
@@ -953,6 +956,9 @@ public final class MiscCompat {
             name = trigger.getClass().getName().toLowerCase(java.util.Locale.ROOT).replace('.', '_').replace('$', '_');
         }
         net.minecraft.core.Registry registry = BuiltInRegistries.TRIGGER_TYPES;
+        // a side-by-side library copy: the native build registers the same ids (maybe later, from its deferred register); the copy keeps its trigger unregistered
+        net.neoforged.fml.ModContainer active = net.neoforged.fml.ModLoadingContext.get().getActiveContainer();
+        if (active != null && legacyconnector.v1_20_1.ForgeApi1201.isolated(active)) return trigger;   // its own class: the native one may be another type
         return (net.minecraft.advancements.CriterionTrigger) registerLate(registry, ResourceLocation.parse(name), trigger);
     }
 
