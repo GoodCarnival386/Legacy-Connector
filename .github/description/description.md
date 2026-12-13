@@ -286,6 +286,13 @@ Guide, support matrix and example addon (modern aspects for Thaumcraft 4):
 
 Beta 1.7.3 (alpha) was added on a contributor's request, outside this order. 1.19.2, 1.18.2 and 1.16.5 are planned as a chain of stages on top of the 1.20.1 pipeline ([plan](https://github.com/KyleBeep/Legacy-Connector/blob/master/docs/wiki/Legacy-1.16-1.19-Plan.md), [roadmap](https://github.com/KyleBeep/Legacy-Connector/blob/master/docs/wiki/Version-Roadmap.md)). 1.8 to 1.11.2 are not planned.
 
+## AI disclosure
+
+Most of this project's code, tests and documentation is written with [Claude Code](https://claude.com/claude-code), Anthropic's AI coding
+agent, working under the maintainer's direction. The same applies to many replies in the issue tracker; those end with
+"(Written by Claude Code)". Fixes are often made from the code and a reporter's logs, so each reply says what was actually tested and
+what was not. Contributions from people are listed under Credits.
+
 ## Credits
 
 - Beta 1.7.3 support: contributed and maintained by Zekken01.

@@ -282,6 +282,13 @@ To contribute:
 
 The full technical documentation starts at the [wiki home](docs/wiki/Home.md).
 
+## AI disclosure
+
+Most of this project's code, tests and documentation is written with [Claude Code](https://claude.com/claude-code), Anthropic's AI coding
+agent, working under the maintainer's direction. The same applies to many replies in the issue tracker; those end with
+"(Written by Claude Code)". Fixes are often made from the code and a reporter's logs, so each reply says what was actually tested and
+what was not. Contributions from people are listed under Credits.
+
 ## Credits
 
 - Beta 1.7.3 support: contributed and maintained by Zekken01.
