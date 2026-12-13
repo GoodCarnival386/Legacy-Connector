@@ -13,7 +13,7 @@ mkdir -p "$STAGE"
 docker image inspect $IMAGE >/dev/null 2>&1 || docker build -q -t $IMAGE tools/docker || exit 1
 rsync -a --delete --exclude build --exclude .gradle --exclude '/run*' --exclude .git --exclude testmods --exclude test-mods2 \
   --exclude '*.log' ./ "$STAGE/"
-mkdir -p "$STAGE/run/mods" "$STAGE/run-screenshots" "$STAGE/run-clienttest"
+mkdir -p "$STAGE/testmods" "$STAGE/run/mods" "$STAGE/run-screenshots" "$STAGE/run-clienttest"
 rsync -aL --delete run/mods/ "$STAGE/run/mods/"
 # keep each run directory's config and world between runs, but not its mods and logs
 for d in run-screenshots run-clienttest; do [ -d $d/config ] && rsync -a $d/config/ "$STAGE/$d/config/"; done
