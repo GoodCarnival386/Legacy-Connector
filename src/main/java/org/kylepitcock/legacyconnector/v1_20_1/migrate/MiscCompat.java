@@ -561,6 +561,34 @@ public final class MiscCompat {
         return registerLate(registry, ResourceLocation.parse(name), value);
     }
 
+    private static volatile java.lang.reflect.Field serializerIds;
+
+    /**
+     * {@code EntityDataSerializers.registerSerializer(serializer)} from mod code (usually a static initializer). Forge 1.20.1 added the serializer to the vanilla
+     * id map (ids below 256, synced by registration order like vanilla's); NeoForge 1.21.1 throws for any caller outside the class ("must be registered to
+     * NeoForgeRegistries.ENTITY_DATA_SERIALIZERS"), which killed the mod's class initialisation. The serializer goes to the same vanilla map Forge used;
+     * NeoForge's id lookups ({@code CommonHooks.getSerializerId/getSerializer}) read that map first. A serializer already known is not added twice.
+     */
+    @SuppressWarnings("unchecked")
+    public static void registerEntityDataSerializer(net.minecraft.network.syncher.EntityDataSerializer<?> serializer) {
+        if (serializer == null) return;
+        try {
+            java.lang.reflect.Field field = serializerIds;
+            if (field == null) {
+                field = net.minecraft.network.syncher.EntityDataSerializers.class.getDeclaredField("SERIALIZERS");
+                field.setAccessible(true);
+                serializerIds = field;
+            }
+            var ids = (net.minecraft.util.CrudeIncrementalIntIdentityHashBiMap<net.minecraft.network.syncher.EntityDataSerializer<?>>) field.get(null);
+            synchronized (ids) {
+                if (ids.getId(serializer) != -1) return;
+                if (ids.add(serializer) >= 256) throw new IllegalStateException("Vanilla DataSerializer ID limit exceeded");
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot add a legacy entity data serializer", e);
+        }
+    }
+
     /** {@code StructureType.register(name, codec)} (private in vanilla; mods open it with an access transformer): the codec becomes the type's MapCodec. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static net.minecraft.world.level.levelgen.structure.StructureType registerStructureType(String name, com.mojang.serialization.Codec codec) {

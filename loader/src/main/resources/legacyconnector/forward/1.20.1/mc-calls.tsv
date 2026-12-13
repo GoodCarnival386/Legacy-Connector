@@ -1319,3 +1319,5 @@ net/minecraft/server/packs/metadata/pack/PackMetadataSection	getPackFormat	(Lnet
 net/minecraft/client/Minecraft	isConnectedToRealms	()Z	ApiCompatClient	isConnectedToRealms	-
 net/minecraft/world/entity/projectile/SmallFireball	<init>	(Lnet/minecraft/world/level/Level;DDDDDD)V	=args	0,1,2,3,RoundCompat.vec3@4+5+6	(Lnet/minecraft/world/level/Level;DDDLnet/minecraft/world/phys/Vec3;)V
 net/minecraft/world/entity/Entity	getEyeHeightAccess	(Lnet/minecraft/world/entity/Pose;Lnet/minecraft/world/entity/EntityDimensions;)F	Round16Compat	standingEyeHeight
+# Forge 1.20.1 let mods add entity data serializers to the vanilla id map; NeoForge 1.21.1 throws for any caller but EntityDataSerializers itself
+net/minecraft/network/syncher/EntityDataSerializers	registerSerializer	(Lnet/minecraft/network/syncher/EntityDataSerializer;)V	MiscCompat	registerEntityDataSerializer	-
