@@ -196,4 +196,41 @@ public final class MixinTargetCompat {
         net.minecraft.world.phys.Vec3 o = original instanceof net.minecraft.world.phys.Vec3 v ? v : net.minecraft.world.phys.Vec3.ZERO;
         return new net.minecraft.world.phys.Vec3(o.x, n.doubleValue(), o.z);
     }
+
+    // 1.20.1's cape/elytra getters (PlayerInfo.getCapeLocation, AbstractClientPlayer.getCloakTextureLocation/getElytraTextureLocation/isCapeLoaded) became one PlayerSkin record (getSkin())
+
+    private static net.minecraft.client.resources.PlayerSkin skin(Object o) {
+        return o instanceof net.minecraft.client.resources.PlayerSkin s ? s : null;
+    }
+
+    private static Object withTextures(Object original, net.minecraft.resources.ResourceLocation cape, net.minecraft.resources.ResourceLocation elytra, boolean setCape, boolean setElytra) {
+        net.minecraft.client.resources.PlayerSkin s = skin(original);
+        if (s == null) return null;
+        return new net.minecraft.client.resources.PlayerSkin(s.texture(), s.textureUrl(), setCape ? cape : s.capeTexture(), setElytra ? elytra : s.elytraTexture(), s.model(), s.secure());
+    }
+
+    public static Object capeOfSkin(Object skin) {
+        return skin(skin) == null ? null : skin(skin).capeTexture();
+    }
+
+    public static Object skinWithCape(Object cape, Object original) {
+        return cape instanceof net.minecraft.resources.ResourceLocation c ? withTextures(original, c, null, true, false) : null;
+    }
+
+    public static Object elytraOfSkin(Object skin) {
+        return skin(skin) == null ? null : skin(skin).elytraTexture();
+    }
+
+    public static Object skinWithElytra(Object elytra, Object original) {
+        return elytra instanceof net.minecraft.resources.ResourceLocation c ? withTextures(original, null, c, false, true) : null;
+    }
+
+    public static Object capeLoadedOfSkin(Object skin) {
+        return skin(skin) == null ? null : (Object) (skin(skin).capeTexture() != null);
+    }
+
+    /** {@code isCapeLoaded()} answered false: the skin loses its cape; true leaves it as it is. */
+    public static Object skinWithCapeLoaded(Object loaded, Object original) {
+        return Boolean.FALSE.equals(loaded) ? withTextures(original, null, null, true, false) : null;
+    }
 }
