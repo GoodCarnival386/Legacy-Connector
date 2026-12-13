@@ -372,6 +372,15 @@ verified, 332 not linkable here (libraries not on the verifier's class path), 1 
 Not done: a server run (other game processes were running, the rule is one java at a time; the translated mods were only link-checked), the config switch to force translating a 1.20.1 library even when the modern build exists, library mods other than the above.
 
 
+### Libraries without their native build (policy, 2026-12-12)
+
+`libraries.tsv` (4th column: comma separated flags) lists libraries whose NeoForge 1.21.1 build has the same mod id. Native build installed: the 1.20.1 copy is not loaded and
+mods link against the native API. Native build missing: the 1.20.1 copy is translated as the fallback (data: the table libraries link with 0 to 7 unresolved symbols and run translated),
+except libraries flagged `nativeOnly` (Pehkui: its mixin plugin loads game classes before Mixin is ready, so the translated copy stops the launch). Those are not loaded, the jars that
+mandatorily depend on them are skipped, and each report line says "needs X: install <url>". Every 1.20.1 jar's report entry carries `note:` lines per dependency (bridged / translated copy /
+needs X / missing dependency). The census and link-probe numbers are in `docs/agent-notes/worker-g5-1201-2026-12-12.md`.
+
+
 ## 14. Status 2026-11-08: milestone 2, Minecraft side (mixins and signature changes)
 
 **Mixin triage** (`loader/.../transform/Mixin1201`, called from `Forge1201Transformer`; offline measurement `loader/.../tools/Mixin1201Triage`: `java -cp <asm,asm-tree,gson,tools> org.kylepitcock.legacyconnector.loader.tools.Mixin1201Triage <neoforge-merged.jar> <report> <jar-dir>`,
