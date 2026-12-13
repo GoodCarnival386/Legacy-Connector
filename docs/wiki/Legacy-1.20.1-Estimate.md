@@ -437,10 +437,15 @@ What each bridged library needed (measured with `libApiDiff` and `gap1201 -Pgap.
   open the four fields NeoForge's coremod turns into getters (`Biome.climateSettings`, `specialEffects`, `Structure.settings`, `FlowerPotBlock.potted`;
   one write to `climateSettings` made `Biome` fail to load for every mod); a legacy enchantment's data file keeps `max_level` within 1 to 255;
   `Registry.lifecycle` and `registerMapping` go to helpers (the entry's registration info; the id asked for is not kept); and a mod's own
-  `getResource`/`getResourceOrThrow`/`open`/`getResourceStack` reads look the 1.21.1 folder name up first (`structures/` is `structure/`). Still failing
+  `getResource`/`getResourceOrThrow`/`open`/`getResourceStack` reads look the 1.21.1 folder name up first (`structures/` is `structure/`). Later the
+  same day: Fragmentum 5.6's `PacketPayload.Info(class, encoder, decoder, handler)` becomes the 1.21.1 one (a `legacyconnector:fragmentum/<class>`
+  payload type, a `StreamCodec` from the encoder and decoder, the handler); the `defaultModifiers` multimap mods extend in their armour, sword or
+  tool constructor reaches the 1.21.1 armour supplier or, for swords and tools, the item's default `attribute_modifiers` component
+  (`ModifyDefaultComponentsEvent`); `HealthBoostMobEffect` maps to a public effect stand-in; writes of the four getter-replaced fields set the field
+  by reflection, as on Forge (the game keeps reading the modified value); Farmer's Delight knives take tier and properties. Still failing
   in the corpus, outside this batch: injector handlers whose target gained a parameter (`saveAdditional`), a mixin shadowing NeoForge's removed
-  `IPlayerExtension.getBlockReach`, a duck interface on a vanilla enchantment the layer replaces, and mods built against older Create or Fragmentum
-  APIs. Checked on headless servers only, not in a game client.
+  `IPlayerExtension.getBlockReach`, a duck interface on a vanilla enchantment the layer replaces, and mods built against the older Create
+  API. Checked on headless servers only, not in a game client.
 - **Base classes NeoForge constructs itself (2026-12-13).** A mod class that extended a Forge class only as a base (a recipe serializer extending
   `NewRegistryEvent`) failed with an `IllegalAccessError`, since NeoForge's class keeps its constructor to itself. Such a class, when it uses nothing of
   that class but the constructor, now extends the ancestor mods may construct (`HostSuperRebase1201`, one table entry so far).
