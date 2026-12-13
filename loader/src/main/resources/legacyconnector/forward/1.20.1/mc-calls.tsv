@@ -1319,3 +1319,20 @@ net/minecraft/server/packs/metadata/pack/PackMetadataSection	getPackFormat	(Lnet
 net/minecraft/client/Minecraft	isConnectedToRealms	()Z	ApiCompatClient	isConnectedToRealms	-
 net/minecraft/world/entity/projectile/SmallFireball	<init>	(Lnet/minecraft/world/level/Level;DDDDDD)V	=args	0,1,2,3,RoundCompat.vec3@4+5+6	(Lnet/minecraft/world/level/Level;DDDLnet/minecraft/world/phys/Vec3;)V
 net/minecraft/world/entity/Entity	getEyeHeightAccess	(Lnet/minecraft/world/entity/Pose;Lnet/minecraft/world/entity/EntityDimensions;)F	Round16Compat	standingEyeHeight
+# --- G10 facades (FacadeCompat): CauldronInteraction static helpers answer ItemInteractionResult now; Pack.Metadata in the 1.20.2 shape
+net/minecraft/core/cauldron/CauldronInteraction	fillBucket	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Ljava/util/function/Predicate;Lnet/minecraft/sounds/SoundEvent;)Lnet/minecraft/world/InteractionResult;	FacadeCompat	fillBucket	-
+net/minecraft/core/cauldron/CauldronInteraction	emptyBucket	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/sounds/SoundEvent;)Lnet/minecraft/world/InteractionResult;	FacadeCompat	emptyBucket	-
+net/minecraft/server/packs/repository/Pack$Metadata	<init>	(Lnet/minecraft/network/chat/Component;IILnet/minecraft/world/flag/FeatureFlagSet;Z)V	FacadeCompat	newPackMetadata
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/network/FriendlyByteBuf;)V	FacadeCompat	newClientboundPayload
+net/minecraft/network/protocol/common/ServerboundCustomPayloadPacket	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/network/FriendlyByteBuf;)V	FacadeCompat	newServerboundPayload
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	getIdentifier	()Lnet/minecraft/resources/ResourceLocation;	FacadeCompat	clientboundPayloadId
+net/minecraft/network/protocol/common/ServerboundCustomPayloadPacket	getIdentifier	()Lnet/minecraft/resources/ResourceLocation;	FacadeCompat	serverboundPayloadId
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	getData	()Lnet/minecraft/network/FriendlyByteBuf;	FacadeCompat	clientboundPayloadData
+net/minecraft/network/protocol/common/ServerboundCustomPayloadPacket	getData	()Lnet/minecraft/network/FriendlyByteBuf;	FacadeCompat	serverboundPayloadData
+net/neoforged/fml/ModContainer	dispatchConfigEvent	(Lnet/neoforged/fml/config/IConfigEvent;)V	FacadeCompat	dispatchConfigEvent	(Lnet/neoforged/fml/ModContainer;Ljava/lang/Object;)V
+net/neoforged/neoforge/fluids/crafting/SizedFluidIngredient	fromFluidStack	(Lnet/neoforged/neoforge/fluids/FluidStack;)Lnet/neoforged/neoforge/fluids/crafting/SizedFluidIngredient;	FacadeCompat	fromFluidStack	-
+net/neoforged/neoforge/fluids/crafting/SizedFluidIngredient	getRequiredAmount	()I	FacadeCompat	getRequiredAmount	-
+net/neoforged/neoforge/fluids/crafting/SizedFluidIngredient	isFluidIngredient	(Lcom/google/gson/JsonElement;)Z	FacadeCompat	isFluidIngredient	-
+net/minecraft/core/particles/ParticleOptions	writeToString	()Ljava/lang/String;	FacadeCompat	writeToString	-
+net/minecraft/world/level/pathfinder/WalkNodeEvaluator	evaluateBlockPathType	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/pathfinder/PathType;)Lnet/minecraft/world/level/pathfinder/PathType;	FacadeCompat	evaluateBlockPathType	-
+net/minecraft/network/protocol/handshake/ClientIntentionPacket	<init>	(Ljava/lang/String;ILnet/minecraft/network/ConnectionProtocol;)V	FacadeCompat	newClientIntention
