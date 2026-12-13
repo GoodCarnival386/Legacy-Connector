@@ -3,3 +3,8 @@
 # This jar holds none of them. One pattern per line: * stays inside one folder, ** spans folders.
 # The public API: aspects, recipes, research data classes, wand and essentia interfaces, the internal method handler.
 thaumcraft/api/**/*.class
+# The internals the add-ons call (ConfigItems, ConfigBlocks, Config, ItemWandCasting, ThaumcraftCraftingManager, utilities, tiles, entities, client helpers).
+# They load as code only: Thaumcraft's own mod class never runs, so nothing of it registers (see Tc4Internals for the static fields).
+thaumcraft/common/**/*.class
+thaumcraft/client/**/*.class
+thaumcraft/codechicken/**/*.class
