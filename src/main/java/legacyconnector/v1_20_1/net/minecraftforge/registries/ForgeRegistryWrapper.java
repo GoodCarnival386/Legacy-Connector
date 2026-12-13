@@ -1,7 +1,6 @@
 package legacyconnector.v1_20_1.net.minecraftforge.registries;
 
 import java.util.Iterator;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -12,7 +11,6 @@ import legacyconnector.v1_20_1.net.minecraftforge.registries.tags.ITagManager;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
-import net.minecraft.core.WritableRegistry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
@@ -59,43 +57,14 @@ public final class ForgeRegistryWrapper<V> extends ForgeRegistry<V> {
         return key.hashCode();
     }
 
-    private Registry<V> registryOrNull() {
-        return mcc$registryOrNull();
-    }
-
     @Override
-    public ResourceKey<? extends Registry<V>> getRegistryKey() {
+    protected ResourceKey<? extends Registry<V>> mcc$key() {
         return key;
     }
 
-    @Override
-    public ResourceLocation getRegistryName() {
-        return key.location();
+    private Registry<V> registryOrNull() {
+        return mcc$registryOrNull();
     }
-
-    @Override
-    @SuppressWarnings("unchecked")
-    public void register(ResourceLocation k, V value) {
-        // a plain Codec for a registry whose entries are MapCodecs now (global loot modifier serializers: Mantle registers through the forge registry handle)
-        value = (V) legacyconnector.v1_20_1.ForgeApi1201.legacyCodecValue(key, value);
-        if (mcc$registry() instanceof WritableRegistry<V> w) {
-            // Forge's registry ignores the same object registered twice under one name (AE2 registers the menu types its addons build, the addon registers them too)
-            if (w.containsKey(k) && w.get(k) == value) return;
-            // a Forge override of a vanilla entry: NeoForge has none, the vanilla entry stays
-            if (legacyconnector.v1_20_1.ForgeApi1201.vanillaOverride(w, k, value)) return;
-            try {
-                Registry.register(w, k, value);
-            } catch (IllegalStateException frozen) {
-                // Forge's registries are open while mods construct; NeoForge's are frozen until RegisterEvent: queue the entry for that event
-                if (!String.valueOf(frozen.getMessage()).contains("frozen")) throw frozen;
-                synchronized (DEFERRED) {
-                    DEFERRED.computeIfAbsent(key, x -> new java.util.ArrayList<>()).add(new Object[] {k, value});
-                }
-            }
-        } else throw new UnsupportedOperationException("The registry " + key.location() + " cannot be written directly");
-    }
-
-    private static final Map<ResourceKey<?>, java.util.List<Object[]>> DEFERRED = new java.util.HashMap<>();
 
     /** Writes the entries a mod registered directly while its registry was frozen (called from the RegisterEvent of that registry). */
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -114,17 +83,12 @@ public final class ForgeRegistryWrapper<V> extends ForgeRegistry<V> {
         });
     }
 
-    @Override
-    public void register(String k, V value) {
-        register(ResourceLocation.parse(k.contains(":") ? k : "minecraft:" + k), value);
-    }
-
     // ---- tags --------------------------------------------------------------------------------------------------------------
 
     private final ITagManager<V> tags = new Tags();
 
     @Override
-    public ITagManager<V> tags() {
+    protected ITagManager<V> mcc$tags() {
         return tags;
     }
 

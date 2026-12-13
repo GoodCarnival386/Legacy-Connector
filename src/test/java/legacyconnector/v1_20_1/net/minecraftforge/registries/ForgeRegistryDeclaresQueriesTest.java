@@ -23,7 +23,12 @@ class ForgeRegistryDeclaresQueriesTest {
                 {"getKey", new Class<?>[] {Object.class}},
                 {"getValue", new Class<?>[] {ResourceLocation.class}},
                 {"containsKey", new Class<?>[] {ResourceLocation.class}},
-                {"iterator", new Class<?>[0]}}) {
+                {"iterator", new Class<?>[0]},
+                {"getRegistryKey", new Class<?>[0]},
+                {"getRegistryName", new Class<?>[0]},
+                {"tags", new Class<?>[0]},
+                {"register", new Class<?>[] {ResourceLocation.class, Object.class}},
+                {"register", new Class<?>[] {String.class, Object.class}}}) {
             var method = assertDoesNotThrow(() -> ForgeRegistry.class.getDeclaredMethod((String) m[0], (Class<?>[]) m[1]), (String) m[0]);
             assertFalse(Modifier.isAbstract(method.getModifiers()), (String) m[0]);
         }
@@ -32,7 +37,7 @@ class ForgeRegistryDeclaresQueriesTest {
     @Test
     void theConcreteRegistryDoesNotOverrideThem() {
         // an override in the subclass would bypass a mixin injected into ForgeRegistry's own method
-        for (String name : new String[] {"isEmpty", "getValues", "getKeys", "getEntries", "iterator"}) {
+        for (String name : new String[] {"isEmpty", "getValues", "getKeys", "getEntries", "iterator", "getRegistryKey", "getRegistryName", "tags"}) {
             for (var m : ForgeRegistryWrapper.class.getDeclaredMethods()) {
                 assertFalse(m.getName().equals(name) && m.getParameterCount() == 0 && !m.isSynthetic(), name);
             }
