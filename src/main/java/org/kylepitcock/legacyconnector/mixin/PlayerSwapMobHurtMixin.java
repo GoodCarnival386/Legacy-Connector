@@ -21,10 +21,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
         "net.minecraft.world.entity.monster.Zombie", "net.minecraft.world.entity.monster.EnderMan", "net.minecraft.world.entity.monster.Ghast",
         "net.minecraft.world.entity.animal.Squid", "net.minecraft.world.entity.animal.IronGolem", "net.minecraft.world.entity.monster.Silverfish",
         "net.minecraft.world.entity.boss.wither.WitherBoss", "net.minecraft.world.entity.animal.Wolf", "net.minecraft.world.entity.animal.Parrot",
-        "net.minecraft.world.entity.monster.Guardian", "net.minecraft.world.entity.monster.Shulker", "net.minecraft.world.entity.boss.enderdragon.EnderDragon"
+        "net.minecraft.world.entity.monster.Guardian", "net.minecraft.world.entity.monster.Shulker"
     })
 public abstract class PlayerSwapMobHurtMixin {
-    @Inject(method = "hurt", at = @At("HEAD"), cancellable = true, require = 0)
+    @Inject(method = "hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z", at = @At("HEAD"), cancellable = true, require = 0)
     private void legacyconnector$swapMobHurt(net.minecraft.world.damagesource.DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         if (!ClassSwaps.NON_PLAYER || !PlayerSwapRuntime.wants(this, SwapSlot.HURT)) return;
         Object result = PlayerSwapRuntime.call(this, SwapSlot.HURT, source, amount, null);

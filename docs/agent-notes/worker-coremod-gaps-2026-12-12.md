@@ -36,3 +36,12 @@ Not done and why:
 - Fisk `getSkyBlockTypeBrightness`: the modern query is the `BlockAndTintGetter.getBrightness` interface default (a mixin cannot inject into it; adding an override to
   `Level` would not reach Sodium's own light cache, the standard pack's renderer). Left.
 - CoFH `Container.mergeItemStack`: engine fix, the modern menu does it natively.
+
+Server runs (one slot each, own `run-swap`/`run-swap17`):
+- Galacticraft 1.12.2 alone with `tools/dev/class-swap-1122-probe.js`: all SWAPTEST lines as in the earlier worker's run (real ServerPlayer view is GCEntityPlayerMP; shift in the air
+  keeps the lander, on the ground lets go; move, hurt, spectator, knockback dispatched), no "coremod hook failed", no mixin failure. The run found one defect in this
+  session's work, fixed before the last commit: `PlayerSwapMobHurtMixin` named `hurt` without a descriptor and Mixin matched `EnderDragon.hurt(List...)` (fatal at start); the
+  inject now has the explicit descriptor and EnderDragon is not a target. The new client places (fog, sky, lightmap, camera) are client mixins/events: not loaded on a server.
+- Galacticraft 1.7.10 (GTNH 3.3.13) + GalaxySpace: boots, mobs self test and stop clean; no class swap is recorded for it (it uses PlayerAPI-style hooks), so the 1.7.10 swap
+  adapter (isClientWorld slot, non-player swaps) is still exercised only by the compile/gate. GalaxySpace fails its init for missing GTNH libraries (unrelated).
+- Not run in a client: fog colour, sky colour, lightmap brightness, camera distance places.
