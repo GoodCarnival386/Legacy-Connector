@@ -1644,7 +1644,17 @@ public final class RenderContext {
                         RenderSystem.depthMask(k.depthWrite());
                         RenderSystem.colorMask((k.colorWrite() & 1) != 0, (k.colorWrite() & 2) != 0, (k.colorWrite() & 4) != 0, (k.colorWrite() & 8) != 0);
                     }
-                    if (k.worldDepthFunc() >= 0) RenderSystem.depthFunc(k.worldDepthFunc());
+                    if (k.worldDepthFunc() >= 0) {
+                        // GL_EQUAL (the glint overlay of a mob's render pass, redrawing the body's own geometry) never passes here: the body and the
+                        // overlay go through different shader programs, whose depth differs by more than rounding. GL_LEQUAL with a depth bias toward
+                        // the camera draws the overlay on the surface it covers (and still not behind other geometry).
+                        boolean equal = k.worldDepthFunc() == 514;
+                        RenderSystem.depthFunc(equal ? 515 : k.worldDepthFunc());
+                        if (equal) {
+                            RenderSystem.enablePolygonOffset();
+                            RenderSystem.polygonOffset(-100.0F, -100000.0F);
+                        }
+                    }
                     if (k.cullFace() >= 0) {
                         RenderSystem.enableCull();
                         org.lwjgl.opengl.GL11.glCullFace(k.cullFace());
@@ -1661,7 +1671,10 @@ public final class RenderContext {
                         RenderSystem.depthMask(true);
                         RenderSystem.colorMask(true, true, true, true);
                     }
-                    if (k.worldDepthFunc() >= 0) RenderSystem.depthFunc(515);
+                    if (k.worldDepthFunc() >= 0) {
+                        RenderSystem.depthFunc(515);
+                        if (k.worldDepthFunc() == 514) RenderSystem.disablePolygonOffset();
+                    }
                     if (k.cullFace() >= 0) {
                         // modern drawing culls back faces of counter-clockwise geometry (culling itself stays on, the modern default)
                         org.lwjgl.opengl.GL11.glCullFace(1029);
