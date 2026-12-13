@@ -191,6 +191,45 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals("(L" + compat + "$Factory;)" + target, find(make, compat, "adapt").desc);
     }
 
+    private static final String LMF_DESC = "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;";
+
+    private Handle migratedImplHandle(Handle impl, String samDesc) {
+        ClassNode node = cls("test/Refs", "java/lang/Object");
+        MethodNode make = method(node, ACC_STATIC, "make", "()Ljava/util/function/Consumer;");
+        Handle bootstrap = new Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory", LMF_DESC, false);
+        InvokeDynamicInsnNode ref = new InvokeDynamicInsnNode("accept", make.desc, bootstrap, Type.getMethodType("(Ljava/lang/Object;)V"), impl, Type.getMethodType(samDesc));
+        make.instructions.add(ref);
+        make.instructions.add(new InsnNode(ARETURN));
+        apply(node);
+        return (Handle) ref.bsmArgs[1];
+    }
+
+    @Test
+    void methodReferenceOnAnInterfaceThatIsAClassNowBecomesVirtual() {
+        // forEach(CoreGeoBone::resetStateChanges): REF_invokeInterface in 1.20.1, where CoreGeoBone was an interface; GeckoLib 4.9 has the class GeoBone
+        for (String owner : new String[] {"software/bernie/geckolib/core/animatable/model/CoreGeoBone", "software/bernie/geckolib/cache/object/GeoBone"}) {
+            Handle out = migratedImplHandle(new Handle(H_INVOKEINTERFACE, owner, "resetStateChanges", "()V", true),
+                    "(Lsoftware/bernie/geckolib/core/animatable/model/CoreGeoBone;)V");
+            assertEquals(H_INVOKEVIRTUAL, out.getTag(), owner);
+            assertFalse(out.isInterface(), owner);
+        }
+    }
+
+    @Test
+    void methodReferenceOnAClassThatIsStillAnInterfaceStaysAnInterfaceHandle() {
+        Handle out = migratedImplHandle(new Handle(H_INVOKEINTERFACE, "java/util/List", "clear", "()V", true), "(Ljava/util/List;)V");
+        assertEquals(H_INVOKEINTERFACE, out.getTag());
+        assertTrue(out.isInterface());
+    }
+
+    @Test
+    void staticMethodReferenceOnAClassThatIsAnInterfaceNowGetsAnInterfaceHandle() {
+        Handle out = migratedImplHandle(new Handle(H_INVOKESTATIC, "com/mojang/serialization/DataResult", "success", "(Ljava/lang/Object;)Lcom/mojang/serialization/DataResult;", false),
+                "(Ljava/lang/Object;)Lcom/mojang/serialization/DataResult;");
+        assertEquals(H_INVOKESTATIC, out.getTag());
+        assertTrue(out.isInterface());
+    }
+
     @Test
     void migratesFinalPoseEyeHeightThroughTheDimensionsOverride() {
         String base = "net/minecraft/world/entity/ambient/AmbientCreature";
