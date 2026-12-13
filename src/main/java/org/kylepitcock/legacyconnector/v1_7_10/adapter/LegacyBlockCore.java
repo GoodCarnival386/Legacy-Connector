@@ -119,6 +119,8 @@ public final class LegacyBlockCore {
     private final boolean expDrop;
     /** The mod overrides Forge's {@code rotateBlock(world, x, y, z, axis)} (what wrenches call). */
     private final boolean customRotate;
+    /** The mod overrides {@code fillWithRain(world, x, y, z)} (cauldron-like blocks). */
+    private final boolean rainFill;
     private final boolean enchantBonus;
     /** The block overrides getSelectedBoundingBoxFromPool: its outline and the box the player's crosshair hits are not its block bounds. */
     private final boolean selectedBox;
@@ -205,6 +207,7 @@ public final class LegacyBlockCore {
         this.expDrop = overrides(legacy, "getExpDrop", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class);
         this.customRotate = overrides(legacy, "rotateBlock", World.class, int.class, int.class, int.class,
                 legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.class);
+        this.rainFill = overrides(legacy, "fillWithRain", World.class, int.class, int.class, int.class);
         this.selectedBox = overrides(legacy, "getSelectedBoundingBoxFromPool", World.class, int.class, int.class, int.class);
         this.enchantBonus = overrides(legacy, "getEnchantPowerBonus", World.class, int.class, int.class, int.class);
         this.dynamicLight = overrides(legacy, "getLightValue", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
@@ -1751,6 +1754,20 @@ public final class LegacyBlockCore {
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("rotateBlock", legacy, e, null);
             return state;
+        }
+    }
+
+    /** Forge's {@code Block.fillWithRain(world, x, y, z)}: rain falling on the block (a mod's cauldron fills). */
+    @HostOverride
+    public void handlePrecipitation(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.biome.Biome.Precipitation precipitation) {
+        if (!rainFill || precipitation != net.minecraft.world.level.biome.Biome.Precipitation.RAIN) {
+            host.mcc$super$handlePrecipitation(state, level, pos, precipitation);
+            return;
+        }
+        try {
+            legacy.fillWithRain(World.mcc$wrap(level), pos.getX(), pos.getY(), pos.getZ());
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("fillWithRain", legacy, e, null);
         }
     }
 
