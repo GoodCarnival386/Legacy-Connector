@@ -164,6 +164,42 @@ class Mixin1201Test implements Opcodes {
     }
 
     @Test
+    void invokerOfAMethodThe121ShapeLacksCallsTheTableHelper() {
+        String mgr = "net/minecraft/world/item/crafting/RecipeManager";
+        String type = "Lnet/minecraft/world/item/crafting/RecipeType;";
+        ClassNode n = mixin("m/RecipeManagerAccessor", mgr);
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode invoker = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "botania_getAll", "(" + type + ")Ljava/util/Map;", null, null);
+        AnnotationNode inv = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Invoker;");
+        inv.values = new ArrayList<>(List.of("value", "byType"));
+        invoker.invisibleAnnotations = new ArrayList<>(List.of(inv));
+        n.methods.add(invoker);
+        ClassNode caller = new ClassNode();
+        caller.version = V17; caller.access = ACC_PUBLIC; caller.name = "m/Caller"; caller.superName = "java/lang/Object";
+        MethodNode use = new MethodNode(ACC_PUBLIC | ACC_STATIC, "use", "(L" + mgr + ";" + type + ")Ljava/util/Map;", null, null);
+        use.visitVarInsn(ALOAD, 0);
+        use.visitTypeInsn(CHECKCAST, "m/RecipeManagerAccessor");
+        use.visitVarInsn(ALOAD, 1);
+        use.visitMethodInsn(INVOKEINTERFACE, "m/RecipeManagerAccessor", "botania_getAll", "(" + type + ")Ljava/util/Map;", true);
+        use.visitInsn(ARETURN);
+        use.visitMaxs(2, 2);
+        caller.methods.add(use);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        Mixin1201.redirectStandIns(List.of(n, caller), st);
+
+        assertTrue(st.droppedClasses.contains("m/RecipeManagerAccessor"), "the interface keeps no annotation: out of the config");
+        boolean helper = false;
+        for (var in : use.instructions) {
+            assertFalse(in instanceof org.objectweb.asm.tree.TypeInsnNode, "the cast to the stood-in interface goes");
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.getOpcode() == INVOKESTATIC && mi.name.equals("byType")
+                    && mi.desc.equals("(L" + mgr + ";" + type + ")Ljava/util/Map;")) helper = true;
+        }
+        assertTrue(helper, "the call site calls the call table's helper with the receiver first");
+    }
+
+    @Test
     void invokerAndAccessorSelectorsAreRemappedInsideMethodAnnotations() {
         ClassNode n = mixin("m/InvokerMixin", "net/minecraft/world/entity/Entity");
         MethodNode invoker = new MethodNode(ACC_PUBLIC, "invokeTick", "()V", null, null);
