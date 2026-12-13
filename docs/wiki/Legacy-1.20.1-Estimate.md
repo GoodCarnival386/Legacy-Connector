@@ -448,7 +448,12 @@ What each bridged library needed (measured with `libApiDiff` and `gap1201 -Pgap.
   exists and keeps its key for direct holders; a listing of `mods/` (`File.listFiles`, `Files.list`) includes `mods/1.20.1/` (libraries that find
   their own jar); a mod class extending `MinMaxBounds` (an interface now) extends `LegacyMinMaxBounds` with the 1.20.1 fields, constructor and
   factories; Blueprint `criteria` advancement modifiers get the `should_replace_requirements` flag the native Blueprint requires; an abstract
-  `@OnlyIn(CLIENT)` method whose signature names a client class keeps its marker (the event bus read it on a server). Still failing
+  `@OnlyIn(CLIENT)` method whose signature names a client class keeps its marker (the event bus read it on a server); late registry writes from
+  mods constructed in parallel are serialized; `RegistryObject.create/createOptional(name, registryName, modid)` makes the holder by registry name
+  (`forge:` registries are NeoForge's); Forge's `GenericEvent` is a stand-in and annotated handlers of `SomeEvent<Foo>` (and `addGenericListener`)
+  get only events of that type, as on Forge; a nested library whose native 1.21.1 build is installed is not the mod's own (its bridge rows apply);
+  a jar whose minecraft range is an unexpanded `${...}` placeholder is detected by the Forge version it needs; `IntProvider.codec(min, max, codec)`
+  is `validateCodec`. Still failing
   in the corpus, outside this batch: injector handlers whose target gained a parameter (`saveAdditional`), a mixin shadowing NeoForge's removed
   `IPlayerExtension.getBlockReach`, a duck interface on a vanilla enchantment the layer replaces, and mods built against the older Create
   API. Checked on headless servers only, not in a game client.
