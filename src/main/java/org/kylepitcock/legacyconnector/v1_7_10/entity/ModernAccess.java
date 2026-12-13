@@ -32,6 +32,20 @@ public final class ModernAccess {
         static final Method TICK_DEATH = find(LivingEntity.class, "tickDeath");
     }
 
+    private static final class Mobs {
+        static final Method DROP_CUSTOM = find(net.minecraft.world.entity.Mob.class, "dropCustomDeathLoot",
+                net.minecraft.server.level.ServerLevel.class, DamageSource.class, boolean.class);
+    }
+
+    /**
+     * Legacy {@code EntityLiving.dropEquipment(recentlyHit, looting)} on a vanilla mob (not a hosted one, which reaches it through
+     * super): the mob drops the gear it wears by its drop chances, as the game does at death.
+     */
+    public static void dropMobEquipment(net.minecraft.world.entity.Mob mob, boolean recentlyHit) {
+        if (!(mob.level() instanceof net.minecraft.server.level.ServerLevel server)) return;
+        call(Mobs.DROP_CUSTOM, mob, null, server, server.damageSources().generic(), recentlyHit);
+    }
+
     private static final class Hanging {
         static final Method SET_DIRECTION = find(net.minecraft.world.entity.decoration.HangingEntity.class, "setDirection", net.minecraft.core.Direction.class);
     }

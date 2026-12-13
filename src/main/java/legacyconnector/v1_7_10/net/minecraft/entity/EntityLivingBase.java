@@ -709,6 +709,10 @@ public abstract class EntityLivingBase extends Entity {
 
     protected void dropEquipment(boolean recentlyHit, int looting) {
         if (mcc$host() instanceof org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyLivingHost h) h.mcc$superDropEquipment();
+        // a view of a vanilla mob (a mod's item dropping a zombie's gear): the game's own gear drop, with its drop chances
+        else if (mcc$entity instanceof net.minecraft.world.entity.Mob mob && !mcc$hosted()) {
+            org.kylepitcock.legacyconnector.v1_7_10.entity.ModernAccess.dropMobEquipment(mob, recentlyHit);
+        }
     }
 
     protected void dropRareDrop(int looting) {
