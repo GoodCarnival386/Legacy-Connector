@@ -159,7 +159,7 @@ public class WorldProvider {
     }
 
     public boolean canRespawnHere() {
-        return dimensionId == 0;
+        return dimensionId != -1 && dimensionId != 1;
     }
 
     public int getAverageGroundLevel() {
