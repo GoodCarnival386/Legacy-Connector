@@ -200,6 +200,42 @@ public final class ForgeApiTail1201 {
         return net.neoforged.neoforge.registries.DeferredHolder.create(registry, name);
     }
 
+    /**
+     * {@code RegistryObject.create(name, registryName, modid)} (also {@code createOptional}): the registry given by its name. Forge's own registries
+     * ({@code forge:fluid_type}...) are NeoForge's ({@code neoforge:}) when one of that name exists.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.neoforged.neoforge.registries.DeferredHolder holderCreateWithRegistryName(net.minecraft.resources.ResourceLocation name,
+            net.minecraft.resources.ResourceLocation registryName, String modid) {
+        return net.neoforged.neoforge.registries.DeferredHolder.create((net.minecraft.resources.ResourceKey) net.minecraft.resources.ResourceKey.createRegistryKey(
+                hostRegistryName(registryName)), name);
+    }
+
+    static net.minecraft.resources.ResourceLocation hostRegistryName(net.minecraft.resources.ResourceLocation registryName) {
+        if (registryName.getNamespace().equals("forge")) {
+            net.minecraft.resources.ResourceLocation neo = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("neoforge", registryName.getPath());
+            if (neoForgeRegistryNames().contains(neo)) return neo;
+        }
+        return registryName;
+    }
+
+    private static volatile java.util.Set<net.minecraft.resources.ResourceLocation> neoForgeRegistryNames;
+
+    /** The names in {@code NeoForgeRegistries.Keys} (static: a holder is made while mods are constructed, before NeoForge adds its registries). */
+    private static java.util.Set<net.minecraft.resources.ResourceLocation> neoForgeRegistryNames() {
+        java.util.Set<net.minecraft.resources.ResourceLocation> names = neoForgeRegistryNames;
+        if (names != null) return names;
+        names = new java.util.HashSet<>();
+        for (java.lang.reflect.Field f : net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.class.getFields()) {
+            if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType() != net.minecraft.resources.ResourceKey.class) continue;
+            try {
+                names.add(((net.minecraft.resources.ResourceKey<?>) f.get(null)).location());
+            } catch (ReflectiveOperationException ignored) {
+            }
+        }
+        return neoForgeRegistryNames = java.util.Set.copyOf(names);
+    }
+
     /** {@code NewRegistryEvent.create(builder, onCreate)}: the callback gets the registry as soon as it exists (registries are bound at once here). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static java.util.function.Supplier newRegistryCreateCallback(net.neoforged.neoforge.registries.NewRegistryEvent event,
