@@ -296,6 +296,14 @@ public final class LegacyPrograms {
         if (p.usable) LOG.debug("{} translated ({} uniforms)", p.label, p.declared.size());
     }
 
+    /** A draw with {@code p} threw while its shader was set up: the program stays unshaded from now on, logged once. */
+    static void noteDrawFailure(Program p, Throwable e) {
+        if (!p.failedLater) {
+            p.failedLater = true;
+            warn(p.label + " failed while drawing and stays unshaded: " + e);
+        }
+    }
+
     private static void fail(Program p, String why) {
         p.linked = false;
         p.usable = false;

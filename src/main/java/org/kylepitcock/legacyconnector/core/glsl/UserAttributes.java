@@ -182,6 +182,7 @@ public final class UserAttributes {
         if (!RenderSystem.isOnRenderThread() || indices == null) return false;
         LegacyPrograms.Program program = LegacyPrograms.currentUsable();
         if (program == null || program.translated == null) return false;
+        if (org.kylepitcock.legacyconnector.compat.IrisState.compatShadowPass()) return true; // not into Iris's shadow map
         VertexFormat.Mode drawMode = switch (mode) {
             case 1, 2, 3 -> VertexFormat.Mode.LINES;
             case 4, 5, 6, 9 -> VertexFormat.Mode.TRIANGLES;

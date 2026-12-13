@@ -91,7 +91,7 @@ carry: `gl_Vertex` = `Position`, `gl_Color` = `Color`, `gl_Normal` = `Normal`, `
 (0..240 like the old raw coordinates), `gl_ModelViewMatrix`/`gl_ProjectionMatrix`/`gl_ModelViewProjectionMatrix`/`gl_NormalMatrix`/`ftransform()` =
 the game's `ModelViewMat`/`ProjMat`, `gl_TextureMatrix[0]` = `TextureMat`, `gl_TexCoord[n]`, `gl_FrontColor`, `gl_FogFragCoord` are declared stage
 interfaces, and `gl_Fog`, `gl_LightSource[]`, `gl_LightModel`, `gl_FrontMaterial`, `gl_FrontLightProduct[]` are uniform structs the layer sets
-(fog from the game's fog, lights and material at GL's initial values: the layer has no emulated `glLight` state). A fragment input the vertex stage never
+(fog from the game's fog; lights, material and light model from the emulated `glLight`/`glMaterial`/`glLightModel` state of `core/glsl/LegacyFixedState`, GL's initial values until legacy code sets them; light positions are kept in eye space, transformed by the modelview of the call). A fragment input the vertex stage never
 writes becomes a plain variable (as undefined as it was), and a program with only one stage gets the other as the fixed-function pipeline did
 (transform, colour, texture coordinate and fog; colour times texture).
 
@@ -112,6 +112,18 @@ gets the texture legacy code bound, other units get what legacy code bound there
 game's lightmap) and gives vertex elements the format lacks their fixed-function default (white colour). Legacy drawing is batched, so a uniform
 or unit-texture change while geometry of that program is pending draws that geometry first, as immediate-mode GL drew at once. `gl_Vertex`
 is the vertex after the legacy matrix stack (camera relative, as the layer builds its buffers), `gl_ModelViewMatrix` the game's view matrix.
+
+**User vertex attributes** (`core/glsl/UserAttributes`): `glEnableVertexAttribArray`, `glVertexAttribPointer` (over the emulated buffer objects, or client memory),
+`glVertexAttribDivisor`, `glVertexAttrib4f`, vertex array objects (emulated while `render.legacyShaders` is on) and instanced draws are recorded. A
+`glDrawArrays`/`glDrawElements`/`glDrawArraysInstanced`/`glDrawElementsInstanced` while a program with user attributes is bound, and one of them has an
+array behind it, is built as a mesh of its own instead of going through the immediate-mode emulation: Position, Color, UV0, Normal from the
+fixed-function arrays plus one float element per attribute (named like the attribute; the index comes from `glBindAttribLocation`/`layout(location)`/the
+program's `glGetAttribLocation`). Strips, fans, line strips/loops and quad strips are expanded to triangles/quads/lines, instances repeated (a divisor
+reads element `instance / divisor`). It is drawn through the program's shader for that format under the render state the current legacy state picks for textured
+geometry, with the game's view matrix times the legacy matrix stack as `ModelViewMat` (positions stay as the mod gave them). Not carried: points
+(`GL_POINTS`), integer GLSL attributes, geometry shaders and uniform blocks (nothing in the local mod library but HydroEnergy's GL 3.3 water uses them),
+`glDrawElementsInstanced` with a client-memory index buffer.
+Lines and model-buffer draws (`RenderContext.modelBuffer`, GL lines) go through the bound program too. With Iris, a program never draws into the shadow pass.
 
 **Post-processing chains** (`assets/<mod>/shaders/post/*.json`, `shaders/program/*.json|vsh|fsh`; `EntityRenderer.loadShader`, `ShaderGroup`):
 their JSON and conventions (`Position`, `ProjMat`, `InSize`, `OutSize`, `DiffuseSampler`) are the game's own `PostChain` format, only the GLSL was
