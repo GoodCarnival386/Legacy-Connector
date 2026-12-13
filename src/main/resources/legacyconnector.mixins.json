@@ -301,6 +301,7 @@
     "LevelChunkHeldFluidHook1122r9DMixin"
   ],
   "client": [
+    "AbstractTextureLegacyFilterMixin",
     "ShaderContainmentMixin",
     "ProgramLegacyGlslMixin",
     "GuiGraphicsHudMeasureMixin",

@@ -285,6 +285,7 @@ public final class LegacyPrograms {
     public static void link(int program) {
         Program p = PROGRAMS.get(program);
         if (p == null) return;
+        if (RenderSystem.isOnRenderThread()) beforeStateChange(p); // geometry drawn with the old link draws before it is replaced
         synchronized (p) {
             p.usable = false;
             p.failedLater = false;
@@ -403,6 +404,7 @@ public final class LegacyPrograms {
     public static void deleteProgram(int id) {
         Program p = PROGRAMS.get(id);
         if (p == null) return;
+        if (RenderSystem.isOnRenderThread()) beforeStateChange(p); // its pending geometry draws with it, before its shaders close
         p.deleted = true;
         if (current == p) current = null;
         closeInstances(p);
@@ -436,6 +438,10 @@ public final class LegacyPrograms {
     public static void use(int id) {
         if (!RenderSystem.isOnRenderThread()) return;
         Program p = id == 0 ? null : PROGRAMS.get(id);
+        // a legacy draw is immediate: geometry drawn with the program bound so far is drawn before another program (or none) is bound,
+        // while its uniforms and texture units still hold what the draw saw
+        Program old = current;
+        if (old != null && old != p) beforeStateChange(old);
         current = p;
     }
 
