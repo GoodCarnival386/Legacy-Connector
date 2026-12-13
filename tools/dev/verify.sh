@@ -62,7 +62,7 @@ kill_server() {
 # server slots shared by all workers on the machine (at most three headless servers at once): take one before a server start, always release it
 SLOTS="${VERIFY_SLOTS:-/tmp/legacyconnector-server.lock /tmp/legacyconnector-server.lock.2 /tmp/legacyconnector-server.lock.3}"
 MYSLOT=""
-take_slot() { local sl; while :; do for sl in $SLOTS; do if mkdir "$sl" 2>/dev/null; then MYSLOT="$sl"; return; fi; done; sleep 30; done; }
+take_slot() { local sl; while :; do for sl in $SLOTS; do if mkdir "$sl" 2>/dev/null; then MYSLOT="$sl"; return; fi; done; sleep 5; done; }
 drop_slot() { [ -n "$MYSLOT" ] && rmdir "$MYSLOT" 2>/dev/null; MYSLOT=""; }
 trap 'drop_slot' EXIT
 
