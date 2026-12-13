@@ -9,10 +9,23 @@ layer do not meet (a hook the layer never calls, a field nobody updates, a call 
 Rows are counted per distinct MOD (the same mod from two sources counts once), ranked by mods, then sites. Columns: kind, member, mods,
 sites, example mods, example sites. The same member in several kinds stays separate: the kind says what to do about it.
 """
-import argparse, collections, json, pathlib, sys
+import argparse, collections, json, pathlib, re, sys
+
+ALLOWLIST = pathlib.Path(__file__).resolve().parents[2] / "loader/src/main/resources/legacyconnector/audit-allowlist.tsv"
+
+
+def load_allowlist(path=ALLOWLIST):
+    """The loader's allowlist (kind, pattern with *, reason): lets a worklist be re-filtered with newer entries without translating again."""
+    out = []
+    if path and pathlib.Path(path).exists():
+        for line in pathlib.Path(path).read_text(encoding="utf-8").splitlines():
+            p = line.split("\t", 2)
+            if len(p) == 3 and p[2].strip() and not line.startswith("#"):
+                out.append((p[0], re.compile(".*".join(re.escape(x) for x in p[1].split("*")), re.S)))
+    return out
 
 KIND_ORDER = ["override-never-called", "field-read-never-updated", "vfield-read-never-updated", "vfield-read-constant", "vfield-write-dropped",
-              "field-write-never-read", "call-to-stub", "reflection-unresolved", "reflection-phantom-field", "override-era-uncalled", "call-to-constant-stub", "override-shim-only"]
+              "field-write-never-read", "call-to-stub", "reflection-unresolved", "reflection-phantom-field", "override-era-uncalled", "call-to-constant-stub", "override-shim-only", "field-write-self-read"]
 
 
 def load(paths, mc=""):
@@ -35,11 +48,15 @@ def load(paths, mc=""):
 def rank(mods, kinds=None):
     """-> [(kind, member, [mod names], sites, [example sites])] sorted by mods, sites."""
     agg = collections.defaultdict(lambda: [set(), 0, []])
+    allow = load_allowlist()
     for name, r in mods:
         for kind, items in r["audit"].get("kinds", {}).items():
             if kinds and kind not in kinds:
                 continue
             for it in items:
+                base = re.sub(r"  \[.*$", "", it["member"])
+                if any(k == kind and rx.fullmatch(base) for k, rx in allow):
+                    continue
                 a = agg[(kind, it["member"])]
                 a[0].add(name)
                 a[1] += it["sites"]

@@ -7,3 +7,30 @@ call-to-stub	*ColorizerFoliage.getFoliageColor*	the constant is the vanilla valu
 vfield-read-constant	*GameSettings.mcc$get$anaglyph*	anaglyph 3D does not exist on 1.21.1; always off is the right answer
 vfield-read-constant	*GameSettings.mcc$get$fboEnable*	framebuffers are always on in 1.21.1
 vfield-write-dropped	*GameSettings.mcc$set$fboEnable*	framebuffers are always on in 1.21.1; the legacy switch has nothing to turn off
+override-never-called	*IModGuiFactory.runtimeGuiCategories*	only the main config screen of a mod is used; FML's runtime option categories have no counterpart in 1.21.1
+override-never-called	*IModGuiFactory.getHandlerFor*	only the main config screen of a mod is used; FML's runtime option categories have no counterpart in 1.21.1
+override-never-called	*IFMLLoadingPlugin.getAccessTransformerClass*	loading plugins run at translation time (access transformers and coremods are applied by the loader), never as runtime calls
+override-never-called	*IFMLLoadingPlugin.getASMTransformerClass*	loading plugins run at translation time (access transformers and coremods are applied by the loader), never as runtime calls
+override-never-called	*IFMLLoadingPlugin.getModContainerClass*	loading plugins run at translation time (access transformers and coremods are applied by the loader), never as runtime calls
+override-never-called	*IFMLLoadingPlugin.getSetupClass*	loading plugins run at translation time (access transformers and coremods are applied by the loader), never as runtime calls
+override-never-called	*IFMLLoadingPlugin.injectData*	loading plugins run at translation time (access transformers and coremods are applied by the loader), never as runtime calls
+override-never-called	*IClassTransformer.transform*	coremod class transformers are applied by the loader at translation time
+override-never-called	*IConfigureNEI.getName*	NeiBridge only calls loadConfig; name and version are display strings of NEI's own plugin list
+override-never-called	*IConfigureNEI.getVersion*	NeiBridge only calls loadConfig; name and version are display strings of NEI's own plugin list
+override-never-called	*TileEntity.onDataPacket(Llegacyconnector/v1_6_4/*	1.6.4's description packet handler is found by reflection (Tiles164.find) and called by Tiles164.deliver
+override-never-called	*IChunkProvider.unloadQueuedChunks*	chunk loading, saving and unloading belong to the host's chunk system; only provideChunk/populate of a legacy provider are used
+override-never-called	*IChunkProvider.canSave*	chunk loading, saving and unloading belong to the host's chunk system; only provideChunk/populate of a legacy provider are used
+override-never-called	*IChunkProvider.saveChunks*	chunk loading, saving and unloading belong to the host's chunk system; only provideChunk/populate of a legacy provider are used
+override-never-called	*IChunkProvider.saveExtraData*	chunk loading, saving and unloading belong to the host's chunk system; only provideChunk/populate of a legacy provider are used
+override-never-called	*IChunkProvider.getLoadedChunkCount*	chunk loading, saving and unloading belong to the host's chunk system; only provideChunk/populate of a legacy provider are used
+override-never-called	*IChunkProvider.makeString*	chunk loading, saving and unloading belong to the host's chunk system; only provideChunk/populate of a legacy provider are used
+override-never-called	*IChunkProvider.chunkExists*	chunk loading, saving and unloading belong to the host's chunk system; only provideChunk/populate of a legacy provider are used
+override-never-called	*IBlockAccess.extendedLevelsInChunkCache*	a Forge render-only height probe; 1.21.1 has no extended chunk sections
+call-to-stub	*Profiler.startSection*	profiler sections only time code; a no-op loses nothing
+call-to-stub	*Profiler.endSection*	profiler sections only time code; a no-op loses nothing
+call-to-stub	*Profiler.endStartSection*	profiler sections only time code; a no-op loses nothing
+call-to-stub	*Keyboard.enableRepeatEvents*	1.21.1 screens always receive key repeats
+call-to-stub	*RecipeSorter.register*	recipes are data pack entries; their registration order has no effect
+call-to-stub	*FMLCommonHandler.registerCrashCallable*	crash report sections only
+call-to-stub	*FMLCommonHandler.exitJava*	the host owns shutdown
+call-to-stub	*ProgressManager.pop*	loading bar bookkeeping
