@@ -11,7 +11,7 @@ public class EntityItem extends Entity {
     @Deprecated
     public int age;
     @Deprecated
-    public int lifespan = 6000;
+    public int lifespan;
     /** Phantom: render bobbing phase. */
     @Deprecated
     public float hoverStart;
