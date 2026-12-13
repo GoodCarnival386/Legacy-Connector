@@ -824,6 +824,25 @@ Magic Evolved 2 draws its spell effects through Photon (`/photon fx ...`); nothi
 
 Open: a cache that survived `rm -rf .legacyconnector/cache` made a test game load an older translation (check `ModList.getModFileById(..).getFile().getFilePath()` against the cache folder when a fix seems to have no effect; deleting the whole `.legacyconnector` folder fixed it). Test recipe: `SCENARIO=control tools/dev/quick-shots.sh` with the three jars, then `tools/dev/js.sh` to run `photon fx photon:windtwister block 0 149 5` as the integrated server's player (player is at 0 150 0) several times in a row and read the frame with `Screenshot.takeScreenshot(mc.getMainRenderTarget())`. Screenshots: `docs/screenshots/magic-evolved-2/`.
 
+## 3x. Soft link policy (graded stand-ins), load-path report line, failure attribution (worker G8, 2026-12-12)
+
+Why: a stand-in that throws on a load or world-start path stops the server for every mod (measured: `StateHolder.getValues()` during server start). The policy is decided from the SHAPE of the missing member (`SoftShape1201`, loader) and the call site, never from the mod:
+
+| Shape of the missing member | Treatment | Runtime call | What the caller sees |
+|---|---|---|---|
+| non-static, returns the receiver's class or a supertype (builder) | FLUENT | `note` | the receiver; one warning per symbol |
+| `void` (notification, listener registration, setter), unless the name starts with write/save/store/insert/extract/transfer/shrink/consume/split/give/take/drain/fill/commit/flush/serialize/encode/dump | NOOP | `noop(site)` | nothing happens; counted |
+| query: getter-like name (get/is/has/can/should/contains/find/count/size/test/...), at most 3 simple arguments, returns boolean or a number | DEFAULT | `defaulted(site)` | 0 / false |
+| query returning String | DEFAULT | `defaulted` | "" |
+| query returning Collection/List/Iterable, Set, Map (new mutable empty), Optional, Stream, Iterator | DEFAULT | `defaulted` | the empty one |
+| query returning any other reference or an array | DEFAULT | `defaulted` | null |
+| primitive result of a non-query name | DEFAULT only inside `<init>`/`<clinit>`/their lambdas, else THROW | | |
+| constructors, factories (create/new/make/build/of/from/copy/parse/register/...), data movers returning a value, non-query reference results, any call on a class 1.21.1 lacks | THROW | `fail(site)` | `SoftLinkException` (an `UnsupportedOperationException`) naming mod and member |
+
+`site` is `symbol @ class` of the translated caller, so counts are per mod and member. NOOP and DEFAULT stand-ins are counted in `Degraded` (category "member missing in 1.21.1 answered by a stand-in") per mod and member, warned once per member and mod, and listed in `logs/legacyconnector-degraded.txt`. `-Dlegacyconnector.softlink=strict` turns NOOP and DEFAULT into `SoftLinkException`s (our own tests keep regressions visible); the counts are kept in both modes. The report line of each mod carries `Soft link policy: n FLUENT (...), n DEFAULT (...), n NOOP (...), n THROW (...)` (first symbols) and `Load path: N unresolved reference(s), M reachable while the game loads, K of those throw when executed: ...` (`LoadPath1201`, Java counterpart of `tools/compat/load_path.py`: roots are the `@Mod` class initializers/constructors and lifecycle/registry/setup handlers, edges are calls, method handles and class initializers, approximate by name and descriptor).
+
+Attribution (`FailureAttribution1201`): a log filter on the root logger sees every ERROR/FATAL event with a throwable; when the stack or a cause passes through a translated mod's module (`ModOwners1201`, module name to FML mod id), it logs one line "Legacy 1.20.1 mod 'X' caused an error during <phase>: <missing class/member or root message>. ... remove this mod or install what it needs" and, for a FATAL event or a start failure, marks the mod in `.legacyconnector/quarantine.tsv` so the next launch leaves it out. Phases: loading, server start, running.
+
 ## 55. Status 2026-12-10: JavaScript coremods, registry stand-ins
 
 - **JavaScript coremods** (`META-INF/coremods.json`): NeoForge runs them with its own coremod engine, whose API class is

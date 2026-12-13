@@ -134,7 +134,7 @@ class SoftLink1201Test implements Opcodes {
         assertEquals(1, s.apply(c)); // frames are kept: the stand-in leaves the stack as the call did
         assertEquals(Set.of(SUB + ".removed(I)V"), s.stats.missingMethods);
         assertFalse(has(m, INVOKEVIRTUAL, "removed"));
-        assertTrue(has(m, INVOKESTATIC, "fail"));
+        assertTrue(has(m, INVOKESTATIC, "noop")); // a void member answers nothing
         assertTrue(has(m, POP, null));
         assertTrue(s.stats.lines().get(0).contains("Soft link: method"));
     }
@@ -162,11 +162,31 @@ class SoftLink1201Test implements Opcodes {
     }
 
     @Test
-    void missingVoidMethodOutsideConstructionStillThrows() {
+    void missingQueryAnswersAnEmptyMapAndIsOnTheLoadPath() {
+        ClassNode c = cls("mod/Q", "java/lang/Object");
+        c.visibleAnnotations = new java.util.ArrayList<>();
+        c.visibleAnnotations.add(new org.objectweb.asm.tree.AnnotationNode("Lnet/neoforged/fml/common/Mod;"));
+        MethodNode m = new MethodNode(ACC_PUBLIC, "<init>", "()V", null, null);
+        c.methods.add(m);
+        m.visitVarInsn(ALOAD, 0);
+        m.visitMethodInsn(INVOKEVIRTUAL, SUB, "getValues", "()Ljava/util/Map;", false);
+        m.visitInsn(POP);
+        m.visitInsn(RETURN);
+        SoftLink1201 s = link(c);
+        s.apply(c);
+        assertTrue(has(m, INVOKESTATIC, "defaulted"));
+        assertTrue(has(m, INVOKESTATIC, "emptyMap"));
+        assertFalse(has(m, INVOKESTATIC, "fail"));
+        assertEquals(Set.of(SUB + ".getValues()Ljava/util/Map;"), LoadPath1201.onLoadPath(java.util.List.of(c), s.holders).stream().collect(java.util.stream.Collectors.toSet()));
+    }
+
+    @Test
+    void missingFactoryOutsideConstructionStillThrows() {
         ClassNode c = cls("mod/G", "java/lang/Object");
         MethodNode m = method(c);
         m.visitVarInsn(ALOAD, 0);
-        m.visitMethodInsn(INVOKEVIRTUAL, SUB, "setFlag", "(Z)V", false);
+        m.visitMethodInsn(INVOKEVIRTUAL, SUB, "createThing", "(Z)Lmod/G;", false);
+        m.visitInsn(POP);
         m.visitInsn(RETURN);
         // the argument is missing on purpose: only the policy is checked
         SoftLink1201 s = link(c);

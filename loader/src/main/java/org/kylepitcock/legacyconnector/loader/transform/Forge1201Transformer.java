@@ -949,6 +949,23 @@ public final class Forge1201Transformer {
         if (soft != null && soft.stats.symbols() > 0) {
             result.notes.add("Soft link: " + soft.stats.summary() + " that 1.21.1 lacks were replaced by stand-ins (the mod loads, only the features using them fail; experimental.forge1201.softlink=false turns this off)");
             result.notes.addAll(soft.stats.lines());
+            soft.finishStats();
+            if (!soft.stats.treatments.isEmpty()) {
+                StringBuilder sb = new StringBuilder("Soft link policy: ");
+                for (var e : soft.stats.treatments.entrySet()) {
+                    sb.append(e.getValue()).append(' ').append(e.getKey()).append(" (").append(String.join(", ", soft.stats.treatedExamples.get(e.getKey()).stream().map(x -> x.replace('/', '.')).toList())).append("); ");
+                }
+                result.notes.add(sb.toString().trim());
+            }
+            try {
+                java.util.Set<String> load = LoadPath1201.onLoadPath(nodes, soft.holders);
+                java.util.Set<String> risky = new java.util.TreeSet<>(load);
+                risky.retainAll(soft.treatedSymbols.getOrDefault("throw", java.util.Set.of()));
+                result.notes.add("Load path: " + soft.stats.symbols() + " unresolved reference(s), " + load.size() + " reachable while the game loads (class initializers, constructors, registration and setup handlers), "
+                        + risky.size() + " of those throw when executed" + (risky.isEmpty() ? "" : ": " + String.join(", ", risky.stream().limit(5).map(x -> x.replace('/', '.')).toList())));
+            } catch (RuntimeException ex) {
+                // the report line is a diagnostic: never fail the translation for it
+            }
             result.softLinked = soft.stats.symbols();
             result.softSymbols.addAll(soft.stats.symbolList());
             result.softMixinSymbols.addAll(soft.stats.mixinSymbols);
