@@ -56,11 +56,18 @@ public final class FacadeCompat {
 
     // ---- ClientboundCustomPayloadPacket / ServerboundCustomPayloadPacket: (channel id, buffer) pairs --------------------------------------
 
-    private static LegacyRawPayload rawPayload(ResourceLocation id, FriendlyByteBuf data) {
-        return new LegacyRawPayload(id, ByteBufUtil.getBytes(data, data.readerIndex(), data.readableBytes()));
+    /**
+     * The payload of {@code new Clientbound/ServerboundCustomPayloadPacket(id, buf)}: the readable bytes become the payload of the 1.20.1 channel that owns the
+     * id ({@code SimpleChannel}: the first byte is the message index, as Forge wrote it), so that channel's receiver gets them; a channel no 1.20.1 channel
+     * object owns travels as a {@link LegacyRawPayload}, which NeoForge can always send.
+     */
+    static CustomPacketPayload rawPayload(ResourceLocation id, FriendlyByteBuf data) {
+        byte[] bytes = ByteBufUtil.getBytes(data, data.readerIndex(), data.readableBytes());
+        CustomPacketPayload owned = legacyconnector.v1_20_1.net.minecraftforge.network.RawChannels.fromWire(id, bytes);
+        return owned != null ? owned : new LegacyRawPayload(id, bytes);
     }
 
-    /** {@code new ClientboundCustomPayloadPacket(id, buf)}: the payload carries the channel and a copy of the buffer's readable bytes. */
+    /** {@code new ClientboundCustomPayloadPacket(id, buf)}, see {@link #rawPayload}. */
     public static ClientboundCustomPayloadPacket newClientboundPayload(ResourceLocation id, FriendlyByteBuf data) {
         return new ClientboundCustomPayloadPacket(rawPayload(id, data));
     }
@@ -69,18 +76,22 @@ public final class FacadeCompat {
         return new ServerboundCustomPayloadPacket(rawPayload(id, data));
     }
 
-    /** {@code packet.getIdentifier()}: the channel of the payload. */
+    /** {@code packet.getIdentifier()}: the channel of the payload (a raw payload's own channel, not its envelope type). */
     public static ResourceLocation clientboundPayloadId(ClientboundCustomPayloadPacket packet) {
-        return packet.payload().type().id();
+        return payloadId(packet.payload());
     }
 
     public static ResourceLocation serverboundPayloadId(ServerboundCustomPayloadPacket packet) {
-        return packet.payload().type().id();
+        return payloadId(packet.payload());
+    }
+
+    static ResourceLocation payloadId(CustomPacketPayload payload) {
+        return payload instanceof LegacyRawPayload raw ? raw.id() : payload.type().id();
     }
 
     /**
-     * {@code packet.getData()}: the payload's bytes as a fresh buffer. A raw payload hands out its bytes; a typed payload (the packet came off the wire)
-     * is written with its own codec when it has one registered, otherwise the buffer is empty (APPROXIMATION: the 1.20.1 packet always held the raw bytes).
+     * {@code packet.getData()}: the bytes the 1.20.1 packet held, as a fresh buffer: a raw payload's bytes, a 1.20.1 channel's payload written in Forge's
+     * format (message index first for a {@code SimpleChannel}); any other typed payload gives an empty buffer (APPROXIMATION).
      */
     public static FriendlyByteBuf clientboundPayloadData(ClientboundCustomPayloadPacket packet) {
         return payloadData(packet.payload());
@@ -90,8 +101,9 @@ public final class FacadeCompat {
         return payloadData(packet.payload());
     }
 
-    private static FriendlyByteBuf payloadData(CustomPacketPayload payload) {
+    static FriendlyByteBuf payloadData(CustomPacketPayload payload) {
         if (payload instanceof LegacyRawPayload raw) return new FriendlyByteBuf(Unpooled.wrappedBuffer(raw.data().clone()));
+        if (payload instanceof legacyconnector.v1_20_1.net.minecraftforge.network.RawChannels.WireBytes wire) return new FriendlyByteBuf(Unpooled.wrappedBuffer(wire.wireBytes()));
         return new FriendlyByteBuf(Unpooled.buffer(0));
     }
 
