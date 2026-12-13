@@ -2,7 +2,7 @@
 """Link probe: translates a directory of legacy mod jars offline (no game) and adds the result to docs/data/mods.json,
 like the Sinytra Connector compatibility checker does for Fabric.
 
-usage: probe.py <jar-dir> [--mc 1.2.5|1.7.10|1.12.2|1.20.1] [--date YYYY-MM-DD] [--version <layer version>] [--json out.json] [--dry-run] [--no-history] [--fail-on-regression]
+usage: probe.py <jar-dir> [--mc 1.2.5|1.7.2|1.7.10|1.12.2|1.20.1] [--date YYYY-MM-DD] [--version <layer version>] [--json out.json] [--dry-run] [--no-history] [--fail-on-regression]
        probe.py --from-json probe.json [...]     (convert an earlier run without translating again)
 
 The jars are only read (test-mods/ stays gitignored, never commit or redistribute them); only results are written.
@@ -658,6 +658,10 @@ def main():
         for r in records:
             if r.get("mc") == "1.4.7":
                 r["mc"] = "1.2.5"
+    if a.mc == "1.7.2":   # 1.7.2 jars are hosted on the 1.7.10 shim, so checkLegacyMod labels them 1.7.10: they are 1.7.2 results (docs/wiki/Legacy-1.7.2.md)
+        for r in records:
+            if r.get("mc") == "1.7.10":
+                r["mc"] = "1.7.2"
     annotate_engine(records)
     if any("audit" in r for r in records) and not a.dry_run and not a.source:   # the translation-time audit's ranked worklist (docs/wiki/Diagnostics.md)
         import audit_report

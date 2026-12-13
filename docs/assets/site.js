@@ -16,7 +16,7 @@
   function counted(s) { return EXTRA.indexOf(s) < 0; }
   // legacy Minecraft versions with a tab: supported ones first, planned ones greyed out until they have data
   var SUPPORTED = ["1.7.10", "1.12.2"];
-  var PLANNED = ["1.6.4", "1.5.2", "1.4.7", "1.2.5", "b1.7.3", "1.20.1", "1.19.2", "1.18.2", "1.16.5"]; // roadmap order (docs/wiki/Version-Roadmap.md)
+  var PLANNED = ["1.6.4", "1.5.2", "1.4.7", "1.2.5", "1.7.2", "b1.7.3", "1.20.1", "1.19.2", "1.18.2", "1.16.5"]; // roadmap order (docs/wiki/Version-Roadmap.md)
   // Plain-language result categories of the automated check (probe.py "kind"). "unresolved" is the older, unsplit cause of runs made before the split.
   var KINDS = [
     { key: "links", label: "Ready to test", color: "var(--links)", hint: "translates, and nothing it needs is missing" },
@@ -59,7 +59,7 @@
   function safeLink(url) { return /^https?:\/\//i.test(url || "") ? url : ""; }
   // option labels of the "legacy-version" dropdown of .github/ISSUE_TEMPLATE/compatibility_report.yml (GitHub prefills a dropdown from a matching label)
   var FORM_VERSION = { "1.7.10": "1.7.10", "1.12.2": "1.12.2", "1.6.4": "1.6.4 (in development)", "1.5.2": "1.5.2 (planned)", "1.4.7": "1.4.7 (planned)", "1.20.1": "1.20.1 (Forge)",
-    "1.19.2": "1.19.2 (planned)", "1.18.2": "1.18.2 (planned)", "1.16.5": "1.16.5 (planned)", "1.2.5": "1.2.5 (experimental, opt-in)", "b1.7.3": "Beta 1.7.3 (alpha, ModLoader)" };
+    "1.19.2": "1.19.2 (planned)", "1.18.2": "1.18.2 (planned)", "1.16.5": "1.16.5 (planned)", "1.2.5": "1.2.5 (experimental, opt-in)", "1.7.2": "1.7.2 (alpha)", "b1.7.3": "Beta 1.7.3 (alpha, ModLoader)" };
   function reportUrl(name, mc) {
     var u = "https://github.com/" + REPO + "/issues/new?template=compatibility_report.yml";
     if (name) u += "&mod=" + encodeURIComponent(name) + "&title=" + encodeURIComponent("[Compat] " + name + (mc ? " (" + mc + ")" : ""));
@@ -409,7 +409,7 @@
   }
 
   // ---------- search view (the landing page) ----------
-  var VERSION_STAGE = { "1.7.10": "Beta", "1.12.2": "Beta", "1.6.4": "Beta", "1.5.2": "Alpha", "1.4.7": "Alpha", "1.2.5": "Alpha", "b1.7.3": "Alpha", "1.20.1": "Alpha" };
+  var VERSION_STAGE = { "1.7.10": "Beta", "1.12.2": "Beta", "1.6.4": "Beta", "1.5.2": "Alpha", "1.4.7": "Alpha", "1.2.5": "Alpha", "1.7.2": "Alpha", "b1.7.3": "Alpha", "1.20.1": "Alpha" };
   var WHO = { community: "Player report", maintainer: "Maintainer", client: "In-game test", corpus: "Startup test", probe: "Automated check" };
   var STATUS_HINT = { works: "works in testing", partial: "some features broken", loads: "starts cleanly, play test pending", fails: "disabled at startup", crashes: "takes the game down",
                       native: "a native NeoForge 1.21.1 version exists; not rated", engine: "never hosted by design; not rated" };
