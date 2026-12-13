@@ -11,7 +11,8 @@ sites, example mods, example sites. The same member in several kinds stays separ
 """
 import argparse, collections, json, pathlib, sys
 
-KIND_ORDER = ["override-never-called", "field-read-never-updated", "vfield-read-never-updated", "vfield-read-constant", "vfield-write-dropped",
+KIND_ORDER = ["override-removed-method", "soft-link-hot", "mixin-dropped", "event-never-posted", "facade-stub", "soft-link", "mixin-neutralised", "data-not-converted",
+              "override-never-called", "field-read-never-updated", "vfield-read-never-updated", "vfield-read-constant", "vfield-write-dropped",
               "field-write-never-read", "call-to-stub", "reflection-unresolved", "reflection-phantom-field", "override-era-uncalled", "call-to-constant-stub", "override-shim-only"]
 
 

@@ -256,6 +256,12 @@ def records_1201(jars, detail, out, keep_detail=None, translated=None):
                 print(f"  soft scan of {j.name} failed: {e}", flush=True)
         else:
             rec["result"] = "links"
+        audit_file = pathlib.Path(translated) / (j.name + ".audit.json") if translated else None
+        if audit_file and audit_file.exists() and rec.get("result") != "obsolete":   # the translation audit gap1201 wrote beside the translated jar (not for jars the layer skips)
+            try:
+                rec["audit"] = json.loads(audit_file.read_text(encoding="utf-8"))
+            except ValueError:
+                pass
         records.append(rec)
     if keep_detail:   # per unresolved reference: the class that holds it and whether that is soft (nothing that runs) or hard
         pathlib.Path(str(keep_detail) + ".soft.tsv").write_text("jar\tkind\tsymbol\tarea\tdependency\tholder class\tverdict\n" + "".join("\t".join(r) + "\n" for r in soft_rows), encoding="utf-8")

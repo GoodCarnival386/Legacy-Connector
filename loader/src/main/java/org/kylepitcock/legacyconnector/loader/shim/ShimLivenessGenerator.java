@@ -50,6 +50,8 @@ public final class ShimLivenessGenerator {
         final List<String> keys = new ArrayList<>();
         final Map<String, Body> bodies = new HashMap<>(); // shim method decl key -> body
         final Set<Integer> layerRefs = new HashSet<>();
+        /** Shim classes some other class constructs (not just its own subclasses' super call): who posts a facade event. */
+        final Set<String> built = new HashSet<>();
 
         int ref(char kind, String owner, String name, String desc) {
             String k = kind + owner + '\0' + name + '\0' + desc;
@@ -72,7 +74,9 @@ public final class ShimLivenessGenerator {
         }
         Collector col = new Collector();
         for (byte[] b : classFiles) collect(new ClassReader(b), col);
-        return new Solver(shim, col).solve();
+        ShimLiveness out = new Solver(shim, col).solve();
+        out.built.addAll(col.built);
+        return out;
     }
 
     // ------------------------------------------------------------------ collecting
@@ -81,8 +85,16 @@ public final class ShimLivenessGenerator {
         String self = reader.getClassName();
         boolean inShim = self.startsWith(ShimIndexGenerator.SHIM_ROOT);
         reader.accept(new ClassVisitor(Opcodes.ASM9) {
+            String superName;
+
+            @Override
+            public void visit(int v, int access, String name, String sig, String sup, String[] ifaces) {
+                superName = sup;
+            }
+
             @Override
             public MethodVisitor visitMethod(int access, String name, String desc, String sig, String[] ex) {
+                final boolean ctorOfSelf = name.equals("<init>");
                 Body body = inShim ? new Body(self + "." + name + desc, name) : null;
                 if (body != null) col.bodies.put(body.key, body);
                 boolean accessor = name.startsWith(ShimIndex.GETTER_PREFIX) || name.startsWith(ShimIndex.SETTER_PREFIX);
@@ -159,6 +171,8 @@ public final class ShimLivenessGenerator {
                     public void visitMethodInsn(int opcode, String owner, String mname, String mdesc, boolean itf) {
                         op(opcode);
                         invokes++;
+                        if (opcode == Opcodes.INVOKESPECIAL && mname.equals("<init>") && !owner.equals(self)
+                                && !(ctorOfSelf && owner.equals(superName)) && owner.startsWith(ShimIndexGenerator.SHIM_ROOT)) col.built.add(owner);
                         char kind = opcode == Opcodes.INVOKESTATIC ? T : opcode == Opcodes.INVOKESPECIAL ? S : V;
                         add(col.ref(kind, owner, mname, mdesc));
                     }
