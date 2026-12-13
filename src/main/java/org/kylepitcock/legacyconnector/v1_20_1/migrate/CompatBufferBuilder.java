@@ -201,6 +201,7 @@ public final class CompatBufferBuilder implements VertexConsumer {
     public void putBulkData(com.mojang.blaze3d.vertex.PoseStack.Pose pose, net.minecraft.client.renderer.block.model.BakedQuad quad, float[] brightness,
             float r, float g, float b, int[] lights, int overlay, boolean readAlpha) {
         b().putBulkData(pose, quad, brightness, r, g, b, 1.0F, lights, overlay, readAlpha);
+        vertexCount += 4;
     }
 
     private void flushRaw(byte[] vertex) {
@@ -315,7 +316,8 @@ public final class CompatBufferBuilder implements VertexConsumer {
 
     /** {@code vertex(x, y, z, r, g, b, a, u, v, overlay, light, nx, ny, nz)}: one full vertex (and the 1.20.1 {@code endVertex}, which 1.21.1 does not need). */
     public void vertex(float x, float y, float z, float r, float g, float b, float a, float u, float v, int overlay, int light, float nx, float ny, float nz) {
-        b().addVertex(x, y, z).setColor(r, g, b, a).setUv(u, v).setOverlay(overlay).setLight(light).setNormal(nx, ny, nz);
+        addVertex(x, y, z);
+        b().setColor(r, g, b, a).setUv(u, v).setOverlay(overlay).setLight(light).setNormal(nx, ny, nz);
     }
 
     public void discard() {
@@ -329,85 +331,93 @@ public final class CompatBufferBuilder implements VertexConsumer {
     }
 
     // ---- 1.21.1 VertexConsumer ------------------------------------------------------------------------------------------------
+    // Every vertex call answers this builder, as 1.20.1's did: a chain such as builder.vertex(..).endVertex() must end on this object, whose endVertex
+    // writes the default colour (the 1.21.1 builder's would not), and every vertex counts for isCurrentBatchEmpty.
     @Override
     public VertexConsumer addVertex(float x, float y, float z) {
         vertexCount++;
-        return b().addVertex(x, y, z);
+        b().addVertex(x, y, z);
+        return this;
     }
 
     @Override
     public VertexConsumer setColor(int r, int g, int b, int a) {
-        return b().setColor(r, g, b, a);
+        b().setColor(r, g, b, a);
+        return this;
     }
 
     @Override
     public VertexConsumer setUv(float u, float v) {
-        return b().setUv(u, v);
+        b().setUv(u, v);
+        return this;
     }
 
     @Override
     public VertexConsumer setUv1(int u, int v) {
-        return b().setUv1(u, v);
+        b().setUv1(u, v);
+        return this;
     }
 
     @Override
     public VertexConsumer setUv2(int u, int v) {
-        return b().setUv2(u, v);
+        b().setUv2(u, v);
+        return this;
     }
 
     @Override
     public VertexConsumer setNormal(float x, float y, float z) {
-        return b().setNormal(x, y, z);
+        b().setNormal(x, y, z);
+        return this;
     }
 
     // ---- 1.20.1 names ---------------------------------------------------------------------------------------------------------
     public VertexConsumer vertex(double x, double y, double z) {
-        return b().addVertex((float) x, (float) y, (float) z);
+        return addVertex((float) x, (float) y, (float) z);
     }
 
     public VertexConsumer vertex(Matrix4f pose, float x, float y, float z) {
-        return b().addVertex(pose, x, y, z);
+        return addVertex(pose, x, y, z);
     }
 
     public VertexConsumer color(int r, int g, int b, int a) {
-        return b().setColor(r, g, b, a);
+        return setColor(r, g, b, a);
     }
 
     public VertexConsumer color(float r, float g, float b, float a) {
-        return b().setColor(r, g, b, a);
+        return setColor(r, g, b, a);
     }
 
     public VertexConsumer color(int argb) {
-        return b().setColor(argb);
+        return setColor(argb);
     }
 
     public VertexConsumer uv(float u, float v) {
-        return b().setUv(u, v);
+        return setUv(u, v);
     }
 
     public VertexConsumer uv2(int u, int v) {
-        return b().setUv2(u, v);
+        return setUv2(u, v);
     }
 
     public VertexConsumer uv2(int light) {
-        return b().setLight(light);
+        return setLight(light);
     }
 
     public VertexConsumer overlayCoords(int u, int v) {
-        return b().setUv1(u, v);
+        return setUv1(u, v);
     }
 
     public VertexConsumer overlayCoords(int overlay) {
-        return b().setOverlay(overlay);
+        return setOverlay(overlay);
     }
 
     public VertexConsumer normal(float x, float y, float z) {
-        return b().setNormal(x, y, z);
+        return setNormal(x, y, z);
     }
 
     public VertexConsumer normal(Matrix3f m, float x, float y, float z) {
         Vector3f v = m.transform(x, y, z, new Vector3f());
-        return b().setNormal(v.x(), v.y(), v.z());
+        return setNormal(v.x(), v.y(), v.z());
     }
 
     /**

@@ -225,8 +225,12 @@ public final class Round9Compat {
         return true;
     }
 
-    /** {@code ModConfig.getHandler()}: FML 4 reads the files itself; the 1.20.1 handler object answers nothing but is a valid value to pass around. */
-    public static legacyconnector.v1_20_1.net.minecraftforge.fml.config.ConfigFileTypeHandler configHandler(net.neoforged.fml.config.ModConfig config) {
+    /**
+     * {@code ModConfig.getHandler()}: FML 4 reads the files itself; the handler reads a file only when a mod asks it to (a config loaded by hand). The receiver is
+     * an {@code Object}: a mod's own config subclass (moved to {@code LegacyModConfig}) answers with its own handler, an override included.
+     */
+    public static legacyconnector.v1_20_1.net.minecraftforge.fml.config.ConfigFileTypeHandler configHandler(Object config) {
+        if (config instanceof legacyconnector.v1_20_1.net.minecraftforge.fml.config.LegacyModConfig l) return l.getHandler();
         return new legacyconnector.v1_20_1.net.minecraftforge.fml.config.ConfigFileTypeHandler();
     }
 }

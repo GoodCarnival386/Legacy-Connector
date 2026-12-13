@@ -11,6 +11,8 @@ M	net/minecraft/client/renderer/GameRenderer	renderItemInHand	(Lcom/mojang/blaze
 M	net/minecraft/client/gui/screens/ChatScreen	handleChatInput	(Ljava/lang/String;Z)Z	(Ljava/lang/String;Z)V	0,1	Z
 M	net/minecraft/client/model/geom/ModelPart	render	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V	0,1,2,3,MixinTargetCompat.colorRed@4,MixinTargetCompat.colorGreen@4,MixinTargetCompat.colorBlue@4,MixinTargetCompat.colorAlpha@4
 M	net/minecraft/client/model/geom/ModelPart	compile	(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V	(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V	0,1,2,3,MixinTargetCompat.colorRed@4,MixinTargetCompat.colorGreen@4,MixinTargetCompat.colorBlue@4,MixinTargetCompat.colorAlpha@4
+# every model's renderToBuffer (EntityModel, ListModel, HierarchicalModel... override it; the row applies to subclasses): colour floats -> one ARGB int
+M	net/minecraft/client/model/Model	renderToBuffer	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V	0,1,2,3,MixinTargetCompat.colorRed@4,MixinTargetCompat.colorGreen@4,MixinTargetCompat.colorBlue@4,MixinTargetCompat.colorAlpha@4
 M	net/minecraft/client/renderer/LevelRenderer	renderClouds	(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FDDD)V	(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FDDD)V	0,2,3,4,5,6
 M	net/minecraft/client/renderer/LevelRenderer	renderSky	(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V	(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V	MixinTargetCompat.freshPoseStack@,1,2,3,4,5
 M	net/minecraft/client/gui/Gui	render	(Lnet/minecraft/client/gui/GuiGraphics;F)V	(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V	0,MixinTargetCompat.partialTick@1
@@ -66,3 +68,12 @@ R	net/minecraft/world/level/pathfinder/WalkNodeEvaluator	getBlockPathTypeRaw	get
 R	net/minecraft/world/entity/LivingEntity	isClimbing	onClimbable
 R	net/minecraft/client/gui/screens/Screen	renderDirtBackground	renderMenuBackground
 M	net/minecraft/client/Camera	getMaxZoom	(D)D	(F)F	MixinTargetCompat.floatToDouble@0	D	retOld=MixinTargetCompat.floatToDoubleBox,retNew=MixinTargetCompat.doubleToFloat
+# Forge's fluid pushing took a predicate of the fluids to update; NeoForge's has none (every fluid type is updated)
+M	net/minecraft/world/entity/Entity	updateFluidHeightAndDoFluidPushing	(Ljava/util/function/Predicate;)V	()V	MixinTargetCompat.anyFluid@
+# round 17 (2026-12-13): ItemStack.hurt became hurtAndBreak, which breaks the item itself (breakAt: a TAIL handler's false skips it)
+R	net/minecraft/world/item/ItemStack	hurt	hurtAndBreak
+M	net/minecraft/world/item/ItemStack	hurt	(ILnet/minecraft/util/RandomSource;Lnet/minecraft/server/level/ServerPlayer;)Z	(ILnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;Ljava/util/function/Consumer;)V	0,MixinTargetCompat.levelRandom@1,MixinTargetCompat.serverPlayerOf@2	Z	breakAt=Lnet/minecraft/world/item/ItemStack;shrink(I)V
+M	net/minecraft/client/multiplayer/ClientLevel	addEntity	(ILnet/minecraft/world/entity/Entity;)V	(Lnet/minecraft/world/entity/Entity;)V	MixinTargetCompat.entityId@0,0
+M	net/minecraft/server/level/ServerEntity	sendPairingData	(Lnet/minecraft/server/level/ServerPlayer;Ljava/util/function/Consumer;)V	(Lnet/minecraft/server/level/ServerPlayer;Lnet/neoforged/neoforge/network/bundle/PacketAndPayloadAcceptor;)V	0,MixinTargetCompat.packetSink@1
+# E TAB owner TAB name TAB descriptor [TAB static]: a 1.20.1 method 1.21.1 removed that the layer's mixin (LegacyQueryMethodsMixin) puts back, asked where 1.20.1 asked it (LegacyQueries1201)
+E	net/minecraft/world/item/enchantment/EnchantmentHelper	getFireAspect	(Lnet/minecraft/world/entity/LivingEntity;)I	static

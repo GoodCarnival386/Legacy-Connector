@@ -38,6 +38,10 @@ public final class LightRecheck {
         NeoForge.EVENT_BUS.addListener(LevelTickEvent.Post.class, event -> {
             if (event.getLevel() instanceof ServerLevel level) flush(level);
         });
+        // a level's pending checks go with it: keyed by the level object, they kept every world of a session (and its chunks) alive
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.LevelEvent.Unload.class, event -> {
+            if (event.getLevel() instanceof ServerLevel level) PENDING.remove(level);
+        });
     }
 
     /** Server thread only (other threads and client levels check their own light engine and need nothing sent). */

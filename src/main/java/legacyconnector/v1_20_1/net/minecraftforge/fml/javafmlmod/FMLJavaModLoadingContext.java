@@ -22,7 +22,7 @@ import net.neoforged.fml.ModLoadingContext;
  *
  * <p>As in Forge it is a {@code ModLoadingContext}: mods pass it where one is expected (Evolved Mekanism's {@code registerConfigs}).
  */
-public class FMLJavaModLoadingContext extends ModLoadingContext {
+public class FMLJavaModLoadingContext extends FMLJavaModLoadingContextBase {
     private static final FMLJavaModLoadingContext INSTANCE = new FMLJavaModLoadingContext();
     /** Recording buses by owner (the module name of the caller, which is the mod id for translated mods); replayed and dropped once the containers exist. */
     private static final Map<String, Recorder> EARLY = new ConcurrentHashMap<>();
@@ -70,9 +70,14 @@ public class FMLJavaModLoadingContext extends ModLoadingContext {
         return ModLoadingContext.get().getActiveContainer().getEventBus();
     }
 
-    public ModContainer getContainer() {
+    /** Forge 1.20.1's return type (NeoForge's {@code FMLModContainer}): every Java mod's container is one, translated mods included. */
+    @Override
+    public net.neoforged.fml.javafmlmod.FMLModContainer getContainer() {
         flushEarly();
-        return ModLoadingContext.get().getActiveContainer();
+        ModContainer c = ModLoadingContext.get().getActiveContainer();
+        if (c == null) return null; // outside mod loading, as before
+        if (c instanceof net.neoforged.fml.javafmlmod.FMLModContainer f) return f;
+        throw new IllegalStateException("Legacy Connector: getContainer() called outside a Java mod's loading (active container: " + c + ")");
     }
 
     /** Forge 1.20.1 also registered configs and extension points through the loading context; NeoForge has them on the container. */

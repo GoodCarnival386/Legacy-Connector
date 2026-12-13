@@ -90,6 +90,19 @@ public final class ApiCompat {
         return NbtIo.readCompressed(file.toPath(), NbtAccounter.unlimitedHeap());
     }
 
+    /** {@code NbtIo.parseCompressed(file, visitor)} (and the 1.20.1 form with an accounter): 1.21.1 takes a path and an accounter. */
+    public static void parseCompressed(File file, net.minecraft.nbt.StreamTagVisitor visitor) throws IOException {
+        NbtIo.parseCompressed(file.toPath(), visitor, NbtAccounter.unlimitedHeap());
+    }
+
+    public static void parseCompressed(File file, net.minecraft.nbt.StreamTagVisitor visitor, NbtAccounter accounter) throws IOException {
+        NbtIo.parseCompressed(file.toPath(), visitor, accounter);
+    }
+
+    public static void parseCompressed(InputStream in, net.minecraft.nbt.StreamTagVisitor visitor) throws IOException {
+        NbtIo.parseCompressed(in, visitor, NbtAccounter.unlimitedHeap());
+    }
+
     public static void writeCompressed(CompoundTag tag, File file) throws IOException {
         NbtIo.writeCompressed(tag, file.toPath());
     }
@@ -318,12 +331,23 @@ public final class ApiCompat {
         return true;
     }
 
-    /** {@code Entity.changeDimension(level, teleporter)}: the teleporter may reposition; the default moves the entity to the same position in the other level. */
+    /**
+     * {@code Entity.changeDimension(level, teleporter)}: as Forge 1.20.1 ran it, the teleporter is first asked for the arrival ({@code getPortalInfo}: a mod's
+     * portal forcer finds or builds its portal there and answers the position in it), then {@code placeEntity} moves the entity. The default teleporter arrives at
+     * the same position in the other level.
+     */
     public static Entity changeDimension(Entity entity, net.minecraft.server.level.ServerLevel level, legacyconnector.v1_20_1.net.minecraftforge.common.util.ITeleporter teleporter) {
-        net.minecraft.world.level.portal.DimensionTransition transition = new net.minecraft.world.level.portal.DimensionTransition(level, entity.position(), entity.getDeltaMovement(),
-                entity.getYRot(), entity.getXRot(), net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING);
-        if (teleporter == null || !(entity.level() instanceof net.minecraft.server.level.ServerLevel current)) return entity.changeDimension(transition);
+        LegacyPortalInfo same = new LegacyPortalInfo(entity.position(), entity.getDeltaMovement(), entity.getYRot(), entity.getXRot());
+        if (teleporter == null || !(entity.level() instanceof net.minecraft.server.level.ServerLevel current)) return entity.changeDimension(transition(level, same));
+        LegacyPortalInfo info = teleporter.getPortalInfo(entity, level, destination -> same);
+        if (info == null) info = same;
+        net.minecraft.world.level.portal.DimensionTransition transition = transition(level, info);
         return teleporter.placeEntity(entity, current, level, entity.getYRot(), repositioned -> entity.changeDimension(transition));
+    }
+
+    private static net.minecraft.world.level.portal.DimensionTransition transition(net.minecraft.server.level.ServerLevel level, LegacyPortalInfo info) {
+        return new net.minecraft.world.level.portal.DimensionTransition(level, info.pos, info.speed, info.yRot, info.xRot,
+                net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING);
     }
 
     // ------------------------------------------------------------------ parameters that came or went

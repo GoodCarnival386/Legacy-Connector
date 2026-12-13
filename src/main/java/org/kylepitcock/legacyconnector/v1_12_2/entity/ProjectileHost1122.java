@@ -324,6 +324,16 @@ public class ProjectileHost1122 extends net.minecraft.world.entity.projectile.Pr
         }, legacy, net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(getType()), blockPosition().toShortString());
     }
 
+    @Override
+    public boolean shouldBeSaved() {
+        return super.shouldBeSaved() && Hosts1122.legacyKeeps(this, false);
+    }
+
+    @Override
+    public boolean saveAsPassenger(CompoundTag tag) {
+        return Hosts1122.legacyKeeps(this, true) && super.saveAsPassenger(tag);
+    }
+
     /** The legacy keys of this entity's last successful save (see NbtSaveGuard). */
     private CompoundTag lastGoodNbt;
 
@@ -380,6 +390,53 @@ public class ProjectileHost1122 extends net.minecraft.world.entity.projectile.Pr
             setPos(at.x, at.y, at.z);
             setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
         }
+    }
+
+    // ------------------------------------------------------------------ 1.12.2 methods the game asked the entity (HostForwards1122)
+
+    @Override
+    public void onAddedToLevel() {
+        super.onAddedToLevel();
+        HostForwards1122.added(legacy);
+    }
+
+    @Override
+    public void onRemovedFromLevel() {
+        super.onRemovedFromLevel();
+        HostForwards1122.removed(legacy);
+    }
+
+    @Override
+    protected boolean canAddPassenger(net.minecraft.world.entity.Entity passenger) {
+        Boolean fits = HostForwards1122.canFit(legacy, passenger);
+        return fits != null ? fits : super.canAddPassenger(passenger);
+    }
+
+    @Override
+    protected void addPassenger(net.minecraft.world.entity.Entity passenger) {
+        if (!HostForwards1122.addPassenger(legacy, passenger)) super.addPassenger(passenger);
+    }
+
+    @Override
+    protected void removePassenger(net.minecraft.world.entity.Entity passenger) {
+        if (!HostForwards1122.removePassenger(legacy, passenger)) super.removePassenger(passenger);
+    }
+
+    @Override
+    public boolean canRiderInteract() {
+        Boolean interact = HostForwards1122.riderInteract(legacy);
+        return interact != null ? interact : super.canRiderInteract();
+    }
+
+    @Override
+    public boolean dismountsUnderwater() {
+        Boolean off = HostForwards1122.dismountsUnderwater(legacy, getFirstPassenger());
+        return off != null ? off : super.dismountsUnderwater();
+    }
+
+    @Override
+    public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
+        return super.isInvulnerableTo(source) || HostForwards1122.invulnerable(legacy, source);
     }
 
     // ------------------------------------------------------------------ Entity hooks the modern movement code reaches

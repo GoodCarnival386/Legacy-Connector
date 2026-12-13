@@ -7,6 +7,8 @@
   "mixins": [
     "DimensionStorageFolderMixin",
     "CrashReportTrimMixin",
+    "CommandsValidateDeferMixin",
+    "LegacyQueryMethodsMixin",
     "EntityTickSoftLinkGuardMixin",
     "ItemStackComponentsReentryMixin",
     "ItemStackLegacyRarityMixin",
@@ -67,6 +69,7 @@
     "ItemEntityHookModern1122Mixin",
     "ServerGamePacketListenerHookModern1122Mixin",
     "EntityHook1122Mixin",
+    "EntityCollisionBoxes1122Mixin",
     "ItemEntityHook1122Mixin",
     "FireTickHook1122Mixin",
     "SwellGoalHook1122Mixin",
@@ -229,6 +232,8 @@
     "PaneConnectHookMixin",
     "SkeletonSpawnedHookMixin",
     "SpiderSpawnedHookMixin",
+    "NoiseSurfaceHookMixin",
+    "VillagerOffersHookMixin",
     "VillagerSoundHookMixin",
     "ZombieSpawnedHookMixin",
     "HungerEffectExhaustionHookMixin",
@@ -302,6 +307,7 @@
     "ArgumentTypeInfosValidateMixin"
   ],
   "client": [
+    "AbstractTextureLegacyFilterMixin",
     "ClientHooksArmorTextureMixin",
     "ShaderContainmentMixin",
     "ProgramLegacyGlslMixin",
@@ -409,6 +415,7 @@
     "ArmorLayerHiddenHookMixin",
     "ClientLevelViewHookMixin",
     "LightTextureBrightnessHookMixin",
+    "ClientLevelSkyDarkenHookMixin",
     "CameraZoomHookMixin",
     "ClientCoremodSitesMixin1710",
     "PlayerSwapLocalMixin",

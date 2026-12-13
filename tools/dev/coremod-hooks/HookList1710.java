@@ -6,15 +6,20 @@ import org.kylepitcock.legacyconnector.loader.LegacyVersion;
 import org.kylepitcock.legacyconnector.loader.LibraryBridges;
 import org.kylepitcock.legacyconnector.loader.transform.CoremodHookDiscovery;
 import org.kylepitcock.legacyconnector.loader.transform.CoremodHookScan;
+import org.kylepitcock.legacyconnector.loader.transform.ForgeBinPatches;
 import org.kylepitcock.legacyconnector.loader.transform.LegacyCoreModTransformers;
 
-/** Offline: the 1.7.10 hook list of mod sets (one set = every jar of a run folder, as the game loads them). args: client.jar work-dir out-file groups-file */
+/** Offline: the 1.7.10 hook list of mod sets (one set = every jar of a run folder, as the game loads them). args: client.jar work-dir out-file groups-file [forge-universal.jar [binpatches-cache.jar]] */
 public final class HookList1710 {
     public static void main(String[] args) throws Exception {
         Path client = Path.of(args[0]);
         Path work = Path.of(args[1]);
         Path outFile = Path.of(args[2]);
         List<String> groups = Files.readAllLines(Path.of(args[3]));
+        // Forge's patches of the client classes (args[4]: the Forge universal jar; args[5], optional: an unpacked patch list cached by a game run,
+        // .legacyconnector/vanilla/forge-<version>-binpatches.jar). The game scans Forge-patched classes, so a list made without them has other keys.
+        ForgeBinPatches forge = args.length > 4 ? ForgeBinPatches.read(Path.of(args[4]), args.length > 5 ? Path.of(args[5]) : null) : null;
+        if (forge == null || forge.isEmpty()) System.err.println("WARNING: no Forge patches; the keys are those of the vanilla classes, not the game's");
         Map<String, String> lines = new LinkedHashMap<>();
         StringBuilder log = new StringBuilder();
         int n = 0;
@@ -40,7 +45,7 @@ public final class HookList1710 {
                 Files.createDirectories(w);
                 LegacyCoreModTransformers t = LegacyCoreModTransformers.load(all, w, w, "CLIENT", null, LegacyVersion.V1_7_10);
                 if (t.isEmpty()) { log.append("NONE\t").append(label).append('\n'); continue; }
-                List<CoremodHookScan.Change> changes = CoremodHookScan.changes(t, client, "1.7.10");
+                List<CoremodHookScan.Change> changes = forge == null ? CoremodHookScan.changes(t, client, "1.7.10") : CoremodHookScan.changes(t, client, "1.7.10", forge);
                 List<CoremodHookDiscovery.Hook> hooks = CoremodHookScan.hooks(changes);
                 log.append("OK ").append(hooks.size()).append(" hooks\t").append(label).append(" (").append(all.size()).append(" jars)\n");
                 for (CoremodHookDiscovery.Hook h : hooks) {

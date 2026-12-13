@@ -52,6 +52,8 @@ final class Mixin1201 {
         final Map<String, String> standIns = new java.util.HashMap<>();
         /** stood-in instance accessors: "owner.name+desc" of the interface method to the Round6Compat helper taking the instance */
         final Map<String, String> instanceStandIns = new java.util.HashMap<>();
+        /** accessors of retyped fields: "owner.name+desc" of the interface method to the field's $get$ / $set$ helper row ({@link #standInRetypedAccessors}) */
+        final Map<String, Retyped> retypedAccessors = new java.util.HashMap<>();
         /** member renames applied from the tables (the "renamed" class of the proof) */
         int membersRenamed;
         int shadowsRetargeted;
@@ -179,6 +181,14 @@ final class Mixin1201 {
                 if (node.visibleAnnotations != null) node.visibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
                 return 1;
             }
+        }
+        // an @Accessor of a field 1.21.1 retyped (LootPool.entries: array to List) whose reads and writes have helper rows: call sites go to the helpers
+        if (targets.size() == 1 && (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 && standInRetypedAccessors(node, targets.get(0), h, t, st) > 0
+                && node.methods.stream().allMatch(m -> (m.invisibleAnnotations == null || m.invisibleAnnotations.isEmpty()) && (m.visibleAnnotations == null || m.visibleAnnotations.isEmpty()))) {
+            st.droppedClasses.add(node.name);
+            if (node.invisibleAnnotations != null) node.invisibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
+            if (node.visibleAnnotations != null) node.visibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
+            return 1;
         }
         // an @Accessor / @Invoker whose target member 1.21.1 lacks (renamed, retyped or reshaped) fails the WHOLE mixin at apply time ("No candidates were found")
         List<String> unresolvable = removeUnresolvableAccessors(node, targets, h);
@@ -386,8 +396,8 @@ final class Mixin1201 {
      * cannot be loaded (Mixin's IllegalClassLoadError), so nothing may reference it.
      */
     static int redirectStandIns(Iterable<ClassNode> nodes, Stats st) {
-        if (st.standIns.isEmpty() && st.instanceStandIns.isEmpty()) return 0;
-        int n = 0;
+        if (st.standIns.isEmpty() && st.instanceStandIns.isEmpty() && st.retypedAccessors.isEmpty()) return 0;
+        int n = redirectRetypedAccessors(nodes, st);
         for (ClassNode c : nodes) for (MethodNode m : c.methods) {
             for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
                 if (!(in instanceof org.objectweb.asm.tree.MethodInsnNode mi) || mi.getOpcode() != org.objectweb.asm.Opcodes.INVOKEINTERFACE) continue;
@@ -403,6 +413,8 @@ final class Mixin1201 {
         // the cast to a stood-in accessor interface stays where the object goes into a local first ((Accessor) data stored, then used): it cannot hold and would load the interface
         java.util.Set<String> standInOwners = new java.util.HashSet<>();
         for (String k : st.instanceStandIns.keySet()) standInOwners.add(k.substring(0, k.indexOf('.')));
+        // a retyped-field accessor interface left without annotations is out of its config: casts to it cannot load it either (one that still applies stays)
+        for (String k : st.retypedAccessors.keySet()) { String o = k.substring(0, k.indexOf('.')); if (st.droppedClasses.contains(o)) standInOwners.add(o); }
         if (!standInOwners.isEmpty()) {
             for (ClassNode c : nodes) for (MethodNode m : c.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
                 if (in instanceof org.objectweb.asm.tree.TypeInsnNode cast && cast.getOpcode() == org.objectweb.asm.Opcodes.CHECKCAST && standInOwners.contains(cast.desc)) { m.instructions.remove(cast); n++; }
@@ -422,6 +434,74 @@ final class Mixin1201 {
             mi.owner = hash < 0 ? "org/kylepitcock/legacyconnector/v1_20_1/migrate/MiscCompat" : helper.substring(0, hash);
             mi.name = helper.substring(hash + 1);
             mi.itf = false;
+            n++;
+        }
+        return n;
+    }
+
+    /** An accessor of a retyped field: the Minecraft class, the helper (internal owner, name, descriptor taking the target first) and whether it writes. */
+    record Retyped(String target, String owner, String name, String desc, boolean setter) {}
+
+    /**
+     * {@code @Accessor} methods of a field whose type 1.21.1 changed ({@code LootPool.entries}: an array in 1.20.1, a List in 1.21.1) cannot apply: Mixin finds no
+     * field of that type, and dropping the mixin leaves its callers loading a class of a mixin package that no config lists (Mixin's IllegalClassLoadError). When
+     * {@code mc-calls.tsv} has the field's {@code $get$name} / {@code $set$name} rows (the helpers any other 1.20.1 class's reads and writes of it use), the
+     * accessor leaves the interface and its call sites go to those helpers ({@link #redirectRetypedAccessors}). Returns the accessors replaced.
+     */
+    static int standInRetypedAccessors(ClassNode node, String target, Mc1201Hierarchy h, Mc1201Tables t, Stats st) {
+        if (!target.startsWith("net/minecraft/") || McMembers1201.get(target) == null) return 0;
+        List<MethodNode> gone = new ArrayList<>();
+        for (MethodNode m : node.methods) {
+            if ((m.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0) continue;
+            AnnotationNode acc = find(m.invisibleAnnotations, "Lorg/spongepowered/asm/mixin/gen/Accessor;");
+            if (acc == null) acc = find(m.visibleAnnotations, "Lorg/spongepowered/asm/mixin/gen/Accessor;");
+            if (acc == null) continue;
+            String field = null;
+            if (acc.values != null) for (int i = 0; i + 1 < acc.values.size(); i += 2) if ("value".equals(acc.values.get(i)) && acc.values.get(i + 1) instanceof String v) field = v;
+            if (field == null) { // @Accessor without a value: getEntries / setEntries / isX name the field
+                String n = m.name;
+                n = n.startsWith("get") || n.startsWith("set") ? n.substring(3) : n.startsWith("is") ? n.substring(2) : "";
+                if (!n.isEmpty()) field = Character.toLowerCase(n.charAt(0)) + n.substring(1);
+            }
+            if (field == null) continue;
+            Type[] args = Type.getArgumentTypes(m.desc);
+            boolean setter = args.length == 1 && Type.getReturnType(m.desc).getSort() == Type.VOID;
+            String desc = setter ? args[0].getDescriptor() : args.length == 0 ? Type.getReturnType(m.desc).getDescriptor() : null;
+            if (desc == null || desc.equals("J") || desc.equals("D")) continue;
+            // only a field 1.21.1 still has under this name with another type (a field it lacks entirely is not a retyping)
+            if (!Boolean.FALSE.equals(hasMember(target, field + ":" + desc, false, h, new java.util.HashSet<>()))
+                    || !Boolean.TRUE.equals(hasFieldNamed(target, field, h, new java.util.HashSet<>()))) continue;
+            Mc1201Tables.Call row = t.calls.get(target + (setter ? ".$set$" + field + "(" + desc + ")V" : ".$get$" + field + "()" + desc));
+            if (row == null || row.helper().startsWith("=")) continue;
+            String hdesc = row.helperDesc() != null ? row.helperDesc() : setter ? "(L" + target + ";" + desc + ")V" : "(L" + target + ";)" + desc;
+            st.retypedAccessors.put(node.name + "." + m.name + m.desc, new Retyped(target, row.helper(), row.helperName(), hdesc, setter));
+            st.repair.notes.add("Mixin " + node.name + ": accessor " + m.name + m.desc + " of " + target + "." + field + " (another type in 1.21.1) goes to "
+                    + row.helper().substring(row.helper().lastIndexOf('/') + 1) + "." + row.helperName());
+            gone.add(m);
+        }
+        node.methods.removeAll(gone);
+        return gone.size();
+    }
+
+    /**
+     * Call sites of the accessors {@link #standInRetypedAccessors} replaced: {@code ((Accessor) pool).getEntries()} becomes {@code helper((LootPool) pool)}, a
+     * setter {@code helper((LootPool) pool, value)}. When the interface left its config, the casts to it go too ({@link #redirectStandIns} drops them with the
+     * other stood-in owners), since loading it would fail.
+     */
+    static int redirectRetypedAccessors(Iterable<ClassNode> nodes, Stats st) {
+        if (st.retypedAccessors.isEmpty()) return 0;
+        int n = 0;
+        for (ClassNode c : nodes) for (MethodNode m : c.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+            if (!(in instanceof org.objectweb.asm.tree.MethodInsnNode mi) || mi.getOpcode() != org.objectweb.asm.Opcodes.INVOKEINTERFACE) continue;
+            Retyped r = st.retypedAccessors.get(mi.owner + "." + mi.name + mi.desc);
+            if (r == null) continue;
+            org.objectweb.asm.tree.InsnList l = new org.objectweb.asm.tree.InsnList();
+            if (r.setter()) l.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.SWAP));
+            l.add(new org.objectweb.asm.tree.TypeInsnNode(org.objectweb.asm.Opcodes.CHECKCAST, r.target()));
+            if (r.setter()) l.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.SWAP));
+            l.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, r.owner(), r.name(), r.desc(), false));
+            m.instructions.insertBefore(mi, l);
+            m.instructions.remove(mi);
             n++;
         }
         return n;

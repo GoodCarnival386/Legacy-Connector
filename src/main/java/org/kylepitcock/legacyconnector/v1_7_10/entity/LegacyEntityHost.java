@@ -74,8 +74,20 @@ public class LegacyEntityHost extends net.minecraft.world.entity.Entity implemen
 
     private boolean notifyingDead;
 
+    private boolean inLegacySetDead;
+
     @Override
     public void remove(net.minecraft.world.entity.Entity.RemovalReason reason) {
+        if (!inLegacySetDead && LegacyHosts.runsSetDeadOnRemoval(this, legacy, reason)) {
+            // the override's own super.setDead() removes the host (discard); then that removal is the one that counts
+            inLegacySetDead = true;
+            try {
+                LegacyHosts.killedSetDead(legacy);
+            } finally {
+                inLegacySetDead = false;
+            }
+            if (isRemoved()) return;
+        }
         legacyconnector.v1_7_10.net.minecraft.entity.EntityTracker.mcc$noteRemoved(legacy, level());
         super.remove(reason);
         if (level() != null && level().isClientSide()) notifyClientRemoved();
@@ -95,6 +107,21 @@ public class LegacyEntityHost extends net.minecraft.world.entity.Entity implemen
 
     // ------------------------------------------------------------------ ticking
 
+    private final org.kylepitcock.legacyconnector.core.host.LegacyPartEntity.Parts parts = new org.kylepitcock.legacyconnector.core.host.LegacyPartEntity.Parts();
+
+    @Override
+    public boolean isMultipartEntity() {
+        return getParts().length > 0;
+    }
+
+    /** The legacy entity's hit boxes (see {@link org.kylepitcock.legacyconnector.core.host.LegacyPartEntity}). */
+    @Override
+    public net.neoforged.neoforge.entity.PartEntity<?>[] getParts() {
+        // on a client whose spawn data has not arrived there is no legacy entity to ask yet
+        if (legacy == null) return new net.neoforged.neoforge.entity.PartEntity<?>[0];
+        return parts.get(this, () -> LegacyHosts.parts(legacy));
+    }
+
     @Override
     public void tick() {
         if (legacy == null) {
@@ -112,6 +139,7 @@ public class LegacyEntityHost extends net.minecraft.world.entity.Entity implemen
         } catch (RuntimeException | LinkageError e) {
             if (LegacyHosts.tickFailed(this, legacy.getClass(), e, ++failedTicks)) discard();
         }
+        parts.follow();
     }
 
     private int failedTicks;
@@ -397,6 +425,11 @@ public class LegacyEntityHost extends net.minecraft.world.entity.Entity implemen
                 legacy.mcc$saveExtended(new NBTTagCompound(tag));
             }, legacy, net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(getType()), blockPosition().toShortString());
         }
+    }
+
+    @Override
+    public boolean shouldBeSaved() {
+        return super.shouldBeSaved() && LegacyHosts.legacyKeeps(this);
     }
 
     /** The legacy keys of this entity's last successful save (see NbtSaveGuard). */

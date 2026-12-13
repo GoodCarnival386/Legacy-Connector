@@ -754,7 +754,9 @@ public final class CoremodSitesGame1122 {
 
     /** EntityPlayer.attackTargetEntityWithCurrentItem, the sweep check: true makes the attack sweep. Values: player, the held stack. */
     public static final Site SWEEPS = CoremodSites.site("attack sweeps", new Class<?>[] {PLAYER, ITEM_STACK},
-            MC + "entity/player/EntityPlayer.func_71059_n(Lnet/minecraft/entity/Entity;)V#after:astore 12").returns(boolean.class);
+            MC + "entity/player/EntityPlayer.func_71059_n(Lnet/minecraft/entity/Entity;)V#after:astore 12",
+            // Forge's class: the held stack is local 13 and the edit starts after its load (the same sword check)
+            MC + "entity/player/EntityPlayer.func_71059_n(Lnet/minecraft/entity/Entity;)V#after:aload 13").returns(boolean.class);
 
     public static boolean sweeps(net.minecraft.world.entity.player.Player player, net.minecraft.world.item.ItemStack stack) {
         if (!SWEEPS.listed() || !SWEEPS.active()) return false;

@@ -130,6 +130,7 @@ public final class Mc1201Migration {
             addRecipeSerializerCodecs(node, c);
             addTriggerCodec(node, c);
             addInstanceValidate(node, c);
+            addContainerItems(node, c);
             addConditionCodec(node, c);
             addSerializerCodec(node, c);
         }
@@ -245,6 +246,37 @@ public final class Mc1201Migration {
         m.maxLocals = 1;
         node.methods.add(m);
         c.bridges++;
+    }
+
+    /**
+     * 1.21.1's {@code BaseContainerBlockEntity} has two abstract methods 1.20.1's lacked, {@code getItems()} and {@code setItems(NonNullList)} (the base class now
+     * reads and writes the stack list for item components). A block entity that extends it directly and implements {@code Container} itself gets both, answered
+     * by {@code ContainerItemsCompat} through the mod's own {@code getContainerSize/getItem/setItem}.
+     */
+    private static void addContainerItems(ClassNode node, Counts c) {
+        if (!"net/minecraft/world/level/block/entity/BaseContainerBlockEntity".equals(node.superName)) return;
+        String helper = Mc1201Tables.HELPER_PACKAGE + "ContainerItemsCompat";
+        if (declared(node, "getItems", "()Lnet/minecraft/core/NonNullList;") == null) {
+            MethodNode m = new MethodNode(Opcodes.ACC_PROTECTED, "getItems", "()Lnet/minecraft/core/NonNullList;", null, null);
+            m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, helper, "items", "(Ljava/lang/Object;)Lnet/minecraft/core/NonNullList;", false));
+            m.instructions.add(new InsnNode(Opcodes.ARETURN));
+            m.maxStack = 1;
+            m.maxLocals = 1;
+            node.methods.add(m);
+            c.bridges++;
+        }
+        if (declared(node, "setItems", "(Lnet/minecraft/core/NonNullList;)V") == null) {
+            MethodNode m = new MethodNode(Opcodes.ACC_PROTECTED, "setItems", "(Lnet/minecraft/core/NonNullList;)V", null, null);
+            m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, helper, "setItems", "(Ljava/lang/Object;Lnet/minecraft/core/NonNullList;)V", false));
+            m.instructions.add(new InsnNode(Opcodes.RETURN));
+            m.maxStack = 2;
+            m.maxLocals = 2;
+            node.methods.add(m);
+            c.bridges++;
+        }
     }
 
     /** A class that implements {@code CriterionTriggerInstance} itself (not through {@code AbstractCriterionTriggerInstance}) lacks 1.21.1's abstract {@code validate(CriterionValidator)}: nothing to validate. */
@@ -792,7 +824,9 @@ public final class Mc1201Migration {
      * A lambda or method reference for a library functional interface whose method changed its parameters (Architectury's {@code ClientGuiEvent.RenderHud}:
      * {@code (GuiGraphics, float)} became {@code (GuiGraphics, DeltaTracker)}): lib-lambdas.tsv rows. The metafactory gets a generated static adapter with the
      * new signature that converts the parameters (a static helper per changed parameter, and one more entry for the result, {@code Class.method} in the migrate package, or {@code -}; Round 9's {@code CauldronInteraction} is a row too) and calls
-     * the original implementation.
+     * the original implementation. When the method lost or gained parameters, a sixth column says where each OLD parameter comes from, comma separated:
+     * {@code N} (new parameter N), {@code N:Class.method} (new parameter N through a helper that returns the old type) or {@code -} (null / zero); the
+     * converter column then holds only the result converter.
      */
     private static boolean adaptLambda(org.objectweb.asm.tree.InvokeDynamicInsnNode d, Mc1201Tables t, Counts c) {
         if (t.lambdas.isEmpty() || c.current == null || !d.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory") || d.bsmArgs.length < 3
@@ -803,6 +837,9 @@ public final class Mc1201Migration {
         Type[] oldParams = sam.getArgumentTypes();
         Type[] newParams = newSam.getArgumentTypes();
         String[] conv = row.length > 4 ? row[4].split(",") : new String[0];
+        String[] sources = row.length > 5 ? row[5].split(",") : null;
+        if (sources == null && oldParams.length != newParams.length) return false;
+        if (sources != null && sources.length != oldParams.length) return false;
         Type[] captured = Type.getArgumentTypes(d.desc);
         StringBuilder desc = new StringBuilder("(");
         for (Type ct : captured) desc.append(ct.getDescriptor());
@@ -822,23 +859,74 @@ public final class Mc1201Migration {
             a.visitTypeInsn(Opcodes.NEW, impl.getOwner());
             a.visitInsn(Opcodes.DUP);
         }
+        // the parameters the implementation takes (receiver first for an instance method): an erased interface (StateDefinition.Factory's Object owner)
+        // leaves a value typed by the interface, which the metafactory used to cast to the implementation's type; the adapter has to do the same
+        Type[] implArgs = Type.getArgumentTypes(impl.getDesc());
+        if (impl.getTag() != Opcodes.H_INVOKESTATIC && impl.getTag() != Opcodes.H_NEWINVOKESPECIAL) {
+            Type[] withReceiver = new Type[implArgs.length + 1];
+            withReceiver[0] = Type.getObjectType(impl.getOwner());
+            System.arraycopy(implArgs, 0, withReceiver, 1, implArgs.length);
+            implArgs = withReceiver;
+        }
         int slot = 0;
         for (Type ct : captured) { a.visitVarInsn(ct.getOpcode(Opcodes.ILOAD), slot); slot += ct.getSize(); }
-        for (int i = 0; i < newParams.length; i++) {
+        if (sources != null) {
+            int[] newSlot = new int[newParams.length];
+            for (int i = 0, s = slot; i < newParams.length; i++) { newSlot[i] = s; s += newParams[i].getSize(); }
+            for (int i = 0; i < oldParams.length; i++) {
+                String src = sources[i].strip();
+                Type onStack = oldParams[i];
+                if (src.equals("-")) {
+                    switch (oldParams[i].getSort()) {
+                        case Type.OBJECT, Type.ARRAY -> a.visitInsn(Opcodes.ACONST_NULL);
+                        case Type.LONG -> a.visitInsn(Opcodes.LCONST_0);
+                        case Type.FLOAT -> a.visitInsn(Opcodes.FCONST_0);
+                        case Type.DOUBLE -> a.visitInsn(Opcodes.DCONST_0);
+                        default -> a.visitInsn(Opcodes.ICONST_0);
+                    }
+                } else {
+                    int colon = src.indexOf(':');
+                    int n = Integer.parseInt(colon < 0 ? src : src.substring(0, colon));
+                    a.visitVarInsn(newParams[n].getOpcode(Opcodes.ILOAD), newSlot[n]);
+                    onStack = newParams[n];
+                    if (colon >= 0) {
+                        String cv = src.substring(colon + 1);
+                        int dot = cv.lastIndexOf('.');
+                        a.visitMethodInsn(Opcodes.INVOKESTATIC, "org/kylepitcock/legacyconnector/v1_20_1/migrate/" + cv.substring(0, dot), cv.substring(dot + 1),
+                                "(" + newParams[n].getDescriptor() + ")" + oldParams[i].getDescriptor(), false);
+                        onStack = oldParams[i];
+                    }
+                }
+                int at = captured.length + i;
+                if (!src.equals("-") && at < implArgs.length && (implArgs[at].getSort() == Type.OBJECT || implArgs[at].getSort() == Type.ARRAY)
+                        && !implArgs[at].equals(onStack) && !implArgs[at].getInternalName().equals("java/lang/Object")) {
+                    a.visitTypeInsn(Opcodes.CHECKCAST, implArgs[at].getInternalName());
+                }
+            }
+        }
+        for (int i = 0; sources == null && i < newParams.length; i++) {
             a.visitVarInsn(newParams[i].getOpcode(Opcodes.ILOAD), slot);
             slot += newParams[i].getSize();
             String cv = i < conv.length ? conv[i] : "-";
+            Type onStack = newParams[i];
             if (cv.equals("-") && !newParams[i].equals(oldParams[i]) && oldParams[i].getSort() == Type.OBJECT) {
                 a.visitTypeInsn(Opcodes.CHECKCAST, oldParams[i].getInternalName());   // the interface is generic now: the impl keeps its own type
+                onStack = oldParams[i];
             }
             if (!cv.equals("-")) {
                 int dot = cv.lastIndexOf('.');
                 a.visitMethodInsn(Opcodes.INVOKESTATIC, "org/kylepitcock/legacyconnector/v1_20_1/migrate/" + cv.substring(0, dot), cv.substring(dot + 1),
                         "(" + newParams[i].getDescriptor() + ")" + oldParams[i].getDescriptor(), false);
+                onStack = oldParams[i];
+            }
+            int at = captured.length + i;
+            if (at < implArgs.length && (implArgs[at].getSort() == Type.OBJECT || implArgs[at].getSort() == Type.ARRAY) && !implArgs[at].equals(onStack)
+                    && !implArgs[at].getInternalName().equals("java/lang/Object")) {
+                a.visitTypeInsn(Opcodes.CHECKCAST, implArgs[at].getInternalName());
             }
         }
         a.visitMethodInsn(op, impl.getOwner(), impl.getName(), impl.getDesc(), impl.isInterface());
-        String rc = conv.length > newParams.length ? conv[newParams.length] : "-";
+        String rc = sources != null ? (conv.length > 0 ? conv[0] : "-") : conv.length > newParams.length ? conv[newParams.length] : "-";
         if (!rc.equals("-")) {   // one more converter than parameters: the result (old return type to the new one)
             int dot = rc.lastIndexOf('.');
             a.visitMethodInsn(Opcodes.INVOKESTATIC, "org/kylepitcock/legacyconnector/v1_20_1/migrate/" + rc.substring(0, dot), rc.substring(dot + 1),
@@ -1245,6 +1333,8 @@ public final class Mc1201Migration {
         for (Bridge b : t.bridges) {
             if (!b.oldName().equals(call.name) || !b.oldDesc().equals(call.desc)) continue;
             if (call.getOpcode() == Opcodes.INVOKESTATIC) continue;
+            // a marker row ("-" as the new name and descriptor, "mark:" as its result) is no provider bridge; parsing it threw and failed the whole jar
+            if (!b.oldDesc().startsWith("(") || !b.newDesc().startsWith("(")) continue;
             Type[] oldArgs = Type.getArgumentTypes(b.oldDesc());
             Type[] newArgs = Type.getArgumentTypes(b.newDesc());
             if (newArgs.length != oldArgs.length + 1 || !b.args().isEmpty() || b.ret() != null) continue;

@@ -40,6 +40,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class Hosts1122 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Entities");
+    private static final java.util.Set<Class<?>> ABSTRACT_REPORTED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     public enum Kind {
         ENTITY, MOB, MONSTER,
@@ -64,6 +65,39 @@ public final class Hosts1122 {
     private static final Set<Class<?>> NBT_FAILED = ConcurrentHashMap.newKeySet();
 
     private Hosts1122() {}
+
+    private static final ClassValue<boolean[]> SAVE_OVERRIDES = new ClassValue<>() {
+        @Override
+        protected boolean[] computeValue(Class<?> type) {
+            return new boolean[] {overridden(type, "writeToNBTOptional"), overridden(type, "writeToNBTAtomically")};
+        }
+
+        private boolean overridden(Class<?> type, String name) {
+            try {
+                var m = type.getMethod(name, legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound.class);
+                return !m.getDeclaringClass().getName().startsWith("legacyconnector.");
+            } catch (ReflectiveOperationException | LinkageError e) {
+                return false;
+            }
+        }
+    };
+
+    /**
+     * Whether the legacy entity wants to be saved: 1.12 saved an entity in its chunk when {@code writeToNBTOptional} returned true and as a
+     * passenger when {@code writeToNBTAtomically} did (the mods that never save an entity, a multipart dummy among them, return false).
+     * Only a legacy class that overrides the method is asked (with a scratch tag); the shim's own answer is the modern one.
+     */
+    static boolean legacyKeeps(Host1122 host, boolean asPassenger) {
+        var legacy = host.mcc$legacy();
+        if (legacy == null || !SAVE_OVERRIDES.get(legacy.getClass())[asPassenger ? 1 : 0]) return true;
+        try {
+            var scratch = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound();
+            return asPassenger ? legacy.writeToNBTAtomically(scratch) : legacy.writeToNBTOptional(scratch);
+        } catch (RuntimeException | LinkageError e) {
+            nbtFailure(host.mcc$self(), "asking whether to save", e);
+            return true;
+        }
+    }
 
     static void nbtFailure(net.minecraft.world.entity.Entity host, String what, Throwable e) {
         if (NBT_FAILED.add(host.getClass())) {
@@ -281,6 +315,11 @@ public final class Hosts1122 {
                     return made.mcc$entity == host ? made : null;
                 }
             }
+            if (java.lang.reflect.Modifier.isAbstract(cls.getModifiers())) {
+                // a mod registered its abstract base class (1.12 accepted that; making one failed there too)
+                if (ABSTRACT_REPORTED.add(cls)) LOG.warn("1.12.2 entity {} is an abstract class: none can be made", cls.getName());
+                return null;
+            }
             Constructor<?> c = cls.getDeclaredConstructor(World.class);
             c.setAccessible(true);
             return (Entity) c.newInstance(world);
@@ -450,5 +489,43 @@ public final class Hosts1122 {
             EntityType<? extends net.minecraft.world.entity.LivingEntity> living = (EntityType<? extends net.minecraft.world.entity.LivingEntity>) type;
             event.put(living, supplier);
         }
+    }
+
+    /** The hit boxes of a multi-part entity; a part the mod puts into the level as an entity of its own is left to it. */
+    static java.util.List<org.kylepitcock.legacyconnector.core.host.LegacyPartEntity.Face> parts(legacyconnector.v1_12_2.net.minecraft.entity.Entity owner) {
+        legacyconnector.v1_12_2.net.minecraft.entity.Entity[] parts = owner.getParts();
+        if (parts == null || parts.length == 0) return java.util.List.of();
+        java.util.List<org.kylepitcock.legacyconnector.core.host.LegacyPartEntity.Face> out = new java.util.ArrayList<>();
+        for (var part : parts) {
+            if (part == null || part == owner) continue;
+            out.add(new org.kylepitcock.legacyconnector.core.host.LegacyPartEntity.Face() {
+                @Override
+                public Object legacy() {
+                    return part;
+                }
+
+                @Override
+                public net.minecraft.world.phys.AABB box() {
+                    var box = part.getEntityBoundingBox();
+                    return box == null ? null : box.mcc$modern();
+                }
+
+                @Override
+                public boolean stands() {
+                    return part.mcc$entity == null || !part.mcc$entity.isAddedToLevel();
+                }
+
+                @Override
+                public boolean pickable() {
+                    return part.canBeCollidedWith();
+                }
+
+                @Override
+                public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+                    return part.attackEntityFrom(legacyconnector.v1_12_2.net.minecraft.util.DamageSource.mcc$of(source), amount);
+                }
+            });
+        }
+        return out;
     }
 }

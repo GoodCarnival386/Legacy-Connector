@@ -329,6 +329,12 @@ public final class Platform1710 implements LegacyPlatform {
     }
 
     @Override
+    public void beforePreInit() {
+        // content holders of libraries a native successor replaces, read by add-ons in their preInit
+        org.kylepitcock.legacyconnector.compat.Compat1710.beforePreInit();
+    }
+
+    @Override
     public void coreModPhase(String phase) {
         legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$postToCoreModBuses(switch (phase) {
             case "construct" -> new legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLConstructionEvent();
@@ -415,7 +421,7 @@ public final class Platform1710 implements LegacyPlatform {
         TileEntityBridge.registerType(adapters);
         org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts.registerMapped();
         CreativeTabBridge.registerTabs();
-        if (net.neoforged.fml.ModList.get().isLoaded("curios")) org.kylepitcock.legacyconnector.compat.curios.CuriosBaubles.registerItems();
+        if (org.kylepitcock.legacyconnector.core.NativeMods.isLoaded("curios")) org.kylepitcock.legacyconnector.compat.curios.CuriosBaubles.registerItems();
         org.kylepitcock.legacyconnector.compat.waila.WailaBridge.processRegistrations();
         // Mods (Biomes O' Plenty) replace the vanilla biome statics by reflection and can leave them null: put the vanilla ones back,
         // and initialise the class on this thread so no generation worker is the first to touch it.

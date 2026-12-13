@@ -59,6 +59,49 @@ class LegacyApiProvidersTest {
         assertFalse(LegacyApiProviders.keptOut(plain));
     }
 
+    private static final String SUCCESSOR_PROVIDER = "[[mods]]\nmodId=\"lib_api\"\n[modproperties.lib_api]\n"
+            + "legacyconnector-legacy-api-for = \"Lib\"\nlegacyconnector-legacy-api-successors = \"NewLib, otherlib\"\n";
+
+    @Test
+    void aNativeModOfTheSameIdReplacesTheLegacyModSoTheProviderStays() throws Exception {
+        // a native port that kept the legacy mod id: the legacy jar only lends its classes, the provider must stay
+        Path provider = nativeJar("p.jar", "[[mods]]\nmodId=\"lib_api\"\n[modproperties.lib_api]\nlegacyconnector-legacy-api-for = \"Lib\"\n");
+        Path port = nativeJar("port.jar", "[[mods]]\nmodId=\"lib\"\n");
+        List<Path> natives = new ArrayList<>(List.of(provider, port));
+        LegacyApiProviders.standDown(List.of(legacy("Lib")), natives, p -> { throw new AssertionError("claimed " + p); });
+        assertEquals(List.of(provider, port), natives);
+        assertFalse(LegacyApiProviders.keptOut(provider));
+    }
+
+    @Test
+    void aSuccessorTheProviderNamesReplacesTheLegacyMod() throws Exception {
+        Path provider = nativeJar("p.jar", SUCCESSOR_PROVIDER);
+        Path successor = nativeJar("new.jar", "[[mods]]\nmodId=\"otherlib\"\n");
+        List<Path> natives = new ArrayList<>(List.of(provider, successor));
+        LegacyApiProviders.standDown(List.of(legacy("lib")), natives, p -> { throw new AssertionError("claimed " + p); });
+        assertEquals(List.of(provider, successor), natives);
+        assertFalse(LegacyApiProviders.keptOut(provider));
+    }
+
+    @Test
+    void withoutTheSuccessorInstalledTheProviderStandsDown() throws Exception {
+        Path provider = nativeJar("p.jar", SUCCESSOR_PROVIDER);
+        // only declared as a dependency, not a [[mods]] entry: not an installed successor
+        Path unrelated = nativeJar("u.jar", "[[mods]]\nmodId=\"unrelated\"\n[[dependencies.unrelated]]\nmodId=\"newlib\"\n");
+        List<Path> natives = new ArrayList<>(List.of(provider, unrelated));
+        List<Path> claimed = new ArrayList<>();
+        LegacyApiProviders.standDown(List.of(legacy("lib")), natives, claimed::add);
+        assertEquals(List.of(unrelated), natives);
+        assertEquals(List.of(provider), claimed);
+        assertTrue(LegacyApiProviders.keptOut(provider));
+    }
+
+    @Test
+    void successorNamesAreReadCaseInsensitively() {
+        assertEquals(java.util.Set.of("newlib", "otherlib"), LegacyApiProviders.successorsOf(SUCCESSOR_PROVIDER));
+        assertEquals(java.util.Set.of(), LegacyApiProviders.successorsOf("modId=\"x\"\n"));
+    }
+
     @Test
     void withoutTheRealLegacyModTheProviderLoads() throws Exception {
         Path provider = nativeJar("p.jar", PROVIDER);
