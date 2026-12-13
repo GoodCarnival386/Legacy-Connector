@@ -199,7 +199,7 @@ public final class Forge1201Runtime {
             bridgeItem(event, entry.getValue(), Capabilities.EnergyStorage.ITEM, ForgeCapabilities.ENERGY);
             items++;
         }
-        if (ModList.get().isLoaded("curios")) {
+        if (org.kylepitcock.legacyconnector.core.NativeMods.isLoaded("curios")) {
             try {
                 org.kylepitcock.legacyconnector.v1_20_1.migrate.CuriosCompat.registerCapabilities(event);
             } catch (LinkageError e) {
