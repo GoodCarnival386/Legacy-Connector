@@ -81,7 +81,8 @@ public final class DeferredGenWrites {
         BlockState old = STATES.computeIfAbsent(level, l -> new ConcurrentHashMap<>()).put(key, state);
         if (old == state) return;
         // another block ends the tile entity: a generator that builds over its own work (Advanced Lightsabers' Sith tomb clears and places
-        // its chests twice) gets a new stand-in, copied after the new block; reusing the old one left the second chest empty
+        // its chests twice) gets a new stand-in, copied after the new block; reusing the old one left the second chest empty, and
+        // The Betweenlands' dungeon, which puts urns, rune doors and alcoves on one spot in turn, got the earlier block's tile entity
         if (old != null && old.getBlock() != state.getBlock()) {
             Map<BlockPos, Object> tiles = TILES.get(level);
             if (tiles != null && tiles.remove(key) != null) {

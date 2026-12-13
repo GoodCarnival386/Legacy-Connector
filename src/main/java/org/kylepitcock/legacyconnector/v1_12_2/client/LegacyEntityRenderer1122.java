@@ -75,6 +75,21 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> {
         return super.shouldRender(entity, frustum, camX, camY, camZ);
     }
 
+    /**
+     * 1.12's RenderManager lit an entity with its own getBrightnessForRender (same packing as the modern light): The Betweenlands' wall faces sit
+     * inside a log, where the world light is 0, and light themselves from the block in front of them.
+     */
+    private static int lightOf(legacyconnector.v1_12_2.net.minecraft.entity.Entity legacy, int light) {
+        try {
+            if (legacy != null && org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.overrides(legacy.getClass(), "getBrightnessForRender")) {
+                return legacy.getBrightnessForRender();
+            }
+        } catch (RuntimeException | LinkageError e) {
+            RenderErrors1122.report("asking a legacy entity for its brightness", e);
+        }
+        return light;
+    }
+
     /** Name tags are drawn by the legacy renderer (Render.renderName). */
     @Override
     protected boolean shouldShowName(Entity entity) {
@@ -83,7 +98,8 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> {
 
     @Override
     public void render(Entity entity, float yaw, float partialTicks, PoseStack pose, MultiBufferSource buffers, int light) {
-        drawLegacy(entity instanceof Host1122 h ? h.mcc$legacy() : null, entity, partialTicks, pose, buffers, light);
+        var legacy = entity instanceof Host1122 h ? h.mcc$legacy() : null;
+        drawLegacy(legacy, entity, partialTicks, pose, buffers, lightOf(legacy, light));
         super.render(entity, yaw, partialTicks, pose, buffers, light);
     }
 
