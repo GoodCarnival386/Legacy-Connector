@@ -451,6 +451,7 @@ public final class DataConverter1201 {
                 out.put(name, e.getValue());
             }
         }
+        dropSelfTagReferences(out, stats);
         emptyTagsForUnknownReferences(out, stats);
         bannerPatternsOfMods(out, stats);
         return out;
@@ -630,6 +631,45 @@ public final class DataConverter1201 {
             }
         }
         for (int i = 0; i < added; i++) stats.add("empty_tags");
+    }
+
+    /**
+     * A tag that names itself: the Forge tag {@code forge:claws} becomes {@code c:claws}, so a mod's {@code c:claws} that included {@code #forge:claws} (both
+     * spellings, as 1.20.1 packs commonly wrote them) now includes itself. 1.21.1 sorts tags by their references and recurses without end on such an entry
+     * (a StackOverflowError: the data packs fail and no world opens). The entry adds nothing, so it goes. Runs after tag files of one path were merged.
+     */
+    static void dropSelfTagReferences(Map<String, byte[]> out, Stats stats) {
+        for (Map.Entry<String, byte[]> e : out.entrySet()) {
+            String n = e.getKey();
+            if (!n.startsWith("data/") || !n.endsWith(".json")) continue;
+            int tags = n.indexOf("/tags/");
+            if (tags < 0 || n.indexOf('/', 5) != tags) continue; // data/<ns>/tags/...
+            String ns = n.substring(5, tags);
+            String rest = n.substring(tags + 6, n.length() - 5);
+            int typeEnd = rest.startsWith("worldgen/") ? rest.indexOf('/', 9) : rest.indexOf('/');
+            if (typeEnd < 0) continue;
+            String self = "#" + ns + ":" + rest.substring(typeEnd + 1);
+            String text = new String(e.getValue(), StandardCharsets.UTF_8);
+            if (!text.contains(self)) continue;
+            try {
+                JsonObject root = JsonParser.parseString(text).getAsJsonObject();
+                if (!root.has("values") || !root.get("values").isJsonArray()) continue;
+                JsonArray kept = new JsonArray();
+                boolean dropped = false;
+                for (JsonElement v : root.getAsJsonArray("values")) {
+                    String id = v.isJsonPrimitive() ? v.getAsString()
+                            : v.isJsonObject() && v.getAsJsonObject().has("id") ? v.getAsJsonObject().get("id").getAsString() : null;
+                    if (self.equals(id)) dropped = true;
+                    else kept.add(v);
+                }
+                if (!dropped) continue;
+                root.add("values", kept);
+                e.setValue(bytes(root));
+                stats.add("self_tag_reference");
+            } catch (RuntimeException ignored) {
+                // not a tag object: left as it is
+            }
+        }
     }
 
     /** Two tag files that landed on one path (data/forge/tags/items/glass.json and data/forge/tags/items/glass_blocks.json both become c:glass_blocks): their values add up. */

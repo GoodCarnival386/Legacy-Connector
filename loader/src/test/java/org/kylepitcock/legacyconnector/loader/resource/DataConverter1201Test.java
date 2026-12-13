@@ -800,4 +800,24 @@ class DataConverter1201Test {
         // a mod's own tag keeps plain entries
         same("{\"replace\":false,\"values\":[\"m:door\"]}", one("data/m/tags/blocks/mine.json", "{\"replace\":false,\"values\":[\"m:door\"]}", "data/m/tags/block/mine.json"));
     }
+    /**
+     * A c: tag that included the Forge tag of the same name, next to that Forge tag: after the rename both are c:claws, merged, and the entry naming the tag
+     * itself goes (1.21.1's tag sorter recurses without end on it). The other entries stay.
+     */
+    @Test
+    void tagThatNamesItselfAfterTheRenameLosesThatEntry() {
+        Map<String, byte[]> in = new LinkedHashMap<>();
+        in.put("data/c/tags/items/claws.json", "{\"replace\":false,\"values\":[\"#forge:claws\",{\"id\":\"#c:claws\",\"required\":false},\"m:claw\"]}".getBytes(StandardCharsets.UTF_8));
+        in.put("data/forge/tags/items/claws.json", "{\"values\":[\"m:big_claw\"]}".getBytes(StandardCharsets.UTF_8));
+        in.put("data/m/tags/worldgen/biome/hot.json", "{\"values\":[\"#m:hot\",\"minecraft:desert\"]}".getBytes(StandardCharsets.UTF_8));
+
+        Map<String, byte[]> out = DataConverter1201.convertAll(in, new DataConverter1201.Stats());
+
+        JsonArray claws = JsonParser.parseString(new String(out.get("data/c/tags/item/claws.json"), StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("values");
+        String text = claws.toString();
+        assertTrue(!text.contains("#c:claws") && !text.contains("#forge:claws"), text);
+        assertTrue(text.contains("m:claw") && text.contains("m:big_claw"), text);
+        String hot = new String(out.get("data/m/tags/worldgen/biome/hot.json"), StandardCharsets.UTF_8);
+        assertTrue(!hot.contains("#m:hot") && hot.contains("minecraft:desert"), hot);
+    }
 }
