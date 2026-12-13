@@ -19,12 +19,21 @@ public final class LibraryCompat {
     public static void init(IEventBus modBus) {
         // Forestry 4.x API on Forestry CE: species, genera, lang, fuels and backpack models; mutations and machine recipes in the recipe pack.
         // Its classes link against Forestry CE's API, so they are only touched when Forestry CE is installed (NoClassDefFoundError otherwise).
-        if (forestryInstalled()) Forestry.init(modBus);
+        if (forestryInstalled()) {
+            try {
+                Forestry.init(modBus);
+            } catch (LinkageError e) { // an optional bridge must never stop the layer itself from being constructed
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector").warn("Forestry bridge not started: {}", e.toString());
+            }
+        }
     }
 
     private static boolean forestryInstalled() {
         try {
-            return net.neoforged.fml.ModList.get() != null && net.neoforged.fml.ModList.get().isLoaded("forestry");
+            // the MODERN Forestry, not the legacy one: a translated Forestry 4.x has the same mod id, and its presence alone made the
+            // bridge classes load against an API that is not there (NoClassDefFoundError in the mod constructor, every pack with legacy
+            // Forestry and no modern Forestry)
+            return org.kylepitcock.legacyconnector.core.NativeMods.isLoaded("forestry");
         } catch (RuntimeException e) {
             return false;
         }

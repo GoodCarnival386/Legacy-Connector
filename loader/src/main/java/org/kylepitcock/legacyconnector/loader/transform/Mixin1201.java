@@ -170,7 +170,7 @@ final class Mixin1201 {
         if (targets.size() == 1 && (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0) {
             boolean instanceStoodIn = false;
             List<MethodNode> stoodIn = new ArrayList<>();
-            for (MethodNode m : node.methods) if (standInRemovedInstanceAccessor(m, targets.get(0), node.name, st)) stoodIn.add(m);
+            for (MethodNode m : node.methods) if (standInRemovedInstanceAccessor(m, targets.get(0), node.name, st) || standInRemovedInstanceInvoker(m, targets.get(0), node.name, st, t, h)) stoodIn.add(m);
             instanceStoodIn = !stoodIn.isEmpty();
             // the stood-in method must leave the interface: an abstract method without @Accessor makes Mixin treat the rest as a plain interface mixin, which cannot target a class
             if (instanceStoodIn) node.methods.removeAll(stoodIn);
@@ -325,6 +325,35 @@ final class Mixin1201 {
     }
 
     /**
+     * An abstract instance {@code @Invoker} of a Minecraft method whose 1.20.1 shape 1.21.1 lacks, while the call table ({@code mc-calls.tsv}) already redirects a plain
+     * call of that method to a static helper taking the receiver first (Botania's {@code RecipeManagerAccessor.botania_getAll} invokes the private
+     * {@code RecipeManager.byType(RecipeType)} returning a Map, which now returns holders). The annotation goes and call sites of the invoker
+     * ({@link #redirectStandIns}) call that helper, exactly as a direct call of the method would.
+     */
+    static boolean standInRemovedInstanceInvoker(MethodNode m, String target, String mixinClass, Stats st, Mc1201Tables tables, Mc1201Hierarchy h) {
+        if (tables == null || (m.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) == 0 || (m.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0) return false;
+        List<AnnotationNode> owner = m.invisibleAnnotations;
+        AnnotationNode a = find(owner, "Lorg/spongepowered/asm/mixin/gen/Invoker;");
+        if (a == null) { owner = m.visibleAnnotations; a = find(owner, "Lorg/spongepowered/asm/mixin/gen/Invoker;"); }
+        if (a == null) return false;
+        String name = null;
+        if (a.values != null) for (int i = 0; i + 1 < a.values.size(); i += 2) if ("value".equals(a.values.get(i)) && a.values.get(i + 1) instanceof String v) name = v;
+        if (name == null) name = invokerTargetName(m.name);
+        if (name == null || name.startsWith("<") || name.matches("[fm]_\\d+_.*")) return false;
+        Mc1201Tables.Call rule = tables.calls.get(target + "." + name + m.desc);
+        if (rule == null || rule.helper().startsWith("=") || rule.helperDesc() != null) return false;
+        if (!Boolean.FALSE.equals(hasMember(target, name + m.desc, true, h, new java.util.HashSet<>()))) return false; // the host has it: Mixin applies the invoker
+        String helperOwner = rule.helper().contains("/") ? rule.helper() : Mc1201Tables.HELPER_PACKAGE + rule.helper();
+        Type[] args = Type.getArgumentTypes(m.desc);
+        StringBuilder d = new StringBuilder("(L").append(target).append(';');
+        for (Type t : args) d.append(t.getDescriptor());
+        d.append(')').append(Type.getReturnType(m.desc).getDescriptor());
+        owner.remove(a);
+        st.instanceStandIns.put(mixinClass + "." + m.name + m.desc, helperOwner + "|" + rule.helperName() + "|" + d);
+        return true;
+    }
+
+    /**
      * A static {@code @Accessor} / {@code @Invoker} with a body (the interface-mixin idiom {@code static Map getX() { throw new AssertionError(); }}) of a Minecraft
      * member that 1.21.1 no longer has cannot apply: Mixin skips the mixin and the call site then fails with {@code NoSuchMethodError getX$mixin$md$...}. For the
      * members in {@link #REMOVED_STATIC_MEMBERS} the annotation is dropped and the body calls the migrate helper, so callers keep working.
@@ -405,6 +434,12 @@ final class Mixin1201 {
                 if (helper == null) continue;
                 // ((Accessor) region).getX(): the cast cannot hold (the interface is no longer mixed in), the helper takes the plain object
                 if (in.getPrevious() instanceof org.objectweb.asm.tree.TypeInsnNode cast && cast.getOpcode() == org.objectweb.asm.Opcodes.CHECKCAST && cast.desc.equals(mi.owner)) m.instructions.remove(cast);
+                if (helper.indexOf('|') > 0) { // an invoker the call table answers: owner|name|descriptor
+                    String[] p = helper.split("\\|", 3);
+                    m.instructions.set(mi, new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, p[0], p[1], p[2], false));
+                    n++;
+                    continue;
+                }
                 m.instructions.set(mi, new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round6Compat",
                         helper, "(Ljava/lang/Object;" + (Type.getArgumentTypes(mi.desc).length == 1 ? Type.getArgumentTypes(mi.desc)[0].getDescriptor() : "") + ")" + Type.getReturnType(mi.desc).getDescriptor(), false));
                 n++;
