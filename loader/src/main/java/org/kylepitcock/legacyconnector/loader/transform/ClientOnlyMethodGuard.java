@@ -44,7 +44,13 @@ final class ClientOnlyMethodGuard {
             if (!m.desc.endsWith(")V") || m.name.startsWith("<") || (m.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE)) != 0) continue;
             if (m.instructions.size() == 0) continue;
             if (alwaysTouchesClient(m, client)) {
-                guard(node, m);
+                if (lifecycleHandler(m)) {
+                    // an FML init handler does common work before it reaches the client (Thaumic Exploration's load registers wand rods, then
+                    // its renderers): it must run on a dedicated server up to the first client use, never be dropped whole
+                    guardBeforeClientUse(node, m, client);
+                } else {
+                    guard(node, m);
+                }
                 n++;
             } else if (guardClientEntries(node, m, linkPrefix)) {
                 n++;
@@ -54,6 +60,18 @@ final class ClientOnlyMethodGuard {
     }
 
     private static final String SKIP = GUARD + "$ServerSkip";
+
+    /** A method that takes an FML lifecycle event (FMLPreInitializationEvent, FMLInitializationEvent, ...). */
+    static boolean lifecycleHandler(MethodNode m) {
+        return m.desc.matches("\\(L[^;]*/fml/common/event/FML(PreInitialization|Initialization|PostInitialization|LoadComplete|ServerAboutToStart|ServerStarting|ServerStarted)Event;\\)V");
+    }
+
+    /** Before each instruction that reaches a client class: the call that ends the method on a dedicated server (as for {@code Minecraft.getMinecraft()}). */
+    private static void guardBeforeClientUse(ClassNode owner, MethodNode m, String[] client) {
+        List<AbstractInsnNode> uses = new ArrayList<>();
+        for (AbstractInsnNode insn : m.instructions) if (touchesClient(insn, client)) uses.add(insn);
+        wrapSkip(owner, m, uses);
+    }
 
     /**
      * A {@code void} method that reaches the client on some paths only, through {@code Minecraft.getMinecraft()} or
@@ -70,7 +88,12 @@ final class ClientOnlyMethodGuard {
                     || (o.endsWith("fml/client/FMLClientHandler") && mi.name.equals("instance"))) entries.add(mi);
         }
         if (entries.isEmpty()) return false;
-        for (MethodInsnNode mi : entries) m.instructions.insertBefore(mi, new MethodInsnNode(Opcodes.INVOKESTATIC, GUARD, "clientOnly", "()V", false));
+        wrapSkip(owner, m, new ArrayList<AbstractInsnNode>(entries));
+        return true;
+    }
+
+    private static void wrapSkip(ClassNode owner, MethodNode m, List<AbstractInsnNode> points) {
+        for (AbstractInsnNode mi : points) m.instructions.insertBefore(mi, new MethodInsnNode(Opcodes.INVOKESTATIC, GUARD, "clientOnly", "()V", false));
         LabelNode start = new LabelNode(), end = new LabelNode(), handler = new LabelNode();
         boolean frames = (owner.version & 0xFFFF) >= Opcodes.V1_7;
         for (AbstractInsnNode i = m.instructions.getFirst(); i != null && !frames; i = i.getNext()) frames = i instanceof FrameNode;
@@ -83,7 +106,6 @@ final class ClientOnlyMethodGuard {
         m.instructions.add(new InsnNode(Opcodes.RETURN));
         m.tryCatchBlocks.add(new TryCatchBlockNode(start, end, handler, SKIP));
         m.maxStack = Math.max(m.maxStack, 1);
-        return true;
     }
 
     /**
@@ -106,8 +128,12 @@ final class ClientOnlyMethodGuard {
         return false;
     }
 
-    private static boolean touchesClient(AbstractInsnNode insn, String[] client) {
-        if (insn instanceof MethodInsnNode mi) return isClient(mi.owner, client);
+    static boolean touchesClient(AbstractInsnNode insn, String[] client) {
+        if (insn instanceof MethodInsnNode mi) {
+            // the render id counter is plain bookkeeping the dedicated server's FML had (mods read it in common init code, Thaumic Exploration's load)
+            if (mi.name.equals("getNextAvailableRenderId") && mi.owner.endsWith("fml/client/registry/RenderingRegistry")) return false;
+            return isClient(mi.owner, client);
+        }
         if (insn instanceof FieldInsnNode fi) return isClient(fi.owner, client);
         if (insn instanceof TypeInsnNode ti) return isClient(ti.desc, client);
         if (insn instanceof LdcInsnNode ldc && ldc.cst instanceof org.objectweb.asm.Type t && t.getSort() == org.objectweb.asm.Type.OBJECT) return isClient(t.getInternalName(), client);
@@ -115,7 +141,7 @@ final class ClientOnlyMethodGuard {
     }
 
     /** True when no path from the method's start reaches a return or a throw without passing a client reference first. */
-    private static boolean alwaysTouchesClient(MethodNode m, String[] client) {
+    static boolean alwaysTouchesClient(MethodNode m, String[] client) {
         InsnList insns = m.instructions;
         Set<AbstractInsnNode> seen = new HashSet<>();
         ArrayDeque<AbstractInsnNode> work = new ArrayDeque<>();

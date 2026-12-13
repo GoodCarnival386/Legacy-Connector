@@ -985,6 +985,7 @@ public final class RoundCompat {
 
     /** Forge 1.20.1 {@code MobBucketItem.getFishType()} (protected hook); 1.21.1 keeps the entity type in the private field {@code type}. */
     public static net.minecraft.world.entity.EntityType<?> fishType(net.minecraft.world.item.MobBucketItem item) {
+        if (item instanceof LegacyMobBucketItem legacy) return legacy.getFishType();
         try {
             java.lang.reflect.Field f = bucketType;
             if (f == null) {
@@ -1001,5 +1002,16 @@ public final class RoundCompat {
     /** A legacy {@code String} resource id ({@code mod:folder/}) as the {@code ResourceLocation} 1.21.1 libraries ask for (Citadel's book text folder). */
     public static net.minecraft.resources.ResourceLocation locationOf(String id) {
         return net.minecraft.resources.ResourceLocation.parse(id);
+    }
+
+    /** {@code new DragonFireball(level, owner, ax, ay, az)}: 1.21.1 takes the movement as one vector. */
+    public static net.minecraft.world.entity.projectile.DragonFireball newDragonFireball(net.minecraft.world.level.Level level, net.minecraft.world.entity.LivingEntity owner,
+            double x, double y, double z) {
+        return new net.minecraft.world.entity.projectile.DragonFireball(level, owner, new net.minecraft.world.phys.Vec3(x, y, z));
+    }
+
+    /** The empty tag a bridged {@code save(CompoundTag)} override fills (see mc-bridges.tsv, MobEffectInstance.save). */
+    public static net.minecraft.nbt.CompoundTag emptyTag(Object ignored) {
+        return new net.minecraft.nbt.CompoundTag();
     }
 }

@@ -25,6 +25,7 @@ import org.kylepitcock.legacyconnector.compat.thaumcraft.Tc4ResearchKeys;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import thaumcraft.api.aspects.Aspect;
+import thaumcraft.api.ThaumcraftApi;
 import thaumcraft.api.aspects.AspectList;
 import thaumcraft.api.internal.IInternalMethodHandler;
 
@@ -78,6 +79,13 @@ final class NativeMethods1710 implements IInternalMethodHandler {
     public AspectList getObjectAspects(ItemStack stack) {
         AspectList result = new AspectList();
         if (stack == null) return result;
+        // what add-ons registered themselves (registerObjectTag) is the first answer, as in Thaumcraft 4: an add-on that registers an item and then reads
+        // it back (Thaumic Energistics derives AE2 items from their recipes' ingredients) must see its own registration
+        if (stack.getItem() != null) {
+            AspectList own = ThaumcraftApi.objectTags.get(java.util.Arrays.asList(stack.getItem(), stack.getItemDamage()));
+            if (own == null) own = ThaumcraftApi.objectTags.get(java.util.Arrays.asList(stack.getItem(), 32767));
+            if (own != null && own.size() > 0) return own.copy();
+        }
         for (var entry : AspectIndexAccess.of(ItemStack.mcc$toModern(stack)).entries()) {
             result.add(aspect(entry.aspect().value()), entry.amount());
         }
