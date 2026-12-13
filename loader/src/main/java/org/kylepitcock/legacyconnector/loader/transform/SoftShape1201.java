@@ -27,7 +27,7 @@ public final class SoftShape1201 {
 
     /** Name prefixes of a query (the call reads, it changes nothing). */
     private static final List<String> QUERY = List.of("get", "is", "has", "can", "should", "contains", "find", "count", "size", "test", "matches",
-            "query", "list", "peek", "lookup", "supports", "allows", "will", "was", "needs", "uses", "check", "compute", "calc", "read", "values",
+            "query", "list", "peek", "lookup", "supports", "allows", "will", "was", "needs", "uses", "values",
             "keys", "entries", "iterator", "stream", "to", "as", "name", "id", "type", "state", "level", "world", "pos", "position", "size", "length");
     /** Name prefixes of a call whose omission loses or duplicates data: it is not given a quiet answer. */
     private static final List<String> DATA = List.of("write", "save", "store", "insert", "extract", "transfer", "shrink", "consume", "split",

@@ -254,10 +254,24 @@ public final class SoftLink1201 implements Opcodes {
         for (MethodNode m : node.methods) {
             if (m.instructions == null || m.instructions.size() == 0) continue;
             int c = method(m);
-            if (c > 0) m.maxStack += 3;
+            if (c > 0) {
+                m.maxStack += 3;
+                recordHolders(node, m);
+            }
             changes += c;
         }
         return changes == 0 ? 0 : terminating ? 2 : 1;
+    }
+
+    /** Methods that hold stand-ins ({@code class.name+desc} to the symbols), for the load-path analysis ({@link LoadPath1201}). */
+    final Map<String, Set<String>> holders = new HashMap<>();
+
+    private void recordHolders(ClassNode node, MethodNode m) {
+        for (AbstractInsnNode in = m.instructions.getFirst(); in != null; in = in.getNext()) {
+            if (!(in instanceof MethodInsnNode mi) || !mi.owner.equals(RUNTIME) || !(in.getPrevious() instanceof LdcInsnNode l) || !(l.cst instanceof String sym)) continue;
+            int at = sym.indexOf(" @ ");
+            holders.computeIfAbsent(node.name + "." + m.name + m.desc, k -> new TreeSet<>()).add(at < 0 ? sym : sym.substring(0, at));
+        }
     }
 
     /**

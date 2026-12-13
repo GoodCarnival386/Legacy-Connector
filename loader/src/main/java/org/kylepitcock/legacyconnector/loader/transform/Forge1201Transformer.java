@@ -936,6 +936,15 @@ public final class Forge1201Transformer {
                 }
                 result.notes.add(sb.toString().trim());
             }
+            try {
+                java.util.Set<String> load = LoadPath1201.onLoadPath(nodes, soft.holders);
+                java.util.Set<String> risky = new java.util.TreeSet<>(load);
+                risky.retainAll(soft.treatedSymbols.getOrDefault("throw", java.util.Set.of()));
+                result.notes.add("Load path: " + soft.stats.symbols() + " unresolved reference(s), " + load.size() + " reachable while the game loads (class initializers, constructors, registration and setup handlers), "
+                        + risky.size() + " of those throw when executed" + (risky.isEmpty() ? "" : ": " + String.join(", ", risky.stream().limit(5).map(x -> x.replace('/', '.')).toList())));
+            } catch (RuntimeException ex) {
+                // the report line is a diagnostic: never fail the translation for it
+            }
             result.softLinked = soft.stats.symbols();
             result.softSymbols.addAll(soft.stats.symbolList());
             result.softMixinSymbols.addAll(soft.stats.mixinSymbols);
