@@ -442,7 +442,13 @@ What each bridged library needed (measured with `libApiDiff` and `gap1201 -Pgap.
   payload type, a `StreamCodec` from the encoder and decoder, the handler); the `defaultModifiers` multimap mods extend in their armour, sword or
   tool constructor reaches the 1.21.1 armour supplier or, for swords and tools, the item's default `attribute_modifiers` component
   (`ModifyDefaultComponentsEvent`); `HealthBoostMobEffect` maps to a public effect stand-in; writes of the four getter-replaced fields set the field
-  by reflection, as on Forge (the game keeps reading the modified value); Farmer's Delight knives take tier and properties. Still failing
+  by reflection, as on Forge (the game keeps reading the modified value); Farmer's Delight knives take tier and properties. Then:
+  `FeatureUtils`/`PlacementUtils`/`Pools.createKey("ns:path")` keep the mod's namespace; armour material names that are not valid ids get a cleaned
+  layer id; a `DeferredRegister` holder of a registry that is data-driven in 1.21.1 (banner patterns) answers with the mod's own value before a world
+  exists and keeps its key for direct holders; a listing of `mods/` (`File.listFiles`, `Files.list`) includes `mods/1.20.1/` (libraries that find
+  their own jar); a mod class extending `MinMaxBounds` (an interface now) extends `LegacyMinMaxBounds` with the 1.20.1 fields, constructor and
+  factories; Blueprint `criteria` advancement modifiers get the `should_replace_requirements` flag the native Blueprint requires; an abstract
+  `@OnlyIn(CLIENT)` method whose signature names a client class keeps its marker (the event bus read it on a server). Still failing
   in the corpus, outside this batch: injector handlers whose target gained a parameter (`saveAdditional`), a mixin shadowing NeoForge's removed
   `IPlayerExtension.getBlockReach`, a duck interface on a vanilla enchantment the layer replaces, and mods built against the older Create
   API. Checked on headless servers only, not in a game client.
