@@ -198,6 +198,20 @@ public class LegacyBlockAdapter extends net.minecraft.world.level.block.Block {
         return false;
     }
 
+    /** A block of {@code Material.water} that is not a fluid itself: a legacy in-water plant. */
+    static boolean isWaterPlant(Block legacy) {
+        return legacy.getMaterial() == Material.water
+                && !(legacy instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockLiquid)
+                && !(legacy instanceof legacyconnector.v1_7_10.net.minecraftforge.fluids.IFluidBlock);
+    }
+
+    @Override
+    protected net.minecraft.world.level.material.FluidState getFluidState(BlockState state) {
+        // legacy is null while the super constructor builds the states
+        if (legacy != null && isWaterPlant(legacy)) return net.minecraft.world.level.material.Fluids.WATER.getSource(false);
+        return super.getFluidState(state);
+    }
+
     private static BlockBehaviour.Properties properties(Block legacy) {
         Material material = legacy.getMaterial();
         // Mod materials may be built from map colours the shim does not provide yet; fall back to stone.
@@ -220,13 +234,20 @@ public class LegacyBlockAdapter extends net.minecraft.world.level.block.Block {
         // Material.air blocks (Railcraft's hidden residual-heat markers, force fields): not solid, not selectable,
         // not rendered - they are air that carries a tile entity.
         if (material == Material.air) p.air();
-        if (!material.blocksMovement()) p.noCollission();
+        // A plant that lives IN water (Aquatic Abyss' seaweed: Material.water, canPlaceBlockAt wants water at its own position and
+        // water around). 1.7.10 had no waterlogging: such a block simply was the water of its cell. Here it is waterlogged for good
+        // (getFluidState), and solid for fluids, so flowing water neither replaces it nor breaks it as a "replaceable" block.
+        boolean waterPlant = isWaterPlant(legacy);
+        if (!material.blocksMovement()) {
+            p.noCollission();
+            if (waterPlant) p.forceSolidOn();
+        }
         // 1.7.10 flowing liquids displaced only blocks whose material does not block movement (BlockDynamicLiquid.isBlockSolid); the modern
         // fluid spreads into every block whose collision shape is smaller than ~73% of a cube (blocksMotion), which washed away
         // Traincraft's thin rails (material iron) and the trains' tracks. Blocks that block movement are solid for fluids.
         else p.forceSolidOn();
         if (legacy.getTickRandomly()) p.randomTicks();
-        if (material.isReplaceable()) p.replaceable();
+        if (material.isReplaceable() && !waterPlant) p.replaceable();
         if (!material.isToolNotRequired()) p.requiresCorrectToolForDrops();
         if (material.getCanBurn()) p.ignitedByLava();
         if (material.isLiquid()) p.liquid();

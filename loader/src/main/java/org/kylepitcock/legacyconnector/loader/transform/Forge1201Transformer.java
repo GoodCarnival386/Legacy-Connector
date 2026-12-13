@@ -665,6 +665,10 @@ public final class Forge1201Transformer {
             } else {
                 mixinResigned = Mixin1201.apply(node, srg, hierarchy, Mc1201Tables.get(), mixinStats, this::mapClass);
             }
+            // the mod's mixin config plugin runs in Mixin's own bootstrap: its failures are contained (MixinPluginGuard1201)
+            int pluginGuarded = MixinPluginGuard1201.apply(node);
+            if (pluginGuarded > 0) result.notes.add("Mixin config plugin " + node.name + ": " + pluginGuarded + " callback(s) guarded (a failure is logged and answers 'no mixin applies', it no longer stops the game)");
+            mixinResigned += pluginGuarded;
             migrated.put(node, vertexBridges + mixinResigned + viaCalls + changed.total() + palladiumChanges + palladiumAddonPackChange
                     + palladiumWidgetButtonChange + palladiumMixinChange + palladiumCrossbowChange + palladiumCrossbowApiChange + palladiumLootChange
                     + palladiumAccessoryScreenChange + palladiumAddonPackCheckboxChange

@@ -1303,3 +1303,4 @@ net/minecraft/server/packs/metadata/pack/PackMetadataSection	getPackFormat	(Lnet
 # gap1201_derive round (2 jars each): Minecraft.isConnectedToRealms() is ServerData.isRealm(); SmallFireball(Level,x,y,z,dx,dy,dz) took the movement as three doubles
 net/minecraft/client/Minecraft	isConnectedToRealms	()Z	ApiCompatClient	isConnectedToRealms	-
 net/minecraft/world/entity/projectile/SmallFireball	<init>	(Lnet/minecraft/world/level/Level;DDDDDD)V	=args	0,1,2,3,RoundCompat.vec3@4+5+6	(Lnet/minecraft/world/level/Level;DDDLnet/minecraft/world/phys/Vec3;)V
+net/minecraft/world/entity/Entity	getEyeHeightAccess	(Lnet/minecraft/world/entity/Pose;Lnet/minecraft/world/entity/EntityDimensions;)F	Round16Compat	standingEyeHeight

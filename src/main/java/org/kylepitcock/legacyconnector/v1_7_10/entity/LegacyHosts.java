@@ -513,6 +513,18 @@ public final class LegacyHosts {
         return inWater || (ground && org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyEntitySpawns.listedOtherThan(cls, water));
     };
 
+    /**
+     * A water-creature position needs no block to stand on: {@code Mob.checkMobSpawnRules} asks the block below to be a valid spawn
+     * floor, which is false for every water cell above the sea floor (the spawner draws its height over the whole column), so a fish
+     * could only appear in the one layer touching the floor.
+     */
+    private static boolean inListedWater(EntityType<?> type, net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos) {
+        Info i = BY_TYPE.get(type);
+        return i != null && level.getFluidState(pos).is(net.minecraft.tags.FluidTags.WATER)
+                && org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyEntitySpawns.listedAs(i.legacyClass(),
+                        legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType.waterCreature);
+    }
+
     public static void onSpawnPlacements(net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent event) {
         for (EntityType<?> type : allTypes()) {
             Info i = BY_TYPE.get(type);
@@ -522,7 +534,7 @@ public final class LegacyHosts {
             EntityType<? extends net.minecraft.world.entity.Mob> mobType = (EntityType) type;
             event.register(mobType, monster ? net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND : LEGACY_PLACEMENT, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                     (t, level, reason, pos, random) -> (!monster || level.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL)
-                            && net.minecraft.world.entity.Mob.checkMobSpawnRules(t, level, reason, pos, random),
+                            && (inListedWater(t, level, pos) || net.minecraft.world.entity.Mob.checkMobSpawnRules(t, level, reason, pos, random)),
                     net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
         }
     }

@@ -90,6 +90,69 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void overwriteWhoseTargetIsGoneIsDroppedAlone() {
+        ClassNode n = mixin("m/OverwriteMixin", ITEM_STACK);
+        for (String name : new String[] {"hasCustomHoverName", "isEmpty"}) {
+            MethodNode m = new MethodNode(ACC_PUBLIC, name, "()Z", null, null);
+            m.instructions.add(new InsnNode(ICONST_0));
+            m.instructions.add(new InsnNode(IRETURN));
+            m.maxStack = 1;
+            m.maxLocals = 1;
+            m.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Overwrite;")));
+            n.methods.add(m);
+        }
+        Mixin1201.Stats st = run(n);
+        assertEquals(1, st.repair.dropped);
+        assertEquals(List.of("isEmpty"), n.methods.stream().map(m -> m.name).toList());
+    }
+
+    @Test
+    void allowIsLiftedLikeRequire() {
+        ClassNode n = mixin("m/AllowMixin", ITEM_STACK);
+        MethodNode h = handler(n, "onEmpty", "(" + CIR + ")V");
+        AnnotationNode a = injector(h, INJECT, "isEmpty()Z", "HEAD", null);
+        a.values.add("allow");
+        a.values.add(1);
+        run(n);
+        int i = a.values.indexOf("allow");
+        assertEquals(-1, a.values.get(i + 1));
+    }
+
+    @Test
+    void configPluginCallbacksAreGuarded() {
+        ClassNode n = new ClassNode();
+        n.version = V17;
+        n.access = ACC_PUBLIC;
+        n.name = "m/Plugin";
+        n.superName = "java/lang/Object";
+        n.interfaces.add("org/spongepowered/asm/mixin/extensibility/IMixinConfigPlugin");
+        MethodNode m = new MethodNode(ACC_PUBLIC, "shouldApplyMixin", "(Ljava/lang/String;Ljava/lang/String;)Z", null, null);
+        m.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(NEW, "java/lang/IllegalStateException"));
+        m.instructions.add(new InsnNode(DUP));
+        m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKESPECIAL, "java/lang/IllegalStateException", "<init>", "()V", false));
+        m.instructions.add(new InsnNode(ATHROW));
+        m.maxStack = 2;
+        m.maxLocals = 3;
+        n.methods.add(m);
+        MethodNode other = new MethodNode(ACC_PUBLIC, "helper", "()V", null, null);
+        other.instructions.add(new InsnNode(RETURN));
+        n.methods.add(other);
+        assertEquals(1, MixinPluginGuard1201.apply(n));
+        assertEquals(1, m.tryCatchBlocks.size());
+        assertEquals("java/lang/Throwable", m.tryCatchBlocks.get(0).type);
+        assertTrue(m.tryCatchBlocks.get(0).handler.getPrevious() != null);
+        assertEquals(0, other.tryCatchBlocks.size());
+    }
+
+    @Test
+    void appendedParametersOfTheSameTypeAreARepair() {
+        // EntityRenderDispatcher.renderHitbox(PoseStack, VertexConsumer, Entity, F) gained three trailing floats: four equal types, still a pure addition
+        String old = "(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;Lnet/minecraft/world/entity/Entity;F)V";
+        String now = "(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;Lnet/minecraft/world/entity/Entity;FFFF)V";
+        assertEquals(List.of(new ParamAlignment.Insert(4, "F"), new ParamAlignment.Insert(4, "F"), new ParamAlignment.Insert(4, "F")), ParamAlignment.pureInsertions(old, now));
+    }
+
+    @Test
     void leadingParameterAddedToTheTarget_issue250() {
         ClassNode n = mixin("m/TooltipMixin", ITEM_STACK);
         // 1.20.1: getTooltipLines(Player, TooltipFlag)
@@ -240,8 +303,10 @@ class Mixin1201RepairTest implements Opcodes {
 
     @Test
     void ambiguousAlignmentIsNotClaimed() {
-        // (int) to (int, int): the old int could be either one
-        assertNull(ParamAlignment.pureInsertions("(I)V", "(II)V"));
+        // (int) to (int, int): the old int could be either one; Minecraft appends, so the new one is read as trailing
+        assertEquals(List.of(new ParamAlignment.Insert(1, "I")), ParamAlignment.pureInsertions("(I)V", "(II)V"));
+        // (float) to (int, float, float): two alignments and the old list is not a prefix: nothing is claimed
+        assertNull(ParamAlignment.pureInsertions("(F)V", "(IFF)V"));
         // (Player, Flag) to (Context, Player, Flag): one way
         List<ParamAlignment.Insert> ins = ParamAlignment.pureInsertions("(" + PLAYER + FLAG + ")V", "(" + CONTEXT + PLAYER + FLAG + ")V");
         assertNotNull(ins);

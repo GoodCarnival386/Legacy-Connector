@@ -2027,6 +2027,14 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public void setPortal(BlockPos pos) {
         if (pos == null) return;
+        // a class swap's override reached the game's portal call: replay it with the arguments of the dispatch
+        var pending = org.kylepitcock.legacyconnector.core.swap.PlayerSwapRuntime.pending(mcc$entity, org.kylepitcock.legacyconnector.core.swap.SwapSlot.PORTAL);
+        if (pending != null && pending[2] instanceof net.minecraft.world.level.block.Portal portal && pending[3] instanceof net.minecraft.core.BlockPos mp) {
+            try (var scope = org.kylepitcock.legacyconnector.core.swap.SwapGuard.forward(mcc$entity, org.kylepitcock.legacyconnector.core.swap.SwapSlot.PORTAL)) {
+                mcc$entity.setAsInsidePortal(portal, mp);
+            }
+            return;
+        }
         lastPortalVec = new Vec3d(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
         teleportDirection = getHorizontalFacing();
     }

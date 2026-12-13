@@ -28,6 +28,16 @@ class DataConverter1201Test {
     }
 
     @Test
+    void recipesNestedInAModRecipeAreConverted() {
+        JsonElement out = one("data/m/recipes/n.json", """
+                {"type":"m:gog_alternation","base":{"type":"minecraft:crafting_shapeless","ingredients":[{"item":"minecraft:stick"}],"result":{"item":"m:a"}},
+                 "gog":{"type":"minecraft:crafting_shapeless","ingredients":[{"item":"minecraft:stick"}],"result":{"count":2,"item":"m:b"}}}
+                """, "data/m/recipe/n.json");
+        assertEquals("m:a", out.getAsJsonObject().getAsJsonObject("base").getAsJsonObject("result").get("id").getAsString());
+        assertEquals("m:b", out.getAsJsonObject().getAsJsonObject("gog").getAsJsonObject("result").get("id").getAsString());
+    }
+
+    @Test
     void pathsBecomeSingular() {
         assertEquals("data/m/recipe/a.json", DataConverter1201.mapPath("data/m/recipes/a.json"));
         assertEquals("data/m/loot_table/blocks/a.json", DataConverter1201.mapPath("data/m/loot_tables/blocks/a.json"));

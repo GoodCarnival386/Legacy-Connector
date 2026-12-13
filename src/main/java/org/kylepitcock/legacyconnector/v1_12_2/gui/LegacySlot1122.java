@@ -18,6 +18,8 @@ public final class LegacySlot1122 extends Slot {
     private ItemStack cachedLegacy;
     private int cachedCount;
     private int cachedMeta;
+    /** The legacy stack's NBT when the modern stack was made (a copy; null for none): a mod that edits the stack's tag in place (Wizardry's arcane workbench writes the wand's spells) changes neither count nor metadata. */
+    private net.minecraft.nbt.CompoundTag cachedTag;
     private net.minecraft.world.item.ItemStack cachedModern = net.minecraft.world.item.ItemStack.EMPTY;
     private int handedCount;
     private boolean logged;
@@ -55,14 +57,24 @@ public final class LegacySlot1122 extends Slot {
         }
     }
 
+    private static net.minecraft.nbt.CompoundTag tagOf(ItemStack s) {
+        if (s == null || s.isEmpty()) return null;
+        var tag = s.getTagCompound();
+        if (tag == null) return null;
+        var modern = tag.mcc$modern();
+        return modern == null || modern.isEmpty() ? null : modern;
+    }
+
     @Override
     public net.minecraft.world.item.ItemStack getItem() {
         ItemStack s = legacyStack();
         // while the legacy stack is unchanged the same modern stack is returned, also after modern code changed it in place
-        if (s != cachedLegacy || s.getCount() != cachedCount || s.getMetadata() != cachedMeta) {
+        net.minecraft.nbt.CompoundTag nowTag = tagOf(s);
+        if (s != cachedLegacy || s.getCount() != cachedCount || s.getMetadata() != cachedMeta || !java.util.Objects.equals(nowTag, cachedTag)) {
             cachedLegacy = s;
             cachedCount = s.getCount();
             cachedMeta = s.getMetadata();
+            cachedTag = nowTag == null ? null : nowTag.copy();
             cachedModern = Stacks1122.toModern(s);
             handedCount = cachedModern.getCount();
         }

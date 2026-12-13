@@ -124,4 +124,43 @@ public final class MixinTargetCompat {
     public static void upload(com.mojang.blaze3d.vertex.MeshData mesh) {
         if (mesh != null) com.mojang.blaze3d.vertex.BufferUploader.draw(mesh);
     }
+
+    /** 1.20.1 passed an {@code Enchantment}, 1.21.1 passes its holder ({@code ItemStack.enchant}, {@code EnchantRandomlyFunction.enchantItem}). */
+    public static net.minecraft.world.item.enchantment.Enchantment enchantmentOf(net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
+        return enchantment.value();
+    }
+
+    /** 1.20.1 passed a {@code GameEvent}, 1.21.1 passes its holder ({@code ServerLevel.gameEvent}, the vibration users' {@code canReceiveVibration}). */
+    public static net.minecraft.world.level.gameevent.GameEvent gameEventOf(net.minecraft.core.Holder<net.minecraft.world.level.gameevent.GameEvent> event) {
+        return event.value();
+    }
+
+    /** 1.20.1 passed a {@code Recipe}, 1.21.1 passes its {@code RecipeHolder} (the recipe book, {@code handlePlaceRecipe}). */
+    public static net.minecraft.world.item.crafting.Recipe<?> recipeOf(net.minecraft.world.item.crafting.RecipeHolder<?> holder) {
+        return holder.value();
+    }
+
+    /** {@code Entity.changeDimension(ServerLevel)} became {@code changeDimension(DimensionTransition)}: the destination level the old handler was handed. */
+    public static net.minecraft.server.level.ServerLevel destinationLevel(net.minecraft.world.level.portal.DimensionTransition transition) {
+        return transition.newLevel();
+    }
+
+    /** {@code ClientChunkCache.drop(int, int)} became {@code drop(ChunkPos)}. */
+    public static int chunkX(net.minecraft.world.level.ChunkPos pos) {
+        return pos.x;
+    }
+
+    public static int chunkZ(net.minecraft.world.level.ChunkPos pos) {
+        return pos.z;
+    }
+
+    private static final java.util.Set<String> PLUGIN_FAILURES = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** A guarded mixin config plugin callback threw ({@code MixinPluginGuard1201}): logged once per callback, the callback answers "nothing applies". */
+    public static void pluginFailed(Throwable error, String callback) {
+        if (PLUGIN_FAILURES.add(callback)) {
+            System.err.println("[LegacyConnector] mixin config plugin callback " + callback + " threw " + error + "; the mod's mixins of that config are skipped, the game continues");
+            error.printStackTrace();
+        }
+    }
 }

@@ -220,33 +220,8 @@ public final class LegacyProgramShader extends ShaderInstance {
         set("lc_Fog.scale", end > start ? 1f / (end - start) : 0f);
     }
 
-    /** GL's initial light state: light 0 white, the others black; material and light model at their defaults. */
+    /** The lighting state legacy code set (glLight, glMaterial, glLightModel; GL's initial values until then). */
     private void uploadLights() {
-        for (int i = 0; i < 8; i++) {
-            String p = "lc_LightSource[" + i + "].";
-            float w = i == 0 ? 1f : 0f;
-            set(p + "ambient", 0f, 0f, 0f, 1f);
-            set(p + "diffuse", w, w, w, 1f);
-            set(p + "specular", w, w, w, 1f);
-            set(p + "position", 0f, 0f, 1f, 0f);
-            set(p + "halfVector", 0f, 0f, 1f, 0f);
-            set(p + "spotDirection", 0f, 0f, -1f);
-            set(p + "spotExponent", 0f);
-            set(p + "spotCutoff", 180f);
-            set(p + "spotCosCutoff", -1f);
-            set(p + "constantAttenuation", 1f);
-            set(p + "linearAttenuation", 0f);
-            set(p + "quadraticAttenuation", 0f);
-            set("lc_LightProduct[" + i + "].ambient", 0f, 0f, 0f, 1f);
-            set("lc_LightProduct[" + i + "].diffuse", 0.8f * w, 0.8f * w, 0.8f * w, 1f);
-            set("lc_LightProduct[" + i + "].specular", 0f, 0f, 0f, 1f);
-        }
-        set("lc_LightModel.ambient", 0.2f, 0.2f, 0.2f, 1f);
-        set("lc_FrontMaterial.emission", 0f, 0f, 0f, 1f);
-        set("lc_FrontMaterial.ambient", 0.2f, 0.2f, 0.2f, 1f);
-        set("lc_FrontMaterial.diffuse", 0.8f, 0.8f, 0.8f, 1f);
-        set("lc_FrontMaterial.specular", 0f, 0f, 0f, 1f);
-        set("lc_FrontMaterial.shininess", 0f);
-        set("lc_LightModelProduct.sceneColor", 0.04f, 0.04f, 0.04f, 1f);
+        LegacyFixedState.current().forEachUniform(this::set);
     }
 }

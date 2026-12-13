@@ -228,12 +228,56 @@ public class GL11 extends GL11Guard {
         GlNotes.unemulated("glTexEnv");
     }
 
+    // Lighting state: no fixed-function lighting exists, but a mod's own shader program reads it (gl_LightSource, gl_FrontMaterial).
+    private static float[] floats(FloatBuffer b) {
+        float[] a = new float[Math.min(4, b.remaining())];
+        for (int i = 0; i < a.length; i++) a[i] = b.get(b.position() + i);
+        return a;
+    }
+
+    private static float[] floats(java.nio.IntBuffer b, boolean color) {
+        float[] a = new float[Math.min(4, b.remaining())];
+        for (int i = 0; i < a.length; i++) {
+            int v = b.get(b.position() + i);
+            a[i] = color ? Math.max(-1f, v / 2147483647f) : v; // glLight/glMaterial integer colours map [-2^31, 2^31-1] to [-1, 1]
+        }
+        return a;
+    }
+
+    private static boolean colorName(int pname) {
+        return pname == 0x1200 || pname == 0x1201 || pname == 0x1202 || pname == 0x1600 || pname == 0x1602 || pname == 0x0B53;
+    }
+
     public static void glLight(int light, int pname, FloatBuffer params) {
-        GlNotes.unemulated("glLight");
+        org.kylepitcock.legacyconnector.core.glsl.LegacyFixedState.glLight(light, pname, floats(params));
+    }
+
+    public static void glLight(int light, int pname, java.nio.IntBuffer params) {
+        org.kylepitcock.legacyconnector.core.glsl.LegacyFixedState.glLight(light, pname, floats(params, colorName(pname)));
+    }
+
+    public static void glLightf(int light, int pname, float v) {
+        org.kylepitcock.legacyconnector.core.glsl.LegacyFixedState.glLight(light, pname, new float[] {v});
+    }
+
+    public static void glLighti(int light, int pname, int v) {
+        org.kylepitcock.legacyconnector.core.glsl.LegacyFixedState.glLight(light, pname, new float[] {v});
     }
 
     public static void glMaterial(int face, int pname, FloatBuffer params) {
-        GlNotes.unemulated("glMaterial");
+        org.kylepitcock.legacyconnector.core.glsl.LegacyFixedState.glMaterial(pname, floats(params));
+    }
+
+    public static void glMaterial(int face, int pname, java.nio.IntBuffer params) {
+        org.kylepitcock.legacyconnector.core.glsl.LegacyFixedState.glMaterial(pname, floats(params, colorName(pname)));
+    }
+
+    public static void glMaterialf(int face, int pname, float v) {
+        org.kylepitcock.legacyconnector.core.glsl.LegacyFixedState.glMaterial(pname, new float[] {v});
+    }
+
+    public static void glMateriali(int face, int pname, int v) {
+        org.kylepitcock.legacyconnector.core.glsl.LegacyFixedState.glMaterial(pname, new float[] {v});
     }
 
     public static void glFog(int pname, FloatBuffer params) {
@@ -618,7 +662,19 @@ public class GL11 extends GL11Guard {
     }
 
     public static void glLightModel(int pname, FloatBuffer params) {
-        GlNotes.unemulated("glLightModel");
+        org.kylepitcock.legacyconnector.core.glsl.LegacyFixedState.glLightModel(pname, floats(params));
+    }
+
+    public static void glLightModel(int pname, java.nio.IntBuffer params) {
+        org.kylepitcock.legacyconnector.core.glsl.LegacyFixedState.glLightModel(pname, floats(params, colorName(pname)));
+    }
+
+    public static void glLightModelf(int pname, float v) {
+        org.kylepitcock.legacyconnector.core.glsl.LegacyFixedState.glLightModel(pname, new float[] {v});
+    }
+
+    public static void glLightModeli(int pname, int v) {
+        org.kylepitcock.legacyconnector.core.glsl.LegacyFixedState.glLightModel(pname, new float[] {v});
     }
 
     /** Saves the emulated state (blending, depth, enables, colour) that the legacy code changes until glPopAttrib. */

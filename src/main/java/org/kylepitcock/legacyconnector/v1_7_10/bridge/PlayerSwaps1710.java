@@ -25,6 +25,12 @@ public final class PlayerSwaps1710 extends AbstractPlayerSwaps {
         if (!ClassSwaps.ACTIVE) return;
         PlayerSwapRuntime.register(INSTANCE);
         gameBus.addListener((net.neoforged.neoforge.event.server.ServerStartingEvent e) -> INSTANCE.report());
+        if (ClassSwaps.NON_PLAYER) {
+            // a swapped entity class needs its view before the first dispatch: make it when the entity joins (the view is the mod subclass)
+            gameBus.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> {
+                if (!(e.getEntity() instanceof Player) && INSTANCE.hasSwap(e.getEntity())) EntityBridge.wrap(e.getEntity());
+            });
+        }
     }
 
     /** The view for {@code EntityBridge.create}: the swapped mod class, or null. */
@@ -32,9 +38,11 @@ public final class PlayerSwaps1710 extends AbstractPlayerSwaps {
         return (Entity) INSTANCE.swappedView(modern);
     }
 
-    /** 1.7.10 has no table from a modern entity type to its legacy vanilla class (the typed mob views are made by an instanceof chain): only players are swapped. */
+    /** The Minecraft class name of the typed legacy view a non-player entity gets (the mob views' instanceof chain); null for anything else. */
     private String nonPlayerClass(net.minecraft.world.entity.Entity entity) {
-        return null;
+        if (!ClassSwaps.NON_PLAYER || !(entity instanceof net.minecraft.world.entity.LivingEntity living)) return null;
+        Class<?> cls = VanillaMobViews.legacyClass(living);
+        return cls == null ? null : cls.getName().substring(shim().length()).replace('.', '/');
     }
 
     @Override
@@ -102,7 +110,7 @@ public final class PlayerSwaps1710 extends AbstractPlayerSwaps {
             case SPECTATOR -> null;
             case SNEAKING -> "isSneaking";
             case IN_WALL -> "isEntityInsideOpaqueBlock";
-            case SERVER_WORLD -> null; // the shim's isClientWorld answers "is the client", the opposite of the 1.7.10 method of that name; no local class overrides it
+            case SERVER_WORLD -> "isClientWorld"; // 1.7.10 name of the "runs on the logical server" test
             case EYE_HEIGHT -> "getEyeHeight";
             case BED_ORIENTATION -> "getBedOrientationInDegrees";
             case CAPE -> "getLocationCape";
@@ -170,7 +178,7 @@ public final class PlayerSwaps1710 extends AbstractPlayerSwaps {
                     (legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer) EntityBridge.wrap((net.minecraft.world.entity.Entity) a), (Boolean) b);
             case PORTAL -> view.setInPortal();
             case SERVER_WORLD -> {
-                // methodName is null: never dispatched
+                return ((legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase) view).isClientWorld();
             }
             default -> {
                 return PlayerSwapRuntime.NOT_HANDLED;

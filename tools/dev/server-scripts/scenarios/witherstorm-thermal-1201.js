@@ -27,7 +27,15 @@ try {
     var names = ["thermal:servo_attachment", "thermal:filter_attachment", "thermal:turbo_servo_attachment", "thermal:energy_limiter_attachment"];
     for (var i = 0; i < names.length; i++) {
       var st = byName(names[i]);
-      say("attachment " + names[i] + " item=" + st.getItem() + " place=" + placeItem(S.sp, level, st, S.x + i, S.y - 1, S.z));
+      // use the attachment ON the duct (CoFH's RayTracer.retrace follows the player's look): stand above the duct, look straight down, hit the duct's top
+      var Hand = T("net.minecraft.world.InteractionHand"), Vec3 = T("net.minecraft.world.phys.Vec3"), Dir = T("net.minecraft.core.Direction");
+      S.sp.setItemInHand(Hand.MAIN_HAND, st);
+      S.sp.moveTo(S.x + i + 0.5, S.y + 0.5 - 1.62 + 2.0, S.z + 0.5, 0, 90);
+      var hit = new (T("net.minecraft.world.phys.BlockHitResult"))(new Vec3(S.x + i + 0.5, S.y + 0.75, S.z + 0.5), Dir.UP, bp(S.x + i, S.y, S.z), false);
+      var res = S.sp.gameMode.useItemOn(S.sp, level, st, Hand.MAIN_HAND, hit);
+      var be = level.getBlockEntity(bp(S.x + i, S.y, S.z));
+      var at = null; try { at = be.getAttachment(Dir.UP) + " / " + be.getAttachment(Dir.DOWN); } catch (e2) { at = "attachment read failed: " + e2; }
+      say("attachment " + names[i] + " item=" + st.getItem() + " use=" + res + " attachment(UP/DOWN)=" + at);
     }
     for (var i = 0; i < 4; i++) { var p = bp(S.x + i, S.y, S.z); say("duct " + i + " state=" + level.getBlockState(p) + " be=" + level.getBlockEntity(p)); }
   }

@@ -759,8 +759,9 @@ public abstract class EntityLivingBase extends Entity {
         return getSoundPitch();
     }
 
+    /** 1.7.10 {@code !worldObj.isRemote}: despite the name, true on the logical server. */
     public boolean isClientWorld() {
-        return mcc$entity != null && mcc$entity.level().isClientSide();
+        return mcc$entity != null && !mcc$entity.level().isClientSide();
     }
 
     public legacyconnector.v1_7_10.net.minecraft.util.IIcon getItemIcon(legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack, int pass) {
