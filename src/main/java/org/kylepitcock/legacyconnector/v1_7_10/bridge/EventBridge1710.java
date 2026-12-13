@@ -158,6 +158,7 @@ public final class EventBridge1710 {
 
     public static void register(IEventBus gameBus) {
         CustomItemEntities1710.register(gameBus);
+        DeferredGenWrites.install();
         // the legacy ore names learn the modern ore blocks once the tags are there
         gameBus.addListener(net.neoforged.bus.api.EventPriority.LOW,
                 (net.neoforged.neoforge.event.TagsUpdatedEvent e) -> OreDictBridge.publishModernOres());
@@ -1497,6 +1498,8 @@ public final class EventBridge1710 {
                     || !(stack.getItem() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyItemAdapter adapter)
                     || !(adapter.legacyItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemArmor)
                     || adapter.legacyItem() instanceof legacyconnector.v1_7_10.net.minecraftforge.common.ISpecialArmor) continue;
+            // the legacy armor rule wore these out in ApplyArmor
+            if (org.kylepitcock.legacyconnector.core.LegacyConfig.legacyArmor() && ((legacyconnector.v1_7_10.net.minecraft.item.ItemArmor) adapter.legacyItem()).damageReduceAmount > 0) continue;
             if (source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE) && stack.has(net.minecraft.core.component.DataComponents.FIRE_RESISTANT)) continue;
             stack.hurtAndBreak(cappedWear(stack, amount), player, slot);
         }
@@ -1527,19 +1530,26 @@ public final class EventBridge1710 {
     private static void specialArmor(LivingIncomingDamageEvent e) {
         if (e.isCanceled() || e.getAmount() <= 0.0F || specialArmorFailures > 20) return;
         var living = e.getEntity();
+        boolean formula = org.kylepitcock.legacyconnector.core.LegacyConfig.legacyArmor();
         ItemStack[] worn = null;
+        boolean plain = false;
         for (int i = 0; i < 4; i++) {
             var stack = living.getItemBySlot(ARMOR_SLOTS[3 - i]);
-            if (stack.isEmpty() || !(stack.getItem() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyItemAdapter adapter)
-                    || !(adapter.legacyItem() instanceof legacyconnector.v1_7_10.net.minecraftforge.common.ISpecialArmor)) continue;
+            if (stack.isEmpty() || !(stack.getItem() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyItemAdapter adapter)) continue;
+            Object legacy = adapter.legacyItem();
+            boolean special = legacy instanceof legacyconnector.v1_7_10.net.minecraftforge.common.ISpecialArmor;
+            boolean plainPiece = formula && legacy instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemArmor armor && armor.damageReduceAmount > 0;
+            if (!special && !plainPiece) continue;
             if (worn == null) worn = new ItemStack[4];
             worn[i] = ItemStack.mcc$wrap(stack);
+            plain |= plainPiece || special && formula;
         }
         if (worn == null) return;
         try {
             EntityLivingBase victim = (EntityLivingBase) EntityBridge.wrap(living);
             float left = legacyconnector.v1_7_10.net.minecraftforge.common.ISpecialArmor.ArmorProperties.ApplyArmor(victim, worn,
                     legacySource(e.getSource()), e.getAmount());
+            if (plain) LegacyArmor1710.excludeFromModernArmor(e.getContainer(), living);
             if (left <= 0.0F) e.setCanceled(true);
             else e.setAmount(left);
         } catch (RuntimeException | LinkageError ex) {

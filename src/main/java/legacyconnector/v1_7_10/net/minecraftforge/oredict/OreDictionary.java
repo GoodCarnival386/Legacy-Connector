@@ -116,7 +116,8 @@ public class OreDictionary {
     public static ArrayList<ItemStack> getOres(String name) {
         drainPending();
         ArrayList<ItemStack> backing = idToStack.get(getOreID(name));
-        ArrayList<ItemStack> out = new UnmodifiableArrayList<>(backing);
+        UnmodifiableArrayList<ItemStack> out = new UnmodifiableArrayList<>(backing);
+        out.oreName = name;
         List<ItemStack> modern = OreDictBridge.modernItemsCached(name);
         // what other legacy versions registered under the name (CrossOreDict), as 1.7.10 stacks
         org.kylepitcock.legacyconnector.v1_7_10.bridge.CrossVersion1710.addForeignOres(name, out);
@@ -145,11 +146,22 @@ public class OreDictionary {
      */
     private static class UnmodifiableArrayList<E> extends ArrayList<E> {
         private final ArrayList<E> list;
+        /** The name this list was asked for (set by {@link #getOres(String)}): a copy taken while vanilla tags were still unbound can be asked again later. */
+        String oreName;
 
         UnmodifiableArrayList(ArrayList<E> list) {
             super(list);
             this.list = list;
         }
+    }
+
+    /**
+     * The ore name a list of {@link #getOres(String)} was made for, or null for any other list. Mods keep these lists in their recipes
+     * ({@code Object[]} inputs that held an ore name), and one made while mods were loading can be empty although the name has items by the
+     * time recipes are translated; the recipe bridge asks the name again then.
+     */
+    public static String oreNameOf(Object list) {
+        return list instanceof UnmodifiableArrayList<?> u ? u.oreName : null;
     }
 
     /** The shared empty result for unknown names ({@link #getOres(String, boolean)} without creating the entry). */

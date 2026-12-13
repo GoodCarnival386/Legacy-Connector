@@ -90,7 +90,7 @@ modern feature:
   (below y=0) is a placed feature of its own, see the next section.
 - Blocks a generator writes past the region (the chunk and its eight neighbours; legacy Minecraft generated any chunk a
   generator touched) are kept and placed when that chunk is loaded (`DeferredGenWrites`), in every dimension and both versions,
-  so a template wider than three chunks (a 1.12.2 city) is placed whole. The shifted deep-layer pass defers nothing.
+  so a template wider than three chunks (a 1.12.2 city) is placed whole. In a legacy mod dimension the waiting blocks of a chunk go in at the start of that chunk's own decoration, and the ones still waiting are saved with the dimension (`data/legacyconnector_deferred.nbt`, plain block and metadata writes) and restored when it loads, so a tree or building that reached into a chunk nobody had generated yet survives a restart. The shifted deep-layer pass defers nothing.
 - Reads past the region (`GenerationFarReads`; a generator that tests the ground far from its chunk, such as a cave or dungeon
   generator) answer in this order: a block still waiting to be placed there, the block of a loaded chunk, the block of a chunk another
   worker has already filled with terrain (status NOISE or later), else the chunk generator's base column (rock, water and air without
