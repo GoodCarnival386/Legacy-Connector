@@ -820,6 +820,10 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     /** A dead mob cannot move or act. */
+    public final boolean mcc$isMovementBlocked() {
+        return isMovementBlocked();
+    }
+
     protected boolean isMovementBlocked() {
         return getHealth() <= 0.0F;
     }

@@ -958,4 +958,11 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, IE
         if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving l && LegacyHosts.overrides(legacy.getClass(), "getMaxSpawnedInChunk")) return l.getMaxSpawnedInChunk();
         return super.getMaxSpawnClusterSize();
     }
+
+    /** 1.7.10 {@code isMovementBlocked}: the mob stands still (held, frozen) while it says so. */
+    @Override
+    protected boolean isImmobile() {
+        if (legacy instanceof EntityLivingBase l && LegacyHosts.overrides(legacy.getClass(), "isMovementBlocked")) return l.mcc$isMovementBlocked();
+        return super.isImmobile();
+    }
 }
