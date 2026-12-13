@@ -63,6 +63,11 @@ public class GL11 extends GL11Guard {
         return GL11Guard.glGetTexLevelParameteri(target, level, pname);
     }
 
+    /** LWJGL 2's {@code glGetTexLevelParameter(target, level, pname, buffer)} (the old name of glGetTexLevelParameteriv): the value at the buffer's position. */
+    public static void glGetTexLevelParameter(int target, int level, int pname, java.nio.IntBuffer params) {
+        params.put(params.position(), glGetTexLevelParameteri(target, level, pname));
+    }
+
     // ------------------------------------------------------------------ texture uploads (see GlPixels)
 
     public static void glTexImage2D(int target, int level, int internalFormat, int width, int height, int border, int format, int type, java.nio.ByteBuffer pixels) {
