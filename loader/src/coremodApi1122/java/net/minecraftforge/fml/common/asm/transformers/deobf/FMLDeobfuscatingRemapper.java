@@ -14,6 +14,15 @@ public class FMLDeobfuscatingRemapper extends Remapper {
     private java.util.Map<String, java.util.Map<String, String>> rawFieldMaps = new java.util.HashMap<>();
     private java.util.Map<String, java.util.Map<String, String>> rawMethodMaps = new java.util.HashMap<>();
 
+    // The rest of Forge's private state, read reflectively by coremods that build their own name maps (BetterQuestPopup's
+    // MyAsmNameRemapper reads classLoader once and retries on every class while it is missing). Empty: every name is already SRG.
+    private net.minecraft.launchwrapper.LaunchClassLoader classLoader = net.minecraft.launchwrapper.Launch.classLoader;
+    private java.util.Map<String, java.util.Map<String, String>> fieldNameMaps = new java.util.HashMap<>();
+    private java.util.Map<String, java.util.Map<String, String>> methodNameMaps = new java.util.HashMap<>();
+    private java.util.Map<String, java.util.Map<String, String>> fieldDescriptions = new java.util.HashMap<>();
+    private java.util.Set<String> negativeCacheMethods = new java.util.HashSet<>();
+    private java.util.Set<String> negativeCacheFields = new java.util.HashSet<>();
+
     public static final FMLDeobfuscatingRemapper INSTANCE = new FMLDeobfuscatingRemapper();
 
     @Override

@@ -156,16 +156,6 @@ public final class Caps1201 {
         if (saved.hasWriters()) attached.saved = saved;
     }
 
-    /**
-     * What a mod handed over as a capability provider. Forge's handler templates ({@code FluidHandlerItemStack} and friends) were providers of themselves;
-     * the NeoForge classes they translate to are only the handler, so a mod that returns one (or a subclass) from {@code initCapabilities} hands over an
-     * object without the interface (Mana and Artifice's fluid jug crashed the game when drawn). Such a handler answers the capabilities of its type.
-     */
-    public static ICapabilityProvider asProvider(Object made) {
-        if (made == null || made instanceof ICapabilityProvider) return (ICapabilityProvider) made;
-        return new HandlerProvider(made);
-    }
-
     private record HandlerProvider(Object made) implements ICapabilityProvider {
         @Override
         @SuppressWarnings("unchecked")
@@ -185,6 +175,38 @@ public final class Caps1201 {
     }
 
     private static boolean warned;
+    private static final ThreadLocal<Boolean> DELEGATING = new ThreadLocal<>();
+
+    /**
+     * The object a mod handed over as a capability provider, as one. Forge 1.20.1's fluid container templates ({@code FluidHandlerItemStack},
+     * {@code FluidHandlerItemStackSimple}, {@code FluidBucketWrapper}) were providers themselves, answering {@code FLUID_HANDLER_ITEM} with
+     * the handler; the translator renames them to NeoForge's templates, which are only handlers, so a mod's {@code initCapabilities} returning
+     * one reached the layer as a non-provider (a ClassCastException when a stack was asked for a capability). Such a handler answers that
+     * capability again. Forge 1.20.1 also made the game objects providers (stacks, entities, block entities, levels, chunks): handed over
+     * as one, such an object answers through the layer's own lookup. Anything else answers nothing.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static ICapabilityProvider asProvider(Object o) {
+        if (o == null || o instanceof ICapabilityProvider) return (ICapabilityProvider) o;
+        if (o instanceof ItemStack || o instanceof Entity || o instanceof BlockEntity || o instanceof net.minecraft.world.level.Level
+                || o instanceof net.minecraft.world.level.chunk.LevelChunk) {
+            return new ICapabilityProvider() {
+                @Override
+                public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
+                    // a provider standing for the object it is attached to would ask itself again
+                    if (DELEGATING.get() == Boolean.TRUE) return LazyOptional.empty();
+                    DELEGATING.set(Boolean.TRUE);
+                    try {
+                        return Caps1201.getCapability(o, cap, side);
+                    } finally {
+                        DELEGATING.remove();
+                    }
+                }
+            };
+        }
+        // a handler the mod returned (Forge's handler templates were providers of themselves): it answers the capabilities of its type
+        return new HandlerProvider(o);
+    }
 
     /** Implemented (by the translator) by every item class that declares Forge's {@code initCapabilities(stack, nbt)}. */
     public interface InitCapabilities1201 {

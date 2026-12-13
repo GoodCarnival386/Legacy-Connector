@@ -50,7 +50,8 @@ public class CraftingManager {
         java.util.Map<Character, ItemStack> key = new java.util.HashMap<>();
         for (; i + 1 < params.length; i += 2) {
             Object v = params[i + 1];
-            ItemStack s = v instanceof Item it ? new ItemStack(it) : v instanceof Block b ? new ItemStack(b, 1, 32767) : v instanceof ItemStack st ? st : null;
+            ItemStack s = v instanceof Item it ? new ItemStack(it) : v instanceof Block b ? new ItemStack(b, 1, 32767) : v instanceof ItemStack st ? st
+                    : v instanceof String ore ? firstOre(ore) : null;
             key.put((Character) params[i], s);
         }
         ItemStack[] items = new ItemStack[width * height];
@@ -63,12 +64,19 @@ public class CraftingManager {
         return recipe;
     }
 
+    /** An ore dictionary name given as a shaped recipe's ingredient: its first entry (1.7.10 left the slot empty). */
+    private static ItemStack firstOre(String name) {
+        var ores = legacyconnector.v1_7_10.net.minecraftforge.oredict.OreDictionary.getOres(name);
+        return ores == null || ores.isEmpty() ? null : ores.get(0);
+    }
+
     public void addShapelessRecipe(ItemStack output, Object... params) {
         List<ItemStack> items = new ArrayList<>();
         for (Object o : params) {
             if (o instanceof ItemStack s) items.add(s.copy());
             else if (o instanceof Item it) items.add(new ItemStack(it));
             else if (o instanceof Block b) items.add(new ItemStack(b));
+            else if (o instanceof String ore && firstOre(ore) != null) items.add(firstOre(ore).copy());
         }
         register(new ShapelessRecipes(output, items));
     }
@@ -181,55 +189,190 @@ public class CraftingManager {
                 }
             }
         }
-        if (recipes instanceof RecipeList) {
+        if (recipes instanceof RecipeList list) {
             List<IRecipe> vanilla = VanillaRecipes1710.views();
-            if (!vanilla.isEmpty()) return new WithVanilla(vanilla, recipes);
+            if (!vanilla.isEmpty()) {
+                // one list object, refreshed when either side changed: mods keep the list they got and compare it by identity
+                if (withVanilla == null) withVanilla = new WithVanilla(list);
+                withVanilla.sync(vanilla);
+                return withVanilla;
+            }
         }
         return recipes;
     }
 
+    private WithVanilla withVanilla;
+
     /**
      * The list as 1.7.10 showed it once a server runs: vanilla's recipes first (read-only views, see {@link VanillaRecipes1710}), then what
      * legacy mods registered. Additions go to the mods' list (and so to the recipe bridge); a vanilla entry cannot be removed or replaced.
+     * It is an {@code ArrayList}, as 1.7.10's was: mods cast it (Enchiridion's recipe pages: {@code (ArrayList) getRecipeList()}; a
+     * ClassCastException there closed the book as it opened). Its elements are a copy of both sides, refreshed by {@link #sync} whenever
+     * {@code getRecipeList()} is called and either side changed; every change made through it is applied to the mods' list as well.
      */
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private static final class WithVanilla extends java.util.AbstractList<Object> {
-        private final List<IRecipe> vanilla;
-        private final List backing;
+    private static final class WithVanilla extends ArrayList<Object> {
+        private final RecipeList backing;
+        private List<IRecipe> vanilla = List.of();
+        private int backingMods = -1;
+        private int vanillaSize;
 
-        WithVanilla(List<IRecipe> vanilla, List backing) {
-            this.vanilla = vanilla;
+        WithVanilla(RecipeList backing) {
             this.backing = backing;
         }
 
-        @Override
-        public Object get(int index) {
-            return index < vanilla.size() ? vanilla.get(index) : backing.get(index - vanilla.size());
+        void sync(List<IRecipe> current) {
+            if (current == vanilla && backingMods == backing.mcc$mods() && size() == current.size() + backing.size()) return;
+            vanilla = current;
+            vanillaSize = current.size();
+            super.clear();
+            super.addAll(current);
+            super.addAll(backing);
+            backingMods = backing.mcc$mods();
         }
 
-        @Override
-        public int size() {
-            return vanilla.size() + backing.size();
+        private void synced() {
+            backingMods = backing.mcc$mods();
+        }
+
+        private boolean isVanilla(int index) {
+            return index >= 0 && index < vanillaSize;
         }
 
         @Override
         public boolean add(Object o) {
-            return backing.add(o);
+            backing.add(o);
+            super.add(o);
+            synced();
+            return true;
         }
 
         @Override
         public void add(int index, Object o) {
-            backing.add(Math.max(0, index - vanilla.size()), o);
+            int at = Math.max(vanillaSize, index);
+            backing.add(at - vanillaSize, o);
+            super.add(Math.min(at, size()), o);
+            synced();
+        }
+
+        @Override
+        public boolean addAll(Collection c) {
+            for (Object o : c) add(o);
+            return !c.isEmpty();
+        }
+
+        @Override
+        public boolean addAll(int index, Collection c) {
+            int at = Math.max(vanillaSize, index);
+            for (Object o : c) add(at++, o);
+            return !c.isEmpty();
         }
 
         @Override
         public Object remove(int index) {
-            return index < vanilla.size() ? vanilla.get(index) : backing.remove(index - vanilla.size());
+            if (isVanilla(index)) return get(index);
+            Object o = super.remove(index);
+            backing.remove(index - vanillaSize);
+            synced();
+            return o;
+        }
+
+        @Override
+        public boolean remove(Object o) {
+            int i = indexOf(o);
+            while (isVanilla(i)) {
+                int next = subList(i + 1, size()).indexOf(o);
+                i = next < 0 ? -1 : i + 1 + next;
+            }
+            if (i < 0) return false;
+            remove(i);
+            return true;
         }
 
         @Override
         public Object set(int index, Object o) {
-            return index < vanilla.size() ? vanilla.get(index) : backing.set(index - vanilla.size(), o);
+            if (isVanilla(index)) return get(index);
+            backing.set(index - vanillaSize, o);
+            Object old = super.set(index, o);
+            synced();
+            return old;
+        }
+
+        @Override
+        public boolean removeIf(java.util.function.Predicate filter) {
+            boolean changed = false;
+            for (int i = size() - 1; i >= vanillaSize; i--) {
+                if (filter.test(get(i))) {
+                    remove(i);
+                    changed = true;
+                }
+            }
+            return changed;
+        }
+
+        @Override
+        public boolean removeAll(Collection c) {
+            return removeIf(c::contains);
+        }
+
+        @Override
+        public boolean retainAll(Collection c) {
+            return removeIf(o -> !c.contains(o));
+        }
+
+        @Override
+        public void clear() {
+            for (int i = size() - 1; i >= vanillaSize; i--) remove(i);
+        }
+
+        @Override
+        protected void removeRange(int from, int to) {
+            for (int i = to - 1; i >= Math.max(from, vanillaSize); i--) remove(i);
+        }
+
+        @Override
+        public void replaceAll(java.util.function.UnaryOperator op) {
+            for (int i = vanillaSize; i < size(); i++) set(i, op.apply(get(i)));
+        }
+
+        /** remove() of a vanilla entry keeps it; the cursor then moves on instead of returning the same entry again. */
+        @Override
+        public java.util.Iterator<Object> iterator() {
+            return new java.util.Iterator<>() {
+                private int cursor;
+                private int last = -1;
+                private int expected = modCount;
+
+                @Override
+                public boolean hasNext() {
+                    return cursor < size();
+                }
+
+                @Override
+                public Object next() {
+                    if (modCount != expected) throw new java.util.ConcurrentModificationException();
+                    if (cursor >= size()) throw new java.util.NoSuchElementException();
+                    last = cursor;
+                    return get(cursor++);
+                }
+
+                @Override
+                public void remove() {
+                    if (last < 0) throw new IllegalStateException();
+                    if (modCount != expected) throw new java.util.ConcurrentModificationException();
+                    int before = size();
+                    WithVanilla.this.remove(last);
+                    if (size() < before) cursor = last;
+                    last = -1;
+                    expected = modCount;
+                }
+            };
+        }
+
+        @Override
+        public void sort(java.util.Comparator c) {
+            // the order of 1.7.10's list was the order of registration; sorting it only reorders the copy
+            super.sort(c);
         }
     }
 
@@ -260,6 +403,11 @@ public class CraftingManager {
     private static final class RecipeList extends ArrayList {
         void addUntracked(Object o) {
             super.add(o);
+        }
+
+        /** ArrayList's structural modification count (a view built from this list is stale once it moved). */
+        int mcc$mods() {
+            return modCount;
         }
 
         @Override

@@ -43,7 +43,10 @@ final class TranslationPool implements AutoCloseable {
 
     static int defaultThreads(int jars) {
         int configured = LoaderFlags.TRANSLATION_THREADS.getInt(0);
-        int threads = configured > 0 ? configured : Math.max(1, Math.min(6, Runtime.getRuntime().availableProcessors() - 2));
+        // automatic: the cores but two, one thread per 768 MB of heap (each holds a jar's classes while it translates), at most 10
+        long heapThreads = Runtime.getRuntime().maxMemory() / (768L << 20);
+        int threads = configured > 0 ? configured
+                : (int) Math.max(1, Math.min(Math.min(10, heapThreads), Runtime.getRuntime().availableProcessors() - 2));
         return Math.max(1, Math.min(threads, jars));
     }
 

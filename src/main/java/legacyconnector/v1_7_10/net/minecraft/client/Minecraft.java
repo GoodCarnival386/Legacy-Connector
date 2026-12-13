@@ -113,13 +113,8 @@ public class Minecraft {
         return org.kylepitcock.legacyconnector.v1_7_10.Assets1710.blockAtlas();
     }
 
-    private static final legacyconnector.v1_7_10.net.minecraft.client.shader.Framebuffer FRAMEBUFFER = new legacyconnector.v1_7_10.net.minecraft.client.shader.Framebuffer();
-
     public legacyconnector.v1_7_10.net.minecraft.client.shader.Framebuffer getFramebuffer() {
-        var target = mc().getMainRenderTarget();
-        FRAMEBUFFER.framebufferWidth = FRAMEBUFFER.framebufferTextureWidth = target.width;
-        FRAMEBUFFER.framebufferHeight = FRAMEBUFFER.framebufferTextureHeight = target.height;
-        return FRAMEBUFFER;
+        return legacyconnector.v1_7_10.net.minecraft.client.shader.Framebuffer.mcc$main();
     }
 
     public legacyconnector.v1_7_10.net.minecraft.client.resources.ResourcePackRepository getResourcePackRepository() {
@@ -351,12 +346,12 @@ public class Minecraft {
     }
 
     public void refreshResources() {
-        mc().reloadResourcePacks();
+        org.kylepitcock.legacyconnector.core.client.LegacyResourceRefresh.request();
     }
 
     /** Reloads the resource packs at the end of the tick (mods ask for it from anywhere; the reload itself runs on the render thread). */
     public void scheduleResourcesRefresh() {
-        mc().execute(() -> mc().reloadResourcePacks());
+        org.kylepitcock.legacyconnector.core.client.LegacyResourceRefresh.request();
     }
 
     /** Whether the game runs on a 64-bit Java. */

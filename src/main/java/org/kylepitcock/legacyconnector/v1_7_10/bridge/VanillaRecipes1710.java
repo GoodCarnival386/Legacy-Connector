@@ -32,7 +32,10 @@ public final class VanillaRecipes1710 {
 
     private VanillaRecipes1710() {}
 
-    /** The vanilla recipes as legacy recipe objects (empty until a server's recipe manager holds them). */
+    /**
+     * The game's crafting recipes as legacy recipe objects (empty until a server's recipe manager holds them): vanilla's and those of modern
+     * mods and data packs, so a legacy mod deriving values from the list (EMC, aspects, element values, recipe pages) covers their items too.
+     */
     public static List<IRecipe> views() {
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server == null) return List.of();
@@ -44,7 +47,9 @@ public final class VanillaRecipes1710 {
             List<IRecipe> out = new ArrayList<>();
             int failed = 0;
             for (RecipeHolder<CraftingRecipe> holder : manager.getAllRecipesFor(RecipeType.CRAFTING)) {
-                if (!"minecraft".equals(holder.id().getNamespace())) continue;
+                // every crafting recipe the game has (vanilla, modern mods, data packs, mods of other legacy versions), except the ones legacy
+                // mods registered here: those are in the list already, as the mods' own objects
+                if (RecipeBridge.isBridged(holder.id()) || holder.value().getClass().getName().startsWith("org.kylepitcock.legacyconnector.")) continue;
                 try {
                     IRecipe view = view(holder.value(), server.registryAccess());
                     if (view != null) out.add(view);
@@ -54,7 +59,7 @@ public final class VanillaRecipes1710 {
             }
             cached = List.copyOf(out);
             cachedFor = key;
-            LOG.info("Offering {} vanilla crafting recipes to legacy mods through CraftingManager.getRecipeList() ({} not convertible)", out.size(), failed);
+            LOG.info("Offering {} vanilla and modern crafting recipes to legacy mods through CraftingManager.getRecipeList() ({} not convertible)", out.size(), failed);
             return cached;
         }
     }

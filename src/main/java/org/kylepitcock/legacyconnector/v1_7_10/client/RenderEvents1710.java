@@ -30,7 +30,10 @@ public final class RenderEvents1710 {
         // legacy code reads the movement keys as plain fields of thePlayer.movementInput: mirror them before the client tick handlers run
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.neoforge.client.event.ClientTickEvent.Pre e) -> {
             var local = Minecraft.getInstance().player;
-            if (local != null && EntityBridge.wrap(local) instanceof legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP sp) sp.mcc$syncInput();
+            if (local != null && EntityBridge.wrap(local) instanceof legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP sp) {
+                sp.mcc$unpinEye();
+                sp.mcc$syncInput();
+            }
         });
     }
 
@@ -45,6 +48,7 @@ public final class RenderEvents1710 {
             // the camera, as 1.7.10 cached it every frame: legacy code draws world-space things relative to these (Fisk's
             // Heroes' tentacles, beams and trails were drawn as far from the player as the player is from the world origin)
             var cam = e.getCamera().getPosition();
+            pinEye(e.getCamera(), e.getPartialTick().getGameTimeDeltaPartialTick(false));
             RenderManager.renderPosX = cam.x;
             RenderManager.renderPosY = cam.y;
             RenderManager.renderPosZ = cam.z;
@@ -54,7 +58,11 @@ public final class RenderEvents1710 {
             legacyconnector.v1_7_10.net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher.staticPlayerZ = cam.z;
         }
         if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES && CoremodSites.Client.BEFORE_PARTICLES.listed()) CoremodClientSites.worldStage(e);
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL || !MinecraftForge.EVENT_BUS.mcc$hasListeners(RenderWorldLastEvent.class)) return;
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
+        if (!MinecraftForge.EVENT_BUS.mcc$hasListeners(RenderWorldLastEvent.class)) {
+            unpinEye();
+            return;
+        }
         Minecraft mc = Minecraft.getInstance();
         var cam = e.getCamera().getPosition();
         RenderManager.renderPosX = cam.x;
@@ -64,9 +72,7 @@ public final class RenderEvents1710 {
         // Camera-relative and turned to the camera: at this stage neither the pose stack nor RenderSystem's model-view matrix
         // holds the camera rotation (only the event's model-view does), so everything legacy code drew here was unrotated
         // (Thaumcraft's particles and beams appeared turned by the camera's pitch and yaw, away from where they belong).
-        var pose = new com.mojang.blaze3d.vertex.PoseStack();
-        pose.last().pose().set(e.getModelViewMatrix());
-        pose.last().normal().set(new org.joml.Matrix3f(e.getModelViewMatrix()));
+        var pose = org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.stagePose(e.getModelViewMatrix());
         RenderContext.beginWorld(pose, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         RenderContext.disableLightmap();
         try {
@@ -77,7 +83,27 @@ public final class RenderEvents1710 {
         } finally {
             RenderContext.end();
             buffers.endBatch();
+            unpinEye();
         }
+    }
+
+    /**
+     * The local player's legacy posY at the camera's real eye for this frame's world render (EntityPlayerSP.mcc$pinEye): in first person the
+     * camera's own smoothed eye height, otherwise the player's. One place for every legacy renderer that works from the player's posY.
+     */
+    private static void pinEye(net.minecraft.client.Camera camera, float partial) {
+        var local = Minecraft.getInstance().player;
+        if (local == null || !(EntityBridge.wrap(local) instanceof legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP sp)) return;
+        double eye = camera.getEntity() == local && !camera.isDetached()
+                ? camera.getPosition().y - net.minecraft.util.Mth.lerp(partial, local.yOld, local.getY())
+                : local.getEyeHeight();
+        if (eye > 0.05 && eye < 4.0) sp.mcc$pinEye(eye);
+    }
+
+    /** Back to 1.7.10's fixed eye level for game logic (also before every client tick, in case a frame ended early). */
+    static void unpinEye() {
+        var local = Minecraft.getInstance().player;
+        if (local != null && EntityBridge.wrap(local) instanceof legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP sp) sp.mcc$unpinEye();
     }
 
     private static void onHighlight(RenderHighlightEvent.Block e) {

@@ -69,7 +69,7 @@ public final class CoremodSites1122 {
     public static final Site GRAVITY_LIVING = CoremodSites.site("living entity gravity constant (1.12.2)", new Class<?>[] {ENTITY},
             "net/minecraft/entity/EntityLivingBase.func_191986_a(FFF)V#const:0.08");
     public static final Site GRAVITY_ITEM = CoremodSites.site("item gravity constant (1.12.2)", new Class<?>[] {ENTITY},
-            "net/minecraft/entity/item/EntityItem.func_70071_h_()V#const:0.03999999910593033");
+            "net/minecraft/entity/item/EntityItem.func_70071_h_()V#const:0.03999999910593033").returns(double.class);
     public static final Site GRAVITY_ARROW = CoremodSites.site("arrow gravity constant (1.12.2)", new Class<?>[] {ENTITY},
             "net/minecraft/entity/projectile/EntityArrow.func_70071_h_()V#const:0.05");
 
@@ -820,6 +820,7 @@ public final class CoremodSites1122 {
     public static void register(net.neoforged.bus.api.IEventBus gameBus) {
         if (!CoremodSites.any()) return;
         CoremodSites.reportOnStart(gameBus);
+        CoremodSitesMore1122.register(gameBus); // round 6 (also initialises its sites before the start report)
         if (ENTITY_TICK.listed()) gameBus.addListener((net.neoforged.neoforge.event.tick.EntityTickEvent.Pre e) -> {
             if (ENTITY_TICK.active()) ENTITY_TICK.fire(EntityBridge1122.wrap(e.getEntity()));
         });

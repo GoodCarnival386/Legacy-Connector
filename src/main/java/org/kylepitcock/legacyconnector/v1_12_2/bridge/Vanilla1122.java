@@ -107,6 +107,8 @@ public final class Vanilla1122 {
                 BLOCK_REVERSE.putIfAbsent(modern, b);
             }
         }
+        // 1.12.2's own answers of the block (after the binding: its hardness, resistance and light are 1.12.2's, not the modern block's)
+        b.mcc$vanilla(VanillaTable1122.block(legacy));
         Registries1122.BLOCKS.registerVanilla(b);
         return b;
     }
@@ -186,6 +188,7 @@ public final class Vanilla1122 {
         if (existing != null) return existing;
         if (i.getRegistryName() == null) i.setRegistryName("minecraft", legacy);
         if (hasVanillaItemSubtypes(legacy)) i.setHasSubtypes(true);
+        if (i.mcc$vanilla == null) i.mcc$vanilla(VanillaTable1122.item(legacy));
         if (modern != null) {
             i.mcc$modern = modern;
             ITEM_REVERSE.putIfAbsent(modern, i);
@@ -377,9 +380,39 @@ public final class Vanilla1122 {
         return r != null ? r : joinSound(words, index + 1, soFar + "_" + words[index]);
     }
 
+    /** Modern effect id = 1.12 potion name without its "effect." (its language key, and the name of the attribute modifiers it makes). */
+    private static final java.util.Map<String, String> EFFECT_NAMES = new java.util.HashMap<>();
+
+    static {
+        for (String pair : ("speed=moveSpeed slowness=moveSlowdown haste=digSpeed mining_fatigue=digSlowDown strength=damageBoost instant_health=heal instant_damage=harm jump_boos"
+                + "t=jump nausea=confusion regeneration=regeneration resistance=resistance fire_resistance=fireResistance water_breathing=waterBreathing invisibility=inv"
+                + "isibility blindness=blindness night_vision=nightVision hunger=hunger weakness=weakness poison=poison wither=wither health_boost=healthBoost absorption"
+                + "=absorption saturation=saturation glowing=glowing levitation=levitation luck=luck unluck=unluck").split(" ")) {
+            EFFECT_NAMES.put(pair.substring(0, pair.indexOf('=')), pair.substring(pair.indexOf('=') + 1));
+        }
+    }
+
+    /** The modern language key of a 1.12 vanilla potion name ("effect.moveSpeed"), or null. */
+    public static String modernEffectKey(String legacyKey) {
+        for (var e : EFFECT_NAMES.entrySet()) if (legacyKey.equals("effect." + e.getValue())) return "effect.minecraft." + e.getKey();
+        return null;
+    }
+
     public static legacyconnector.v1_12_2.net.minecraft.potion.Potion effect(String field) {
-        var p = new VanillaPotion();
+        var p = new VanillaPotion("effect." + EFFECT_NAMES.getOrDefault(field.toLowerCase(java.util.Locale.ROOT), field.toLowerCase(java.util.Locale.ROOT)));
         p.setRegistryName("minecraft", field.toLowerCase(java.util.Locale.ROOT));
+        Registries1122.POTIONS.registerVanilla(p);
+        return p;
+    }
+
+    /** A native mod's effect as a 1.12.2 potion (registered once under its modern id), or null when no effect has that id. */
+    public static synchronized legacyconnector.v1_12_2.net.minecraft.potion.Potion effectForModern(net.minecraft.resources.ResourceLocation id) {
+        if (id == null || !BuiltInRegistries.MOB_EFFECT.containsKey(id)) return null;
+        var key = new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(id.getNamespace(), id.getPath());
+        var known = Registries1122.POTIONS.find(key);
+        if (known != null) return known;
+        var p = new VanillaPotion(BuiltInRegistries.MOB_EFFECT.get(id).getDescriptionId());
+        p.setRegistryName(id.getNamespace(), id.getPath());
         Registries1122.POTIONS.registerVanilla(p);
         return p;
     }
@@ -393,8 +426,9 @@ public final class Vanilla1122 {
 
     /** A vanilla potion effect as a legacy object. */
     public static final class VanillaPotion extends legacyconnector.v1_12_2.net.minecraft.potion.Potion {
-        VanillaPotion() {
+        VanillaPotion(String name) {
             super(false, 0);
+            setPotionName(name);
         }
 
         @Override
@@ -925,6 +959,8 @@ public final class Vanilla1122 {
 
         @Override
         public int getLightValue(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+            var t = mcc$vanilla == null ? null : mcc$vanilla.integer(mcc$vmeta(state), "light");
+            if (t != null) return t;
             var m = modernState();
             return m == null ? super.getLightValue(state) : m.getLightEmission();
         }
@@ -960,6 +996,8 @@ public final class Vanilla1122 {
 
         @Override
         public boolean isOpaqueCube(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+            var t = mcc$vanilla == null ? null : mcc$vanilla.bool(mcc$vmeta(state), "opaque");
+            if (t != null) return t;
             var m = modernState();
             return m == null ? super.isOpaqueCube(state)
                     : m.canOcclude() && m.isSolidRender(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO);
@@ -971,6 +1009,8 @@ public final class Vanilla1122 {
          */
         @Override
         public int getLightOpacity(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+            var t = mcc$vanilla == null ? null : mcc$vanilla.integer(mcc$vmeta(state), "opacity");
+            if (t != null) return t;
             var m = modernState();
             if (m == null) return super.getLightOpacity(state);
             if (m.is(net.minecraft.world.level.block.Blocks.WATER) || m.is(net.minecraft.world.level.block.Blocks.ICE)) return 3;
@@ -980,17 +1020,22 @@ public final class Vanilla1122 {
 
         @Override
         public boolean isFullCube(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+            var t = mcc$vanilla == null ? null : mcc$vanilla.bool(mcc$vmeta(state), "full");
+            if (t != null) return t;
             var m = modernState();
             return m == null ? super.isFullCube(state) : m.isCollisionShapeFullBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO);
         }
 
         @Override
         public float getExplosionResistance(legacyconnector.v1_12_2.net.minecraft.entity.Entity exploder) {
+            if (mcc$vanilla != null && mcc$vanilla.get("resist") != null) return super.getExplosionResistance(exploder); // 1.12.2's resistance field
             return mcc$modern instanceof net.minecraft.world.level.block.Block b ? b.getExplosionResistance() : super.getExplosionResistance(exploder);
         }
 
         @Override
         public legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType getRenderType(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+            var t = mcc$vanilla == null ? null : mcc$vanilla.constant(mcc$vmeta(state), "render", legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType.class);
+            if (t != null) return t;
             var m = modernState();
             if (m == null) return super.getRenderType(state);
             if (m.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) return legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType.LIQUID;

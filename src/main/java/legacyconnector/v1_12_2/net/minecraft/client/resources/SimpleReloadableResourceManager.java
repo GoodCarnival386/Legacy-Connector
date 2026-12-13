@@ -48,6 +48,14 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
         }
     }
 
+    /** Lists a mod's own pack in its domains' stacks, as 1.12's reload did; the stacks' lookups skip it (the game serves those files). */
+    public void mcc$addModPack(IResourcePack pack) {
+        if (pack == null) return;
+        for (String domain : pack.getResourceDomains()) {
+            domainResourceManagers.computeIfAbsent(domain, d -> new FallbackResourceManager(rmMetadataSerializer)).mcc$addServed(pack);
+        }
+    }
+
     /** Listeners told at the start of this reload (see {@link #mcc$reloading}); the notification queued when they registered must not repeat it. */
     private final Set<IResourceManagerReloadListener> toldBeforeStitch = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
 
@@ -109,6 +117,10 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
 
     @Override
     public IResource getResource(ResourceLocation location) throws IOException {
+        if (org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.RESOURCE_LOOKUP.listed() && org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.RESOURCE_LOOKUP.active()) { // coremod hook site (no-op unless listed)
+            Object[] answer = org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.RESOURCE_LOOKUP.answer(location); // a hook for a location subclass of its own: null for other locations
+            if (answer != null && answer[0] instanceof IResource resource) return resource;
+        }
         FallbackResourceManager added = domainResourceManagers.get(location.getNamespace());
         if (added != null) {
             try {
@@ -143,7 +155,9 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
         String raw = location.getPath();
         String lower = org.kylepitcock.legacyconnector.core.Ids.normalizePath(raw);
         for (var file : archivesForNamespace(ns)) {
-            Path p = findModResource(file.getFile()::findResource, ns, raw, lower);
+            java.util.Set<String> names = namesOf(file, ns);
+            Path p = findModResource(names == null ? file.getFile()::findResource
+                    : parts -> names.contains(String.join("/", parts)) ? file.getFile().findResource(parts) : null, ns, raw, lower);
             if (p != null) {
                 Path meta = p.resolveSibling(p.getFileName() + ".mcmeta");
                 out.add(new Resource(location, Files.readAllBytes(p), Files.isRegularFile(meta) ? Files.readAllBytes(meta) : null, file.getFile().getFileName()));
@@ -152,6 +166,39 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
         }
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) Client.find(location, out, first);
         return out;
+    }
+
+    /**
+     * Every file under a mod file's {@code assets/<namespace>} (and its {@code legacyconnector_raw} copy), listed once per mod file and
+     * namespace: a 1.12 resource lookup then tests a set instead of probing up to four paths through the union file system per archive
+     * (thousands of lookups while mods load and models are translated). Mod files do not change while the game runs. Null when the
+     * listing failed: then the paths are probed as before.
+     */
+    private static final java.util.Map<Object, java.util.Map<String, java.util.Optional<java.util.Set<String>>>> NAMES =
+            java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+
+    private static java.util.Set<String> namesOf(net.neoforged.neoforgespi.language.IModFileInfo info, String ns) {
+        var file = info.getFile();
+        var byNs = NAMES.computeIfAbsent(file, k -> new java.util.concurrent.ConcurrentHashMap<>());
+        return byNs.computeIfAbsent(ns, k -> {
+            java.util.Set<String> out = new java.util.HashSet<>();
+            try {
+                for (String[] root : new String[][] {{"assets", ns}, {"legacyconnector_raw", "assets", ns}}) {
+                    Path dir = file.findResource(root);
+                    if (dir == null || !Files.isDirectory(dir)) continue;
+                    String prefix = String.join("/", root);
+                    try (var walk = Files.walk(dir)) {
+                        walk.filter(Files::isRegularFile).forEach(f -> {
+                            String rel = dir.relativize(f).toString().replace('\\', '/');
+                            out.add(prefix + "/" + rel);
+                        });
+                    }
+                }
+                return java.util.Optional.of(out);
+            } catch (IOException | RuntimeException e) {
+                return java.util.Optional.empty();
+            }
+        }).orElse(null);
     }
 
     /** The loader proves its own single-archive files; if unavailable, keep the full lookup. */

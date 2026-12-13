@@ -12,7 +12,7 @@ import org.kylepitcock.legacyconnector.compat.IrisState;
  * depth and blend state stay the wrapped type's. When the real shader cannot be made the wrapped type's own shader stays (unshaded).
  */
 public final class LegacyProgramTypes {
-    private record Key(RenderType base, int program) {}
+    private record Key(RenderType base, int program, float alphaRef) {}
 
     private record FormatKey(RenderType base, int program, com.mojang.blaze3d.vertex.VertexFormat format,
             com.mojang.blaze3d.vertex.VertexFormat.Mode mode) {}
@@ -22,20 +22,24 @@ public final class LegacyProgramTypes {
 
     private LegacyProgramTypes() {}
 
-    /** The type to draw with when a mod program is bound now, else {@code base} itself. */
-    public static RenderType wrap(RenderType base) {
+    /**
+     * The type to draw with when a mod program is bound now, else {@code base} itself.
+     *
+     * @param alphaRef the alpha test's reference (GL_GREATER), negative when the test is off
+     */
+    public static RenderType wrap(RenderType base, float alphaRef) {
         LegacyPrograms.Program p = LegacyPrograms.currentUsable();
         if (p == null) return base;
         // Iris draws entities a second time into its shadow map: a mod's program there only costs time and writes into the wrong target
         if (IrisState.compatShadowPass()) return base;
         LegacyPrograms.geometryWith(p);
-        return TYPES.computeIfAbsent(new Key(base, p.id()), k -> {
+        return TYPES.computeIfAbsent(new Key(base, p.id(), alphaRef), k -> {
             RenderType wrapper = new RenderType(base + "/legacy_program_" + k.program(), base.format(), base.mode(), base.bufferSize(),
                     base.affectsCrumbling(), base.sortOnUpload(), () -> {
                         base.setupRenderState();
                         LegacyPrograms.Program prog = LegacyPrograms.program(k.program());
                         if (prog != null && prog.usable()) {
-                            applyShader(prog, base.format());
+                            applyShader(prog, base.format(), k.alphaRef());
                         }
                     }, base::clearRenderState) {};
             IrisState.copyBatchingClass(base, wrapper);
@@ -53,7 +57,7 @@ public final class LegacyProgramTypes {
             RenderType wrapper = new RenderType(base + "/legacy_program_" + k.program() + "_attrs", format, mode, 1536, false, false, () -> {
                 base.setupRenderState();
                 LegacyPrograms.Program prog = LegacyPrograms.program(k.program());
-                if (prog != null && prog.usable()) applyShader(prog, format);
+                if (prog != null && prog.usable()) applyShader(prog, format, -1.0F);
             }, base::clearRenderState) {};
             return wrapper;
         });
@@ -63,10 +67,13 @@ public final class LegacyProgramTypes {
      * Replaces the shader the wrapped type set up by the program's. Whatever goes wrong here (a shader pack's pipeline replacing core
      * shaders, a driver refusing the program) leaves the wrapped type's own shader in place: the draw stays unshaded, never throws.
      */
-    private static void applyShader(LegacyPrograms.Program prog, com.mojang.blaze3d.vertex.VertexFormat format) {
+    private static void applyShader(LegacyPrograms.Program prog, com.mojang.blaze3d.vertex.VertexFormat format, float alphaRef) {
         try {
             var shader = LegacyPrograms.shaderFor(prog, format);
-            if (shader != null) RenderSystem.setShader(() -> shader);
+            if (shader != null) {
+                shader.alphaRef(alphaRef);
+                RenderSystem.setShader(() -> shader);
+            }
         } catch (RuntimeException | LinkageError e) {
             LegacyPrograms.noteDrawFailure(prog, e);
         }

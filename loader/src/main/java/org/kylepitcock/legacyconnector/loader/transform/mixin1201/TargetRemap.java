@@ -29,6 +29,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  * <pre>
  * M  owner  name  oldDescriptor  newDescriptor  argmap
  * A  owner  name  oldDescriptor  newName  newDescriptor
+ * R  owner  oldName  newName       (a method 1.21.1 renamed: only its M row's remap applies, under the new name)
  * </pre>
  * argmap: one token per old parameter, comma separated: an index into the new parameters, {@code Class.method@N} (static helper of the migrate package taking
  * new parameter N and answering the old parameter) or {@code Class.method@} (static helper with no argument). The callback parameter of the handler follows
@@ -63,6 +64,13 @@ public final class TargetRemap {
 
     private static final Map<String, Entry> METHODS = new HashMap<>();
     private static final Map<String, String[]> AT = new HashMap<>();
+    private static final Map<String, String> RENAMED = new HashMap<>();
+
+    /** The 1.21.1 name of a method 1.21.1 renamed ({@code R} rows), else {@code name}. */
+    public static synchronized String renamed(String owner, String name) {
+        load();
+        return RENAMED.getOrDefault(owner + "." + name, name);
+    }
     private static boolean loaded;
     private static final String CALLBACK_INFO = "org/spongepowered/asm/mixin/injection/callback/CallbackInfo";
     private static final String CALLBACK_INFO_RETURNABLE = "org/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable";
@@ -79,6 +87,10 @@ public final class TargetRemap {
             for (String line; (line = r.readLine()) != null; ) {
                 if (line.isBlank() || line.startsWith("#")) continue;
                 String[] f = line.split("\t", -1);
+                if (f[0].equals("R") && f.length >= 4) {
+                    RENAMED.put(f[1] + "." + f[2], f[3].trim());
+                    continue;
+                }
                 if (f.length < 6) continue;
                 if (f[0].equals("M")) METHODS.put(f[1] + "." + f[2] + f[3], new Entry(f[4], List.of(f[5].split(",")), f.length > 6 ? f[6].trim() : "",
                         f.length > 7 && !f[7].isBlank() ? List.of(f[7].trim().split(",")) : List.of()));

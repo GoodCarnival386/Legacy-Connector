@@ -1,0 +1,118 @@
+package org.kylepitcock.legacyconnector.core.event;
+
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.server.packs.resources.PreparableReloadListener;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.util.profiling.ProfilerFiller;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.common.conditions.ICondition;
+import net.neoforged.neoforge.resource.ContextAwareReloadListener;
+import org.kylepitcock.legacyconnector.core.pack.ModernizedTextures;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Server data loaders (reload listeners) of translated mods cannot abort the data reload. One that throws (a mod's data file in a format its
+ * library no longer reads: Tetranomicon's {@code "type": "static"} models under Tetra 6) failed the whole reload, so creating or joining a
+ * world crashed. Its failure is logged with the mod and the error, its data stays as it was, and every other loader runs.
+ * Loaders of modern mods are not wrapped: their failures stay theirs.
+ */
+public final class GuardedReloadListeners {
+    private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/DataReload");
+    /** Module name -> owning mod id of a translated jar ("" when the module is not one). */
+    private static final Map<String, String> OWNERS = new ConcurrentHashMap<>();
+    private static final Set<String> REPORTED = ConcurrentHashMap.newKeySet();
+
+    private GuardedReloadListeners() {}
+
+    /** Called by AddReloadListenerEventGuardMixin for every listener a mod adds. */
+    public static PreparableReloadListener guard(PreparableReloadListener listener) {
+        if (listener == null || listener instanceof Guarded) return listener;
+        String owner = owner(listener.getClass());
+        return owner == null ? listener : new Guarded(listener, owner);
+    }
+
+    private static String owner(Class<?> type) {
+        Module module = type.getModule();
+        if (module == null || !module.isNamed()) return null;
+        String found = OWNERS.computeIfAbsent(module.getName(), GuardedReloadListeners::translatedMod);
+        return found.isEmpty() ? null : found;
+    }
+
+    private static String translatedMod(String moduleName) {
+        try {
+            for (var file : ModList.get().getModFiles()) {
+                if (!moduleName.equals(file.getFile().getSecureJar().name())) continue;
+                if (!ModernizedTextures.isTranslated(file.getFile().getFilePath())) return "";
+                return file.getMods().isEmpty() ? moduleName : file.getMods().get(0).getModId();
+            }
+        } catch (RuntimeException | LinkageError e) {
+            // no mod list yet: not guarded
+        }
+        return "";
+    }
+
+    private static Void failed(String owner, PreparableReloadListener listener, Throwable error) {
+        Throwable cause = error instanceof java.util.concurrent.CompletionException && error.getCause() != null ? error.getCause() : error;
+        String key = owner + "|" + listener.getName() + "|" + cause;
+        if (REPORTED.add(key)) {
+            LOG.error("Data loader {} of translated mod {} failed; its data was not (re)loaded, the rest of the reload goes on: {}",
+                    listener.getName(), owner, cause.toString(), cause);
+        }
+        return null;
+    }
+
+    /** The guarded loader; keeps NeoForge's condition context for loaders that read it. */
+    private static final class Guarded extends ContextAwareReloadListener implements PreparableReloadListener {
+        private final PreparableReloadListener wrapped;
+        private final String owner;
+
+        Guarded(PreparableReloadListener wrapped, String owner) {
+            this.wrapped = wrapped;
+            this.owner = owner;
+        }
+
+        @Override
+        public void injectContext(ICondition.IContext context, HolderLookup.Provider registryLookup) {
+            if (wrapped instanceof ContextAwareReloadListener aware) aware.injectContext(context, registryLookup);
+        }
+
+        @Override
+        public CompletableFuture<Void> reload(PreparationBarrier barrier, ResourceManager resources, ProfilerFiller preparationsProfiler,
+                ProfilerFiller reloadProfiler, Executor backgroundExecutor, Executor gameExecutor) {
+            // a loader that throws before or after the barrier: the barrier still has to be passed once, or the whole reload waits forever
+            boolean[] waited = {false};
+            PreparationBarrier counting = new PreparationBarrier() {
+                @Override
+                public <T> CompletableFuture<T> wait(T value) {
+                    waited[0] = true;
+                    return barrier.wait(value);
+                }
+            };
+            CompletableFuture<Void> future;
+            try {
+                future = wrapped.reload(counting, resources, preparationsProfiler, reloadProfiler, backgroundExecutor, gameExecutor);
+            } catch (RuntimeException | LinkageError e) {
+                failed(owner, wrapped, e);
+                return waited[0] ? CompletableFuture.completedFuture(null) : barrier.wait(null);
+            }
+            return future.handle((v, error) -> error == null ? CompletableFuture.<Void>completedFuture(null) : passBarrier(error, waited[0], barrier))
+                    .thenCompose(f -> f);
+        }
+
+        private CompletableFuture<Void> passBarrier(Throwable error, boolean waited, PreparationBarrier barrier) {
+            failed(owner, wrapped, error);
+            return waited ? CompletableFuture.completedFuture(null) : barrier.wait(null);
+        }
+
+        @Override
+        public String getName() {
+            return wrapped.getName();
+        }
+    }
+}

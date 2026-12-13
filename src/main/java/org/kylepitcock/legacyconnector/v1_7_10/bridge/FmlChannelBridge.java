@@ -136,8 +136,10 @@ public final class FmlChannelBridge {
         boolean server = context.player() instanceof ServerPlayer;
         var dispatcher = legacyconnector.v1_7_10.cpw.mods.fml.common.network.handshake.NetworkDispatcher.get(
                 legacyconnector.v1_7_10.net.minecraft.network.NetworkManager.mcc$of(context.connection()));
-        context.enqueueWork(() -> deliver(payload.channel(), payload.data(), server ? Side.SERVER : Side.CLIENT,
-                server ? new NetHandlerPlayServer((EntityPlayerMP) EntityBridge.wrap(context.player())) : NetHandlerPlayClient.INSTANCE, dispatcher));
+        Runnable delivery = () -> deliver(payload.channel(), payload.data(), server ? Side.SERVER : Side.CLIENT,
+                server ? new NetHandlerPlayServer((EntityPlayerMP) EntityBridge.wrap(context.player())) : NetHandlerPlayClient.INSTANCE, dispatcher);
+        // a player's packet is one explicit action: server-side handlers' reads load chunks as in 1.7.10 (World.MCC_LOAD_ON_READ)
+        context.enqueueWork(server ? () -> legacyconnector.v1_7_10.net.minecraft.world.World.mcc$loadingReads(delivery) : delivery);
     }
 
     /** Feeds raw bytes into a side's pipeline (also used for tile entity description packets). */

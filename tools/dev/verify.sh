@@ -6,6 +6,9 @@
 # again) and prints the full table at the end. `python tools/dev/verify/verify.py report --run <id>` rebuilds the table of a run (also a dead one) without running anything.
 # Test hooks: VERIFY_FAKE=<dir> reads <dir>/<suite>.log instead of resolving jars and starting a server; VERIFY_FAKE_DIE_AFTER=<n> exits abruptly after n suites run.
 # --list: dry run, only prints which jar each suite line resolves to (status ok|missing|setup, see tools/dev/verify/picker.py); starts nothing.
+# Speed: one Gradle run (writeServerSubTestLaunch) builds the game and writes the server's java command; each suite then starts that command
+# itself instead of a Gradle run of its own (~35 s each). The ticks left after the self tests run at full speed (-PautostopSprint).
+# VERIFY_GRADLE=1: a Gradle run per suite as before; VERIFY_SPRINT=0: no sprint. 1.2.5 suites (-Pmappings125) always run through Gradle.
 # Env: GRADLE_EXTRA (extra Gradle arguments, e.g. "-Pjfr=C:/tmp/a.jfr -PmsptLog=600 -PmemoryLog"), JAR_ROOT (main checkout holding the gitignored jar folders), AUTOSTOP (ticks, default 700), SUITE_TIMEOUT (seconds, default 900).
 set -u
 cd "$(dirname "$0")/../.."
@@ -62,6 +65,16 @@ if [ -n "$listonly" ]; then
 fi
 
 echo "verify run $RUN_ID at $REV${resume:+ (resumed)}: ${names[*]}" >&2
+sprint=(-PautostopSprint); [ "${VERIFY_SPRINT:-1}" = 0 ] && sprint=()
+LAUNCH=build/moddev/serverSubTestLaunch.txt; direct=""
+if [ -z "${VERIFY_FAKE:-}" ] && [ "${VERIFY_GRADLE:-}" != 1 ]; then
+  mkdir -p build/devtools
+  if ./gradlew writeServerSubTestLaunch "-PautostopTicks=$AUTOSTOP" ${sprint[@]+"${sprint[@]}"} ${GRADLE_EXTRA:-} > build/devtools/verify-launch-gradle.log 2>&1 && [ -s "$LAUNCH" ]; then
+    direct=1
+  else
+    echo "writeServerSubTestLaunch failed (build/devtools/verify-launch-gradle.log): one Gradle run per suite" >&2
+  fi
+fi
 idx=0
 for s in "${names[@]}"; do
   idx=$((idx+1))
@@ -117,7 +130,15 @@ for s in "${names[@]}"; do
   extra=(); for e in "${jars[@]}"; do [ "${e%%|*}" = "1.2.5" ] && extra=("-Pmappings125"); done
   glog="build/devtools/verify-$s-gradle.log"
   if [ -n "${LEGACYCONNECTOR_SHARED_CACHE:-}" ]; then echo "shared translation cache: $LEGACYCONNECTOR_SHARED_CACHE"; fi  # passed to the game as -Dlegacyconnector.sharedCache by build.gradle
-  ./gradlew runServerSubTest "-PsubTestDir=$D" "-PautostopTicks=$AUTOSTOP" ${extra[@]+"${extra[@]}"} ${GRADLE_EXTRA:-} > "$glog" 2>&1 &
+  if [ -n "$direct" ] && [ ${#extra[@]} -eq 0 ]; then
+    # the game directory is the working directory (the program arguments say --gameDir .); MSYS must not rewrite the Windows arguments
+    mapfile -t cmd < <(tr -d '\r' < "$LAUNCH")
+    cmd[0]="$(cygpath -u "${cmd[0]}")"
+    ( cd "$D" && while IFS= read -r kv; do [ -n "$kv" ] && export "$kv"; done < <(tr -d '\r' < "$ROOT/build/moddev/serverSubTestLaunchEnv.txt" 2>/dev/null)
+      MSYS2_ARG_CONV_EXCL='*' exec "${cmd[@]}" ) > "$glog" 2>&1 < /dev/null &
+  else
+    ./gradlew runServerSubTest "-PsubTestDir=$D" "-PautostopTicks=$AUTOSTOP" ${sprint[@]+"${sprint[@]}"} ${extra[@]+"${extra[@]}"} ${GRADLE_EXTRA:-} > "$glog" 2>&1 &
+  fi
   gpid=$!
   start=$SECONDS; timedout=""
   while kill -0 $gpid 2>/dev/null; do

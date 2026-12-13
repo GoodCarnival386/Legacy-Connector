@@ -12,7 +12,8 @@ import java.nio.IntBuffer;
 public class OpenGlHelper extends legacyconnector.v1_7_10.net.minecraft.client.renderer.OpenGlHelper {
     public static boolean nvidia, ati, arbMultitexture = false, arbTextureEnvCombine = false, arbShaders = org.kylepitcock.legacyconnector.core.glsl.LegacyPrograms.enabled(), arbVbo = false,
             extBlendFuncSeparate = false, vboSupportedAti = false;
-    public static boolean openGL14 = true, vboSupported = true, shadersAvailable = org.kylepitcock.legacyconnector.core.glsl.LegacyPrograms.enabled();
+    public static boolean openGL14 = true, vboSupported = true, shadersAvailable = org.kylepitcock.legacyconnector.core.glsl.LegacyPrograms.enabled(),
+            openGL21 = shadersAvailable;
     /** Legacy shaders run when {@code render.legacyShaders} is on (as reported by ContextCapabilities). */
     public static boolean shadersSupported = org.kylepitcock.legacyconnector.core.glsl.LegacyPrograms.enabled();
     public static int GL_FRAMEBUFFER = 36160, GL_RENDERBUFFER = 36161, GL_COLOR_ATTACHMENT0 = 36064, GL_DEPTH_ATTACHMENT = 36096,
@@ -105,6 +106,7 @@ public class OpenGlHelper extends legacyconnector.v1_7_10.net.minecraft.client.r
         GlCompat.glUniformMatrix4(location, transpose, values);
     }
 
+    /** Attribute locations of a legacy program: the translated shaders read fixed attributes, so a mod's own attribute has none (-1). */
     public static int glGetAttribLocation(int program, CharSequence name) {
         return GlCompat.glGetAttribLocation(program, name);
     }
@@ -130,6 +132,7 @@ public class OpenGlHelper extends legacyconnector.v1_7_10.net.minecraft.client.r
     // ------------------------------------------------------------------ framebuffer objects (1.12.2 names of the 1.7.10 helpers)
 
     public static void glBindFramebuffer(int target, int framebuffer) {
+        if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("OGH.glBindFramebuffer", target, framebuffer);
         func_153171_g(target, framebuffer);
     }
 

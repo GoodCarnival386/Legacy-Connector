@@ -143,7 +143,7 @@ final class Mixin1201 {
         if (targets.size() == 1) st.stringsMoved += ChatMixin1201.apply(node, targets.get(0));
         if (targets.size() == 1) {
             boolean stoodIn = false;
-            for (MethodNode m : node.methods) stoodIn |= standInRemovedStaticMember(m, targets.get(0), node.name, st);
+            for (MethodNode m : node.methods) stoodIn |= standInRemovedStaticMember(m, targets.get(0), node.name, st, t);
             // nothing left for Mixin to do in an interface that only held such accessors: leave it a plain interface (static helpers), out of the config
             if (stoodIn && node.methods.stream().allMatch(m -> (m.access & (org.objectweb.asm.Opcodes.ACC_ABSTRACT)) == 0 && (m.invisibleAnnotations == null || m.invisibleAnnotations.isEmpty()) && (m.visibleAnnotations == null || m.visibleAnnotations.isEmpty()))) {
                 st.droppedClasses.add(node.name);
@@ -214,10 +214,42 @@ final class Mixin1201 {
                 return 0;
             }
         }
+        // an @Overwrite whose target method is gone or reshaped fails the WHOLE mixin at apply time ("was not located in the target class"): the method alone goes
+        removeUnlocatedOverwrites(node, targets, new McHostIndex1201(h), st);
         // target proof: every injector against the 1.21.1 classes; added parameters re-signed, gone or unrepairable injections removed one by one
         int before = st.repair.handlersChanged;
         InjectionRepair.run(node, targets, new McHostIndex1201(h), hints, st.repair);
         return st.repair.handlersChanged - before;
+    }
+
+    private static final String OVERWRITE = "Lorg/spongepowered/asm/mixin/Overwrite;";
+
+    /**
+     * {@code @Overwrite} methods whose target is proven absent from the 1.21.1 class (no method of that name, or none with that descriptor): Mixin refuses the
+     * whole mixin class for one of them, so each is removed (the call sites of the mod keep linking to nothing; nobody calls an overwrite directly). Overwrites that
+     * name aliases, or whose class has several targets, stay: nothing is claimed.
+     */
+    static int removeUnlocatedOverwrites(ClassNode node, List<String> targets, org.kylepitcock.legacyconnector.loader.transform.mixin1201.HostIndex idx, Stats st) {
+        if (targets.size() != 1 || !idx.hasClass(targets.get(0))) return 0;
+        int removed = 0;
+        for (java.util.Iterator<MethodNode> it = node.methods.iterator(); it.hasNext(); ) {
+            MethodNode m = it.next();
+            AnnotationNode ow = find(m.invisibleAnnotations, OVERWRITE);
+            if (ow == null) ow = find(m.visibleAnnotations, OVERWRITE);
+            if (ow == null || ow.values != null && ow.values.contains("aliases")) continue;
+            org.kylepitcock.legacyconnector.loader.transform.mixin1201.HostIndex.Lookup lk = idx.methods(targets.get(0), m.name);
+            if (lk == null) continue;
+            String why = null;
+            if (lk.gone()) why = "method " + m.name + " does not exist in " + targets.get(0).replace('/', '.') + " (1.21.1)";
+            else if (!lk.declared().isEmpty() && !lk.declared().contains(m.desc)) why = "signature of " + m.name + m.desc + " changed in 1.21.1";
+            if (why == null) continue;
+            it.remove();
+            removed++;
+            st.repair.dropped++;
+            st.repair.droppedTargets.add("method\t" + targets.get(0) + "." + m.name + m.desc + "\t" + why + "\tOverwrite;");
+            st.repair.notes.add("Mixin " + node.name + ": @Overwrite " + m.name + m.desc + " dropped: " + why + " (that method keeps vanilla's behaviour; the rest of the mixin applies)");
+        }
+        return removed;
     }
 
     /**
@@ -270,6 +302,14 @@ final class Mixin1201 {
      * members in {@link #REMOVED_STATIC_MEMBERS} the annotation is dropped and the body calls the migrate helper, so callers keep working.
      */
     static boolean standInRemovedStaticMember(MethodNode m, String target, String mixinClass, Stats st) {
+        return standInRemovedStaticMember(m, target, mixinClass, st, null);
+    }
+
+    /**
+     * Also every static {@code @Invoker} of a Minecraft method that 1.21.1 lacks and the call table ({@code mc-calls.tsv}) already redirects to a static helper
+     * ({@code PotionBrewing.addMix} to {@code LegacyBrewing.addPotionMix}, ...): the invoker calls that helper, exactly as a plain call of the method would.
+     */
+    static boolean standInRemovedStaticMember(MethodNode m, String target, String mixinClass, Stats st, Mc1201Tables tables) {
         int acc = m.access;
         if ((acc & org.objectweb.asm.Opcodes.ACC_STATIC) == 0 || (acc & org.objectweb.asm.Opcodes.ACC_ABSTRACT) != 0) return false;
         boolean invoker = false;
@@ -283,11 +323,20 @@ final class Mixin1201 {
         if (!invoker && !m.desc.startsWith("()")) return false;
         String name = null;
         if (a.values != null) for (int i = 0; i + 1 < a.values.size(); i += 2) if ("value".equals(a.values.get(i)) && a.values.get(i + 1) instanceof String s) name = s;
+        if (name == null && invoker) name = invokerTargetName(m.name);
         if (name == null) return false;
+        String helperOwner = "org/kylepitcock/legacyconnector/v1_20_1/migrate/MiscCompat";
         String helper = REMOVED_STATIC_MEMBERS.get(target + "." + name);
+        if (helper == null && invoker && tables != null) {
+            Mc1201Tables.Call rule = tables.calls.get(target + "." + name + m.desc);
+            if (rule == null || rule.helper().startsWith("=") || rule.helperDesc() != null && !rule.helperDesc().equals(m.desc)) return false;
+            if (Boolean.TRUE.equals(McMembers1201.isStatic(target, name + m.desc))) return false; // the host still has it: Mixin applies the invoker
+            helperOwner = rule.helper().contains("/") ? rule.helper() : Mc1201Tables.HELPER_PACKAGE + rule.helper();
+            helper = rule.helperName();
+        }
         if (helper == null) return false;
         owner.remove(a);
-        st.standIns.put(mixinClass + "." + m.name + m.desc, helper + (invoker ? "" : ""));
+        st.standIns.put(mixinClass + "." + m.name + m.desc, helperOwner + "#" + helper);
         m.instructions.clear();
         m.tryCatchBlocks.clear();
         if (m.localVariables != null) m.localVariables.clear();
@@ -296,12 +345,22 @@ final class Mixin1201 {
             m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(t.getOpcode(org.objectweb.asm.Opcodes.ILOAD), slot));
             slot += t.getSize();
         }
-        m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, "org/kylepitcock/legacyconnector/v1_20_1/migrate/MiscCompat",
+        m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, helperOwner,
                 helper, invoker ? m.desc : "()Ljava/util/Map;", false));
         m.instructions.add(new org.objectweb.asm.tree.InsnNode(Type.getReturnType(m.desc).getOpcode(org.objectweb.asm.Opcodes.IRETURN)));
         m.maxStack = Math.max(slot, 2);
         m.maxLocals = slot;
         return true;
+    }
+
+    /** Mixin's default target of an {@code @Invoker} without a value: {@code invokeFoo}/{@code callFoo} invokes {@code foo}. */
+    private static String invokerTargetName(String method) {
+        for (String prefix : new String[] {"invoke", "call"}) {
+            if (method.length() > prefix.length() && method.startsWith(prefix) && Character.isUpperCase(method.charAt(prefix.length()))) {
+                return Character.toLowerCase(method.charAt(prefix.length())) + method.substring(prefix.length() + 1);
+            }
+        }
+        return null;
     }
 
     /**
@@ -341,8 +400,9 @@ final class Mixin1201 {
             if (!(in instanceof org.objectweb.asm.tree.MethodInsnNode mi) || mi.getOpcode() != org.objectweb.asm.Opcodes.INVOKESTATIC) continue;
             String helper = st.standIns.get(mi.owner + "." + mi.name + mi.desc);
             if (helper == null) continue;
-            mi.owner = "org/kylepitcock/legacyconnector/v1_20_1/migrate/MiscCompat";
-            mi.name = helper;
+            int hash = helper.indexOf('#');
+            mi.owner = hash < 0 ? "org/kylepitcock/legacyconnector/v1_20_1/migrate/MiscCompat" : helper.substring(0, hash);
+            mi.name = helper.substring(hash + 1);
             mi.itf = false;
             n++;
         }
@@ -993,6 +1053,11 @@ final class Mixin1201 {
             for (int i = 0; i + 1 < a.values.size(); i += 2) {
                 if ("require".equals(a.values.get(i)) && a.values.get(i + 1) instanceof Integer n && n > 0) {
                     a.values.set(i + 1, 0);
+                    ctx.st.requireRemoved++;
+                }
+                // allow = N (at most N injection points) throws when 1.21.1 offers more of the same shape: unlimited
+                if ("allow".equals(a.values.get(i)) && a.values.get(i + 1) instanceof Integer n && n >= 0) {
+                    a.values.set(i + 1, -1);
                     ctx.st.requireRemoved++;
                 }
             }

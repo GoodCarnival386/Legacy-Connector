@@ -31,6 +31,25 @@ public final class LegacyModContainer1710 extends legacyconnector.v1_7_10.cpw.mo
         active = container;
     }
 
+    /**
+     * Runs a mod's code outside its lifecycle events with that mod active, as when the mod ran it itself during its own init (class
+     * initializers the layer triggers later: biomes naming themselves {@code activeModContainer().getModId() + ":" + class}).
+     */
+    public static void runAs(LegacyModRecord record, Runnable code) {
+        ModContainer found = legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.instance().getIndexedModList().get(record.legacyId);
+        if (!(found instanceof LegacyModContainer1710 mod)) {
+            code.run();
+            return;
+        }
+        LegacyModContainer1710 previous = active;
+        active = mod;
+        try {
+            code.run();
+        } finally {
+            active = previous;
+        }
+    }
+
     public LegacyModRecord record() {
         return record;
     }

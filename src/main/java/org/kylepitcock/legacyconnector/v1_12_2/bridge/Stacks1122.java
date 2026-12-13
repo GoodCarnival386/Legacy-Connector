@@ -16,6 +16,9 @@ public final class Stacks1122 {
         if (stack == null || stack.isEmpty()) return net.minecraft.world.item.ItemStack.EMPTY;
         Item item = stack.getItem();
         net.minecraft.world.item.Item modern = ItemBridge1122.modern(item, stack.getMetadata());
+        // a mod's own plain item of later vanilla is the vanilla item (LaterVanilla1122)
+        net.minecraft.world.item.Item later = LaterVanilla1122.ITEMS.modern(item);
+        if (later != null) modern = later;
         // Forge's universal bucket (not a registered item): the modern bucket of the fluid in its tag
         if (modern == null && item instanceof legacyconnector.v1_12_2.net.minecraftforge.fluids.UniversalBucket) return FluidBridge1122.modernUniversalBucket(stack);
         if (modern == null) return net.minecraft.world.item.ItemStack.EMPTY;
@@ -67,6 +70,11 @@ public final class Stacks1122 {
             out.remove(DataComponents.WRITTEN_BOOK_CONTENT);
         if (modern == net.minecraft.world.item.Items.ENCHANTED_BOOK && tag != null)
             StoredEnchantments1122.toModern(tag.mcc$modern(), out);
+        // what 1.12 code enchanted (loot, trades, mob gear, rewards): the modern enchantments, so they glint and work
+        else if (tag != null && tag.mcc$modern().contains("ench", 9))
+            StoredEnchantments1122.enchToModern(tag.mcc$modern(), out);
+        if (tag != null && out.getItem() instanceof net.minecraft.world.item.SpawnEggItem) out = spawnEggToModern(tag.mcc$modern(), out);
+        if (item.mcc$vanillaModern != null) out = org.kylepitcock.legacyconnector.core.crossversion.CrossVersion.withForeignDamage("1.12.2", out, stack.getMetadata());
         for (Hook hook : HOOKS) out = hook.toModern(stack, out);
         return out;
     }
@@ -147,6 +155,29 @@ public final class Stacks1122 {
      * 1.12's writable book tags (pages) as the modern book components (written books: WrittenBooks1122): a book a mod writes or hands out (Thaumcraft's
      * dream journal) opened empty. Signed pages are JSON text components or plain strings. The tag itself stays for legacy code.
      */
+    /**
+     * 1.12's spawn egg was one item whose {@code EntityTag} named the entity (ItemMonsterPlacer.applyEntityIdToItemStack): the modern egg of that
+     * entity, or, for an entity without one, the egg with the entity in its entity data (which the modern egg spawns).
+     */
+    static net.minecraft.world.item.ItemStack spawnEggToModern(net.minecraft.nbt.CompoundTag data, net.minecraft.world.item.ItemStack out) {
+        if (!data.contains("EntityTag", 10)) return out;
+        var entityTag = data.getCompound("EntityTag").copy();
+        String id = entityTag.getString("id");
+        if (id.isEmpty()) return out;
+        String modernId = Registries1122.modernEntityId(id);
+        var key = net.minecraft.resources.ResourceLocation.tryParse(modernId);
+        var type = key == null ? null : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(key).orElse(null);
+        if (type == null) return out;
+        var egg = net.minecraft.world.item.SpawnEggItem.byId(type);
+        if (egg != null && egg != out.getItem()) out = out.transmuteCopy(egg, out.getCount());
+        entityTag.remove("id");
+        if (egg == null || !entityTag.isEmpty()) {
+            entityTag.putString("id", modernId);
+            out.set(DataComponents.ENTITY_DATA, CustomData.of(entityTag));
+        }
+        return out;
+    }
+
     public static void bookToModern(net.minecraft.nbt.CompoundTag data, net.minecraft.world.item.ItemStack out) {
         if (!data.contains("pages", 9)) return;
         var pages = data.getList("pages", 8);
@@ -289,6 +320,8 @@ public final class Stacks1122 {
 
     /** The legacy item a modern item stands for (null when it has none). */
     private static Item legacyOf(net.minecraft.world.item.Item item) {
+        Item later = LaterVanilla1122.ITEMS.legacy(item);
+        if (later != null) return later;
         if (item instanceof Legacy1122Item i) return i.legacy();
         if (item instanceof Legacy1122BlockItem b) return b.legacy();
         Object[] variant = Vanilla1122.legacyVariant(item);
@@ -374,6 +407,10 @@ public final class Stacks1122 {
         } else if (stack.getItem() instanceof Legacy1122BlockItem b) {
             legacy = b.legacy();
             meta = b.meta();
+        } else if (LaterVanilla1122.ITEMS.legacy(stack.getItem()) != null) {
+            // a vanilla item a mod's own plain item stands for (LaterVanilla1122): that mod item, so the mod's own checks match
+            legacy = LaterVanilla1122.ITEMS.legacy(stack.getItem());
+            meta = 0;
         } else {
             Object[] variant = Vanilla1122.legacyVariant(stack.getItem());
             legacy = variant != null ? (Item) variant[0] : Vanilla1122.legacyOf(stack.getItem());
@@ -383,7 +420,7 @@ public final class Stacks1122 {
                 if (bucket != null) return bucket;
                 // an item 1.12.2 never had (a post-1.12 vanilla item, a modern mod's): its legacy stand-in, so legacy code can hold, move and hand it back
                 standIn = true;
-                legacy = Vanilla1122.standIn(stack.getItem());
+                legacy = Vanilla1122.standIn(org.kylepitcock.legacyconnector.core.crossversion.CrossVersion.foreignBase("1.12.2", stack.getItem()));
             }
             meta = variant != null ? (Integer) variant[1] : 0;
         }
@@ -393,6 +430,10 @@ public final class Stacks1122 {
             // keeps the variant's subtype
         } else if (legacy.isDamageable() || stack.isDamageableItem()) {
             meta = stack.getDamageValue();
+        }
+        if (standIn) {
+            int foreign = org.kylepitcock.legacyconnector.core.crossversion.CrossVersion.foreignDamage("1.12.2", stack);
+            if (foreign >= 0) meta = foreign;
         }
         var mapId = stack.get(DataComponents.MAP_ID);
         if (mapId != null) meta = mapId.id();
@@ -414,6 +455,8 @@ public final class Stacks1122 {
         var potion = stack.get(DataComponents.POTION_CONTENTS);
         if (potion != null && isPotionItem(stack.getItem())) potionFromModern(potion, out);
         if (stack.getItem() == net.minecraft.world.item.Items.ENCHANTED_BOOK) StoredEnchantments1122.fromModern(stack, out);
+        // the item's modern enchantments (enchanting table, anvil, modern loot) as its ench list, which 1.12 code reads
+        else if (stack.isEnchanted() || stack.getComponentsPatch().get(DataComponents.ENCHANTMENTS) != null) StoredEnchantments1122.enchFromModern(stack, out);
         if (standIn) keepComponents(stack, out);
         else out.mcc$modernExtra = modernOnly(stack);
         out.mcc$capKey(stack);

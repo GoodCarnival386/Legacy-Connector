@@ -23,8 +23,24 @@ public class EntityLargeFireball extends EntityFireball {
     @Override
     protected void onImpact(MovingObjectPosition position) {
         if (!mcc$world().isRemote) {
-            mcc$world().createExplosion(this, mcc$get$posX(this), mcc$get$posY(this), mcc$get$posZ(this), field_92057_e, true);
+            if (position != null && position.entityHit != null) {
+                position.entityHit.attackEntityFrom(legacyconnector.v1_7_10.net.minecraft.util.DamageSource.causeFireballDamage(this, shootingEntity), 6.0F);
+            }
+            mcc$world().newExplosion(null, mcc$get$posX(this), mcc$get$posY(this), mcc$get$posZ(this), field_92057_e, true,
+                    mcc$world().getGameRules().getGameRuleBooleanValue("mobGriefing"));
             setDead();
         }
+    }
+
+    @Override
+    public void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        tag.setInteger("ExplosionPower", field_92057_e);
+    }
+
+    @Override
+    public void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        if (tag.hasKey("ExplosionPower", 99)) field_92057_e = tag.getInteger("ExplosionPower");
     }
 }

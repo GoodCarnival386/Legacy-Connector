@@ -239,6 +239,20 @@ public final class Forge1201Transformer {
         return name;
     }
 
+    /** A Forge class named in a JavaScript coremod: its NeoForge 1.21.1 class (the coremod patches the real class, never a shim facade). */
+    String mapScriptClass(String name) {
+        if (!name.startsWith("net/minecraftforge/")) return name;
+        String direct = classRenames.get(name);
+        if (direct != null) return direct;
+        int dollar = name.indexOf('$');
+        if (dollar > 0) {
+            String outer = classRenames.get(name.substring(0, dollar));
+            if (outer != null) return outer + name.substring(dollar);
+        }
+        for (String[] move : PACKAGE_MOVES) if (name.startsWith(move[0])) return move[1] + name.substring(move[0].length());
+        return name;
+    }
+
     /** A class of an isolated library that this jar does not define: the library tables of the native build do not apply to it. */
     private boolean isForeignIsolated(String owner) {
         return owner != null && !plan.isEmpty() && !ownClasses.contains(owner) && plan.mapClass(VER, owner) != null;
@@ -666,6 +680,10 @@ public final class Forge1201Transformer {
             } else {
                 mixinResigned = Mixin1201.apply(node, srg, hierarchy, Mc1201Tables.get(), mixinStats, this::mapClass);
             }
+            // the mod's mixin config plugin runs in Mixin's own bootstrap: its failures are contained (MixinPluginGuard1201)
+            int pluginGuarded = MixinPluginGuard1201.apply(node);
+            if (pluginGuarded > 0) result.notes.add("Mixin config plugin " + node.name + ": " + pluginGuarded + " callback(s) guarded (a failure is logged and answers 'no mixin applies', it no longer stops the game)");
+            mixinResigned += pluginGuarded;
             migrated.put(node, containedHandlers + vertexBridges + mixinResigned + viaCalls + changed.total() + palladiumChanges + palladiumAddonPackChange
                     + palladiumWidgetButtonChange + palladiumMixinChange + palladiumCrossbowChange + palladiumCrossbowApiChange + palladiumLootChange
                     + palladiumAccessoryScreenChange + palladiumAddonPackCheckboxChange
@@ -1015,6 +1033,8 @@ public final class Forge1201Transformer {
                 if (n.indexOf('/') < 0 && n.endsWith(".json") && looksLikeMixinConfig(e.getValue())) cfgRename.put(n, SideBySide.mixinConfigName(n, suffix));
             }
         }
+        java.util.Set<String> coremodScripts = JsCoremods1201.scripts(other.get("META-INF/coremods.json"));
+        int coremodsConverted = 0;
         for (var e : other.entrySet()) {
             String name = e.getKey();
             if (LegacyJarTransformer.isSignatureFile(name)) continue;
@@ -1062,9 +1082,15 @@ public final class Forge1201Transformer {
                 if (!plan.isEmpty()) json = relocateMixinConfig(json, ownUnit);
                 data = Mixin1201.config(json, mixinStats.droppedClasses, null).getBytes(StandardCharsets.UTF_8);
                 name = cfgRename.getOrDefault(name, name);
+            } else if (coremodScripts.contains(name)) {
+                String script = new String(data, StandardCharsets.UTF_8);
+                String converted = JsCoremods1201.convert(script, this::mapScriptClass, srg);
+                if (!converted.equals(script)) coremodsConverted++;
+                data = converted.getBytes(StandardCharsets.UTF_8);
             }
             outResources.put(name, data);
         }
+        if (coremodsConverted > 0) result.notes.add("JavaScript coremods: " + coremodsConverted + " script(s) use NeoForge's ASMAPI, NeoForge class names and Mojang member names");
         if (!plan.isEmpty()) {
             outResources = new LinkedHashMap<>(plan.rewriteResources(VER, outResources));
             if (ownUnit) dropDanglingProviders(outResources, outClasses.keySet());
@@ -1114,7 +1140,7 @@ public final class Forge1201Transformer {
         if (dataStats.total() > 0) result.notes.add("Data and resources converted to the 1.21.1 formats: " + dataStats);
         int[] shaderFiles = {0};
         outResources = new LinkedHashMap<>(Shaders1201.convertAll(outResources, shaderFiles));
-        if (shaderFiles[0] > 0) result.notes.add("Core shaders given the 1.20.1 fog_distance overload: " + shaderFiles[0] + " file(s)");
+        if (shaderFiles[0] > 0) result.notes.add("Core shaders given the 1.20.1 fog_distance overload or blend entry: " + shaderFiles[0] + " file(s)");
         FunctionConverter1201.Stats functionStats = new FunctionConverter1201.Stats();
         outResources = new LinkedHashMap<>(FunctionConverter1201.convertAll(outResources, functionStats));
         if (functionStats.changedFiles > 0) {
@@ -1512,6 +1538,13 @@ public final class Forge1201Transformer {
             out.append(line).append('\n');
         }
         flushDependency(out, block, inDependency);
+        // NeoForge refuses a mod file without a top-level license ("Missing license"); Forge 1.13-1.20 templates left in older jars often had none
+        if (!Pattern.compile("(?m)^\\s*license\\s*=").matcher(topLevel(text)).find()) {
+            int firstTable = out.indexOf("\n[");
+            String license = "license=\"All rights reserved\" # not declared by the mod; added by Legacy Connector\n";
+            if (firstTable < 0) out.append(license);
+            else out.insert(firstTable + 1, license);
+        }
         // a Forge mods.toml may already declare its [[mixins]] (NeoForge reads the table too): a second entry fails with "Decoration with key 'fabric-modId' already exists"
         Set<String> declared = new HashSet<>();
         Matcher declaredMixins = Pattern.compile("\\[\\[mixins\\]\\][^\\[]*?config\\s*=\\s*[\"']([^\"']+)[\"']", Pattern.DOTALL).matcher(text);
@@ -1520,6 +1553,12 @@ public final class Forge1201Transformer {
             if (!declared.contains(config)) out.append("\n[[mixins]]\nconfig=\"").append(config).append("\"\n");
         }
         return out.toString();
+    }
+
+    /** The part of a toml before its first table header (its top-level keys). */
+    private static String topLevel(String text) {
+        Matcher m = Pattern.compile("(?m)^\\s*\\[").matcher(text);
+        return m.find() ? text.substring(0, m.start()) : text;
     }
 
     private static String soleDeclaredModId(String text) {

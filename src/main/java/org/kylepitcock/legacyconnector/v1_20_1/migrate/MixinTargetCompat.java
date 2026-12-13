@@ -153,4 +153,26 @@ public final class MixinTargetCompat {
     public static int chunkZ(net.minecraft.world.level.ChunkPos pos) {
         return pos.z;
     }
+
+    private static final java.util.Set<String> PLUGIN_FAILURES = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** A guarded mixin config plugin callback threw ({@code MixinPluginGuard1201}): logged once per callback, the callback answers "nothing applies". */
+    public static void pluginFailed(Throwable error, String callback) {
+        if (PLUGIN_FAILURES.add(callback)) {
+            System.err.println("[LegacyConnector] mixin config plugin callback " + callback + " threw " + error + "; the mod's mixins of that config are skipped, the game continues");
+            error.printStackTrace();
+        }
+    }
+
+    /** The old {@code Map<Enchantment, Integer>} parameter of {@code EnchantmentHelper.setEnchantments}, rebuilt from 1.21.1's {@code ItemEnchantments}. */
+    public static java.util.Map<LegacyEnchantment, Integer> enchantmentMap(net.minecraft.world.item.enchantment.ItemEnchantments enchantments) {
+        java.util.Map<LegacyEnchantment, Integer> map = new java.util.LinkedHashMap<>();
+        if (enchantments != null) for (var e : enchantments.entrySet()) map.put(LegacyEnchantment.of(e.getKey()), e.getIntValue());
+        return map;
+    }
+
+    /** 1.20.1's {@code Player.disableShield(boolean becauseOfAxe)}: 1.21.1 disables a shield only for an axe hit, so the flag is always true. */
+    public static boolean shieldDisabledByAxe() {
+        return true;
+    }
 }
