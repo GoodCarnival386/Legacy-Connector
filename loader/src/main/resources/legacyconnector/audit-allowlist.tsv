@@ -7,3 +7,5 @@ call-to-stub	*ColorizerFoliage.getFoliageColor*	the constant is the vanilla valu
 vfield-read-constant	*GameSettings.mcc$get$anaglyph*	anaglyph 3D does not exist on 1.21.1; always off is the right answer
 vfield-read-constant	*GameSettings.mcc$get$fboEnable*	framebuffers are always on in 1.21.1
 vfield-write-dropped	*GameSettings.mcc$set$fboEnable*	framebuffers are always on in 1.21.1; the legacy switch has nothing to turn off
+call-to-constant-stub	v1_7_10:net/minecraft/entity/Entity.getCollisionBorderSize*	virtual call: a hosted mod entity answers with its own override (the host forwards it to getPickRadius); 0.1 is the 1.7.10 default for everything else
+call-to-constant-stub	v1_7_10:net/minecraft/entity/Entity.canAttackWithItem*	virtual call: a hosted mod entity answers with its own override (the host forwards it to skipAttackInteraction); true is the 1.7.10 default
