@@ -30,8 +30,19 @@ public final class LegacyShaderSources {
         Matcher v = VERSION.matcher(source);
         int version = v.find() ? Integer.parseInt(v.group(1)) : 110;
         if (version < 150) return true;
-        // 150 and above only when it still uses the removed built-ins (some mods declare 150 and keep texture2D)
-        return LEGACY_NAMES.matcher(stripComments(source)).find();
+        // 150 and above only when it still uses the removed built-ins (some mods declare 150 and keep texture2D). A name the source defines
+        // itself is not the built-in: core-profile code from a shader pipeline (Iris, its packs) brings its own ftransform() or texture2D macro
+        String body = stripComments(source);
+        Matcher m = LEGACY_NAMES.matcher(body);
+        while (m.find()) if (!definesItself(body, m.group(1))) return true;
+        return false;
+    }
+
+    /** Whether {@code body} defines {@code name} itself: a function with a body ({@code vec4 ftransform() { ... }}) or a macro. */
+    static boolean definesItself(String body, String name) {
+        String n = Pattern.quote(name);
+        return Pattern.compile("(?m)^[ \\t]*#[ \\t]*define[ \\t]+" + n + "\\b").matcher(body).find()
+                || Pattern.compile("\\b[A-Za-z_][A-Za-z0-9_]*[ \\t\\r\\n]+" + n + "[ \\t]*\\([^)]*\\)[ \\t\\r\\n]*\\{").matcher(body).find();
     }
 
     private static String stripComments(String s) {
