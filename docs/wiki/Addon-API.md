@@ -26,7 +26,10 @@ jar. Addons are ordinary NeoForge mods that compile against the API and the NeoF
   `LegacySupportTest` fails when the support matrix below differs from the one in the code. Additions only: API 0.3 added to 0.2 and changed nothing
   (`LegacyVersion.VB1_7_3`, `LegacyApi.versionOf` / `versionOfNamespace` / `failedMods`, `LegacyMod.missingDependencies` / `failedPhase` (default methods),
   `LegacyAddon.onLegacyModFailed` (default method), `LegacyModFailedEvent`, `LegacyFluids`, `LegacyTabs`, `LegacySupport`,
-  `LegacyCapabilities.INVENTORY_ITEMS_B173`, Beta support in the conversions and numeric id lookups).
+  `LegacyCapabilities.INVENTORY_ITEMS_B173`, Beta support in the conversions and numeric id lookups). API 0.4 adds the read-only ore dictionary view
+  (`LegacyOreDictionary`), the tool material data (`LegacyToolMaterials`) and inter-mod messages (`LegacyAddon.onLegacyInterMod`, `LegacyImc`,
+  `LegacyInterModEvent`, the new phase `LegacyPhase.INTER_MOD`, which sits between `DISCOVERED` and `REGISTERED`: an addon that switches over all phases
+  must handle it).
 
 ## Getting the API
 
@@ -75,7 +78,10 @@ Exceptions in a callback are logged and do not stop the game or other addons.
         |  last RegisterEvent
         v
  DISCOVERED        all legacy mods known, none constructed       onLegacyModsDiscovered / LegacyModsDiscoveredEvent
-        |  legacy construction, preInit, [1.12.2 registry events], init, IMC, postInit, deferred registrations
+        |  legacy construction, preInit, [1.12.2 registry events], init
+        v
+ INTER_MOD (0.4)   before the legacy IMC delivery                onLegacyInterMod(LegacyImc) / LegacyInterModEvent
+        |  IMC delivery, postInit, deferred registrations
         v
  REGISTERED        legacy content registered, registries open    onLegacyRegistered / LegacyRegistrationFinishedEvent
         |  RegisterCapabilitiesEvent                             registerCapabilities(LegacyCapabilities)
@@ -90,11 +96,11 @@ works for mods that are not addons), then runs actions queued with `LegacyApi.ru
 ### The lifecycle per platform
 
 Every platform goes through the same three phase boundaries: `LegacyLifecycle` calls `AddonHost.enter(phase)` once per game launch for all
-legacy mods together (a pack with mods of several versions still gets one `DISCOVERED`, one `REGISTERED` and one `LOAD_COMPLETE`).
+legacy mods together (a pack with mods of several versions still gets one `DISCOVERED`, one `INTER_MOD`, one `REGISTERED` and one `LOAD_COMPLETE`).
 
 | Platform | `DISCOVERED` | Between `DISCOVERED` and `REGISTERED` | `REGISTERED` | `LOAD_COMPLETE` |
 | --- | --- | --- | --- | --- |
-| 1.7.10, 1.6.4, 1.5.2, 1.4.7 (one platform, the 1.7.10 one) | before any constructor | construction, preInit, init, IMC, postInit | after the deferred registrations (block items, recipes, fluids, creative tabs) | after the legacy `loadComplete`, in `FMLCommonSetupEvent` work |
+| 1.7.10, 1.6.4, 1.5.2, 1.4.7 (one platform, the 1.7.10 one) | before any constructor | construction, preInit, init, then `INTER_MOD` (0.4), IMC, postInit | after the deferred registrations (block items, recipes, fluids, creative tabs) | after the legacy `loadComplete`, in `FMLCommonSetupEvent` work |
 | 1.12.2 (`Platform1122`) | same | also posts FML's `RegistryEvent.Register<T>` events after preInit | same | same |
 | Beta 1.7.3 (`PlatformB173`) | same | the `BaseMod` constructors (they register content), then `ModsLoaded()` runs as the postInit step; Beta has no preInit or init step | same | same |
 | Forge 1.20.1 (in place) | right after the last registry event, only the ids of the mods are known | none: the mods are NeoForge mods and registered through their own events already | immediately after `DISCOVERED` | same |
@@ -118,11 +124,11 @@ Use REGISTERED only when the legacy mod must see your data before its own loadCo
 
 | Class | Purpose |
 | --- | --- |
-| `LegacyApi` | `mods()`, `mods(version)`, `failedMods()`, `mod(id)`, `isLoaded(id)`, `hasLegacyMods()`, `phase()`, `runWhen(phase, action)`, `classOf(modId, className)`, `versionOf(object)`, `versionOfNamespace(ns)`, `API_VERSION` ("0.3") |
+| `LegacyApi` | `mods()`, `mods(version)`, `failedMods()`, `mod(id)`, `isLoaded(id)`, `hasLegacyMods()`, `phase()`, `runWhen(phase, action)`, `classOf(modId, className)`, `versionOf(object)`, `versionOfNamespace(ns)`, `API_VERSION` ("0.4") |
 | `LegacyMod` | `id()`, `legacyId()`, `name()`, `version()`, `minecraftVersion()`, `failed()`, `failureMessage()`, `classLoader()`, `classOf(name)`, `instance()`, `file()`, `missingDependencies()`, `failedPhase()` |
 | `LegacyVersion` | `V1_4_7`, `V1_5_2`, `V1_6_4`, `V1_7_10`, `V1_12_2`, `VB1_7_3` (id `b1.7.3`), `V1_20_1`, `V1_2_5` (alpha, on by default; declared last); `id()`, `family()` (1.2.5 and 1.4.7 to 1.6.4 share the 1.7.10 shim), `usesNumericIds()`, `isInPlace()` (1.20.1), `isBeta()` |
-| `LegacyPhase` | `NOT_STARTED`, `DISCOVERED`, `REGISTERED`, `LOAD_COMPLETE` |
-| `LegacyAddon` | the entry point (see above): `priority`, `requiredLegacyMods`, `onLegacyModsDiscovered`, `onLegacyRegistered`, `onLegacyLoadComplete`, `onLegacyModFailed`, `registerCapabilities` |
+| `LegacyPhase` | `NOT_STARTED`, `DISCOVERED`, `INTER_MOD` (0.4), `REGISTERED`, `LOAD_COMPLETE` |
+| `LegacyAddon` | the entry point (see above): `priority`, `requiredLegacyMods`, `onLegacyModsDiscovered`, `onLegacyRegistered`, `onLegacyLoadComplete`, `onLegacyModFailed`, `onLegacyInterMod` (0.4), `registerCapabilities` |
 | `LegacyAccess` | reflection on legacy objects: `invokeStatic`, `invoke`, `newInstance`, `getStatic`, `getField`, `setField`, `setStatic`, `isInstance`, `hasMethod` |
 | `LegacyItems` | `toLegacy(ItemStack, version)`, `fromLegacy(Object)`, `oreName(TagKey<Item>)` (the ore dictionary name of a common tag: `c:nuggets/copper` -> `nuggetCopper`) |
 | `LegacyBlocks` | `legacyBlock`, `legacyMeta`, `legacyState` (1.12.2), `fromLegacy`, `fromLegacyState`, `legacyTile(BlockEntity)`, `legacyTile(Level, BlockPos)`, `tileVersion`, `versionOf` |
@@ -131,8 +137,11 @@ Use REGISTERED only when the legacy mod must see your data before its own loadCo
 | `LegacyCapabilities` | `forTile(modId, className, capability, adapter)`, `forAnyTile(capability, adapter)`, adapter constants |
 | `LegacyFluids` | `modernFluid(legacyFluid)`, `legacyFluid(modern, version)`, `fromLegacy(legacyFluidStack)`, `toLegacy(FluidStack, version)`, `bucketOf(legacyFluid)` (added in 0.3) |
 | `LegacyTabs` | `modernTab(legacyTab)` -> creative tab id, `modernTabs(mod)` (added in 0.3) |
+| `LegacyOreDictionary` | read-only ore dictionary view (0.4): `names(version)`, `stacks(oreName, version)`, `namesOf(ItemStack)`, `iconOf(ItemStack)` |
+| `LegacyToolMaterials` | `of(version)` -> `Material(name, harvestLevel, uses, efficiency, damage, enchantability, repairItem)` (0.4) |
+| `LegacyImc` | `send(targetLegacyModId, key, String | CompoundTag | ItemStack)` -> boolean (0.4); handed to `onLegacyInterMod` |
 | `LegacySupport` | the support matrix as data: `of(Feature, LegacyVersion)` -> `Support(level, note)` with `Level` `WORKS` / `LIMITED` / `NO_OP` / `NOT_APPLICABLE` (added in 0.3) |
-| `event.*` | `LegacyModsDiscoveredEvent`, `LegacyRegistrationFinishedEvent`, `LegacyLoadCompleteEvent`, `LegacyModFailedEvent` (mod, phase, message, missing dependencies) |
+| `event.*` | `LegacyModsDiscoveredEvent`, `LegacyRegistrationFinishedEvent`, `LegacyLoadCompleteEvent`, `LegacyModFailedEvent` (mod, phase, message, missing dependencies), `LegacyInterModEvent` (0.4, `imc()`) |
 
 ### Calling a legacy mod: `LegacyAccess`
 
@@ -179,6 +188,35 @@ is whatever the mod registered with `FluidContainerRegistry`; a 1.12.2 fluid wit
 registered when legacy loading ends (the lookups return empty before). Beta 1.7.3 has no fluids and no tab objects: `LegacyFluids` answers empty
 and `LegacyTabs.modernTabs(mod)` returns the one tab made for the mod. `versionOf` tells 1.4.7, 1.5.2 and 1.6.4 apart from 1.7.10 by the mod that
 owns a registry id or class loader; for a plain shim object it can only answer the shim's family (1.7.10).
+
+### Ore dictionary, tool materials, inter-mod messages (API 0.4)
+
+```java
+// ore dictionary: modern stacks of what legacy mods registered (valid from REGISTERED on)
+List<ItemStack> ingots = LegacyOreDictionary.stacks("ingotCopper", LegacyVersion.V1_7_10);
+List<String> names = LegacyOreDictionary.namesOf(someStack);          // [] for vanilla and modern items
+Optional<ResourceLocation> icon = LegacyOreDictionary.iconOf(someStack); // "ic2:itemIngotCopper" (1.4.7 to 1.7.10 only)
+
+// tool materials of the version, vanilla first, incl. EnumHelper additions
+for (LegacyToolMaterials.Material m : LegacyToolMaterials.of(LegacyVersion.V1_7_10)) { ... }
+
+// messages to legacy mods, as FMLInterModComms.sendMessage would
+@Override public void onLegacyInterMod(LegacyImc imc) {
+    imc.send("ThermalExpansion", "ThermalExpansion:CrucibleRecipe", tag);   // CompoundTag becomes the NBTTagCompound
+}
+```
+
+- `LegacyOreDictionary`: 1.4.7 to 1.7.10 (and 1.2.5) share the 1.7.10 shim's one dictionary, so each of those versions gives the same answer; 1.12.2 has its own;
+  1.20.1 (tags) and Beta answer empty. A wildcard-metadata registration resolves to damage 0 (each metadata variant is its own modern item); the
+  dictionary includes the entries the layer adds for vanilla and modern ore blocks, exactly what the mods see. `iconOf` reads the name a mod gave
+  with `setTextureName`; 1.12.2 names textures in model files, so it answers empty there.
+- `LegacyToolMaterials.of`: the enum constants in order (`WOOD`, `STONE`, `IRON`, `EMERALD`/`DIAMOND`, `GOLD`, then mods' additions). `repairItem` is `ItemStack.EMPTY`
+  when the material names none. `damage` is the attack bonus (in 1.12.2 `getAttackDamage`).
+- `onLegacyInterMod` runs in the new phase `INTER_MOD` after the legacy mods' init (their own messages are already queued, so an addon's come after theirs) and
+  before the delivery, which happens per mod right after (the mod's `IMCEvent`, after every mod's init and before any postInit, as in FML). The message sender
+  is `"legacyconnector"`. Targets are legacy mod ids as declared or their NeoForge ids; a Forge 1.20.1 mod gets a NeoForge `InterModComms` message. `send` answers false for
+  an unknown or failed target, for Beta (no IMC), and after the phase ended; `LegacyImc` is only valid during the phase. Without legacy mods the phase
+  is not entered (like the others).
 
 ### Capabilities
 
@@ -282,6 +320,10 @@ to rewrite this block).
 | `LegacyFluids.modernFluid` / `legacyFluid` / `fromLegacy` / `toLegacy` | yes | yes | yes | yes | yes | n.a. (Beta has no fluid registry) | yes (the fluid is modern already) | yes |
 | `LegacyFluids.bucketOf` | limited (buckets registered with the container registry) | limited (buckets registered with the container registry) | limited (buckets registered with the container registry) | limited (buckets registered with the container registry) | yes (also generated buckets) | n.a. (Beta has no fluid registry) | yes (the fluid's bucket item) | limited (buckets registered with the container registry) |
 | `LegacyTabs.modernTab` / `modernTabs` | yes | yes | yes | yes | yes | limited (one tab per mod, no tab objects) | yes (the tab itself) | yes |
+| `LegacyOreDictionary.names` / `stacks` / `namesOf` (API 0.4) | yes (the 1.7.10 dictionary) | yes (the 1.7.10 dictionary) | yes (the 1.7.10 dictionary) | yes | yes | n.a. (Beta has no ore dictionary) | n.a. (item tags, no ore dictionary) | yes (the 1.7.10 dictionary) |
+| `LegacyOreDictionary.iconOf` (API 0.4) | yes (`setTextureName`) | yes (`setTextureName`) | yes (`setTextureName`) | yes (`setTextureName`) | no-op (textures are named in model files) | n.a. (Beta has no ore dictionary) | n.a. (item tags, no ore dictionary) | yes (`setTextureName`) |
+| `LegacyToolMaterials.of` (API 0.4) | yes (the 1.7.10 enum) | yes (the 1.7.10 enum) | yes (the 1.7.10 enum) | yes (incl. `EnumHelper` additions) | yes (incl. additions) | n.a. (a fixed vanilla enum) | n.a. (native `Tier`) | yes (the 1.7.10 enum) |
+| `LegacyAddon.onLegacyInterMod` / `LegacyImc` / `LegacyPhase.INTER_MOD` (API 0.4) | yes | yes | yes | yes | yes | n.a. (Beta has no inter-mod messages) | limited (sent through NeoForge `InterModComms`) | yes |
 
 <!-- support-matrix:end -->
 

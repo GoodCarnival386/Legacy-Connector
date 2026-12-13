@@ -5,3 +5,4 @@
 - **Chisel connected textures (1.12.2):** the CTM mod's `ctm` texture type is converted for Continuity.
 - **OreSpawn (1.7.10):** the Villages dimension builds villages again, Mining dimension terrain matches 1.7.10, Utopia no longer gets overworld monsters.
 - **1.20.1:** many more mods start (Botania, Prehistoric Fauna, Alex's Caves, Roundabout, Wither Storm, Mana and Artifice, Vanimals) after fixes to mixin and data translation.
+- **Addon API 0.4:** add-ons can read the legacy ore dictionary (`LegacyOreDictionary`), the tool materials legacy mods define (`LegacyToolMaterials`) and send inter-mod messages to legacy mods (`LegacyAddon.onLegacyInterMod`, new phase `LegacyPhase.INTER_MOD`). Unit-tested only, not tried with a real add-on in a game yet.
