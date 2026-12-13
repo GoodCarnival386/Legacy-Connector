@@ -15,7 +15,7 @@ import audit_report  # noqa: E402
 
 # (id, title, regex over "<Simple.Class.member>" ; kinds are not part of the key)
 FIELD_KINDS = {"field-read-never-updated", "field-write-never-read", "vfield-read-never-updated", "vfield-read-constant", "vfield-write-dropped"}
-ENTITY = r"(Entity\w*|PathNavigate\w*|PathEntity|EntityAI\w*|InventoryPlayer|FoodStats|PlayerCapabilities|EntityTrackerEntry|IThrowableEntity|IExtendedEntityProperties|IEntityMultiPart|EntityDamageSource|DamageSource|IMob|IAnimals)"
+ENTITY = r"(Entity(?!Renderer|FX)\w*|PathNavigate\w*|PathEntity|EntityAI\w*|InventoryPlayer|FoodStats|PlayerCapabilities|EntityTrackerEntry|IThrowableEntity|IExtendedEntityProperties|IEntityMultiPart|EntityDamageSource|DamageSource|IMob|IAnimals)"
 # (id, title, regex over "<Class.member>", only for these kinds ("f" = field kinds, "m" = the rest, "" = both))
 PACKAGES = [
     ("P1", "Entity, AI and pathing hooks the hosts never fire", "^" + ENTITY + r"\.", "m"),
@@ -32,6 +32,7 @@ PACKAGES = [
     ("P12", "Commands", r"^(ICommand\w*|CommandBase|CommandHandler)\.", ""),
     ("P13", "FML and Forge plumbing (loading, registries, events, crash, reflection targets)", r"^(FMLCommonHandler|ProgressManager|FMLClientHandler|GameData|FMLControlledNamespacedRegistry|EntityRegistry|LoadController|EventBus|ASMEventHandler|RenderingRegistry|FMLModContainer|ForgeVersion|ForgeModContainer|DummyModContainer|FMLLaunchHandler|LaunchClassLoader|FMLDeobfuscatingRemapper|IModGuiFactory|IFMLLoadingPlugin|OreDictionary|ICrashCallable|IEarlyMixinLoader|ILateMixinLoader|GL11Guard|LanguageRegistry|GameRegistry|NBT\w*|ObfuscationReflectionHelper|ReflectionHelper)\b", ""),
     ("P15", "Other mods' API interfaces the layer does not call (Waila, Forestry, MineTweaker, ...)", r"^$never$", ""),
+    ("P16", "Reflection onto members the shim lacks or only fakes", r"^$never$", ""),
     ("P14", "Other", r".*", ""),
 ]
 _COMPILED = [(i, t, re.compile(rx), kinds) for i, t, rx, kinds in PACKAGES]
@@ -52,6 +53,8 @@ def simple(member):
 
 def package_of(member, kind=""):
     key = simple(member)
+    if kind.startswith("reflection-"):
+        return "P16"
     if "codechicken/nei" in member or "mezz/jei" in member:
         return "P10"
     field = kind in FIELD_KINDS
@@ -81,7 +84,7 @@ def main():
     agg = collections.defaultdict(lambda: collections.defaultdict(lambda: collections.defaultdict(lambda: [set(), 0, set()])))
     for ver, (mods, rows) in per.items():
         for kind, member, names, sites, _ in rows:
-            if kind == "field-write-self-read":
+            if kind in ("field-write-self-read", "override-shim-only"):
                 continue
             pid = package_of(member, kind)
             e = agg[pid][ver][(simple(member), kind)]
