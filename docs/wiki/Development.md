@@ -466,6 +466,40 @@ The same test for the 1.12.2 shim: 1.12.2's real `Block*`/`Item*`/`TileEntity*` 
   modern stem folds, boxes that read the world, leaves (opaque and solid on the oracle server, which renders fast graphics),
   and oracle copies that compare `this` with `Blocks.X` (ore drops, the axe on vines).
 
+## Modern vanilla oracle (1.16.5 to 1.21.1)
+
+What vanilla Minecraft itself answers, for every version from 1.16.5 to 1.21.1, so stand-ins of removed classes (enchantment classes, `Material`,
+damage sources, creative tabs) are written from the version they replace instead of from memory, and so the differences between versions can be
+looked up.
+
+- Build: `sh tools/dev/oracle/build_modern_oracle.sh [version ...]` (default 1.16.5 1.18.2 1.19.2 1.20.1 1.21.1).
+  - `fetch_modern.py` downloads Mojang's dedicated server jar and official server mappings of each version, checked against the SHA-1 of
+    Mojang's version manifest, into `build/devtools/mojang/<version>/`. From 1.18 the jar is a bundler: its inner jar and libraries are unpacked.
+  - `RemapMojang.java` remaps the jar to Mojang's names (members looked up along the class hierarchy).
+  - `ModernOracle.java` boots it headless (`Bootstrap.bootStrap()`, no world) and writes `build/devtools/oracle/modern-<version>.tsv`, about
+    10 s and 100,000 to 160,000 answers per version. It uses reflection only, so one source serves every version.
+  - The jars and the answers are Mojang's game and data: they stay in `build/devtools`, are never committed and never shipped.
+- What is asked:
+  - Every public no-argument getter of the registry objects (blocks, block states, items, item stacks, enchantments, mob effects, entity
+    types, attributes, potions, sound events, and the rest of the built-in registries) that returns a value. Getters that take only a level
+    and a position get an empty level and the origin.
+  - Their fields of value types, and one level into value objects (block properties, food, entity dimensions).
+  - Enchantments: costs per level, compatibility, and the items each one can enchant.
+  - The static tables of the classes 1.21.1 dropped or changed: `Material`, `MaterialColor`/`MapColor`, `SoundType`, `DamageSource`, `Foods`,
+    `Tiers`, `ArmorMaterials`, `CreativeModeTab`/`CreativeModeTabs`, `EnchantmentCategory`, `MobType`.
+  - The data files that replaced code (damage types, enchantments, trims, chat types, banner patterns), and the file count per data folder.
+  - A registry object prints as its id and a named constant as `Material:STONE`, so a 1.19.2 block's material reads as one.
+- Read it with `python -I tools/dev/oracle/compare_modern.py`:
+  - `get <kind> <id> [query-regex]` shows one object across the versions (`get enchantment minecraft:looting Cost`,
+    `get block minecraft:oak_planks material|destroyTime`, `get static:DamageSource IN_FIRE`).
+  - `report <out.md>` lists, per neighbouring pair of versions, the objects added and removed, the getters and fields that appeared or went
+    away, and the answers that changed.
+  - `stand-ins <version> <file.tsv>` checks expected answers (same four columns) against one version.
+- First result (2026-12-13): the 22 enchantment stand-ins added for 1.20.1 match vanilla 1.20.1. Three older ones did not and were fixed:
+  knockback's minimum cost (20 per level, not 25), piercing's maximum cost (always 50) and loyalty's minimum cost (5 + 7 per level).
+- Query names are Mojang's names of each version, so a renamed getter shows as one query gone and one new. The oracle is vanilla without
+  Forge's patches, like the 1.7.10 and 1.12.2 oracles.
+
 ## Rendering oracle (GL emulation against a CPU reference)
 
 The legacy GL calls go through an emulation (`RenderContext`, the shim's `GL11`..`GL30`, 1.12.2's `GlStateManager`, the Tessellators,
