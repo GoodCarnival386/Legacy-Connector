@@ -565,8 +565,17 @@ public final class MiscCompat {
         return net.minecraft.world.entity.SpawnPlacementTypes.NO_RESTRICTIONS;
     }
 
-    /** {@code LivingEntity.getMobType()}, answered from the entity type tags that replaced {@code MobType}. */
+    /** {@code LivingEntity.getMobType()}: a mod entity's own override, else the entity type tags that replaced {@code MobType}. */
     public static LegacyMobType getMobType(LivingEntity entity) {
+        if (entity instanceof LegacyMobTypeSource source) {
+            LegacyMobType own = source.getMobType();
+            if (own != null) return own;
+        }
+        return superMobType(entity);
+    }
+
+    /** {@code super.getMobType()} in a mod override: the tags only (the override itself must not run again). */
+    public static LegacyMobType superMobType(LivingEntity entity) {
         net.minecraft.world.entity.EntityType<?> type = entity.getType();
         if (type.is(net.minecraft.tags.EntityTypeTags.UNDEAD)) return LegacyMobType.UNDEAD;
         if (type.is(net.minecraft.tags.EntityTypeTags.ARTHROPOD)) return LegacyMobType.ARTHROPOD;
@@ -923,8 +932,13 @@ public final class MiscCompat {
         return entity.canChangeDimensions(entity.level(), entity.level());
     }
 
-    /** {@code Entity.getMyRidingOffset()}: replaced by the vehicle's attachment points; no offset here. */
+    /** {@code Entity.getMyRidingOffset()}: a mod entity's override (it feeds the vehicle attachment point), else none (the attachment points replaced it). */
     public static double myRidingOffset(Entity entity) {
+        return entity instanceof LegacyMyRidingOffsetSource source ? source.getMyRidingOffset() : 0.0D;
+    }
+
+    /** {@code super.getMyRidingOffset()} in a mod override. */
+    public static double superMyRidingOffset(Entity entity) {
         return 0.0D;
     }
 

@@ -381,6 +381,8 @@ public final class MiddleCompat {
 
     /** {@code AttributeModifier.getId()}: the UUID a 1.20.1 modifier was built from (a fresh stable one for modifiers made natively). */
     public static java.util.UUID modifierUuid(AttributeModifier modifier) {
+        if (modifier.id().equals(net.minecraft.world.item.Item.BASE_ATTACK_DAMAGE_ID)) return EntityCompat.baseAttackDamageUuid();
+        if (modifier.id().equals(net.minecraft.world.item.Item.BASE_ATTACK_SPEED_ID)) return EntityCompat.baseAttackSpeedUuid();
         String path = modifier.id().getPath();
         if (path.startsWith("modifier/")) {
             try {
