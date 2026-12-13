@@ -1031,7 +1031,13 @@ public final class Mc1201Migration {
             castClientReceiver(m, call, rule.owner());
         }
         if (call.getOpcode() != Opcodes.INVOKESTATIC && hd.startsWith("(Ljava/lang/Object;") && call.desc.startsWith("()")) dropReceiverCast(m, call);
-        m.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, rule.helper(), rule.helperName(), hd, false));
+        MethodInsnNode replaced = new MethodInsnNode(Opcodes.INVOKESTATIC, rule.helper(), rule.helperName(), hd, false);
+        m.instructions.set(call, replaced);
+        // a helper that cannot name the library type it returns (the layer does not compile against it) answers Object: the caller gets its own type back
+        if (helperReturn.getSort() == Type.OBJECT && helperReturn.getInternalName().equals("java/lang/Object")
+                && oldReturn.getSort() == Type.OBJECT && !oldReturn.getInternalName().equals("java/lang/Object")) {
+            m.instructions.insert(replaced, new TypeInsnNode(Opcodes.CHECKCAST, oldReturn.getInternalName()));
+        }
         return true;
     }
 

@@ -143,6 +143,32 @@ class Library1201TablesTest implements Opcodes {
         }
     }
 
+    /** A helper that answers Object (the layer cannot name GeckoLib's types) gets the caller's own type back with a cast, or the verifier rejects the class. */
+    @Test
+    void molangVariableCallGetsAHelperAndACastToTheCallersType() {
+        ClassNode n = new ClassNode();
+        n.version = V17;
+        n.access = ACC_PUBLIC;
+        n.name = "mod/Sampler";
+        n.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "go", "(Lsoftware/bernie/geckolib/core/molang/MolangParser;)V", null, null);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.LdcInsnNode("query.x"));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, "software/bernie/geckolib/core/molang/MolangParser", "getVariable",
+                "(Ljava/lang/String;)Lsoftware/bernie/geckolib/core/molang/LazyVariable;", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxStack = 2;
+        m.maxLocals = 1;
+        n.methods.add(m);
+        Mc1201Migration.apply(n, new Mc1201Hierarchy());
+        MethodInsnNode helper = null;
+        for (var in : m.instructions) if (in instanceof MethodInsnNode c) helper = c;
+        assertEquals("molangVariable", helper.name);
+        assertEquals(INVOKESTATIC, helper.getOpcode());
+        assertEquals(org.objectweb.asm.Opcodes.CHECKCAST, helper.getNext().getOpcode());
+    }
+
     @Test
     void nativeLibraryJarIsSkippedOnlyWhenTheModernBuildIsInstalled() {
         LegacyJar jar = new LegacyJar(Path.of("architectury-9.2.14-forge.jar"));
