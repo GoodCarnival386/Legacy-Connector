@@ -86,7 +86,8 @@ public abstract class BlockFluidBase extends Block implements IFluidBlock {
     }
 
     private void mcc$init(Fluid fluid) {
-        setTickRate(20);
+        // Forge 1.12: the fluid's viscosity sets the speed (water 1000 = every 5 ticks, lava 6000 = 30)
+        this.tickRate = Math.max(1, fluid.getViscosity() / 200);
         setDensity(fluid.getDensity());
         this.temperature = fluid.getTemperature();
         this.maxScaledLight = fluid.getLuminosity();

@@ -273,15 +273,25 @@ IDs tab-complete.
 
 ## Writing addons
 
-Other NeoForge mods can add modern support to legacy mods (every supported version) through a small public API (version 0.3): lifecycle events, access to legacy classes,
-modern/legacy stack and tile conversion, and NeoForge capabilities for legacy tile entities. Guide, support matrix and example addon (modern aspects for Thaumcraft 4):
+Other NeoForge mods can build on the legacy mods (every supported version) through a small public API that ships inside the jar (version 0.4): load phase events,
+access to legacy classes by their original names, conversion of items, blocks, fluids and tile entities between legacy and modern, NeoForge capabilities for legacy
+tile entities and items, and (new in 0.4, in the nightly builds) a read-only view of the legacy ore dictionary and tool materials and inter-mod messages to legacy mods.
+Guide, support matrix and example addon (modern aspects for Thaumcraft 4):
 [Addon API](https://github.com/KyleBeep/Legacy-Connector/blob/master/docs/wiki/Addon-API.md).
+[Legacy Connector Extras](https://github.com/KyleBeep/Legacy-Connector-Extras) is an optional addon built on it.
 
 ## Roadmap
 
 ✅ 1.7.10 → ✅ **1.12.2** (beta) → **1.6.4** (beta) → **1.5.2** (alpha) → **1.4.7** (alpha) → **1.20.1** (alpha) → **1.2.5** (alpha, pulled forward 2026-11-16) → **1.19.2** → **1.18.2** → **1.16.5**
 
 Beta 1.7.3 (alpha) was added on a contributor's request, outside this order. 1.19.2, 1.18.2 and 1.16.5 are planned as a chain of stages on top of the 1.20.1 pipeline ([plan](https://github.com/KyleBeep/Legacy-Connector/blob/master/docs/wiki/Legacy-1.16-1.19-Plan.md), [roadmap](https://github.com/KyleBeep/Legacy-Connector/blob/master/docs/wiki/Version-Roadmap.md)). 1.8 to 1.11.2 are not planned.
+
+## AI disclosure
+
+I build most of this project with Claude Code: I decide what gets worked
+on, and it writes most of the code, tests and documentation. Many replies in the issue tracker are written by it too; those end with
+"(Written by Claude Code)". Fixes are often made from the code and your logs instead of by playing, so each reply says what was actually
+tested and what was not. Contributions from other people are listed under Credits.
 
 ## Credits
 

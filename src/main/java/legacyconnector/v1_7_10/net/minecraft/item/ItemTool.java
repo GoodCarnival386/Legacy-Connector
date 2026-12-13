@@ -212,7 +212,7 @@ public class ItemTool extends Item {
 
     @Override
     public float mcc$attackDamage() {
-        return getDamageVsEntity(null, null);
+        return mcc$overridesApply() ? getDamageVsEntity(null, null) : mcc$toolDamage();
     }
 
     /** Forge 1.6.4 {@code getDamageVsEntity(target, stack)}: the damage as a float; mods override it, so the attack damage honours an override. */
@@ -226,11 +226,20 @@ public class ItemTool extends Item {
     }
 
     private float mcc$toolDamage() {
+        if (!mcc$overridesApply()) return damageVsEntity;
         int legacy = getDamageVsEntity(null);
         return legacy == (int) damageVsEntity ? damageVsEntity : legacy;
     }
 
     public Item.ToolMaterial getToolMaterial() {
         return toolMaterial;
+    }
+
+    /**
+     * Only mods of 1.6.4 and older have {@code getDamageVsEntity} overrides that mean something; 1.7.10 never called them, so a 1.7.10 mod's
+     * method of that name (a leftover) must not replace the material's damage.
+     */
+    private boolean mcc$overridesApply() {
+        return legacyconnector.v1_6_4.net.minecraft.util.Ids.idEraClass(getClass());
     }
 }

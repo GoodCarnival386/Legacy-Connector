@@ -485,3 +485,4 @@ net/minecraft/advancements/critereon/EntityFlagsPredicate	ANY	Lnet/minecraft/adv
 net/minecraft/world/level/block/entity/BeaconBlockEntity	BEACON_EFFECTS	[[Lnet/minecraft/world/effect/MobEffect;	-	Ljava/util/List;	Round17Compat.beaconEffects
 net/neoforged/neoforge/common/loot/LootModifierManager	GSON_INSTANCE	Lcom/google/gson/Gson;	-	none	MiscCompat.lootModifierGson
 net/minecraft/world/level/storage/loot/functions/ApplyBonusCount	FORMULAS	Ljava/util/Map;	-	none	Round11Compat.legacyFormulas
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	DEBUG_PATHFINDING_PACKET	Lnet/minecraft/resources/ResourceLocation;	-	none	FacadeCompat.debugPathfindingChannel

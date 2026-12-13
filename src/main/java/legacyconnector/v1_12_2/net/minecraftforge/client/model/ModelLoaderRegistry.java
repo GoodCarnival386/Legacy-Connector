@@ -258,7 +258,18 @@ public class ModelLoaderRegistry {
          */
         @Override
         public java.util.Collection<ResourceLocation> getTextures() {
-            if (location == null || location instanceof ModelResourceLocation) return com.google.common.collect.ImmutableList.of();
+            if (location == null) return com.google.common.collect.ImmutableList.of();
+            if (location instanceof ModelResourceLocation variant) {
+                java.util.Set<ResourceLocation> own = new java.util.LinkedHashSet<>(org.kylepitcock.legacyconnector.v1_12_2.client.OrphanVariants1122.textures(variant));
+                if (textures != null) {
+                    for (String texture : textures.values()) {
+                        if (texture != null && !texture.isEmpty() && !texture.startsWith("#")) {
+                            try { own.add(new ResourceLocation(texture)); } catch (RuntimeException ignored) { }
+                        }
+                    }
+                }
+                return com.google.common.collect.ImmutableList.copyOf(own);
+            }
             java.util.Set<ResourceLocation> out = new java.util.LinkedHashSet<>();
             if (textures != null) {
                 for (String texture : textures.values()) {

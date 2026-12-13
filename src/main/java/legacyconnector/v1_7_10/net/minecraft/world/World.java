@@ -535,7 +535,8 @@ public class World implements IBlockAccess {
         // refused by both, and the generator then failed on the missing tile entity of the refused ore, losing the rest of its chunk.
         if (!state.isAir() && current.is(Blocks.BEDROCK) && !state.is(Blocks.BEDROCK)) return !deep;
         // shifted mode: the shifted pass keeps the ore writes only, the normal pass everything but them (no cell cut through a vein)
-        if (shifted) return deep ? !ore : ore;
+        // (an ore vein is kept by one of the two passes as a whole, see OreSpread)
+        if (shifted) return org.kylepitcock.legacyconnector.core.worldgen.OreSpread.refuse(ore, false, deep, ore && org.kylepitcock.legacyconnector.core.worldgen.OreSpread.natural(x, y, z));
         // The deep pass above modern 0 (the crossing band) shares the cells of the normal pass there, keyed by modern height.
         int ky = deep && p.getY() >= 0 ? p.getY() : y;
         boolean toDeep = (cellHash(x >> 3, ky >> 3, z >> 3) & 1) == 0;
@@ -1036,12 +1037,34 @@ public class World implements IBlockAccess {
         boolean placed = lvl().setBlock(p, state, flags);
         if (placed && lvl() instanceof net.minecraft.server.level.WorldGenRegion region) {
             mcc$fixSnowy(region, p, before, state);
+            mcc$tickGeneratedFluid(region, p, state);
             ensureGeneratedBlockEntity(region, p, state);
             org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.updateRedstoneWhenLoaded(region.getLevel(), p, state);
             // an unchanged block is no placement (1.7.10 returned false), and a callback writing itself again would not end
             if (before != state) mcc$generatedBlockAdded(block, x, y, z);
         }
         return placed;
+    }
+
+    /**
+     * 1.7.10's liquids scheduled their first flow tick in {@code onBlockAdded}, which ran in world generation too; a generation region runs
+     * no placement callbacks, so a source a generator set beside open air (a spring column on a cliff, a pit of lava) never flowed. Scheduled
+     * only for a liquid with an open side, as a flow has nowhere to go otherwise.
+     */
+    public static void mcc$tickGeneratedFluid(net.minecraft.server.level.WorldGenRegion region, BlockPos p, BlockState state) {
+        if (!(state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock)) return;
+        var fluid = state.getFluidState();
+        if (fluid.isEmpty()) return;
+        boolean open = false;
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+            if (d == net.minecraft.core.Direction.UP) continue;
+            BlockPos n = p.relative(d);
+            if (region.hasChunkAt(n) && region.getBlockState(n).isAir()) {
+                open = true;
+                break;
+            }
+        }
+        if (open) region.scheduleTick(p, fluid.getType(), fluid.getType().getTickDelay(region));
     }
 
     private static final java.util.Map<Class<?>, Boolean> GENERATED_ON_ADDED = new java.util.concurrent.ConcurrentHashMap<>();

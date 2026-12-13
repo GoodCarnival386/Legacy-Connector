@@ -177,7 +177,8 @@ public final class LegacyDimensions {
     public static ResourceKey<Level> alias(ResourceKey<Level> key) {
         if (key == null) return null;
         Integer id = plainIdOf(key.location());
-        if (id == null || !plainKey(id)) return null;
+        // a named dimension's old plain key is an alias too (a world saved before the dimension had a name); unknown ids give null
+        if (id == null || !DimensionManager.mcc$registered(id)) return null;
         ResourceKey<Level> current = levelKey(id);
         return current.location().equals(key.location()) ? null : current;
     }

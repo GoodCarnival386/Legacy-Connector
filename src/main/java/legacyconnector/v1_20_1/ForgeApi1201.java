@@ -55,9 +55,29 @@ public final class ForgeApi1201 {
         org.slf4j.LoggerFactory.getLogger("LegacyConnector/Events").debug("Listener ignored (its event belongs to the other bus): {}", e.getMessage());
     }
 
+    /**
+     * Registers a listener wrapped by the load guard. The bus finds a lambda's event type from the lambda's own class, which the wrapper would hide
+     * (it would resolve to the abstract {@code Event}), so the type is resolved on the mod's listener first. An unresolvable one is registered unwrapped.
+     */
+    @SuppressWarnings("unchecked")
+    private static <T extends net.neoforged.bus.api.Event> void addGuarded(net.neoforged.bus.api.IEventBus bus, net.neoforged.bus.api.EventPriority priority,
+            boolean receiveCanceled, java.util.function.Consumer<T> listener) {
+        Class<?> type = null;
+        try {
+            type = net.jodah.typetools.TypeResolver.resolveRawArgument(java.util.function.Consumer.class, listener.getClass());
+        } catch (RuntimeException | LinkageError e) {
+            // fall through to the unwrapped registration
+        }
+        if (type != null && type != net.jodah.typetools.TypeResolver.Unknown.class && net.neoforged.bus.api.Event.class.isAssignableFrom(type)) {
+            bus.addListener(priority, receiveCanceled, (Class<T>) type, org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), listener));
+        } else {
+            bus.addListener(priority, receiveCanceled, listener);
+        }
+    }
+
     public static <T extends net.neoforged.bus.api.Event> void addListenerSafe(net.neoforged.bus.api.IEventBus bus, java.util.function.Consumer<T> listener) {
         try {
-            bus.addListener(org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), listener));
+            addGuarded(bus, net.neoforged.bus.api.EventPriority.NORMAL, false, listener);
         } catch (IllegalArgumentException e) {
             if (!wrongBus(e)) throw e;
             ignoredWrongBus(e);
@@ -100,7 +120,7 @@ public final class ForgeApi1201 {
     public static <T extends net.neoforged.bus.api.Event> void addListenerSafe(net.neoforged.bus.api.IEventBus bus, net.neoforged.bus.api.EventPriority priority,
             java.util.function.Consumer<T> listener) {
         try {
-            bus.addListener(priority, org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), listener));
+            addGuarded(bus, priority, false, listener);
         } catch (IllegalArgumentException e) {
             if (!wrongBus(e)) throw e;
             ignoredWrongBus(e);
@@ -110,7 +130,7 @@ public final class ForgeApi1201 {
     public static <T extends net.neoforged.bus.api.Event> void addListenerSafe(net.neoforged.bus.api.IEventBus bus, net.neoforged.bus.api.EventPriority priority,
             boolean receiveCanceled, java.util.function.Consumer<T> listener) {
         try {
-            bus.addListener(priority, receiveCanceled, org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), listener));
+            addGuarded(bus, priority, receiveCanceled, listener);
         } catch (IllegalArgumentException e) {
             if (!wrongBus(e)) throw e;
             ignoredWrongBus(e);
