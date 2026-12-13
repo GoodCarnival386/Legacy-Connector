@@ -643,3 +643,5 @@ com/teamabnormals/blueprint/core/util/registry/ItemSubRegistryHelper	createItem	
 com/teamabnormals/blueprint/core/util/registry/ItemSubRegistryHelper	createSpawnEggItem	(Ljava/lang/String;Ljava/util/function/Supplier;II)Lnet/minecraftforge/registries/RegistryObject;	=args	0,1,2,3	(Ljava/lang/String;Ljava/util/function/Supplier;II)Lnet/neoforged/neoforge/registries/DeferredItem;
 com/teamabnormals/blueprint/core/util/registry/SoundSubRegistryHelper	createSoundEvent	(Ljava/lang/String;)Lnet/minecraftforge/registries/RegistryObject;	=args	0	(Ljava/lang/String;)Lnet/neoforged/neoforge/registries/DeferredHolder;
 # END generated (Blueprint)
+# A 1.20.1 library mixin accessor that its 1.21.1 build dropped or reshaped (the accessor interface is applied to Minecraft, so its call is the Minecraft member)
+net/bettercombat/mixin/client/MinecraftClientAccessor	getEntityRenderDispatcher	()Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;	MiscCompat	minecraftEntityRenderDispatcher	(Ljava/lang/Object;)Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;

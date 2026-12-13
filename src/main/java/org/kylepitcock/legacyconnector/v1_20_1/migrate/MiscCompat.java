@@ -951,4 +951,8 @@ public final class MiscCompat {
         if (provider instanceof legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.CapabilityProvider<?> cp) return (net.minecraft.nbt.CompoundTag) handle.invoke(cp);
         return null;
     }
+    /** A library mixin accessor {@code getEntityRenderDispatcher()} that is applied to Minecraft: the Minecraft member itself. */
+    public static net.minecraft.client.renderer.entity.EntityRenderDispatcher minecraftEntityRenderDispatcher(Object minecraft) {
+        return net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher();
+    }
 }
