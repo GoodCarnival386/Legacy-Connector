@@ -36,6 +36,7 @@ public final class LegacyProgramShader extends ShaderInstance {
     private final Map<String, Integer> realLocations = new HashMap<>();
     private final boolean usesFog, usesLights, usesSamplerUnits;
     private final int colorAttribute, normalAttribute;
+    private float alphaRef = -1.0F;
     private final TreeSet<Integer> boundUnits = new TreeSet<>();
 
     private LegacyProgramShader(ResourceProvider provider, ResourceLocation name, VertexFormat format, LegacyPrograms.Program program,
@@ -59,7 +60,7 @@ public final class LegacyProgramShader extends ShaderInstance {
     static LegacyProgramShader create(LegacyPrograms.Program p, GlslTranslator.Linked l, VertexFormat format) throws IOException {
         RenderSystem.assertOnRenderThread();
         String name = "lcprog" + p.id + "_" + COUNTER.incrementAndGet();
-        String vs = l.vertex(), fs = l.fragment();
+        String vs = l.vertex(), fs = GlslTranslator.withAlphaTest(l.fragment());
         String all = vs + fs;
         StringBuilder uniforms = new StringBuilder();
         for (String m : new String[] {"ModelViewMat", "ProjMat", "TextureMat"}) {
@@ -81,6 +82,11 @@ public final class LegacyProgramShader extends ShaderInstance {
             return b == null ? Optional.empty() : Optional.of(new Resource(pack, () -> new ByteArrayInputStream(b)));
         };
         return new LegacyProgramShader(provider, ResourceLocation.fromNamespaceAndPath("legacyconnector", name), format, p, l);
+    }
+
+    /** The fixed-function alpha test of the next draws: the reference alpha has to be above, negative for no test. */
+    public void alphaRef(float ref) {
+        alphaRef = ref;
     }
 
     @Override
@@ -108,6 +114,7 @@ public final class LegacyProgramShader extends ShaderInstance {
         Integer l = realLocations.get(name);
         if (l == null) {
             l = GL20.glGetUniformLocation(getId(), name);
+            if (l < 0) l = GL20.glGetUniformLocation(getId(), GlslTranslator.RENAMED + name); // a name GLSL 1.50 took
             realLocations.put(name, l);
         }
         return l;
@@ -116,6 +123,7 @@ public final class LegacyProgramShader extends ShaderInstance {
     private void upload() {
         if (colorAttribute >= 0) GL30.glVertexAttrib4f(colorAttribute, 1f, 1f, 1f, 1f);
         if (normalAttribute >= 0) GL30.glVertexAttrib4f(normalAttribute, 0f, 0f, 1f, 0f);
+        set("lc_AlphaRef", alphaRef);
         if (usesFog) uploadFog();
         if (usesLights) uploadLights();
         Map<String, Integer> sampler = usesSamplerUnits ? new HashMap<>() : null;
@@ -180,7 +188,8 @@ public final class LegacyProgramShader extends ShaderInstance {
     }
 
     private static int textureId(Object tex, int unit) {
-        if (tex instanceof Integer i) return i;
+        // a name that is no texture (deleted since) is an error to bind on the core profile
+        if (tex instanceof Integer i) return i != 0 && org.lwjgl.opengl.GL11.glIsTexture(i) ? i : 0;
         if (tex instanceof ResourceLocation rl) {
             var t = Minecraft.getInstance().getTextureManager().getTexture(rl);
             return t == null ? 0 : t.getId();

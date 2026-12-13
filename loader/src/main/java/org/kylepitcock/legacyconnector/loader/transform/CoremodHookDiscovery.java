@@ -56,6 +56,24 @@ public final class CoremodHookDiscovery {
             return duplicate ? next + "_dup" : next;
         }
 
+        /**
+         * The field of the patched class the transformer stores the hook's result into ({@code putfield} right after the call, e.g. a field the same
+         * transformer added), as {@code <simple class name>.<field>} (the run time's state key of an added field), or "" when the result goes elsewhere.
+         */
+        public String store() {
+            int at = added.indexOf("invokestatic " + owner + "." + name + desc);
+            if (at < 0 || at + 1 >= added.size() || desc.endsWith(")V")) return "";
+            int dot = site.indexOf('.');
+            if (dot <= 0) return "";
+            String cls = site.substring(0, dot);
+            String prefix = "putfield " + cls + ".";
+            String next = added.get(at + 1);
+            if (!next.startsWith(prefix)) return "";
+            String rest = next.substring(prefix.length());
+            int space = rest.indexOf(' ');
+            return space <= 0 ? "" : cls.substring(cls.lastIndexOf('/') + 1) + "." + rest.substring(0, space);
+        }
+
         @Override
         public String toString() {
             return site + " -> " + owner + "." + name + desc;

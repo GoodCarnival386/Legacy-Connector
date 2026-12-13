@@ -1,5 +1,8 @@
 package org.kylepitcock.legacyconnector.api;
 
+import java.util.Optional;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.kylepitcock.legacyconnector.api.internal.Convert;
 
@@ -27,5 +30,15 @@ public final class LegacyItems {
     /** The modern stack for a legacy one ({@code null} or an empty legacy stack give {@link ItemStack#EMPTY}). A copy for 1.12.2, the backing stack for 1.7.10 views. */
     public static ItemStack fromLegacy(Object legacyStack) {
         return Convert.itemFromLegacy(legacyStack);
+    }
+
+    /**
+     * The Forge ore dictionary name (1.7.10 and 1.12.2, and the older versions on the 1.7.10 shim) that stands for a common item
+     * tag: {@code c:nuggets/copper} gives {@code nuggetCopper}, {@code c:ingots/iron} {@code ingotIron}. Empty when the tag follows no
+     * convention the layer maps. A legacy recipe API that takes ore names (a {@code String} ingredient) then matches the tag's items,
+     * since the layer's ore dictionary answers such names from the tag. Added in API 0.3.
+     */
+    public static Optional<String> oreName(TagKey<Item> tag) {
+        return Optional.ofNullable(org.kylepitcock.legacyconnector.v1_7_10.bridge.OreDictBridge.oreNameFor(tag.location()));
     }
 }

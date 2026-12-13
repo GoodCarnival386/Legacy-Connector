@@ -92,13 +92,7 @@ public class ServerConfigurationManager {
     /** Runs the teleporter with block reads loading the chunks they touch (1.7.10 generated them on demand: portal searches scan 128 blocks). */
     private static void mcc$place(legacyconnector.v1_7_10.net.minecraft.world.Teleporter teleporter,
             legacyconnector.v1_7_10.net.minecraft.entity.Entity entity, double x, double y, double z, float yaw) {
-        Boolean before = legacyconnector.v1_7_10.net.minecraft.world.World.MCC_LOAD_ON_READ.get();
-        legacyconnector.v1_7_10.net.minecraft.world.World.MCC_LOAD_ON_READ.set(Boolean.TRUE);
-        try {
-            teleporter.placeInPortal(entity, x, y, z, yaw);
-        } finally {
-            legacyconnector.v1_7_10.net.minecraft.world.World.MCC_LOAD_ON_READ.set(before);
-        }
+        legacyconnector.v1_7_10.net.minecraft.world.World.mcc$loadingReads(() -> teleporter.placeInPortal(entity, x, y, z, yaw));
     }
 
     /**

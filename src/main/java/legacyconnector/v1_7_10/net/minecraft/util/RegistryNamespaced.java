@@ -96,6 +96,9 @@ public class RegistryNamespaced extends RegistrySimple implements Iterable<Objec
                 REPLACED_BY.put(value, original);
                 REPLACEMENT_NAMES.put(value, full);
                 REPLACEMENT_BY_NAME.put(full, value);
+                // a vanilla block or item swapped through the registry (LOTR's fence, leaves and cake, set into Blocks by reflection) stands
+                // for the vanilla one: it places the vanilla block, and the world reads back as it
+                org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaReplacement.adopt(value, original);
             }
             return old;
         }

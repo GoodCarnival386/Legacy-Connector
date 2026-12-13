@@ -19,6 +19,24 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 public final class AdvancementCompat {
     private AdvancementCompat() {}
 
+    /**
+     * 1.20.1's {@code new Advancement(id, parent, display, rewards, criteria, requirements, sendsTelemetry)}: the record with the
+     * parent's id and the requirement lists, in the holder that gives it its id. Mods build client-side stand-ins this way (an advancement
+     * query's answers made one for every reply, and each failed on the client thread).
+     */
+    public static AdvancementHolder newAdvancement(ResourceLocation id, @Nullable AdvancementHolder parent, @Nullable DisplayInfo display,
+            @Nullable net.minecraft.advancements.AdvancementRewards rewards, @Nullable Map<String, Criterion<?>> criteria,
+            @Nullable String[][] requirements, boolean sendsTelemetry) {
+        java.util.List<java.util.List<String>> lists = new java.util.ArrayList<>();
+        if (requirements != null) {
+            for (String[] any : requirements) if (any != null) lists.add(java.util.List.of(any));
+        }
+        Advancement advancement = new Advancement(java.util.Optional.ofNullable(parent).map(AdvancementHolder::id),
+                java.util.Optional.ofNullable(display), rewards == null ? net.minecraft.advancements.AdvancementRewards.EMPTY : rewards,
+                criteria == null ? Map.of() : criteria, new net.minecraft.advancements.AdvancementRequirements(lists), sendsTelemetry);
+        return new AdvancementHolder(id, advancement);
+    }
+
     public static LegacyAdvancementList clientList(ClientAdvancements advancements) {
         return new LegacyAdvancementList(advancements.getTree());
     }

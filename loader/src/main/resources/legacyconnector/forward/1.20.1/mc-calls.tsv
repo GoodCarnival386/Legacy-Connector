@@ -185,6 +185,7 @@ net/minecraft/world/entity/LivingEntity	dropExperience	()V	EntityCompat	dropExpe
 net/minecraft/world/entity/LivingEntity	getExperienceReward	()I	EntityCompat	xpReward
 net/minecraft/world/entity/Entity	getPassengersRidingOffset	()D	EntityCompat	passengersRidingOffset
 net/minecraft/world/entity/projectile/AbstractArrow	setKnockback	(I)V	EntityCompat	arrowSetKnockback
+net/minecraft/world/entity/projectile/AbstractArrow	getKnockback	()I	EntityCompat	arrowGetKnockback
 net/minecraft/world/entity/projectile/AbstractArrow	<init>	(Lnet/minecraft/world/entity/EntityType;DDDLnet/minecraft/world/level/Level;)V	=args	0,1,2,3,4,EntityCompat.noStack@0,EntityCompat.nullStack@0	(Lnet/minecraft/world/entity/EntityType;DDDLnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V
 net/minecraft/world/entity/projectile/AbstractArrow	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;)V	=args	0,1,2,EntityCompat.noStack@0,EntityCompat.nullStack@0	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V
 net/minecraft/world/item/Tier	getLevel	()I	EntityCompat	tierLevel
@@ -218,6 +219,7 @@ net/minecraft/world/level/block/PressurePlateBlock	<init>	(Lorg/kylepitcock/lega
 net/minecraft/world/level/block/LiquidBlock	<init>	(Ljava/util/function/Supplier;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	EntityCompat.fluidOf@0,1	(Lnet/minecraft/world/level/material/FlowingFluid;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 net/minecraft/world/item/BucketItem	<init>	(Ljava/util/function/Supplier;Lnet/minecraft/world/item/Item$Properties;)V	=args	EntityCompat.bucketFluid@0,1	(Lnet/minecraft/world/level/material/Fluid;Lnet/minecraft/world/item/Item$Properties;)V
 net/minecraft/world/level/block/FlowerBlock	<init>	(Ljava/util/function/Supplier;ILnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	EntityCompat.effectHolder@0,MiscCompat.intToFloat@1,2	(Lnet/minecraft/core/Holder;FLnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
+net/minecraft/world/level/block/WitherRoseBlock	<init>	(Lnet/minecraft/world/effect/MobEffect;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	HolderCompat.holder@0,8.0F,1	(Lnet/minecraft/core/Holder;FLnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 net/minecraft/world/level/block/entity/BlockEntity	saveWithFullMetadata	()Lnet/minecraft/nbt/CompoundTag;	BridgeHelpers	saveWithFullMetadata
 net/minecraft/world/level/block/Block	appendHoverText	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/BlockGetter;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V@special	BridgeHelpers	superAppendHoverText	(Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/BlockGetter;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V
 net/minecraft/core/HolderGetter$Provider	getLootTable	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/level/storage/loot/LootTable;	BridgeHelpers	lootTable
@@ -683,6 +685,7 @@ net/minecraft/client/gui/components/AbstractWidget	setTooltipDelay	(I)V	Round2Co
 net/minecraft/SharedConstants	filterText	(Ljava/lang/String;)Ljava/lang/String;	Round2Compat	filterText
 net/minecraft/client/gui/screens/Screen	renderDirtBackground	(Lnet/minecraft/client/gui/GuiGraphics;)V	Round2Compat	renderDirtBackground
 net/minecraft/client/multiplayer/ClientAdvancements	getAdvancements	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyAdvancementList;	AdvancementCompat	clientList
+net/minecraft/advancements/AdvancementHolder	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/advancements/AdvancementHolder;Lnet/minecraft/advancements/DisplayInfo;Lnet/minecraft/advancements/AdvancementRewards;Ljava/util/Map;[[Ljava/lang/String;Z)V	AdvancementCompat	newAdvancement
 net/minecraft/advancements/AdvancementHolder	getDisplay	()Lnet/minecraft/advancements/DisplayInfo;	AdvancementCompat	getDisplay
 net/minecraft/advancements/AdvancementHolder	getParent	()Lnet/minecraft/advancements/AdvancementHolder;	AdvancementCompat	getParent
 net/minecraft/advancements/AdvancementHolder	getCriteria	()Ljava/util/Map;	AdvancementCompat	getCriteria
@@ -908,6 +911,7 @@ net/neoforged/neoforge/common/util/BlockSnapshot	restore	(ZZ)Z	Round8Compat	rest
 net/neoforged/neoforge/event/entity/living/FinalizeSpawnEvent	getSpawnTag	()Lnet/minecraft/nbt/CompoundTag;	Round8Compat	spawnTag
 net/neoforged/neoforge/event/entity/player/ItemEntityPickupEvent$Post	getEntity	()Lnet/minecraft/world/entity/player/Player;	=	getPlayer
 net/neoforged/neoforge/event/entity/player/ItemEntityPickupEvent$Post	getStack	()Lnet/minecraft/world/item/ItemStack;	=	getOriginalStack
+net/neoforged/neoforge/event/entity/player/ItemEntityPickupEvent$Post	getOriginalEntity	()Lnet/minecraft/world/entity/item/ItemEntity;	=	getItemEntity
 net/minecraft/world/effect/MobEffectInstance	<init>	(Lnet/minecraft/world/effect/MobEffect;IIZZZLnet/minecraft/world/effect/MobEffectInstance;)V	Round8Compat	newEffectHidden
 net/minecraft/world/effect/MobEffectInstance	<init>	(Lnet/minecraft/world/effect/MobEffect;IIZZZLnet/minecraft/world/effect/MobEffectInstance;Ljava/util/Optional;)V	Round8Compat	newEffectFactor
 net/minecraft/world/item/crafting/RecipeManager	<init>	()V	Round8Compat	newRecipeManager	()Lnet/minecraft/world/item/crafting/RecipeManager;
@@ -1251,6 +1255,17 @@ net/minecraft/client/renderer/entity/EntityRenderDispatcher	cameraOrientation	()
 net/minecraft/client/renderer/entity/EntityRenderDispatcher	overrideCameraOrientation	(Lorg/joml/Quaternionf;)V	Round10ClientCompat	overrideCameraOrientation
 # Create/Destroy gap round: record accessor renamed
 net/minecraft/network/protocol/game/ServerboundSetCreativeModeSlotPacket	getSlotNum	()I	=	slotNum	()S
+com/mojang/serialization/Codec	unit	(Ljava/util/function/Supplier;)Lcom/mojang/serialization/Codec;	Round17Compat	codecUnit
+net/minecraft/advancements/critereon/EnchantmentPredicate	fromJsonArray	(Lcom/google/gson/JsonElement;)[Lnet/minecraft/advancements/critereon/EnchantmentPredicate;	Round17Compat	enchantmentPredicatesFromJson
+net/minecraft/advancements/critereon/NbtPredicate	fromJson	(Lcom/google/gson/JsonElement;)Lnet/minecraft/advancements/critereon/NbtPredicate;	Round17Compat	nbtPredicateFromJson
+net/minecraft/commands/CommandSourceStack	<init>	(Lnet/minecraft/commands/CommandSource;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec2;Lnet/minecraft/server/level/ServerLevel;ILjava/lang/String;Lnet/minecraft/network/chat/Component;Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/world/entity/Entity;ZLcom/mojang/brigadier/ResultConsumer;Lnet/minecraft/commands/arguments/EntityAnchorArgument$Anchor;Lnet/minecraft/commands/CommandSigningContext;Lnet/minecraft/util/TaskChainer;Ljava/util/function/IntConsumer;)V	Round17Compat	newCommandSourceStack
+net/minecraft/world/item/Item	getEnchantmentLevel	(Lnet/minecraft/world/item/ItemStack;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment;)I	Round17Compat	itemEnchantmentLevel
+net/minecraft/world/item/ItemStack	appendEnchantmentNames	(Ljava/util/List;Lnet/minecraft/nbt/ListTag;)V	Round17Compat	appendEnchantmentNames
+net/minecraft/world/item/ItemStack	getHideFlags	()I	Round17Compat	hideFlags
+net/minecraft/world/item/ItemStack	shouldShowInTooltip	(ILorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyTooltipPart;)Z	Round17Compat	shouldShowInTooltip
+net/minecraft/advancements/AdvancementHolder	getRewards	()Lnet/minecraft/advancements/AdvancementRewards;	Round18Compat	rewards
+net/minecraft/advancements/AdvancementRewards	serializeToJson	()Lcom/google/gson/JsonElement;	Round18Compat	rewardsToJson
+net/minecraft/client/renderer/LevelRenderer	hasRenderedAllChunks	()Z	=	hasRenderedAllSections
 # block classes that became abstract (they must name a codec): the mod gets a plain concrete one
 net/minecraft/world/level/block/BushBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	PlainBlocks1201	bush
 net/minecraft/world/level/block/BaseCoralPlantTypeBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	PlainBlocks1201	coralPlant

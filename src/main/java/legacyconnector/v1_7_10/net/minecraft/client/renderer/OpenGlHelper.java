@@ -21,6 +21,7 @@ public class OpenGlHelper {
 
     /** The unit later GL_TEXTURE_2D switches and binds apply to (emulated, see RenderContext.setActiveTexture). */
     public static void setActiveTexture(int unit) {
+        if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("OGH.setActiveTexture", unit);
         if (org.kylepitcock.legacyconnector.v1_7_10.client.DisplayLists.recording() && org.kylepitcock.legacyconnector.v1_7_10.client.DisplayLists.record(() -> setActiveTexture(unit))) return;
         RenderContext.setActiveTexture(unit);
     }
@@ -115,6 +116,7 @@ public class OpenGlHelper {
 
     /** Binds the program: legacy geometry drawn while it is bound is drawn through it (see LegacyProgramTypes). */
     public static void glUseProgram(int program) {
+        if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("OGH.glUseProgram", program);
         GlCompat.glUseProgram(program);
     }
 
@@ -142,8 +144,9 @@ public class OpenGlHelper {
      * a mod "returning to the screen" gets that target.
      */
     public static void func_153171_g(int target, int framebuffer) {
+        if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("OGH.func_153171_g", target, framebuffer);
         if (!RenderSystem.isOnRenderThread()) return;
-        org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.flushPending();
+        RenderContext.mcc$beforeTargetChange();
         if (framebuffer == 0) {
             var main = net.minecraft.client.Minecraft.getInstance().getMainRenderTarget();
             if (main != null) framebuffer = main.frameBufferId;

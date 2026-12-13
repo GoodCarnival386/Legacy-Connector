@@ -34,16 +34,22 @@ ATM9 = None
 
 def infer(path, atm9=None):
     atm9 = atm9 or ATM9
-    m = NAME_TOKEN.search(os.path.basename(path))
+    name = os.path.basename(path)
+    folder = None
+    for comp in reversed(re.split(r"[\\/]", path)[:-1]):
+        if comp.lower() in FOLDER:
+            folder = FOLDER[comp.lower()]
+            break
+    m = NAME_TOKEN.search(name)
     if m:
+        # a mod's own version can read as a Minecraft version (Baubles-1.12-1.5.2): a version folder whose major.minor the name also
+        # carries (1.12) wins over a different token
+        if folder and folder != m.group(1) and re.search(r"(?<![\d.])" + re.escape(folder.rsplit(".", 1)[0]) + r"(?![\d])", name):
+            return folder
         return m.group(1)
     if atm9 and os.path.normpath(path).lower().startswith(os.path.normpath(atm9).lower()):
         return "1.20.1"
-    parts = re.split(r"[\\/]", path)
-    for comp in reversed(parts[:-1]):
-        if comp.lower() in FOLDER:
-            return FOLDER[comp.lower()]
-    return None
+    return folder
 
 
 def matcher(frag):
@@ -100,7 +106,8 @@ def pick(ver, frag, roots, lib_root=None):
 
 def parse_suite(path):
     for line in open(path, encoding="utf-8", errors="replace").read().splitlines():
-        p = line.strip().split()
+        # the fragment is the rest of the line: jar names may hold spaces ("Botania r1.10-363.jar" read as "Botania" matched another jar)
+        p = line.strip().split(None, 1)
         if len(p) < 2 or p[0].startswith("#"):
             continue
         yield p[0], p[1]

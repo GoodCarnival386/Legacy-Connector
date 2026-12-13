@@ -22,7 +22,8 @@ public class DependencyParser {
     public DependencyInfo parseDependencies(String dependencyString) {
         DependencyInfo info = new DependencyInfo();
         if (dependencyString == null || dependencyString.isEmpty()) return info;
-        for (String dep : dependencyString.split(";")) {
+        // ';' separates entries; a comma that starts another instruction does too (mods wrote "required-after:a, after:b", which loaded)
+        for (String dep : dependencyString.split(";|,(?=\\s*(?:client-|server-)?(?:required-)?(?:after|before|required)\\s*:)")) {
             String[] parts = dep.trim().split(":", 2);
             if (parts.length != 2 || parts[1].isEmpty()) continue;
             String instruction = parts[0].trim();

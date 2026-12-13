@@ -53,6 +53,11 @@ public final class LegacyRemapper extends Remapper {
             // log4j's string helpers moved to the API jar (JourneyMap's version check)
             Map.entry("org/apache/logging/log4j/core/helpers/Strings", "org/apache/logging/log4j/util/Strings"),
             Map.entry("org/apache/logging/log4j/core/util/Strings", "org/apache/logging/log4j/util/Strings"),
+            // Netty 4.1.9 (1.12.2) shaded JCTools' linked MPSC queues; Netty 4.1.97+ dropped both (ModularMachinery's task queues)
+            Map.entry("io/netty/util/internal/shaded/org/jctools/queues/MpscLinkedQueue", "org/kylepitcock/legacyconnector/compat/jdk/MpscLinkedQueue"),
+            Map.entry("io/netty/util/internal/shaded/org/jctools/queues/atomic/MpscLinkedAtomicQueue", "org/kylepitcock/legacyconnector/compat/jdk/MpscLinkedQueue"),
+            // LaunchWrapper-era Mixin's tweaker: plugins look it up to see whether Mixin is installed (it is, as NeoForge's own)
+            Map.entry("org/spongepowered/asm/launch/MixinTweaker", "org/kylepitcock/legacyconnector/mixinplugin/MixinTweaker"),
             // commons-codec's Charsets constants are the JDK's StandardCharsets (same field names); not on every runtime.
             Map.entry("org/apache/commons/codec/Charsets", "java/nio/charset/StandardCharsets"));
 
@@ -285,6 +290,13 @@ public final class LegacyRemapper extends Remapper {
     /** Packages that jars of several legacy versions define (see {@link CrossVersionPackages}). */
     private CrossVersionPackages crossVersion = CrossVersionPackages.NONE;
 
+    private CrossFillTable crossFills = CrossFillTable.NONE;
+
+    /** Classes of a mod's newer API filled for this version's add-ons when the pack runs the mod's older version. */
+    void crossFills(CrossFillTable fills) {
+        this.crossFills = fills;
+    }
+
     public void crossVersion(CrossVersionPackages crossVersion) {
         this.crossVersion = crossVersion;
     }
@@ -460,6 +472,8 @@ public final class LegacyRemapper extends Remapper {
             String sideBySide = org.kylepitcock.legacyconnector.loader.SideBySide.current().mapClass(version, internalName);
             if (sideBySide != null) return sideBySide;
         }
+        String filled = localClasses.contains(internalName) ? null : crossFills.classFor(internalName);
+        if (filled != null) return filled;
         String moved = crossVersion.map(version, internalName);
         if (moved != null) return moved;
         // String literals keep keyword segments: "class.insecta" (Forestry) is an id, not a package.

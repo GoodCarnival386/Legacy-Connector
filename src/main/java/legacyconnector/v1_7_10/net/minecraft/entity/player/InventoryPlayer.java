@@ -66,7 +66,11 @@ public class InventoryPlayer implements IInventory {
     }
 
     public int getInventorySlotContainItem(Item item) {
+        // the vanilla arrow stands for every arrow (tipped, spectral, modern mods'): 1.7.10 had only the one
+        if (org.kylepitcock.legacyconnector.v1_7_10.entity.ArrowAmmo1710.isArrowQuery(item)) return org.kylepitcock.legacyconnector.v1_7_10.entity.ArrowAmmo1710.slot(mcc$inv);
         for (int i = 0; i < 36; i++) {
+            // an empty slot is null in 1.7.10; wrapping a stack just shrunk to 0 would give its live count-0 view
+            if (mcc$inv.items.get(i).isEmpty()) continue;
             ItemStack s = ItemStack.mcc$wrap(mcc$inv.items.get(i));
             if (s != null && s.getItem() == item) return i;
         }
@@ -74,13 +78,18 @@ public class InventoryPlayer implements IInventory {
     }
 
     public boolean consumeInventoryItem(Item item) {
+        // a bow using up "an arrow": any arrow, picked like a modern bow picks it; the arrow it spawns becomes that one (ArrowAmmo1710)
+        if (org.kylepitcock.legacyconnector.v1_7_10.entity.ArrowAmmo1710.isArrowQuery(item)) return org.kylepitcock.legacyconnector.v1_7_10.entity.ArrowAmmo1710.consume(mcc$inv);
         int slot = getInventorySlotContainItem(item);
         if (slot < 0) return false;
+        // 1.7.10: if (--stackSize <= 0) mainInventory[slot] = null
         mcc$inv.items.get(slot).shrink(1);
+        if (mcc$inv.items.get(slot).isEmpty()) mcc$inv.items.set(slot, net.minecraft.world.item.ItemStack.EMPTY);
         return true;
     }
 
     public boolean hasItem(Item item) {
+        if (org.kylepitcock.legacyconnector.v1_7_10.entity.ArrowAmmo1710.isArrowQuery(item)) return org.kylepitcock.legacyconnector.v1_7_10.entity.ArrowAmmo1710.has(mcc$inv);
         return getInventorySlotContainItem(item) >= 0;
     }
 
@@ -221,6 +230,7 @@ public class InventoryPlayer implements IInventory {
     /** The slot of the first stack of the item with exactly that damage value (metadata), or -1. */
     public int getInventorySlotContainItemAndDamage(Item item, int meta) {
         for (int i = 0; i < 36; i++) {
+            if (mcc$inv.items.get(i).isEmpty()) continue;
             ItemStack s = ItemStack.mcc$wrap(mcc$inv.items.get(i));
             if (s != null && s.getItem() == item && s.getItemDamage() == meta) return i;
         }

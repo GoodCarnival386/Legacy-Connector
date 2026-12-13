@@ -177,10 +177,20 @@ final class InputEvents1122 {
 
     private static void onSound(net.neoforged.neoforge.client.event.sound.PlaySoundEvent e) {
         if (e.getSound() == null || !ScreenEvents1122.wants(PlaySoundEvent.class)) return;
-        var original = LegacySounds1122.legacy(e.getSound());
-        PlaySoundEvent legacy = new PlaySoundEvent(original);
-        ScreenEvents1122.post(legacy);
-        if (legacy.getResultSound() == null) e.setSound(null);
-        else if (legacy.getResultSound() != original) e.setSound(LegacySounds1122.instance(legacy.getResultSound()));
+        // the legacy view of a sound is built from legacy classes a broken mod can leave unusable (a failed static initialiser):
+        // the sound then plays as it is, it must never take the game down
+        try {
+            var original = LegacySounds1122.legacy(e.getSound());
+            PlaySoundEvent legacy = new PlaySoundEvent(original);
+            ScreenEvents1122.post(legacy);
+            if (legacy.getResultSound() == null) e.setSound(null);
+            else if (legacy.getResultSound() != original) e.setSound(LegacySounds1122.instance(legacy.getResultSound()));
+        } catch (VirtualMachineError vm) {
+            throw vm;
+        } catch (Throwable t) {
+            if (soundFailures++ < 3) org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.12.2").warn("1.12.2 PlaySoundEvent could not be posted for {}; the sound plays unchanged: {}", e.getName(), t.toString());
+        }
     }
+
+    private static int soundFailures;
 }

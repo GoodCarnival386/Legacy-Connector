@@ -11,11 +11,33 @@ import legacyconnector.v1_12_2.net.minecraft.world.chunk.IChunkProvider;
 /**
  * The chunks of a world as 1.12.2's server chunk provider. Only chunks the modern game has loaded (or is generating here) are
  * provided without loading: legacy code asks for chunks from tile entity ticks and world generators, where loading would wait for
- * the server thread. {@link #chunkGenerator} is the dimension's legacy generator when it has one (null for modern dimensions).
+ * the server thread. {@link #mcc$get$chunkGenerator} is the dimension's generator.
  */
 public class ChunkProviderServer implements IChunkProvider {
     private final World mcc$world;
+    /** Phantom: {@link #mcc$get$chunkGenerator}. */
+    @Deprecated
     public IChunkGenerator chunkGenerator;
+    private IChunkGenerator mcc$generator;
+
+    /**
+     * The generator given to this provider, else the one that makes the dimension's terrain, else (terrain by the modern game) the stand-in
+     * the world provider answers: 1.12's field is never null, and mods read the generator's class and structure fields.
+     */
+    public static IChunkGenerator mcc$get$chunkGenerator(ChunkProviderServer p) {
+        if (p.mcc$generator != null) return p.mcc$generator;
+        if (!(p.access() instanceof net.minecraft.server.level.ServerLevel level)) return null;
+        try {
+            if (level.getChunkSource().getGenerator() instanceof org.kylepitcock.legacyconnector.v1_12_2.dimension.LegacyChunkGenerator1122 g) return g.legacyGenerator();
+            return World.mcc$get$provider(p.mcc$world).createChunkGenerator();
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
+    }
+
+    public static void mcc$set$chunkGenerator(ChunkProviderServer p, IChunkGenerator generator) {
+        p.mcc$generator = generator;
+    }
 
     public ChunkProviderServer(World world) {
         this.mcc$world = world;
@@ -27,7 +49,7 @@ public class ChunkProviderServer implements IChunkProvider {
             legacyconnector.v1_12_2.net.minecraft.world.chunk.storage.IChunkLoader loader, IChunkGenerator generator) {
         this.mcc$world = world;
         this.chunkLoader = loader != null ? loader : mcc$chunkLoader(world);
-        this.chunkGenerator = generator;
+        this.mcc$generator = generator;
     }
 
     /** Phantom: redirected to {@link #mcc$get$world} (the server world of these chunks). */
@@ -158,6 +180,7 @@ public class ChunkProviderServer implements IChunkProvider {
                 var chunk = holder.getTickingChunk();
                 if (chunk != null) out.add(Chunk.mcc$of(mcc$world, chunk));
             }
+            org.kylepitcock.legacyconnector.core.ExtraChunks.forEach(sl, chunk -> out.add(Chunk.mcc$of(mcc$world, chunk))); // ship plots
         }
         return out;
     }
@@ -203,18 +226,18 @@ public class ChunkProviderServer implements IChunkProvider {
     }
 
     public List<legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.SpawnListEntry> getPossibleCreatures(EnumCreatureType type, BlockPos pos) {
-        if (chunkGenerator != null) return chunkGenerator.getPossibleCreatures(type, pos);
+        if (mcc$generator != null) return mcc$generator.getPossibleCreatures(type, pos);
         var biome = mcc$world.getBiome(pos);
         return biome == null ? new java.util.ArrayList<>() : biome.getSpawnableList(type);
     }
 
     public BlockPos getNearestStructurePos(World w, String structureName, BlockPos position, boolean findUnexplored) {
-        if (chunkGenerator != null) return chunkGenerator.getNearestStructurePos(w, structureName, position, findUnexplored);
+        if (mcc$generator != null) return mcc$generator.getNearestStructurePos(w, structureName, position, findUnexplored);
         return null;
     }
 
     public boolean isInsideStructure(World w, String structureName, BlockPos pos) {
-        return chunkGenerator != null && chunkGenerator.isInsideStructure(w, structureName, pos);
+        return mcc$generator != null && mcc$generator.isInsideStructure(w, structureName, pos);
     }
 
     public int getLoadedChunkCount() {

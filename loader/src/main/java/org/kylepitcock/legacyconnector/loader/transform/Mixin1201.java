@@ -56,6 +56,8 @@ final class Mixin1201 {
         int membersRenamed;
         int shadowsRetargeted;
         int unusedShadowsRemoved;
+        /** members and classes removed because they mention a class that does not exist at run time ({@link MixinMissingRefs1201}), one report line each */
+        final List<String> refDropped = new ArrayList<>();
         /** old descriptors from the jar's refmaps (mixin class to annotation string to descriptor), set by the transformer before the classes are processed */
         Map<String, Map<String, String>> refmaps = Map.of();
         /** the whole refmap values (mixin class to annotation string to SRG member text), for accessors/invokers whose name is implied by the handler's name */
@@ -66,7 +68,7 @@ final class Mixin1201 {
          * injection / injection point / mixin class. Null when nothing was dropped.
          */
         String droppedSummary() {
-            int n = repair.dropped + repair.atDropped + dropped.size();
+            int n = repair.dropped + repair.atDropped + dropped.size() + refDropped.size();
             if (n == 0) return null;
             List<String> first = new ArrayList<>();
             for (String d : repair.droppedTargets) {
@@ -80,12 +82,14 @@ final class Mixin1201 {
             sb.append((char) 10);
             for (String d : repair.droppedTargets) sb.append(d.replace((char) 9, (char) 32)).append((char) 10);
             for (String d : dropped) sb.append("class ").append(d).append((char) 10);
+            for (String d : refDropped) sb.append(d).append((char) 10);
+            if (!refDropped.isEmpty()) sb.append(refDropped.size()).append(" member(s)/class(es) mention a class that does not exist at run time (a library API generation the installed library lacks) and were removed").append((char) 10);
             return sb.toString();
         }
 
         String summary() {
             return mixinClasses + " mixin class(es), " + stringsMoved + " annotation name(s) moved to 1.21.1, " + requireRemoved + " injector requirement(s) relaxed, " + localsRelaxed + " local capture(s) set to FAILSOFT (a vanilla method whose locals changed skips that injection with a Mixin warning naming the mod's mixin), " + dropped.size()
-                    + " mixin(s) dropped (target missing in 1.21.1); target proof: " + repair.summary() + ", " + membersRenamed + " member name(s) renamed, " + shadowsRetargeted + " inherited @Shadow field(s) retargeted to the declaring superclass, " + unusedShadowsRemoved + " @Shadow member(s) 1.21.1 lacks removed (unused, or with the injectors that used them)";
+                    + " mixin(s) dropped (target missing in 1.21.1); target proof: " + repair.summary() + ", " + membersRenamed + " member name(s) renamed, " + shadowsRetargeted + " inherited @Shadow field(s) retargeted to the declaring superclass, " + unusedShadowsRemoved + " @Shadow member(s) 1.21.1 lacks removed (unused, or with the injectors that used them), " + refDropped.size() + " mixin member(s)/class(es) removed for a reference to a class missing at run time";
         }
     }
 
@@ -143,7 +147,7 @@ final class Mixin1201 {
         if (targets.size() == 1) st.stringsMoved += ChatMixin1201.apply(node, targets.get(0));
         if (targets.size() == 1) {
             boolean stoodIn = false;
-            for (MethodNode m : node.methods) stoodIn |= standInRemovedStaticMember(m, targets.get(0), node.name, st);
+            for (MethodNode m : node.methods) stoodIn |= standInRemovedStaticMember(m, targets.get(0), node.name, st, t);
             // nothing left for Mixin to do in an interface that only held such accessors: leave it a plain interface (static helpers), out of the config
             if (stoodIn && node.methods.stream().allMatch(m -> (m.access & (org.objectweb.asm.Opcodes.ACC_ABSTRACT)) == 0 && (m.invisibleAnnotations == null || m.invisibleAnnotations.isEmpty()) && (m.visibleAnnotations == null || m.visibleAnnotations.isEmpty()))) {
                 st.droppedClasses.add(node.name);
@@ -302,6 +306,14 @@ final class Mixin1201 {
      * members in {@link #REMOVED_STATIC_MEMBERS} the annotation is dropped and the body calls the migrate helper, so callers keep working.
      */
     static boolean standInRemovedStaticMember(MethodNode m, String target, String mixinClass, Stats st) {
+        return standInRemovedStaticMember(m, target, mixinClass, st, null);
+    }
+
+    /**
+     * Also every static {@code @Invoker} of a Minecraft method that 1.21.1 lacks and the call table ({@code mc-calls.tsv}) already redirects to a static helper
+     * ({@code PotionBrewing.addMix} to {@code LegacyBrewing.addPotionMix}, ...): the invoker calls that helper, exactly as a plain call of the method would.
+     */
+    static boolean standInRemovedStaticMember(MethodNode m, String target, String mixinClass, Stats st, Mc1201Tables tables) {
         int acc = m.access;
         if ((acc & org.objectweb.asm.Opcodes.ACC_STATIC) == 0 || (acc & org.objectweb.asm.Opcodes.ACC_ABSTRACT) != 0) return false;
         boolean invoker = false;
@@ -315,11 +327,20 @@ final class Mixin1201 {
         if (!invoker && !m.desc.startsWith("()")) return false;
         String name = null;
         if (a.values != null) for (int i = 0; i + 1 < a.values.size(); i += 2) if ("value".equals(a.values.get(i)) && a.values.get(i + 1) instanceof String s) name = s;
+        if (name == null && invoker) name = invokerTargetName(m.name);
         if (name == null) return false;
+        String helperOwner = "org/kylepitcock/legacyconnector/v1_20_1/migrate/MiscCompat";
         String helper = REMOVED_STATIC_MEMBERS.get(target + "." + name);
+        if (helper == null && invoker && tables != null) {
+            Mc1201Tables.Call rule = tables.calls.get(target + "." + name + m.desc);
+            if (rule == null || rule.helper().startsWith("=") || rule.helperDesc() != null && !rule.helperDesc().equals(m.desc)) return false;
+            if (Boolean.TRUE.equals(McMembers1201.isStatic(target, name + m.desc))) return false; // the host still has it: Mixin applies the invoker
+            helperOwner = rule.helper().contains("/") ? rule.helper() : Mc1201Tables.HELPER_PACKAGE + rule.helper();
+            helper = rule.helperName();
+        }
         if (helper == null) return false;
         owner.remove(a);
-        st.standIns.put(mixinClass + "." + m.name + m.desc, helper + (invoker ? "" : ""));
+        st.standIns.put(mixinClass + "." + m.name + m.desc, helperOwner + "#" + helper);
         m.instructions.clear();
         m.tryCatchBlocks.clear();
         if (m.localVariables != null) m.localVariables.clear();
@@ -328,12 +349,22 @@ final class Mixin1201 {
             m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(t.getOpcode(org.objectweb.asm.Opcodes.ILOAD), slot));
             slot += t.getSize();
         }
-        m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, "org/kylepitcock/legacyconnector/v1_20_1/migrate/MiscCompat",
+        m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, helperOwner,
                 helper, invoker ? m.desc : "()Ljava/util/Map;", false));
         m.instructions.add(new org.objectweb.asm.tree.InsnNode(Type.getReturnType(m.desc).getOpcode(org.objectweb.asm.Opcodes.IRETURN)));
         m.maxStack = Math.max(slot, 2);
         m.maxLocals = slot;
         return true;
+    }
+
+    /** Mixin's default target of an {@code @Invoker} without a value: {@code invokeFoo}/{@code callFoo} invokes {@code foo}. */
+    private static String invokerTargetName(String method) {
+        for (String prefix : new String[] {"invoke", "call"}) {
+            if (method.length() > prefix.length() && method.startsWith(prefix) && Character.isUpperCase(method.charAt(prefix.length()))) {
+                return Character.toLowerCase(method.charAt(prefix.length())) + method.substring(prefix.length() + 1);
+            }
+        }
+        return null;
     }
 
     /**
@@ -373,8 +404,9 @@ final class Mixin1201 {
             if (!(in instanceof org.objectweb.asm.tree.MethodInsnNode mi) || mi.getOpcode() != org.objectweb.asm.Opcodes.INVOKESTATIC) continue;
             String helper = st.standIns.get(mi.owner + "." + mi.name + mi.desc);
             if (helper == null) continue;
-            mi.owner = "org/kylepitcock/legacyconnector/v1_20_1/migrate/MiscCompat";
-            mi.name = helper;
+            int hash = helper.indexOf('#');
+            mi.owner = hash < 0 ? "org/kylepitcock/legacyconnector/v1_20_1/migrate/MiscCompat" : helper.substring(0, hash);
+            mi.name = helper.substring(hash + 1);
             mi.itf = false;
             n++;
         }

@@ -21,6 +21,11 @@ public abstract class BaseAttributeMap {
         this.mcc$entity = entity;
     }
 
+    /** The modern entity this map belongs to, or null. */
+    public LivingEntity mcc$owner() {
+        return mcc$entity.get();
+    }
+
     /** 1.7.10 hook: an instance changed; the server-side map queues it for the next sync. */
     public void addInstanceToUpdate(ModifiableAttributeInstance instance) {
     }

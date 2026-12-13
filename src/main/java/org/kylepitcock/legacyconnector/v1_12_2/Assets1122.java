@@ -92,6 +92,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         }
         if (type != PackType.CLIENT_RESOURCES) return;
         translateAll(out, true);
+        org.kylepitcock.legacyconnector.v1_7_10.client.LegacyGuiTextures.toasts(out);
     }
 
     /**
@@ -108,7 +109,22 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     /** The state beyond a block's metadata whose variant is being resolved (see stateModels). */
     private static final ThreadLocal<IBlockState> LOADER_STATE = new ThreadLocal<>();
 
+    /**
+     * The loader variants, submodels and stand-in states of the run being translated. A translation can run while the previous result is
+     * being baked on a resource-reload worker (a pack listing rebuilt during startup's model bake), so readers get the result of the last
+     * finished run ({@link #publishTranslation}), never a list that run is still clearing and refilling: the bake read an empty list once
+     * and every custom-loader block (The Betweenlands' grass and plants, Blockcraftery, JAOPCA...) kept its stand-in cube.
+     */
     private static final List<LoaderVariant> LOADER_VARIANTS = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private static volatile List<LoaderVariant> publishedLoaderVariants = List.of();
+    private static volatile List<LoaderSub> publishedLoaderSubs = List.of();
+    private static volatile java.util.Set<String> publishedFallbackStates = java.util.Set.of();
+
+    private static void publishTranslation() {
+        publishedLoaderVariants = List.copyOf(LOADER_VARIANTS);
+        publishedLoaderSubs = List.copyOf(LOADER_SUBS);
+        publishedFallbackStates = java.util.Set.copyOf(FALLBACK_STATES);
+    }
 
     /**
      * A submodel of a block variant whose model a mod's own ModelLoader loads (Forge's "submodel": drawn in addition to the variant's model;
@@ -120,7 +136,10 @@ public final class Assets1122 implements GeneratedPack.Contributor {
 
     /** The loader submodels of all block variants. */
     public static List<LoaderSub> loaderSubs() {
-        return List.copyOf(LOADER_SUBS);
+        // a translation still running (translateAll holds the class lock) is waited for: its result is the one the bake must use
+        synchronized (Assets1122.class) {
+            return publishedLoaderSubs;
+        }
     }
 
     /** Modern state locations ("ns:block#meta=N") drawn by a stand-in cube because the legacy block had no usable model json (1.12 drew the missing model there). */
@@ -128,12 +147,14 @@ public final class Assets1122 implements GeneratedPack.Contributor {
 
     /** Whether a state location has only a stand-in model (see {@link #FALLBACK_STATES}). */
     public static boolean isStandIn(net.minecraft.client.resources.model.ModelResourceLocation location) {
-        return FALLBACK_STATES.contains(location.id() + "#" + location.variant());
+        return publishedFallbackStates.contains(location.id() + "#" + location.variant());
     }
 
     /** The block variants whose models come from the mods' custom model loaders. */
     public static List<LoaderVariant> loaderVariants() {
-        return List.copyOf(LOADER_VARIANTS);
+        synchronized (Assets1122.class) {
+            return publishedLoaderVariants;
+        }
     }
 
     private static boolean loaderAccepts(String ns, String path) {
@@ -150,6 +171,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         try {
             if (clientPack) openItemSourcePacks();
             translateAllLocked(out, clientPack);
+            publishTranslation();
         } finally {
             closeItemSourcePacks();
             EXTERNAL_BLOCKSTATES.remove();
@@ -235,6 +257,69 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         return null;
     }
 
+    /**
+     * Reads and parses, on every core, the files of the legacy mods' namespaces the serial translation below reads one at a time: model
+     * and blockstate JSON (into the parsed-file cache), OBJ/MTL text, and whether block textures have transparent texels. The translation
+     * itself stays serial (it calls mods' state code and fills one ordered file map); it then finds these in the caches. A blockstate a
+     * resource pack replaces at run time is left to the translation, which reads the replacement.
+     */
+    private static void preload() {
+        long t0 = System.nanoTime();
+        java.util.Set<String> namespaces = new java.util.HashSet<>();
+        for (Block block : Registries1122.BLOCKS.getValues()) {
+            if (block.getRegistryName() != null) namespaces.add(block.getRegistryName().getNamespace());
+        }
+        for (var item : Registries1122.ITEMS.getValues()) {
+            if (item.getRegistryName() != null) namespaces.add(item.getRegistryName().getNamespace());
+        }
+        java.util.Set<String> lower = new java.util.HashSet<>();
+        for (String ns : namespaces) lower.add(Ids.namespace(ns));
+        namespaces.addAll(lower);
+        namespaces.remove("minecraft");
+        var external = EXTERNAL_BLOCKSTATES.get();
+        List<Runnable> work = new ArrayList<>();
+        for (String ns : namespaces) {
+            for (String path : org.kylepitcock.legacyconnector.core.pack.ModAssetIndex.paths(ns)) {
+                String rest = path.substring(8 + ns.length());
+                if (rest.startsWith("models/")) {
+                    if (path.endsWith(".json")) work.add(() -> readJson(path));
+                    else if (path.endsWith(".obj") || path.endsWith(".mtl")) work.add(() -> ObjAssets1122.preload(path));
+                } else if (rest.startsWith("blockstates/") && path.endsWith(".json")) {
+                    var id = net.minecraft.resources.ResourceLocation.tryBuild(ns, rest);
+                    if (id != null && !external.containsKey(id)) work.add(() -> readJson(path));
+                } else if ((rest.startsWith("textures/blocks/") || rest.startsWith("textures/block/")) && path.endsWith(".png")) {
+                    String ref = rest.substring("textures/".length(), rest.length() - ".png".length());
+                    if (Ids.normalizePath(ref).equals(ref)) work.add(() -> hasTransparentTexels(ns + ":" + ref));
+                }
+            }
+        }
+        if (work.isEmpty()) return;
+        ClassLoader loader = Thread.currentThread().getContextClassLoader();
+        var pool = new java.util.concurrent.ForkJoinPool(Math.max(2, Runtime.getRuntime().availableProcessors()));
+        try {
+            pool.submit(() -> work.parallelStream().forEach(task -> {
+                Thread thread = Thread.currentThread();
+                ClassLoader previous = thread.getContextClassLoader();
+                thread.setContextClassLoader(loader);
+                try {
+                    task.run();
+                } catch (RuntimeException | LinkageError ignored) {
+                    // the serial translation reads it again and reports what fails
+                } finally {
+                    thread.setContextClassLoader(previous);
+                }
+            })).get();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (java.util.concurrent.ExecutionException e) {
+            LOG.debug("1.12.2 asset preload stopped early: {}", e.toString());
+        } finally {
+            pool.shutdown();
+        }
+        LOG.info("[LegacyConnector/Perf] 1.12.2 assets: preloaded {} file(s) of {} namespace(s) in {} ms", work.size(), namespaces.size(),
+                (System.nanoTime() - t0) / 1_000_000);
+    }
+
     private static void translateAllLocked(Map<String, Supplier<byte[]>> out, boolean clientPack) {
         long t0 = System.nanoTime();
         if (clientPack) org.kylepitcock.legacyconnector.core.pack.GameResourcesFolderPack.setTranslatedBlockstates(java.util.Map.of());
@@ -249,6 +334,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         STATE_MODELS_USED.set(0);
         STATE_WORK_USED.set(0);
         EXTERNAL_BLOCKSTATES.set(org.kylepitcock.legacyconnector.core.pack.GameResourcesFolderPack.legacyBlockstates(net.neoforged.fml.loading.FMLPaths.GAMEDIR.get()));
+        preload();
         clientProxies();
         vanillaModelAliases(out);
         itemModels(out);
@@ -258,7 +344,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         java.util.Map<net.minecraft.resources.ResourceLocation, org.kylepitcock.legacyconnector.core.pack.GameResourcesFolderPack.ConvertedBlockstate> translatedExternal = new java.util.HashMap<>();
         for (Block block : Registries1122.BLOCKS.getValues()) {
             if (!(block.mcc$modern instanceof Legacy1122Block modern)) continue;
-            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(modern);
+            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(modern.block());
             boolean translated = false;
             var sourceId = legacyFileId(block, id);
             var externalId = net.minecraft.resources.ResourceLocation.tryBuild(sourceId.getNamespace(), "blockstates/" + sourceId.getPath() + ".json");
@@ -266,7 +352,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             USED_EXTERNAL_BLOCKSTATES.get().clear();
             boolean collision = out.containsKey("assets/" + id.getNamespace() + "/blockstates/" + id.getPath() + ".json");
             String classpathState = "assets/" + sourceId.getNamespace() + "/blockstates/" + sourceId.getPath() + ".json";
-            boolean jarState = Thread.currentThread().getContextClassLoader().getResource(classpathState) != null;
+            boolean jarState = org.kylepitcock.legacyconnector.core.pack.ModAssetIndex.exists(classpathState, Thread.currentThread().getContextClassLoader());
             try {
                 // Bound fluids are drawn by the native fluid renderer, not their legacy block model.
                 // Translate only the simple folder declaration naming that exact fluid; retain its
@@ -334,6 +420,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             {"unlit_redstone_torch", "redstone_torch_off"}, {"unlit_redstone_torch_wall", "redstone_wall_torch_off"},
             {"comparator_unlit", "comparator"}, {"comparator_unlit_subtract", "comparator_subtract"},
             {"comparator_lit", "comparator_on"}, {"comparator_lit_subtract", "comparator_on_subtract"},
+            // the vanilla models of single blocks 1.13 renamed (a mod table naming "enchanting_table_base" with its own top, side and bottom)
+            {"enchanting_table_base", "enchanting_table"}, {"anvil_undamaged", "anvil"}, {"anvil_slightly_damaged", "chipped_anvil"}, {"anvil_very_damaged", "damaged_anvil"}, {"farmland_dry", "farmland"}, {"hopper_down", "hopper"}, {"repeater_1tick", "repeater"}, {"end_portal_frame_empty", "end_portal_frame"},
     };
 
     /** Writes a model file of the old name that only names the renamed vanilla model as its parent. */
@@ -441,7 +529,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 if (target.equals(own) || !modelExists(id.getNamespace(), "item/" + id.getPath()) || ObjAssets1122.isObj(mrl.getPath())) continue;
                 if (!moved.add(own)) continue;
                 String file = "assets/" + id.getNamespace() + "/models/item/" + id.getPath() + SHADOW + ".json";
-                try (var in = Thread.currentThread().getContextClassLoader().getResourceAsStream("assets/" + id.getNamespace() + "/models/item/" + id.getPath() + ".json")) {
+                try (var in = org.kylepitcock.legacyconnector.core.pack.ModAssetIndex.open("assets/" + id.getNamespace() + "/models/item/" + id.getPath() + ".json", Thread.currentThread().getContextClassLoader())) {
                     if (in == null) continue;
                     byte[] bytes = in.readAllBytes();
                     out.put(file, () -> bytes);
@@ -481,7 +569,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         if (colon < 0) return null;
         String ns = model.substring(0, colon), path = model.substring(colon + 1);
         String file = "assets/" + ns + "/models/" + path + ".json";
-        try (var in = Thread.currentThread().getContextClassLoader().getResourceAsStream(file)) {
+        try (var in = org.kylepitcock.legacyconnector.core.pack.ModAssetIndex.open(file, Thread.currentThread().getContextClassLoader())) {
             if (in == null) return null;
             JsonObject json = com.google.gson.JsonParser.parseString(new String(in.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
             if (!json.has("parent")) return null;
@@ -629,6 +717,19 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             item.addProperty("parent", resolved.get("model").getAsString());
             applyItemTransform(item, alt);
             return item;
+        }
+        if (m.equals("forge:forgebucket") || m.equals("forge:bucket")) {
+            // Forge's dynamic bucket (a mod's own bucket: its "base", the stack's fluid and its "cover" on top): drawn as the empty bucket, the
+            // base with the cover over it; Forge's default base is the vanilla bucket
+            JsonObject t = alt.has("textures") && alt.get("textures").isJsonObject() ? alt.getAsJsonObject("textures") : new JsonObject();
+            JsonObject model = new JsonObject();
+            model.addProperty("parent", "minecraft:item/generated");
+            JsonObject textures = new JsonObject();
+            textures.addProperty("layer0", t.has("base") && t.get("base").isJsonPrimitive() ? lowerRef(t.get("base").getAsString()) : "minecraft:item/bucket");
+            if (t.has("cover") && t.get("cover").isJsonPrimitive()) textures.addProperty("layer1", lowerRef(t.get("cover").getAsString()));
+            model.add("textures", textures);
+            applyItemTransform(model, alt);
+            return model;
         }
         if (!(alt.has("textures") && alt.get("textures").isJsonObject() && alt.getAsJsonObject("textures").size() > 0)) return null;
         String parent;
@@ -1241,7 +1342,10 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             // a block whose states are mapped in code (ModelLoader.setCustomStateMapper): the mapper names the blockstate file and variant
             ResourceLocation file = mappedTo;
             JsonObject mappedFile = readOriginal(file);
-            if (mappedFile != null) {
+            Acc vanilla = mappedFile != null ? null : vanillaVariant(file, mapped.getVariant());
+            if (vanilla != null) {
+                acc = vanilla;
+            } else if (mappedFile != null) {
                 // Forge looked the variant up by the mapper's variant string ("type=plastic" for a block whose state has no such property)
                 TreeMap<String, String> viaProps = new TreeMap<>(props);
                 for (String part : mapped.getVariant().split(",")) {
@@ -1266,6 +1370,76 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         } finally {
             FORGE_MARKER.set(before);
         }
+    }
+
+    /**
+     * The models of one of the game's own blocks that a state mapper names by 1.12.2's location ("minecraft:leaves#...,variant=oak"; a mod
+     * drawing its block as the vanilla one): the variant as that block's state, then the running game's blockstate file of it.
+     */
+    private static Acc vanillaVariant(ResourceLocation file, String variant) {
+        if (!file.getNamespace().equals("minecraft")) return null;
+        try {
+            net.minecraft.world.level.block.state.BlockState modern = null;
+            var legacy = org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.BLOCKS
+                    .find(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("minecraft", file.getPath()));
+            if (legacy != null) {
+                IBlockState state = legacy.getDefaultState();
+                for (String part : variant.split(",")) {
+                    int eq = part.indexOf('=');
+                    if (eq > 0) state = withNamed(state, part.substring(0, eq), part.substring(eq + 1));
+                }
+                modern = org.kylepitcock.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(state);
+            }
+            if (modern == null || modern.isAir()) {
+                modern = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(file).map(net.minecraft.world.level.block.Block::defaultBlockState).orElse(null);
+            }
+            if (modern == null || modern.isAir()) return null;
+            var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(modern.getBlock());
+            JsonObject json;
+            try (var in = net.minecraft.world.level.block.Block.class.getResourceAsStream("/assets/" + id.getNamespace() + "/blockstates/" + id.getPath() + ".json")) {
+                if (in == null) return null; // a dedicated server has no client assets
+                json = GSON.fromJson(new String(in.readAllBytes(), StandardCharsets.UTF_8), JsonObject.class);
+            }
+            TreeMap<String, String> props = new TreeMap<>();
+            for (var p : modern.getProperties()) props.put(p.getName(), valueName(modern, p));
+            Acc acc = new Acc();
+            acc.alts.add(new JsonObject());
+            if (json.has("variants")) {
+                for (var e : json.getAsJsonObject("variants").entrySet()) {
+                    if (e.getKey().isEmpty() || subsetMatches(e.getKey(), props)) {
+                        apply(acc, e.getValue());
+                        break;
+                    }
+                }
+            } else if (json.has("multipart")) {
+                for (JsonElement part : json.getAsJsonArray("multipart")) {
+                    JsonObject o = part.getAsJsonObject();
+                    if (o.has("when") && !whenMatches(o.getAsJsonObject("when"), props)) continue;
+                    JsonElement use = o.get("apply");
+                    if (use.isJsonArray()) use = use.getAsJsonArray().get(0);
+                    acc.subs.add(use.getAsJsonObject().deepCopy());
+                }
+            }
+            return usable(acc) ? acc : null;
+        } catch (java.io.IOException | RuntimeException | LinkageError e) {
+            return null;
+        }
+    }
+
+    private static <T extends Comparable<T>> String valueName(net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.world.level.block.state.properties.Property<T> p) {
+        return p.getName(state.getValue(p));
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static IBlockState withNamed(IBlockState state, String name, String value) {
+        for (Object o : state.getPropertyKeys()) {
+            IProperty p = (IProperty) o;
+            if (!p.getName().equals(name)) continue;
+            com.google.common.base.Optional parsed = p.parseValue(value);
+            return parsed.isPresent() ? state.withProperty(p, (Comparable) parsed.get()) : state;
+        }
+        return state;
     }
 
     private static boolean usable(Acc acc) {
@@ -1581,14 +1755,31 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     // custom loaders and multipart
 
     /** "forge:multi-layer" names the variant ("mod:file#variant") that its solid layer draws; "forge:fluid" is a water-like cube. */
+    /** The still texture of the fluid {@code forge:fluid} names in its custom data ({@code "fluid": "name"}), water's when unknown. */
+    private static String fluidParticle(JsonObject custom) {
+        try {
+            if (custom.has("fluid") && custom.get("fluid").isJsonPrimitive()) {
+                var fluid = legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidRegistry.getFluid(custom.get("fluid").getAsString().replace("\"", ""));
+                if (fluid != null && fluid.getStill() != null) {
+                    return org.kylepitcock.legacyconnector.v1_12_2.client.Sprites1122.modernName(fluid.getStill().toString()).toString();
+                }
+            }
+        } catch (RuntimeException | LinkageError e) {
+            // falls back to water's texture
+        }
+        return "minecraft:block/water_still";
+    }
+
     private static JsonObject customLoader(JsonObject a, ResourceLocation id, int depth) {
         String model = a.get("model").getAsString().toLowerCase(java.util.Locale.ROOT);
         JsonObject custom = a.has("custom") && a.get("custom").isJsonObject() ? a.getAsJsonObject("custom") : new JsonObject();
         if (model.equals("forge:fluid")) {
+            // the fluid renderer draws the fluid (surface, sides, level); the block model only gives the particle, as Forge's ModelFluid baked
+            // no faces of the block either. A cube here drew a flat face over every side the fluid renderer left open (steps in a pool).
             JsonObject m = new JsonObject();
-            m.addProperty("model", "minecraft:cube_all"); // blockModels puts the block/ folder in front
+            m.addProperty("model", "minecraft:block"); // blockModels puts the block/ folder in front: block/block has no elements
             JsonObject textures = new JsonObject();
-            textures.addProperty("all", "minecraft:block/water_still");
+            textures.addProperty("particle", fluidParticle(custom));
             m.add("textures", textures);
             return m;
         }
@@ -2026,7 +2217,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             String[] candidates = path.startsWith("blocks/") ? new String[] {"assets/" + ns + "/textures/" + path + ".png", "assets/" + ns + "/textures/block/" + path.substring(7) + ".png"}
                     : new String[] {"assets/" + ns + "/textures/" + path + ".png"};
             for (String file : candidates) {
-                try (var in = loader.getResourceAsStream(file)) {
+                try (var in = org.kylepitcock.legacyconnector.core.pack.ModAssetIndex.open(file, loader)) {
                     if (in == null) continue;
                     java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(in);
                     if (image == null) return false;
@@ -2114,7 +2305,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     private static boolean resourceExists(String path) {
         Boolean known = RESOURCE_EXISTS.get(path);
         if (known != null) return known;
-        boolean exists = Thread.currentThread().getContextClassLoader().getResource(path) != null;
+        boolean exists = org.kylepitcock.legacyconnector.core.pack.ModAssetIndex.exists(path, Thread.currentThread().getContextClassLoader());
         RESOURCE_EXISTS.put(path, exists);
         return exists;
     }
@@ -2174,7 +2365,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             Map.entry("block/iron_door_bottom_rh", "block/iron_door_bottom_right"), Map.entry("block/iron_door_top_rh", "block/iron_door_top_right"),
             Map.entry("block/normal_rail_flat", "block/rail_flat"), Map.entry("block/normal_rail_curved", "block/rail_curved"),
             Map.entry("block/normal_rail_raised_ne", "block/template_rail_raised_ne"), Map.entry("block/normal_rail_raised_sw", "block/template_rail_raised_sw"),
-            Map.entry("block/portal_ns", "block/nether_portal_ns"), Map.entry("block/portal_ew", "block/nether_portal_ew"));
+            Map.entry("block/portal_ns", "block/nether_portal_ns"), Map.entry("block/portal_ew", "block/nether_portal_ew"),
+            Map.entry("block/enchanting_table_base", "block/enchanting_table"), Map.entry("block/anvil_undamaged", "block/anvil"), Map.entry("block/anvil_slightly_damaged", "block/chipped_anvil"), Map.entry("block/anvil_very_damaged", "block/damaged_anvil"), Map.entry("block/farmland_dry", "block/farmland"), Map.entry("block/hopper_down", "block/hopper"), Map.entry("block/repeater_1tick", "block/repeater"), Map.entry("block/end_portal_frame_empty", "block/end_portal_frame"));
 
     /** The 1.13+ name of a vanilla model path 1.12 had under another name ("block/half_slab" is "block/slab"), or null. */
     public static String renamedVanillaModel(String path) {
@@ -2251,11 +2443,14 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         String defaultNamespace = blockId.getNamespace();
         JsonObject copy = new JsonObject();
         String model = null;
+        // the name as the file has it, for the mods' model loaders: some test its end ("oakbranch#dynamicthick"), which no modern id can hold
+        String loaderPath = null;
         for (var e : source.entrySet()) {
             String k = e.getKey();
             if (k.equals("model") && e.getValue().isJsonPrimitive()) {
                 String m = e.getValue().getAsString().toLowerCase(java.util.Locale.ROOT);
                 int colon = m.indexOf(':');
+                if (m.indexOf('#') > 0 || m.lastIndexOf(':') != colon) loaderPath = "block/" + m.substring(colon + 1);
                 String path = colon >= 0 ? m.substring(colon + 1) : m;
                 String normalized = Ids.normalizePath(path);
                 String ns = colon >= 0 ? m.substring(0, colon) : modelExists(defaultNamespace, "block/" + normalized) ? defaultNamespace : "minecraft";
@@ -2313,6 +2508,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             // variant is baked from that loader at ModelEvent (CustomModels1122), the blockstate gets a plain cube until then
             java.util.regex.Matcher meta = java.util.regex.Pattern.compile("(meta_(\\d+)|state_\\d+)(_\\d+)?(_sub(\\d+))?").matcher(key);
             IBlockState ofState = key.startsWith("state_") ? LOADER_STATE.get() : null;
+            if (loaderPath != null && loaderAccepts(modelNs, loaderPath)) modelPath = loaderPath;
             if (meta.matches() && loaderAccepts(modelNs, modelPath) && (ofState != null || meta.group(2) != null)) {
                 int n = meta.group(2) != null ? Integer.parseInt(meta.group(2)) : -1;
                 if (meta.group(4) != null) {
@@ -2614,7 +2810,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 } catch (java.io.IOException | RuntimeException ignored) { /* try the mod resource */ }
             }
         }
-        java.io.InputStream in = loader.getResourceAsStream(path);
+        java.io.InputStream in = org.kylepitcock.legacyconnector.core.pack.ModAssetIndex.open(path, loader);
         if (in != null || !path.startsWith("assets/")) return in;
         int slash = path.indexOf('/', 7);
         if (slash < 0) return null;

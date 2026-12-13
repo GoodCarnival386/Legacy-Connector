@@ -74,6 +74,17 @@ public class StructureVillagePieces {
             this.field_143014_b = tag.getByte("Desert") == 1;
         }
 
+        /** Whether this piece belongs to a village legacy code lays out itself: its start has the world's chunk manager (the stand-ins for a modern village have none). */
+        boolean mcc$legacyLayout() {
+            return this.mcc$startPiece != null && this.mcc$startPiece.worldChunkMngr != null;
+        }
+
+        /** The biome look of a start piece, which is made before its village has one. */
+        void mcc$own(Start start) {
+            this.mcc$startPiece = start;
+            this.field_143014_b = start.inDesert;
+        }
+
         protected StructureComponent getNextComponentNN(Start start, List list, Random rand, int y, int offset) {
             switch (this.coordBaseMode) {
                 case 0:
@@ -134,8 +145,51 @@ public class StructureVillagePieces {
 
         /** Builds the vanilla building of this plot inside {@code clip}. */
         protected boolean mcc$build(String kind, World world, Random rand, StructureBoundingBox clip) {
-            org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaVillageBuildings.place(kind, this.field_143014_b, this.coordBaseMode, this.boundingBox, world, rand, clip);
+            if (!this.mcc$legacyLayout()) {
+                org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaVillageBuildings.place(kind, this.field_143014_b, this.coordBaseMode, this.boundingBox, world, rand, clip);
+                return true;
+            }
+            int ground = this.mcc$surface(world);
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaVillageBuildings.place(kind, this.field_143014_b, this.coordBaseMode, this.boundingBox, world, rand, clip, ground);
+            int profession = switch (kind) {
+                case "library" -> 1;
+                case "church" -> 2;
+                case "smithy" -> 3;
+                case "hall" -> 4;
+                case "field", "large_field" -> -1;
+                default -> 0;
+            };
+            if (profession >= 0) this.mcc$settle(world, clip, ground, profession);
             return true;
+        }
+
+        private int mcc$surface = Integer.MIN_VALUE;
+
+        /** The air above the ground at the plot: one height for every chunk the piece crosses, asked of the generator once. */
+        protected int mcc$surface(World world) {
+            if (this.mcc$surface == Integer.MIN_VALUE) {
+                this.mcc$surface = org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaVillageBuildings.surface(world, this.boundingBox);
+            }
+            return this.mcc$surface;
+        }
+
+        /** Puts the building's villager on a free floor near its middle, once (by the chunk that holds the middle). */
+        private void mcc$settle(World world, StructureBoundingBox clip, int ground, int profession) {
+            int cx = (this.boundingBox.minX + this.boundingBox.maxX) / 2, cz = (this.boundingBox.minZ + this.boundingBox.maxZ) / 2;
+            if (this.villagersSpawned > 0 || cx < clip.minX || cx > clip.maxX || cz < clip.minZ || cz > clip.maxZ) return;
+            for (int r = 0; r <= 3; r++) {
+                for (int x = Math.max(cx - r, clip.minX); x <= Math.min(cx + r, clip.maxX); x++) {
+                    for (int z = Math.max(cz - r, clip.minZ); z <= Math.min(cz + r, clip.maxZ); z++) {
+                        if (Math.max(Math.abs(x - cx), Math.abs(z - cz)) != r) continue;
+                        for (int y = ground - 1; y <= ground + 2; y++) {
+                            if (!world.isAirBlock(x, y, z) || !world.isAirBlock(x, y + 1, z) || !world.getBlock(x, y - 1, z).getMaterial().blocksMovement()) continue;
+                            this.villagersSpawned = 1;
+                            org.kylepitcock.legacyconnector.v1_7_10.bridge.VillagerBridge.spawn(world, profession, x + 0.5D, y, z + 0.5D);
+                            return;
+                        }
+                    }
+                }
+            }
         }
 
         protected static boolean canVillageGoDeeper(StructureBoundingBox box) {
@@ -374,6 +428,11 @@ public class StructureVillagePieces {
             this.worldChunkMngr = manager;
             this.structureVillageWeightedPieceList = pieces;
             this.terrainType = terrainType;
+            if (manager == null) return;
+            this.biome = manager.getBiomeGenAt(x, z);
+            this.inDesert = this.biome == legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.desert
+                    || this.biome == legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.desertHills;
+            this.mcc$own(this);
         }
 
         public WorldChunkManager getWorldChunkManager() {

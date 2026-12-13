@@ -40,6 +40,8 @@ public final class NativeClasses1201 {
         synchronized (NativeClasses1201.class) {
             jars = List.copyOf(nativeJars);
             index = null;
+            deepClasses = null;
+            deepPackages = null;
             CLASSES.clear();
         }
     }
@@ -117,5 +119,63 @@ public final class NativeClasses1201 {
     public static Set<String> methods(String internalName) {
         Info i = info(internalName);
         return i == null ? null : i.methods();
+    }
+
+    private static volatile Set<String> deepClasses;
+    private static volatile Set<String> deepPackages;
+
+    private static void deepIndex() {
+        if (deepClasses != null) return;
+        synchronized (NativeClasses1201.class) {
+            if (deepClasses != null) return;
+            Set<String> classes = new HashSet<>(), packages = new HashSet<>();
+            for (Path jar : jars) {
+                try (ZipFile zip = new ZipFile(jar.toFile())) {
+                    for (var en = zip.entries(); en.hasMoreElements(); ) {
+                        ZipEntry e = en.nextElement();
+                        String n = e.getName();
+                        if (n.endsWith(".class") && !n.startsWith("META-INF/")) addDeep(n, classes, packages);
+                        else if (n.startsWith("META-INF/jarjar/") && n.endsWith(".jar")) {
+                            try (var zin = new java.util.zip.ZipInputStream(zip.getInputStream(e))) {
+                                for (ZipEntry ne; (ne = zin.getNextEntry()) != null; ) {
+                                    if (ne.getName().endsWith(".class") && !ne.getName().startsWith("META-INF/")) addDeep(ne.getName(), classes, packages);
+                                }
+                            }
+                        }
+                    }
+                } catch (IOException | RuntimeException ignored) {
+                    // an unreadable jar is FML's to report
+                }
+            }
+            deepPackages = packages;
+            deepClasses = classes;
+        }
+    }
+
+    private static void addDeep(String entry, Set<String> classes, Set<String> packages) {
+        String name = entry.substring(0, entry.length() - 6);
+        classes.add(name);
+        String pkg = packagePrefix(name);
+        if (pkg != null) packages.add(pkg);
+    }
+
+    /** The first three package segments ({@code fuzs/puzzleslib/api}), or null for a class in a shallower package. */
+    static String packagePrefix(String internalName) {
+        int a = internalName.indexOf('/');
+        int b = a < 0 ? -1 : internalName.indexOf('/', a + 1);
+        int c = b < 0 ? -1 : internalName.indexOf('/', b + 1);
+        return c < 0 ? null : internalName.substring(0, c);
+    }
+
+    /**
+     * Whether a class exists in the native mod jars (jar-in-jar included): TRUE or FALSE when the class sits in a package of a library that is installed (its
+     * first three package segments hold some class of a native jar), null when no native jar covers that package, so nothing is known about it.
+     */
+    public static Boolean presence(String internalName) {
+        if (jars.isEmpty()) return null;
+        deepIndex();
+        if (deepClasses.contains(internalName)) return Boolean.TRUE;
+        String pkg = packagePrefix(internalName);
+        return pkg != null && deepPackages.contains(pkg) ? Boolean.FALSE : null;
     }
 }

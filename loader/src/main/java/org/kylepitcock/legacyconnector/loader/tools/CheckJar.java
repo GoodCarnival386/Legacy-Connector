@@ -199,7 +199,41 @@ public final class CheckJar {
                 System.out.println(owner.fileName() + ": " + p.message());
             }
         }
+        // -PapiLibraries=<mods folder>: its 1.12.2/api jars are API libraries of native mods, as in a pack that has those native mods
+        String apiLibraries = LoaderFlags.CHECK_API_LIBRARIES.get();
+        if (apiLibraries != null && !apiLibraries.isBlank() && !"unset".equals(apiLibraries)) {
+            Path modsDir = Path.of(apiLibraries);
+            java.util.Set<String> natives = new java.util.HashSet<>();
+            try (var files = Files.list(modsDir.resolve("1.12.2").resolve("api"))) {
+                for (Path p : files.filter(f -> f.toString().endsWith(".jar")).toList()) {
+                    LegacyJar api = LegacyJarInspector.inspect(p);
+                    if (api != null) api.mods.forEach(m -> natives.add(LibraryBridges.alias(m.modernId())));
+                }
+            }
+            var units = org.kylepitcock.legacyconnector.loader.LegacyApiLibraries1122.discover(modsDir, out.resolve("api"), natives, jars);
+            org.kylepitcock.legacyconnector.loader.SideBySide.setCurrent(org.kylepitcock.legacyconnector.loader.SideBySidePlanner.plan(
+                    jars, java.util.Set.of(), new java.util.Properties(), units).plan());
+            units.forEach(u -> System.out.println("API library " + u.modId() + ": " + u.roots()));
+        }
+        // a set of several legacy versions: each version's copy of a shared package and the calls between them, as in the game
+        if (jars.stream().map(j -> j.version.family()).distinct().count() > 1 && !"false".equalsIgnoreCase(LoaderFlags.CROSS_VERSION.get())) {
+            var shared = new org.kylepitcock.legacyconnector.loader.transform.CrossVersionPackages();
+            for (LegacyJar jar : jars) {
+                try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(jar.existing().toFile())) {
+                    zip.stream().map(java.util.zip.ZipEntry::getName).filter(e -> e.endsWith(".class") && !e.startsWith("META-INF/"))
+                            .forEach(e -> shared.add(jar.version, e.substring(0, e.length() - ".class".length())));
+                }
+            }
+            shared.done();
+            if (!shared.isEmpty()) transformer.crossVersion(shared);
+            var fit = org.kylepitcock.legacyconnector.loader.transform.CrossVersionFit.compute(jars, null,
+                    () -> CheckJar.class.getResourceAsStream("/" + org.kylepitcock.legacyconnector.loader.transform.CrossFillTable.RESOURCE));
+            transformer.crossVersionFit(fit);
+            System.out.println("cross-version: these count as loaded (family:mod): " + fit.fit());
+            fit.notes().forEach(x -> System.out.println("cross-version: " + x));
+        }
         transformer.presentMods(jars.stream().flatMap(j -> j.mods.stream()).map(m -> m.legacyId).toList());
+        transformer.accessTransformers(org.kylepitcock.legacyconnector.loader.transform.LegacyAccessTransformers.of(jars));
         // -Pcoremods=true: the set's coremod class transformers run over every class of every jar, as in the game (a coremod that adds a field or an interface to
         // another mod's class: the jar that uses the member links only with it)
         String coremodFlag = LoaderFlags.CHECK_COREMODS.get();

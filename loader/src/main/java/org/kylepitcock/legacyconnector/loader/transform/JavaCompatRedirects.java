@@ -39,9 +39,14 @@ public final class JavaCompatRedirects {
         virtualToStatic("java/lang/Class", "getFields", "()[Ljava/lang/reflect/Field;", COMPAT + "ReflectionCompat");
         virtualToStatic("java/lang/Class", "getMethod", "(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;", COMPAT + "ReflectionCompat");
         // Class names put together at run time are still the legacy ones (literals were relocated): looked up in the legacy API when absent.
+        // an agent transformer a coremod registers is scoped to legacy class loaders (InstrumentationCompat: it would otherwise hook the whole JVM)
+        virtualToStatic("java/lang/instrument/Instrumentation", "addTransformer", "(Ljava/lang/instrument/ClassFileTransformer;Z)V", COMPAT + "InstrumentationCompat");
+        virtualToStatic("java/lang/instrument/Instrumentation", "addTransformer", "(Ljava/lang/instrument/ClassFileTransformer;)V", COMPAT + "InstrumentationCompat");
+        virtualToStatic("java/lang/instrument/Instrumentation", "removeTransformer", "(Ljava/lang/instrument/ClassFileTransformer;)Z", COMPAT + "InstrumentationCompat");
         staticToStatic("java/lang/Class", "forName", "(Ljava/lang/String;)Ljava/lang/Class;", COMPAT + "ReflectionCompat", "forName");
         staticToStatic("java/lang/Class", "forName", "(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;", COMPAT + "ReflectionCompat", "forName");
         virtualToStatic("java/lang/invoke/MethodHandles$Lookup", "unreflectSetter", "(Ljava/lang/reflect/Field;)Ljava/lang/invoke/MethodHandle;", COMPAT + "ReflectionCompat");
+        virtualToStatic("java/lang/invoke/MethodHandles$Lookup", "unreflectGetter", "(Ljava/lang/reflect/Field;)Ljava/lang/invoke/MethodHandle;", COMPAT + "ReflectionCompat");
         virtualToStatic("java/lang/reflect/Field", "getModifiers", "()I", COMPAT + "ReflectionCompat");
         virtualToStatic("java/lang/reflect/Field", "setInt", "(Ljava/lang/Object;I)V", COMPAT + "ReflectionCompat");
         virtualToStatic("java/lang/reflect/Field", "set", "(Ljava/lang/Object;Ljava/lang/Object;)V", COMPAT + "ReflectionCompat");
@@ -70,6 +75,10 @@ public final class JavaCompatRedirects {
         virtualToStatic("java/lang/ClassLoader", "getResources", "(Ljava/lang/String;)Ljava/util/Enumeration;", COMPAT + "ResourceCompat");
         virtualToStatic("java/security/CodeSource", "getLocation", "()Ljava/net/URL;", COMPAT + "ResourceCompat");
         // Network calls without timeouts stall the loading thread as long as a dead host takes to give up (NetCompat).
+        // Real and canonical paths take a file system lookup per folder on Windows; mods resolve the same folders per chunk (FileCompat).
+        virtualToStatic("java/nio/file/Path", "toRealPath", "([Ljava/nio/file/LinkOption;)Ljava/nio/file/Path;", COMPAT + "FileCompat");
+        virtualToStatic("java/io/File", "getCanonicalPath", "()Ljava/lang/String;", COMPAT + "FileCompat");
+        virtualToStatic("java/io/File", "getCanonicalFile", "()Ljava/io/File;", COMPAT + "FileCompat");
         virtualToStatic("java/net/URL", "openConnection", "()Ljava/net/URLConnection;", COMPAT + "NetCompat");
         virtualToStatic("java/net/URL", "openStream", "()Ljava/io/InputStream;", COMPAT + "NetCompat");
         // Java 20+: Thread.stop/suspend/resume throw UnsupportedOperationException.
@@ -130,6 +139,8 @@ public final class JavaCompatRedirects {
         staticToStatic("com/google/common/collect/Iterators", "emptyIterator", "()Lcom/google/common/collect/UnmodifiableIterator;", COMPAT + "GuavaCompat", "emptyIterator");
         virtualToStatic("com/google/common/hash/HashFunction", "hashString", "(Ljava/lang/CharSequence;)Lcom/google/common/hash/HashCode;", COMPAT + "GuavaCompat");
         virtualToStatic("com/google/common/base/Stopwatch", "elapsedMillis", "()J", COMPAT + "GuavaCompat");
+        // Guava 21 (1.12.2): ValueGraph.edgeValue returned the value (absent: an exception); Guava 23 made it return an Optional.
+        virtualToStatic("com/google/common/graph/ValueGraph", "edgeValue", "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;", COMPAT + "GuavaCompat");
         virtualToStatic("com/google/common/base/Stopwatch", "elapsedTime", "(Ljava/util/concurrent/TimeUnit;)J", COMPAT + "GuavaCompat");
         // Guava scans only URLClassLoaders; mods run in module class loaders (Logistics Pipes finds its packets this way).
         staticToStatic("com/google/common/reflect/ClassPath", "from", "(Ljava/lang/ClassLoader;)Lcom/google/common/reflect/ClassPath;", COMPAT + "GuavaCompat", "classPathFrom");
@@ -190,6 +201,9 @@ public final class JavaCompatRedirects {
         staticToStatic(gl20, "glShaderSource", "(ILjava/nio/ByteBuffer;)V", gl, "glShaderSource");
         staticToStatic(gl20, "glShaderSource", "(ILjava/lang/CharSequence;)V", gl, "glShaderSource");
         staticToStatic(gl20, "glCreateShader", "(I)I", gl, "glCreateShader");
+        // LWJGL 3 dropped org.lwjgl.opengl.Util (mods name GL errors with it when they report them)
+        staticToStatic("org/lwjgl/opengl/Util", "translateGLErrorString", "(I)Ljava/lang/String;", gl, "translateGLErrorString");
+        staticToStatic("org/lwjgl/opengl/Util", "checkGLError", "()V", gl, "checkGLError");
         staticToStatic(gl20, "glCompileShader", "(I)V", gl, "glCompileShader");
         staticToStatic(gl20, "glGetShader", "(II)I", gl, "glGetShader");
         staticToStatic(gl20, "glGetShaderInfoLog", "(II)Ljava/lang/String;", gl, "glGetShaderInfoLog");
@@ -351,6 +365,22 @@ public final class JavaCompatRedirects {
 
     private JavaCompatRedirects() {}
 
+    /**
+     * Classes a library copies out of its own jar to run them where Legacy Connector's classes are not visible: Byte Buddy's agent
+     * {@code Installer} (shaded or not) is written into an agent jar the JVM loads on the system class loader, so a redirect to
+     * {@code ReflectionCompat} in it failed with NoClassDefFoundError (Solaris's runtime agent). It only reads its own public static
+     * field, which plain reflection allows on every Java version.
+     */
+    static boolean runsOutsideTheGame(String internalName) {
+        return internalName != null && (internalName.equals("net/bytebuddy/agent/Installer") || internalName.endsWith("/net/bytebuddy/agent/Installer"));
+    }
+
+    private static final String MIXIN_LAUNCHWRAPPER_SERVICE = "org/spongepowered/asm/service/mojang/MixinServiceLaunchWrapper";
+    private static final String MIXIN_GLOBAL_KEYS = "org/spongepowered/asm/launch/GlobalProperties$Keys";
+    /** The blackboard keys of Mixin's LaunchWrapper service, by field name (Mixin 0.7/0.8: {@code Keys.of("TweakClasses")}...). */
+    private static final Map<String, String> MIXIN_LAUNCHWRAPPER_KEYS = Map.of("BLACKBOARD_KEY_TWEAKCLASSES", "TweakClasses",
+            "BLACKBOARD_KEY_TWEAKS", "Tweaks");
+
     /** Guava 17's {@code CharMatcher} constants and the factory methods that replaced them. */
     private static final Map<String, String> CHAR_MATCHER_CONSTANTS = Map.ofEntries(
             Map.entry("WHITESPACE", "whitespace"), Map.entry("BREAKING_WHITESPACE", "breakingWhitespace"), Map.entry("ASCII", "ascii"),
@@ -381,13 +411,31 @@ public final class JavaCompatRedirects {
         INVOKES.put(owner + "." + name + desc, new MethodInsnNode(Opcodes.INVOKESTATIC, target, targetName, desc, false));
     }
 
+    /** A JDK throwable, or a class named like one (a mod's own exception type): the static helper takes a Throwable. */
+    private static boolean isThrowableType(String owner) {
+        if (owner.equals("java/lang/Thread")) return false;
+        return owner.startsWith("java/") && (owner.endsWith("Exception") || owner.endsWith("Error") || owner.endsWith("Throwable"))
+                || !owner.startsWith("java/") && (owner.endsWith("Exception") || owner.endsWith("Error"));
+    }
+
     /** @return number of rewritten call sites */
     public static int apply(ClassNode node) {
+        if (runsOutsideTheGame(node.name)) return 0;
         int count = 0;
         for (MethodNode method : node.methods) {
             InsnList insns = method.instructions;
             for (AbstractInsnNode insn = insns.getFirst(); insn != null; insn = insn.getNext()) {
                 if (insn instanceof MethodInsnNode call && typedToArray(method, call)) {
+                    count++;
+                    continue;
+                }
+                if (insn instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKEVIRTUAL && call.name.equals("printStackTrace")
+                        && call.desc.equals("()V") && isThrowableType(call.owner)) {
+                    // a legacy mod printing the same stack trace every tick (a tile entity's caught error) floods the log: the trace prints a few
+                    // times, then once per power of ten with the count (ThrowableCompat)
+                    MethodInsnNode replacement = new MethodInsnNode(Opcodes.INVOKESTATIC, COMPAT + "ThrowableCompat", "printStackTrace", "(Ljava/lang/Throwable;)V", false);
+                    insns.set(call, replacement);
+                    insn = replacement;
                     count++;
                     continue;
                 }
@@ -493,6 +541,18 @@ public final class JavaCompatRedirects {
                         && field.owner.equals("com/mojang/authlib/Agent")) {
                     // authlib 6 has no Agent; the value is only passed to the (redirected) lookup calls, which ignore it.
                     InsnNode replacement = new InsnNode(Opcodes.ACONST_NULL);
+                    insns.set(field, replacement);
+                    insn = replacement;
+                    count++;
+                } else if (insn instanceof org.objectweb.asm.tree.FieldInsnNode field && field.getOpcode() == Opcodes.GETSTATIC
+                        && field.owner.equals(MIXIN_LAUNCHWRAPPER_SERVICE) && MIXIN_LAUNCHWRAPPER_KEYS.containsKey(field.name)
+                        && field.desc.equals("L" + MIXIN_GLOBAL_KEYS + ";")) {
+                    // MixinServiceLaunchWrapper.BLACKBOARD_KEY_TWEAKCLASSES -> GlobalProperties.Keys.of("TweakClasses"): reading the key
+                    // initialises the LaunchWrapper service of the host's Mixin, which links against LaunchClassLoader (absent here), so
+                    // GTNHLib's coremod failed with NoClassDefFoundError. The key itself is just its name.
+                    MethodInsnNode replacement = new MethodInsnNode(Opcodes.INVOKESTATIC, MIXIN_GLOBAL_KEYS, "of",
+                            "(Ljava/lang/String;)L" + MIXIN_GLOBAL_KEYS + ";", false);
+                    insns.insertBefore(field, new org.objectweb.asm.tree.LdcInsnNode(MIXIN_LAUNCHWRAPPER_KEYS.get(field.name)));
                     insns.set(field, replacement);
                     insn = replacement;
                     count++;

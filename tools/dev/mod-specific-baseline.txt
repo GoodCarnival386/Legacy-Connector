@@ -8,7 +8,7 @@ src/main/java/legacyconnector/v1_20_1/Compat1201.java	3
 src/main/java/org/kylepitcock/legacyconnector/LegacyConnector.java	1
 src/main/java/org/kylepitcock/legacyconnector/api/LegacySupport.java	3
 src/main/java/org/kylepitcock/legacyconnector/core/Ids.java	2
-src/main/java/org/kylepitcock/legacyconnector/core/LegacyConfig.java	5
+src/main/java/org/kylepitcock/legacyconnector/core/LegacyConfig.java	1
 src/main/java/org/kylepitcock/legacyconnector/v1_6_4/bridge/Liquids125.java	2
 src/main/java/org/kylepitcock/legacyconnector/v1_6_4/bridge/LiquidsBc32.java	4
 src/main/java/org/kylepitcock/legacyconnector/v1_6_4/bridge/PipeEntry125.java	3
