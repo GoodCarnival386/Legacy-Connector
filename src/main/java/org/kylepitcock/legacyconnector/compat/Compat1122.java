@@ -2,14 +2,14 @@ package org.kylepitcock.legacyconnector.compat;
 
 import org.kylepitcock.legacyconnector.compat.tinkers.FoundryClientApi1122;
 import org.kylepitcock.legacyconnector.compat.tinkers.FoundryFluids1122;
-import org.kylepitcock.legacyconnector.compat.tinkers.FoundryMaterials1122;
+import org.kylepitcock.legacyconnector.compat.tinkers.FoundryTinkers1122;
 
 /** Registration points for narrowly scoped 1.12.2 native-mod adapters. */
 public final class Compat1122 {
     private Compat1122() {}
 
     public static void register() {
-        FoundryMaterials1122.register();
+        FoundryTinkers1122.register();
         org.kylepitcock.legacyconnector.compat.invtweaks.InvTweaksContainers.register(); // members its coremod adds to vanilla containers
         org.kylepitcock.legacyconnector.compat.endercore.EnderCoreElytra1122.register();
         // Fluidlogged API bridge: the held-fluid store for blocks without a waterlogged state (doors), both sides; only when the library is bridged

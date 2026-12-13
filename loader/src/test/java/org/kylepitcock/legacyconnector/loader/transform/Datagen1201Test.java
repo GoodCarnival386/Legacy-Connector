@@ -52,8 +52,8 @@ class Datagen1201Test implements Opcodes {
         assertEquals("TAG", provider.fields.get(0).name);
         List<String> names = new ArrayList<>();
         for (MethodNode m : provider.methods) names.add(m.name);
-        assertEquals(List.of("<init>", "<clinit>"), names); // the constructor taking a PackOutput is gone, the plain one throws
-        assertEquals(ATHROW, provider.methods.get(0).instructions.getLast().getOpcode());
+        assertEquals(List.of("<init>", "<clinit>"), names); // the constructor taking a PackOutput is gone, the plain one does nothing
+        assertEquals(RETURN, provider.methods.get(0).instructions.getLast().getOpcode());
     }
 
     @Test
@@ -115,5 +115,36 @@ class Datagen1201Test implements Opcodes {
 
         assertEquals(2, stats.classes);
         assertTrue(inner.interfaces.isEmpty());
+    }
+    /** {@code builder.blockstate(new Gen()::generate)} at registration (generate inherited from a library class): the shell can be built, and the reference points to a stub of the registering class. */
+    @Test
+    void methodReferenceToAShellMethodGetsAStubOfTheReferringClass() {
+        ClassNode gen = cls("m/datagen/HalfGen", "other/lib/SpecialBlockStateGen");
+        method(gen, ACC_PUBLIC, "<init>", "()V", null, null);
+        ClassNode blocks = cls("m/registry/Blocks", "java/lang/Object");
+        MethodNode clinit = new MethodNode(ACC_STATIC, "<clinit>", "()V", null, null);
+        org.objectweb.asm.Handle bootstrap = new org.objectweb.asm.Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+        org.objectweb.asm.Type sam = org.objectweb.asm.Type.getMethodType("(Ljava/lang/Object;Ljava/lang/Object;)V");
+        org.objectweb.asm.Type inst = org.objectweb.asm.Type.getMethodType("(Lother/lib/Ctx;Lother/lib/Prov;)V");
+        org.objectweb.asm.tree.InvokeDynamicInsnNode indy = new org.objectweb.asm.tree.InvokeDynamicInsnNode("accept", "(Lm/datagen/HalfGen;)Lother/lib/BiConsumer;", bootstrap,
+                sam, new org.objectweb.asm.Handle(H_INVOKEVIRTUAL, "other/lib/SpecialBlockStateGen", "generate", "(Lother/lib/Ctx;Lother/lib/Prov;)V", false), inst);
+        clinit.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(NEW, "m/datagen/HalfGen"));
+        clinit.instructions.add(new InsnNode(DUP));
+        clinit.instructions.add(new MethodInsnNode(INVOKESPECIAL, "m/datagen/HalfGen", "<init>", "()V", false));
+        clinit.instructions.add(indy);
+        clinit.instructions.add(new InsnNode(POP));
+        clinit.instructions.add(new InsnNode(RETURN));
+        blocks.methods.add(clinit);
+
+        Datagen1201.apply(List.of(gen, blocks));
+
+        assertEquals("java/lang/Object", gen.superName);
+        assertEquals(RETURN, gen.methods.get(0).instructions.getLast().getOpcode());
+        org.objectweb.asm.Handle impl = (org.objectweb.asm.Handle) indy.bsmArgs[1];
+        assertEquals(H_INVOKESTATIC, impl.getTag());
+        assertEquals("m/registry/Blocks", impl.getOwner());
+        assertEquals("(Lm/datagen/HalfGen;Lother/lib/Ctx;Lother/lib/Prov;)V", impl.getDesc());
+        assertTrue(blocks.methods.stream().anyMatch(m -> m.name.equals(impl.getName()) && m.desc.equals(impl.getDesc())));
     }
 }

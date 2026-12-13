@@ -1340,8 +1340,20 @@ public class GL11Guard extends org.lwjgl.opengl.GL11 {
 
     public static void glScissor(int p0, int p1, int p2, int p3) {
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glScissor", p0, p1, p2, p3);
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL11.glScissor(p0, p1, p2, p3);
+        if (!RenderSystem.isOnRenderThread()) return;
+        // the geometry batched under the previous box is drawn under it (legacy draws are drawn later; a box applies at once)
+        if (p0 != mcc$scissor[0] || p1 != mcc$scissor[1] || p2 != mcc$scissor[2] || p3 != mcc$scissor[3]) {
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
+            mcc$scissor[0] = p0;
+            mcc$scissor[1] = p1;
+            mcc$scissor[2] = p2;
+            mcc$scissor[3] = p3;
+        }
+        org.lwjgl.opengl.GL11.glScissor(p0, p1, p2, p3);
     }
+
+    /** The last legacy scissor box (render thread only). */
+    private static final int[] mcc$scissor = {Integer.MIN_VALUE, 0, 0, 0};
 
     public static void glSelectBuffer(java.nio.IntBuffer p0) {
         // not in the core profile

@@ -46,7 +46,8 @@ public final class VanillaFlattening {
     private static Map<String, Integer> blockIds;
     private static String[] blockNames;
     private static Map<BlockState, Integer> nearest;
-    private static final Map<Integer, Item> ITEMS = new HashMap<>();
+    /** Modern item per {@code <legacy name>|<canonical damage>} (see {@link #canonicalDamage}). */
+    private static final Map<String, Item> ITEMS = new HashMap<>();
     private static Map<String, Integer> itemIds;
 
     /** 1.7.10's head block. */
@@ -436,12 +437,11 @@ public final class VanillaFlattening {
     public static synchronized Item item(String legacyName, int meta) {
         String name = modernised(legacyName);
         meta = canonicalDamage(name, meta);
-        int key = (name.hashCode() * 31) ^ meta;
-        Item cached = ITEMS.get(key);
+        String fixedKey = name + "|" + meta;
+        Item cached = ITEMS.get(fixedKey);
         if (cached != null) return cached;
         Item result = Items.AIR;
         loadFixed();
-        String fixedKey = name + "|" + meta;
         String id = FIXED_IDS.get(fixedKey);
         try {
             if (id == null) {
@@ -465,7 +465,7 @@ public final class VanillaFlattening {
         } catch (RuntimeException e) {
             LOG.debug("Could not upgrade legacy item {}:{}", name, meta, e);
         }
-        ITEMS.put(key, result);
+        ITEMS.put(fixedKey, result);
         return result;
     }
 

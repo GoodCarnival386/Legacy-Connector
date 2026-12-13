@@ -240,6 +240,8 @@ public final class EntitySelfTest {
                     || org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.hasFailed(legacy.getClass())) {
                 failed++;
                 RESULT.put(name, "FAILED (see log)");
+                org.kylepitcock.legacyconnector.core.report.ProbeCommand.selfTestEntity("entity-" + name, e,
+                        legacy == null ? "no legacy entity behind the host" : "failed while ticking on the server (see the log)");
             } else if (e.isAlive()) {
                 alive++;
                 RESULT.put(name, "alive at " + e.blockPosition().toShortString());

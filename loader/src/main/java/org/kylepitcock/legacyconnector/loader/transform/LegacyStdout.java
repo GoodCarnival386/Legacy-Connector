@@ -14,8 +14,11 @@ import org.apache.logging.log4j.Logger;
  * structured log events a launcher reads from the console (Prism's log view stopped showing the game log). Each complete line becomes
  * an event of the {@code STDOUT} / {@code STDERR} logger instead. Minecraft's bootstrap replaces both streams later as usual.
  *
- * <p>A logger that writes to the console stream it found at configuration time writes to the original stream; one configured after
- * this (writing to the wrapper) is caught by the re-entrancy guard, which passes its bytes straight to the original stream.
+ * <p>A log4j appender always writes to the original stream. One configured before this holds that stream already. One configured
+ * after it (log4j's configuration started again, or a second logger context, picks up {@code System.out} as it is then: this
+ * wrapper) is recognised by its caller and passed straight through. Logging its output again would send every event back into the
+ * same appender, which log4j drops as a recursive call: from then on the console, and a launcher's log view, showed only the
+ * STDOUT and STDERR lines. Lines this wrapper logs itself pass through by the re-entrancy guard.
  */
 final class LegacyStdout {
     private static boolean installed;
@@ -28,16 +31,24 @@ final class LegacyStdout {
         try {
             Logger out = LogManager.getLogger("STDOUT");
             Logger err = LogManager.getLogger("STDERR");
-            System.setOut(new PrintStream(new LineLogger(System.out, out, false), true, StandardCharsets.UTF_8));
-            System.setErr(new PrintStream(new LineLogger(System.err, err, true), true, StandardCharsets.UTF_8));
+            System.setOut(wrap(System.out, out, false));
+            System.setErr(wrap(System.err, err, true));
         } catch (RuntimeException | LinkageError e) {
             // no log4j: the streams stay as they are
         }
     }
 
+    /** A stream that logs each complete line to {@code logger} and writes appender output straight to {@code original}. */
+    static PrintStream wrap(PrintStream original, Logger logger, boolean error) {
+        return new PrintStream(new LineLogger(original, logger, error), true, StandardCharsets.UTF_8);
+    }
+
     /** Collects bytes into lines and logs each complete line; passes everything through while a log call of this thread is under way. */
     private static final class LineLogger extends OutputStream {
         private static final ThreadLocal<boolean[]> LOGGING = ThreadLocal.withInitial(() -> new boolean[1]);
+        private static final StackWalker WALKER = StackWalker.getInstance();
+        /** Every appender call (console, terminal, file; also on an async appender's thread) goes through this class. */
+        private static final String APPENDER_CALL = "org.apache.logging.log4j.core.config.AppenderControl";
         private final PrintStream original;
         private final Logger logger;
         private final boolean error;
@@ -51,7 +62,7 @@ final class LegacyStdout {
 
         @Override
         public void write(int b) {
-            if (LOGGING.get()[0]) {
+            if (LOGGING.get()[0] || (line.get().size() == 0 && fromAppender())) {
                 original.write(b);
                 return;
             }
@@ -64,11 +75,16 @@ final class LegacyStdout {
 
         @Override
         public void write(byte[] b, int off, int len) {
-            if (LOGGING.get()[0]) {
+            if (LOGGING.get()[0] || fromAppender()) {
                 original.write(b, off, len);
                 return;
             }
             for (int i = off; i < off + len; i++) write(b[i]);
+        }
+
+        /** Whether a log4j appender is writing (one that took this wrapper for the console). */
+        private static boolean fromAppender() {
+            return WALKER.walk(frames -> frames.limit(48).anyMatch(f -> f.getClassName().equals(APPENDER_CALL)));
         }
 
         private void flushLine() {
@@ -90,7 +106,7 @@ final class LegacyStdout {
 
         @Override
         public void flush() {
-            if (LOGGING.get()[0]) original.flush();
+            original.flush();
         }
     }
 }

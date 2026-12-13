@@ -450,14 +450,18 @@ def checkMixinWrapTypes = tasks.register('checkMixinWrapTypes', Exec) {
 }
 tasks.named('check') { dependsOn checkMixinWrapTypes }
 // @CoremodHook mixins are require = 0: a method, @At target or ordinal missing from 1.21.1 is skipped silently at boot. Reads the dev
-// Minecraft jar (build/moddev/artifacts/neoforge-*-merged.jar) with the toolchain's javap.
+// Minecraft binary jar (the sources+binary jar is not produced by headless builds) with the toolchain's javap.
+def mixinTargetJar = tasks.named('createMinecraftArtifacts', net.neoforged.nfrtgradle.CreateMinecraftArtifacts)
+        .flatMap { it.gameJarArtifact }
 def checkMixinTargets = tasks.register('checkMixinTargets', Exec) {
     outputs.upToDateWhen { false }
-    dependsOn tasks.matching { it.name == 'createMinecraftArtifacts' }
+    inputs.file(mixinTargetJar)
     def isWin = System.getProperty('os.name').toLowerCase().contains('win')
     def jdk = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
-    doFirst { environment 'JAVA_HOME', jdk.get().metadata.installationPath.asFile.absolutePath }
-    commandLine isWin ? ['python', 'tools/dev/check_mixin_targets.py'] : ['python3', 'tools/dev/check_mixin_targets.py']
+    doFirst {
+        environment 'JAVA_HOME', jdk.get().metadata.installationPath.asFile.absolutePath
+        commandLine (isWin ? 'python' : 'python3'), 'tools/dev/check_mixin_targets.py', '--jar', mixinTargetJar.get().asFile.absolutePath
+    }
 }
 tasks.named('check') { dependsOn checkMixinTargets }
 // the shipped name mapping lists (core/NameMappings): sorted, no duplicate keys or names, every compat list indexed
@@ -688,6 +692,15 @@ tasks.register('libApiDiff', JavaExec) {
     argumentProviders.add({ [project.findProperty('old').toString(), project.findProperty('new').toString(), project.findProperty('pkgs').toString()] +
             (project.findProperty('report') || project.findProperty('renames') ? [(project.findProperty('report') ?: '').toString()] : []) +
             (project.findProperty('renames') ? [project.findProperty('renames').toString()] : []) } as CommandLineArgumentProvider)
+}
+
+// The automatic side-by-side fallback of 1.20.1 libraries over a folder: ./gradlew libraryFallbackSurvey1201 -PlegacyDir=<1.20.1 jars> -PnativeDir=<NeoForge 1.21.1 jars>
+tasks.register('libraryFallbackSurvey1201', JavaExec) {
+    dependsOn ':loader:classes'
+    classpath = configurations.loaderTools
+    mainClass = 'org.kylepitcock.legacyconnector.loader.tools.LibraryFallbackSurvey1201'
+    maxHeapSize = '2g'
+    argumentProviders.add({ [project.findProperty('legacyDir').toString(), project.findProperty('nativeDir').toString()] } as CommandLineArgumentProvider)
 }
 
 tasks.register('verify1201', JavaExec) {

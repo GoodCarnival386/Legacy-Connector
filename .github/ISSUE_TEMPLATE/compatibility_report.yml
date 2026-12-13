@@ -102,7 +102,7 @@ body:
     id: neoforge-version
     attributes:
       label: NeoForge version
-      placeholder: "21.1.258"
+      placeholder: "21.1.268"
     validations:
       required: true
 

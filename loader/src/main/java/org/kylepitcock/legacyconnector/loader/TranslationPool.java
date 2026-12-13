@@ -52,12 +52,34 @@ final class TranslationPool implements AutoCloseable {
 
     /** Starts translating the jar in the background; {@link #take} returns the result. */
     void submit(LegacyJar jar, Path out, Map<String, ClassInfo> peers) {
+        submit(jar, out, peers, null);
+    }
+
+    /** As {@link #submit(LegacyJar, Path, Map)}, recording what the translation asks about the mod set into {@code deps} (may be null). */
+    void submit(LegacyJar jar, Path out, Map<String, ClassInfo> peers, org.kylepitcock.legacyconnector.loader.transform.TranslationDeps deps) {
         if (executor == null) return;
-        futures.put(jar, executor.submit(() -> transformer.transform(jar, out, peers)));
+        futures.put(jar, executor.submit(() -> run(jar, out, peers, deps)));
+    }
+
+    private LegacyJarTransformer.Result run(LegacyJar jar, Path out, Map<String, ClassInfo> peers,
+            org.kylepitcock.legacyconnector.loader.transform.TranslationDeps deps) throws IOException {
+        if (deps == null) return transformer.transform(jar, out, peers);
+        try {
+            return deps.during(() -> transformer.transform(jar, out, deps.peers(peers)));
+        } catch (IOException | RuntimeException | Error e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IOException(e);
+        }
     }
 
     /** The translation of the jar: waits for the background one, or translates now if there is none or it failed. */
     LegacyJarTransformer.Result take(LegacyJar jar, Path out, Map<String, ClassInfo> peers) throws IOException {
+        return take(jar, out, peers, null);
+    }
+
+    LegacyJarTransformer.Result take(LegacyJar jar, Path out, Map<String, ClassInfo> peers,
+            org.kylepitcock.legacyconnector.loader.transform.TranslationDeps deps) throws IOException {
         Future<LegacyJarTransformer.Result> future = futures.remove(jar);
         if (future != null) {
             try {
@@ -75,7 +97,7 @@ final class TranslationPool implements AutoCloseable {
                 Thread.currentThread().interrupt();
             }
         }
-        return transformer.transform(jar, out, peers);
+        return run(jar, out, peers, deps);
     }
 
     /**

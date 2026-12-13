@@ -204,10 +204,10 @@ public final class LegacyConnector {
         });
         modBus.addListener(LegacyConnector::registerCapabilities);
         // Optional: Create's contraption movement checks follow the legacy piston rules (also used by Create Aeronautics).
-        if (net.neoforged.fml.ModList.get().isLoaded("create")) org.kylepitcock.legacyconnector.compat.create.CreateCompat.init();
+        if (org.kylepitcock.legacyconnector.core.NativeMods.isLoaded("create")) org.kylepitcock.legacyconnector.compat.create.CreateCompat.init();
         // Optional: the chunks of Sable / Create Aeronautics ships join the legacy lists of loaded chunks and tile entities.
-        if (net.neoforged.fml.ModList.get().isLoaded("sable")) org.kylepitcock.legacyconnector.compat.sable.SableCompat.init();
-        if (net.neoforged.fml.ModList.get().isLoaded("biolith")) org.kylepitcock.legacyconnector.compat.biolith.BiolithEnd.init();
+        if (org.kylepitcock.legacyconnector.core.NativeMods.isLoaded("sable")) org.kylepitcock.legacyconnector.compat.sable.SableCompat.init();
+        if (org.kylepitcock.legacyconnector.core.NativeMods.isLoaded("biolith")) org.kylepitcock.legacyconnector.compat.biolith.BiolithEnd.init();
         if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.core.client.StitchedAtlases.register(modBus);
         if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.core.client.FrameStallLog.register();
         if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.v1_7_10.client.Client1710.register(modBus);
@@ -277,7 +277,10 @@ public final class LegacyConnector {
 
         IEventBus game = NeoForge.EVENT_BUS;
         // translated 1.20.1 mods read enchantments in their tags-updated handlers: the registries of that reload are the ones to read from (before the server exists)
-        game.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.neoforge.event.TagsUpdatedEvent e) -> org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext.remember(e.getRegistryAccess()));
+        game.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.neoforge.event.TagsUpdatedEvent e) -> {
+            org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext.remember(e.getRegistryAccess());
+            org.kylepitcock.legacyconnector.v1_20_1.migrate.MiddleCompat.invalidateAll();
+        });
         org.kylepitcock.legacyconnector.core.LevelReleases.register(game);
         org.kylepitcock.legacyconnector.core.WorldStateReset.register(game);
         org.kylepitcock.legacyconnector.core.DimensionWeather.register(game);

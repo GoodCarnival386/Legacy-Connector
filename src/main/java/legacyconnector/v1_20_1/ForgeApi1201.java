@@ -58,26 +58,81 @@ public final class ForgeApi1201 {
     /**
      * Registers a listener wrapped by the load guard. The bus finds a lambda's event type from the lambda's own class, which the wrapper would hide
      * (it would resolve to the abstract {@code Event}), so the type is resolved on the mod's listener first. An unresolvable one is registered unwrapped.
+     * Forge also let a listener take an abstract event class (every subclass was delivered: {@code RegisterColorHandlersEvent},
+     * {@code PlayerEvent}); NeoForge refuses it, so the listener is added for each concrete subclass ({@link #concreteEvents}). None on this side (client
+     * events on a dedicated server): nothing is added, as the event never fires there.
      */
-    @SuppressWarnings("unchecked")
+    @SuppressWarnings({"unchecked", "rawtypes"})
     private static <T extends net.neoforged.bus.api.Event> void addGuarded(net.neoforged.bus.api.IEventBus bus, net.neoforged.bus.api.EventPriority priority,
             boolean receiveCanceled, java.util.function.Consumer<T> listener) {
-        Class<?> type = null;
-        try {
-            type = net.jodah.typetools.TypeResolver.resolveRawArgument(java.util.function.Consumer.class, listener.getClass());
-        } catch (RuntimeException | LinkageError e) {
-            // fall through to the unwrapped registration
-        }
-        if (type != null && type != net.jodah.typetools.TypeResolver.Unknown.class && net.neoforged.bus.api.Event.class.isAssignableFrom(type)) {
-            bus.addListener(priority, receiveCanceled, (Class<T>) type, org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), listener));
-        } else {
+        Class<?> type = listenerEventType(listener);
+        if (type == null) {
             bus.addListener(priority, receiveCanceled, listener);
+            return;
+        }
+        java.util.function.Consumer<T> guarded = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), listener);
+        if (type == net.neoforged.bus.api.Event.class || !java.lang.reflect.Modifier.isAbstract(type.getModifiers())) {
+            bus.addListener(priority, receiveCanceled, (Class<T>) type, guarded);
+            return;
+        }
+        java.util.List<Class<? extends net.neoforged.bus.api.Event>> types = concreteEvents((Class<? extends net.neoforged.bus.api.Event>) type);
+        if (types.isEmpty()) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Events").debug("Listener for {} not added: no concrete subclass of it on this side", type.getName());
+            return;
+        }
+        for (Class<? extends net.neoforged.bus.api.Event> t : types) bus.addListener(priority, receiveCanceled, (Class) t, (java.util.function.Consumer) guarded);
+    }
+
+    /** The event class a listener lambda or method reference takes (the way NeoForge's own {@code addListener(Consumer)} finds it), or null when it cannot be read. */
+    static Class<?> listenerEventType(java.util.function.Consumer<?> listener) {
+        try {
+            Class<?> type = net.jodah.typetools.TypeResolver.resolveRawArgument(java.util.function.Consumer.class, listener.getClass());
+            return type == net.jodah.typetools.TypeResolver.Unknown.class || !net.neoforged.bus.api.Event.class.isAssignableFrom(type) ? null : type;
+        } catch (RuntimeException | LinkageError e) {
+            return null;
         }
     }
 
     public static <T extends net.neoforged.bus.api.Event> void addListenerSafe(net.neoforged.bus.api.IEventBus bus, java.util.function.Consumer<T> listener) {
         try {
             addGuarded(bus, net.neoforged.bus.api.EventPriority.NORMAL, false, listener);
+        } catch (IllegalArgumentException e) {
+            if (!wrongBus(e)) throw e;
+            ignoredWrongBus(e);
+        }
+    }
+
+    /** Explicit event type recovered by the loader from a lambda's instantiated method type. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void addListenerSafeTyped(net.neoforged.bus.api.IEventBus bus, java.util.function.Consumer<?> listener,
+            Class<?> type) {
+        addListenerSafeTyped(bus, net.neoforged.bus.api.EventPriority.NORMAL, false, listener, type);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void addListenerSafeTyped(net.neoforged.bus.api.IEventBus bus, net.neoforged.bus.api.EventPriority priority,
+            java.util.function.Consumer<?> listener, Class<?> type) {
+        addListenerSafeTyped(bus, priority, false, listener, type);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void addListenerSafeTyped(net.neoforged.bus.api.IEventBus bus, net.neoforged.bus.api.EventPriority priority, boolean receiveCanceled,
+            java.util.function.Consumer<?> listener, Class<?> type) {
+        if (type == null || !net.neoforged.bus.api.Event.class.isAssignableFrom(type)) {
+            addListenerSafe(bus, priority, receiveCanceled, (java.util.function.Consumer) listener);
+            return;
+        }
+        try {
+            if (java.lang.reflect.Modifier.isAbstract(type.getModifiers())) {
+                for (Class<? extends net.neoforged.bus.api.Event> concrete : concreteEvents(type.asSubclass(net.neoforged.bus.api.Event.class))) {
+                    bus.addListener(priority, receiveCanceled, (Class) concrete,
+                            (java.util.function.Consumer) org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(
+                                    org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), (java.util.function.Consumer) listener));
+                }
+            } else {
+                bus.addListener(priority, receiveCanceled, (Class) type, (java.util.function.Consumer) org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(
+                        org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), (java.util.function.Consumer) listener));
+            }
         } catch (IllegalArgumentException e) {
             if (!wrongBus(e)) throw e;
             ignoredWrongBus(e);
@@ -139,6 +194,21 @@ public final class ForgeApi1201 {
             value = java.util.List.of(array);
         }
         field.set(target, value);
+    }
+
+    /**
+     * {@code Method.invoke} in mod code: a method a reflective lookup answered with a stand-in of
+     * {@link org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveAdapters1201} is static and takes the receiver as its first argument.
+     */
+    public static Object methodInvoke(java.lang.reflect.Method method, Object target, Object... args)
+            throws IllegalAccessException, java.lang.reflect.InvocationTargetException {
+        if (org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveAdapters1201.isAdapter(method)) {
+            Object[] all = new Object[(args == null ? 0 : args.length) + 1];
+            all[0] = target;
+            if (args != null) System.arraycopy(args, 0, all, 1, args.length);
+            return method.invoke(null, all);
+        }
+        return method.invoke(target, args);
     }
 
     /**
@@ -423,6 +493,16 @@ public final class ForgeApi1201 {
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static DeferredHolder drRegister(DeferredRegister register, String name, Supplier supplier) {
+        // Forge 1.20.1 let a mod replace a built-in entry (a deferred register in the minecraft namespace re-registering minecraft:poison); 1.21.1 refuses
+        // ("Adding duplicate key") and the whole RegisterEvent fails. The built-in entry stays and the mod's holder points at it.
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(register.getNamespace(), name);
+        net.minecraft.core.Registry<?> builtIn = net.minecraft.core.registries.BuiltInRegistries.REGISTRY.get(register.getRegistryKey().location());
+        if (builtIn != null && builtIn.containsKey(id)) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").warn(
+                    "Legacy Connector: mod '{}' replaces built-in {} entry {}; 1.21.1 cannot replace a registered entry, the built-in one is kept",
+                    net.neoforged.fml.ModLoadingContext.get().getActiveNamespace(), register.getRegistryKey().location(), id);
+            return DeferredHolder.create(register.getRegistryKey(), id);
+        }
         var entry = new EarlyHolder1201.Entry<Object>(() -> {
             Object value;
             try {
@@ -772,7 +852,38 @@ public final class ForgeApi1201 {
             net.neoforged.neoforge.registries.RegistryBuilder nb = fb.mcc$toNeo(register.getRegistryKey());
             copy(nb, (net.neoforged.neoforge.registries.RegistryBuilder) b);
         });
+        dropIfNeverRegistered(register, reg);
         return () -> new ForgeRegistryWrapper(reg);
+    }
+
+    /**
+     * Forge built a {@code makeRegistry} registry only once its deferred register was added to the mod bus; a mod that never adds it (its registry key is a
+     * data pack registry, declared again through {@code DataPackRegistryEvent}) got nothing. NeoForge builds the registry at once and stops the game when no
+     * {@code NewRegistryEvent} took it ("created but not registered"). NeoForge checks after its last registry creation event, {@code ModifyRegistriesEvent}
+     * (the register may itself be made during {@code DataPackRegistryEvent.NewRegistry}, which comes after {@code NewRegistryEvent}); when that event comes and
+     * the deferred register is on no bus, the pending entry goes.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void dropIfNeverRegistered(DeferredRegister register, net.minecraft.core.Registry reg) {
+        net.neoforged.fml.ModContainer container = net.neoforged.fml.ModLoadingContext.get().getActiveContainer();
+        net.neoforged.bus.api.IEventBus bus = container == null ? null : container.getEventBus();
+        if (bus == null) return;
+        bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, net.neoforged.neoforge.registries.ModifyRegistriesEvent.class, (java.util.function.Consumer) event -> {
+            try {
+                java.lang.reflect.Field onBus = DeferredRegister.class.getDeclaredField("registeredEventBus");
+                onBus.setAccessible(true);
+                if (onBus.getBoolean(register)) return;
+                java.lang.reflect.Field pending = net.neoforged.neoforge.registries.RegistryManager.class.getDeclaredField("pendingModdedRegistries");
+                pending.setAccessible(true);
+                Object set = pending.get(null);
+                if (set instanceof java.util.Set s && s.remove(reg.key().location())) {
+                    org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").info(
+                            "Legacy Connector: registry {} was made by a deferred register that is on no event bus; left out, as Forge 1.20.1 did", reg.key().location());
+                }
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").warn("Legacy Connector: could not check the registry {}: {}", reg.key().location(), e.toString());
+            }
+        });
     }
 
     /** Copies the settings of one NeoForge builder onto the one NeoForge supplied (plain value fields; the key stays). */

@@ -156,7 +156,7 @@ public final class LegacyEntitySpawns {
             if (s.weight() > 0 && s.type() != null) listed.computeIfAbsent(s.entityClass(), k -> new LinkedHashSet<>()).add(s.type());
         }
         for (BiomeGenBase b : LegacyBiomes.allModBiomes()) {
-            for (EnumCreatureType type : new EnumCreatureType[] {EnumCreatureType.monster, EnumCreatureType.creature, EnumCreatureType.waterCreature, EnumCreatureType.ambient}) {
+            for (EnumCreatureType type : EnumCreatureType.values()) {
                 try {
                     var list = b.getSpawnableList(type);
                     if (list == null) continue;
@@ -270,14 +270,16 @@ public final class LegacyEntitySpawns {
         record Found(EnumCreatureType type, BiomeGenBase biome, int weight, int min, int max) {}
         Map<Key, Found> found = new LinkedHashMap<>();
         // monster first: it wins when both lists name the mob
-        EnumCreatureType[] types = {EnumCreatureType.monster, EnumCreatureType.creature, EnumCreatureType.waterCreature, EnumCreatureType.ambient};
+        EnumCreatureType[] types = EnumCreatureType.values();
         for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray()) {
             if (biome == null || biome.mcc$isModBiome()) continue;
             ResourceLocation modern = modernBiome(biome);
             if (modern == null) continue;
             for (EnumCreatureType type : types) {
                 try {
-                    for (var e : List.copyOf(biome.getSpawnableList(type))) {
+                    var entries = biome.getSpawnableList(type);
+                    if (entries == null) continue; // a type a mod added: only the biomes that know it have a list
+                    for (var e : List.copyOf(entries)) {
                         if (e == null || e.itemWeight <= 0 || LegacyHosts.info(e.entityClass) == null) continue;
                         found.putIfAbsent(new Key(e.entityClass, modern), new Found(type, biome, e.itemWeight, e.minGroupCount, e.maxGroupCount));
                     }

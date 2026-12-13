@@ -159,6 +159,8 @@ net/neoforged/bus/api/IEventBus.addListener(Lnet/neoforged/bus/api/EventPriority
 net/neoforged/bus/api/IEventBus.addListener(Lnet/neoforged/bus/api/EventPriority;ZLjava/lang/Class;Ljava/util/function/Consumer;)V	addListenerSafe
 java/lang/reflect/Field.get(Ljava/lang/Object;)Ljava/lang/Object;	fieldGet
 java/lang/reflect/Field.set(Ljava/lang/Object;Ljava/lang/Object;)V	fieldSet
+# a reflective lookup of a Forge 1.20.1 member NeoForge lacks may be answered with a static stand-in taking the receiver first (ReflectiveAdapters1201)
+java/lang/reflect/Method.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;	methodInvoke
 # reflection-only mods: a Minecraft constructor 1.21.1 made private; proxies of library interfaces (undeclared failures, attribute map keys)
 java/lang/Class.getConstructor([Ljava/lang/Class;)Ljava/lang/reflect/Constructor;	classGetConstructor
 java/lang/reflect/Proxy.newProxyInstance(Ljava/lang/ClassLoader;[Ljava/lang/Class;Ljava/lang/reflect/InvocationHandler;)Ljava/lang/Object;	proxyNewProxyInstance

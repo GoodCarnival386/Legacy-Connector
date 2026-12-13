@@ -14,6 +14,9 @@ import legacyconnector.v1_7_10.org.lwjgl.opengl.GL11;
 import legacyconnector.v1_7_10.org.lwjgl.opengl.GL14;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
+import org.kylepitcock.legacyconnector.v1_20_1.migrate.CompatBufferBuilder;
+import org.kylepitcock.legacyconnector.v1_20_1.migrate.SharedBufferCompat;
+import org.kylepitcock.legacyconnector.v1_20_1.migrate.VertexCompat;
 
 /**
  * The render oracle's scenarios: short legacy drawing sequences, each written the way legacy mods wrote them, through the 1.7.10 path (the
@@ -21,13 +24,22 @@ import net.minecraft.resources.ResourceLocation;
  * its TextureManager and Framebuffer). Every scenario first sets all the state it depends on (the defaults of the emulation and of OpenGL
  * differ on purpose: legacy code runs inside the game's state) and clears the screen. The regressions the oracle was built for are
  * {@code texgen_screen} (texture generation through GlStateManager was dropped), {@code fb_alpha_carve*} (separate blend factors lost
- * their alpha half) and {@code fb_switch_batch} / {@code clear_after_batch} (batched geometry flushed after a framebuffer switch or clear).
+ * their alpha half) and {@code fb_switch_batch} / {@code clear_after_batch} (batched geometry flushed after a framebuffer switch or clear). The {@code v20.*} scenarios
+ * check the 1.20.1 vertex adapters (no GL emulation there): each draws through them and through the 1.21.1 API, and the images must match.
  */
 final class OracleScenarios {
-    /** The legacy render context a scenario runs in: a world context, a screen, or a sky renderer's context. */
-    enum Frame { WORLD, GUI, SKY }
+    /**
+     * The legacy render context a scenario runs in: a world context, a screen, or a sky renderer's context. {@code MODERN} is a 1.20.1 scenario: no
+     * legacy context and no trace; its body draws through the adapters translated 1.20.1 mod code calls, its reference draws the same with the
+     * 1.21.1 API, and the two images are compared.
+     */
+    enum Frame { WORLD, GUI, SKY, MODERN }
 
-    record Scenario(String name, List<Frame> frames, Consumer<Ctx> body) {}
+    record Scenario(String name, List<Frame> frames, Consumer<Ctx> body, Consumer<Ctx> reference) {
+        Scenario(String name, List<Frame> frames, Consumer<Ctx> body) {
+            this(name, frames, body, null);
+        }
+    }
 
     // GL enums the scenarios use (the shim classes' constants would do as well; plain numbers keep this file version-neutral)
     static final int TEXTURE_2D = 0x0DE1, BLEND = 0x0BE2, ALPHA_TEST = 0x0BC0, DEPTH_TEST = 0x0B71, CULL_FACE = 0x0B44, FOG = 0x0B60,
@@ -38,7 +50,9 @@ final class OracleScenarios {
     static final int COLOR_BIT = 0x4000, DEPTH_BIT = 0x100, ENABLE_BIT = 0x2000, COLOR_BUFFER_ATTRIB = 0x4000, CURRENT_BIT = 0x1;
     static final int ZERO = 0, ONE = 1, SRC_COLOR = 0x300, ONE_MINUS_SRC_COLOR = 0x301, SRC_ALPHA = 0x302, ONE_MINUS_SRC_ALPHA = 0x303,
             DST_ALPHA = 0x304, DST_COLOR = 0x306, ONE_MINUS_DST_COLOR = 0x307, CONSTANT_ALPHA = 0x8003, ONE_MINUS_CONSTANT_ALPHA = 0x8004;
-    static final int LESS = 0x201, EQUAL = 0x202, LEQUAL = 0x203, GREATER = 0x204, GEQUAL = 0x206, ALWAYS = 0x207;
+    static final int NEVER = 0x200, LESS = 0x201, EQUAL = 0x202, LEQUAL = 0x203, GREATER = 0x204, NOTEQUAL = 0x205, GEQUAL = 0x206, ALWAYS = 0x207;
+    static final int LINES = 1, LINE_LOOP = 2, LINE_STRIP = 3;
+    static final int WRAP_S = 0x2802, WRAP_T = 0x2803, CLAMP = 0x2900, REPEAT = 0x2901, CLAMP_TO_EDGE = 0x812F, MIRRORED_REPEAT = 0x8370;
     static final int FUNC_ADD = 0x8006, FUNC_REVERSE_SUBTRACT = 0x800B, FUNC_SUBTRACT = 0x800A, MAX = 0x8008;
     static final int FOG_MODE = 0x0B65, FOG_START = 0x0B63, FOG_END = 0x0B64, FOG_DENSITY = 0x0B62, FOG_COLOR = 0x0B66, LINEAR = 0x2601, EXP = 0x0800;
     static final int QUADS = 7, TRIANGLES = 4, TRIANGLE_STRIP = 5, TRIANGLE_FAN = 6, QUAD_STRIP = 8, POLYGON = 9;
@@ -901,6 +915,940 @@ final class OracleScenarios {
             fb.unbindFramebuffer();
             fb.framebufferRenderExt(c.w, c.h, true);
         }));
+
+        // ---- 1.7.10 edge cases
+        s.add(new Scenario("v7.clear_scissor_mask", WORLD, c -> {
+            prologue7(c, 0.8F, 0.1F, 0.1F);
+            GL11.glEnable(SCISSOR_TEST);
+            GL11.glScissor(c.w / 8, c.h / 8, c.w / 3, c.h / 3);
+            GL11.glClearColor(0.1F, 0.9F, 0.9F, 1);
+            GL11.glClear(COLOR_BIT); // only inside the scissor box
+            GL11.glScissor(c.w / 2, c.h / 2, c.w / 3, c.h / 3);
+            GL11.glColorMask(false, true, false, true);
+            GL11.glClearColor(0.9F, 0.9F, 0.9F, 1);
+            GL11.glClear(COLOR_BIT); // only green, only inside the second box
+            GL11.glColorMask(true, true, true, true);
+            GL11.glDisable(SCISSOR_TEST);
+            quad7(c.w * 0.05, c.h * 0.6, c.w * 0.3, c.h * 0.95, 0, 0.2F, 0.2F, 0.9F, 1);
+        }));
+        s.add(new Scenario("v7.depth_mask_clear", WORLD, c -> {
+            prologue7(c, 0.1F, 0.1F, 0.1F);
+            GL11.glEnable(DEPTH_TEST);
+            quad7(c.w * 0.1, c.h * 0.1, c.w * 0.6, c.h * 0.9, 10, 0.9F, 0.2F, 0.2F, 1); // near
+            GL11.glDepthMask(false);
+            GL11.glClear(DEPTH_BIT); // a depth clear under a closed depth mask clears nothing
+            GL11.glDepthMask(true);
+            quad7(c.w * 0.4, c.h * 0.2, c.w * 0.9, c.h * 0.8, -10, 0.2F, 0.9F, 0.2F, 1); // far: hidden where the near quad is
+            GL11.glClear(DEPTH_BIT);
+            quad7(c.w * 0.3, c.h * 0.4, c.w * 0.7, c.h * 0.6, -20, 0.2F, 0.3F, 0.9F, 1); // after a real depth clear: over both
+            GL11.glDisable(DEPTH_TEST);
+        }));
+        s.add(new Scenario("v7.depth_funcs", WORLD, c -> depthFuncs(c, false)));
+        s.add(new Scenario("v7.alpha_funcs", BOTH, c -> alphaFuncs(c, false)));
+        s.add(new Scenario("v7.tess_modes", WORLD, c -> {
+            prologue7(c, 0.05F, 0.05F, 0.1F);
+            var t = t7();
+            double w = c.w, h = c.h;
+            t.startDrawing(TRIANGLES);
+            t.setColorOpaque_F(1, 0.3F, 0.3F);
+            t.addVertex(w * 0.05, h * 0.45, 0);
+            t.addVertex(w * 0.30, h * 0.45, 0);
+            t.addVertex(w * 0.17, h * 0.05, 0);
+            t.draw();
+            t.startDrawing(TRIANGLE_STRIP);
+            t.setColorOpaque_F(0.3F, 1, 0.3F);
+            t.addVertex(w * 0.35, h * 0.45, 0);
+            t.addVertex(w * 0.35, h * 0.05, 0);
+            t.setColorOpaque_F(0.3F, 0.3F, 1);
+            t.addVertex(w * 0.50, h * 0.45, 0);
+            t.addVertex(w * 0.55, h * 0.05, 0);
+            t.draw();
+            t.startDrawing(TRIANGLE_FAN);
+            t.setColorOpaque_F(1, 1, 1);
+            t.addVertex(w * 0.80, h * 0.25, 0);
+            for (int k = 0; k <= 6; k++) {
+                double an = Math.PI * 2 * k / 6;
+                t.setColorOpaque_F((float) (0.5 + 0.5 * Math.cos(an)), 0.4F, (float) (0.5 + 0.5 * Math.sin(an)));
+                t.addVertex(w * 0.80 + Math.cos(an) * h * 0.18, h * 0.25 + Math.sin(an) * h * 0.18, 0);
+            }
+            t.draw();
+            t.startDrawing(QUAD_STRIP);
+            t.setColorOpaque_F(0.9F, 0.7F, 0.1F);
+            for (int k = 0; k < 4; k++) {
+                t.addVertex(w * (0.05 + k * 0.12), h * 0.95, 0);
+                t.addVertex(w * (0.05 + k * 0.12), h * 0.60 + (k & 1) * h * 0.08, 0);
+            }
+            t.draw();
+            t.startDrawing(POLYGON);
+            t.setColorOpaque_F(0.1F, 0.8F, 0.8F);
+            for (int k = 0; k < 5; k++) {
+                double an = Math.PI * 2 * k / 5 - Math.PI / 2;
+                t.addVertex(w * 0.78 + Math.cos(an) * h * 0.17, h * 0.75 + Math.sin(an) * h * 0.17, 0);
+            }
+            t.draw();
+        }));
+        s.add(new Scenario("v7.lines", WORLD, c -> {
+            prologue7(c, 0.1F, 0.1F, 0.1F);
+            double w = c.w, h = c.h;
+            GL11.glLineWidth(1);
+            GL11.glBegin(LINES);
+            GL11.glColor3f(1, 0.2F, 0.2F);
+            GL11.glVertex2d(w * 0.05, h * 0.1);
+            GL11.glVertex2d(w * 0.45, h * 0.1);
+            GL11.glColor3f(0.2F, 1, 0.2F);
+            GL11.glVertex2d(w * 0.05, h * 0.15);
+            GL11.glVertex2d(w * 0.05, h * 0.45);
+            GL11.glEnd();
+            GL11.glLineWidth(4);
+            GL11.glBegin(LINE_STRIP);
+            GL11.glColor3f(0.9F, 0.9F, 0.2F);
+            GL11.glVertex2d(w * 0.55, h * 0.1);
+            GL11.glVertex2d(w * 0.95, h * 0.1);
+            GL11.glVertex2d(w * 0.95, h * 0.45);
+            GL11.glEnd();
+            GL11.glBegin(LINE_LOOP);
+            GL11.glColor3f(0.2F, 0.6F, 1);
+            GL11.glVertex2d(w * 0.1, h * 0.55);
+            GL11.glVertex2d(w * 0.4, h * 0.55);
+            GL11.glVertex2d(w * 0.4, h * 0.9);
+            GL11.glVertex2d(w * 0.1, h * 0.9);
+            GL11.glEnd();
+            var t = t7();
+            t.startDrawing(LINES);
+            t.setColorOpaque_I(0xE040E0);
+            t.addVertex(w * 0.55, h * 0.6, 0);
+            t.addVertex(w * 0.9, h * 0.6, 0);
+            t.addVertex(w * 0.55, h * 0.85, 0);
+            t.addVertex(w * 0.9, h * 0.85, 0);
+            t.draw();
+            GL11.glLineWidth(1);
+        }));
+        s.add(new Scenario("v7.tess_translation_color", WORLD, c -> {
+            prologue7(c, 0.1F, 0.1F, 0.15F);
+            var t = t7();
+            t.setTranslation(c.w * 0.5, c.h * 0.1, 0);
+            t.startDrawingQuads();
+            t.setColorOpaque_I(0xE08020);
+            t.addVertex(0, c.h * 0.3, 0);
+            t.addVertex(c.w * 0.4, c.h * 0.3, 0);
+            t.addVertex(c.w * 0.4, 0, 0);
+            t.addVertex(0, 0, 0);
+            t.draw();
+            t.setTranslation(0, 0, 0);
+            t.startDrawingQuads();
+            t.addTranslation(c.w * 0.05F, c.h * 0.5F, 0);
+            t.setColorRGBA_I(0x20C0E0, 255);
+            t.addVertex(0, c.h * 0.4, 0);
+            t.addVertex(c.w * 0.3, c.h * 0.4, 0);
+            t.addVertex(c.w * 0.3, 0, 0);
+            t.addVertex(0, 0, 0);
+            t.addTranslation(-c.w * 0.05F, -c.h * 0.5F, 0);
+            t.draw();
+            GL11.glColor4f(0.3F, 0.9F, 0.3F, 1);
+            t.startDrawingQuads();
+            t.disableColor();
+            t.setColorOpaque_F(1, 0, 0); // ignored: the GL colour (green) applies
+            t.addVertex(c.w * 0.5, c.h * 0.95, 0);
+            t.addVertex(c.w * 0.95, c.h * 0.95, 0);
+            t.addVertex(c.w * 0.95, c.h * 0.55, 0);
+            t.addVertex(c.w * 0.5, c.h * 0.55, 0);
+            t.draw();
+        }));
+        s.add(new Scenario("v7.texture_wrap", WORLD, c -> {
+            prologue7(c, 0.1F, 0.1F, 0.1F);
+            GL11.glEnable(TEXTURE_2D);
+            GL11.glBindTexture(TEXTURE_2D, c.tex.checker);
+            quadUv7(c.w * 0.05, c.h * 0.1, c.w * 0.3, c.h * 0.9, 0, -1, -1, 2, 2); // repeat
+            GL11.glTexParameteri(TEXTURE_2D, WRAP_S, CLAMP); // the legacy GL_CLAMP
+            GL11.glTexParameteri(TEXTURE_2D, WRAP_T, CLAMP);
+            quadUv7(c.w * 0.35, c.h * 0.1, c.w * 0.6, c.h * 0.9, 0, -1, -1, 2, 2);
+            GL11.glTexParameteri(TEXTURE_2D, WRAP_S, MIRRORED_REPEAT);
+            GL11.glTexParameteri(TEXTURE_2D, WRAP_T, CLAMP_TO_EDGE);
+            quadUv7(c.w * 0.65, c.h * 0.1, c.w * 0.9, c.h * 0.9, 0, -1, -1, 2, 2);
+            GL11.glTexParameteri(TEXTURE_2D, WRAP_S, REPEAT);
+            GL11.glTexParameteri(TEXTURE_2D, WRAP_T, REPEAT);
+        }));
+        s.add(new Scenario("v7.texture_linear", WORLD, c -> {
+            prologue7(c, 0.1F, 0.1F, 0.1F);
+            GL11.glEnable(TEXTURE_2D);
+            GL11.glBindTexture(TEXTURE_2D, c.tex.ramp);
+            GL11.glTexParameteri(TEXTURE_2D, TEX_MAG, LINEAR);
+            quadUv7(c.w * 0.05, c.h * 0.1, c.w * 0.95, c.h * 0.9, 0, 0, 0, 1, 1);
+            GL11.glTexParameteri(TEXTURE_2D, TEX_MAG, NEAREST);
+        }));
+        s.add(new Scenario("v7.mirror_cull", WORLD, c -> {
+            prologue7(c, 0.1F, 0.1F, 0.1F);
+            GL11.glEnable(CULL_FACE);
+            GL11.glCullFace(BACK);
+            quad7(c.w * 0.05, c.h * 0.1, c.w * 0.3, c.h * 0.9, 0, 0.9F, 0.9F, 0.9F, 1); // front facing: drawn
+            GL11.glPushMatrix();
+            GL11.glTranslatef(c.w, 0, 0);
+            GL11.glScalef(-1, 1, 1); // a mirror turns front faces into back faces
+            quad7(c.w * 0.05, c.h * 0.1, c.w * 0.3, c.h * 0.45, 0, 0.9F, 0.2F, 0.2F, 1); // culled
+            var t = t7();
+            t.startDrawingQuads(); // reversed winding, mirrored: front facing again
+            t.setColorRGBA_F(0.2F, 0.9F, 0.2F, 1);
+            t.addVertex(c.w * 0.05, c.h * 0.55, 0);
+            t.addVertex(c.w * 0.3, c.h * 0.55, 0);
+            t.addVertex(c.w * 0.3, c.h * 0.9, 0);
+            t.addVertex(c.w * 0.05, c.h * 0.9, 0);
+            t.draw();
+            GL11.glPopMatrix();
+            GL11.glDisable(CULL_FACE);
+        }));
+        s.add(new Scenario("v7.matrix_stack", WORLD, c -> {
+            prologue7(c, 0.05F, 0.05F, 0.05F);
+            float r = c.h * 0.3F;
+            GL11.glPushMatrix();
+            GL11.glTranslatef(c.w * 0.3F, c.h * 0.5F, 0);
+            for (int k = 0; k < 4; k++) {
+                GL11.glPushMatrix();
+                GL11.glRotatef(k * 22.5F, 0, 0, 1);
+                GL11.glScalef(1 - k * 0.2F, 1 - k * 0.2F, 1);
+                quad7(-r, -r, r, r, 0, 0.25F * k, 0.9F - 0.2F * k, 0.5F, 1);
+                GL11.glPopMatrix();
+            }
+            GL11.glPopMatrix();
+            GL11.glPushMatrix();
+            GL11.glLoadMatrix(matrix(new org.joml.Matrix4f().setOrtho(0, c.w, c.h, 0, -1000, 1000).translate(c.w * 0.65F, c.h * 0.2F, 0)));
+            GL11.glMatrixMode(PROJECTION);
+            GL11.glLoadIdentity(); // the load above carried the projection into the model-view matrix
+            GL11.glMatrixMode(MODELVIEW);
+            GL11.glMultMatrix(matrix(new org.joml.Matrix4f().scaling(2, 1, 1)));
+            quad7(0, 0, c.w * 0.1, c.h * 0.6, 0, 0.9F, 0.6F, 0.1F, 1);
+            GL11.glPopMatrix();
+            ortho7(c);
+        }));
+        s.add(new Scenario("v7.display_list_nested", WORLD, c -> {
+            prologue7(c, 0.1F, 0.1F, 0.1F);
+            int inner = c.list(), outer = c.list();
+            GL11.glNewList(inner, COMPILE);
+            GL11.glEnable(TEXTURE_2D);
+            GL11.glBindTexture(TEXTURE_2D, c.tex.checker);
+            quadUv7(0, 0, c.w * 0.2, c.h * 0.3, 0, 0, 0, 1, 1);
+            GL11.glDisable(TEXTURE_2D);
+            GL11.glEndList();
+            GL11.glNewList(outer, COMPILE);
+            GL11.glTranslatef(c.w * 0.05F, c.h * 0.05F, 0); // a matrix change inside a list stays after the call
+            GL11.glCallList(inner);
+            GL11.glColor4f(0.9F, 0.8F, 0.1F, 1);
+            quad7(c.w * 0.25, 0, c.w * 0.45, c.h * 0.3, 0);
+            GL11.glEndList();
+            GL11.glCallList(outer);
+            GL11.glTranslatef(0, c.h * 0.3F, 0);
+            GL11.glCallList(outer); // the inner textured quad now in the list's colour
+            quad7(c.w * 0.5, c.h * 0.0, c.w * 0.6, c.h * 0.1, 0); // the colour and the translations persist
+            GL11.glLoadIdentity();
+            GL11.glColor4f(1, 1, 1, 1);
+        }));
+        s.add(new Scenario("v7.big_batch", BOTH, c -> {
+            prologue7(c, 0, 0, 0);
+            var t = t7();
+            int nx = 160, ny = 90;
+            double cw = (double) c.w / nx, ch = (double) c.h / ny;
+            t.startDrawingQuads();
+            for (int y = 0; y < ny; y++) {
+                for (int x = 0; x < nx; x++) {
+                    t.setColorOpaque_I((x * 255 / nx) << 16 | (y * 255 / ny) << 8 | ((x + y) & 1) * 200);
+                    t.addVertex(x * cw, (y + 1) * ch, 0);
+                    t.addVertex((x + 1) * cw, (y + 1) * ch, 0);
+                    t.addVertex((x + 1) * cw, y * ch, 0);
+                    t.addVertex(x * cw, y * ch, 0);
+                }
+            }
+            t.draw();
+        }));
+        s.add(new Scenario("v7.empty_draws", WORLD, c -> {
+            prologue7(c, 0.1F, 0.2F, 0.1F);
+            var t = t7();
+            t.startDrawingQuads();
+            t.draw(); // nothing
+            GL11.glBegin(QUADS);
+            GL11.glEnd(); // nothing
+            t.startDrawingQuads();
+            t.setColorOpaque_F(1, 0, 0);
+            t.addVertex(c.w * 0.1, c.h * 0.9, 0);
+            t.addVertex(c.w * 0.9, c.h * 0.9, 0);
+            t.addVertex(c.w * 0.9, c.h * 0.1, 0);
+            t.draw(); // an incomplete quad draws nothing
+            quad7(c.w * 0.3, c.h * 0.3, c.w * 0.7, c.h * 0.7, 0, 0.2F, 0.4F, 0.9F, 1);
+        }));
+        s.add(new Scenario("v7.fb_nested", WORLD, c -> {
+            prologue7(c, 0.1F, 0.1F, 0.1F);
+            var a = c.fb7();
+            var b = c.fb7();
+            a.bindFramebuffer(true);
+            GL11.glClearColor(0.8F, 0.2F, 0.2F, 1);
+            GL11.glClear(COLOR_BIT | DEPTH_BIT);
+            quad7(c.w * 0.1, c.h * 0.1, c.w * 0.5, c.h * 0.5, 0, 1, 1, 1, 1);
+            b.bindFramebuffer(true); // straight from one framebuffer to the other
+            GL11.glClearColor(0.2F, 0.2F, 0.8F, 1);
+            GL11.glClear(COLOR_BIT | DEPTH_BIT);
+            quad7(c.w * 0.5, c.h * 0.5, c.w * 0.9, c.h * 0.9, 0, 1, 1, 0, 1);
+            b.unbindFramebuffer(); // back to the screen, not to the first framebuffer
+            GL11.glViewport(0, 0, c.w, c.h);
+            quad7(c.w * 0.4, c.h * 0.05, c.w * 0.6, c.h * 0.2, 0, 0.2F, 0.9F, 0.2F, 1);
+            GL11.glEnable(TEXTURE_2D);
+            a.bindFramebufferTexture();
+            quadUv7(c.w * 0.05, c.h * 0.3, c.w * 0.45, c.h * 0.95, 0, 0, 1, 1, 0);
+            b.bindFramebufferTexture();
+            quadUv7(c.w * 0.55, c.h * 0.3, c.w * 0.95, c.h * 0.95, 0, 0, 1, 1, 0);
+            b.unbindFramebufferTexture();
+        }));
+        s.add(new Scenario("v7.texture_tint_blend", BOTH, c -> {
+            prologue7(c, 0.3F, 0.3F, 0.3F);
+            GL11.glEnable(TEXTURE_2D);
+            GL11.glBindTexture(TEXTURE_2D, c.tex.checker);
+            GL11.glEnable(BLEND);
+            GL11.glColor4f(1, 0.5F, 0.2F, 0.6F);
+            quadUv7(c.w * 0.05, c.h * 0.1, c.w * 0.45, c.h * 0.9, 0, 0, 0, 1, 1);
+            var t = t7();
+            t.startDrawingQuads(); // the vertex colour replaces the GL colour
+            t.setColorRGBA_F(0.2F, 1, 0.4F, 0.5F);
+            t.addVertexWithUV(c.w * 0.55, c.h * 0.9, 0, 0, 1);
+            t.addVertexWithUV(c.w * 0.95, c.h * 0.9, 0, 1, 1);
+            t.addVertexWithUV(c.w * 0.95, c.h * 0.1, 0, 1, 0);
+            t.addVertexWithUV(c.w * 0.55, c.h * 0.1, 0, 0, 0);
+            t.draw();
+            GL11.glDisable(BLEND);
+            GL11.glColor4f(1, 1, 1, 1);
+        }));
+        s.add(new Scenario("v7.fog_textured_blend", WORLD_SKY, c -> {
+            prologue7(c, 0.1F, 0.1F, 0.1F);
+            GL11.glEnable(FOG);
+            GL11.glFogi(FOG_MODE, LINEAR);
+            GL11.glFogf(FOG_START, 0);
+            GL11.glFogf(FOG_END, 120);
+            GL11.glFog(FOG_COLOR, floats(0.6F, 0.7F, 0.9F, 1));
+            GL11.glEnable(TEXTURE_2D);
+            GL11.glBindTexture(TEXTURE_2D, c.tex.checker);
+            GL11.glEnable(BLEND);
+            for (int k = 0; k < 4; k++) quadUv7(c.w * (0.02 + k * 0.245), c.h * 0.1, c.w * (0.22 + k * 0.245), c.h * 0.9, -k * 30, 0, 0, 1, 1);
+            GL11.glDisable(BLEND);
+            GL11.glDisable(FOG);
+        }));
+        s.add(new Scenario("v7.color_bytes", WORLD, c -> {
+            prologue7(c, 0.1F, 0.1F, 0.1F);
+            GL11.glColor4ub((byte) 200, (byte) 40, (byte) 90, (byte) 255);
+            quad7(c.w * 0.05, c.h * 0.1, c.w * 0.45, c.h * 0.9, 0);
+            GL11.glColor3ub((byte) 30, (byte) 220, (byte) 160);
+            quad7(c.w * 0.55, c.h * 0.1, c.w * 0.95, c.h * 0.9, 0);
+            GL11.glColor4f(1, 1, 1, 1);
+        }));
+
+        // ---- 1.12.2: the 1.7.10 cases through GlStateManager / BufferBuilder, and edge cases
+        s.add(new Scenario("v12.vertex_colors", BOTH, c -> {
+            prologue12(c, 0.1F, 0.1F, 0.1F);
+            var t = t12();
+            BufferBuilder bb = t.getBuffer();
+            bb.begin(QUADS, DefaultVertexFormats.POSITION_COLOR);
+            bb.pos(c.w * 0.05, c.h * 0.9, 0).color(1F, 0F, 0F, 1F).endVertex();
+            bb.pos(c.w * 0.45, c.h * 0.9, 0).color(0F, 1F, 0F, 1F).endVertex();
+            bb.pos(c.w * 0.45, c.h * 0.1, 0).color(0F, 0F, 1F, 1F).endVertex();
+            bb.pos(c.w * 0.05, c.h * 0.1, 0).color(1F, 1F, 1F, 1F).endVertex();
+            t.draw();
+            bb.begin(QUADS, DefaultVertexFormats.POSITION_COLOR); // the int colour overload
+            bb.pos(c.w * 0.55, c.h * 0.9, 0).color(255, 128, 0, 255).endVertex();
+            bb.pos(c.w * 0.95, c.h * 0.9, 0).color(0, 128, 255, 255).endVertex();
+            bb.pos(c.w * 0.95, c.h * 0.1, 0).color(128, 255, 0, 255).endVertex();
+            bb.pos(c.w * 0.55, c.h * 0.1, 0).color(255, 0, 128, 255).endVertex();
+            t.draw();
+        }));
+        s.add(new Scenario("v12.buffer_modes", WORLD, c -> {
+            prologue12(c, 0.05F, 0.05F, 0.1F);
+            var t = t12();
+            BufferBuilder bb = t.getBuffer();
+            double w = c.w, h = c.h;
+            bb.begin(TRIANGLES, DefaultVertexFormats.POSITION_COLOR);
+            bb.pos(w * 0.05, h * 0.45, 0).color(1F, 0.3F, 0.3F, 1F).endVertex();
+            bb.pos(w * 0.30, h * 0.45, 0).color(1F, 0.3F, 0.3F, 1F).endVertex();
+            bb.pos(w * 0.17, h * 0.05, 0).color(1F, 0.3F, 0.3F, 1F).endVertex();
+            t.draw();
+            bb.begin(TRIANGLE_STRIP, DefaultVertexFormats.POSITION_COLOR);
+            bb.pos(w * 0.35, h * 0.45, 0).color(0.3F, 1F, 0.3F, 1F).endVertex();
+            bb.pos(w * 0.35, h * 0.05, 0).color(0.3F, 1F, 0.3F, 1F).endVertex();
+            bb.pos(w * 0.50, h * 0.45, 0).color(0.3F, 0.3F, 1F, 1F).endVertex();
+            bb.pos(w * 0.55, h * 0.05, 0).color(0.3F, 0.3F, 1F, 1F).endVertex();
+            t.draw();
+            bb.begin(TRIANGLE_FAN, DefaultVertexFormats.POSITION_COLOR);
+            bb.pos(w * 0.80, h * 0.25, 0).color(1F, 1F, 1F, 1F).endVertex();
+            for (int k = 0; k <= 6; k++) {
+                double an = Math.PI * 2 * k / 6;
+                bb.pos(w * 0.80 + Math.cos(an) * h * 0.18, h * 0.25 + Math.sin(an) * h * 0.18, 0)
+                        .color((float) (0.5 + 0.5 * Math.cos(an)), 0.4F, (float) (0.5 + 0.5 * Math.sin(an)), 1F).endVertex();
+            }
+            t.draw();
+            GlStateManager.glLineWidth(3);
+            bb.begin(LINES, DefaultVertexFormats.POSITION_COLOR);
+            bb.pos(w * 0.05, h * 0.6, 0).color(0.9F, 0.9F, 0.2F, 1F).endVertex();
+            bb.pos(w * 0.45, h * 0.6, 0).color(0.9F, 0.9F, 0.2F, 1F).endVertex();
+            t.draw();
+            bb.begin(LINE_STRIP, DefaultVertexFormats.POSITION_COLOR);
+            bb.pos(w * 0.55, h * 0.6, 0).color(0.2F, 0.7F, 1F, 1F).endVertex();
+            bb.pos(w * 0.95, h * 0.6, 0).color(0.2F, 0.7F, 1F, 1F).endVertex();
+            bb.pos(w * 0.95, h * 0.95, 0).color(0.2F, 0.7F, 1F, 1F).endVertex();
+            t.draw();
+            GlStateManager.glLineWidth(1);
+        }));
+        s.add(new Scenario("v12.flat_shading", WORLD, c -> {
+            prologue12(c, 0.1F, 0.1F, 0.1F);
+            GlStateManager.shadeModel(FLAT);
+            var t = t12();
+            BufferBuilder bb = t.getBuffer();
+            bb.begin(QUADS, DefaultVertexFormats.POSITION_COLOR);
+            bb.pos(c.w * 0.1, c.h * 0.9, 0).color(1F, 0F, 0F, 1F).endVertex();
+            bb.pos(c.w * 0.9, c.h * 0.9, 0).color(0F, 1F, 0F, 1F).endVertex();
+            bb.pos(c.w * 0.9, c.h * 0.1, 0).color(0F, 0F, 1F, 1F).endVertex();
+            bb.pos(c.w * 0.1, c.h * 0.1, 0).color(1F, 1F, 0F, 1F).endVertex();
+            t.draw();
+            GlStateManager.shadeModel(SMOOTH);
+        }));
+        s.add(new Scenario("v12.blend_factors", WORLD, c -> {
+            prologue12(c, 0.4F, 0.5F, 0.6F);
+            GlStateManager.enableBlend();
+            GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+            quad12(c.w * 0.05, c.h * 0.1, c.w * 0.3, c.h * 0.9, 0, 0.8F, 0.2F, 0.1F, 0.5F);
+            GlStateManager.blendFunc(GlStateManager.SourceFactor.DST_COLOR, GlStateManager.DestFactor.ZERO);
+            quad12(c.w * 0.35, c.h * 0.1, c.w * 0.6, c.h * 0.9, 0, 0.9F, 0.4F, 0.2F, 1);
+            GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.ONE_MINUS_DST_COLOR, GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR,
+                    GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+            quad12(c.w * 0.65, c.h * 0.1, c.w * 0.95, c.h * 0.9, 0, 0.7F, 0.7F, 0.2F, 1);
+            GlStateManager.tryBlendFuncSeparate(SRC_ALPHA, ONE_MINUS_SRC_ALPHA, ONE, ZERO);
+            GlStateManager.disableBlend();
+        }));
+        s.add(new Scenario("v12.blend_profile", WORLD, c -> {
+            prologue12(c, 0.2F, 0.3F, 0.2F);
+            GlStateManager.enableBlendProfile(GlStateManager.Profile.TRANSPARENT_MODEL);
+            GlStateManager.enableTexture2D();
+            GlStateManager.bindTexture(c.tex.checker);
+            quadUv12(c.w * 0.1, c.h * 0.1, c.w * 0.9, c.h * 0.9, 0, 0, 0, 1, 1);
+            GlStateManager.disableBlendProfile(GlStateManager.Profile.TRANSPARENT_MODEL);
+            GlStateManager.color(1, 1, 1, 1);
+            GlStateManager.disableAlpha();
+        }));
+        s.add(new Scenario("v12.color_mask", WORLD, c -> {
+            prologue12(c, 0.5F, 0.5F, 0.5F);
+            GlStateManager.colorMask(true, false, true, true);
+            quad12(c.w * 0.1, c.h * 0.1, c.w * 0.5, c.h * 0.9, 0, 1, 0, 0, 1);
+            GlStateManager.colorMask(false, true, false, true);
+            quad12(c.w * 0.5, c.h * 0.1, c.w * 0.9, c.h * 0.9, 0, 0, 1, 1, 1);
+            GlStateManager.colorMask(true, true, true, true);
+        }));
+        s.add(new Scenario("v12.cull_face", WORLD, c -> {
+            prologue12(c, 0.1F, 0.1F, 0.1F);
+            GlStateManager.enableCull();
+            GlStateManager.cullFace(GlStateManager.CullFace.BACK);
+            quad12(c.w * 0.05, c.h * 0.1, c.w * 0.3, c.h * 0.9, 0, 1, 0, 0, 1); // front facing: drawn
+            var t = t12();
+            BufferBuilder bb = t.getBuffer();
+            bb.begin(QUADS, DefaultVertexFormats.POSITION_COLOR); // reversed winding: culled
+            bb.pos(c.w * 0.35, c.h * 0.1, 0).color(0F, 1F, 0F, 1F).endVertex();
+            bb.pos(c.w * 0.6, c.h * 0.1, 0).color(0F, 1F, 0F, 1F).endVertex();
+            bb.pos(c.w * 0.6, c.h * 0.9, 0).color(0F, 1F, 0F, 1F).endVertex();
+            bb.pos(c.w * 0.35, c.h * 0.9, 0).color(0F, 1F, 0F, 1F).endVertex();
+            t.draw();
+            GlStateManager.cullFace(GlStateManager.CullFace.FRONT);
+            quad12(c.w * 0.65, c.h * 0.1, c.w * 0.95, c.h * 0.5, 0, 0, 0, 1, 1); // front facing, front culled
+            GlStateManager.cullFace(GlStateManager.CullFace.BACK);
+            GlStateManager.disableCull();
+        }));
+        s.add(new Scenario("v12.fog_exp", WORLD, c -> {
+            prologue12(c, 0.1F, 0.1F, 0.1F);
+            GlStateManager.enableFog();
+            GlStateManager.setFog(GlStateManager.FogMode.EXP);
+            GlStateManager.setFogDensity(0.02F);
+            GlStateManager.glFog(FOG_COLOR, floats(0.9F, 0.9F, 0.9F, 1));
+            for (int k = 0; k < 5; k++) quad12(c.w * (0.02 + k * 0.196), c.h * 0.1, c.w * (0.18 + k * 0.196), c.h * 0.9, -k * 25, 0.1F, 0.2F, 0.8F, 1);
+            GlStateManager.disableFog();
+        }));
+        s.add(new Scenario("v12.perspective", WORLD, c -> {
+            prologue12(c, 0.1F, 0.1F, 0.2F);
+            GlStateManager.matrixMode(PROJECTION);
+            GlStateManager.loadIdentity();
+            float aspect = (float) c.h / c.w;
+            GlStateManager.multMatrix(matrix(new org.joml.Matrix4f().frustum(-0.5F, 0.5F, -0.5F * aspect, 0.5F * aspect, 1, 100)));
+            GlStateManager.matrixMode(MODELVIEW);
+            GlStateManager.loadIdentity();
+            GlStateManager.translate(0, -0.3F, -3);
+            GlStateManager.rotate(-65, 1, 0, 0);
+            GlStateManager.enableTexture2D();
+            GlStateManager.enableDepth();
+            GlStateManager.bindTexture(c.tex.checker);
+            var t = t12();
+            BufferBuilder bb = t.getBuffer();
+            bb.begin(QUADS, DefaultVertexFormats.POSITION_TEX);
+            bb.pos(-1, -1, 0).tex(0, 4).endVertex();
+            bb.pos(1, -1, 0).tex(4, 4).endVertex();
+            bb.pos(1, 1, 0).tex(4, 0).endVertex();
+            bb.pos(-1, 1, 0).tex(0, 0).endVertex();
+            t.draw();
+            GlStateManager.disableDepth();
+        }));
+        s.add(new Scenario("v12.push_pop_attrib", WORLD, c -> {
+            prologue12(c, 0.2F, 0.2F, 0.2F);
+            GlStateManager.color(0.2F, 0.8F, 0.2F, 1);
+            GlStateManager.pushAttrib();
+            GlStateManager.enableBlend();
+            GlStateManager.blendFunc(ONE, ONE);
+            quad12(c.w * 0.1, c.h * 0.1, c.w * 0.5, c.h * 0.9, 0, 0.8F, 0.1F, 0.1F, 1);
+            GlStateManager.popAttrib();
+            quadPos12(c.w * 0.4, c.h * 0.3, c.w * 0.9, c.h * 0.7, 0); // opaque, in the colour set before the push
+        }));
+        s.add(new Scenario("v12.scissor", WORLD, c -> {
+            prologue12(c, 0.1F, 0.1F, 0.1F);
+            legacyconnector.v1_12_2.org.lwjgl.opengl.GL11.glEnable(SCISSOR_TEST);
+            legacyconnector.v1_12_2.org.lwjgl.opengl.GL11.glScissor(c.w / 4, c.h / 4, c.w / 2, c.h / 3);
+            quad12(0, 0, c.w, c.h, 0, 0.9F, 0.3F, 0.6F, 1);
+            legacyconnector.v1_12_2.org.lwjgl.opengl.GL11.glDisable(SCISSOR_TEST);
+            quad12(c.w * 0.8, c.h * 0.8, c.w * 0.95, c.h * 0.95, 0, 0.3F, 0.9F, 0.6F, 1);
+        }));
+        s.add(new Scenario("v12.clear_scissor_mask", WORLD, c -> {
+            prologue12(c, 0.8F, 0.1F, 0.1F);
+            legacyconnector.v1_12_2.org.lwjgl.opengl.GL11.glEnable(SCISSOR_TEST);
+            legacyconnector.v1_12_2.org.lwjgl.opengl.GL11.glScissor(c.w / 8, c.h / 8, c.w / 3, c.h / 3);
+            GlStateManager.clearColor(0.1F, 0.9F, 0.9F, 1);
+            GlStateManager.clear(COLOR_BIT);
+            legacyconnector.v1_12_2.org.lwjgl.opengl.GL11.glScissor(c.w / 2, c.h / 2, c.w / 3, c.h / 3);
+            GlStateManager.colorMask(false, true, false, true);
+            GlStateManager.clearColor(0.9F, 0.9F, 0.9F, 1);
+            GlStateManager.clear(COLOR_BIT);
+            GlStateManager.colorMask(true, true, true, true);
+            legacyconnector.v1_12_2.org.lwjgl.opengl.GL11.glDisable(SCISSOR_TEST);
+            quad12(c.w * 0.05, c.h * 0.6, c.w * 0.3, c.h * 0.95, 0, 0.2F, 0.2F, 0.9F, 1);
+        }));
+        s.add(new Scenario("v12.depth_funcs", WORLD, c -> depthFuncs(c, true)));
+        s.add(new Scenario("v12.alpha_funcs", BOTH, c -> alphaFuncs(c, true)));
+        s.add(new Scenario("v12.texgen_object", WORLD, c -> {
+            prologue12(c, 0.1F, 0.1F, 0.1F);
+            GlStateManager.enableTexture2D();
+            GlStateManager.bindTexture(c.tex.checker);
+            GlStateManager.texGen(GlStateManager.TexGen.S, OBJECT_LINEAR);
+            GlStateManager.texGen(GlStateManager.TexGen.T, OBJECT_LINEAR);
+            GlStateManager.texGen(GlStateManager.TexGen.S, OBJECT_PLANE, floats(1F / 64, 0, 0, 0));
+            GlStateManager.texGen(GlStateManager.TexGen.T, OBJECT_PLANE, floats(0, 1F / 64, 0, 0));
+            GlStateManager.enableTexGenCoord(GlStateManager.TexGen.S);
+            GlStateManager.enableTexGenCoord(GlStateManager.TexGen.T);
+            quadPos12(c.w * 0.05, c.h * 0.1, c.w * 0.95, c.h * 0.9, 0);
+            GlStateManager.disableTexGenCoord(GlStateManager.TexGen.S);
+            GlStateManager.disableTexGenCoord(GlStateManager.TexGen.T);
+        }));
+        s.add(new Scenario("v12.texture_matrix", WORLD, c -> {
+            prologue12(c, 0.1F, 0.1F, 0.1F);
+            GlStateManager.enableTexture2D();
+            GlStateManager.bindTexture(c.tex.checker);
+            GlStateManager.matrixMode(TEXTURE);
+            GlStateManager.loadIdentity();
+            GlStateManager.translate(0.25F, 0.125F, 0);
+            GlStateManager.scale(2, 3, 1);
+            GlStateManager.matrixMode(MODELVIEW);
+            quadUv12(c.w * 0.05, c.h * 0.1, c.w * 0.95, c.h * 0.9, 0, 0, 0, 1, 1);
+            GlStateManager.matrixMode(TEXTURE);
+            GlStateManager.loadIdentity();
+            GlStateManager.matrixMode(MODELVIEW);
+        }));
+        s.add(new Scenario("v12.texture_wrap", WORLD, c -> {
+            prologue12(c, 0.1F, 0.1F, 0.1F);
+            GlStateManager.enableTexture2D();
+            GlStateManager.bindTexture(c.tex.checker);
+            quadUv12(c.w * 0.05, c.h * 0.1, c.w * 0.3, c.h * 0.9, 0, -1, -1, 2, 2);
+            GlStateManager.glTexParameteri(TEXTURE_2D, WRAP_S, CLAMP);
+            GlStateManager.glTexParameteri(TEXTURE_2D, WRAP_T, CLAMP_TO_EDGE);
+            quadUv12(c.w * 0.35, c.h * 0.1, c.w * 0.6, c.h * 0.9, 0, -1, -1, 2, 2);
+            GlStateManager.glTexParameteri(TEXTURE_2D, WRAP_S, MIRRORED_REPEAT);
+            GlStateManager.glTexParameteri(TEXTURE_2D, WRAP_T, REPEAT);
+            quadUv12(c.w * 0.65, c.h * 0.1, c.w * 0.9, c.h * 0.9, 0, -1, -1, 2, 2);
+            GlStateManager.glTexParameteri(TEXTURE_2D, WRAP_S, REPEAT);
+        }));
+        s.add(new Scenario("v12.viewport_batch", WORLD, c -> {
+            prologue12(c, 0.1F, 0.1F, 0.1F);
+            GlStateManager.viewport(0, 0, c.w / 2, c.h / 2);
+            quad12(0, 0, c.w, c.h, 0, 1, 0.5F, 0, 1);
+            GlStateManager.viewport(0, 0, c.w, c.h);
+            quad12(c.w * 0.6, c.h * 0.1, c.w * 0.9, c.h * 0.4, 0, 0, 0.5F, 1, 1);
+        }));
+        s.add(new Scenario("v12.mirror_cull", WORLD, c -> {
+            prologue12(c, 0.1F, 0.1F, 0.1F);
+            GlStateManager.enableCull();
+            quad12(c.w * 0.05, c.h * 0.1, c.w * 0.3, c.h * 0.9, 0, 0.9F, 0.9F, 0.9F, 1);
+            GlStateManager.pushMatrix();
+            GlStateManager.translate(c.w, 0, 0);
+            GlStateManager.scale(-1, 1, 1);
+            quad12(c.w * 0.05, c.h * 0.1, c.w * 0.3, c.h * 0.9, 0, 0.9F, 0.2F, 0.2F, 1); // culled
+            GlStateManager.popMatrix();
+            GlStateManager.disableCull();
+        }));
+        s.add(new Scenario("v12.color_array_overrides", WORLD, c -> {
+            prologue12(c, 0.1F, 0.1F, 0.1F);
+            GlStateManager.color(1, 0.2F, 0.2F, 1);
+            quad12(c.w * 0.05, c.h * 0.1, c.w * 0.45, c.h * 0.9, 0, 0.2F, 0.9F, 0.3F, 1); // the vertex colour wins
+            GlStateManager.enableTexture2D();
+            GlStateManager.bindTexture(c.tex.checker);
+            quadUv12(c.w * 0.55, c.h * 0.1, c.w * 0.95, c.h * 0.9, 0, 0, 0, 1, 1); // no colour element: tinted by the current colour
+            GlStateManager.color(1, 1, 1, 1);
+        }));
+        s.add(new Scenario("v12.buffer_translation_colors", WORLD, c -> {
+            prologue12(c, 0.1F, 0.1F, 0.15F);
+            var t = t12();
+            BufferBuilder bb = t.getBuffer();
+            bb.begin(QUADS, DefaultVertexFormats.POSITION_COLOR);
+            bb.setTranslation(c.w * 0.5, c.h * 0.1, 0);
+            bb.pos(0, c.h * 0.3, 0).color(0.9F, 0.5F, 0.1F, 1F).endVertex();
+            bb.pos(c.w * 0.4, c.h * 0.3, 0).color(0.9F, 0.5F, 0.1F, 1F).endVertex();
+            bb.pos(c.w * 0.4, 0, 0).color(0.9F, 0.5F, 0.1F, 1F).endVertex();
+            bb.pos(0, 0, 0).color(0.9F, 0.5F, 0.1F, 1F).endVertex();
+            bb.setTranslation(0, 0, 0);
+            bb.pos(c.w * 0.05, c.h * 0.95, 0).color(1F, 1F, 1F, 1F).endVertex();
+            bb.pos(c.w * 0.45, c.h * 0.95, 0).color(1F, 1F, 1F, 1F).endVertex();
+            bb.pos(c.w * 0.45, c.h * 0.55, 0).color(1F, 1F, 1F, 1F).endVertex();
+            bb.pos(c.w * 0.05, c.h * 0.55, 0).color(1F, 1F, 1F, 1F).endVertex();
+            bb.putColorRGB_F4(0.2F, 0.8F, 0.9F); // all four vertices of the last quad
+            bb.putColorMultiplier(0.5F, 0.5F, 0.5F, 4); // its first vertex darker
+            t.draw();
+        }));
+        s.add(new Scenario("v12.big_batch", BOTH, c -> {
+            prologue12(c, 0, 0, 0);
+            var t = t12();
+            BufferBuilder bb = t.getBuffer();
+            int nx = 200, ny = 200; // 40000 quads: more than the Tessellator's initial buffer holds
+            double cw = (double) c.w / nx, ch = (double) c.h / ny;
+            bb.begin(QUADS, DefaultVertexFormats.POSITION_COLOR);
+            for (int y = 0; y < ny; y++) {
+                for (int x = 0; x < nx; x++) {
+                    int r = x * 255 / nx, g = y * 255 / ny, b = ((x + y) & 1) * 200;
+                    bb.pos(x * cw, (y + 1) * ch, 0).color(r, g, b, 255).endVertex();
+                    bb.pos((x + 1) * cw, (y + 1) * ch, 0).color(r, g, b, 255).endVertex();
+                    bb.pos((x + 1) * cw, y * ch, 0).color(r, g, b, 255).endVertex();
+                    bb.pos(x * cw, y * ch, 0).color(r, g, b, 255).endVertex();
+                }
+            }
+            t.draw();
+        }));
+        s.add(new Scenario("v12.empty_draws", WORLD, c -> {
+            prologue12(c, 0.1F, 0.2F, 0.1F);
+            var t = t12();
+            t.getBuffer().begin(QUADS, DefaultVertexFormats.POSITION_COLOR);
+            t.draw(); // nothing
+            quad12(c.w * 0.3, c.h * 0.3, c.w * 0.7, c.h * 0.7, 0, 0.2F, 0.4F, 0.9F, 1);
+        }));
+        s.add(new Scenario("v12.vertex_buffer", WORLD, c -> {
+            prologue12(c, 0.1F, 0.1F, 0.1F);
+            var t = t12();
+            BufferBuilder bb = t.getBuffer();
+            bb.begin(QUADS, DefaultVertexFormats.POSITION_COLOR);
+            bb.pos(c.w * 0.1, c.h * 0.9, 0).color(0.9F, 0.3F, 0.1F, 1F).endVertex();
+            bb.pos(c.w * 0.6, c.h * 0.9, 0).color(0.9F, 0.9F, 0.1F, 1F).endVertex();
+            bb.pos(c.w * 0.6, c.h * 0.1, 0).color(0.1F, 0.9F, 0.4F, 1F).endVertex();
+            bb.pos(c.w * 0.1, c.h * 0.1, 0).color(0.1F, 0.3F, 0.9F, 1F).endVertex();
+            bb.finishDrawing();
+            bb.reset();
+            var vb = new legacyconnector.v1_12_2.net.minecraft.client.renderer.vertex.VertexBuffer(DefaultVertexFormats.POSITION_COLOR);
+            vb.bufferData(bb.getByteBuffer());
+            vb.bindBuffer();
+            GlStateManager.glEnableClientState(0x8074); // GL_VERTEX_ARRAY
+            GlStateManager.glVertexPointer(3, 0x1406, 16, 0);
+            GlStateManager.glEnableClientState(0x8076); // GL_COLOR_ARRAY
+            GlStateManager.glColorPointer(4, 0x1401, 16, 12);
+            vb.drawArrays(QUADS);
+            GlStateManager.pushMatrix();
+            GlStateManager.translate(c.w * 0.35F, c.h * 0.05F, 0); // the same buffer drawn again elsewhere
+            vb.drawArrays(QUADS);
+            GlStateManager.popMatrix();
+            vb.unbindBuffer();
+            GlStateManager.glDisableClientState(0x8074);
+            GlStateManager.glDisableClientState(0x8076);
+            vb.deleteGlBuffers();
+        }));
+        s.add(new Scenario("v12.display_list_nested", WORLD, c -> {
+            prologue12(c, 0.1F, 0.1F, 0.1F);
+            int inner = c.list(), outer = c.list();
+            GlStateManager.glNewList(inner, COMPILE);
+            quad12(0, 0, c.w * 0.2, c.h * 0.3, 0, 0.9F, 0.4F, 0.1F, 1);
+            GlStateManager.glEndList();
+            GlStateManager.glNewList(outer, COMPILE);
+            GlStateManager.translate(c.w * 0.05F, c.h * 0.05F, 0);
+            GlStateManager.callList(inner);
+            GlStateManager.color(0.2F, 0.6F, 0.9F, 1);
+            quadPos12(c.w * 0.25, 0, c.w * 0.45, c.h * 0.3, 0);
+            GlStateManager.glEndList();
+            GlStateManager.callList(outer);
+            GlStateManager.translate(0, c.h * 0.35F, 0);
+            GlStateManager.callList(outer);
+            GlStateManager.loadIdentity();
+            GlStateManager.color(1, 1, 1, 1);
+        }));
+        s.add(new Scenario("v12.fb_clear_then_draw", WORLD, c -> {
+            prologue12(c, 0.1F, 0.1F, 0.1F);
+            var fb = c.fb12();
+            fb.setFramebufferColor(0.9F, 0.9F, 0.1F, 1);
+            fb.framebufferClear(); // 1.12 returned to the screen afterwards
+            GlStateManager.viewport(0, 0, c.w, c.h);
+            quad12(c.w * 0.2, c.h * 0.2, c.w * 0.8, c.h * 0.8, 0, 0.2F, 0.8F, 0.9F, 1);
+        }));
+        s.add(new Scenario("v12.fb_raw_bind", WORLD, c -> {
+            prologue12(c, 0.1F, 0.1F, 0.1F);
+            var fb = c.fb12();
+            quad12(c.w * 0.05, c.h * 0.05, c.w * 0.45, c.h * 0.45, 0, 1, 0, 0, 1);
+            legacyconnector.v1_12_2.net.minecraft.client.renderer.OpenGlHelper.glBindFramebuffer(FRAMEBUFFER, fb.framebufferObject);
+            GlStateManager.clearColor(0.2F, 0.2F, 0.7F, 1);
+            GlStateManager.clear(COLOR_BIT | DEPTH_BIT);
+            quad12(c.w * 0.25, c.h * 0.25, c.w * 0.75, c.h * 0.75, 0, 0, 1, 0, 1);
+            legacyconnector.v1_12_2.net.minecraft.client.renderer.OpenGlHelper.glBindFramebuffer(FRAMEBUFFER, 0);
+            quad12(c.w * 0.55, c.h * 0.55, c.w * 0.95, c.h * 0.95, 0, 1, 1, 0, 1);
+        }));
+        s.add(new Scenario("v12.fb_alpha_carve_helper", WORLD, c -> {
+            prologue12(c, 0.1F, 0.2F, 0.8F);
+            var fb = c.fb12();
+            fb.setFramebufferColor(0.8F, 0.2F, 0.2F, 1);
+            fb.framebufferClear();
+            fb.bindFramebuffer(true);
+            GlStateManager.enableBlend();
+            legacyconnector.v1_12_2.net.minecraft.client.renderer.OpenGlHelper.glBlendFunc(ZERO, ONE, ZERO, ONE_MINUS_SRC_ALPHA);
+            quad12(c.w * 0.3, c.h * 0.3, c.w * 0.7, c.h * 0.7, 0, 1, 1, 1, 1);
+            fb.unbindFramebuffer();
+            GlStateManager.viewport(0, 0, c.w, c.h);
+            GlStateManager.tryBlendFuncSeparate(SRC_ALPHA, ONE_MINUS_SRC_ALPHA, ONE, ZERO);
+            GlStateManager.enableTexture2D();
+            fb.bindFramebufferTexture();
+            quadUv12(0, 0, c.w, c.h, 0, 0, 1, 1, 0);
+            fb.unbindFramebufferTexture();
+            GlStateManager.disableBlend();
+        }));
+        s.add(new Scenario("v12.fb_nested", WORLD, c -> {
+            prologue12(c, 0.1F, 0.1F, 0.1F);
+            var a = c.fb12();
+            var b = c.fb12();
+            a.bindFramebuffer(true);
+            GlStateManager.clearColor(0.8F, 0.2F, 0.2F, 1);
+            GlStateManager.clear(COLOR_BIT | DEPTH_BIT);
+            quad12(c.w * 0.1, c.h * 0.1, c.w * 0.5, c.h * 0.5, 0, 1, 1, 1, 1);
+            b.bindFramebuffer(true);
+            GlStateManager.clearColor(0.2F, 0.2F, 0.8F, 1);
+            GlStateManager.clear(COLOR_BIT | DEPTH_BIT);
+            quad12(c.w * 0.5, c.h * 0.5, c.w * 0.9, c.h * 0.9, 0, 1, 1, 0, 1);
+            b.unbindFramebuffer();
+            GlStateManager.viewport(0, 0, c.w, c.h);
+            quad12(c.w * 0.4, c.h * 0.05, c.w * 0.6, c.h * 0.2, 0, 0.2F, 0.9F, 0.2F, 1);
+            GlStateManager.enableTexture2D();
+            a.bindFramebufferTexture();
+            quadUv12(c.w * 0.05, c.h * 0.3, c.w * 0.45, c.h * 0.95, 0, 0, 1, 1, 0);
+            b.bindFramebufferTexture();
+            quadUv12(c.w * 0.55, c.h * 0.3, c.w * 0.95, c.h * 0.95, 0, 0, 1, 1, 0);
+            b.unbindFramebufferTexture();
+        }));
+
+        // ---- 1.20.1: the adapters translated mod code calls (CompatBufferBuilder for BufferBuilder, VertexCompat for VertexConsumer calls,
+        // SharedBufferCompat for MultiBufferSource.getBuffer), each against the same picture drawn with the 1.21.1 API
+        s.add(v20("v20.tesselator_chain", c -> {
+            prologue20(c);
+            var b = begin21(com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
+            quad21(b, c.w * 0.1, c.h * 0.1, c.w * 0.6, c.h * 0.7, 0xFFE69919);
+            quad21(b, c.w * 0.5, c.h * 0.4, c.w * 0.9, c.h * 0.9, 0x9933E666);
+            draw21(b);
+        }, c -> {
+            prologue20(c);
+            var t = tess20();
+            t.begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
+            quad20(t, c.w * 0.1, c.h * 0.1, c.w * 0.6, c.h * 0.7, 0.9F, 0.6F, 0.1F, 1);
+            quad20(t, c.w * 0.5, c.h * 0.4, c.w * 0.9, c.h * 0.9, 0.2F, 0.9F, 0.4F, 0.6F);
+            CompatBufferBuilder.end(com.mojang.blaze3d.vertex.Tesselator.getInstance());
+        }));
+        s.add(v20("v20.default_color", c -> {
+            prologue20(c);
+            var b = begin21(com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
+            quad21(b, c.w * 0.05, c.h * 0.1, c.w * 0.3, c.h * 0.9, 0xFFE6781E);
+            quad21(b, c.w * 0.35, c.h * 0.1, c.w * 0.6, c.h * 0.9, 0xFFE6781E);
+            quad21(b, c.w * 0.65, c.h * 0.1, c.w * 0.95, c.h * 0.9, 0xFF33E64D);
+            draw21(b);
+        }, c -> {
+            prologue20(c);
+            var t = tess20();
+            t.begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
+            t.defaultColor(230, 120, 30, 255);
+            for (double[] p : corners(c.w * 0.05, c.h * 0.1, c.w * 0.3, c.h * 0.9)) VertexCompat.endVertex(t.vertex(p[0], p[1], 0)); // chained
+            for (double[] p : corners(c.w * 0.35, c.h * 0.1, c.w * 0.6, c.h * 0.9)) {
+                t.vertex(p[0], p[1], 0);
+                t.endVertex(); // on the builder
+            }
+            quad20(t, c.w * 0.65, c.h * 0.1, c.w * 0.95, c.h * 0.9, 0.2F, 0.9F, 0.3F, 1); // an explicit colour wins
+            t.unsetDefaultColor();
+            CompatBufferBuilder.end(com.mojang.blaze3d.vertex.Tesselator.getInstance());
+        }));
+        s.add(v20("v20.pose_vertex", c -> {
+            prologue20(c);
+            org.joml.Matrix4f m = pose20(c);
+            var b = begin21(com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
+            float r = c.h * 0.25F;
+            b.addVertex(m, -r, r, 0).setColor(0xFFE64D1A);
+            b.addVertex(m, r, r, 0).setColor(0xFFE6E61A);
+            b.addVertex(m, r, -r, 0).setColor(0xFF1AE680);
+            b.addVertex(m, -r, -r, 0).setColor(0xFF1A80E6);
+            b.addVertex(m, r * 1.2F, r * 0.5F, 0).setColor(0xFFFFFFFF);
+            b.addVertex(m, r * 2, r * 0.5F, 0).setColor(0xFFFFFFFF);
+            b.addVertex(m, r * 2, -r * 0.5F, 0).setColor(0xFFFFFFFF);
+            b.addVertex(m, r * 1.2F, -r * 0.5F, 0).setColor(0xFFFFFFFF);
+            draw21(b);
+        }, c -> {
+            prologue20(c);
+            org.joml.Matrix4f m = pose20(c);
+            var t = tess20();
+            t.begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
+            float r = c.h * 0.25F;
+            VertexCompat.endVertex(VertexCompat.color(t.vertex(m, -r, r, 0), 0xFFE64D1A));
+            VertexCompat.endVertex(VertexCompat.color(t.vertex(m, r, r, 0), 0xFFE6E61A));
+            VertexCompat.endVertex(VertexCompat.color(t.vertex(m, r, -r, 0), 0xFF1AE680));
+            VertexCompat.endVertex(VertexCompat.color(t.vertex(m, -r, -r, 0), 0xFF1A80E6));
+            com.mojang.blaze3d.vertex.VertexConsumer vc = t; // the same calls through a VertexConsumer typed variable
+            VertexCompat.endVertex(VertexCompat.color(VertexCompat.vertex(vc, m, r * 1.2F, r * 0.5F, 0), 255, 255, 255, 255));
+            VertexCompat.endVertex(VertexCompat.color(VertexCompat.vertex(vc, m, r * 2, r * 0.5F, 0), 255, 255, 255, 255));
+            VertexCompat.endVertex(VertexCompat.color(VertexCompat.vertex(vc, m, r * 2, -r * 0.5F, 0), 255, 255, 255, 255));
+            VertexCompat.endVertex(VertexCompat.color(VertexCompat.vertex(vc, m, r * 1.2F, -r * 0.5F, 0), 255, 255, 255, 255));
+            CompatBufferBuilder.end(com.mojang.blaze3d.vertex.Tesselator.getInstance());
+        }));
+        s.add(v20("v20.full_vertex", c -> {
+            prologue20(c);
+            texShader20(c);
+            var b = com.mojang.blaze3d.vertex.Tesselator.getInstance().begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS,
+                    com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX_COLOR);
+            uvQuad21(b, c.w * 0.05, c.h * 0.1, c.w * 0.45, c.h * 0.9, 0.9F, 0.8F, 0.5F, 1);
+            uvQuad21(b, c.w * 0.55, c.h * 0.1, c.w * 0.95, c.h * 0.9, 0.5F, 0.9F, 0.9F, 0.7F);
+            draw21(b);
+        }, c -> {
+            prologue20(c);
+            texShader20(c);
+            var t = tess20();
+            t.begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX_COLOR);
+            double[][] q1 = corners(c.w * 0.05, c.h * 0.1, c.w * 0.45, c.h * 0.9), q2 = corners(c.w * 0.55, c.h * 0.1, c.w * 0.95, c.h * 0.9);
+            float[][] uv = {{0, 2}, {2, 2}, {2, 0}, {0, 0}};
+            for (int k = 0; k < 4; k++) t.vertex((float) q1[k][0], (float) q1[k][1], 0, 0.9F, 0.8F, 0.5F, 1, uv[k][0], uv[k][1], 0, 0xF000F0, 0, 0, 1);
+            com.mojang.blaze3d.vertex.VertexConsumer vc = t;
+            for (int k = 0; k < 4; k++) VertexCompat.vertex(vc, (float) q2[k][0], (float) q2[k][1], 0, 0.5F, 0.9F, 0.9F, 0.7F, uv[k][0], uv[k][1], 0, 0xF000F0, 0, 0, 1);
+            CompatBufferBuilder.end(com.mojang.blaze3d.vertex.Tesselator.getInstance());
+        }));
+        s.add(v20("v20.raw_elements", c -> {
+            prologue20(c);
+            var b = begin21(com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
+            quad21(b, c.w * 0.1, c.h * 0.1, c.w * 0.45, c.h * 0.9, 0xFFC83C1E);
+            quad21(b, c.w * 0.55, c.h * 0.1, c.w * 0.9, c.h * 0.9, 0x801EC8A0);
+            draw21(b);
+        }, c -> {
+            prologue20(c);
+            var t = tess20();
+            t.begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
+            rawQuad20(t, c.w * 0.1, c.h * 0.1, c.w * 0.45, c.h * 0.9, 200, 60, 30, 255);
+            rawQuad20(t, c.w * 0.55, c.h * 0.1, c.w * 0.9, c.h * 0.9, 30, 200, 160, 128);
+            CompatBufferBuilder.end(com.mojang.blaze3d.vertex.Tesselator.getInstance());
+        }));
+        s.add(v20("v20.bulk_data", c -> {
+            prologue20(c);
+            var b = begin21(com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
+            quad21(b, c.w * 0.2, c.h * 0.2, c.w * 0.8, c.h * 0.8, 0xFF5AB4F0);
+            draw21(b);
+        }, c -> {
+            prologue20(c);
+            var t = tess20();
+            t.begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
+            ByteBuffer buf = ByteBuffer.allocate(4 * 16).order(ByteOrder.nativeOrder());
+            for (double[] p : corners(c.w * 0.2, c.h * 0.2, c.w * 0.8, c.h * 0.8)) {
+                buf.putFloat((float) p[0]).putFloat((float) p[1]).putFloat(0);
+                buf.put((byte) 90).put((byte) 180).put((byte) 240).put((byte) 255);
+            }
+            buf.flip();
+            t.putBulkData(buf);
+            CompatBufferBuilder.end(com.mojang.blaze3d.vertex.Tesselator.getInstance());
+        }));
+        s.add(v20("v20.batch_empty_check", c -> {
+            prologue20(c);
+            var b = begin21(com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
+            quad21(b, c.w * 0.05, c.h * 0.1, c.w * 0.3, c.h * 0.9, 0xFFE63333);
+            quad21(b, c.w * 0.35, c.h * 0.1, c.w * 0.6, c.h * 0.9, 0xFF33E633);
+            quad21(b, c.w * 0.65, c.h * 0.1, c.w * 0.95, c.h * 0.9, 0xFF3333E6);
+            draw21(b);
+        }, c -> {
+            prologue20(c);
+            var t = tess20();
+            t.begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
+            boolean emptyAtStart = t.isCurrentBatchEmpty();
+            quad20(t, c.w * 0.05, c.h * 0.1, c.w * 0.3, c.h * 0.9, 0.9F, 0.2F, 0.2F, 1);
+            if (!t.isCurrentBatchEmpty()) quad20(t, c.w * 0.35, c.h * 0.1, c.w * 0.6, c.h * 0.9, 0.2F, 0.9F, 0.2F, 1);
+            if (emptyAtStart) quad20(t, c.w * 0.65, c.h * 0.1, c.w * 0.95, c.h * 0.9, 0.2F, 0.2F, 0.9F, 1);
+            CompatBufferBuilder.end(com.mojang.blaze3d.vertex.Tesselator.getInstance());
+        }));
+        s.add(v20("v20.empty_then_draw", c -> {
+            prologue20(c);
+            var b = begin21(com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
+            quad21(b, c.w * 0.3, c.h * 0.3, c.w * 0.7, c.h * 0.7, 0xFF3366E6);
+            draw21(b);
+        }, c -> {
+            prologue20(c);
+            var t = tess20();
+            t.begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
+            com.mojang.blaze3d.vertex.MeshData none = t.endOrDiscardIfEmpty();
+            if (none != null) com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(none);
+            t.begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
+            CompatBufferBuilder.end(com.mojang.blaze3d.vertex.Tesselator.getInstance()); // an empty end through the tesselator
+            t.begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
+            quad20(t, c.w * 0.3, c.h * 0.3, c.w * 0.7, c.h * 0.7, 0.2F, 0.4F, 0.9F, 1);
+            CompatBufferBuilder.end(com.mojang.blaze3d.vertex.Tesselator.getInstance());
+        }));
+        s.add(v20("v20.private_builder_rendertype", c -> {
+            prologue20(c);
+            try (var mem = new com.mojang.blaze3d.vertex.ByteBufferBuilder(256)) {
+                var b = new com.mojang.blaze3d.vertex.BufferBuilder(mem, com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS,
+                        com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
+                quad21(b, c.w * 0.1, c.h * 0.1, c.w * 0.45, c.h * 0.9, 0xB3E64D1A);
+                quad21(b, c.w * 0.55, c.h * 0.1, c.w * 0.9, c.h * 0.9, 0xB31A80E6);
+                com.mojang.blaze3d.vertex.MeshData mesh = b.build();
+                if (mesh != null) {
+                    if (net.minecraft.client.renderer.RenderType.debugQuads().sortOnUpload()) mesh.sortQuads(mem, com.mojang.blaze3d.vertex.VertexSorting.ORTHOGRAPHIC_Z);
+                    net.minecraft.client.renderer.RenderType.debugQuads().draw(mesh);
+                }
+            }
+        }, c -> {
+            prologue20(c);
+            var p = new CompatBufferBuilder(256);
+            p.begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
+            quad20(p, c.w * 0.1, c.h * 0.1, c.w * 0.45, c.h * 0.9, 230 / 255F, 77 / 255F, 26 / 255F, 179 / 255F);
+            quad20(p, c.w * 0.55, c.h * 0.1, c.w * 0.9, c.h * 0.9, 26 / 255F, 128 / 255F, 230 / 255F, 179 / 255F);
+            CompatBufferBuilder.drawWithRenderType(net.minecraft.client.renderer.RenderType.debugQuads(), p, com.mojang.blaze3d.vertex.VertexSorting.ORTHOGRAPHIC_Z);
+            p.memory().close();
+        }));
+        s.add(v20("v20.shared_buffer", c -> {
+            prologue20(c);
+            var src = Minecraft.getInstance().renderBuffers().bufferSource();
+            var g = src.getBuffer(net.minecraft.client.renderer.RenderType.gui()); // 1.20.1 drew everything in the type asked for last
+            for (double[] p : corners(c.w * 0.1, c.h * 0.1, c.w * 0.5, c.h * 0.9)) g.addVertex((float) p[0], (float) p[1], 0).setColor(0xFFE68033);
+            for (double[] p : corners(c.w * 0.5, c.h * 0.1, c.w * 0.9, c.h * 0.9)) g.addVertex((float) p[0], (float) p[1], 0).setColor(0xFF3380E6);
+            src.endBatch();
+        }, c -> {
+            prologue20(c);
+            var src = Minecraft.getInstance().renderBuffers().bufferSource();
+            var a = SharedBufferCompat.getBuffer(src, net.minecraft.client.renderer.RenderType.debugQuads());
+            var g = SharedBufferCompat.getBuffer(src, net.minecraft.client.renderer.RenderType.gui()); // both fetched up front
+            for (double[] p : corners(c.w * 0.1, c.h * 0.1, c.w * 0.5, c.h * 0.9)) VertexCompat.endVertex(VertexCompat.color(VertexCompat.vertex(a, p[0], p[1], 0), 0xFFE68033));
+            for (double[] p : corners(c.w * 0.5, c.h * 0.1, c.w * 0.9, c.h * 0.9)) VertexCompat.endVertex(VertexCompat.color(VertexCompat.vertex(g, p[0], p[1], 0), 0xFF3380E6));
+            src.endBatch();
+        }));
+        s.add(v20("v20.source_default_color", c -> {
+            prologue20(c);
+            var src = Minecraft.getInstance().renderBuffers().bufferSource();
+            var g = src.getBuffer(net.minecraft.client.renderer.RenderType.gui());
+            for (double[] p : corners(c.w * 0.1, c.h * 0.1, c.w * 0.45, c.h * 0.9)) g.addVertex((float) p[0], (float) p[1], 0).setColor(40, 200, 220, 255);
+            for (double[] p : corners(c.w * 0.55, c.h * 0.1, c.w * 0.9, c.h * 0.9)) g.addVertex((float) p[0], (float) p[1], 0).setColor(220, 160, 40, 255);
+            src.endBatch();
+        }, c -> {
+            prologue20(c);
+            var src = Minecraft.getInstance().renderBuffers().bufferSource();
+            var raw = src.getBuffer(net.minecraft.client.renderer.RenderType.gui()); // the 1.21.1 builder itself
+            VertexCompat.defaultColor(raw, 40, 200, 220, 255);
+            for (double[] p : corners(c.w * 0.1, c.h * 0.1, c.w * 0.45, c.h * 0.9)) VertexCompat.endVertex(VertexCompat.vertex(raw, p[0], p[1], 0));
+            VertexCompat.unsetDefaultColor(raw);
+            var shared = SharedBufferCompat.getBuffer(src, net.minecraft.client.renderer.RenderType.gui()); // what translated mod code gets
+            VertexCompat.defaultColor(shared, 220, 160, 40, 255);
+            for (double[] p : corners(c.w * 0.55, c.h * 0.1, c.w * 0.9, c.h * 0.9)) VertexCompat.endVertex(VertexCompat.vertex(shared, p[0], p[1], 0));
+            VertexCompat.unsetDefaultColor(shared);
+            src.endBatch();
+        }));
+        s.addAll(OracleMatrix.all());
         return s;
     }
 
@@ -1223,6 +2171,157 @@ final class OracleScenarios {
         quadUv7(0, 0, c.w, c.h, 0, 0, 1, 1, 0);
         fb.unbindFramebufferTexture();
         GL11.glDisable(BLEND);
+    }
+
+
+    // ---------------------------------------------------------------- shared 1.7.10 / 1.12.2 bodies
+
+    /** Columns drawn under each depth function over a quad at z = 0: a near band (z = 5), an equal band (z = 0) and a far band (z = -5). */
+    private static void depthFuncs(Ctx c, boolean v12) {
+        if (v12) prologue12(c, 0.1F, 0.1F, 0.1F);
+        else prologue7(c, 0.1F, 0.1F, 0.1F);
+        int[] funcs = {NEVER, LESS, EQUAL, LEQUAL, GREATER, NOTEQUAL, GEQUAL, ALWAYS};
+        if (v12) {
+            GlStateManager.enableDepth();
+            GlStateManager.depthFunc(ALWAYS);
+            quad12(c.w * 0.02, c.h * 0.05, c.w * 0.98, c.h * 0.95, 0, 0.4F, 0.4F, 0.4F, 1);
+        } else {
+            GL11.glEnable(DEPTH_TEST);
+            GL11.glDepthFunc(ALWAYS);
+            quad7(c.w * 0.02, c.h * 0.05, c.w * 0.98, c.h * 0.95, 0, 0.4F, 0.4F, 0.4F, 1);
+        }
+        for (int k = 0; k < funcs.length; k++) {
+            double x0 = c.w * (0.03 + k * 0.12), x1 = x0 + c.w * 0.1;
+            if (v12) GlStateManager.depthFunc(funcs[k]);
+            else GL11.glDepthFunc(funcs[k]);
+            for (int band = 0; band < 3; band++) {
+                double y0 = c.h * (0.1 + band * 0.28), y1 = y0 + c.h * 0.24, z = 5 - band * 5;
+                float r = band == 0 ? 0.9F : 0.2F, g = band == 1 ? 0.9F : 0.2F, b = band == 2 ? 0.9F : 0.2F;
+                if (v12) quad12(x0, y0, x1, y1, z, r, g, b, 1);
+                else quad7(x0, y0, x1, y1, z, r, g, b, 1);
+            }
+        }
+        if (v12) {
+            GlStateManager.depthFunc(LEQUAL);
+            GlStateManager.disableDepth();
+        } else {
+            GL11.glDepthFunc(LEQUAL);
+            GL11.glDisable(DEPTH_TEST);
+        }
+    }
+
+    /** Rows of the alpha ramp (alpha 8/255 to 248/255 left to right) under each alpha function against 0.5, blending off. */
+    private static void alphaFuncs(Ctx c, boolean v12) {
+        int[] funcs = {NEVER, LESS, LEQUAL, GREATER, GEQUAL, NOTEQUAL, ALWAYS};
+        if (v12) {
+            prologue12(c, 0.2F, 0.1F, 0.3F);
+            GlStateManager.enableTexture2D();
+            GlStateManager.bindTexture(c.tex.ramp);
+            GlStateManager.enableAlpha();
+        } else {
+            prologue7(c, 0.2F, 0.1F, 0.3F);
+            GL11.glEnable(TEXTURE_2D);
+            GL11.glBindTexture(TEXTURE_2D, c.tex.ramp);
+            GL11.glEnable(ALPHA_TEST);
+        }
+        for (int k = 0; k < funcs.length; k++) {
+            double y0 = c.h * (0.03 + k * 0.135), y1 = y0 + c.h * 0.12;
+            if (v12) {
+                GlStateManager.alphaFunc(funcs[k], 0.5F);
+                quadUv12(c.w * 0.05, y0, c.w * 0.95, y1, 0, 0, 0, 1, 1);
+            } else {
+                GL11.glAlphaFunc(funcs[k], 0.5F);
+                quadUv7(c.w * 0.05, y0, c.w * 0.95, y1, 0, 0, 0, 1, 1);
+            }
+        }
+        if (v12) {
+            GlStateManager.alphaFunc(GREATER, 0.1F);
+            GlStateManager.disableAlpha();
+        } else {
+            GL11.glAlphaFunc(GREATER, 0.1F);
+            GL11.glDisable(ALPHA_TEST);
+        }
+    }
+
+    // ---------------------------------------------------------------- 1.20.1 helpers
+
+    private static final List<Frame> MODERN = List.of(Frame.MODERN);
+
+    /** A 1.20.1 scenario: {@code adapter} draws the way translated mod code does, {@code reference} the same with the 1.21.1 API. */
+    private static Scenario v20(String name, Consumer<Ctx> reference, Consumer<Ctx> adapter) {
+        return new Scenario(name, MODERN, adapter, reference);
+    }
+
+    /** A cleared target, blending on with the default function, no depth test or culling, the position-colour shader. */
+    static void prologue20(Ctx c) {
+        com.mojang.blaze3d.systems.RenderSystem.clearColor(0.1F, 0.15F, 0.2F, 1);
+        com.mojang.blaze3d.systems.RenderSystem.clear(COLOR_BIT | DEPTH_BIT, Minecraft.ON_OSX);
+        com.mojang.blaze3d.systems.RenderSystem.disableDepthTest();
+        com.mojang.blaze3d.systems.RenderSystem.disableCull();
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+        com.mojang.blaze3d.systems.RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionColorShader);
+        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1, 1, 1, 1);
+    }
+
+    static void texShader20(Ctx c) {
+        com.mojang.blaze3d.systems.RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionTexColorShader);
+        com.mojang.blaze3d.systems.RenderSystem.setShaderTexture(0, c.tex.checker);
+    }
+
+    /** A rotated, scaled pose around the screen centre. */
+    static org.joml.Matrix4f pose20(Ctx c) {
+        return new org.joml.Matrix4f().translation(c.w * 0.4F, c.h * 0.5F, 0).rotateZ((float) Math.toRadians(30)).scale(1.2F, 0.9F, 1);
+    }
+
+    /** The corners of a screen quad in the order the 1.7.10 helpers wind them (front facing on the y-down screen). */
+    static double[][] corners(double x0, double y0, double x1, double y1) {
+        return new double[][] {{x0, y1}, {x1, y1}, {x1, y0}, {x0, y0}};
+    }
+
+    static com.mojang.blaze3d.vertex.BufferBuilder begin21(com.mojang.blaze3d.vertex.VertexFormat format) {
+        return com.mojang.blaze3d.vertex.Tesselator.getInstance().begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, format);
+    }
+
+    static void quad21(com.mojang.blaze3d.vertex.BufferBuilder b, double x0, double y0, double x1, double y1, int argb) {
+        for (double[] p : corners(x0, y0, x1, y1)) b.addVertex((float) p[0], (float) p[1], 0).setColor(argb);
+    }
+
+    static void uvQuad21(com.mojang.blaze3d.vertex.BufferBuilder b, double x0, double y0, double x1, double y1, float r, float g, float bl, float a) {
+        double[][] q = corners(x0, y0, x1, y1);
+        float[][] uv = {{0, 2}, {2, 2}, {2, 0}, {0, 0}};
+        for (int k = 0; k < 4; k++) b.addVertex((float) q[k][0], (float) q[k][1], 0).setUv(uv[k][0], uv[k][1]).setColor(r, g, bl, a);
+    }
+
+    static void draw21(com.mojang.blaze3d.vertex.BufferBuilder b) {
+        com.mojang.blaze3d.vertex.MeshData mesh = b.build();
+        if (mesh != null) com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(mesh);
+    }
+
+    /** {@code Tesselator.getInstance().getBuilder()} of a 1.20.1 mod. */
+    static CompatBufferBuilder tess20() {
+        return CompatBufferBuilder.of(com.mojang.blaze3d.vertex.Tesselator.getInstance());
+    }
+
+    /** A quad as 1.20.1 mods wrote it: {@code builder.vertex(..).color(..).endVertex()}, the calls after {@code vertex} on the consumer it returned. */
+    static void quad20(CompatBufferBuilder b, double x0, double y0, double x1, double y1, float r, float g, float bl, float a) {
+        for (double[] p : corners(x0, y0, x1, y1)) VertexCompat.endVertex(VertexCompat.color(b.vertex(p[0], p[1], 0), r, g, bl, a));
+    }
+
+    /** A quad through the raw element writers 1.20.1's own {@code vertex} and {@code color} used ({@code putFloat}, {@code putByte}, {@code nextElement}). */
+    static void rawQuad20(CompatBufferBuilder b, double x0, double y0, double x1, double y1, int r, int g, int bl, int a) {
+        for (double[] p : corners(x0, y0, x1, y1)) {
+            b.putFloat(0, (float) p[0]);
+            b.putFloat(4, (float) p[1]);
+            b.putFloat(8, 0);
+            b.nextElement();
+            b.putByte(0, (byte) r);
+            b.putByte(1, (byte) g);
+            b.putByte(2, (byte) bl);
+            b.putByte(3, (byte) a);
+            b.nextElement();
+            b.endVertex();
+        }
     }
 
     /** Puts the legacy state back to what the game's own rendering expects (run untraced, after the read back). */

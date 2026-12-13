@@ -905,6 +905,7 @@ public abstract class EntityLivingBase extends Entity {
         return false;
     }
 
+    /** For the hosts (HostForwards1122). */
     public final boolean mcc$isMovementBlocked() {
         return isMovementBlocked();
     }

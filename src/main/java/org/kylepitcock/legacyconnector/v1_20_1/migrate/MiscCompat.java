@@ -104,8 +104,13 @@ public final class MiscCompat {
         entity.igniteForSeconds(seconds);
     }
 
+    /**
+     * 1.20.1's {@code Item.getMaxDamage()}: the durability the item was built with, read from its own default components. Not through an
+     * {@code ItemStack}: mods that hook {@code ItemStack.getMaxDamage} and call this from the hook (per-stack durability built on the item's) would loop.
+     */
     public static int getMaxDamage(Item item) {
-        return item.getDefaultInstance().getMaxDamage();
+        // The old no-arg getter read the item field without invoking stack-level overrides.
+        return item.components().getOrDefault(net.minecraft.core.component.DataComponents.MAX_DAMAGE, 0);
     }
 
     public static net.minecraft.world.phys.AABB newAabb(BlockPos a, BlockPos b) {
@@ -607,6 +612,121 @@ public final class MiscCompat {
 
     public static <V, T extends V> T registerLate(net.minecraft.core.Registry<V> registry, String name, T value) {
         return registerLate(registry, ResourceLocation.parse(name), value);
+    }
+
+    public static <V, T extends V> T registerLate(net.minecraft.core.Registry<V> registry, net.minecraft.resources.ResourceKey<V> key, T value) {
+        return registerLate(registry, key.location(), value);
+    }
+
+    /** A 1.20.1 state's values ({@code ImmutableMap}) as the map a 1.21.1 state is built with (custom {@code BlockState}/{@code FluidState} constructors). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap stateValueMap(com.google.common.collect.ImmutableMap values) {
+        return values == null ? null : new it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap(values);
+    }
+
+    /** The values a 1.21.1 {@code StateDefinition.Factory} is called with, as the {@code ImmutableMap} a 1.20.1 state constructor takes. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static com.google.common.collect.ImmutableMap immutableStateValues(it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap values) {
+        return values == null ? null : com.google.common.collect.ImmutableMap.copyOf((java.util.Map) values);
+    }
+
+    private static volatile java.lang.reflect.Field propertiesMapColor;
+
+    /**
+     * {@code BlockBehaviour.Properties.copy(block)} (1.21.1 {@code ofFullCopy}): the copy also takes the source's map color function, and in 1.21.1 some
+     * vanilla blocks that had a plain color in 1.20.1 read their own {@code waterlogged} state for it (the barrier became waterloggable). On a mod block
+     * without that property every state then fails to build ("Cannot get property ... waterlogged"). The copied function is kept; a state it cannot read gets
+     * the color of the source's default state, which is what the 1.20.1 copy gave.
+     */
+    @SuppressWarnings("unchecked")
+    public static net.minecraft.world.level.block.state.BlockBehaviour.Properties copyProperties(net.minecraft.world.level.block.state.BlockBehaviour source) {
+        net.minecraft.world.level.block.state.BlockBehaviour.Properties props = net.minecraft.world.level.block.state.BlockBehaviour.Properties.ofFullCopy(source);
+        java.util.function.Function<net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.material.MapColor> copied;
+        try {
+            java.lang.reflect.Field field = propertiesMapColor;
+            if (field == null) {
+                field = net.minecraft.world.level.block.state.BlockBehaviour.Properties.class.getDeclaredField("mapColor");
+                field.setAccessible(true);
+                propertiesMapColor = field;
+            }
+            copied = (java.util.function.Function<net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.material.MapColor>) field.get(props);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return props;   // the copy as it is
+        }
+        if (copied == null || !(source instanceof net.minecraft.world.level.block.Block block)) return props;
+        net.minecraft.world.level.material.MapColor fallback;
+        try {
+            fallback = copied.apply(block.defaultBlockState());
+        } catch (RuntimeException e) {
+            fallback = net.minecraft.world.level.material.MapColor.NONE;
+        }
+        net.minecraft.world.level.material.MapColor plain = fallback;
+        return props.mapColor(state -> {
+            try {
+                return copied.apply(state);
+            } catch (IllegalArgumentException e) {   // a property of the source block that this block does not have
+                return plain;
+            }
+        });
+    }
+
+    private static volatile java.lang.reflect.Field locationBlock;
+
+    /** {@code LocationPredicate.Builder.setBlock(BlockPredicate)}: 1.21.1 takes a builder; the built predicate goes into the builder's block slot. */
+    public static net.minecraft.advancements.critereon.LocationPredicate.Builder locationSetBlock(net.minecraft.advancements.critereon.LocationPredicate.Builder builder,
+            net.minecraft.advancements.critereon.BlockPredicate predicate) {
+        try {
+            java.lang.reflect.Field field = locationBlock;
+            if (field == null) {
+                field = net.minecraft.advancements.critereon.LocationPredicate.Builder.class.getDeclaredField("block");
+                field.setAccessible(true);
+                locationBlock = field;
+            }
+            field.set(builder, java.util.Optional.ofNullable(predicate));
+            return builder;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot set the block predicate of a location predicate", e);
+        }
+    }
+
+    /** {@code new AbstractPackResources(name, isBuiltin)} (a mod's pack class calling the 1.20.1 super constructor): the pack's location info. */
+    public static net.minecraft.server.packs.PackLocationInfo packLocation(String name, boolean builtin) {
+        return new net.minecraft.server.packs.PackLocationInfo(name, net.minecraft.network.chat.Component.literal(name),
+                builtin ? net.minecraft.server.packs.repository.PackSource.BUILT_IN : net.minecraft.server.packs.repository.PackSource.DEFAULT, java.util.Optional.empty());
+    }
+
+    /** {@code Ingredient.valueFromJson(JsonObject)}: {@code {"item": id}} or {@code {"tag": id}} through the 1.21.1 value codec. */
+    public static net.minecraft.world.item.crafting.Ingredient.Value ingredientValueFromJson(com.google.gson.JsonObject json) {
+        return net.minecraft.world.item.crafting.Ingredient.Value.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json)
+                .getOrThrow(com.google.gson.JsonParseException::new);
+    }
+
+    private static volatile java.lang.reflect.Field serializerIds;
+
+    /**
+     * {@code EntityDataSerializers.registerSerializer(serializer)} from mod code (usually a static initializer). Forge 1.20.1 added the serializer to the vanilla
+     * id map (ids below 256, synced by registration order like vanilla's); NeoForge 1.21.1 throws for any caller outside the class ("must be registered to
+     * NeoForgeRegistries.ENTITY_DATA_SERIALIZERS"), which killed the mod's class initialisation. The serializer goes to the same vanilla map Forge used;
+     * NeoForge's id lookups ({@code CommonHooks.getSerializerId/getSerializer}) read that map first. A serializer already known is not added twice.
+     */
+    @SuppressWarnings("unchecked")
+    public static void registerEntityDataSerializer(net.minecraft.network.syncher.EntityDataSerializer<?> serializer) {
+        if (serializer == null) return;
+        try {
+            java.lang.reflect.Field field = serializerIds;
+            if (field == null) {
+                field = net.minecraft.network.syncher.EntityDataSerializers.class.getDeclaredField("SERIALIZERS");
+                field.setAccessible(true);
+                serializerIds = field;
+            }
+            var ids = (net.minecraft.util.CrudeIncrementalIntIdentityHashBiMap<net.minecraft.network.syncher.EntityDataSerializer<?>>) field.get(null);
+            synchronized (ids) {
+                if (ids.getId(serializer) != -1) return;
+                if (ids.add(serializer) >= 256) throw new IllegalStateException("Vanilla DataSerializer ID limit exceeded");
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot add a legacy entity data serializer", e);
+        }
     }
 
     /** {@code StructureType.register(name, codec)} (private in vanilla; mods open it with an access transformer): the codec becomes the type's MapCodec. */

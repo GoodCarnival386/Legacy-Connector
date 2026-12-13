@@ -420,7 +420,9 @@ public final class CoremodSitesMore1122 {
             MC + "network/NetHandlerPlayServer.func_147357_a(Lnet/minecraft/network/play/client/CPacketEntityAction;)V#after:aload 2").returns(void.class);
     /** EntityPlayerSP.onLivingUpdate, with the chest stack in hand. Value: the player. */
     public static final Site ELYTRA_START_CLIENT = CoremodSites.site("player may start gliding (client)", new Class<?>[] {PLAYER},
-            MC + "client/entity/EntityPlayerSP.func_70636_d()V#after:astore 8").returns(void.class);
+            MC + "client/entity/EntityPlayerSP.func_70636_d()V#after:astore 8",
+            // the same store in Forge's class (Forge adds a local before it, so the chest stack is local 9)
+            MC + "client/entity/EntityPlayerSP.func_70636_d()V#after:astore 9").returns(void.class);
 
     public static void elytraStart(Site site, net.minecraft.world.entity.player.Player player, net.minecraft.world.item.ItemStack stack) {
         if (!site.active()) return;

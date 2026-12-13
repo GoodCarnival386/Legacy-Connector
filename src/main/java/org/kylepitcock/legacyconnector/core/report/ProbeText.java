@@ -61,4 +61,11 @@ public final class ProbeText {
         }
         return out;
     }
+
+    /** A label as a file name: letters, digits, dot, dash and underscore kept, everything else an underscore, at most 120 characters. */
+    public static String fileName(String label) {
+        String f = label == null ? "" : label.replaceAll("[^A-Za-z0-9._-]", "_");
+        if (f.isEmpty() || f.chars().allMatch(c -> c == '.')) f = "probe";
+        return f.length() > 120 ? f.substring(0, 120) : f;
+    }
 }

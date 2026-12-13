@@ -188,7 +188,12 @@ public class DamageSource {
         return new org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyDamageSource1710(base, this);
     }
 
+    /**
+     * The closest vanilla source. The flags are read through their methods: a mod's source may override them instead of calling the
+     * setters (a source that answers isUnblockable with true bypasses armor, and the armor takes no wear).
+     */
     private net.minecraft.world.damagesource.DamageSource mcc$modernBase(Level level) {
+        boolean projectile = isProjectile(), magicDamage = isMagicDamage(), fireDamage = isFireDamage(), explosion = isExplosion();
         DamageSources s = level.damageSources();
         var attacker = getEntity() == null ? null : getEntity().mcc$entity;
         var direct = getSourceOfDamage() == null ? null : getSourceOfDamage().mcc$entity;
@@ -210,11 +215,16 @@ public class DamageSource {
             case "generic" -> s.generic();
             case "anvil" -> s.anvil(null);
             case "fallingBlock" -> s.fallingBlock(null);
-            default -> fireDamage ? s.inFire() : mcc$explosion ? s.explosion(direct, attacker)
+            default -> fireDamage ? s.inFire() : explosion ? s.explosion(direct, attacker)
                     // modern generic() bypasses armor; a legacy source that never called setDamageBypassesArmor
                     // (a mod's own electricity/radiation-style type) must be reduced by armor and wear it
-                    : isUnblockable || damageIsAbsolute ? s.generic() : s.cactus();
+                    : mcc$armorApplies() ? s.cactus() : s.generic();
         };
+    }
+
+    /** Whether armor reduces this damage and takes wear from it (1.7.10: not when unblockable or absolute, as the source answers). */
+    public boolean mcc$armorApplies() {
+        return !isUnblockable() && !isDamageAbsolute();
     }
 
     /** Legacy view of a modern damage source (vanilla names and flags; attacker entities as legacy views). */

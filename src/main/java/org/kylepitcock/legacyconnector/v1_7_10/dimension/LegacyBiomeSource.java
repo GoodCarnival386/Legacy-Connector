@@ -183,12 +183,16 @@ public class LegacyBiomeSource extends BiomeSource {
                     for (int dx = 0; dx < TILE; dx++) {
                         BiomeGenBase biome = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$customBiome(provider, world,
                                 ((qx0 + dx) << 2) + 2, ((qz0 + dz) << 2) + 2);
+                        // no answer yet (a mod that fills its biome map on threads of its own): plains stand in, but the tile is not kept
+                        if (biome == null) return null;
                         Holder<Biome> h = holderOf(biome, map);
                         out[(dz << TILE_SHIFT) | dx] = h == null ? fallback : h;
                         legacy[(dz << TILE_SHIFT) | dx] = biome;
                     }
                 }
             }
+        } catch (RuntimeException | LinkageError e) {
+            return null; // the provider threw: plains stand in, not kept
         }
         return new Tile(key, out, legacy);
     }

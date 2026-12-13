@@ -42,12 +42,42 @@ public class RenderGlobal {
     public void renderAllRenderLists(int pass, double partialTicks) {
     }
 
+    /** The world a mod bound to its own instance ({@code setWorldAndLoadRenderers}); null: the client's world. */
+    private legacyconnector.v1_7_10.net.minecraft.client.multiplayer.WorldClient mcc$boundWorld;
+
+    /**
+     * 1.7.10's chunk pass: sorts the visible chunks and draws their lists of {@code pass} (0: solid and cutout, 1: translucent). The game's
+     * own instance draws nothing (the modern renderer has drawn the frame). A mod's own instance bound to the client's world (a second view
+     * of the world: a portal, a mirror, a camera screen) draws those layers under the camera the mod loaded, from the viewer's position
+     * (see client/SecondWorldView).
+     */
+    /** 1.7.10 bound the renderer to a world and rebuilt its lists; the modern renderer's chunks follow the client level. */
+    public void setWorldAndLoadRenderers(legacyconnector.v1_7_10.net.minecraft.client.multiplayer.WorldClient world) {
+        mcc$set$theWorld(this, world);
+    }
+
+    public int sortAndRender(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase viewer, int pass, double partialTicks) {
+        var mc = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
+        if (viewer == null || mc == null || this == mc.renderGlobal) return 0;
+        var world = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$theWorld(mc);
+        if (world == null || mcc$boundWorld != null && mcc$boundWorld != world) return 0;
+        var camera = viewer.mcc$entity;
+        if (pass == 0) {
+            int n = org.kylepitcock.legacyconnector.client.SecondWorldView.drawLayer(org.kylepitcock.legacyconnector.client.SecondWorldView.SOLID, camera, partialTicks);
+            n += org.kylepitcock.legacyconnector.client.SecondWorldView.drawLayer(org.kylepitcock.legacyconnector.client.SecondWorldView.CUTOUT_MIPPED, camera, partialTicks);
+            return n + org.kylepitcock.legacyconnector.client.SecondWorldView.drawLayer(org.kylepitcock.legacyconnector.client.SecondWorldView.CUTOUT, camera, partialTicks);
+        }
+        return pass == 1 ? org.kylepitcock.legacyconnector.client.SecondWorldView.drawLayer(org.kylepitcock.legacyconnector.client.SecondWorldView.TRANSLUCENT, camera, partialTicks) : 0;
+    }
+
     public static legacyconnector.v1_7_10.net.minecraft.client.multiplayer.WorldClient mcc$get$theWorld(RenderGlobal self) {
         return legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$theWorld(legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft());
     }
 
     public static void mcc$set$theWorld(RenderGlobal self, legacyconnector.v1_7_10.net.minecraft.client.multiplayer.WorldClient world) {
-        // the world is the game's current level; a mod's setWorldAndLoadRenderers call changes nothing
+        // the game's instance draws the current level; a mod's own instance remembers its world (see sortAndRender)
+        var mc = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
+        if (mc == null || self != mc.renderGlobal) self.mcc$boundWorld = world;
     }
 
     public static legacyconnector.v1_7_10.net.minecraft.client.Minecraft mcc$get$mc(RenderGlobal self) {

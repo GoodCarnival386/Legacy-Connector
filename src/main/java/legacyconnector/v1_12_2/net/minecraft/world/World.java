@@ -356,7 +356,18 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     // Per-tick snapshots of the entity, tile entity and player lists. Mods read these fields on every step of a loop or for every mob
     // (Scape and Run Parasites scan loadedEntityList in each mob's AI), so building them per read cost entities squared per tick.
     // A snapshot is a plain list, so a mob spawned while iterating cannot throw ConcurrentModificationException.
-    private List<Entity> mcc$entityList;
+    private volatile List<Entity> mcc$entityList;
+    /** Entities generators spawned into generation regions that the live level does not hold yet (see mcc$get$loadedEntityList). */
+    private final java.util.concurrent.ConcurrentLinkedQueue<Entity> mcc$generated = new java.util.concurrent.ConcurrentLinkedQueue<>();
+
+    /** Server thread: forgets generator-spawned entities that joined the level (they are in the list now) or were removed. */
+    private void mcc$pruneGenerated() {
+        if (mcc$generated.isEmpty()) return;
+        mcc$generated.removeIf(e -> {
+            var m = e.mcc$modern();
+            return m == null || m.isRemoved() || m.isAddedToLevel();
+        });
+    }
     private long mcc$entityListKey = Long.MIN_VALUE;
     private List<TileEntity> mcc$tileList;
     private long mcc$tileListKey = Long.MIN_VALUE;
@@ -409,10 +420,23 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public static List<Entity> mcc$get$loadedEntityList(World w) {
         Level live = w.mcc$liveLevel();
+        if (live == null && w.level instanceof ServerLevel) {
+            // a generator thread (the world is a generation region here, which must not reach the live level's entity sections): 1.12 generated
+            // and decorated on the server thread with the live list in hand, and mods cap what they spawn while generating by its size (The
+            // Betweenlands' chunk-time mob spawning stops at its hard entity limit). The list the server thread built last stands for it.
+            // plus what generators spawned since: those sit in proto chunks the live level does not hold yet (1.12 listed them at once)
+            List<Entity> published = w.mcc$entityList;
+            List<Entity> out = published != null ? new ArrayList<>(published) : new ArrayList<>();
+            out.addAll(w.mcc$generated);
+            return out;
+        }
         long key = mcc$tickKey(live);
         if (key != Long.MIN_VALUE && w.mcc$entityList != null && w.mcc$entityListKey == key) return w.mcc$entityList;
+        w.mcc$pruneGenerated();
         List<Entity> out = new ArrayList<>();
         if (live instanceof ServerLevel s) {
+            // only the server thread may walk the entity storage (a mod's worker or a generation thread on the live view raced its adds and removes)
+            if (!s.getServer().isSameThread()) return out;
             for (var e : s.getAllEntities()) out.add(EntityBridge1122.wrap(e));
         } else if (live != null && live.isClientSide()) {
             for (var e : org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldClient1122.entities(live)) out.add(EntityBridge1122.wrap(e));
@@ -426,7 +450,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /** The legacy tile entities of the loaded chunks (a snapshot, built once per tick). */
     public static List<TileEntity> mcc$get$loadedTileEntityList(World w) {
-        if (w.serverLevel() == null) return new ArrayList<>();
+        // the chunk map is the server thread's: another thread walking it raced chunk loads and unloads
+        if (w.serverLevel() == null || !w.serverLevel().getServer().isSameThread()) return new ArrayList<>();
         long key = mcc$tickKey(w.serverLevel());
         if (w.mcc$tileList != null && w.mcc$tileListKey == key) return w.mcc$tileList;
         List<TileEntity> out = new ArrayList<>();
@@ -810,7 +835,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         // A proto chunk keeps the block entity of the block that stood here before (a structure block of a template that a generator turns into a
         // chest or spawner, Twilight Forest's data markers): it must go, or getTileEntity answers a structure block's view for the new block.
         var stale = chunk.getBlockEntity(p);
-        if (stale != null && !stale.getType().isValid(state)) {
+        // Also when another block took the place: all legacy tile entities share one type, and 1.12 made a new one for a new block
+        // (TileEntity.shouldRefresh), so a generator that casts the tile entity got the old block's.
+        if (stale != null && (!stale.getType().isValid(state) || !stale.getBlockState().is(state.getBlock()))) {
             chunk.removeBlockEntity(p);
         }
         if (!state.hasBlockEntity() || !(state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock entityBlock)) return;
@@ -1201,7 +1228,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     private static final class BiomeCells {
-        Object level;
+        /**
+         * A weak reference to the level the cells belong to: generation threads are pooled and outlive a world, so a strong reference kept the
+         * stopped server's level and its cells (typed Object: the field's shape is part of the shim's member list).
+         */
+        Object level = new java.lang.ref.WeakReference<>(null);
         final java.util.HashMap<Long, Biome> map = new java.util.HashMap<>();
     }
 
@@ -1214,8 +1245,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 // the generator's multi-noise sampler is costly and legacy generators ask per block or per vein point (CustomOreGen was a third
                 // of its generation time here): the answer is per 4x4x4 cell, kept per thread and level
                 var cells = GENERATOR_BIOMES.get();
-                if (cells.level != sl) {
-                    cells.level = sl;
+                if (((java.lang.ref.WeakReference<?>) cells.level).get() != sl) {
+                    cells.level = new java.lang.ref.WeakReference<>(sl);
                     cells.map.clear();
                 }
                 long key = ((long) (x >> 2) & 0x3FFFFFFL) << 38 | ((long) (z >> 2) & 0x3FFFFFFL) << 12 | ((y >> 2) & 0xFFFL);
@@ -1696,7 +1727,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         }
         boolean added = acc().addFreshEntity(modern);
         org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(added ? org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_SPAWNED : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_REJECTED);
-        if (added && acc() instanceof net.minecraft.server.level.WorldGenRegion) rememberGenerated(modern);
+        if (added && acc() instanceof net.minecraft.server.level.WorldGenRegion) {
+            rememberGenerated(modern);
+            if (mcc$generated.size() < LOADED_ENTITY_CAPACITY_LIMIT) mcc$generated.add(entity);
+        }
         return added;
     }
 
@@ -1748,11 +1782,17 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (entity != null) legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$set$isDead(entity, true);
     }
 
+    /** The world's listeners hear of every entity that joins (boss bar and tracking mods keep their lists with it). */
     public void onEntityAdded(Entity entity) {
+        for (IWorldEventListener l : mcc$listeners()) l.onEntityAdded(entity);
     }
 
     public void onEntityRemoved(Entity entity) {
+        for (IWorldEventListener l : mcc$listeners()) l.onEntityRemoved(entity);
     }
+
+    /** Whether any mod added a world listener (until then joining entities are not reported). */
+    public static volatile boolean mcc$anyListener;
 
     /** Modern entities tick themselves; legacy code asking for an update gets nothing extra. */
     public void updateEntity(Entity entity) {
@@ -1811,7 +1851,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     private List collectLegacyEntities(Class type, Entity except, net.minecraft.world.entity.Entity modernExcept, AxisAlignedBB bb,
-            com.google.common.base.Predicate filter) {
+            com.google.common.base.Predicate filter, boolean withParts) {
         List<Object> out = new ArrayList<>();
         Level live = mcc$liveLevel();
         if (live == null || bb == null) return out;
@@ -1819,6 +1859,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
         // Keep a snapshot in the result list, but leave Level's own filtered result empty.
         live.getEntities(modernExcept, bb.mcc$modern(), e -> {
+            // only the "every entity but this one" query knew the parts of multi-part entities, not those of the excluded one
+            if (e instanceof org.kylepitcock.legacyconnector.core.host.LegacyPartEntity part && (!withParts || part.getParent() == modernExcept || !part.stands())) return false;
             if (visibleToLegacy(e)) out.add(e);
             return false;
         });
@@ -1841,7 +1883,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     public List getEntitiesWithinAABB(Class type, AxisAlignedBB bb, com.google.common.base.Predicate filter) {
-        return collectLegacyEntities(type, null, null, bb, filter);
+        return collectLegacyEntities(type, null, null, bb, filter, false);
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -1851,7 +1893,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     public List getEntitiesInAABBexcluding(Entity except, AxisAlignedBB bb, com.google.common.base.Predicate filter) {
-        return collectLegacyEntities(Entity.class, except, modernOf(except), bb, filter);
+        return collectLegacyEntities(Entity.class, except, modernOf(except), bb, filter, true);
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -1897,7 +1939,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public int countEntities(legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureType type, boolean forSpawnCount) {
-        if (!(mcc$liveLevel() instanceof ServerLevel sl)) return 0;
+        if (!(mcc$liveLevel() instanceof ServerLevel sl) || !sl.getServer().isSameThread()) return 0;
         var category = switch (type.name()) {
             case "MONSTER" -> net.minecraft.world.entity.MobCategory.MONSTER;
             case "CREATURE" -> net.minecraft.world.entity.MobCategory.CREATURE;
@@ -2612,6 +2654,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public void addEventListener(IWorldEventListener listener) {
         if (listener == null) return;
+        mcc$anyListener = true;
         synchronized (eventListeners) {
             eventListeners.add(listener);
         }

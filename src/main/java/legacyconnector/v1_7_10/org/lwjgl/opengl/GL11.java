@@ -63,6 +63,11 @@ public class GL11 extends GL11Guard {
         return GL11Guard.glGetTexLevelParameteri(target, level, pname);
     }
 
+    /** LWJGL 2's {@code glGetTexLevelParameter(target, level, pname, buffer)} (the old name of glGetTexLevelParameteriv): the value at the buffer's position. */
+    public static void glGetTexLevelParameter(int target, int level, int pname, java.nio.IntBuffer params) {
+        params.put(params.position(), glGetTexLevelParameteri(target, level, pname));
+    }
+
     // ------------------------------------------------------------------ texture uploads (see GlPixels)
 
     public static void glTexImage2D(int target, int level, int internalFormat, int width, int height, int border, int format, int type, java.nio.ByteBuffer pixels) {
@@ -435,6 +440,8 @@ public class GL11 extends GL11Guard {
         int param = coreTexParameterValue(pname, legacyParam);
         if (target == org.lwjgl.opengl.GL11.GL_TEXTURE_2D) {
             var tex = RenderContext.bindCurrentTextureToGl();
+            mcc$beforeTexParameter(target, pname, param);
+            org.kylepitcock.legacyconnector.v1_7_10.client.LegacyTextureFilters.record(tex, pname, param);
             if (pname == org.lwjgl.opengl.GL11.GL_TEXTURE_MAG_FILTER && tex instanceof legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.DynamicTexture.Modern m) {
                 m.mcc$linear = param == org.lwjgl.opengl.GL11.GL_LINEAR;
             }
@@ -450,8 +457,25 @@ public class GL11 extends GL11Guard {
             return;
         }
         if (!coreTexParameter(pname)) return;
-        if (target == org.lwjgl.opengl.GL11.GL_TEXTURE_2D) RenderContext.bindCurrentTextureToGl();
+        if (target == org.lwjgl.opengl.GL11.GL_TEXTURE_2D) {
+            RenderContext.bindCurrentTextureToGl();
+            if (org.lwjgl.opengl.GL11.glGetTexParameterf(target, pname) != param) {
+                RenderContext.mcc$beforeTargetChange();
+                RenderContext.bindCurrentTextureToGl(); // drawing the batch bound other textures
+            }
+        }
         rawTexParameterf(target, pname, param);
+    }
+
+    /**
+     * Legacy draws are batched and drawn later, while a texture parameter applies to the texture object at once: the geometry drawn before
+     * a change (wrap mode, filter) is drawn first, under the value it was drawn with. Otherwise every quad of the batch took the last value
+     * (a texture drawn clamped and then repeated drew repeated everywhere). Only on a real change: mods set the same filter every frame.
+     */
+    private static void mcc$beforeTexParameter(int target, int pname, int param) {
+        if (org.lwjgl.opengl.GL11.glGetTexParameteri(target, pname) == param) return;
+        RenderContext.mcc$beforeTargetChange();
+        RenderContext.bindCurrentTextureToGl(); // drawing the batch bound other textures: the parameter is the legacy texture's
     }
 
     /** A texture parameter for the texture bound in GL now (a deferred call replayed into its texture, see PendingTextures). */

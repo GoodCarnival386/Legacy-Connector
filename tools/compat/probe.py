@@ -96,7 +96,8 @@ def gap1201_targets():
             break
     if not arts:
         sys.exit("no build/moddev/artifacts/neoforge-*-merged.jar: run ./gradlew build once, or set GAP1201_TARGETS")
-    cache = pathlib.Path.home() / ".gradle" / "caches" / "modules-2" / "files-2.1"
+    gradle_home = pathlib.Path(os.environ["GRADLE_USER_HOME"]) if os.environ.get("GRADLE_USER_HOME") else pathlib.Path.home() / ".gradle"   # Gradle's own cache location
+    cache = gradle_home / "caches" / "modules-2" / "files-2.1"
     groups = ["io.netty", "it.unimi.dsi", "org.lwjgl", "com.ibm.icu", "org.apache.commons", "commons-io", "commons-codec", "commons-logging", "com.google.guava",
               "com.google.code.gson", "com.google.code.findbugs", "org.jetbrains", "com.github.oshi", "net.java.dev.jna", "com.mojang", "org.slf4j",
               "org.apache.logging.log4j", "com.electronwill.night-config", "net.neoforged", "net.neoforged.fancymodloader", "cpw.mods", "io.github.llamalad7",

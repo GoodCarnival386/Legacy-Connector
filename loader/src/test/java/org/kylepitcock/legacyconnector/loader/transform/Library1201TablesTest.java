@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Set;
@@ -85,6 +86,87 @@ class Library1201TablesTest implements Opcodes {
         }
         assertNotNull(pack, "the four floats are packed");
         assertEquals("(Lcom/mojang/blaze3d/vertex/PoseStack;Lsoftware/bernie/geckolib/cache/object/GeoBone;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V", call.desc);
+    }
+
+    /**
+     * A mod class that overrides GeckoLib's {@code renderRecursively} with the 4.8 signature gets a bridge with the 4.9 signature. The bridge must only call
+     * the mod's old method: GeoEntityRenderer is a native library class that declares the new method, and the bridge used to run that first as well, so every
+     * bone was rendered twice per level (2^depth: a dragon model filled a 2 GB vertex buffer in seconds, #534).
+     */
+    @Test
+    void bridgeDoesNotCallTheNativeLibrarySuperMethodAsWell(@org.junit.jupiter.api.io.TempDir Path dir) throws IOException {
+        String lib = "software/bernie/geckolib/renderer/GeoEntityRenderer";
+        String neu = "(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/world/entity/Entity;Lsoftware/bernie/geckolib/cache/object/GeoBone;Lnet/minecraft/client/renderer/RenderType;"
+                + "Lnet/minecraft/client/renderer/MultiBufferSource;Lcom/mojang/blaze3d/vertex/VertexConsumer;ZFIII)V";
+        String old = "(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/world/entity/Entity;Lsoftware/bernie/geckolib/cache/object/GeoBone;Lnet/minecraft/client/renderer/RenderType;"
+                + "Lnet/minecraft/client/renderer/MultiBufferSource;Lcom/mojang/blaze3d/vertex/VertexConsumer;ZFIIFFFF)V";
+        org.objectweb.asm.ClassWriter cw = new org.objectweb.asm.ClassWriter(0);
+        cw.visit(V17, ACC_PUBLIC, lib, null, "java/lang/Object", null);
+        org.objectweb.asm.MethodVisitor mv = cw.visitMethod(ACC_PUBLIC, "renderRecursively", neu, null, null);
+        mv.visitCode();
+        mv.visitInsn(RETURN);
+        mv.visitMaxs(0, 12);
+        mv.visitEnd();
+        cw.visitEnd();
+        Path jar = dir.resolve("geckolib.jar");
+        try (var out = new java.util.zip.ZipOutputStream(Files.newOutputStream(jar))) {
+            out.putNextEntry(new java.util.zip.ZipEntry(lib + ".class"));
+            out.write(cw.toByteArray());
+            out.closeEntry();
+        }
+        NativeClasses1201.setJars(java.util.List.of(jar));
+        try {
+            ClassNode n = new ClassNode();
+            n.version = V17;
+            n.access = ACC_PUBLIC;
+            n.name = "mod/DragonRenderer";
+            n.superName = lib;
+            MethodNode m = new MethodNode(ACC_PUBLIC, "renderRecursively", old, null, null);
+            m.instructions.add(new InsnNode(RETURN));
+            m.maxStack = 0;
+            m.maxLocals = 14;
+            n.methods.add(m);
+            Mc1201Migration.apply(n, new Mc1201Hierarchy());
+            MethodNode bridge = n.methods.stream().filter(x -> x.name.equals("renderRecursively") && x.desc.equals(neu)).findFirst().orElseThrow();
+            int specials = 0;
+            int virtuals = 0;
+            for (var in : bridge.instructions) {
+                if (in instanceof MethodInsnNode c && c.name.equals("renderRecursively")) {
+                    if (c.getOpcode() == INVOKESPECIAL) specials++;
+                    if (c.getOpcode() == INVOKEVIRTUAL) virtuals++;
+                }
+            }
+            assertEquals(0, specials, "the library's own method must not run before the mod's override");
+            assertEquals(1, virtuals, "the old override runs once");
+        } finally {
+            NativeClasses1201.setJars(java.util.List.of());
+        }
+    }
+
+    /** A helper that answers Object (the layer cannot name GeckoLib's types) gets the caller's own type back with a cast, or the verifier rejects the class. */
+    @Test
+    void molangVariableCallGetsAHelperAndACastToTheCallersType() {
+        ClassNode n = new ClassNode();
+        n.version = V17;
+        n.access = ACC_PUBLIC;
+        n.name = "mod/Sampler";
+        n.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "go", "(Lsoftware/bernie/geckolib/core/molang/MolangParser;)V", null, null);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.LdcInsnNode("query.x"));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, "software/bernie/geckolib/core/molang/MolangParser", "getVariable",
+                "(Ljava/lang/String;)Lsoftware/bernie/geckolib/core/molang/LazyVariable;", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxStack = 2;
+        m.maxLocals = 1;
+        n.methods.add(m);
+        Mc1201Migration.apply(n, new Mc1201Hierarchy());
+        MethodInsnNode helper = null;
+        for (var in : m.instructions) if (in instanceof MethodInsnNode c) helper = c;
+        assertEquals("molangVariable", helper.name);
+        assertEquals(INVOKESTATIC, helper.getOpcode());
+        assertEquals(org.objectweb.asm.Opcodes.CHECKCAST, helper.getNext().getOpcode());
     }
 
     @Test

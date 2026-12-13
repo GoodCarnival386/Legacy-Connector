@@ -408,6 +408,11 @@ public class LegacyChunkGenerator extends ChunkGenerator {
         IChunkProvider provider = legacy();
         LevelAccessor previous = World.mcc$enterRegion(level);
         try {
+            try {
+                org.kylepitcock.legacyconnector.v1_7_10.bridge.EventBridge1710.earlyLoad(level, chunk.getPos().x, chunk.getPos().z);
+            } catch (RuntimeException | LinkageError e) {
+                LOG.warn("Dimension {}: chunk load events failed before chunk {}: {}", dimension, chunk.getPos(), e.toString());
+            }
             boolean intercepted = false;
             // blocks that populators of neighbouring chunks wrote into this one earlier (a tree that grew across the border) go in first,
             // as 1.7.10 wrote them into the chunk the moment it was generated; waiting for the chunk's load placed them late or, after a restart, never
