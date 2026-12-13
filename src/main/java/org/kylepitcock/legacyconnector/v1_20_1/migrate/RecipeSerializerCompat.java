@@ -35,7 +35,7 @@ public final class RecipeSerializerCompat {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static Object readJson(RecipeSerializer serializer, JsonObject json) {
-        com.mojang.serialization.DataResult<Object> r = serializer.codec().codec().parse(JsonOps.INSTANCE, legacyResult(json));
+        com.mojang.serialization.DataResult<Object> r = serializer.codec().codec().parse(MigrateContext.registries().createSerializationContext(JsonOps.INSTANCE), legacyResult(json));
         return r.getOrThrow(msg -> new JsonParseException(String.valueOf(msg)));
     }
 

@@ -420,7 +420,7 @@ public final class MiscCompat {
     // ------------------------------------------------------------------ ingredients
 
     public static Ingredient ingredientFromJson(JsonElement json) {
-        return Ingredient.CODEC.parse(JsonOps.INSTANCE, singleItemsAsList(json)).getOrThrow(com.google.gson.JsonParseException::new);
+        return Ingredient.CODEC.parse(MigrateContext.registries().createSerializationContext(JsonOps.INSTANCE), singleItemsAsList(json)).getOrThrow(com.google.gson.JsonParseException::new);
     }
 
     /**
@@ -463,7 +463,7 @@ public final class MiscCompat {
     }
 
     public static JsonElement ingredientToJson(Ingredient ingredient) {
-        return Ingredient.CODEC.encodeStart(JsonOps.INSTANCE, ingredient).getOrThrow(IllegalStateException::new);
+        return Ingredient.CODEC.encodeStart(MigrateContext.registries().createSerializationContext(JsonOps.INSTANCE), ingredient).getOrThrow(IllegalStateException::new);
     }
 
     public static void ingredientToNetwork(Ingredient ingredient, FriendlyByteBuf buf) {
