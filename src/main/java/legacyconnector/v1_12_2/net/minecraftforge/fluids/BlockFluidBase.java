@@ -86,7 +86,7 @@ public abstract class BlockFluidBase extends Block implements IFluidBlock {
     }
 
     private void mcc$init(Fluid fluid) {
-        setTickRate(20);
+        this.tickRate = Math.max(1, fluid.getViscosity() / 200); // Forge: water-like fluids flow every 5 ticks, lava-like ones every 30
         setDensity(fluid.getDensity());
         this.temperature = fluid.getTemperature();
         this.maxScaledLight = fluid.getLuminosity();

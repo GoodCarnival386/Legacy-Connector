@@ -147,6 +147,10 @@ public interface LegacyBlockHostBase {
 
     VoxelShape mcc$super$getCollisionShape(BlockState state, BlockGetter getter, BlockPos pos, CollisionContext context);
 
+    int mcc$super$getExpDrop(BlockState state, LevelAccessor level, BlockPos pos, net.minecraft.world.level.block.entity.BlockEntity blockEntity, net.minecraft.world.entity.Entity breaker, net.minecraft.world.item.ItemStack tool);
+
+    float mcc$super$getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion);
+
     int mcc$super$getFlammability(BlockState state, BlockGetter level, BlockPos pos, Direction direction);
 
     int mcc$super$getFireSpreadSpeed(BlockState state, BlockGetter level, BlockPos pos, Direction direction);
@@ -190,7 +194,8 @@ public interface LegacyBlockHostBase {
     }
 
     default boolean isFlattenedMember() {
-        return mcc$core().isFlattenedMember();
+        LegacyBlockCore c = mcc$core();
+        return c != null && c.isFlattenedMember();
     }
 
     default List<LegacyBlockAdapter> members() {
@@ -229,8 +234,22 @@ public interface LegacyBlockHostBase {
         mcc$core().linkDeepVariant(variant);
     }
 
+    default boolean isDeepVariant() {
+        LegacyBlockCore c = mcc$core();
+        return c != null && c.isDeepVariant();
+    }
+
+    default LegacyBlockAdapter baseBlock() {
+        return mcc$core().baseBlock();
+    }
+
     default String memberDescription() {
         return mcc$core().memberDescription();
+    }
+
+    default boolean mayCollideBeyondCell() {
+        LegacyBlockCore c = mcc$core();
+        return c != null && c.mayCollideBeyondCell();
     }
 
     default boolean staticBounds() {
@@ -238,23 +257,17 @@ public interface LegacyBlockHostBase {
         return c != null && c.staticBounds();
     }
 
-    default boolean isDeepVariant() {
-        return mcc$core().isDeepVariant();
-    }
-
-    default LegacyBlockAdapter baseBlock() {
-        return mcc$core().baseBlock();
-    }
-
     default BlockState stateForMeta(int meta) {
         return mcc$core().stateForMeta(meta);
     }
 
     default boolean dynamicLight() {
-        return mcc$core().dynamicLight();
+        LegacyBlockCore c = mcc$core();
+        return c != null && c.dynamicLight();
     }
 
     default boolean hidesOutline(BlockGetter level, BlockPos pos) {
-        return mcc$core().hidesOutline(level, pos);
+        LegacyBlockCore c = mcc$core();
+        return c != null && c.hidesOutline(level, pos);
     }
 }

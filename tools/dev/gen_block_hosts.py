@@ -160,6 +160,10 @@ def base_interface(v, imports, overrides, api):
         out.append(f"\n    {tp(e)}{e['ret']} mcc$super${e['name']}({e['params']});\n")
     for e in api:
         ret = '' if e['ret'] == 'void' else 'return '
+        if e['ret'] == 'boolean':  # the game asks block states such questions while the block is being constructed (no core yet)
+            out.append(f"\n    default {tp(e)}boolean {e['name']}({e['params']}) {{\n        {v.core} c = mcc$core();\n"
+                       f"        return c != null && {call(e, 'c.')};\n    }}\n")
+            continue
         out.append(f"\n    default {tp(e)}{e['ret']} {e['name']}({e['params']}) {{\n        {ret}{call(e, 'mcc$core().')};\n    }}\n")
     out.append('}\n')
     return ''.join(out)

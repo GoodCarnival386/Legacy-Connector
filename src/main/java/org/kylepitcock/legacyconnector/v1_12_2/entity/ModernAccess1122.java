@@ -16,6 +16,17 @@ public final class ModernAccess1122 {
         }
     }
 
+    private static final Field PERMANENT_MODIFIERS = find(net.minecraft.world.entity.ai.attributes.AttributeInstance.class, "permanentModifiers");
+
+    /** Whether the applied modifier is saved with the entity (items' modifiers are not). */
+    public static boolean isPermanent(net.minecraft.world.entity.ai.attributes.AttributeInstance attribute, net.minecraft.resources.ResourceLocation id) {
+        try {
+            return PERMANENT_MODIFIERS != null && PERMANENT_MODIFIERS.get(attribute) instanceof java.util.Map<?, ?> m && m.containsKey(id);
+        } catch (IllegalAccessException ex) {
+            return false;
+        }
+    }
+
     private static final Field JUMPING = find(LivingEntity.class, "jumping");
     private static final Field LAST_HURT_BY_PLAYER_TIME = find(LivingEntity.class, "lastHurtByPlayerTime");
 

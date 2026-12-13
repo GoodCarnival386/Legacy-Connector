@@ -99,6 +99,8 @@ public final class LegacyBlockCore {
     /** The mod's block answers the ray trace itself: a multipart block (RedPower's wires, covers and machines) picks the part a ray meets and leaves its bounds. */
     private final boolean ownRaycast;
     private final boolean ladder;
+    private final boolean expDrop;
+    private final boolean positionalResistance;
     private final boolean pickBlock;
     private final boolean fireSource;
     private final boolean entityDestroy;
@@ -166,6 +168,10 @@ public final class LegacyBlockCore {
         this.customCollisionBox = declaresBelowBlock(legacy, "getCollisionBoundingBoxFromPool", World.class, int.class, int.class, int.class);
         this.collisionList = declaresBelowBlock(legacy, "addCollisionBoxesToList", World.class, int.class, int.class, int.class, AxisAlignedBB.class,
                 java.util.List.class, legacyconnector.v1_7_10.net.minecraft.entity.Entity.class);
+        this.expDrop = overrides(legacy, "getExpDrop", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class);
+        this.positionalResistance = overrides(legacy, "getExplosionResistance", legacyconnector.v1_7_10.net.minecraft.entity.Entity.class, World.class,
+                int.class, int.class, int.class, double.class, double.class, double.class)
+                || overrides(legacy, "getExplosionResistance", legacyconnector.v1_7_10.net.minecraft.entity.Entity.class);
         this.ladder = overrides(legacy, "isLadder", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class,
                 EntityLivingBase.class);
         this.pickBlock = overrides(legacy, "getPickBlock", legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition.class, World.class, int.class, int.class, int.class)
@@ -357,8 +363,15 @@ public final class LegacyBlockCore {
         if (!material.isToolNotRequired()) p.requiresCorrectToolForDrops();
         if (material.getCanBurn()) p.ignitedByLava();
         if (material.isLiquid()) p.liquid();
-        if (material.getMaterialMobility() == 1) p.pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY);
-        else if (material.getMaterialMobility() == 2) p.pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK);
+        // the block's own answer (1.7.10's piston asked getMobilityFlag, whose default is the material's)
+        int mobility = material.getMaterialMobility();
+        try {
+            mobility = legacy.getMobilityFlag();
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getMobilityFlag", legacy, e, null);
+        }
+        if (mobility == 1) p.pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY);
+        else if (mobility == 2) p.pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK);
         p.friction(legacy.slipperiness);
         p.noLootTable(); // drops are computed by the legacy code in getDrops
         // The modern default spawns mobs on every full top face, leaves included; legacy blocks answer canCreatureSpawn
@@ -1514,6 +1527,41 @@ public final class LegacyBlockCore {
     }
 
     // ------------------------------------------------------------------ Forge hooks
+
+    /** Forge 1.7.10: the experience a mod's block drops when harvested (its event and break code asked getExpDrop with the fortune level). */
+    @HostOverride
+    public int getExpDrop(BlockState state, LevelAccessor level, BlockPos pos, net.minecraft.world.level.block.entity.BlockEntity blockEntity,
+            net.minecraft.world.entity.Entity breaker, net.minecraft.world.item.ItemStack tool) {
+        if (!expDrop) return host.mcc$super$getExpDrop(state, level, pos, blockEntity, breaker, tool);
+        try {
+            int fortune = 0;
+            if (tool != null && !tool.isEmpty()) {
+                var enchants = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+                if (EnchantmentHelper.getItemEnchantmentLevel(enchants.getOrThrow(Enchantments.SILK_TOUCH), tool) > 0 && legacy.canSilkHarvest()) return 0;
+                fortune = EnchantmentHelper.getItemEnchantmentLevel(enchants.getOrThrow(Enchantments.FORTUNE), tool);
+            }
+            // bounded: the game splits the amount into orbs one by one
+            return Math.max(0, Math.min(legacy.getExpDrop(BlockAccessView.of(level), metaIn(state), fortune), 100_000));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getExpDrop", legacy, e, null);
+            return 0;
+        }
+    }
+
+    /** Forge 1.7.10: an explosion asked the block at its position (warded blocks, reinforced metadata). */
+    @HostOverride
+    public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        if (!positionalResistance || !(level instanceof net.minecraft.world.level.Level l)) return host.mcc$super$getExplosionResistance(state, level, pos, explosion);
+        try {
+            var source = explosion == null ? null : explosion.getDirectSourceEntity();
+            var center = explosion == null ? Vec3.atCenterOf(pos) : explosion.center();
+            return legacy.getExplosionResistance(source == null ? null : org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(source), world(l),
+                    pos.getX(), pos.getY(), pos.getZ(), center.x, center.y, center.z);
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getExplosionResistance", legacy, e, null);
+            return host.mcc$super$getExplosionResistance(state, level, pos, explosion);
+        }
+    }
 
     @HostOverride
     public int getFlammability(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
