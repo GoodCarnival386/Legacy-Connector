@@ -272,6 +272,36 @@ def gradle_cmd(run_dir, autostop):
         "runServerSubTest", "-q", "--priority", "low", "--max-workers=2", "-PsubTestDir=" + str(run_dir), "-PautostopTicks=%d" % autostop]
 
 
+# One Gradle run per runner (writeServerSubTestLaunch builds the game and writes the server's java command, as tools/dev/verify.sh does);
+# every start then runs that java command in its run folder. A Gradle start per server start cost about 110 s of a 190 s start.
+DIRECT = [None]  # (argv, env additions) once written; None: one Gradle run per start (--gradle-per-start, or the launch file failed)
+
+
+def prepare_direct(autostop, env):
+    launch, envfile = ROOT / "build/moddev/serverSubTestLaunch.txt", ROOT / "build/moddev/serverSubTestLaunchEnv.txt"
+    log = ROOT / "build/devtools/corpus-launch-gradle.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    cmd = ([str(ROOT / "gradlew.bat")] if WINDOWS else ["./gradlew"]) + [
+        "writeServerSubTestLaunch", "-q", "--priority", "low", "--max-workers=2", "-PautostopTicks=%d" % autostop]
+    with open(log, "w") as out:
+        rc = subprocess.run(cmd, cwd=ROOT, env=env, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL).returncode
+    if rc != 0 or not launch.exists() or launch.stat().st_size == 0:
+        print("writeServerSubTestLaunch failed (%s): one Gradle run per start" % log, flush=True)
+        return None
+    argv = [l for l in launch.read_text(encoding="utf-8").splitlines() if l.strip()]
+    extra = {}
+    if envfile.exists():
+        for l in envfile.read_text(encoding="utf-8").splitlines():
+            if "=" in l:
+                k, v = l.split("=", 1)
+                extra[k] = v
+    return argv, extra
+
+
+# the self tests are over and the results logged once the server stops; saving a world the next start deletes cost about 25 s
+STOPPING = "[net.minecraft.server.MinecraftServer/]: Stopping server"
+
+
 def start(run_dir, autostop, timeout):
     wait_for_memory()
     lock = take_lock()
@@ -284,10 +314,17 @@ def start(run_dir, autostop, timeout):
         if "JAVA_HOME" not in env and not WINDOWS:
             env["JAVA_HOME"] = subprocess.run(["/usr/libexec/java_home", "-v", "21"], capture_output=True, text=True).stdout.strip()
         with open(glog, "w") as out:
-            p = subprocess.Popen(gradle_cmd(run_dir, autostop), cwd=ROOT, env=env, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                                 **({} if WINDOWS else {"start_new_session": True}))
+            if DIRECT[0]:
+                argv, extra = DIRECT[0]
+                env.update(extra)
+                # the game directory is the working directory (the program arguments say --gameDir .); below normal priority, as Gradle's --priority low
+                p = subprocess.Popen(argv, cwd=run_dir, env=env, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                     **({"creationflags": 0x4000} if WINDOWS else {"start_new_session": True}))
+            else:
+                p = subprocess.Popen(gradle_cmd(run_dir, autostop), cwd=ROOT, env=env, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                     **({} if WINDOWS else {"start_new_session": True}))
             try:
-                wait_or_fatal(p, run_dir / "logs/latest.log", timeout)
+                wait_or_fatal(p, run_dir / "logs/latest.log", timeout, stop_early=bool(DIRECT[0]))
             except subprocess.TimeoutExpired:
                 kill_servers_in(run_dir)
                 if WINDOWS:  # gradlew.bat -> the Gradle client java: end the whole tree (the daemon itself stays, as after any build)
@@ -307,10 +344,12 @@ def start(run_dir, autostop, timeout):
 FATAL = ("Loading errors encountered:", "Crash report saved to", "Failed to start the minecraft server", "Encountered an unexpected exception")
 
 
-def wait_or_fatal(p, log, timeout, grace=10):
-    """Waits for the Gradle process; returns early (raising TimeoutExpired so the caller ends it) once the server log shows a fatal error."""
+def wait_or_fatal(p, log, timeout, grace=10, stop_early=False):
+    """Waits for the server (or Gradle) process; returns early (raising TimeoutExpired so the caller ends it) once the server log shows a fatal
+    error, or with stop_early once the server is stopping (everything the runner reads is logged by then)."""
     end = time.time() + timeout
     seen = None
+    stopping = None
     while True:
         try:
             p.wait(timeout=5)
@@ -326,6 +365,10 @@ def wait_or_fatal(p, log, timeout, grace=10):
                 text = ""
             if any(m in text for m in FATAL):
                 seen = time.time()
+            elif stop_early and stopping is None and STOPPING in text:
+                stopping = time.time()
+            if stopping is not None and time.time() - stopping > 2:
+                raise subprocess.TimeoutExpired(p.args, timeout)
         elif time.time() - seen > grace:  # let the log finish the error block first
             raise subprocess.TimeoutExpired(p.args, timeout)
 
@@ -526,6 +569,7 @@ def main():
     ap.add_argument("--port", type=int, default=0, help="server port of every start (default: VERIFY_PORT_BASE+1 when set, else a random free one)")
     ap.add_argument("--shared-cache", default=os.environ.get("LEGACYCONNECTOR_SHARED_CACHE") or os.path.join(tempfile.gettempdir(), "legacyconnector-corpus-cache"),
                     help="translation cache shared by all starts and shards (default: legacyconnector-corpus-cache in the temp folder; 'off' disables)")
+    ap.add_argument("--gradle-per-start", action="store_true", help="start each server through Gradle (runServerSubTest) instead of one writeServerSubTestLaunch per runner")
     ap.add_argument("--min-free-gb", type=float, default=float(os.environ.get("CORPUS_MIN_FREE_GB", "0")), help="wait before each start until this much physical memory is free (shared machines)")
     a = ap.parse_args()
     PORT[0] = a.port or (int(os.environ["VERIFY_PORT_BASE"]) + 1 if os.environ.get("VERIFY_PORT_BASE") else 0)
@@ -533,6 +577,11 @@ def main():
     SHARED_CACHE[0] = "" if a.shared_cache == "off" else str(pathlib.Path(a.shared_cache).resolve())
     if SHARED_CACHE[0]:
         os.makedirs(SHARED_CACHE[0], exist_ok=True)
+    if not a.gradle_per_start:
+        penv = dict(os.environ)
+        if SHARED_CACHE[0]:
+            penv["LEGACYCONNECTOR_SHARED_CACHE"] = SHARED_CACHE[0]  # build.gradle turns it into -Dlegacyconnector.sharedCache in the launch file
+        DIRECT[0] = prepare_direct(a.autostop, penv)
     out = pathlib.Path(a.out)
     (out / "logs").mkdir(parents=True, exist_ok=True)
     ndir = pathlib.Path(a.native_dir) if a.native_dir else pathlib.Path(a.dirs[0]).resolve().parent / "test-mods-1201-native"
