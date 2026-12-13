@@ -63,7 +63,9 @@ public final class CoremodSitesWorld {
 
     /** EntityPlayerMP.onDeath, where it reads the keepInventory game rule: true keeps the inventory. Value: player. */
     public static final Site KEEP_INVENTORY = CoremodSites.site("player keeps the inventory on death", new Class<?>[] {PLAYER},
-            "net/minecraft/entity/player/EntityPlayerMP.func_70645_a(Lnet/minecraft/util/DamageSource;)V#replace:func_82736_K()Lnet/minecraft/world/GameRules;")
+            "net/minecraft/entity/player/EntityPlayerMP.func_70645_a(Lnet/minecraft/util/DamageSource;)V#replace:func_82736_K()Lnet/minecraft/world/GameRules;",
+            // the same rule read in EntityPlayer.onDeath (the base class drops the inventory there too; some builds of a coremod patch that one)
+            "net/minecraft/entity/player/EntityPlayer.func_70645_a(Lnet/minecraft/util/DamageSource;)V#replace:func_82736_K()Lnet/minecraft/world/GameRules;")
             .returns(boolean.class);
 
     /** EntityLivingBase.addPotionEffect, first thing: the hook answers the effect to apply. Values: effect, entity. */

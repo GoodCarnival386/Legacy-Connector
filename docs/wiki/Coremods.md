@@ -176,6 +176,8 @@ copied. Plugins are constructed at the first mod construct, before any vanilla `
 
 ## Limits
 
-Forge's binary patches are not applied before the transformers run, so a transformer that looks for a Forge-added instruction finds nothing. Whole-class
+Forge's binary patches are applied before the transformers run only when the Forge universal jar was found (see step 1); without it a transformer
+that looks for a Forge-added instruction finds nothing, and the keys are those of the vanilla classes. A place lists the keys of both: Forge adds
+locals and turns some tests around, so the same edit has another key on Forge's class (`after:astore 8` becomes `after:astore 9`). Whole-class
 replacements are not handled. A cached list is only as good as the jar it was recorded from: after changing the vanilla jar or the transformer, delete
 `.legacyconnector/cache`.
