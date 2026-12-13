@@ -70,7 +70,7 @@ public final class LibraryStatics1710 {
     }
 
     /** The legacy view of the native object of {@code id} that a field of {@code type} can hold, or null. */
-    static Object view(Class<?> type, ResourceLocation id) {
+    public static Object view(Class<?> type, ResourceLocation id) {
         if (Fluid.class.isAssignableFrom(type)) {
             var fluid = BuiltInRegistries.FLUID.getOptional(id).orElse(null);
             return fluid == null ? null : FluidBridge.legacyFor(fluid);

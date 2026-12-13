@@ -40,6 +40,7 @@ public final class TinkersStatics1710 {
     private static final String[][] BLOCKS = {
             {"tconstruct.smeltery.TinkerSmeltery", "smeltery", "smeltery_controller"},
             {"tconstruct.smeltery.TinkerSmeltery", "lavaTank", "seared_fuel_tank"},
+            {"tconstruct.smeltery.TinkerSmeltery", "lavaTankNether", "seared_fuel_tank"},
             {"tconstruct.smeltery.TinkerSmeltery", "clearGlass", "clear_glass"},
             {"tconstruct.smeltery.TinkerSmeltery", "glassPane", "clear_glass_pane"},
             {"tconstruct.tools.TinkerTools", "toolForge", "tinkers_anvil"},
@@ -56,7 +57,16 @@ public final class TinkersStatics1710 {
             {"tconstruct.tools.TinkerTools", "swordBlade", "small_blade"},
             {"tconstruct.tools.TinkerTools", "broadAxeHead", "broad_axe_head"},
             {"tconstruct.tools.TinkerTools", "largePlate", "large_plate"},
+            {"tconstruct.tools.TinkerTools", "woodPattern", "pattern"},
+            {"tconstruct.tools.TinkerTools", "metalPattern", "pattern"},
+            {"tconstruct.weaponry.TinkerWeaponry", "woodPattern", "pattern"},
+            {"tconstruct.weaponry.TinkerWeaponry", "metalPattern", "pattern"},
     };
+
+    /** The pattern and cast names {@code TinkerTools.preInit} files into {@code TConstructRegistry}'s item directories; add-ons look them up by name. */
+    private static final String[] PART_NAMES = {"toolRod", "pickaxeHead", "shovelHead", "hatchetHead", "swordBlade", "wideGuard", "handGuard",
+            "crossbar", "binding", "frypanHead", "signHead", "knifeBlade", "chiselHead", "toughRod", "toughBinding", "largePlate", "broadAxeHead",
+            "scytheHead", "excavatorHead", "largeBlade", "hammerHead", "fullGuard"};
 
     /**
      * The smeltery's {@code FluidType} entries (name, fluid holder, base temperature, tool part material, render block), as
@@ -104,11 +114,12 @@ public final class TinkersStatics1710 {
             for (String[] row : rows) table.computeIfAbsent(row[0], k -> new LinkedHashMap<>()).put(row[1], ResourceLocation.fromNamespaceAndPath(ns, row[2]));
         }
         LibraryStatics1710.Result r = LibraryStatics1710.fill(loader, table);
+        int dir = directories(loader, ns);
         int own = ownFluids(loader);
         int types = fluidTypes(loader);
         LOG.info("Tinkers' Construct 1.7.10 content holders for add-ons: {} hold {} content, {} were already set, {} have no counterpart there, "
-                + "{} hold the library's own molten fluid; {} smeltery fluid types registered", r.filled(), NativeTinkers.displayName(ns), r.kept(),
-                r.missing(), own, types);
+                + "{} hold the library's own molten fluid; {} smeltery fluid types registered; {} registry entries (casting tables, part patterns and casts)",
+                r.filled(), NativeTinkers.displayName(ns), r.kept(), r.missing(), own, types, dir);
     }
 
     /**
@@ -157,6 +168,70 @@ public final class TinkersStatics1710 {
         return legacyName;
     }
 
+    /**
+     * What {@code TConstruct.preInit} and {@code TinkerTools.preInit} leave in static registries when the library never runs: the two casting
+     * tables ({@code TConstruct.tableCasting}, {@code basinCasting}, read through {@code TConstructRegistry.getTableCasting()}; add-ons add their
+     * casting recipes to them) and the pattern and cast entries of the item directories ({@code TConstructRegistry.getItemStack("toolRodPattern")}).
+     * The casting tables are real objects nothing reads back (the native mod does the casting); the pattern and cast entries are the native
+     * pattern item. Returns how many entries were set.
+     */
+    private static int directories(ClassLoader loader, String ns) {
+        int count = 0;
+        try {
+            Class<?> main = Class.forName("tconstruct.TConstruct", false, loader);
+            Class<?> casting = Class.forName("tconstruct.library.crafting.LiquidCasting", true, loader);
+            for (String name : new String[] {"tableCasting", "basinCasting"}) {
+                try {
+                    var f = main.getField(name);
+                    if (f.get(null) == null) {
+                        org.kylepitcock.legacyconnector.core.StaticFields.set(f, casting.getDeclaredConstructor().newInstance());
+                        count++;
+                    }
+                } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                    LOG.debug("Could not set TConstruct.{}: {}", name, e.toString());
+                }
+            }
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            LOG.debug("No casting tables for the Tinkers' Construct 1.7.10 library: {}", e.toString());
+        }
+        try {
+            Class<?> registry = Class.forName("tconstruct.library.TConstructRegistry", true, loader);
+            var patternItem = ResourceLocation.fromNamespaceAndPath(ns, "pattern");
+            var castItem = ResourceLocation.fromNamespaceAndPath(ns, "cast");
+            Object pattern = LibraryStatics1710.view(legacyconnector.v1_7_10.net.minecraft.item.Item.class, patternItem);
+            Object cast = BuiltInRegistries.ITEM.containsKey(castItem)
+                    ? LibraryStatics1710.view(legacyconnector.v1_7_10.net.minecraft.item.Item.class, castItem) : pattern;
+            if (pattern == null) return count;
+            var addItem = registry.getMethod("addItemToDirectory", String.class, legacyconnector.v1_7_10.net.minecraft.item.Item.class);
+            var addStack = registry.getMethod("addItemStackToDirectory", String.class, legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class);
+            var getStack = registry.getMethod("getItemStack", String.class);
+            var getItem = registry.getMethod("getItem", String.class);
+            record Entry(String name, Object item, boolean stack) {}
+            java.util.List<Entry> entries = new java.util.ArrayList<>();
+            entries.add(new Entry("woodPattern", pattern, false));
+            entries.add(new Entry("metalPattern", cast, false));
+            entries.add(new Entry("ingotCast", cast, true));
+            for (String part : PART_NAMES) {
+                entries.add(new Entry(part + "Pattern", pattern, true));
+                entries.add(new Entry(part + "Cast", cast, true));
+            }
+            for (Entry e : entries) {
+                var item = (legacyconnector.v1_7_10.net.minecraft.item.Item) e.item();
+                if (e.stack()) {
+                    if (getStack.invoke(null, e.name()) != null) continue;
+                    addStack.invoke(null, e.name(), new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(item, 1, 0));
+                } else {
+                    if (getItem.invoke(null, e.name()) != null) continue;
+                    addItem.invoke(null, e.name(), item);
+                }
+                count++;
+            }
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            LOG.debug("No item directories for the Tinkers' Construct 1.7.10 library: {}", e.toString());
+        }
+        return count;
+    }
+
     /** Registers the {@link #FLUID_TYPES} whose holder now holds a fluid; returns how many. */
     private static int fluidTypes(ClassLoader loader) {
         try {
@@ -170,7 +245,16 @@ public final class TinkersStatics1710 {
             if (register == null) return 0;
             int count = 0;
             for (Object[] row : FLUID_TYPES) {
-                Object fluid = smeltery.getField((String) row[1]).get(null);
+                Object fluid = null;
+                for (String owner : new String[] {"tconstruct.smeltery.TinkerSmeltery", "tconstruct.world.TinkerWorld"}) {
+                    try {
+                        Class<?> holder = owner.endsWith("TinkerSmeltery") ? smeltery : Class.forName(owner, true, loader);
+                        fluid = holder.getField((String) row[1]).get(null);
+                        if (fluid != null) break;
+                    } catch (NoSuchFieldException | ClassNotFoundException | LinkageError absent) {
+                        // this build of the library has no such holder: its fluid type is skipped, the others still register
+                    }
+                }
                 if (fluid == null || get.invoke(null, row[0]) != null) continue;
                 String blockId = row[4] != null ? (String) row[4] : "minecraft:iron_block";
                 var block = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(blockId));
