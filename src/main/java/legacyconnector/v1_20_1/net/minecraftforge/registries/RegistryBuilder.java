@@ -22,6 +22,16 @@ public class RegistryBuilder<T> {
     private final List<IForgeRegistry.ClearCallback<T>> clear = new ArrayList<>();
     private final List<IForgeRegistry.BakeCallback<T>> bake = new ArrayList<>();
 
+    /** {@code RegistryBuilder.of()}: a builder without a name yet (a {@code DeferredRegister.makeRegistry} supplies the key). */
+    public static <T> RegistryBuilder<T> of() {
+        return new RegistryBuilder<>();
+    }
+
+    /** {@code RegistryBuilder.of(name)}. */
+    public static <T> RegistryBuilder<T> of(ResourceLocation name) {
+        return new RegistryBuilder<T>().setName(name);
+    }
+
     public RegistryBuilder<T> setName(ResourceLocation name) {
         this.registryName = name;
         return this;
