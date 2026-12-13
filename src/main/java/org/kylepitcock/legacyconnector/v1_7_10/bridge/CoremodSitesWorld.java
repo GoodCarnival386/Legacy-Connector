@@ -527,6 +527,9 @@ public final class CoremodSitesWorld {
         var holder = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
                 .get(net.minecraft.world.item.enchantment.Enchantments.UNBREAKING).orElse(null);
         int unbreaking = holder == null ? 0 : stack.getEnchantmentLevel(holder);
+        // 1.7.10 asked only while the level was above zero; and never more points than can still matter (huge hits ran this billions of times)
+        if (unbreaking <= 0) return -1;
+        damage = (int) Math.min(damage, ((long) stack.getMaxDamage() - stack.getDamageValue() + 1) * (unbreaking + 1));
         Object legacy = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack);
         java.util.Random random = new java.util.Random(level.getRandom().nextLong());
         int left = 0;
