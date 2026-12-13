@@ -39,6 +39,10 @@ public final class LibraryBridges {
             new Bridge("Baubles", "baubles/common/", "curios", "baubles"),
             // Waila tooltip providers are shown through Jade.
             new Bridge("Waila", "mcp/mobius/waila/", "jade", "waila"),
+            // 1.12.2 The One Probe providers (mods register them through TOP's IMC callback, a direct call or blocks implementing
+            // IProbeInfoAccessor) run on the server and are drawn as Jade tooltip lines. A TOP 1.12.2 jar itself is not loaded; a modern
+            // (1.21.1) TOP is left alone, the legacy providers only reach Jade.
+            new Bridge("theoneprobe", "mcjty/theoneprobe/", "jade", "theoneprobe1122"),
             // NEI recipe handlers and hidden items are shown through JEI.
             new Bridge("NotEnoughItems", "codechicken/nei/", "jei", "nei"),
             // JEI 4 (1.12.2) plugins run on the modern JEI: their categories, recipes, catalysts and click areas become modern ones (the 1.12.2 shim's
