@@ -62,7 +62,8 @@ public final class LegacyProblems {
         NO_BLOCK_MODEL("no_block_model", "block without a model"),
         NO_LANG_NAME("no_lang_name", "no display name"),
         DROPPED_RECIPE("dropped_recipe", "recipe dropped"),
-        NBT_FAILURE("nbt_failure", "NBT save failed (last good data kept)");
+        NBT_FAILURE("nbt_failure", "NBT save failed (last good data kept)"),
+        LOAD_FAILURE("load_failure", "handler threw while loading (mod left out on the next launch)");
 
         public final String key;
         public final String label;

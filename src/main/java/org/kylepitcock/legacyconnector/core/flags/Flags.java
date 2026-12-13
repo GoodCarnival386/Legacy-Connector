@@ -112,6 +112,7 @@ public enum Flags implements Switch {
     /** World type of the screenshot test world (empty = default). */
     SHOT_WORLD_TYPE("legacyconnector.shotWorldType", Type.STRING, "", Category.TEST, "World type of the screenshot test world (empty = default)."),
     /** 1.20.1: diagnostics in the compat buffer builder. */
+    NO_LOAD_CONTAINMENT("legacyconnector.noLoadContainment", Type.FLAG, "false", Category.WORKAROUND, "1.20.1: do not contain exceptions of a translated mod's load-phase handlers (let FML stop the start as NeoForge does)."),
     BUFFER_DIAG("legacyconnector.bufferDiag", Type.FLAG, "false", Category.DEBUG, "1.20.1: diagnostics in the compat buffer builder."),
     SKY_DIAG("legacyconnector.skyDiag", Type.FLAG, "false", Category.DEBUG, "1.7.10 client: logs which legacy sky, cloud and weather renderers a dimension uses and the camera they get."),
     /** 1.12.2: logs the annotations found on classes whose name contains this text. */
