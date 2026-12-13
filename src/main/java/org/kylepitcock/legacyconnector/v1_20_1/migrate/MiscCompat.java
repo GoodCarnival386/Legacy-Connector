@@ -582,19 +582,24 @@ public final class MiscCompat {
 
     /**
      * {@code Registry.register} after the registries froze (a mod adding a custom stat or a similar entry in common setup, which 1.20.1 allowed until the game
-     * started): the registry is opened for this one entry.
+     * started): the registry is opened for this one entry. Mods are constructed in parallel, so these calls are serialized: two at once wrote the registry's
+     * maps together (ConcurrentModificationException) and one could close the registry while the other was still registering.
      */
     public static <V, T extends V> T registerLate(net.minecraft.core.Registry<V> registry, ResourceLocation id, T value) {
-        if (registry instanceof net.minecraft.core.MappedRegistry<V> mapped && mapped.frozen) {
-            mapped.frozen = false;
-            try {
-                return net.minecraft.core.Registry.register(registry, id, value);
-            } finally {
-                mapped.frozen = true;
+        synchronized (LATE_REGISTRATION) {
+            if (registry instanceof net.minecraft.core.MappedRegistry<V> mapped && mapped.frozen) {
+                mapped.frozen = false;
+                try {
+                    return net.minecraft.core.Registry.register(registry, id, value);
+                } finally {
+                    mapped.frozen = true;
+                }
             }
+            return net.minecraft.core.Registry.register(registry, id, value);
         }
-        return net.minecraft.core.Registry.register(registry, id, value);
     }
+
+    private static final Object LATE_REGISTRATION = new Object();
 
     public static <V, T extends V> T registerLate(net.minecraft.core.Registry<V> registry, String name, T value) {
         return registerLate(registry, ResourceLocation.parse(name), value);
