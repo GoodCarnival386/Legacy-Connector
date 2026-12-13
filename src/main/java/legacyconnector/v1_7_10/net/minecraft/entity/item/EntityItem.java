@@ -59,7 +59,9 @@ public class EntityItem extends Entity {
             e.setItem(stack);
             return e;
         }
-        return new ItemEntity(world.mcc$fullLevel(), x, y, z, stack);
+        // the level as an object only (entity construction; a generator's region view is allowed), and no draw from the level's random,
+        // which throws when a generation thread shares it with the server thread
+        return org.kylepitcock.legacyconnector.core.worldgen.GenerationSafe.itemEntity(world.mcc$levelObject(), x, y, z, stack);
     }
 
     /** The client's level on a client, else the server's overworld; null before either exists. */

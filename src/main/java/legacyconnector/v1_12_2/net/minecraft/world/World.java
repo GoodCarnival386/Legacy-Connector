@@ -401,6 +401,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (key != Long.MIN_VALUE && w.mcc$entityList != null && w.mcc$entityListKey == key) return w.mcc$entityList;
         List<Entity> out = new ArrayList<>();
         if (live instanceof ServerLevel s) {
+            // only the server thread may walk the entity storage (a mod's worker or a generation thread on the live view raced its adds and removes)
+            if (!s.getServer().isSameThread()) return out;
             for (var e : s.getAllEntities()) out.add(EntityBridge1122.wrap(e));
         } else if (live != null && live.isClientSide()) {
             for (var e : org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldClient1122.entities(live)) out.add(EntityBridge1122.wrap(e));
@@ -414,7 +416,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /** The legacy tile entities of the loaded chunks (a snapshot, built once per tick). */
     public static List<TileEntity> mcc$get$loadedTileEntityList(World w) {
-        if (w.serverLevel() == null) return new ArrayList<>();
+        // the chunk map is the server thread's: another thread walking it raced chunk loads and unloads
+        if (w.serverLevel() == null || !w.serverLevel().getServer().isSameThread()) return new ArrayList<>();
         long key = mcc$tickKey(w.serverLevel());
         if (w.mcc$tileList != null && w.mcc$tileListKey == key) return w.mcc$tileList;
         List<TileEntity> out = new ArrayList<>();
@@ -1182,7 +1185,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     private static final class BiomeCells {
-        Object level;
+        /**
+         * A weak reference to the level the cells belong to: generation threads are pooled and outlive a world, so a strong reference kept the
+         * stopped server's level and its cells (typed Object: the field's shape is part of the shim's member list).
+         */
+        Object level = new java.lang.ref.WeakReference<>(null);
         final java.util.HashMap<Long, Biome> map = new java.util.HashMap<>();
     }
 
@@ -1195,8 +1202,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 // the generator's multi-noise sampler is costly and legacy generators ask per block or per vein point (CustomOreGen was a third
                 // of its generation time here): the answer is per 4x4x4 cell, kept per thread and level
                 var cells = GENERATOR_BIOMES.get();
-                if (cells.level != sl) {
-                    cells.level = sl;
+                if (((java.lang.ref.WeakReference<?>) cells.level).get() != sl) {
+                    cells.level = new java.lang.ref.WeakReference<>(sl);
                     cells.map.clear();
                 }
                 long key = ((long) (x >> 2) & 0x3FFFFFFL) << 38 | ((long) (z >> 2) & 0x3FFFFFFL) << 12 | ((y >> 2) & 0xFFFL);
@@ -1879,7 +1886,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public int countEntities(legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureType type, boolean forSpawnCount) {
-        if (!(mcc$liveLevel() instanceof ServerLevel sl)) return 0;
+        if (!(mcc$liveLevel() instanceof ServerLevel sl) || !sl.getServer().isSameThread()) return 0;
         var category = switch (type.name()) {
             case "MONSTER" -> net.minecraft.world.entity.MobCategory.MONSTER;
             case "CREATURE" -> net.minecraft.world.entity.MobCategory.CREATURE;
