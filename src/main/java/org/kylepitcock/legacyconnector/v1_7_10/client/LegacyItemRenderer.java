@@ -166,7 +166,10 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
             if (context == ItemDisplayContext.GUI) RenderContext.beginSlotItem();
             try {
                 ItemDrawHooks.before(view);
+                boolean audit = org.kylepitcock.legacyconnector.core.degraded.RenderAudit.sampling(renderer.getClass());
+                long quads0 = audit ? RenderContext.quadCount() : 0;
                 renderer.renderItem(type, view, data);
+                if (audit) org.kylepitcock.legacyconnector.core.degraded.RenderAudit.sampled("item", renderer.getClass(), RenderContext.quadCount() - quads0, RenderContext.texture());
             } finally {
                 if (flatInventory) RenderContext.setLighting(lightingBefore);
                 if (context == ItemDisplayContext.GUI) RenderContext.endSlotItem();

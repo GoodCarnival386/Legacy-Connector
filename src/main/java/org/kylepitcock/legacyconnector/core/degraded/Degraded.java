@@ -83,7 +83,6 @@ public final class Degraded {
         RENDER_EMPTY("renderer drew nothing (no vertices) on its first frames", Ledger.RENDER, 3),
         RENDER_TEXTURE("renderer drew with a missing texture or an all-zero colour", Ledger.RENDER, 3),
         MODEL_EMPTY("baked model with no quads or a missing texture", Ledger.RENDER, 3),
-        GL_IGNORED("legacy GL call the GL shim ignores", Ledger.RENDER, 3),
         SHADER("legacy shader program problem (compile, link, uniform, sampler)", Ledger.RENDER, 3);
 
         public final String label;
@@ -289,6 +288,17 @@ public final class Degraded {
     /** Adds {@code n} occurrences (counters of the audits); the message is built on the first occurrence only. */
     public static void add(Category category, String owner, String key, long n, Supplier<String> message) {
         record(category, owner, key, message, false, n, null);
+    }
+
+    /** Every entry's count, keyed {@code category | owner | key} (the probe's rolling window compares two of these). */
+    public static Map<String, Long> snapshotCounts() {
+        Map<String, Long> out = new java.util.HashMap<>();
+        for (Category c : Category.values()) {
+            for (Map.Entry<String, Cell> o : BY_CATEGORY[c.ordinal()].entrySet()) {
+                for (Entry e : o.getValue().entries.values()) out.put(c.name() + " | " + o.getKey() + " | " + e.key, e.count());
+            }
+        }
+        return out;
     }
 
     /** True when this exact event was noted before (cheap check to skip building an expensive message). */
