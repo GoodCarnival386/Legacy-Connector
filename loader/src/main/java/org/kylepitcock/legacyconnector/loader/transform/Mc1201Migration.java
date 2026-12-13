@@ -478,13 +478,26 @@ public final class Mc1201Migration {
     /**
      * An abstract method marked {@code @OnlyIn(CLIENT)} (Vanimals' BaseMod.onClientSetup) is removed by the dist cleaner on a dedicated server, but the same class
      * still names it in a method reference ({@code addListener(this::onClientSetup)}), so its constructor died with NoSuchMethodError. An abstract method has no
-     * code to keep off the server, so the marker goes.
+     * code to keep off the server, so the marker goes. Not when its signature names a client-only class ({@code LayerDefinition constructLayerDefinition()}
+     * of an interface): kept on a server, reading the methods of the type (the event bus does, for a subscriber class implementing it) loads that class
+     * and fails, where Forge had removed the method.
      */
     private static void keepAbstractOnlyInMethods(ClassNode node) {
         for (MethodNode m : node.methods) {
-            if ((m.access & Opcodes.ACC_ABSTRACT) == 0 || m.visibleAnnotations == null) continue;
+            if ((m.access & Opcodes.ACC_ABSTRACT) == 0 || m.visibleAnnotations == null || namesClientClass(m)) continue;
             m.visibleAnnotations.removeIf(a -> a.desc.equals("Lnet/neoforged/api/distmarker/OnlyIn;"));
         }
+    }
+
+    /** Whether the parameter, return or declared exception types of {@code m} (what reflection resolves) include a client-only class. */
+    static boolean namesClientClass(MethodNode m) {
+        if (clientType(m.desc)) return true;
+        if (m.exceptions != null) for (String e : m.exceptions) if (clientType("L" + e + ";")) return true;
+        return false;
+    }
+
+    private static boolean clientType(String desc) {
+        return desc.contains("Lnet/minecraft/client/") || desc.contains("Lnet/neoforged/neoforge/client/") || desc.contains("Lcom/mojang/blaze3d/");
     }
 
     /** Forge ignored {@code @Mod.EventBusSubscriber} on a class without {@code @SubscribeEvent} methods; NeoForge's automatic subscriber throws, so the annotation goes. */
