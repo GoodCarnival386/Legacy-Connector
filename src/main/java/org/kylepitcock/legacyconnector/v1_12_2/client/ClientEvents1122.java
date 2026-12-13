@@ -1,5 +1,6 @@
 package org.kylepitcock.legacyconnector.v1_12_2.client;
 
+import org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSites1122;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -756,6 +757,18 @@ public final class ClientEvents1122 {
     }
 
     private static void onFogColor(net.neoforged.neoforge.client.event.ViewportEvent.ComputeFogColor e) {
+        if (CoremodSites1122.FOG_COLOR.listed()) {
+            var level = net.minecraft.client.Minecraft.getInstance().level;
+            if (level != null) {
+                var own = new net.minecraft.world.phys.Vec3(e.getRed(), e.getGreen(), e.getBlue());
+                var changed = CoremodSites1122.viewColor(CoremodSites1122.FOG_COLOR, level, own);
+                if (changed != own) {
+                    e.setRed((float) changed.x);
+                    e.setGreen((float) changed.y);
+                    e.setBlue((float) changed.z);
+                }
+            }
+        }
         if (!wants(EntityViewRenderEvent.FogColors.class)) return;
         var entity = EntityBridge1122.wrap(e.getCamera().getEntity());
         if (entity == null) return;
