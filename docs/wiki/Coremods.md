@@ -37,8 +37,11 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
    (`CoremodAddedFields`) turns every direct read and write of such a field in the mod set into a `CoremodFields` call, a constructor initialiser of the
    field (`new X()` or a constant, column 6 of `coremod-structure-<mc>.txt`) is applied on first read, and reflection (`getDeclaredField`/`getField`
    through `ReflectionCompat`, the 1.12.2 `ReflectionHelper`) returns a stand-in `Field` over the same storage. The hook list's column 6 names the
-   added field a hook's result is stored into. Not applied:
-   static members, constructors, and added methods without an interface (`tools/dev/agent-tasks/coremod-structural-additions.md` has the table).
+   added field a hook's result is stored into. Methods a jar's own transformer adds without an interface (Inventory Tweaks' `invtweaks$*` container
+   methods) go into the same kind of mixin, unless the shim class already declares that name. The linker treats every public instance method of the
+   jar's generated mixins as present on the target class and its subclasses (`Hierarchy.addMixinMethod`), so the mod's own calls reach the added method
+   instead of a missing-member stub. Not applied: static members, constructors, and methods another jar's transformer adds without an interface
+   (`tools/dev/agent-tasks/coremod-structural-additions.md` has the table).
 4. **Guard.** `CoremodHookGuard` reads a hook's own leading checks (`if (entity == null) return false`, `if (!(entity instanceof X)) return false`) and skips
    the call, and the work of building legacy views for it, when the hook would return at once. It exists for hot places such as collision boxes.
    A hook on `World.getCollidingBoundingBoxes` answers only the collision queries of an entity's movement (`Entity.collide`, marked by

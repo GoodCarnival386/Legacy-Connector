@@ -14,7 +14,6 @@ public final class Compat1710 {
 
     public static void register() {
         FoundryTinkers1710.register();
-        org.kylepitcock.legacyconnector.compat.invtweaks.InvTweaksContainers.register(); // members its coremod adds to vanilla containers
         org.kylepitcock.legacyconnector.compat.betterquesting.QuestBookBridge.register();
         org.kylepitcock.legacyconnector.compat.hqm.HqmBridge.register();
         org.kylepitcock.legacyconnector.compat.rple.LightColors.register(); // RPLE block light colors for Colorful Lighting
