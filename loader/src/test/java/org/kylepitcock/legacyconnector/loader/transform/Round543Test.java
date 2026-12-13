@@ -108,4 +108,21 @@ class Round543Test implements Opcodes {
                 org.junit.jupiter.api.Assertions.assertTrue(t.contains(m), m);
         }
     }
+
+    /** #519: Alex's Caves post chains name the 1.20.1 vanilla programs blur and bumpy; 1.21.1 renamed the first and dropped the second. */
+    @Test
+    void removedVanillaPostProgramsAreRenamedOrShippedInTheModNamespace() {
+        String json = "{\"targets\":[\"swap\",\"final\"],\"passes\":[{\"name\":\"blur\",\"intarget\":\"final\",\"outtarget\":\"swap\",\"uniforms\":[{\"name\":\"Radius\",\"values\":[32.0]}]},"
+                + "{\"name\":\"bumpy\",\"intarget\":\"swap\",\"outtarget\":\"final\"},{\"name\":\"alexscaves:hologram\",\"intarget\":\"final\",\"outtarget\":\"swap\"}]}";
+        var out = org.kylepitcock.legacyconnector.loader.resource.LegacyShaderConverter.restoreRemovedPostPrograms("alexscaves", "assets/alexscaves/shaders/post/irradiated.json", json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        org.junit.jupiter.api.Assertions.assertNotNull(out);
+        String main = new String(out.get(0).data(), java.nio.charset.StandardCharsets.UTF_8);
+        org.junit.jupiter.api.Assertions.assertTrue(main.contains("\"name\":\"minecraft:box_blur\""));
+        org.junit.jupiter.api.Assertions.assertTrue(main.contains("\"name\":\"alexscaves:bumpy\""));
+        org.junit.jupiter.api.Assertions.assertTrue(main.contains("alexscaves:hologram"));
+        java.util.Set<String> paths = new java.util.HashSet<>();
+        for (var o : out) paths.add(o.path());
+        org.junit.jupiter.api.Assertions.assertTrue(paths.contains("assets/alexscaves/shaders/program/bumpy.json") && paths.contains("assets/alexscaves/shaders/program/bumpy.fsh") && paths.contains("assets/alexscaves/shaders/program/bumpy.vsh"));
+        org.junit.jupiter.api.Assertions.assertNull(org.kylepitcock.legacyconnector.loader.resource.LegacyShaderConverter.restoreRemovedPostPrograms("x", "p", "{\"passes\":[{\"name\":\"blit\"}]}".getBytes()));
+    }
 }
