@@ -197,10 +197,12 @@ public final class ForgeApiRewrites1201 {
                 || !(indy.bsmArgs[1] instanceof org.objectweb.asm.Handle implementation)
                 || !(indy.bsmArgs[2] instanceof Type instantiated) || instantiated.getSort() != Type.METHOD) return null;
         Type[] args = instantiated.getArgumentTypes();
-        if (args.length != 1 || args[0].getSort() != Type.OBJECT || args[0].getInternalName().equals("java/lang/Object")) {
+        if (args.length != 1) return null;
+        if (args[0].getSort() != Type.OBJECT || args[0].getInternalName().equals("java/lang/Object")) {
             Type[] implementationArgs = Type.getArgumentTypes(implementation.getDesc());
             if (implementationArgs.length == 0) return null;
-            Type candidate = implementationArgs[implementation.getTag() == Opcodes.H_INVOKESTATIC ? 0 : implementationArgs.length - 1];
+            // LambdaMetafactory passes captured arguments before the Consumer's argument, even for a static implementation.
+            Type candidate = implementationArgs[implementationArgs.length - 1];
             return candidate.getSort() == Type.OBJECT ? candidate : null;
         }
         return args[0];

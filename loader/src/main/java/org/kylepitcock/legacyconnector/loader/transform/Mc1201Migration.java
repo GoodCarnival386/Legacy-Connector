@@ -636,6 +636,25 @@ public final class Mc1201Migration {
         return true;
     }
 
+    private static AbstractInsnNode nextOpcode(AbstractInsnNode instruction) {
+        AbstractInsnNode next = instruction.getNext();
+        while (next != null && next.getOpcode() < 0) next = next.getNext();
+        return next;
+    }
+
+    private static boolean sizesEquipmentSlotSwitchTable(MethodNode method, MethodInsnNode call) {
+        if (call.getOpcode() != Opcodes.INVOKESTATIC || !call.owner.equals("net/minecraft/world/entity/EquipmentSlot")
+                || !call.name.equals("values") || !call.desc.equals("()[Lnet/minecraft/world/entity/EquipmentSlot;")) return false;
+        AbstractInsnNode length = nextOpcode(call);
+        if (length == null || length.getOpcode() != Opcodes.ARRAYLENGTH) return false;
+        if (!(nextOpcode(length) instanceof org.objectweb.asm.tree.IntInsnNode allocation)
+                || allocation.getOpcode() != Opcodes.NEWARRAY || allocation.operand != Opcodes.T_INT) return false;
+        // Switch tables are indexed by the runtime ordinal, including slots added since 1.20.1.
+        return method.name.startsWith("$SWITCH_TABLE$") // ECJ initializes its table lazily.
+                || (method.name.equals("<clinit>") && nextOpcode(allocation) instanceof FieldInsnNode field
+                        && field.getOpcode() == Opcodes.PUTSTATIC && field.name.startsWith("$SwitchMap$") && field.desc.equals("[I"));
+    }
+
     private static void rewriteBody(MethodNode m, Mc1201Hierarchy h, Mc1201Tables t, Counts c) {
         Deque<TypeInsnNode> news = new ArrayDeque<>();
         AbstractInsnNode next;
@@ -644,6 +663,7 @@ public final class Mc1201Migration {
             if (in instanceof TypeInsnNode ti && ti.getOpcode() == Opcodes.NEW) {
                 news.push(ti);
             } else if (in instanceof MethodInsnNode call) {
+                if (sizesEquipmentSlotSwitchTable(m, call)) continue;
                 if (rewriteSelectionListPosition(call, h)) {
                     c.selectionListPositionCalls++;
                 }

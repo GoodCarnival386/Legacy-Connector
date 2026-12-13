@@ -7,12 +7,34 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import legacyconnector.v1_20_1.ForgeApi1201;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.neoforged.bus.api.BusBuilder;
+import net.neoforged.bus.api.Event;
 import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 import org.kylepitcock.legacyconnector.v1_20_1.migrate.Round6Compat;
 import org.junit.jupiter.api.Test;
 
 class LoadGuard1201Test {
+    public static final class ListenerEvent extends Event {}
+
+    @Test
+    void nonEventTypeFallsBackToInferredListenerRegistration() {
+        var bus = BusBuilder.builder().build();
+        var seen = new ArrayList<ListenerEvent>();
+        Consumer<ListenerEvent> listener = new Consumer<ListenerEvent>() {
+            @Override
+            public void accept(ListenerEvent event) {
+                seen.add(event);
+            }
+        };
+        ForgeApi1201.addListenerSafeTyped(bus, listener, String.class);
+
+        var event = new ListenerEvent();
+        bus.post(event);
+        assertEquals(List.of(event), seen);
+    }
+
     @Test
     void legacyEquipmentIterationCanIndexAnOriginalSixSlotCache() {
         EquipmentSlot[] slots = Round6Compat.legacyEquipmentSlots();

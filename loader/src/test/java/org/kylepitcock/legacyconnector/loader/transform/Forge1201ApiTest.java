@@ -221,6 +221,34 @@ class Forge1201ApiTest {
     }
 
     @Test
+    void erasedStaticListenerUsesEventParameterAfterCapturedEvent() {
+        ClassNode node = new ClassNode();
+        node.name = "my/Events";
+        node.superName = "java/lang/Object";
+        String bus = "net/neoforged/bus/api/IEventBus";
+        String captured = "Lmy/CapturedEvent;";
+        String event = "Lmy/ListenerEvent;";
+        MethodNode method = new MethodNode(Opcodes.ACC_STATIC, "register", "(L" + bus + ";" + captured + ")V", null, null);
+        Handle metafactory = new Handle(Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;"
+                        + "Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+        Handle implementation = new Handle(Opcodes.H_INVOKESTATIC, node.name, "onEvent", "(" + captured + event + ")V", false);
+        method.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        method.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 1));
+        Type erased = Type.getMethodType("(Ljava/lang/Object;)V");
+        method.instructions.add(new org.objectweb.asm.tree.InvokeDynamicInsnNode("accept", "(" + captured + ")Ljava/util/function/Consumer;",
+                metafactory, erased, implementation, erased));
+        MethodInsnNode registration = new MethodInsnNode(Opcodes.INVOKEINTERFACE, bus, "addListener", "(Ljava/util/function/Consumer;)V", true);
+        method.instructions.add(registration);
+        method.instructions.add(new InsnNode(Opcodes.RETURN));
+        node.methods.add(method);
+
+        assertEquals(1, ForgeApiRewrites1201.apply(node));
+        assertEquals("addListenerSafeTyped", registration.name);
+        assertEquals(Type.getType(event), ((org.objectweb.asm.tree.LdcInsnNode) registration.getPrevious()).cst);
+    }
+
+    @Test
     void getCapabilityOnAnyReceiverGoesToTheCapabilityHelper() {
         String desc = "(" + CAP + "Lnet/minecraft/core/Direction;)" + LAZY;
         ClassNode node = with(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "net/minecraft/world/level/block/entity/BlockEntity", "getCapability", desc, false));

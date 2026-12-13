@@ -526,6 +526,34 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     @Test
+    void equipmentSlotSwitchTablesKeepTheRuntimeEnumSize() {
+        String slot = "net/minecraft/world/entity/EquipmentSlot";
+        String desc = "()[L" + slot + ";";
+        ClassNode owner = cls("test/EquipmentSwitch", "java/lang/Object");
+        MethodNode javac = method(owner, ACC_STATIC, "<clinit>", "()V");
+        MethodNode ecj = method(owner, ACC_STATIC, "$SWITCH_TABLE$net$minecraft$world$entity$EquipmentSlot", "()[I");
+        MethodNode cache = method(owner, ACC_STATIC, "legacyCache", "()[I");
+        for (MethodNode init : List.of(javac, ecj, cache)) {
+            init.instructions.add(new MethodInsnNode(INVOKESTATIC, slot, "values", desc, false));
+            init.instructions.add(new InsnNode(ARRAYLENGTH));
+            init.instructions.add(new org.objectweb.asm.tree.IntInsnNode(NEWARRAY, T_INT));
+            if (init == javac) {
+                init.instructions.add(new FieldInsnNode(PUTSTATIC, owner.name, "$SwitchMap$net$minecraft$world$entity$EquipmentSlot", "[I"));
+                init.instructions.add(new InsnNode(RETURN));
+            } else {
+                init.instructions.add(new InsnNode(ARETURN));
+            }
+        }
+
+        apply(owner);
+
+        assertNotNull(find(javac, slot, "values"));
+        assertNotNull(find(ecj, slot, "values"));
+        assertNull(find(cache, slot, "values"));
+        assertNotNull(find(cache, MIGRATE + "Round6Compat", "legacyEquipmentSlots"));
+    }
+
+    @Test
     void legacyClientAdvancementListenerReceivesHoldersFromModernCallbacks() {
         ClassNode listener = cls("test/AdvancementCache", "java/lang/Object");
         listener.interfaces.add("net/minecraft/client/multiplayer/ClientAdvancements$Listener");
