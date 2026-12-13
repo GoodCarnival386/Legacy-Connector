@@ -408,6 +408,8 @@ What each bridged library needed (measured with `libApiDiff` and `gap1201 -Pgap.
   refuses a duplicate key. Such a registration now keeps the vanilla entry, logs a warning and drops the intrusive holder the mod's object made (otherwise
   the registry refuses to freeze, "Some intrusive holders were not registered"). The mod's replacement is lost. A different object under a mod's own name
   still fails, as a conflict between mods.
+- **`Codec.partialDispatch` (2026-12-13).** Its subtype function answers a `DataResult` of a `MapCodec` in DFU 8 (a `Codec` before): wrapped like the other
+  dispatch forms, also when the call names `PrimitiveCodec` as the owner (a dispatch on `Codec.STRING`).
 - **Other corpus fixes (2026-12-13).**
   - Forge's `register(Object)` took instance methods only and `register(Class)` the public static ones; the facade now does the same, so a private
     client-only helper is never looked at on a server and a static handler does not run twice.
