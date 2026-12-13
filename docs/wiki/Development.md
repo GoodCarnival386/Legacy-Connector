@@ -112,7 +112,17 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
   ("development runtime keyed on ..."), tens of ms. A new build that changes none of them and no shim member keeps every cached jar (before,
   every game build re-translated all legacy jars, about 2 minutes for an 85-jar pack). Without the list (a new cache folder) the whole
   embedded jar is hashed, or in a development run the `legacyconnector%%<dir>` entries of `fml.modFolders` ("development runtime hashed",
-  about 1.3 s); the launch that writes the list and the one after it translate again, once.
+  about 1.3 s); the launch that writes the list and the one after it translate again, once. Versions without legacy coremods (1.20.1) leave
+  the runtime part out of their keys: their translation reads no runtime class file.
+- **1.20.1 translations are cached per jar, not per mod set.** Their key holds the jar and the launch-wide inputs (coremod and access
+  transformer jars, cross-version packages, renamed ids, side-by-side plan, library fallback roots) but not the bytes of every other jar. What
+  the translation asked about the rest of the set is written beside it as `<entry>.deps.txt` (`TranslationDeps`): each class of another
+  legacy jar it looked up (with the jars that define it), each question to the native 1.21.1 mods (`NativeClasses1201`), each dependency it
+  kept required. A later launch reuses the entry while every answer is the same, so adding or removing a mod re-translates only the jars that
+  used it ("X is translated again: what it used of the mod set changed (...)"). A translation that walks the whole set is marked `whole` and
+  keyed on the full set as before. `-Dlegacyconnector.translationDeps=false` keys every 1.20.1 translation on the whole set again. The
+  shared cache (`LEGACYCONNECTOR_SHARED_CACHE`) carries the dependency file; `tools/dev/corpus_run_1201.py` points every start and shard at
+  one shared cache (`--shared-cache`, default `legacyconnector-corpus-cache` in the temp folder), since its run folders are wiped per start.
 - **API-only libraries beside native 1.12.2 replacements.** Put the original Forge 1.12.2 API jar under `mods/1.12.2/api/` and set
   `mods.alias.<legacy-id>=<native-id>` in `config/legacyconnector.properties` (for example, `mods.alias.tconstruct=modernfoundry`). The
   loader isolates classes under each declared mod's main package, strips Forge entrypoint/config annotations, and exposes the original

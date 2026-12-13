@@ -163,6 +163,9 @@ def native_jar(slug, ndir):
 
 # ---------------------------------------------------------------- server run
 PORT = [0]
+# one translation cache for every start and every shard (LEGACYCONNECTOR_SHARED_CACHE): run folders are wiped per start, so without it each start
+# translates all its jars again; a translation is reused while what it used of the mod set is unchanged (the loader's per-jar dependency files)
+SHARED_CACHE = [""]
 
 
 def free_port():
@@ -276,6 +279,8 @@ def start(run_dir, autostop, timeout):
     try:
         glog = run_dir.parent / (run_dir.name + "-gradle.log")
         env = dict(os.environ)
+        if SHARED_CACHE[0]:
+            env["LEGACYCONNECTOR_SHARED_CACHE"] = SHARED_CACHE[0]
         if "JAVA_HOME" not in env and not WINDOWS:
             env["JAVA_HOME"] = subprocess.run(["/usr/libexec/java_home", "-v", "21"], capture_output=True, text=True).stdout.strip()
         with open(glog, "w") as out:
@@ -519,10 +524,15 @@ def main():
     ap.add_argument("--shard", default="", help="i/n: measure only every n-th seed starting at i (0-based), so n runners in n worktrees share one corpus")
     ap.add_argument("--skip-done", action="store_true", help="skip seed mods already in <out>/results.json")
     ap.add_argument("--port", type=int, default=0, help="server port of every start (default: VERIFY_PORT_BASE+1 when set, else a random free one)")
+    ap.add_argument("--shared-cache", default=os.environ.get("LEGACYCONNECTOR_SHARED_CACHE") or os.path.join(tempfile.gettempdir(), "legacyconnector-corpus-cache"),
+                    help="translation cache shared by all starts and shards (default: legacyconnector-corpus-cache in the temp folder; 'off' disables)")
     ap.add_argument("--min-free-gb", type=float, default=float(os.environ.get("CORPUS_MIN_FREE_GB", "0")), help="wait before each start until this much physical memory is free (shared machines)")
     a = ap.parse_args()
     PORT[0] = a.port or (int(os.environ["VERIFY_PORT_BASE"]) + 1 if os.environ.get("VERIFY_PORT_BASE") else 0)
     MIN_FREE_GB[0] = a.min_free_gb
+    SHARED_CACHE[0] = "" if a.shared_cache == "off" else str(pathlib.Path(a.shared_cache).resolve())
+    if SHARED_CACHE[0]:
+        os.makedirs(SHARED_CACHE[0], exist_ok=True)
     out = pathlib.Path(a.out)
     (out / "logs").mkdir(parents=True, exist_ok=True)
     ndir = pathlib.Path(a.native_dir) if a.native_dir else pathlib.Path(a.dirs[0]).resolve().parent / "test-mods-1201-native"

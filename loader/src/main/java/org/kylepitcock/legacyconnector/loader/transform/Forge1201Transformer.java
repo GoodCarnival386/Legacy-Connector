@@ -380,6 +380,22 @@ public final class Forge1201Transformer {
         return out;
     }
 
+    /** The names {@link #scan} gives the jar's classes (the Forge renames of their own names), from the file list alone. */
+    public Set<String> peerNames(LegacyJar jar) throws IOException {
+        Set<String> names = new HashSet<>();
+        try (ZipFile zip = new ZipFile(jar.existing().toFile())) {
+            for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
+                ZipEntry e = en.nextElement();
+                String n = e.getName();
+                if (!e.isDirectory() && n.endsWith(".class") && !n.startsWith("META-INF/")) names.add(n.substring(0, n.length() - 6));
+            }
+        }
+        Mapper mapper = new Mapper(names);
+        Set<String> out = new HashSet<>();
+        for (String n : names) out.add(mapper.map(n));
+        return out;
+    }
+
     public LegacyJarTransformer.Result transform(LegacyJar jar, Path output) throws IOException {
         return transform(jar, output, Map.of());
     }

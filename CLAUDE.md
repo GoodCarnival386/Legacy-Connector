@@ -69,7 +69,8 @@ Say plainly in commits and replies what was not tested in a game client. Pushing
   runtime class files that legacy coremods read during translation, listed in `cache/runtime-reads.txt`, from the embedded jar or the
   development build folders; the whole jar / `fml.modFolders` folders until a translating launch has written that list) and the shim index,
   so a rebuilt loader, linker, stubber or shim re-translates by itself, and a runtime rebuild that no coremod reads keeps the cache; deleting
-  the cache by hand is not needed.
+  the cache by hand is not needed. 1.20.1 entries are keyed per jar: a `.deps.txt` beside each records what it used of the other jars, and only jars whose
+  answers changed translate again (wiki Development).
 - Scripted client scenarios (real window, unattended): `tools/dev/verify-client.sh [scenario ...]`, scenarios in `tools/dev/verify/scenarios/*.txt` (verbs, `expect <regex> :: <JavaScript>`, `shot`, `logabsent`); results and screenshots in `build/devtools/verify-client/`; see wiki Development, "Client scenarios".
 - Client/graphical tests must not open a window on the developer's desktop: use `tools/dev/docker-headless.sh`
   (Colima + Docker, Xvfb + Mesa). `tools/dev/session.sh start <jar fragments>` boots one long-lived headless client you

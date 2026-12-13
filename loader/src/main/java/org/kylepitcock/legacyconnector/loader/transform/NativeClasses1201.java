@@ -83,6 +83,30 @@ public final class NativeClasses1201 {
 
     /** The class as its native jar declares it, or null when no native jar of the set holds it. */
     public static Info info(String internalName) {
+        Info i = info0(internalName);
+        if (TranslationDeps.active()) TranslationDeps.record("native-info", internalName, () -> infoAnswer(i));
+        return i;
+    }
+
+    /** The answer a translation's dependency file keeps for {@link #info} (see {@link TranslationDeps}). */
+    public static String infoAnswer(Info i) {
+        if (i == null) return "-";
+        List<String> m = new ArrayList<>(i.methods());
+        Collections.sort(m);
+        return Integer.toHexString((String.join(",", i.supers()) + "|" + String.join(",", m)).hashCode()) + ":" + i.supers().size() + ":" + m.size();
+    }
+
+    /** The current answer to a recorded question of kind {@code native-info}, {@code native-presence} or {@code native-libpkg}; null for another kind. */
+    public static String answer(String kind, String internalName) {
+        return switch (kind) {
+            case "native-info" -> infoAnswer(info0(internalName));
+            case "native-presence" -> String.valueOf(presence0(internalName));
+            case "native-libpkg" -> String.valueOf(inLibraryPackage0(internalName));
+            default -> null;
+        };
+    }
+
+    private static Info info0(String internalName) {
         Info known = CLASSES.get(internalName);
         if (known != null) return known;
         if (jars.isEmpty()) return null;
@@ -118,7 +142,7 @@ public final class NativeClasses1201 {
 
     /** {@code name + descriptor} of the methods the class declares, or null when no native jar of the set holds it. */
     public static Set<String> methods(String internalName) {
-        Info i = info(internalName);
+        Info i = info(internalName); // recorded by info
         return i == null ? null : i.methods();
     }
 
@@ -180,12 +204,18 @@ public final class NativeClasses1201 {
      * {@code dev/latvian/mods/rhino} {@code dev/latvian/mods/kubejs}: one author's mods share three segments). A shallower class falls back to {@link #presence}.
      */
     public static boolean inLibraryPackage(String internalName) {
+        boolean r = inLibraryPackage0(internalName);
+        if (TranslationDeps.active()) TranslationDeps.record("native-libpkg", internalName, () -> String.valueOf(r));
+        return r;
+    }
+
+    private static boolean inLibraryPackage0(String internalName) {
         if (jars.isEmpty()) return false;
         deepIndex();
         if (deepClasses.contains(internalName)) return true;
         String pkg4 = packagePrefix(internalName, 4);
         if (pkg4 != null) return deepPackages4.contains(pkg4);
-        return presence(internalName) != null;
+        return presence0(internalName) != null;
     }
 
     /** The first three package segments ({@code fuzs/puzzleslib/api}), or null for a class in a shallower package. */
@@ -201,6 +231,12 @@ public final class NativeClasses1201 {
      * first three package segments hold some class of a native jar), null when no native jar covers that package, so nothing is known about it.
      */
     public static Boolean presence(String internalName) {
+        Boolean r = presence0(internalName);
+        if (TranslationDeps.active()) TranslationDeps.record("native-presence", internalName, () -> String.valueOf(r));
+        return r;
+    }
+
+    private static Boolean presence0(String internalName) {
         if (jars.isEmpty()) return null;
         deepIndex();
         if (deepClasses.contains(internalName)) return Boolean.TRUE;

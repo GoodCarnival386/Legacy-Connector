@@ -508,6 +508,11 @@ public final class LegacyJarTransformer {
     }
 
     /** Scan with original names owned by the other accepted jars of the same version. */
+    /** The names a 1.20.1 jar's classes have in the peer map ({@link #scan}), read from its file list without parsing the classes. */
+    public java.util.Set<String> peerNames1201(LegacyJar jar) throws IOException {
+        return new Forge1201Transformer(shim).peerNames(jar);
+    }
+
     public List<ClassInfo> scan(LegacyJar jar, java.util.Set<String> ownedClasses) throws IOException {
         if (jar.version == LegacyVersion.V1_20_1) return new Forge1201Transformer(shim).scan(jar);
         Contents c = readPatched(jar);
