@@ -125,13 +125,6 @@ public final class MixinTargetCompat {
         if (mesh != null) com.mojang.blaze3d.vertex.BufferUploader.draw(mesh);
     }
 
-    /** The old {@code Map<Enchantment, Integer>} parameter of {@code EnchantmentHelper.setEnchantments}, rebuilt from 1.21.1's {@code ItemEnchantments}. */
-    public static java.util.Map<LegacyEnchantment, Integer> enchantmentMap(net.minecraft.world.item.enchantment.ItemEnchantments enchantments) {
-        java.util.Map<LegacyEnchantment, Integer> map = new java.util.LinkedHashMap<>();
-        if (enchantments != null) for (var e : enchantments.entrySet()) map.put(LegacyEnchantment.of(e.getKey()), e.getIntValue());
-        return map;
-    }
-
     /** 1.20.1 passed an {@code Enchantment}, 1.21.1 passes its holder ({@code ItemStack.enchant}, {@code EnchantRandomlyFunction.enchantItem}). */
     public static net.minecraft.world.item.enchantment.Enchantment enchantmentOf(net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
         return enchantment.value();
@@ -159,5 +152,85 @@ public final class MixinTargetCompat {
 
     public static int chunkZ(net.minecraft.world.level.ChunkPos pos) {
         return pos.z;
+    }
+
+    private static final java.util.Set<String> PLUGIN_FAILURES = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** A guarded mixin config plugin callback threw ({@code MixinPluginGuard1201}): logged once per callback, the callback answers "nothing applies". */
+    public static void pluginFailed(Throwable error, String callback) {
+        if (PLUGIN_FAILURES.add(callback)) {
+            System.err.println("[LegacyConnector] mixin config plugin callback " + callback + " threw " + error + "; the mod's mixins of that config are skipped, the game continues");
+            error.printStackTrace();
+        }
+    }
+
+    /** The old {@code Map<Enchantment, Integer>} parameter of {@code EnchantmentHelper.setEnchantments}, rebuilt from 1.21.1's {@code ItemEnchantments}. */
+    public static java.util.Map<LegacyEnchantment, Integer> enchantmentMap(net.minecraft.world.item.enchantment.ItemEnchantments enchantments) {
+        java.util.Map<LegacyEnchantment, Integer> map = new java.util.LinkedHashMap<>();
+        if (enchantments != null) for (var e : enchantments.entrySet()) map.put(LegacyEnchantment.of(e.getKey()), e.getIntValue());
+        return map;
+    }
+
+    /** 1.20.1's {@code Player.disableShield(boolean becauseOfAxe)}: 1.21.1 disables a shield only for an axe hit, so the flag is always true. */
+    public static boolean shieldDisabledByAxe() {
+        return true;
+    }
+
+    /** After an old handler of a value-adapted target ran: a cancelled old returnable hands its converted value to the real one (see {@code TargetRemap.Entry.valueAdapted}). */
+    public static void propagateValue(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Object> old,
+            org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Object> current, Object converted) {
+        if (old.isCancelled() && current.isCancellable() && converted != null) current.setReturnValue(converted);
+    }
+
+    /**
+     * 1.20.1's {@code getPassengersRidingOffset()} / {@code getMountedHeightOffset()} (a {@code double}: the height of the seat above the vehicle's feet) as 1.21.1's
+     * {@code getPassengerAttachmentPoint(...)} {@code Vec3}: its height. Null stays null (a {@code @Inject} at HEAD has no value yet).
+     */
+    public static Object attachmentToHeight(Object attachment) {
+        return attachment instanceof net.minecraft.world.phys.Vec3 v ? (Object) v.y : null;
+    }
+
+    /** The reverse of {@link #attachmentToHeight}: the handler's height replaces the height of the real attachment point (which keeps its horizontal offset, zero when there is none yet). */
+    public static Object heightToAttachment(Object height, Object original) {
+        if (!(height instanceof Number n)) return null;
+        net.minecraft.world.phys.Vec3 o = original instanceof net.minecraft.world.phys.Vec3 v ? v : net.minecraft.world.phys.Vec3.ZERO;
+        return new net.minecraft.world.phys.Vec3(o.x, n.doubleValue(), o.z);
+    }
+
+    // 1.20.1's cape/elytra getters (PlayerInfo.getCapeLocation, AbstractClientPlayer.getCloakTextureLocation/getElytraTextureLocation/isCapeLoaded) became one PlayerSkin record (getSkin())
+
+    private static net.minecraft.client.resources.PlayerSkin skin(Object o) {
+        return o instanceof net.minecraft.client.resources.PlayerSkin s ? s : null;
+    }
+
+    private static Object withTextures(Object original, net.minecraft.resources.ResourceLocation cape, net.minecraft.resources.ResourceLocation elytra, boolean setCape, boolean setElytra) {
+        net.minecraft.client.resources.PlayerSkin s = skin(original);
+        if (s == null) return null;
+        return new net.minecraft.client.resources.PlayerSkin(s.texture(), s.textureUrl(), setCape ? cape : s.capeTexture(), setElytra ? elytra : s.elytraTexture(), s.model(), s.secure());
+    }
+
+    public static Object capeOfSkin(Object skin) {
+        return skin(skin) == null ? null : skin(skin).capeTexture();
+    }
+
+    public static Object skinWithCape(Object cape, Object original) {
+        return cape instanceof net.minecraft.resources.ResourceLocation c ? withTextures(original, c, null, true, false) : null;
+    }
+
+    public static Object elytraOfSkin(Object skin) {
+        return skin(skin) == null ? null : skin(skin).elytraTexture();
+    }
+
+    public static Object skinWithElytra(Object elytra, Object original) {
+        return elytra instanceof net.minecraft.resources.ResourceLocation c ? withTextures(original, null, c, false, true) : null;
+    }
+
+    public static Object capeLoadedOfSkin(Object skin) {
+        return skin(skin) == null ? null : (Object) (skin(skin).capeTexture() != null);
+    }
+
+    /** {@code isCapeLoaded()} answered false: the skin loses its cape; true leaves it as it is. */
+    public static Object skinWithCapeLoaded(Object loaded, Object original) {
+        return Boolean.FALSE.equals(loaded) ? withTextures(original, null, null, true, false) : null;
     }
 }

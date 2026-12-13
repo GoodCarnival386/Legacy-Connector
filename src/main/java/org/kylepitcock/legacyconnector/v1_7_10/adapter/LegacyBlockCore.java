@@ -348,9 +348,8 @@ public final class LegacyBlockCore {
         // Material.air blocks (Railcraft's hidden residual-heat markers, force fields): not solid, not selectable,
         // not rendered - they are air that carries a tile entity.
         if (material == Material.air) p.air();
-        // A plant that lives IN water (Material.water, no fluid block: seaweed, coral). 1.7.10 had no waterlogging: such a block was the
-        // water of its cell. Here it holds water for good (getFluidState) and is solid for fluids, so flowing water neither replaces it
-        // nor breaks it as a "replaceable" block.
+        // A plant that lives IN water (Material.water, no fluid block; see the underwater field): flowing water must neither replace it nor
+        // break it as a replaceable block, so it is solid for fluids and not replaceable (Aquatic Abyss' seaweed was washed away, #520).
         boolean waterPlant = isWaterPlant(legacy);
         if (!material.blocksMovement()) {
             p.noCollission();
@@ -606,6 +605,19 @@ public final class LegacyBlockCore {
 
     public Object legacy() {
         return legacy;
+    }
+
+    /**
+     * A falling block entity of this block came to rest ({@code Fallable.onLand}; 1.7.10's EntityFallingBlock called
+     * {@code BlockFalling.func_149828_a}, anvils play their landing sound there).
+     */
+    public void onFallingBlockLanded(Level level, BlockPos pos, BlockState landed) {
+        if (!(legacy instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockFalling falling)) return;
+        try {
+            falling.playSoundWhenFallen(World.mcc$wrap(level), pos.getX(), pos.getY(), pos.getZ(), metaOf(landed));
+        } catch (RuntimeException | LinkageError e) {
+            org.kylepitcock.legacyconnector.core.degraded.LegacyCall.failed("playSoundWhenFallen", legacy, e, null);
+        }
     }
 
     public LegacyBlockAdapter deepVariant() {

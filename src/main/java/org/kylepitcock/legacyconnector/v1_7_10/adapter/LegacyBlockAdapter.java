@@ -12,7 +12,15 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
  * block state property (read a state's metadata with {@link #metaOf}); metadata values with a subtype item of their own live in flattened
  * member blocks of the same legacy block ({@code BlockFlattening1710}).
  */
-public interface LegacyBlockAdapter extends LegacyBlockHostBase {
+public interface LegacyBlockAdapter extends LegacyBlockHostBase, net.minecraft.world.level.block.Fallable {
+    /** A modern falling block entity landed: the legacy BlockFalling hook (landing sound). */
+    @Override
+    default void onLand(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, BlockState state, BlockState replaced,
+                        net.minecraft.world.entity.item.FallingBlockEntity entity) {
+        LegacyBlockCore core = mcc$core();
+        if (core != null) core.onFallingBlockLanded(level, pos, state);
+    }
+
     IntegerProperty META = LegacyBlockCore.META;
 
     /** The host of a legacy block: a rail for a mod's track, an entity block when the legacy block has tile entities. */

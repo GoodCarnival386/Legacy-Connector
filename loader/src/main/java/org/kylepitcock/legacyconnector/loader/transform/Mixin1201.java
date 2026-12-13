@@ -56,6 +56,8 @@ final class Mixin1201 {
         int membersRenamed;
         int shadowsRetargeted;
         int unusedShadowsRemoved;
+        /** members and classes removed because they mention a class that does not exist at run time ({@link MixinMissingRefs1201}), one report line each */
+        final List<String> refDropped = new ArrayList<>();
         /** old descriptors from the jar's refmaps (mixin class to annotation string to descriptor), set by the transformer before the classes are processed */
         Map<String, Map<String, String>> refmaps = Map.of();
         /** the whole refmap values (mixin class to annotation string to SRG member text), for accessors/invokers whose name is implied by the handler's name */
@@ -66,7 +68,7 @@ final class Mixin1201 {
          * injection / injection point / mixin class. Null when nothing was dropped.
          */
         String droppedSummary() {
-            int n = repair.dropped + repair.atDropped + dropped.size();
+            int n = repair.dropped + repair.atDropped + dropped.size() + refDropped.size();
             if (n == 0) return null;
             List<String> first = new ArrayList<>();
             for (String d : repair.droppedTargets) {
@@ -80,12 +82,14 @@ final class Mixin1201 {
             sb.append((char) 10);
             for (String d : repair.droppedTargets) sb.append(d.replace((char) 9, (char) 32)).append((char) 10);
             for (String d : dropped) sb.append("class ").append(d).append((char) 10);
+            for (String d : refDropped) sb.append(d).append((char) 10);
+            if (!refDropped.isEmpty()) sb.append(refDropped.size()).append(" member(s)/class(es) mention a class that does not exist at run time (a library API generation the installed library lacks) and were removed").append((char) 10);
             return sb.toString();
         }
 
         String summary() {
             return mixinClasses + " mixin class(es), " + stringsMoved + " annotation name(s) moved to 1.21.1, " + requireRemoved + " injector requirement(s) relaxed, " + localsRelaxed + " local capture(s) set to FAILSOFT (a vanilla method whose locals changed skips that injection with a Mixin warning naming the mod's mixin), " + dropped.size()
-                    + " mixin(s) dropped (target missing in 1.21.1); target proof: " + repair.summary() + ", " + membersRenamed + " member name(s) renamed, " + shadowsRetargeted + " inherited @Shadow field(s) retargeted to the declaring superclass, " + unusedShadowsRemoved + " @Shadow member(s) 1.21.1 lacks removed (unused, or with the injectors that used them)";
+                    + " mixin(s) dropped (target missing in 1.21.1); target proof: " + repair.summary() + ", " + membersRenamed + " member name(s) renamed, " + shadowsRetargeted + " inherited @Shadow field(s) retargeted to the declaring superclass, " + unusedShadowsRemoved + " @Shadow member(s) 1.21.1 lacks removed (unused, or with the injectors that used them), " + refDropped.size() + " mixin member(s)/class(es) removed for a reference to a class missing at run time";
         }
     }
 
@@ -214,10 +218,42 @@ final class Mixin1201 {
                 return 0;
             }
         }
+        // an @Overwrite whose target method is gone or reshaped fails the WHOLE mixin at apply time ("was not located in the target class"): the method alone goes
+        removeUnlocatedOverwrites(node, targets, new McHostIndex1201(h), st);
         // target proof: every injector against the 1.21.1 classes; added parameters re-signed, gone or unrepairable injections removed one by one
         int before = st.repair.handlersChanged;
         InjectionRepair.run(node, targets, new McHostIndex1201(h), hints, st.repair);
         return st.repair.handlersChanged - before;
+    }
+
+    private static final String OVERWRITE = "Lorg/spongepowered/asm/mixin/Overwrite;";
+
+    /**
+     * {@code @Overwrite} methods whose target is proven absent from the 1.21.1 class (no method of that name, or none with that descriptor): Mixin refuses the
+     * whole mixin class for one of them, so each is removed (the call sites of the mod keep linking to nothing; nobody calls an overwrite directly). Overwrites that
+     * name aliases, or whose class has several targets, stay: nothing is claimed.
+     */
+    static int removeUnlocatedOverwrites(ClassNode node, List<String> targets, org.kylepitcock.legacyconnector.loader.transform.mixin1201.HostIndex idx, Stats st) {
+        if (targets.size() != 1 || !idx.hasClass(targets.get(0))) return 0;
+        int removed = 0;
+        for (java.util.Iterator<MethodNode> it = node.methods.iterator(); it.hasNext(); ) {
+            MethodNode m = it.next();
+            AnnotationNode ow = find(m.invisibleAnnotations, OVERWRITE);
+            if (ow == null) ow = find(m.visibleAnnotations, OVERWRITE);
+            if (ow == null || ow.values != null && ow.values.contains("aliases")) continue;
+            org.kylepitcock.legacyconnector.loader.transform.mixin1201.HostIndex.Lookup lk = idx.methods(targets.get(0), m.name);
+            if (lk == null) continue;
+            String why = null;
+            if (lk.gone()) why = "method " + m.name + " does not exist in " + targets.get(0).replace('/', '.') + " (1.21.1)";
+            else if (!lk.declared().isEmpty() && !lk.declared().contains(m.desc)) why = "signature of " + m.name + m.desc + " changed in 1.21.1";
+            if (why == null) continue;
+            it.remove();
+            removed++;
+            st.repair.dropped++;
+            st.repair.droppedTargets.add("method\t" + targets.get(0) + "." + m.name + m.desc + "\t" + why + "\tOverwrite;");
+            st.repair.notes.add("Mixin " + node.name + ": @Overwrite " + m.name + m.desc + " dropped: " + why + " (that method keeps vanilla's behaviour; the rest of the mixin applies)");
+        }
+        return removed;
     }
 
     /**
@@ -1021,6 +1057,11 @@ final class Mixin1201 {
             for (int i = 0; i + 1 < a.values.size(); i += 2) {
                 if ("require".equals(a.values.get(i)) && a.values.get(i + 1) instanceof Integer n && n > 0) {
                     a.values.set(i + 1, 0);
+                    ctx.st.requireRemoved++;
+                }
+                // allow = N (at most N injection points) throws when 1.21.1 offers more of the same shape: unlimited
+                if ("allow".equals(a.values.get(i)) && a.values.get(i + 1) instanceof Integer n && n >= 0) {
+                    a.values.set(i + 1, -1);
                     ctx.st.requireRemoved++;
                 }
             }

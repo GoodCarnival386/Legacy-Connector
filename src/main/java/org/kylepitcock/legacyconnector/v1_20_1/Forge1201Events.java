@@ -51,6 +51,12 @@ final class Forge1201Events {
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Forge1201Events::onEffectParticles);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Forge1201Events::onCropGrowPre);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Forge1201Events::onCreateFluidSource);
+        // @HasResult events whose NeoForge counterpart has its own result enum: the mods' Event.setResult is applied after their handlers
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck e) -> NativeResults1201.apply(e));
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.living.MobSpawnEvent.SpawnPlacementCheck e) -> NativeResults1201.apply(e));
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.living.MobDespawnEvent e) -> NativeResults1201.apply(e));
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.living.MobEffectEvent.Applicable e) -> NativeResults1201.apply(e));
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.player.PlayerSpawnPhantomsEvent e) -> NativeResults1201.apply(e));
     }
 
     private static void onIncomingDamage(LivingIncomingDamageEvent e) {

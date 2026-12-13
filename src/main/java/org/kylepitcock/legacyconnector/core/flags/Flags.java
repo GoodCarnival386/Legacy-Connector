@@ -128,6 +128,7 @@ public enum Flags implements Switch {
     /** World type of the screenshot test world (empty = default). */
     SHOT_WORLD_TYPE("legacyconnector.shotWorldType", Type.STRING, "", Category.TEST, "World type of the screenshot test world (empty = default)."),
     /** 1.20.1: diagnostics in the compat buffer builder. */
+    NO_LOAD_CONTAINMENT("legacyconnector.noLoadContainment", Type.FLAG, "false", Category.WORKAROUND, "1.20.1: do not contain exceptions of a translated mod's load-phase handlers (let FML stop the start as NeoForge does)."),
     BUFFER_DIAG("legacyconnector.bufferDiag", Type.FLAG, "false", Category.DEBUG, "1.20.1: diagnostics in the compat buffer builder."),
     SKY_DIAG("legacyconnector.skyDiag", Type.FLAG, "false", Category.DEBUG, "1.7.10 client: logs which legacy sky, cloud and weather renderers a dimension uses and the camera they get."),
     /** 1.12.2: logs the annotations found on classes whose name contains this text. */
@@ -146,6 +147,8 @@ public enum Flags implements Switch {
     ENTITY_DATA_DIAG("legacyconnector.entityDataDiag", Type.FLAG, "false", Category.DEBUG, "1.20.1: logs every synched entity data id a mod defines, with the caller."),
     /** 1.12.2: logs the time each legacy generator takes per chunk (a line every 20 s while chunks generate). */
     GEN_TIMING("legacyconnector.genTiming", Type.FLAG, "false", Category.DEBUG, "1.12.2: logs the time each legacy generator takes per chunk (a line every 20 s while chunks generate)."),
+    /** 1.20.1 soft link: "strict" makes the no-op and default stand-ins throw (our tests); anything else degrades quietly and counts. */
+    SOFTLINK("legacyconnector.softlink", Type.STRING, "degrade", Category.DEBUG, "1.20.1 soft link: strict makes the no-op and default stand-ins of missing 1.21.1 members throw (our tests); anything else degrades quietly and counts."),
     /** Every 10 s heap and direct memory, every 30 s a per-level entity and chunk census in the log. */
     MEMORY_LOG("legacyconnector.memoryLog", Type.FLAG, "false", Category.DEBUG, "Every 10 s heap and direct memory, every 30 s a per-level entity and chunk census in the log."),
     /** Client: a frame that takes longer than this many milliseconds in a world is logged with the render and server thread stacks seen while it waited (0 = off). */

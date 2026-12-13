@@ -5,7 +5,6 @@ public final class ModHooks {
     private ModHooks() {}
 
     public static void install() {
-        org.kylepitcock.legacyconnector.compat.mods.chromaticraft.EndOverhaulWarmup.install();
         org.kylepitcock.legacyconnector.compat.mods.chromaticraft.RenderTileReset.install();
     }
 }

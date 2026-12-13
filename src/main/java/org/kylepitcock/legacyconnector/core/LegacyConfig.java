@@ -66,6 +66,11 @@ public final class LegacyConfig {
             # smelt 1:1 in legacy furnaces (deepslate and copper ores count as ores either way).
             oreDictionary.rawOresAsOres = true
 
+            # true: a legacy mod's plant, flower, sapling, leaves, log, planks, food or seed and another mod's (or the game's) of the same
+            # kind with the same English name share a tag (legacyconnector:same/<kind>/<name>), and legacy recipes that ask for one of them
+            # take any of them. Tools, armor, machines, ores and materials are never joined. false (default): each mod's item stays its own.
+            oreDictionary.sameThings = false
+
             # The same thing from different mods counts as one, as packs did with the ore dictionary: a legacy mod's plant, flower, sapling,
             # leaves, log, planks, food or seed and another mod's (or vanilla's) with the same English name share a tag
             # (legacyconnector:same/<kind>/<name>), and legacy recipes take any of them. Tools, armor, machines, ores and materials are never
@@ -561,6 +566,14 @@ public final class LegacyConfig {
     /** {@code oreDictionary.rawOresAsOres} (on): raw iron, gold and copper are in the 1.12.2 ore dictionary as oreIron, oreGold, oreCopper (VanillaOres). */
     public static boolean rawOresAsOres() {
         return bool("oreDictionary.rawOresAsOres", true);
+    }
+
+    /**
+     * {@code oreDictionary.sameThings} (off): a legacy mod's plant, sapling, leaves, log, planks, food or seed and another mod's (or vanilla's) with the
+     * same name share a tag, and legacy recipes take any of them (core/recipe/SameThings).
+     */
+    public static boolean sameThings() {
+        return bool("oreDictionary.sameThings", false);
     }
 
     /** {@code dimensions.ownWeather} (on): legacy mod dimensions keep weather of their own (core/DimensionWeather). */

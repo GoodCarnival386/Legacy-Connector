@@ -35,10 +35,6 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
     /** Finds what the crosshair is on (block or entity), from the current camera entity: the modern pick. */
     /** The field of view in degrees: the one the modern renderer projects the world with ({@code client/LegacyFov}). */
     public float getFOVModifier(float partialTicks, boolean useSetting) {
-        if (useSetting) {
-            float world = org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.worldFovDegrees();
-            if (world > 1.0F && world < 170.0F) return world;
-        }
         return org.kylepitcock.legacyconnector.client.LegacyFov.degrees(partialTicks, useSetting);
     }
 

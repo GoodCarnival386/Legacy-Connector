@@ -41,8 +41,27 @@ M	net/minecraft/client/multiplayer/MultiPlayerGameMode	handlePlaceRecipe	(ILnet/
 M	net/minecraft/stats/RecipeBook	willHighlight	(Lnet/minecraft/world/item/crafting/Recipe;)Z	(Lnet/minecraft/world/item/crafting/RecipeHolder;)Z	MixinTargetCompat.recipeOf@0
 M	net/minecraft/world/entity/Entity	changeDimension	(Lnet/minecraft/server/level/ServerLevel;)Lnet/minecraft/world/entity/Entity;	(Lnet/minecraft/world/level/portal/DimensionTransition;)Lnet/minecraft/world/entity/Entity;	MixinTargetCompat.destinationLevel@0
 M	net/minecraft/client/multiplayer/ClientChunkCache	drop	(II)V	(Lnet/minecraft/world/level/ChunkPos;)V	MixinTargetCompat.chunkX@0,MixinTargetCompat.chunkZ@0
-M	net/minecraft/world/entity/player/Player	disableShield	(Z)V	()V	MixinTargetCompat.noFlag@
-# 1.20.1 targets 1.21.1 changed (enchantment map, grindstone); R rows: owner TAB old name TAB new name (a method 1.21.1 renamed; its M row keeps the old name)
+# --- targets of tetra and other 1.20.1 mods; R rows: owner TAB old name TAB new name (a method 1.21.1 renamed; its M row keeps the old name)
 M	net/minecraft/world/item/enchantment/EnchantmentHelper	setEnchantments	(Ljava/util/Map;Lnet/minecraft/world/item/ItemStack;)V	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/enchantment/ItemEnchantments;)V	MixinTargetCompat.enchantmentMap@1,0
+M	net/minecraft/world/entity/player/Player	disableShield	(Z)V	()V	MixinTargetCompat.shieldDisabledByAxe@
 R	net/minecraft/world/inventory/GrindstoneMenu	removeNonCurses	removeNonCursesFrom
 M	net/minecraft/world/inventory/GrindstoneMenu	removeNonCurses	(Lnet/minecraft/world/item/ItemStack;II)Lnet/minecraft/world/item/ItemStack;	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;	0,MixinTargetCompat.zeroInt@,MixinTargetCompat.zeroInt@
+# --- G13: pure renames (R, no M row: the selector takes the new name) and value-type adapters (7th column old return type; flags retOld/retNew, see TargetRemap)
+R	net/minecraft/world/level/block/FireBlock	tryCatchFire	checkBurnOut
+R	net/minecraft/world/entity/Entity	getMountedHeightOffset	getPassengerAttachmentPoint
+R	net/minecraft/world/entity/Entity	getPassengersRidingOffset	getPassengerAttachmentPoint
+M	net/minecraft/world/entity/Entity	getMountedHeightOffset	()D	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EntityDimensions;F)Lnet/minecraft/world/phys/Vec3;		D	retOld=MixinTargetCompat.attachmentToHeight,retNew=MixinTargetCompat.heightToAttachment
+M	net/minecraft/world/entity/Entity	getPassengersRidingOffset	()D	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EntityDimensions;F)Lnet/minecraft/world/phys/Vec3;		D	retOld=MixinTargetCompat.attachmentToHeight,retNew=MixinTargetCompat.heightToAttachment
+R	net/minecraft/client/multiplayer/PlayerInfo	getCapeLocation	getSkin
+M	net/minecraft/client/multiplayer/PlayerInfo	getCapeLocation	()Lnet/minecraft/resources/ResourceLocation;	()Lnet/minecraft/client/resources/PlayerSkin;		Lnet/minecraft/resources/ResourceLocation;	retOld=MixinTargetCompat.capeOfSkin,retNew=MixinTargetCompat.skinWithCape
+R	net/minecraft/client/player/AbstractClientPlayer	getCloakTextureLocation	getSkin
+M	net/minecraft/client/player/AbstractClientPlayer	getCloakTextureLocation	()Lnet/minecraft/resources/ResourceLocation;	()Lnet/minecraft/client/resources/PlayerSkin;		Lnet/minecraft/resources/ResourceLocation;	retOld=MixinTargetCompat.capeOfSkin,retNew=MixinTargetCompat.skinWithCape
+R	net/minecraft/client/player/AbstractClientPlayer	getElytraTextureLocation	getSkin
+M	net/minecraft/client/player/AbstractClientPlayer	getElytraTextureLocation	()Lnet/minecraft/resources/ResourceLocation;	()Lnet/minecraft/client/resources/PlayerSkin;		Lnet/minecraft/resources/ResourceLocation;	retOld=MixinTargetCompat.elytraOfSkin,retNew=MixinTargetCompat.skinWithElytra
+R	net/minecraft/client/player/AbstractClientPlayer	isCapeLoaded	getSkin
+M	net/minecraft/client/player/AbstractClientPlayer	isCapeLoaded	()Z	()Lnet/minecraft/client/resources/PlayerSkin;		Z	retOld=MixinTargetCompat.capeLoadedOfSkin,retNew=MixinTargetCompat.skinWithCapeLoaded
+# pure renames of methods with an unchanged descriptor (Yarn-style names that Forge mods of Fabric lineage carry, and 1.21.1 renames)
+R	net/minecraft/client/renderer/block/model/ItemOverrides	apply	resolve
+R	net/minecraft/world/level/pathfinder/WalkNodeEvaluator	getBlockPathTypeRaw	getPathTypeFromState
+R	net/minecraft/world/entity/LivingEntity	isClimbing	onClimbable
+R	net/minecraft/client/gui/screens/Screen	renderDirtBackground	renderMenuBackground

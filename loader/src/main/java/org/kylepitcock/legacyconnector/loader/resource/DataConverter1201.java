@@ -332,6 +332,7 @@ public final class DataConverter1201 {
                     c.hit("item_modifier_array");
                 }
                 itemModifier(root, c);
+                loot(root, c); // the remaining function renames (copy_nbt, looting_enchant, ...) are the loot table ones
             }
             if (np.contains("/palladium/powers/") && root.isJsonObject()) {
                 palladiumPower(root.getAsJsonObject(), c);
@@ -340,6 +341,12 @@ public final class DataConverter1201 {
             if (dir.equals("dimension_type") && root.isJsonObject()) dimensionType(root.getAsJsonObject(), c);
             if (dir.equals("damage_type") && root.isJsonObject()) damageType(root.getAsJsonObject(), c);
             if (np.contains("/worldgen/structure_set/") && root.isJsonObject()) structureSet(root.getAsJsonObject(), c);
+            if (np.contains("/worldgen/template_pool/") && root.isJsonObject()) templatePool(root.getAsJsonObject(), c);
+            if (tagShapedRegistryFile(np, root)) {
+                // a tag written into a data pack registry folder (no tag directory of that name in 1.20.1, so the layer's reader ignored it): 1.21.1 would try to decode it as the registry's element and fail the whole load
+                stats.add("registry_tag_shaped");
+                return List.of();
+            }
             if (np.contains("/worldgen/") || dir.equals("dimension_type")) worldgenShapes(root, c);
             if (np.contains("/lithostitched/worldgen_modifier/") && root.isJsonObject()) modLoadedPredicate(root.getAsJsonObject(), c);
             // a tag file with "replace": "false" (a string; 1.20.1 read it leniently) is a boolean in 1.21
@@ -1271,11 +1278,41 @@ public final class DataConverter1201 {
                 i++;
             }
             if (!outs.isEmpty()) return outs;
+            // no branch carries an advancement (Forge wrote the file as "no advancement when the conditions hold"): nothing for 1.21.1 to load
+            c.hit("adv_conditional_empty");
+            return outs;
         }
         advancementBody(o, c);
         generic(o, c, false);
         outs.add(new Out(path, bytes(o)));
         return outs;
+    }
+
+    private static final Set<String> TEXT_COLORS = Set.of("black", "dark_blue", "dark_green", "dark_aqua", "dark_red", "dark_purple", "gold", "gray",
+            "dark_gray", "blue", "green", "aqua", "red", "light_purple", "yellow", "white");
+    private static final Pattern HEX_COLOR = Pattern.compile("#[0-9a-fA-F]{6}");
+
+    /**
+     * 1.20.1 read a text component's {@code "color": ""} (or any unknown name) as "no colour"; 1.21.1 rejects the whole component, and with it the
+     * advancement (Ultris: 34 files). Removes such colours from the component tree; returns whether any was removed.
+     */
+    static boolean invalidTextColors(JsonElement e) {
+        boolean changed = false;
+        if (e.isJsonObject()) {
+            JsonObject o = e.getAsJsonObject();
+            JsonElement color = o.get("color");
+            if (color != null && color.isJsonPrimitive() && color.getAsJsonPrimitive().isString()) {
+                String v = color.getAsString();
+                if (!TEXT_COLORS.contains(v) && !HEX_COLOR.matcher(v).matches()) {
+                    o.remove("color");
+                    changed = true;
+                }
+            }
+            for (JsonElement child : new ArrayList<>(o.asMap().values())) changed |= invalidTextColors(child);
+        } else if (e.isJsonArray()) {
+            for (JsonElement child : e.getAsJsonArray()) changed |= invalidTextColors(child);
+        }
+        return changed;
     }
 
     private static void advancementBody(JsonObject o, Ctx c) {
@@ -1287,6 +1324,7 @@ public final class DataConverter1201 {
         }
         if (o.has("display") && o.get("display").isJsonObject()) {
             JsonObject d = o.getAsJsonObject("display");
+            for (String k : new String[] {"title", "description"}) if (d.has(k) && invalidTextColors(d.get(k))) c.hit("text_color_invalid");
             if (d.has("icon") && d.get("icon").isJsonObject()) {
                 JsonObject icon = d.getAsJsonObject("icon");
                 if (icon.has("item") || icon.has("nbt")) {
@@ -1673,6 +1711,15 @@ public final class DataConverter1201 {
                 }
                 c.hit("loot_function");
             }
+            case "minecraft:set_lore" -> {
+                // 1.21.1 requires "mode" (1.20.1: optional boolean "replace", default append)
+                JsonElement replace = o.remove("replace");
+                if (!o.has("mode")) {
+                    boolean replaceAll = replace != null && replace.isJsonPrimitive() && replace.getAsJsonPrimitive().isBoolean() && replace.getAsBoolean();
+                    o.addProperty("mode", replaceAll ? "replace_all" : "append");
+                    c.hit("loot_function");
+                }
+            }
             case "minecraft:copy_nbt" -> {
                 o.addProperty("function", "minecraft:copy_custom_data");
                 c.hit("loot_function");
@@ -1776,6 +1823,41 @@ public final class DataConverter1201 {
      * 1.21 fails the whole world load when one worldgen element does not parse, where 1.20.1 only logged it: a structure set's exclusion zone
      * allows 1 to 16 chunks and some packs say more (Dungeons and Taverns says 17).
      */
+    /** Data pack registry folders (1.21.1) in which a file holding only tag keys is never an element. */
+    private static final Set<String> REGISTRY_FOLDERS = Set.of("damage_type", "dimension_type", "dimension", "chat_type", "trim_pattern", "trim_material",
+            "painting_variant", "wolf_variant", "banner_pattern", "enchantment", "enchantment_provider", "jukebox_song", "worldgen");
+
+    static boolean tagShapedRegistryFile(String mappedPath, JsonElement root) {
+        if (!mappedPath.startsWith("data/") || !root.isJsonObject()) return false;
+        String[] p = mappedPath.split("/", 4);
+        if (p.length < 4 || !REGISTRY_FOLDERS.contains(p[2])) return false;
+        JsonObject o = root.getAsJsonObject();
+        if (!o.has("values") && !o.has("value")) return false;
+        for (String k : o.keySet()) if (!k.equals("replace") && !k.equals("values") && !k.equals("value") && !k.equals("remove")) return false;
+        return true;
+    }
+
+    /**
+     * 1.21.1 limits a template pool element's weight to 1..150 (1.20.1 took any positive int; Dungeon Now Loading writes 300 for its empty element,
+     * which fails the whole template pool registry and with it world creation). Over the limit: every weight of the pool is scaled so the largest
+     * becomes 150, keeping the ratios (minimum 1).
+     */
+    private static void templatePool(JsonObject o, Ctx c) {
+        if (!(o.get("elements") instanceof JsonArray elements)) return;
+        int max = 0;
+        for (JsonElement e : elements) if (e.isJsonObject() && e.getAsJsonObject().has("weight") && e.getAsJsonObject().get("weight").isJsonPrimitive()) {
+            try { max = Math.max(max, e.getAsJsonObject().get("weight").getAsInt()); } catch (RuntimeException ignored) { }
+        }
+        if (max <= 150) return;
+        for (JsonElement e : elements) if (e.isJsonObject() && e.getAsJsonObject().has("weight") && e.getAsJsonObject().get("weight").isJsonPrimitive()) {
+            try {
+                int w = e.getAsJsonObject().get("weight").getAsInt();
+                e.getAsJsonObject().addProperty("weight", Math.max(1, (int) Math.round(w * 150.0 / max)));
+            } catch (RuntimeException ignored) { }
+        }
+        c.hit("template_pool_weight");
+    }
+
     private static void structureSet(JsonObject o, Ctx c) {
         if (!o.has("placement") || !o.get("placement").isJsonObject()) return;
         JsonObject placement = o.getAsJsonObject("placement");

@@ -2076,7 +2076,7 @@ public final class RenderContext {
             }
             return buffers.getBuffer(fixed(s, statedState(s, RenderType.entityTranslucent(texture), false), LegacyFixedFunction.Kind.LIT));
         }
-        return buffers.getBuffer(fixed(s, s.cull ? RenderType.entityCutout(texture) : RenderType.entityCutoutNoCull(texture), LegacyFixedFunction.Kind.LIT));
+        return buffers.getBuffer(fixed(s, RenderType.entityCutoutNoCull(texture), LegacyFixedFunction.Kind.LIT));
     }
 
     /** Model boxes: the legacy alpha test and fog (see LegacyFixedFunction), without the culling raw geometry carries. */

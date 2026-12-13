@@ -109,6 +109,7 @@
     "TranslatablePrintfMixin",
     "MappedRegistryLazyViewMixin",
     "ItemStackOversizedResultMixin",
+    "RegistryDataLoaderContainmentMixin",
     "RecipeManagerContextMixin",
     "ReloadableResourcesContextMixin",
     "FireCatchHook1122Mixin",
@@ -300,6 +301,7 @@
     "LevelChunkHeldFluidHook1122r9DMixin"
   ],
   "client": [
+    "ShaderContainmentMixin",
     "ProgramLegacyGlslMixin",
     "GuiGraphicsHudMeasureMixin",
     "CameraHook1122r8AMixin",

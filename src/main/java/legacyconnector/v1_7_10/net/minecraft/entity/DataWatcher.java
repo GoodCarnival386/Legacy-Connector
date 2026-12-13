@@ -90,6 +90,13 @@ public class DataWatcher {
             if (m != null) return mcc$flags(m);
         }
         if (id == 11 && modern() instanceof net.minecraft.world.entity.Mob mob) return (byte) (mob.isCustomNameVisible() ? 1 : 0);
+        // 1.7.10 EntityLivingBase.updatePotionEffects kept slot 8 at 1 while every active effect was ambient (beacon)
+        if (id == 8 && modern() instanceof LivingEntity l && l.level() != null) {
+            var active = l.getActiveEffects();
+            if (active.isEmpty()) return 0;
+            for (var e : active) if (!e.isAmbient()) return 0;
+            return 1;
+        }
         Object v = value(id);
         return v instanceof Number n ? n.byteValue() : 0;
     }
@@ -104,6 +111,21 @@ public class DataWatcher {
     }
 
     public int getWatchableObjectInt(int id) {
+        // 1.7.10 EntityLivingBase.updatePotionEffects kept slot 7 at the average colour of the active effects (0 without any);
+        // clients and mods (frozen-ice overlays, potion particles) read it
+        if (id == 7 && modern() instanceof LivingEntity l && l.level() != null) {
+            float r = 0, g = 0, b = 0, total = 0;
+            for (var e : l.getActiveEffects()) {
+                int color = e.getEffect().value().getColor();
+                for (int i = 0; i <= e.getAmplifier(); i++) {
+                    r += (color >> 16 & 255) / 255.0F;
+                    g += (color >> 8 & 255) / 255.0F;
+                    b += (color & 255) / 255.0F;
+                    total++;
+                }
+            }
+            return total == 0 ? 0 : (int) (r / total * 255.0F) << 16 | (int) (g / total * 255.0F) << 8 | (int) (b / total * 255.0F);
+        }
         Object v = value(id);
         return v instanceof Number n ? n.intValue() : 0;
     }

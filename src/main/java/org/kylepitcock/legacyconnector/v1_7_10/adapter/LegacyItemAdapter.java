@@ -225,6 +225,17 @@ public class LegacyItemAdapter extends net.minecraft.world.item.Item implements 
         return ItemCallbacks.entityItemUpdate(legacy, entity);
     }
 
+    /** Forge: the item's own despawn age for its item entities (1.7.10 EntityItem took it in the constructor); the modern item entity asks this on every setItem. */
+    @Override
+    public int getEntityLifespan(ItemStack stack, net.minecraft.world.level.Level level) {
+        try {
+            return legacy.getEntityLifespan(legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack),
+                    level == null ? null : legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level));
+        } catch (RuntimeException | LinkageError e) {
+            return super.getEntityLifespan(stack, level);
+        }
+    }
+
     /** 1.7.10 coremods' answer to "does this enchantment fit the item" ({@code CoremodSitesWorld.ENCHANT_VALID}), else the game's. */
     @Override
     public boolean supportsEnchantment(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {

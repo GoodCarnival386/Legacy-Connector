@@ -31,7 +31,7 @@ Every run is also appended to docs/data/probe.json (counts + per-mod list), whic
 import argparse, datetime, glob, json, os, pathlib, re, subprocess, sys, tempfile, zipfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import compact_mods, engine_mods, native_lookup, soft_links  # noqa: E402
+import compact_mods, engine_mods, load_path, native_lookup, soft_links  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 NATIVE = {"lookup": None}   # set by main(): the native_lookup.Lookup used for the mc versions in native_lookup.NATIVE_MC
@@ -242,6 +242,14 @@ def records_1201(jars, detail, out, keep_detail=None, translated=None):
                 entry = soft_links.scan_entry(target, sorted(symbols.get(j.name, [])))
                 soft, hard, off = soft_links.soft_verdict(entry)
                 rec.update({"soft": soft, "hardSymbols": hard, "softOff": off})
+                try:   # which hard references sit on the LOAD path (clinit/constructors/registration/setup events): they kill loading, the rest only fails when played
+                    hard_syms = [(sym["k"], sym["s"]) for sym in entry["syms"] if soft_links.sym_is_hard(sym, entry["deps"])]
+                    verdicts, holders = load_path.analyse_load_path(target, hard_syms) if hard_syms else ({}, {})
+                    onload = sorted(s for (k, s), v in verdicts.items() if v == "load")
+                    rec["loadPath"] = len(onload)
+                    rec["loadPathSymbols"] = [f"{x.replace('/', '.')} (in {holders[next(kk for kk in holders if kk[1] == x)][0][0].replace('/', '.').rsplit('.', 1)[-1]})" for x in onload[:5]]
+                except Exception as e:
+                    print(f"  load-path scan of {j.name} failed: {e}", flush=True)
                 for sym in entry["syms"]:
                     soft_rows.append((j.name, sym["k"], sym["s"], sym["area"], sym["dep"], sym["holderClass"], "hard" if soft_links.sym_is_hard(sym, entry["deps"]) else "soft"))
             except Exception as e:   # unreadable jar: no verdict, it keeps the plain "unresolved" rating
@@ -372,7 +380,10 @@ def note_links(rec, layer):
         return f"{base}{rec.get('reason') or GAP_TEXT['gap_version']}."
     miss = ", ".join(rec.get("missing", [])[:5])
     more = f" (+{rec['unresolved'] - 5} more)" if rec.get("unresolved", 0) > 5 else ""
-    return f"{base}{GAP_TEXT.get(k, 'has missing pieces')}: {miss}{more}."
+    text = f"{base}{GAP_TEXT.get(k, 'has missing pieces')}: {miss}{more}."
+    if rec.get("loadPath"):   # 1.20.1: unresolved references that run while the game loads (static initializers, constructors, registration, setup events)
+        text += f" {rec['loadPath']} of them sit on the load path and stop the mod from loading: {', '.join(rec.get('loadPathSymbols', []))}."
+    return text
 
 
 def merge(records, mc, date, layer):

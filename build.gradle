@@ -121,6 +121,7 @@ neoForge {
             // -PmsptLog=<ticks>: a "MSPT over N ticks" line (mean, p50, p99, max, heap) every N server ticks; -PmemoryLog logs heap and direct memory every 10 s
             if (project.hasProperty('msptLog')) systemProperty 'legacyconnector.msptLog', project.property('msptLog')
             if (project.hasProperty('memoryLog')) systemProperty 'legacyconnector.memoryLog', 'true'
+            if (project.hasProperty('softlinkStrict')) systemProperty 'legacyconnector.softlink', 'strict'
             // -PneiDump: "NEI DUMP" lines after the block self test: each NEI -> JEI handler's recipe count (with fluids) and catalysts, the crafting stations
             if (project.hasProperty('neiDump')) systemProperty 'legacyconnector.neiDump', 'true'
             // -PtileRoundTrip=place, then =check on a second run over the same world: legacy tile entities keep their items over a save and restart
@@ -1049,4 +1050,18 @@ def widenShimClasses = tasks.register('widenShimClasses') {
 tasks.named('classes') { dependsOn widenShimClasses }
 tasks.named('compileJava', JavaCompile) {
     dependsOn ':loader:classes'
+}
+
+// 1.20.1 data census: every data file of a directory of 1.20.1 jars through the 1.21.1 codecs (src/test/java/net/minecraft/resources/Census1201.java)
+// ./gradlew codecCensus1201 -PcensusJars=<dir> [-PcensusMode=converted|raw] [-PcensusOut=build/devtools/census1201] [-PcensusLimit=n]
+tasks.register('codecCensus1201', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.test.output
+    mainClass = 'net.minecraft.resources.Census1201'
+    maxHeapSize = '6g'
+    systemProperty 'census.vanilla', layout.buildDirectory.file("moddev/artifacts/neoforge-${neo_version}-client-extra-aka-minecraft-resources.jar").get().asFile.absolutePath
+    argumentProviders.add({ [project.findProperty('censusJars').toString(), (project.findProperty('censusMode') ?: 'converted').toString(),
+            (project.findProperty('censusOut') ?: layout.buildDirectory.dir('devtools/census1201').get().asFile.absolutePath).toString()] +
+            (project.findProperty('censusLimit') ? [project.findProperty('censusLimit').toString()] : []) } as CommandLineArgumentProvider)
 }
