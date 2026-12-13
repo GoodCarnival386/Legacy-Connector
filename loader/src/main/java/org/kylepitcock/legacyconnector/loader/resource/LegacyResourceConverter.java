@@ -73,6 +73,13 @@ public final class LegacyResourceConverter {
             // NativeImage only reads PNG ("Bad PNG Signature"). Re-encoded as PNG under the same name, so code binding the old path still finds it.
             byte[] png = toPng(data);
             if (png != null) data = png;
+            // 1.7.10/1.12.2 drew held items with an alpha test of 0.1 and one strip per pixel along each edge, so a nearly transparent pixel was
+            // invisible and the neighbouring colour showed through its strip; the modern item model generator only treats alpha 0 as empty, builds
+            // no wall next to a pixel that is merely faint, and the cutout then leaves a hole (Ultimate Sword tip, alpha 8 and 15)
+            if (path.contains("/textures/items/") && modern.endsWith(".png")) {
+                byte[] cleaned = clearFaintPixels(data);
+                if (cleaned != null) data = cleaned;
+            }
         }
 
         if (modern.endsWith(".lang")) {
@@ -271,6 +278,37 @@ public final class LegacyResourceConverter {
     static boolean isImagePath(String path) {
         String p = path.toLowerCase(Locale.ROOT);
         return p.endsWith(".png") || p.endsWith(".jpg") || p.endsWith(".jpeg") || p.endsWith(".gif") || p.endsWith(".bmp");
+    }
+
+    /** The PNG with every pixel below the legacy alpha test (alpha under 26 of 255, 0.1) made fully transparent, or null when it has none (or is unreadable). */
+    static byte[] clearFaintPixels(byte[] png) {
+        if (png.length < 24 || (png[0] & 0xFF) != 0x89 || png[1] != 'P' || png[2] != 'N' || png[3] != 'G') return null;
+        try {
+            java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(png));
+            if (img == null || !img.getColorModel().hasAlpha()) return null;
+            java.awt.image.BufferedImage argb = null;
+            for (int y = 0; y < img.getHeight(); y++) {
+                for (int x = 0; x < img.getWidth(); x++) {
+                    int rgb = img.getRGB(x, y);
+                    int a = rgb >>> 24;
+                    if (a == 0 || a >= 26) continue;
+                    if (argb == null) {
+                        argb = new java.awt.image.BufferedImage(img.getWidth(), img.getHeight(), java.awt.image.BufferedImage.TYPE_INT_ARGB);
+                        java.awt.Graphics g = argb.getGraphics();
+                        g.setComposite(java.awt.AlphaComposite.Src);
+                        g.drawImage(img, 0, 0, null);
+                        g.dispose();
+                    }
+                    argb.setRGB(x, y, 0);
+                }
+            }
+            if (argb == null) return null;
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            if (!javax.imageio.ImageIO.write(argb, "png", out)) return null;
+            return out.toByteArray();
+        } catch (java.io.IOException | RuntimeException ex) {
+            return null;
+        }
     }
 
     /** A non-PNG image (JPEG, GIF, BMP: anything ImageIO reads) re-encoded as PNG, or null when it already is a PNG or cannot be read. */
