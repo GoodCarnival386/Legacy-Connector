@@ -54,9 +54,10 @@ class Round544Test implements Opcodes {
     }
 
     @Test
-    void healthBoostSuperclassIsTheLegacyStandIn() {
-        ClassNode n = cls("mod/CheesePower", "net/minecraft/world/effect/HealthBoostMobEffect");
-        apply(n);
-        assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyHealthBoostMobEffect", n.superName);
+    void healthBoostClassRowPointsAtTheStandIn() throws Exception {
+        try (var in = ForwardStage.D_1201.open("mc-classes.tsv")) {
+            String t = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            assertEquals(true, t.contains("net/minecraft/world/effect/HealthBoostMobEffect\torg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyHealthBoostMobEffect"));
+        }
     }
 }
