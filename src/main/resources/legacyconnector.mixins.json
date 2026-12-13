@@ -8,6 +8,7 @@
     "DimensionStorageFolderMixin",
     "CrashReportTrimMixin",
     "CommandsValidateDeferMixin",
+    "LegacyQueryMethodsMixin",
     "EntityTickSoftLinkGuardMixin",
     "ItemStackComponentsReentryMixin",
     "SurfaceRuleStateEmulationMixin",
