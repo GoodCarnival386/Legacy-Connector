@@ -535,7 +535,11 @@ public class World implements IBlockAccess {
         // refused by both, and the generator then failed on the missing tile entity of the refused ore, losing the rest of its chunk.
         if (!state.isAir() && current.is(Blocks.BEDROCK) && !state.is(Blocks.BEDROCK)) return !deep;
         // shifted mode: the shifted pass keeps the ore writes only, the normal pass everything but them (no cell cut through a vein)
-        if (shifted) return deep ? !ore : ore;
+        // (an ore at or above deepLayer.keepAboveY, legacy sea level, stays where the mod put it and comes from the normal pass)
+        if (shifted) {
+            boolean high = ore && y >= org.kylepitcock.legacyconnector.core.LegacyConfig.deepKeepAboveY();
+            return deep ? !ore || high : ore && !high;
+        }
         // The deep pass above modern 0 (the crossing band) shares the cells of the normal pass there, keyed by modern height.
         int ky = deep && p.getY() >= 0 ? p.getY() : y;
         boolean toDeep = (cellHash(x >> 3, ky >> 3, z >> 3) & 1) == 0;

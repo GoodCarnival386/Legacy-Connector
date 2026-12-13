@@ -97,6 +97,25 @@ class ChunkOreView1122Test {
         assertEquals(false, partition.invoke(null, bedrock, air, false));
     }
 
+    @Test void oresAtOrAboveLegacySeaLevelStayWhereTheModPutThem() throws Exception {
+        var partition = World.class.getDeclaredMethod("mcc$refuseOrePartition", net.minecraft.world.level.block.state.BlockState.class,
+                net.minecraft.world.level.block.state.BlockState.class, boolean.class, int.class);
+        partition.setAccessible(true);
+        // (block tags are not bound in a unit test: bedrock replaced by a solid block is the ore the partition recognises without them)
+        var stone = net.minecraft.world.level.block.Blocks.BEDROCK.defaultBlockState();
+        var ore = net.minecraft.world.level.block.Blocks.DIAMOND_ORE.defaultBlockState();
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        // below legacy y=64: the shifted pass keeps the ore, the normal pass refuses it
+        assertEquals(false, partition.invoke(null, stone, ore, true, 40));
+        assertEquals(true, partition.invoke(null, stone, ore, false, 40));
+        // at or above it (copper up to 96): the normal pass keeps the ore at its height, the shifted pass refuses its copy
+        assertEquals(true, partition.invoke(null, stone, ore, true, 64));
+        assertEquals(false, partition.invoke(null, stone, ore, false, 96));
+        // everything that is no ore stays with the normal pass at every height
+        assertEquals(true, partition.invoke(null, stone, air, true, 90));
+        assertEquals(false, partition.invoke(null, stone, air, false, 90));
+    }
+
     @Test void ordinaryAndPrimerReadsDoNotUseGeneratorView() {
         var world = new TrackingWorld(null);
         var chunk = Chunk.mcc$of(world, nativeChunk());
