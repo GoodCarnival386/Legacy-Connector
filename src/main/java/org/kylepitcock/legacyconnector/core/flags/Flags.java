@@ -130,6 +130,8 @@ public enum Flags implements Switch {
     ENTITY_DATA_DIAG("legacyconnector.entityDataDiag", Type.FLAG, "false", Category.DEBUG, "1.20.1: logs every synched entity data id a mod defines, with the caller."),
     /** 1.12.2: logs the time each legacy generator takes per chunk (a line every 20 s while chunks generate). */
     GEN_TIMING("legacyconnector.genTiming", Type.FLAG, "false", Category.DEBUG, "1.12.2: logs the time each legacy generator takes per chunk (a line every 20 s while chunks generate)."),
+    /** 1.20.1 soft link: "strict" makes the no-op and default stand-ins throw (our tests); anything else degrades quietly and counts. */
+    SOFTLINK("legacyconnector.softlink", Type.STRING, "degrade", Category.DEBUG, "1.20.1 soft link: strict makes the no-op and default stand-ins of missing 1.21.1 members throw (our tests); anything else degrades quietly and counts."),
     /** Every 10 s heap and direct memory, every 30 s a per-level entity and chunk census in the log. */
     MEMORY_LOG("legacyconnector.memoryLog", Type.FLAG, "false", Category.DEBUG, "Every 10 s heap and direct memory, every 30 s a per-level entity and chunk census in the log."),
     /** Logs mean, median, 99th percentile and maximum server tick time and the heap every N ticks (0 = off). */

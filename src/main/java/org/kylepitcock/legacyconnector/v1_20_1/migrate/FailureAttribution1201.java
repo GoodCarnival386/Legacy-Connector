@@ -71,6 +71,8 @@ public final class FailureAttribution1201 extends AbstractFilter {
         if (REPORTED.add(key)) {
             LOG.error("Legacy 1.20.1 mod '{}' caused an error during {}: {} ({}). If it keeps failing, remove this mod or install what it needs; "
                     + "Legacy Connector will leave it out on the next launch when the start fails.", mod, phase, detail, shorten(context));
+            org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.LOAD_FAILURE,
+                    mod, detail, "during " + phase + "; remove this mod, or install the library it needs; see latest.log");
             boolean marks = fatal || !phase.equals("running") && context != null && (context.contains("Failed to start") || context.contains("Exception loading"));
             if (marks) org.kylepitcock.legacyconnector.core.Quarantine.mark(mod, detail);
         }

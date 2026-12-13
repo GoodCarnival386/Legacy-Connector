@@ -54,7 +54,7 @@ public final class SoftLink1201Runtime {
 
     public static boolean strict() {
         Boolean s = strict;
-        if (s == null) strict = s = "strict".equalsIgnoreCase(System.getProperty("legacyconnector.softlink", ""));
+        if (s == null) strict = s = "strict".equalsIgnoreCase(org.kylepitcock.legacyconnector.core.flags.Flags.SOFTLINK.get(""));
         return s;
     }
 
@@ -88,13 +88,14 @@ public final class SoftLink1201Runtime {
     }
 
     private static void degrade(String site, String kind) {
-        Site s = SITES.get(site);
-        if (s == null) {
+        Site found = SITES.get(site);
+        if (found == null) {
             int at = site.indexOf(SEP);
             String symbol = at < 0 ? site : site.substring(0, at);
             String owner = callerMod();
-            s = SITES.computeIfAbsent(site, k -> new Site(owner, symbol, kind));
+            found = SITES.computeIfAbsent(site, k -> new Site(owner, symbol, kind));
         }
+        final Site s = found;
         s.count.incrementAndGet();
         try {
             Degraded.note(Degraded.Category.SOFT_LINK, s.owner, s.symbol.replace('/', '.'),
