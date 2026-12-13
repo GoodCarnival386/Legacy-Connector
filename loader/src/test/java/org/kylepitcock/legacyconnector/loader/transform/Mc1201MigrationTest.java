@@ -145,6 +145,24 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     @Test
+    void inheritedLegacyResourceLocationDecomposeCallsTheCompatibilityHelper() {
+        ClassNode id = cls("test/Id", "net/minecraft/resources/ResourceLocation");
+        String descriptor = "(Ljava/lang/String;C)[Ljava/lang/String;";
+        MethodNode split = method(id, ACC_PUBLIC | ACC_STATIC, "split", descriptor);
+        split.instructions.add(new VarInsnNode(ALOAD, 0));
+        split.instructions.add(new VarInsnNode(ILOAD, 1));
+        split.instructions.add(new MethodInsnNode(INVOKESTATIC, id.name, "decompose", descriptor, false));
+        split.instructions.add(new InsnNode(ARETURN));
+        split.maxLocals = 2;
+
+        apply(id);
+
+        var helper = find(split, MIGRATE + "Round15CommonCompat", "decompose");
+        assertEquals(INVOKESTATIC, helper.getOpcode());
+        assertEquals(descriptor, helper.desc);
+    }
+
+    @Test
     void superCallOfABridgedMethodIsMarkedSoItDoesNotLoopThroughTheBridge() {
         String block = "net/minecraft/world/level/block/Block";
         String state = "Lnet/minecraft/world/level/block/state/BlockState;";

@@ -26,6 +26,7 @@ import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.ConstantDynamic;
 import org.objectweb.asm.Handle;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
@@ -151,6 +152,72 @@ class Forge1201ApiTest {
         assertEquals("legacyconnector/v1_20_1/ForgeApi1201", call.owner);
         assertEquals("holderIsPresent", call.name);
         assertEquals("(Lnet/neoforged/neoforge/registries/DeferredHolder;)Z", call.desc);
+    }
+
+    @Test
+    void legacySpriteSourceRegistrationUsesTheClientAdapter() {
+        String descriptor = "(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/client/renderer/texture/atlas/SpriteSourceType;";
+        ClassNode fixture = new ClassNode();
+        fixture.name = "my/SpriteSource";
+        fixture.superName = "java/lang/Object";
+        MethodNode init = new MethodNode(Opcodes.ACC_STATIC, "register", "()V", null, null);
+        init.instructions.add(new org.objectweb.asm.tree.LdcInsnNode("example:custom_sprite"));
+        init.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "net/minecraft/resources/ResourceLocation", "parse",
+                "(Ljava/lang/String;)Lnet/minecraft/resources/ResourceLocation;", false));
+        init.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "net/minecraft/resources/ResourceLocation", "toString",
+                "()Ljava/lang/String;", false));
+        init.instructions.add(new org.objectweb.asm.tree.InsnNode(Opcodes.ACONST_NULL));
+        init.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "net/minecraft/client/renderer/texture/atlas/SpriteSources",
+                "register", descriptor, false));
+        init.instructions.add(new org.objectweb.asm.tree.InsnNode(Opcodes.POP));
+        init.instructions.add(new InsnNode(Opcodes.RETURN));
+        init.maxStack = 2;
+        fixture.methods.add(init);
+        Mc1201Tables tables = Mc1201Tables.load();
+        var counts = Mc1201Migration.apply(fixture, new Mc1201Hierarchy(), tables);
+        assertTrue(counts.calls > 0);
+        MethodInsnNode rewritten = null;
+        for (var instruction : init.instructions) if (instruction instanceof MethodInsnNode call
+                && call.name.equals("registerSpriteSource")) rewritten = call;
+        assertTrue(rewritten != null, "the SpriteSources call must route through the namespace-aware adapter");
+        assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/ClientCompat", rewritten.owner);
+        assertEquals(descriptor, rewritten.desc);
+    }
+
+    @Test
+    void listenerLambdaStoredBeforeRegistrationKeepsItsEventType() {
+        ClassNode node = new ClassNode();
+        node.name = "my/Events";
+        node.superName = "java/lang/Object";
+        MethodNode method = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "register", "()V", null, null);
+        String event = "net/neoforged/neoforge/client/event/RecipesUpdatedEvent";
+        Handle metafactory = new Handle(Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;"
+                        + "Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+        Handle implementation = new Handle(Opcodes.H_INVOKESTATIC, "my/Events", "onReload", "(L" + event + ";)V", false);
+        method.instructions.add(new org.objectweb.asm.tree.InvokeDynamicInsnNode("accept", "()Ljava/util/function/Consumer;", metafactory,
+                Type.getMethodType("(Ljava/lang/Object;)V"), implementation, Type.getMethodType("(L" + event + ";)V")));
+        method.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ASTORE, 0));
+        method.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETSTATIC, "my/Events", "BUS", "Lnet/neoforged/bus/api/IEventBus;"));
+        method.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        method.instructions.add(new MethodInsnNode(Opcodes.INVOKEINTERFACE, "net/neoforged/bus/api/IEventBus", "addListener",
+                "(Ljava/util/function/Consumer;)V", true));
+        method.instructions.add(new InsnNode(Opcodes.RETURN));
+        method.maxStack = 2;
+        method.maxLocals = 1;
+        node.methods.add(method);
+
+        assertEquals(1, ForgeApiRewrites1201.apply(node));
+        MethodInsnNode rewritten = null;
+        org.objectweb.asm.tree.LdcInsnNode eventClass = null;
+        for (var instruction : method.instructions) {
+            if (instruction instanceof MethodInsnNode call && call.name.equals("addListenerSafeTyped")) rewritten = call;
+            if (instruction instanceof org.objectweb.asm.tree.LdcInsnNode ldc && ldc.cst.equals(Type.getObjectType(event))) eventClass = ldc;
+        }
+        assertTrue(rewritten != null);
+        assertEquals("legacyconnector/v1_20_1/ForgeApi1201", rewritten.owner);
+        assertEquals("(Lnet/neoforged/bus/api/IEventBus;Ljava/util/function/Consumer;Ljava/lang/Class;)V", rewritten.desc);
+        assertTrue(eventClass != null);
     }
 
     @Test

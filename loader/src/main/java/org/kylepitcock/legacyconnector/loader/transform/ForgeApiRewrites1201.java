@@ -87,6 +87,28 @@ public final class ForgeApiRewrites1201 {
             for (AbstractInsnNode in = m.instructions.getFirst(); in != null; in = next) {
                 next = in.getNext();
                 if (in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode indy && indy.bsmArgs != null) {
+                    // IEventBus.addListener(Consumer) erases the event type from its descriptor. NeoForge
+                    // tries to infer that type from the Consumer's lambda metadata; generic Forge lambdas
+                    // often expose Object there even though the implementation method has a concrete event
+                    // parameter. Preserve that parameter explicitly at the immediately following call.
+                    if ("accept".equals(indy.name) && indy.desc.endsWith("Ljava/util/function/Consumer;")) {
+                        Type eventType = listenerEventType(indy);
+                        MethodInsnNode addListener = nextRealMethodCall(indy);
+                        if (addListener == null || !isInferredAddListener(addListener)) {
+                            addListener = listenerCallUsingStoredLambda(indy);
+                        }
+                        if (eventType != null && addListener != null && isInferredAddListener(addListener)) {
+                            String helperDescriptor = typedListenerDescriptor(addListener.desc);
+                            if (helperDescriptor == null) continue;
+                            addListener.setOpcode(Opcodes.INVOKESTATIC);
+                            addListener.owner = HELPERS;
+                            addListener.name = "addListenerSafeTyped";
+                            addListener.desc = helperDescriptor;
+                            addListener.itf = false;
+                            m.instructions.insertBefore(addListener, new org.objectweb.asm.tree.LdcInsnNode(eventType));
+                            n++;
+                        }
+                    }
                     // a method reference (FluidStack::getTag) is a handle, not a call: an exact rule redirects it to the same helper (receiver first, as for an unbound reference)
                     for (int i = 0; i < indy.bsmArgs.length; i++) {
                         if (!(indy.bsmArgs[i] instanceof org.objectweb.asm.Handle hd)) continue;
@@ -168,6 +190,62 @@ public final class ForgeApiRewrites1201 {
             }
         }
         return n;
+    }
+
+    private static Type listenerEventType(org.objectweb.asm.tree.InvokeDynamicInsnNode indy) {
+        if (!"java/lang/invoke/LambdaMetafactory".equals(indy.bsm.getOwner()) || indy.bsmArgs.length < 3
+                || !(indy.bsmArgs[1] instanceof org.objectweb.asm.Handle implementation)
+                || !(indy.bsmArgs[2] instanceof Type instantiated) || instantiated.getSort() != Type.METHOD) return null;
+        Type[] args = instantiated.getArgumentTypes();
+        if (args.length != 1 || args[0].getSort() != Type.OBJECT || args[0].getInternalName().equals("java/lang/Object")) {
+            Type[] implementationArgs = Type.getArgumentTypes(implementation.getDesc());
+            if (implementationArgs.length == 0) return null;
+            Type candidate = implementationArgs[implementation.getTag() == Opcodes.H_INVOKESTATIC ? 0 : implementationArgs.length - 1];
+            return candidate.getSort() == Type.OBJECT ? candidate : null;
+        }
+        return args[0];
+    }
+
+    private static MethodInsnNode nextRealMethodCall(AbstractInsnNode instruction) {
+        for (AbstractInsnNode cursor = instruction.getNext(); cursor != null; cursor = cursor.getNext()) {
+            if (cursor.getOpcode() < 0) continue;
+            return cursor instanceof MethodInsnNode call ? call : null;
+        }
+        return null;
+    }
+
+    /** Finds the registration when javac stores a non-capturing listener in a local before loading the event bus. */
+    private static MethodInsnNode listenerCallUsingStoredLambda(org.objectweb.asm.tree.InvokeDynamicInsnNode indy) {
+        AbstractInsnNode cursor = indy.getNext();
+        while (cursor != null && cursor.getOpcode() < 0) cursor = cursor.getNext();
+        if (!(cursor instanceof org.objectweb.asm.tree.VarInsnNode store) || store.getOpcode() != Opcodes.ASTORE) return null;
+        for (cursor = cursor.getNext(); cursor != null; cursor = cursor.getNext()) {
+            if (cursor instanceof org.objectweb.asm.tree.VarInsnNode load && load.getOpcode() == Opcodes.ALOAD && load.var == store.var) {
+                MethodInsnNode call = nextRealMethodCall(load);
+                if (call != null && isInferredAddListener(call)) return call;
+            }
+            if (cursor instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode) return null;
+        }
+        return null;
+    }
+
+    private static boolean isInferredAddListener(MethodInsnNode call) {
+        return call.getOpcode() == Opcodes.INVOKEINTERFACE
+                && call.owner.equals("net/neoforged/bus/api/IEventBus")
+                && call.name.equals("addListener")
+                && typedListenerDescriptor(call.desc) != null;
+    }
+
+    private static String typedListenerDescriptor(String oldDescriptor) {
+        return switch (oldDescriptor) {
+            case "(Ljava/util/function/Consumer;)V" ->
+                    "(Lnet/neoforged/bus/api/IEventBus;Ljava/util/function/Consumer;Ljava/lang/Class;)V";
+            case "(Lnet/neoforged/bus/api/EventPriority;Ljava/util/function/Consumer;)V" ->
+                    "(Lnet/neoforged/bus/api/IEventBus;Lnet/neoforged/bus/api/EventPriority;Ljava/util/function/Consumer;Ljava/lang/Class;)V";
+            case "(Lnet/neoforged/bus/api/EventPriority;ZLjava/util/function/Consumer;)V" ->
+                    "(Lnet/neoforged/bus/api/IEventBus;Lnet/neoforged/bus/api/EventPriority;ZLjava/util/function/Consumer;Ljava/lang/Class;)V";
+            default -> null;
+        };
     }
 
     static final String FACADE_EVENTS = "legacyconnector/v1_20_1/net/minecraftforge/";

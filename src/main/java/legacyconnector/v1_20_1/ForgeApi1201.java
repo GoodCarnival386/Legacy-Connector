@@ -64,6 +64,39 @@ public final class ForgeApi1201 {
         }
     }
 
+    /** Explicit event type recovered by the loader from a lambda's instantiated method type. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void addListenerSafeTyped(net.neoforged.bus.api.IEventBus bus, java.util.function.Consumer<?> listener,
+            Class<? extends net.neoforged.bus.api.Event> type) {
+        addListenerSafeTyped(bus, net.neoforged.bus.api.EventPriority.NORMAL, false, listener, type);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void addListenerSafeTyped(net.neoforged.bus.api.IEventBus bus, net.neoforged.bus.api.EventPriority priority,
+            java.util.function.Consumer<?> listener, Class<? extends net.neoforged.bus.api.Event> type) {
+        addListenerSafeTyped(bus, priority, false, listener, type);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void addListenerSafeTyped(net.neoforged.bus.api.IEventBus bus, net.neoforged.bus.api.EventPriority priority, boolean receiveCanceled,
+            java.util.function.Consumer<?> listener, Class<? extends net.neoforged.bus.api.Event> type) {
+        try {
+            if (java.lang.reflect.Modifier.isAbstract(type.getModifiers())) {
+                for (Class<? extends net.neoforged.bus.api.Event> concrete : concreteEvents(type)) {
+                    bus.addListener(priority, receiveCanceled, (Class) concrete,
+                            (java.util.function.Consumer) org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(
+                                    org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), (java.util.function.Consumer) listener));
+                }
+            } else {
+                bus.addListener(priority, receiveCanceled, (Class) type, (java.util.function.Consumer) org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(
+                        org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), (java.util.function.Consumer) listener));
+            }
+        } catch (IllegalArgumentException e) {
+            if (!wrongBus(e)) throw e;
+            ignoredWrongBus(e);
+        }
+    }
+
     public static <T extends net.neoforged.bus.api.Event> void addListenerSafe(net.neoforged.bus.api.IEventBus bus, net.neoforged.bus.api.EventPriority priority,
             java.util.function.Consumer<T> listener) {
         try {

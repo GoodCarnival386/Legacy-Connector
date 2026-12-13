@@ -1,0 +1,5 @@
+# Tinkers' Construct client retest
+
+- `0.5.6-ticfix2` reached resource reload on NeoForge 21.1.267. The first reload failed in `ModifierIconManager` because a legacy `ResourceLocation` subclass still called the removed `decompose(String, char)`. The fallback reload ran before NeoForge reported eight duplicate registrations during common setup. A thread dump showed the render thread still running its frame loop.
+- The loader now rewrites inherited calls to the legacy splitter. The sprite source bridge retains namespaced IDs and decodes the legacy `value` wrapper for plain codecs. The focused loader and runtime tests and the full gate passed. The 1.20.1 server suites were skipped because the fixture jars were unavailable.
+- The tester confirmed that `0.5.6-ticfix3` reaches the main menu in the full client pack. New-world testing is pending. The TiC model baking warnings (`Index 32 out of bounds for length 32`) and the Create menu still need client verification.
