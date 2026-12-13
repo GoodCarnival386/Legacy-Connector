@@ -69,7 +69,9 @@ public final class CoremodSitesGen {
      */
     public static final Site END_ISLAND_BIAS = CoremodSites.site("End island falloff",
             new Class<?>[] {WORLD, float.class, float.class, float.class, int.class, int.class},
-            "net/minecraft/world/gen/ChunkProviderEnd.func_73187_a([DIIIIII)[D#after:fload 22").returns(float.class).plain();
+            "net/minecraft/world/gen/ChunkProviderEnd.func_73187_a([DIIIIII)[D#after:fload 22",
+            // Forge's class: its InitNoiseField event is local 8, so the falloff is local 23
+            "net/minecraft/world/gen/ChunkProviderEnd.func_73187_a([DIIIIII)[D#after:fload 23").returns(float.class).plain();
 
     /** ChunkProviderFlat.provideChunk, once the chunk is filled (before the structure generators). Values: generator, world, chunk x, chunk z, chunk. */
     public static final Site FLAT_CHUNK = CoremodSites.site("flat chunk filled", new Class<?>[] {FLAT, WORLD, int.class, int.class, CHUNK},
