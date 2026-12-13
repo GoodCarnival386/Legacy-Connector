@@ -409,6 +409,16 @@ public final class Round6Compat {
         pool.entries = new java.util.ArrayList<>(java.util.Arrays.asList(entries));
     }
 
+    /** The mixin accessor {@code LootPool.entries} (an array in 1.20.1, a List in 1.21.1): the entries as an array. */
+    public static net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer[] lootPoolEntries(Object pool) {
+        return poolEntries((net.minecraft.world.level.storage.loot.LootPool) pool);
+    }
+
+    /** The setter of the mixin accessor {@code LootPool.entries}. */
+    public static void setLootPoolEntries(Object pool, net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer[] entries) {
+        setPoolEntries((net.minecraft.world.level.storage.loot.LootPool) pool, entries);
+    }
+
     /** {@code Block.appendHoverText(stack, level, tooltip, flag)} called on a block: the 1.21.1 method with an empty tooltip context. */
     public static void blockHover(net.minecraft.world.level.block.Block block, net.minecraft.world.item.ItemStack stack, net.minecraft.world.level.BlockGetter level,
             java.util.List<net.minecraft.network.chat.Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
