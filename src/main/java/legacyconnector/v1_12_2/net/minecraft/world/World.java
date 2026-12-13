@@ -1785,7 +1785,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     private List collectLegacyEntities(Class type, Entity except, net.minecraft.world.entity.Entity modernExcept, AxisAlignedBB bb,
-            com.google.common.base.Predicate filter) {
+            com.google.common.base.Predicate filter, boolean withParts) {
         List<Object> out = new ArrayList<>();
         Level live = mcc$liveLevel();
         if (live == null || bb == null) return out;
@@ -1793,6 +1793,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
         // Keep a snapshot in the result list, but leave Level's own filtered result empty.
         live.getEntities(modernExcept, bb.mcc$modern(), e -> {
+            // only the "every entity but this one" query knew the parts of multi-part entities, not those of the excluded one
+            if (e instanceof org.kylepitcock.legacyconnector.core.host.LegacyPartEntity part && (!withParts || part.getParent() == modernExcept || !part.stands())) return false;
             if (visibleToLegacy(e)) out.add(e);
             return false;
         });
@@ -1815,7 +1817,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     public List getEntitiesWithinAABB(Class type, AxisAlignedBB bb, com.google.common.base.Predicate filter) {
-        return collectLegacyEntities(type, null, null, bb, filter);
+        return collectLegacyEntities(type, null, null, bb, filter, false);
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -1825,7 +1827,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     public List getEntitiesInAABBexcluding(Entity except, AxisAlignedBB bb, com.google.common.base.Predicate filter) {
-        return collectLegacyEntities(Entity.class, except, modernOf(except), bb, filter);
+        return collectLegacyEntities(Entity.class, except, modernOf(except), bb, filter, true);
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
