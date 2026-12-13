@@ -649,3 +649,6 @@ com/teamabnormals/blueprint/core/util/registry/SoundSubRegistryHelper	createSoun
 # END generated (Blueprint)
 # A 1.20.1 library mixin accessor that its 1.21.1 build dropped or reshaped (the accessor interface is applied to Minecraft, so its call is the Minecraft member)
 net/bettercombat/mixin/client/MinecraftClientAccessor	getEntityRenderDispatcher	()Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;	MiscCompat	minecraftEntityRenderDispatcher	(Ljava/lang/Object;)Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;
+# MolangParser.getVariable (4.8, answered a LazyVariable) is MathParser.getVariableFor in 4.9 (a Variable, which has the same get/set)
+software/bernie/geckolib/core/molang/MolangParser	getVariable	(Ljava/lang/String;)Lsoftware/bernie/geckolib/core/molang/LazyVariable;	GeckoCompat	molangVariable	(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;
+org/kylepitcock/legacyconnector/v1_20_1/migrate/GeckoMolangParser	getVariable	(Ljava/lang/String;)Lsoftware/bernie/geckolib/loading/math/value/Variable;	GeckoCompat	molangVariable	(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;
