@@ -24,6 +24,27 @@ import org.objectweb.asm.tree.MethodNode;
 final class DependencyLoaderStubs {
     private DependencyLoaderStubs() {}
 
+    /**
+     * The same for a class read as bytes by the coremod class loader (the plugin classes run there before translation: CodeChickenCore's
+     * constructor calls {@code DepLoader.load()}, which looked for its libraries, downloaded and could block on a dialog).
+     */
+    static byte[] applyToBytes(byte[] bytes) {
+        try {
+            org.objectweb.asm.ClassReader cr = new org.objectweb.asm.ClassReader(bytes);
+            String n = cr.getClassName();
+            if (!n.endsWith("codechicken/core/launch/DepLoader") && !n.endsWith("codechicken/core/launch/DepLoader$DepLoadInst")
+                    && !n.endsWith("falsepattern/deploader/DeploaderStub")) return bytes;
+            ClassNode node = new ClassNode();
+            cr.accept(node, 0);
+            if (apply(node) == 0) return bytes;
+            org.objectweb.asm.ClassWriter cw = new org.objectweb.asm.ClassWriter(0);
+            node.accept(cw);
+            return cw.toByteArray();
+        } catch (RuntimeException e) {
+            return bytes;
+        }
+    }
+
     /** Number of downloader entry points emptied in this class. */
     static int apply(ClassNode node) {
         if (node.name.endsWith("codechicken/core/launch/DepLoader") || node.name.endsWith("codechicken/core/launch/DepLoader$DepLoadInst")) {
