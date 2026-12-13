@@ -422,6 +422,7 @@ public final class LegacyGeneratorStructures {
         private static final Set<ResourceLocation> SEEN = ConcurrentHashMap.newKeySet();
 
         static void failed(ResourceLocation id, Throwable e) {
+            org.kylepitcock.legacyconnector.core.degraded.Ledgers.swallowed("recording legacy structure " + id, null, e);
             if (SEEN.add(id)) LOG.warn("Recording legacy structure {} failed (logged once): {}", id, e.toString());
         }
     }

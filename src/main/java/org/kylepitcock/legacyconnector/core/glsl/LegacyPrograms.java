@@ -364,6 +364,8 @@ public final class LegacyPrograms {
     }
 
     private static void warn(String message) {
+        org.kylepitcock.legacyconnector.core.degraded.Ledgers.count(org.kylepitcock.legacyconnector.core.degraded.Degraded.Category.SHADER, "(legacy shader programs)",
+                message.length() > 200 ? message.substring(0, 200) : message, 1);
         int n = FAILURES.incrementAndGet();
         if (n <= 40) LOG.warn("{}{}", message, n == 40 ? " (further shader problems are not logged)" : "");
     }

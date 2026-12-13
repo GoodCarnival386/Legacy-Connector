@@ -138,6 +138,23 @@ public final class Degraded {
         for (int i = 0; i < BY_CATEGORY.length; i++) BY_CATEGORY[i] = new ConcurrentHashMap<>();
     }
 
+    private static final java.util.List<Runnable> FLUSH_HOOKS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** Registers work to do just before the summary or the file is produced (an audit adding its "registered but never ran" entries). */
+    public static void addFlushHook(Runnable hook) {
+        FLUSH_HOOKS.add(hook);
+    }
+
+    private static void runFlushHooks() {
+        for (Runnable r : FLUSH_HOOKS) {
+            try {
+                r.run();
+            } catch (RuntimeException ignored) {
+                // an audit's hook never breaks the report
+            }
+        }
+    }
+
     private static volatile Path fileOverride;
     private static volatile boolean quiet;
 
@@ -249,6 +266,24 @@ public final class Degraded {
      */
     public static void thrown(Category category, String owner, String key, Throwable t) {
         record(category, owner, key, t == null ? () -> "" : t::toString, true, 1, t);
+    }
+
+    /** Sets an entry's count to exactly {@code n} (derived facts that are recomputed at each write), or removes it when {@code n} is 0. */
+    public static void set(Category category, String owner, String key, long n, Supplier<String> message) {
+        try {
+            if (owner == null) owner = OTHER;
+            if (n <= 0) {
+                Cell cell = BY_CATEGORY[category.ordinal()].get(owner);
+                if (cell != null) cell.entries.remove(key);
+                return;
+            }
+            record(category, owner, key, message, false, 0, null);
+            Cell cell = BY_CATEGORY[category.ordinal()].get(owner);
+            Entry e = cell == null ? null : cell.entries.get(key);
+            if (e != null) e.count.set(n);
+        } catch (RuntimeException ignored) {
+            // never breaks the caller
+        }
     }
 
     /** Adds {@code n} occurrences (counters of the audits); the message is built on the first occurrence only. */
@@ -379,6 +414,7 @@ public final class Degraded {
     /** Rewrites the file with the full summary. Never throws. */
     public static synchronized void writeFile(String phase) {
         try {
+            runFlushHooks();
             Ledgers.flush();
             Path p = file();
             if (p == null) return;

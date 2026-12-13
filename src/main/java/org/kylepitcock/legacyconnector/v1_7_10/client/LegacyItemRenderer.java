@@ -293,6 +293,7 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
     private static final boolean DEBUG_BOUNDS = Flags.DEBUG_ITEM_BOUNDS.on() || System.getenv("LC_DEBUG") != null;
 
     private static void logOnce(String renderer, Throwable e) {
+        org.kylepitcock.legacyconnector.core.degraded.Ledgers.swallowed("1.7.10 item renderer", null, e);
         if (LOGGED.add(renderer)) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Render").error("Legacy item renderer {} failed (logged once)", renderer, e);
     }
 

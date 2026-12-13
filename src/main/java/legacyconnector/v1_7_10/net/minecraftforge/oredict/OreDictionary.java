@@ -120,7 +120,10 @@ public class OreDictionary {
         List<ItemStack> modern = OreDictBridge.modernItemsCached(name);
         // what other legacy versions registered under the name (CrossOreDict), as 1.7.10 stacks
         org.kylepitcock.legacyconnector.v1_7_10.bridge.CrossVersion1710.addForeignOres(name, out);
-        if (modern.isEmpty()) return out;
+        if (modern.isEmpty()) {
+            if (out.isEmpty()) org.kylepitcock.legacyconnector.core.degraded.Ledgers.missName("ore", String.valueOf(name));
+            return out;
+        }
         // itemMatches(registered, modern): the same item, at any metadata (wildcard) or at the modern stack's own
         java.util.Set<Object> wildcard = new java.util.HashSet<>();
         java.util.Set<Object> exact = new java.util.HashSet<>();
