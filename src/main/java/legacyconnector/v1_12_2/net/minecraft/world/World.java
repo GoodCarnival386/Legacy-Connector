@@ -693,6 +693,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             boolean placed = region.setBlock(p, modernState, flags & ~1);
             if (placed) {
                 region.getChunk(p).markPosForPostprocessing(p);
+                // 1.12's liquids scheduled their first flow tick in onBlockAdded, which a generation region does not run
+                legacyconnector.v1_7_10.net.minecraft.world.World.mcc$tickGeneratedFluid(region, p, modernState);
                 ensureGeneratedBlockEntity(region, p, modernState);
             }
             return placed;
