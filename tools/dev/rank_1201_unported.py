@@ -69,6 +69,8 @@ def main():
         pid = ""
         if jardir.is_dir() and (jardir / jar).exists():
             row = rows.get(native_lookup.sha1(jardir / jar))
+            if row and row["native"]:
+                continue   # an official native build exists (sha1 = same Modrinth project)
             pid = row["project"] if row else ""
         if not pid:
             for mid in r.get("ids", []):
