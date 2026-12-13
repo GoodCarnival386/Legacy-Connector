@@ -404,6 +404,10 @@ public final class VanillaFlattening {
     /** Modern item for a legacy vanilla item (or block-item) name and metadata/damage. */
     public static synchronized Item item(String legacyName, int meta) {
         String name = modernised(legacyName);
+        // No vanilla item chose its id by a damage above 255 (spawn eggs go to ~200; potions keep their splash bit, 16384, in the damage): mods
+        // that probe sub-items walk every damage up to 32767 (Caveworld's SubItemHelper does so for every item at postInit: 32767 data fixer
+        // runs per vanilla item, minutes of load time), so the high damages share the answer of 255.
+        if (meta > 255 && !name.contains("potion")) meta = 255;
         int key = (name.hashCode() * 31) ^ meta;
         Item cached = ITEMS.get(key);
         if (cached != null) return cached;
