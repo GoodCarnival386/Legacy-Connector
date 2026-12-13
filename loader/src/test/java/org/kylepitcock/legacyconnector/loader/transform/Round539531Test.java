@@ -74,4 +74,53 @@ class Round539531Test implements Opcodes {
             org.junit.jupiter.api.Assertions.assertTrue(t.contains("MobBucketItem\tgetFishType\t()Lnet/minecraft/world/entity/EntityType;\tRoundCompat\tfishType"));
         }
     }
+
+    /** #537: the exact shape of Brutality's DebugRendererMixin: getInstance, astore, aload, checkcast onto the absent accessor, invokeinterface. */
+    @Test
+    void accessorCallInAMixinClassIsAnsweredByTheRowAndNeverThrows() {
+        String acc = "net/bettercombat/mixin/client/MinecraftClientAccessor";
+        ClassNode n = cls("mod/DebugRendererMixin", "java/lang/Object");
+        n.visibleAnnotations = new java.util.ArrayList<>();
+        n.visibleAnnotations.add(new org.objectweb.asm.tree.AnnotationNode("Lorg/spongepowered/asm/mixin/Mixin;"));
+        MethodNode m = new MethodNode(ACC_PRIVATE, "hook", "()V", null, null);
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, "net/minecraft/client/Minecraft", "getInstance", "()Lnet/minecraft/client/Minecraft;", false));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ASTORE, 1));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        m.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, acc));
+        m.instructions.add(new MethodInsnNode(INVOKEINTERFACE, acc, "getEntityRenderDispatcher", "()Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;", true));
+        m.instructions.add(new org.objectweb.asm.tree.InsnNode(POP));
+        m.instructions.add(new org.objectweb.asm.tree.InsnNode(RETURN));
+        m.maxStack = 2;
+        m.maxLocals = 2;
+        n.methods.add(m);
+        apply(n);
+        java.util.Set<String> jar = java.util.Set.of(n.name);
+        ForeignMixinRef1201.apply(n, jar, java.util.Set.of(), x -> false);
+        boolean row = false;
+        for (var in : m.instructions) {
+            if (in instanceof MethodInsnNode c && c.name.equals("minecraftEntityRenderDispatcher")) row = true;
+            if (in instanceof org.objectweb.asm.tree.TypeInsnNode t && (t.getOpcode() == CHECKCAST || t.desc.equals("java/lang/NoClassDefFoundError")))
+                throw new AssertionError("left " + t.desc);
+            if (in instanceof org.objectweb.asm.tree.InsnNode i && i.getOpcode() == ATHROW) throw new AssertionError("throw left");
+        }
+        assertEquals(true, row);
+    }
+
+    /** #541: Alex's Mobs' book screen overrides Citadel's String getTextFileDirectory; Citadel 2.7 asks for a ResourceLocation. */
+    @Test
+    void citadelBookTextDirectoryGetsABridge() {
+        ClassNode n = cls("mod/Book", "com/github/alexthe666/citadel/client/gui/GuiBasicBook");
+        MethodNode own = new MethodNode(ACC_PUBLIC, "getTextFileDirectory", "()Ljava/lang/String;", null, null);
+        own.instructions.add(new org.objectweb.asm.tree.LdcInsnNode("mod:book/x/"));
+        own.instructions.add(new org.objectweb.asm.tree.InsnNode(ARETURN));
+        own.maxStack = 1;
+        own.maxLocals = 1;
+        n.methods.add(own);
+        apply(n);
+        MethodNode bridge = find(n, "getTextFileDirectory", "()Lnet/minecraft/resources/ResourceLocation;");
+        assertNotNull(bridge);
+        boolean helper = false;
+        for (var in : bridge.instructions) if (in instanceof MethodInsnNode c && c.name.equals("locationOf")) helper = true;
+        assertEquals(true, helper);
+    }
 }

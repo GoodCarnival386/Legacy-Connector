@@ -1389,3 +1389,4 @@ net/minecraft/world/entity/Mob	canBeLeashed	(Lnet/minecraft/world/entity/player/
 net/neoforged/neoforge/event/EventHooks	canEntityDespawn	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/level/ServerLevelAccessor;)Llegacyconnector/v1_20_1/net/minecraftforge/eventbus/api/Event$Result;	RoundCompat	canEntityDespawn	-
 net/minecraft/client/gui/screens/advancements/AdvancementTab	getAdvancement	()Lnet/minecraft/advancements/AdvancementHolder;	RoundCompat	tabAdvancement	-
 net/minecraft/world/item/MobBucketItem	getFishType	()Lnet/minecraft/world/entity/EntityType;	RoundCompat	fishType	-
+net/minecraft/world/entity/projectile/DragonFireball	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;DDD)V	RoundCompat	newDragonFireball	-

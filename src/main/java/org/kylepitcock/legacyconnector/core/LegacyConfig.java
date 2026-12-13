@@ -111,6 +111,12 @@ public final class LegacyConfig {
             # there sets it). false: they rain when the overworld does, as secondary dimensions do in vanilla.
             dimensions.ownWeather = true
 
+            # true (default): worn 1.7.10 armor pieces reduce damage by their own rule, as Forge 1.7.10 did (a flat 4% per armor point, up to all of
+            # it, limited by the pieces' durability), and only the other armor goes through the current formula (capped at 30 points, weaker
+            # against big hits). Mods balanced for 1.7.10 armor (a boss hitting for 350 against 42 armor points) need it. false: all armor
+            # uses the current formula.
+            combat.legacyArmor = true
+
             # Names of legacy mod dimensions, comma separated modid:dimensionId:name entries: lotr:100:middle_earth makes LOTR's dimension 100
             # the dimension lotr:middle_earth. Dimensions without a name are legacyconnector:dim/<id>. "default" stands for the built-in names
             # of popular mods (their default ids); "none" names nothing. The older key legacyconnector:dim_<id> keeps working everywhere
@@ -254,6 +260,15 @@ public final class LegacyConfig {
             perf.packSpill = true
             # A legacy mod texture location remembers the modern one it binds (no new location per bind and frame).
             perf.cacheTextureLocations = true
+            # Common tags for legacy content, derived from what the legacy objects say: c:bosses (and the capture and teleport exclusions) for
+            # bosses, minecraft:undead / arthropod / aquatic for mobs of those kinds, c:foods and its kinds, c:tools/*, c:buckets, c:gaseous,
+            # c:milk, c:honey, c:experience. Data only; false leaves the legacy items, mobs and fluids out of these tags.
+            tags.common.enabled = true
+            # Legacy commands and 1.12.2 permission nodes are NeoForge permission nodes (a permission mod such as LuckPerms or FTB Ranks can grant or
+            # deny them; without one the answer is the legacy check). Commands registered after the server started become nodes from the next start.
+            permissions.native.enabled = true
+            # Better Combat data for legacy swords, axes and pickaxes (weapon_attributes files naming Better Combat's presets; inert without it).
+            compat.betterCombatWeapons = true
             """;
     private static Properties values;
     private static volatile long modAliasRevision;
@@ -356,6 +371,16 @@ public final class LegacyConfig {
     /** {@code legacy.deepWorld1122} (on): 1.12.2 code can access blocks below y=0 (see World.isOutsideBuildHeight). */
     public static boolean deepWorld1122() {
         return bool("legacy.deepWorld1122", true);
+    }
+
+    /** {@code permissions.native.enabled} (on): legacy commands and 1.12.2 permission nodes are NeoForge permission nodes (LuckPerms, FTB Ranks). */
+    public static boolean nativePermissions() {
+        return bool("permissions.native.enabled", true);
+    }
+
+    /** {@code tags.common.enabled} (on): common and vanilla category tags for legacy bosses, mobs, foods, tools, buckets and fluids. */
+    public static boolean commonTags() {
+        return bool("tags.common.enabled", true);
     }
 
     private static boolean bool(String key, boolean fallback) {
@@ -591,6 +616,11 @@ public final class LegacyConfig {
      */
     public static boolean sameThings() {
         return bool("oreDictionary.sameThings", false);
+    }
+
+    /** {@code combat.legacyArmor} (on): worn 1.7.10 armor pieces reduce damage by Forge 1.7.10's rule (see LegacyArmor1710). */
+    public static boolean legacyArmor() {
+        return bool("combat.legacyArmor", true);
     }
 
     /** {@code dimensions.ownWeather} (on): legacy mod dimensions keep weather of their own (core/DimensionWeather). */

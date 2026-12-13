@@ -38,6 +38,14 @@ final class FoundryOut {
 
     void written(String kind) { counts.computeIfAbsent(kind, k -> new int[2])[0]++; }
     void skipped(String kind) { counts.computeIfAbsent(kind, k -> new int[2])[1]++; }
+    /** Notes on why entries of a kind were skipped (a legacy fluid or item name), shown after the counts. */
+    private final Map<String, Set<String>> notes = new LinkedHashMap<>();
+
+    void skipped(String kind, String why) {
+        skipped(kind);
+        Set<String> set = notes.computeIfAbsent(kind, k -> new java.util.LinkedHashSet<>());
+        if (why != null && set.size() < 8) set.add(why);
+    }
     int next(String kind) { return counts.computeIfAbsent(kind, k -> new int[2])[0]; }
 
     void put(String path, JsonObject json, String kind) {
@@ -58,7 +66,8 @@ final class FoundryOut {
 
     String summary() {
         StringBuilder sb = new StringBuilder();
-        counts.forEach((k, v) -> sb.append("\n  ").append(k).append(": ").append(v[0]).append(" written").append(v[1] > 0 ? ", " + v[1] + " skipped" : ""));
+        counts.forEach((k, v) -> sb.append("\n  ").append(k).append(": ").append(v[0]).append(" written").append(v[1] > 0 ? ", " + v[1] + " skipped" : "")
+                .append(notes.containsKey(k) ? " (no native counterpart for: " + String.join(", ", notes.get(k)) + ")" : ""));
         return sb.toString();
     }
 

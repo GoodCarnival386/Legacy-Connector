@@ -139,7 +139,6 @@ public final class LegacyConnectorJadePlugin implements IWailaPlugin {
     @Override
     public void register(snownee.jade.api.IWailaCommonRegistration registration) {
         registration.registerBlockDataProvider(new BlockData(), net.minecraft.world.level.block.entity.BlockEntity.class);
-        LegacyJade1122.registerCommon(registration);
     }
 
     private static final String DATA_KEY = "mcc_waila_1710";
