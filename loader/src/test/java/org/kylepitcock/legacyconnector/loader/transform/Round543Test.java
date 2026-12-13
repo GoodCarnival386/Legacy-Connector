@@ -98,4 +98,14 @@ class Round543Test implements Opcodes {
         assertEquals("lib/GeoModel", h.commonSuperClass("mod/Mid", "lib/GeoModel", () -> "java/lang/Object"));
         assertEquals("lib/GeoModel", h.commonSuperClass("lib/GeoModel", "mod/BabyModel", () -> "java/lang/Object"));
     }
+
+    @Test
+    void citadelSendAndItemStackBufferRowsExist() throws Exception {
+        try (var in = ForwardStage.D_1201.open("lib-calls.tsv")) {
+            String t = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            for (String m : new String[] {"Citadel\tsendMSGToAll\t(Ljava/lang/Object;)V\tCitadelCompat\tsendMSGToAll", "Citadel\tsendMSGToServer\t(Ljava/lang/Object;)V\tCitadelCompat\tsendMSGToServer",
+                    "PacketBufferUtils\treadItemStack\t", "PacketBufferUtils\twriteItemStack\t"})
+                org.junit.jupiter.api.Assertions.assertTrue(t.contains(m), m);
+        }
+    }
 }
