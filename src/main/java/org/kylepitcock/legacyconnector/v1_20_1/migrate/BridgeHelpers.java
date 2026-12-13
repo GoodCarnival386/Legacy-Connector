@@ -96,6 +96,11 @@ public final class BridgeHelpers {
 
     // ------------------------------------------------------------------ recipes
 
+    /** {@code GameEventListener.handleGameEvent}: 1.21.1 passes the event as a holder, 1.20.1 mods take the event itself. */
+    public static net.minecraft.world.level.gameevent.GameEvent gameEvent(net.minecraft.core.Holder<net.minecraft.world.level.gameevent.GameEvent> holder) {
+        return holder.value();
+    }
+
     /** The registry access argument of {@code assemble}/{@code getResultItem}: 1.21.1 passes a provider, the mod wants the {@code RegistryAccess}. */
     public static RegistryAccess registryAccess(HolderLookup.Provider provider) {
         MigrateContext.remember(provider);
