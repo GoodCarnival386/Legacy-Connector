@@ -16,7 +16,10 @@ Summary of the Alpha as of this date; the numbered status sections below are the
 - **Translation.** In-place remap (SRG to Mojang names, Forge to NeoForge), then the Minecraft 1.20.1 to 1.21.1 migration tables (call rewrites, class
   stand-ins, override bridges, handle rewrites), Forge API facades, and **soft links**: a reference to a symbol 1.21.1 lacks is bound to a stand-in
   or helper instead of failing the jar.
-- **Removed members and mixins.** Access transformer lines naming members that no longer exist are dropped instead of failing the mod. Mixins whose
+- **Removed members and mixins.** Access transformer lines naming members that no longer exist are dropped instead of failing the mod. So are lines
+  that would open a field NeoForge's coremod turns into a getter (`Biome.climateSettings`/`specialEffects`, `Structure.settings`, `FlowerPotBlock.potted`):
+  the coremod requires them to be private and otherwise refuses the class, which stopped the whole game. The mod's reads of those fields call the
+  getter instead (`GetterFieldCompat`), which also returns the value with biome and structure modifiers applied. Mixins whose
   targets changed are repaired or dropped one by one; an accessor interface of a removed field becomes a helper call at its call sites (round 6,
   `WorldGenRegion.structureManager`).
 - **Data conversion** (`DataConverter1201`): pack folder names, recipes (results and ingredients as item stacks), item NBT to data components with the

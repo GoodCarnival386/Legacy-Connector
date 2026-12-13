@@ -1375,3 +1375,30 @@ net/minecraft/client/Minecraft	getSearchTree	(Lorg/kylepitcock/legacyconnector/v
 net/minecraft/client/Minecraft	populateSearchTree	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySearchRegistry$Key;Ljava/util/List;)V	LegacySearchRegistry	populateSearchTree	-
 net/minecraft/client/searchtree/SearchTree	refresh	()V	LegacySearchRegistry	refresh	-
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	ofFullCopy	(Lnet/minecraft/world/level/block/state/BlockBehaviour;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	MiscCompat	copyProperties	-
+net/minecraft/util/ExtraCodecs	either	(Lcom/mojang/serialization/Codec;Lcom/mojang/serialization/Codec;)Lcom/mojang/serialization/Codec;	MiscCompat	codecEither	-
+net/minecraft/util/ExtraCodecs	xor	(Lcom/mojang/serialization/Codec;Lcom/mojang/serialization/Codec;)Lcom/mojang/serialization/Codec;	MiscCompat	codecXor	-
+net/minecraft/util/ExtraCodecs	withAlternative	(Lcom/mojang/serialization/Codec;Lcom/mojang/serialization/Codec;)Lcom/mojang/serialization/Codec;	MiscCompat	codecWithAlternative	-
+net/minecraft/util/ExtraCodecs	withAlternative	(Lcom/mojang/serialization/Codec;Lcom/mojang/serialization/Codec;Ljava/util/function/Function;)Lcom/mojang/serialization/Codec;	MiscCompat	codecWithAlternative	-
+net/minecraft/world/level/biome/Biome	$get$climateSettings	()Lnet/minecraft/world/level/biome/Biome$ClimateSettings;	GetterFieldCompat	climateSettings	-
+net/minecraft/world/level/biome/Biome	$get$specialEffects	()Lnet/minecraft/world/level/biome/BiomeSpecialEffects;	GetterFieldCompat	specialEffects	-
+net/minecraft/world/level/levelgen/structure/Structure	$get$settings	()Lnet/minecraft/world/level/levelgen/structure/Structure$StructureSettings;	GetterFieldCompat	structureSettings	-
+net/minecraft/world/level/block/FlowerPotBlock	$get$potted	()Lnet/minecraft/world/level/block/Block;	GetterFieldCompat	potted	-
+net/minecraft/world/entity/ai/attributes/AttributeModifier	<init>	(Ljava/util/UUID;Ljava/util/function/Supplier;DLnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation;)V	Round19Compat	newModifier
+net/minecraft/world/entity/projectile/ThrownTrident	$get$tridentItem	()Lnet/minecraft/world/item/ItemStack;	Round19Compat	tridentItem	-
+net/minecraft/gametest/framework/TestFunction	<init>	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/world/level/block/Rotation;IJZIILjava/util/function/Consumer;)V	Round19Compat	newTestFunction
+net/minecraft/gametest/framework/GameTestHelper	makeMockPlayer	()Lnet/minecraft/world/entity/player/Player;	Round19Compat	makeMockPlayer	-
+net/minecraft/world/item/WrittenBookItem	makeSureTagIsValid	(Lnet/minecraft/nbt/CompoundTag;)Z	Round19Compat	makeSureWrittenBookTagIsValid
+net/minecraft/world/item/WritableBookItem	makeSureTagIsValid	(Lnet/minecraft/nbt/CompoundTag;)Z	Round19Compat	makeSureWritableBookTagIsValid
+net/minecraft/world/item/ItemStack	hasAdventureModePlaceTagForBlock	(Lnet/minecraft/core/Registry;Lnet/minecraft/world/level/block/state/pattern/BlockInWorld;)Z	Round19Compat	hasAdventureModePlaceTagForBlock	-
+net/minecraft/world/level/Level	getMapData	(Ljava/lang/String;)Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;	Round19Compat	getMapData	-
+net/minecraft/world/inventory/tooltip/BundleTooltip	<init>	(Lnet/minecraft/core/NonNullList;I)V	Round19Compat	newBundleTooltip
+net/minecraft/world/item/crafting/RecipeManager	<init>	(Lnet/neoforged/neoforge/common/conditions/ICondition$IContext;)V	Round19Compat	newRecipeManager	(Ljava/lang/Object;)Lnet/minecraft/world/item/crafting/RecipeManager;
+net/minecraft/world/entity/ai/attributes/AttributeInstance	getModifiers	(Lnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation;)Ljava/util/Set;	Round19Compat	getModifiers	-
+net/minecraft/world/food/FoodData	eat	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)V	Round19Compat	eat	-
+net/minecraft/world/entity/npc/VillagerTrades$SuspiciousStewForEmerald	<init>	(Lnet/minecraft/world/effect/MobEffect;II)V	Round19Compat	newSuspiciousStewForEmerald
+net/minecraft/advancements/AdvancementProgress	getProgressText	()Ljava/lang/String;	Round19Compat	getProgressText	-
+com/mojang/serialization/codecs/ListCodec	<init>	(Lcom/mojang/serialization/Codec;)V	Round19Compat	newListCodec	(Lcom/mojang/serialization/Codec;)Lcom/mojang/serialization/codecs/ListCodec;
+net/minecraft/world/entity/projectile/SpectralArrow	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;)V	=args	0,1,Round19Compat.spectralArrowStack@0,MiddleCompat.noWeapon@0	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V
+net/minecraft/world/entity/projectile/SpectralArrow	<init>	(Lnet/minecraft/world/level/Level;DDD)V	=args	0,1,2,3,Round19Compat.spectralArrowStack@0,MiddleCompat.noWeapon@0	(Lnet/minecraft/world/level/Level;DDDLnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V
+net/minecraft/advancements/critereon/KilledTrigger	<init>	(Lnet/minecraft/resources/ResourceLocation;)V	Round19Compat	newKilledTrigger
+net/minecraft/advancements/critereon/ItemUsedOnLocationTrigger	<init>	(Lnet/minecraft/resources/ResourceLocation;)V	Round19Compat	newItemUsedOnLocationTrigger

@@ -616,6 +616,27 @@ public final class MiscCompat {
         return values == null ? null : com.google.common.collect.ImmutableMap.copyOf((java.util.Map) values);
     }
 
+    /** {@code ExtraCodecs.either(first, second)}: moved to DataFixerUpper ({@code Codec.either}) in 1.21.1. */
+    public static <F, S> com.mojang.serialization.Codec<com.mojang.datafixers.util.Either<F, S>> codecEither(com.mojang.serialization.Codec<F> first, com.mojang.serialization.Codec<S> second) {
+        return com.mojang.serialization.Codec.either(first, second);
+    }
+
+    /** {@code ExtraCodecs.xor(first, second)}: moved to DataFixerUpper ({@code Codec.xor}) in 1.21.1. */
+    public static <F, S> com.mojang.serialization.Codec<com.mojang.datafixers.util.Either<F, S>> codecXor(com.mojang.serialization.Codec<F> first, com.mojang.serialization.Codec<S> second) {
+        return com.mojang.serialization.Codec.xor(first, second);
+    }
+
+    /** {@code ExtraCodecs.withAlternative(primary, alternative)}: moved to DataFixerUpper ({@code Codec.withAlternative}) in 1.21.1. */
+    public static <T> com.mojang.serialization.Codec<T> codecWithAlternative(com.mojang.serialization.Codec<T> primary, com.mojang.serialization.Codec<? extends T> alternative) {
+        return com.mojang.serialization.Codec.withAlternative(primary, alternative);
+    }
+
+    /** {@code ExtraCodecs.withAlternative(primary, alternative, converter)}. */
+    public static <T, U> com.mojang.serialization.Codec<T> codecWithAlternative(com.mojang.serialization.Codec<T> primary, com.mojang.serialization.Codec<U> alternative,
+            java.util.function.Function<U, T> converter) {
+        return com.mojang.serialization.Codec.withAlternative(primary, alternative, converter);
+    }
+
     private static volatile java.lang.reflect.Field propertiesMapColor;
 
     /**
@@ -924,7 +945,9 @@ public final class MiscCompat {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static net.minecraft.advancements.CriterionTrigger registerTrigger(net.minecraft.advancements.CriterionTrigger trigger) {
         String name;
-        try {
+        ResourceLocation kept = Round19Compat.TRIGGER_IDS.remove(trigger);   // a vanilla trigger built with its 1.20.1 id
+        if (kept != null) name = kept.toString();
+        else try {
             name = String.valueOf(trigger.getClass().getMethod("getId").invoke(trigger));
         } catch (ReflectiveOperationException | RuntimeException e) {
             name = trigger.getClass().getName().toLowerCase(java.util.Locale.ROOT).replace('.', '_').replace('$', '_');

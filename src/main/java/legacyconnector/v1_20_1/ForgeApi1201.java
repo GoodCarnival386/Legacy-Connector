@@ -242,8 +242,14 @@ public final class ForgeApi1201 {
             onModBus(bus, target);
         } catch (IllegalArgumentException e) {
             String message = e.getCause() != null && e.getCause().getMessage() != null ? e.getCause().getMessage() : e.getMessage();
+            // register may have attached the methods it checked before the one it refused; every fallback below registers the methods again, and a handler
+            // left attached twice ran twice per event (a loot table handler added its pool twice: "Attempted to add a duplicate pool", no world loads)
+            try {
+                bus.unregister(target);
+            } catch (RuntimeException notRegistered) {
+                // nothing was attached
+            }
             if (message != null && message.contains("IModBusEvent events are not allowed")) {
-                bus.unregister(target); // register may have attached earlier methods before it reached the mod bus event
                 registerSplit(bus, target);
                 return;
             }

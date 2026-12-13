@@ -1923,4 +1923,18 @@ class Mc1201MigrationTest implements Opcodes {
         assertNotNull(find(generated, MIGRATE + "LootCompat", "keyLocation"), "the key becomes the old id");
         assertNotNull(find(generated, events.name, "onLoot"));
     }
+    /** A mod effect extending a stand-in (AttackDamageMobEffect) calls the 1.20.1 MobEffect.addAttributeModifier on itself: the MobEffect rule still applies. */
+    @Test
+    void callOnASubclassOfAnEffectStandInReachesTheMobEffectRule() {
+        String desc = "(Lnet/minecraft/world/entity/ai/attributes/Attribute;Ljava/lang/String;DLnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation;)Lnet/minecraft/world/effect/MobEffect;";
+        ClassNode effect = cls("test/StrengthEffect", MIGRATE + "LegacyAttackDamageMobEffect");
+        MethodNode m = method(effect, ACC_PUBLIC, "setUp", "()V");
+        MethodInsnNode call = new MethodInsnNode(INVOKEVIRTUAL, "test/StrengthEffect", "addAttributeModifier", desc, false);
+        m.instructions.add(call);
+        m.instructions.add(new InsnNode(RETURN));
+
+        apply(effect);
+
+        assertNotNull(find(m, MIGRATE + "HolderCompat", "addEffectModifier"), "rewritten to the helper of MobEffect.addAttributeModifier");
+    }
 }

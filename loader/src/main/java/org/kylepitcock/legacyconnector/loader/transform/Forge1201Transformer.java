@@ -1382,8 +1382,9 @@ public final class Forge1201Transformer {
         try {
             Files.write(in, data);
             LegacyJar nested = LegacyJarInspector.inspect(in);
-            if (nested == null && forgeLibrary(data)) {
+            if ((nested == null || nested.version != LegacyVersion.V1_20_1) && forgeLibrary(data)) {
                 // a library without metadata of its own (FMLModType: GAMELIBRARY) built against Forge 1.20.1: it links to the same API as the mod around it
+                // (the inspector judges such a jar by its references alone and may take it for an older version; inside a 1.20.1 jar it is not one)
                 nested = new LegacyJar(in);
                 nested.version = LegacyVersion.V1_20_1;
                 nested.versionEvidence = "library nested in a Forge 1.20.1 jar; its classes name Forge or Minecraft classes";
@@ -1702,6 +1703,14 @@ public final class Forge1201Transformer {
         for (String line : text.split("\\R", -1)) {
             Matcher m = AT_LINE.matcher(line);
             if (m.matches() && srg.containsKey(m.group(2))) line = m.group(1) + srg.get(m.group(2)) + m.group(3);
+            String redirected = getterRedirectedField(line);
+            if (redirected != null) {
+                // the line would make the field non-private, and NeoForge's field-to-getter coremod then refuses the whole class (Biome fails to load and the
+                // game with it); the mod's reads of the field are rewritten to the getter instead (mc-calls.tsv $get$ rows)
+                AT_LOG.info("Dropped access transformer line for a field NeoForge replaces with a getter: {}", redirected);
+                out.append("# dropped (NeoForge replaces this field with a getter): ").append(line.strip()).append('\n');
+                continue;
+            }
             String gone = removedMember(line);
             if (gone != null) {
                 AT_LOG.info("Dropped access transformer line for a member 1.21.1 no longer has: {}", gone);
@@ -1711,6 +1720,24 @@ public final class Forge1201Transformer {
             out.append(line).append('\n');
         }
         return out.toString();
+    }
+
+    /**
+     * Fields that NeoForge 1.21.1's coremod (ReplaceFieldWithGetterAccess) turns into getter calls inside their own class. The coremod requires them to stay
+     * private, so no access transformer may open them.
+     */
+    static final java.util.Set<String> GETTER_REDIRECTED_FIELDS = java.util.Set.of(
+            "net/minecraft/world/level/biome/Biome.climateSettings",
+            "net/minecraft/world/level/biome/Biome.specialEffects",
+            "net/minecraft/world/level/levelgen/structure/Structure.settings",
+            "net/minecraft/world/level/block/FlowerPotBlock.potted");
+
+    /** "class.field" of an access transformer line naming one of {@link #GETTER_REDIRECTED_FIELDS}, else null. */
+    static String getterRedirectedField(String line) {
+        Matcher m = AT_MEMBER.matcher(line);
+        if (!m.matches()) return null;
+        String key = m.group(1).replace('.', '/') + "." + m.group(2);
+        return GETTER_REDIRECTED_FIELDS.contains(key) ? key : null;
     }
 
     private static final org.slf4j.Logger AT_LOG = org.slf4j.LoggerFactory.getLogger("Legacy Connector");

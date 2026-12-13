@@ -486,3 +486,4 @@ net/minecraft/world/level/block/entity/BeaconBlockEntity	BEACON_EFFECTS	[[Lnet/m
 net/neoforged/neoforge/common/loot/LootModifierManager	GSON_INSTANCE	Lcom/google/gson/Gson;	-	none	MiscCompat.lootModifierGson
 net/minecraft/world/level/storage/loot/functions/ApplyBonusCount	FORMULAS	Ljava/util/Map;	-	none	Round11Compat.legacyFormulas
 net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	DEBUG_PATHFINDING_PACKET	Lnet/minecraft/resources/ResourceLocation;	-	none	FacadeCompat.debugPathfindingChannel
+net/minecraft/tags/ItemTags	AXOLOTL_TEMPT_ITEMS	Lnet/minecraft/tags/TagKey;	AXOLOTL_FOOD	-	-
