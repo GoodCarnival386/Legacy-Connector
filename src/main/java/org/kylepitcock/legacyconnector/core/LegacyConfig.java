@@ -254,6 +254,15 @@ public final class LegacyConfig {
             perf.packSpill = true
             # A legacy mod texture location remembers the modern one it binds (no new location per bind and frame).
             perf.cacheTextureLocations = true
+            # Common tags for legacy content, derived from what the legacy objects say: c:bosses (and the capture and teleport exclusions) for
+            # bosses, minecraft:undead / arthropod / aquatic for mobs of those kinds, c:foods and its kinds, c:tools/*, c:buckets, c:gaseous,
+            # c:milk, c:honey, c:experience. Data only; false leaves the legacy items, mobs and fluids out of these tags.
+            tags.common.enabled = true
+            # Legacy commands and 1.12.2 permission nodes are NeoForge permission nodes (a permission mod such as LuckPerms or FTB Ranks can grant or
+            # deny them; without one the answer is the legacy check). Commands registered after the server started become nodes from the next start.
+            permissions.native.enabled = true
+            # Better Combat data for legacy swords, axes and pickaxes (weapon_attributes files naming Better Combat's presets; inert without it).
+            compat.betterCombatWeapons = true
             """;
     private static Properties values;
     private static volatile long modAliasRevision;
@@ -356,6 +365,16 @@ public final class LegacyConfig {
     /** {@code legacy.deepWorld1122} (on): 1.12.2 code can access blocks below y=0 (see World.isOutsideBuildHeight). */
     public static boolean deepWorld1122() {
         return bool("legacy.deepWorld1122", true);
+    }
+
+    /** {@code permissions.native.enabled} (on): legacy commands and 1.12.2 permission nodes are NeoForge permission nodes (LuckPerms, FTB Ranks). */
+    public static boolean nativePermissions() {
+        return bool("permissions.native.enabled", true);
+    }
+
+    /** {@code tags.common.enabled} (on): common and vanilla category tags for legacy bosses, mobs, foods, tools, buckets and fluids. */
+    public static boolean commonTags() {
+        return bool("tags.common.enabled", true);
     }
 
     private static boolean bool(String key, boolean fallback) {

@@ -302,6 +302,8 @@ public final class LegacyConnector {
         org.kylepitcock.legacyconnector.vb1_7_3.BlockHeightmapsB173.register(game);
         // issue 113: nothing of the previous world's component encodings (failed ones included) is carried into the next world of the same session
         game.addListener((net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) -> org.kylepitcock.legacyconnector.core.StackHolders.clearEncoderCache());
+        // legacy commands and 1.12.2 permission nodes as NeoForge permission nodes (core/permission)
+        org.kylepitcock.legacyconnector.core.permission.NativePermissions.listen();
         // renamed legacy biomes (core/NameMappings): their old ids resolve in the server's biome registry before any level reads a chunk
         game.addListener((net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) -> org.kylepitcock.legacyconnector.core.NameMappings.addAliases(
                 org.kylepitcock.legacyconnector.core.NameMappings.Kind.BIOME, e.getServer().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME)));
