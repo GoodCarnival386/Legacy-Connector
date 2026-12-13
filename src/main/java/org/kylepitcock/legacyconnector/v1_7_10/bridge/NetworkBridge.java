@@ -114,6 +114,7 @@ public final class NetworkBridge {
             Class<? extends IMessage> type = types.get(payload.discriminator());
             if (handler == null && type != null) handler = clientByType.get(type);
             if (handler == null || type == null) {
+                org.kylepitcock.legacyconnector.core.degraded.Ledgers.packetDropped("no client handler", name, "#" + payload.discriminator());
                 if (unhandled.add("false:" + payload.discriminator())) {
                     LOG.warn("Legacy message #{} ({}) in a tile description on channel {} has no client handler: dropped", payload.discriminator(),
                             type == null ? "unknown type" : type.getName(), name);
@@ -127,6 +128,7 @@ public final class NetworkBridge {
                 message.fromBytes(org.kylepitcock.legacyconnector.core.network.LegacyBuffers.message(payload.discriminator(), payload.data()));
                 handler.onMessage(message, new MessageContext(Side.CLIENT, null));
             } catch (Exception e) {
+                org.kylepitcock.legacyconnector.core.degraded.Ledgers.swallowed("legacy network message handler", type, e);
                 LOG.error("Legacy description message {} on channel {} failed", type.getName(), name, e);
             }
         }
@@ -137,6 +139,7 @@ public final class NetworkBridge {
             Class<? extends IMessage> type = types.get(payload.discriminator());
             if (handler == null && type != null) handler = (toServer ? serverByType : clientByType).get(type);
             if (handler == null || type == null) {
+                org.kylepitcock.legacyconnector.core.degraded.Ledgers.packetDropped(toServer ? "no server handler" : "no client handler", name, "#" + payload.discriminator());
                 if (unhandled.add(toServer + ":" + payload.discriminator())) {
                     LOG.warn("Legacy message #{} ({}) arrived {} on channel {}, which has no handler for it: dropped", payload.discriminator(),
                             type == null ? "unknown type" : type.getName(), toServer ? "at the server" : "at the client", name);
@@ -161,6 +164,7 @@ public final class NetworkBridge {
                 IMessage reply = reply0[0];
                 if (reply != null) context.reply(encode(reply));
             } catch (Exception e) {
+                org.kylepitcock.legacyconnector.core.degraded.Ledgers.swallowed("legacy network message handler", type, e);
                 LOG.error("Legacy message {} on channel {} failed", type.getName(), name, e);
             }
         }
@@ -192,6 +196,7 @@ public final class NetworkBridge {
                 message.fromBytes(org.kylepitcock.legacyconnector.core.network.LegacyBuffers.message(payload.discriminator(), payload.data()));
                 handler.onMessage(message, new MessageContext(Side.SERVER, new NetHandlerPlayServer((EntityPlayerMP) EntityBridge.wrap(player))));
             } catch (Exception e) {
+                org.kylepitcock.legacyconnector.core.degraded.Ledgers.swallowed("legacy network message handler", type, e);
                 LOG.error("Legacy message {} on channel {} failed", type.getName(), name, e);
             }
         }

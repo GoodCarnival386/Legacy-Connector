@@ -1009,16 +1009,21 @@ public class World implements IBlockAccess {
             // the deep pass drops what lies above its band (the normal pass built it); a generator asking for the tile entity of
             // the block it just placed there gets a stand-in, as for the deep pass's other refused writes
             if (inDeepPass()) mcc$deepRefused(p, state);
+            org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(inDeepPass() ? org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_DEEP_BAND : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DEFERRED);
             deferOutsideRegion(p, state, -1);
             return false;
         }
         if (mcc$splitDrops(x, y, z, p, state)) { // ore split between the normal and the deep pass
+            org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_ORE_SPLIT);
             mcc$deepRefused(p, state);
             return false;
         }
         if (inDeepPass()) DEEP_KEPT.set(Boolean.TRUE);
         state = deepslateOre(state, p);
-        if (!org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(lvl(), p, state)) return false; // into a modern structure
+        if (!org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(lvl(), p, state)) {
+            org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_STRUCTURE_GUARD);
+            return false; // into a modern structure
+        }
         state = mcc$pairDoorHalves(p, state);
         // a waterloggable block written into water holds it (a generator's stairs in the sea, a mod's ladder placed underwater), as modern placement does
         state = org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyWaterlogging.inWater(state, lvl(), p);
@@ -1037,6 +1042,7 @@ public class World implements IBlockAccess {
                 if (placed) mcc$fixSnowy(region, p, replaced, state);
                 ensureGeneratedBlockEntity(region, p, state);
                 if (placed) org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.updateRedstoneWhenLoaded(region.getLevel(), p, state);
+                org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(placed ? (state.isAir() ? org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.APPLIED_AIR : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.APPLIED) : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_UNCHANGED);
                 return placed;
             }
             state = net.minecraft.world.level.block.Block.updateFromNeighbourShapes(state, lvl(), p);
@@ -1051,6 +1057,7 @@ public class World implements IBlockAccess {
             // an unchanged block is no placement (1.7.10 returned false), and a callback writing itself again would not end
             if (before != state) mcc$generatedBlockAdded(block, x, y, z);
         }
+        org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(placed ? (state.isAir() ? org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.APPLIED_AIR : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.APPLIED) : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_UNCHANGED);
         return placed;
     }
 
@@ -1189,6 +1196,7 @@ public class World implements IBlockAccess {
     public boolean setBlockMetadataWithNotify(int x, int y, int z, int meta, int flags) {
         BlockPos p = pos(x, y, z);
         if (outsideRegion(p)) {
+            org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DEFERRED);
             deferOutsideRegion(p, null, meta);
             return false;
         }
@@ -1201,7 +1209,10 @@ public class World implements IBlockAccess {
     }
 
     public boolean setBlockToAir(int x, int y, int z) {
-        if (outsideRegion(pos(x, y, z))) return false;
+        if (outsideRegion(pos(x, y, z))) {
+            org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_OUTSIDE_REGION);
+            return false;
+        }
         if (!org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(lvl(), pos(x, y, z), Blocks.AIR.defaultBlockState())) return false;
         TileEntityBridge.beforeBlockChange(this, pos(x, y, z));
         return lvl().setBlock(pos(x, y, z), Blocks.AIR.defaultBlockState(), 3);
@@ -1750,11 +1761,15 @@ public class World implements IBlockAccess {
                 te.zCoord = z;
                 org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.replaceStandIn(r.getLevel(), pos(x, y, z), te);
             }
+            org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(te != null ? org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.TILE_DEFERRED : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.TILE_LOST);
             return;
         }
         // as 1.7.10's chunk did: a tile entity above or below the world is dropped without a word (generators that place
         // decorations on the top layer of a fixed-height dimension set some one block above it; each one logged a warning)
-        if (lvl().isOutsideBuildHeight(pos(x, y, z))) return;
+        if (lvl().isOutsideBuildHeight(pos(x, y, z))) {
+            org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.TILE_LOST);
+            return;
+        }
         // 1.7.10's Chunk.func_150812_a gave the tile entity this world and the position first, whatever the block there: a generator that
         // makes its own tile entity when the world has none and fills it right away (a structure's door binding its key) needs its world
         if (te != null) {
@@ -1764,6 +1779,7 @@ public class World implements IBlockAccess {
             te.zCoord = z;
         }
         TileEntityBridge.setAt(this, pos(x, y, z), te);
+        if (te != null) org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.TILE_ATTACHED);
         // client: the block may be drawn from its tile (a packet handler swaps in the tile that names the texture)
         if (isRemote) markBlockRangeForRenderUpdate(x, y, z, x, y, z);
     }
@@ -1776,9 +1792,13 @@ public class World implements IBlockAccess {
     // ------------------------------------------------------------------ entities
 
     public boolean spawnEntityInWorld(Entity entity) {
-        if (inDeepPass()) return false; // entity positions are not shifted
+        if (inDeepPass()) { // entity positions are not shifted
+            org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_REJECTED);
+            return false;
+        }
         if (entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.effect.EntityLightningBolt) return addWeatherEffect(entity);
         boolean spawned = EntityBridge.spawn(this, entity);
+        org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(spawned ? org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_SPAWNED : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_REJECTED);
         if (spawned && mcc$entityList != null) mcc$entityList.add(entity);
         return spawned;
     }

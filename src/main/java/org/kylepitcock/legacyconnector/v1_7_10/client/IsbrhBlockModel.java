@@ -115,6 +115,8 @@ public class IsbrhBlockModel extends BakedModelWrapper<BakedModel> {
                     LOG.info("Legacy block renderer {} draws nothing for {} at {} (render id {}): its tile entity {} has a special renderer",
                             handler.getClass().getName(), block.getClass().getName(), pos, renderId, describeTile(level, pos));
                 } else {
+                    org.kylepitcock.legacyconnector.core.degraded.RenderAudit.model(org.kylepitcock.legacyconnector.core.degraded.DegradedOwners.of(block.getClass()),
+                            "block " + block.getClass().getName() + " (render id " + renderId + ")", "ISBRH handler " + handler.getClass().getName() + " baked no quads");
                     LOG.warn("Legacy block renderer {} drew nothing for {} (render id {}, tile entity at {}: {})", handler.getClass().getName(),
                             block.getClass().getName(), renderId, pos, describeTile(level, pos));
                 }

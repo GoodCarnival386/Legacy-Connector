@@ -22,6 +22,7 @@ technical documentation; the [README](../../README.md) has installation and the 
 | [Recipes](Recipes.md) | Changing legacy recipes with data packs, KubeJS and MineTweaker |
 | [Configuration](Configuration.md) | `config/legacyconnector.properties` |
 | [Diagnostic switches](Diagnostic-Switches.md) | Every `-Dlegacyconnector.*` system property: type, default, what it does (generated from the code) |
+| [Diagnostics](Diagnostics.md) | Runtime ledgers (swallowed failures, stub and miss census, world generation and render audits), the in-game probe, the triage script |
 | [Performance](Performance.md) | Measured memory, frame rate and startup cost |
 | [Diagnostics](Diagnostics.md) | What the report files, the bug report bundle and the offline probe tell you: the translation-time audit (overrides the layer never calls, fields nobody updates, stubs, reflection misses), how to read it, how to extend it |
 | [Troubleshooting](Troubleshooting.md) | Start-up failures (Mixin modules, file names, missing dependencies), join failures such as "length wider than 21-bit", measuring join payload sizes |

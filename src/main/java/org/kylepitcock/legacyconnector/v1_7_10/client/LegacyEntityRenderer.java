@@ -113,6 +113,7 @@ public class LegacyEntityRenderer extends EntityRenderer<Entity> {
                         || !org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesRender.legacyEntity(renderer, legacy, x, y, z, legacyYaw, partialTicks)) {
                     renderer.doRender(legacy, x, y, z, legacyYaw, partialTicks);
                 }
+                if (org.kylepitcock.legacyconnector.core.degraded.RenderAudit.sampling(renderer.getClass())) org.kylepitcock.legacyconnector.core.degraded.RenderAudit.sampled("entity", renderer.getClass(), RenderContext.quadCount() - quadsBefore, RenderContext.texture());
                 int logged = LOGGED.merge(renderer.getClass(), 1, Integer::sum);
                 if (logged <= MAX_DRAW_LOGS) {
                     LoggerFactory.getLogger("LegacyConnector/Render").info("Legacy renderer {} drew {} ({}) at {}, {}, {} relative to the camera: {} quads/lines emitted, texture {}",

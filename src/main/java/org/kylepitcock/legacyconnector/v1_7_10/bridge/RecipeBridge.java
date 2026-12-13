@@ -354,6 +354,7 @@ public final class RecipeBridge {
                 ids.put(source, id);
                 jsons.put(id, json);
             } catch (RuntimeException e) {
+                org.kylepitcock.legacyconnector.core.degraded.Ledgers.swallowed("1.7.10 recipe conversion", null, e);
                 LOG.warn("Could not translate legacy recipe {}: {}", spec, e.toString());
                 dropRecorded(spec, e.toString());
             }
