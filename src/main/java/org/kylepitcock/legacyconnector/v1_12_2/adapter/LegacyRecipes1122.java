@@ -105,15 +105,28 @@ public final class LegacyRecipes1122 {
         return BY_NAME.get(id);
     }
 
-    /** The grid as the legacy code expects it: a crafting table's 3x3 (or larger), the trimmed input in its upper left. */
-    private static InventoryCrafting grid(CraftingInput input) {
-        InventoryCrafting grid = new InventoryCrafting((Container) null, Math.max(3, input.width()), Math.max(3, input.height()));
+    /** The grid as the legacy code expects it: a crafting table's 3x3 (or larger), the trimmed input at the given offset (upper left by default). */
+    private static InventoryCrafting grid(CraftingInput input, int offsetX, int offsetY) {
+        InventoryCrafting grid = new InventoryCrafting((Container) null, Math.max(3, input.width() + offsetX), Math.max(3, input.height() + offsetY));
         for (int y = 0; y < input.height(); y++) {
             for (int x = 0; x < input.width(); x++) {
-                grid.setInventorySlotContents(x + y * grid.getWidth(), Stacks1122.fromModern(input.getItem(x, y)));
+                grid.setInventorySlotContents(x + offsetX + (y + offsetY) * grid.getWidth(), Stacks1122.fromModern(input.getItem(x, y)));
             }
         }
         return grid;
+    }
+
+    /**
+     * Where the trimmed input sat in the 3x3 of the last successful match, per recipe. 1.21 hands recipes the trimmed input, but 1.12 recipes
+     * whose own matching does not mirror or slide (IC2's patterns with a leading blank column, a shovel as " B"/" S"/" S") only match when the
+     * stacks sit at certain columns of the real grid: the input is tried at every offset of the 3x3 and the one that matched is remembered, so the
+     * result and the leftovers are computed from the same placement.
+     */
+    private static final java.util.Map<String, int[]> PLACED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static int[] placement(String name) {
+        int[] p = PLACED.get(name);
+        return p == null ? new int[] {0, 0} : p;
     }
 
     private static void failed(String name, Throwable e) {
@@ -124,10 +137,20 @@ public final class LegacyRecipes1122 {
         IRecipe r = legacy(name);
         if (r == null || input.isEmpty()) return false;
         try {
-            InventoryCrafting grid = grid(input);
-            if (!r.matches(grid, WorldBridge1122.wrap(level))) return false;
-            var out = r.getCraftingResult(grid);
-            return out != null && !out.isEmpty();
+            var world = WorldBridge1122.wrap(level);
+            int gw = Math.max(3, input.width()), gh = Math.max(3, input.height());
+            for (int oy = 0; oy <= gh - input.height(); oy++) {
+                for (int ox = 0; ox <= gw - input.width(); ox++) {
+                    InventoryCrafting grid = grid(input, ox, oy);
+                    if (!r.matches(grid, world)) continue;
+                    var out = r.getCraftingResult(grid);
+                    if (out == null || out.isEmpty()) return false;
+                    if (ox == 0 && oy == 0) PLACED.remove(name);
+                    else PLACED.put(name, new int[] {ox, oy});
+                    return true;
+                }
+            }
+            return false;
         } catch (RuntimeException | LinkageError e) {
             failed(name, e);
             return false;
@@ -138,7 +161,8 @@ public final class LegacyRecipes1122 {
         IRecipe r = legacy(name);
         if (r == null) return ItemStack.EMPTY;
         try {
-            var out = r.getCraftingResult(grid(input));
+            int[] at = placement(name);
+            var out = r.getCraftingResult(grid(input, at[0], at[1]));
             return out == null ? ItemStack.EMPTY : Stacks1122.toModern(out).copy();
         } catch (RuntimeException | LinkageError e) {
             failed(name, e);
@@ -224,12 +248,13 @@ public final class LegacyRecipes1122 {
             IRecipe r = legacy(name);
             if (r == null) return super.getRemainingItems(input);
             try {
-                InventoryCrafting grid = grid(input);
+                int[] at = placement(name);
+                InventoryCrafting grid = grid(input, at[0], at[1]);
                 var left = r.getRemainingItems(grid);
                 NonNullList<ItemStack> out = NonNullList.withSize(input.size(), ItemStack.EMPTY);
                 for (int y = 0; y < input.height(); y++) {
                     for (int x = 0; x < input.width(); x++) {
-                        int slot = x + y * grid.getWidth();
+                        int slot = x + at[0] + (y + at[1]) * grid.getWidth();
                         if (left != null && slot < left.size()) out.set(x + y * input.width(), Stacks1122.toModern(left.get(slot)).copy());
                     }
                 }
