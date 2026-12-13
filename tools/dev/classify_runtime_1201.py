@@ -67,7 +67,8 @@ def main():
         if r["status"] in ("fails", "stuck"):
             cid, sym = classify(r)
             classes[cid][sym].append(jar)
-    lines = ["mods measured: %d; %s" % (len(results), ", ".join("%d %s" % (v, k) for k, v in status.most_common())), ""]
+    native = status.pop("native", 0)   # a NeoForge 1.21.1 build exists: neither pass nor fail, in no percentage
+    lines = ["mods measured: %d (without %d with a native 1.21.1 build); %s" % (len(results) - native, native, ", ".join("%d %s" % (v, k) for k, v in status.most_common())), ""]
     titles = {c[0]: c[1] for c in CLASSES}
     ranked = sorted(classes.items(), key=lambda kv: -sum(len(v) for v in kv[1].values()))
     lines.append("| class | mods | distinct causes | meaning |")
