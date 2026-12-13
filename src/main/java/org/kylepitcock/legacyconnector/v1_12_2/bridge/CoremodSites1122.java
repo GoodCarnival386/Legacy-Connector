@@ -126,6 +126,24 @@ public final class CoremodSites1122 {
     public static final Site SKY_COLOR = CoremodSites.site("sky colour (1.12.2)", new Class<?>[] {LEGACY_WORLD},
             "net/minecraft/client/renderer/EntityRenderer.func_78466_h(F)V#after:astore 5").returns(LEGACY_VEC3D);
 
+    /**
+     * Forge's World.getSunBrightnessBody (client sky brightness, 1.21: ClientLevel.getSkyDarken), the 0.8 of its result {@code f * 0.8 + 0.2}: the hook
+     * answers the scale. Values: none.
+     */
+    public static final Site SKY_BRIGHTNESS_SCALE = CoremodSites.site("sky brightness scale", new Class<?>[0],
+            "net/minecraft/world/World.getSunBrightnessBody(F)F#const:0.8").returns(float.class);
+    /**
+     * The same method, the 0.2 floor of its result. The key names the first patched 0.2; the method has two (also in {@code cos * 2 + 0.2}), and the
+     * place is the floor of the result, the one coremods recorded under this key patch. Values: none.
+     */
+    public static final Site SKY_BRIGHTNESS_FLOOR = CoremodSites.site("sky brightness floor", new Class<?>[0],
+            "net/minecraft/world/World.getSunBrightnessBody(F)F#const:0.2").returns(float.class);
+
+    /** {@link #SKY_BRIGHTNESS_SCALE} and {@link #SKY_BRIGHTNESS_FLOOR}: the constant after the hooks. */
+    public static float skyBrightnessConstant(Site site, float value) {
+        return site.active() ? ((Number) site.modify(0, value)).floatValue() : value;
+    }
+
     /** EntityRenderer.updateLightmap, the call of {@code World.getSunBrightness}: the hook answers in its place (client). Values: the world. */
     public static final Site WORLD_BRIGHTNESS = CoremodSites.site("sun brightness of the lightmap (1.12.2)", new Class<?>[] {LEGACY_WORLD},
             "net/minecraft/client/renderer/EntityRenderer.func_78472_g(F)V#replace:func_72971_b(F)F").returns(float.class);

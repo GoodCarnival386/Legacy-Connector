@@ -407,6 +407,7 @@
     "ArmorLayerHiddenHookMixin",
     "ClientLevelViewHookMixin",
     "LightTextureBrightnessHookMixin",
+    "ClientLevelSkyDarkenHookMixin",
     "CameraZoomHookMixin",
     "ClientCoremodSitesMixin1710",
     "PlayerSwapLocalMixin",
