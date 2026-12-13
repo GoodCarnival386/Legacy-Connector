@@ -104,8 +104,12 @@ public final class MiscCompat {
         entity.igniteForSeconds(seconds);
     }
 
+    /**
+     * 1.20.1's {@code Item.getMaxDamage()}: the durability the item was built with, read from its own default components. Not through an
+     * {@code ItemStack}: mods that hook {@code ItemStack.getMaxDamage} and call this from the hook (per-stack durability built on the item's) would loop.
+     */
     public static int getMaxDamage(Item item) {
-        return item.getDefaultInstance().getMaxDamage();
+        return item.components().getOrDefault(net.minecraft.core.component.DataComponents.MAX_DAMAGE, 0);
     }
 
     public static net.minecraft.world.phys.AABB newAabb(BlockPos a, BlockPos b) {
