@@ -263,7 +263,7 @@ public final class LegacyJarInspector {
      * mods then depend on it with {@code required-after}. Its id is the string stored into {@code ModMetadata.modId} by the container's
      * constructor, and counts as installed since the container lives in this jar.
      */
-    private static void addCoreModContainerIds(ZipFile zip, LegacyJar jar) {
+    static void addCoreModContainerIds(ZipFile zip, LegacyJar jar) {
         try {
             Enumeration<? extends ZipEntry> entries = zip.entries();
             while (entries.hasMoreElements()) {
@@ -294,6 +294,14 @@ public final class LegacyJarInspector {
                                     jar.containerModIds.add(lastString);
                                 }
                                 lastString = null;
+                            }
+
+                            /** {@code MetadataCollection.from(...).getMetadataForId("<id>", null)}: CodeChickenCore's container takes its id from a ".info" file this way. */
+                            @Override
+                            public void visitMethodInsn(int opcode, String owner, String mname, String mdesc, boolean itf) {
+                                if (mname.equals("getMetadataForId") && lastString != null && !jar.containerModIds.contains(lastString)) {
+                                    jar.containerModIds.add(lastString);
+                                }
                             }
                         };
                     }
