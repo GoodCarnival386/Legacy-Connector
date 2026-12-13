@@ -196,7 +196,7 @@ public final class RecipeCompat {
         if (withContext != null) return (Recipe) invoke(withContext, serializer, id, json, net.neoforged.neoforge.common.conditions.ICondition.IContext.EMPTY);
         var m = legacy(serializer, "fromJson", net.minecraft.resources.ResourceLocation.class, com.google.gson.JsonObject.class);
         if (m != null) return (Recipe) invoke(m, serializer, id, json);
-        com.mojang.serialization.DataResult<Object> r = serializer.codec().codec().parse(com.mojang.serialization.JsonOps.INSTANCE, json);
+        com.mojang.serialization.DataResult<Object> r = serializer.codec().codec().parse(MigrateContext.registries().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE), json);
         return (Recipe) r.getOrThrow(msg -> new com.google.gson.JsonParseException(String.valueOf(msg)));
     }
 
