@@ -414,6 +414,15 @@ public final class Round6Compat {
         return poolEntries((net.minecraft.world.level.storage.loot.LootPool) pool);
     }
 
+    /** The mixin accessor {@code RandomizableContainerBlockEntity.lootTable} (a resource location in 1.20.1, a resource key in 1.21.1). */
+    public static net.minecraft.resources.ResourceLocation containerLootTableOf(Object be) {
+        return Round11Compat.containerLootTable((net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity) be);
+    }
+
+    public static void setContainerLootTableOf(Object be, net.minecraft.resources.ResourceLocation id) {
+        Round11Compat.setContainerLootTable((net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity) be, id);
+    }
+
     /** The setter of the mixin accessor {@code LootPool.entries}. */
     public static void setLootPoolEntries(Object pool, net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer[] entries) {
         setPoolEntries((net.minecraft.world.level.storage.loot.LootPool) pool, entries);

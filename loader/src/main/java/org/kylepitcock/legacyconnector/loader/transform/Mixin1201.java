@@ -274,11 +274,13 @@ final class Mixin1201 {
             "net/minecraft/world/entity/AreaEffectCloud.effects", "areaEffectCloudEffects",
             "net/minecraft/network/syncher/SynchedEntityData.itemsById", "synchedEntityDataItemsById",
             "net/minecraft/network/syncher/SynchedEntityData.lock", "synchedEntityDataLock",
-            "net/minecraft/world/level/storage/loot/LootPool.entries", "lootPoolEntries");
+            "net/minecraft/world/level/storage/loot/LootPool.entries", "lootPoolEntries",
+            "net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity.lootTable", "containerLootTableOf");
 
     /** The setters of {@link #REMOVED_INSTANCE_FIELDS} fields whose type 1.21.1 changed: "owner.field" to the {@code Round6Compat} helper (takes the instance, then the value). */
     private static final Map<String, String> REMOVED_INSTANCE_FIELD_SETTERS = Map.of(
-            "net/minecraft/world/level/storage/loot/LootPool.entries", "setLootPoolEntries");
+            "net/minecraft/world/level/storage/loot/LootPool.entries", "setLootPoolEntries",
+            "net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity.lootTable", "setContainerLootTableOf");
 
     /**
      * An abstract {@code @Accessor getX()} of a field in {@link #REMOVED_INSTANCE_FIELDS} cannot apply (Mixin fails with "No candidates", or the class is dropped and
