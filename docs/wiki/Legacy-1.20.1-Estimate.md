@@ -834,3 +834,23 @@ Open: a cache that survived `rm -rf .legacyconnector/cache` made a test game loa
   invoker's body now calls the helper, its call sites go to the helper directly, and the interface leaves its mixin config. An invoker
   without a value targets `invokeFoo`/`callFoo` as `foo`, as Mixin does.
 
+## 56. Status 2026-12-12: 1.20.1 mods on the native Curios, Caelus, Patchouli and GeckoLib builds
+
+The 1.20.1 and 1.21.1 APIs were compared with `libApiDiff` (Curios 5.14.1 to 9.6.1, Caelus 3.2.0 to 7.0.1, Patchouli 85 to 93, GeckoLib 4.8.6 to 4.9.6)
+and the changes without a row in `forward/1.20.1/lib-*.tsv` were added:
+
+- **Curios attached to a stack.** Mods attach a curio with `AttachCapabilitiesEvent<ItemStack>` or `initCapabilities` (`CuriosApi.createCurioProvider`).
+  Curios 9 asks NeoForge's item capability, which knew nothing of those providers; `CuriosCompat.registerCapabilities` answers it from them.
+- **Equip events.** `CurioEquipEvent`/`CurioUnequipEvent` are `CurioCanEquipEvent`/`CurioCanUnequipEvent`, their `Event.Result` is a `TriState`.
+- **Overrides Curios 9 does not call**: the ones by slot name (`canEquip(String, LivingEntity, ItemStack)` and the rest) and the tooltip methods
+  without a tooltip context.
+- **Modifier UUIDs.** A legacy UUID gives the same modifier id everywhere, so a modifier added as an object is found again by its UUID.
+- **Patchouli**: custom components and variable serializers get the method with the registry provider. **Caelus**: `RenderCapeEvent`, `canFly`.
+- **GeckoLib**: `MolangParser.setValue`/`setMemoizedValue`, `applyMolangQueries(animatable, time)`, `getPackedOverlay` and `renderInGui` without the
+  partial tick, `stopTriggeredAnimation`. An argument map entry `N>getter` in a bridge row reads an old parameter from a getter of new parameter N.
+
+- **Old hooks without a counterpart** are called through an interface the translator puts on the class (`mark:` and `self:` result entries of a bridge
+  row): a mod's own `SerializableDataTicket` gets a codec over its `encode`/`decode`, `ItemArmorGeoLayer.getVanillaArmorResource`/`getArmorBuffer`
+  overrides feed `getVanillaArmorBuffer`, and `curioAnimate` runs from a client tick listener that is only added when a mod has one.
+- **GeckoLib packets** built by hand or sent to a Forge `PacketTarget` use 4.9's payloads. Curios' data builders and equip triggers link; data
+  generators do not run in a game.

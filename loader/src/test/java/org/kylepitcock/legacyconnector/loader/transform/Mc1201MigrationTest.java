@@ -1720,6 +1720,117 @@ class Mc1201MigrationTest implements Opcodes {
         verify(effect);
     }
 
+    /** Curios 5 still called the overrides by slot name; Curios 9 only knows the SlotContext ones. */
+    @Test
+    void curioOverridesBySlotNameAreReachedFromTheSlotContextMethods() {
+        String item = "top/theillusivec4/curios/api/type/capability/ICurioItem";
+        String context = "Ltop/theillusivec4/curios/api/SlotContext;";
+        String living = "Lnet/minecraft/world/entity/LivingEntity;";
+        ClassNode c = cls("test/OldRing", "net/minecraft/world/item/Item");
+        c.interfaces.add(item);
+        method(c, ACC_PUBLIC, "curioTick", "(Ljava/lang/String;I" + living + "L" + STACK + ";)V").instructions.add(new InsnNode(RETURN));
+        MethodNode can = method(c, ACC_PUBLIC, "canEquip", "(Ljava/lang/String;" + living + "L" + STACK + ";)Z");
+        can.instructions.add(new InsnNode(ICONST_1));
+        can.instructions.add(new InsnNode(IRETURN));
+        MethodNode tooltip = method(c, ACC_PUBLIC, "getAttributesTooltip", "(Ljava/util/List;L" + STACK + ";)Ljava/util/List;");
+        tooltip.instructions.add(new VarInsnNode(ALOAD, 1));
+        tooltip.instructions.add(new InsnNode(ARETURN));
+
+        assertEquals(3, apply(c).bridges);
+        MethodNode tick = findDeclared(c, "curioTick", "(" + context + "L" + STACK + ";)V");
+        assertNotNull(tick);
+        for (String helper : new String[] {"slotId", "slotIndex", "wearer"}) assertNotNull(find(tick, MIGRATE + "CuriosCompat", helper), helper);
+        assertNotNull(findDeclared(c, "canEquip", "(" + context + "L" + STACK + ";)Z"));
+        assertNotNull(findDeclared(c, "getAttributesTooltip", "(Ljava/util/List;Lnet/minecraft/world/item/Item$TooltipContext;L" + STACK + ";)Ljava/util/List;"));
+        verify(c);
+    }
+
+    /** GeckoLib 4.9 hands the animation state to the molang hook: the animatable of a 4.8 override is read from it. */
+    @Test
+    void molangHookReadsTheAnimatableFromTheState() {
+        String model = "software/bernie/geckolib/model/GeoModel";
+        String animatable = "software/bernie/geckolib/animatable/GeoAnimatable";
+        String state = "software/bernie/geckolib/animation/AnimationState";
+        ClassNode c = cls("test/OldModel", model);
+        MethodNode old = method(c, ACC_PUBLIC, "applyMolangQueries", "(L" + animatable + ";D)V");
+        old.instructions.add(new VarInsnNode(ALOAD, 0));
+        old.instructions.add(new VarInsnNode(ALOAD, 1));
+        old.instructions.add(new VarInsnNode(DLOAD, 2));
+        old.instructions.add(new MethodInsnNode(INVOKESPECIAL, model, "applyMolangQueries", "(L" + animatable + ";D)V", false));
+        old.instructions.add(new InsnNode(RETURN));
+
+        assertEquals(1, apply(c).bridges);
+        MethodNode bridge = findDeclared(c, "applyMolangQueries", "(L" + state + ";D)V");
+        assertNotNull(bridge);
+        MethodInsnNode getter = find(bridge, state, "getAnimatable");
+        assertNotNull(getter);
+        assertEquals("()L" + animatable + ";", getter.desc);
+        assertNull(find(old, model, "applyMolangQueries"), "4.9 has no method of the old shape to call");
+        assertNotNull(find(old, MIGRATE + "GeckoCompat", "baseQueries"));
+        verify(c);
+    }
+
+    /** A 4.8 override's super call gets the partial tick 4.9 added from the animation state. */
+    @Test
+    void superHandleAnimationsTakesThePartialTickFromTheState() {
+        String model = "software/bernie/geckolib/model/GeoModel";
+        String state = "software/bernie/geckolib/animation/AnimationState";
+        String args = "Lsoftware/bernie/geckolib/animatable/GeoAnimatable;JL" + state + ";";
+        ClassNode c = cls("test/OldAnimatedModel", model);
+        MethodNode old = method(c, ACC_PUBLIC, "handleAnimations", "(" + args + ")V");
+        old.maxLocals = 5;
+        old.instructions.add(new VarInsnNode(ALOAD, 0));
+        old.instructions.add(new VarInsnNode(ALOAD, 1));
+        old.instructions.add(new VarInsnNode(LLOAD, 2));
+        old.instructions.add(new VarInsnNode(ALOAD, 4));
+        old.instructions.add(new MethodInsnNode(INVOKESPECIAL, model, "handleAnimations", "(" + args + ")V", false));
+        old.instructions.add(new InsnNode(RETURN));
+        apply(c);
+        assertEquals("(" + args + "F)V", find(old, model, "handleAnimations").desc);
+        assertNotNull(find(old, state, "getPartialTick"));
+        verify(c);
+    }
+
+    /** A mod's own data ticket has no codec: the layer makes one from its encode and decode, reached through an interface. */
+    @Test
+    void ownDataTicketAnswersWithACodec() {
+        String buffer = "Lnet/minecraft/network/FriendlyByteBuf;";
+        ClassNode c = cls("test/OldTicket", "software/bernie/geckolib/constant/dataticket/SerializableDataTicket");
+        method(c, ACC_PUBLIC, "encode", "(Ljava/lang/Object;" + buffer + ")V").instructions.add(new InsnNode(RETURN));
+        MethodNode decode = method(c, ACC_PUBLIC, "decode", "(" + buffer + ")Ljava/lang/Object;");
+        decode.instructions.add(new InsnNode(ACONST_NULL));
+        decode.instructions.add(new InsnNode(ARETURN));
+
+        assertEquals(1, apply(c).bridges);
+        assertTrue(c.interfaces.contains(MIGRATE + "GeckoTicket"));
+        MethodNode codec = findDeclared(c, "streamCodec", "()Lnet/minecraft/network/codec/StreamCodec;");
+        assertNotNull(codec);
+        assertNotNull(find(codec, MIGRATE + "GeckoCompat", "ticketCodec"));
+        verify(c);
+    }
+
+    /** The armor layer's protected buffer hook is called through an interface, so it becomes public; curioAnimate only gets its marker. */
+    @Test
+    void oldHooksWithoutACounterpartAreReachedThroughAnInterface() {
+        String hook = "(Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/client/renderer/RenderType;Lnet/minecraft/resources/ResourceLocation;Z)Lcom/mojang/blaze3d/vertex/VertexConsumer;";
+        ClassNode layer = cls("test/OldArmorLayer", "software/bernie/geckolib/renderer/layer/ItemArmorGeoLayer");
+        MethodNode buffer = method(layer, ACC_PROTECTED, "getArmorBuffer", hook);
+        buffer.instructions.add(new InsnNode(ACONST_NULL));
+        buffer.instructions.add(new InsnNode(ARETURN));
+        assertEquals(1, apply(layer).bridges);
+        assertEquals(ACC_PUBLIC, buffer.access);
+        assertTrue(layer.interfaces.contains(MIGRATE + "GeckoArmorBuffer"));
+        assertTrue(layer.methods.stream().anyMatch(m -> m.name.equals("getVanillaArmorBuffer")));
+        verify(layer);
+
+        ClassNode curio = cls("test/OldCurio", "net/minecraft/world/item/Item");
+        curio.interfaces.add("top/theillusivec4/curios/api/type/capability/ICurioItem");
+        method(curio, ACC_PUBLIC, "curioAnimate", "(Ljava/lang/String;ILnet/minecraft/world/entity/LivingEntity;L" + STACK + ";)V").instructions.add(new InsnNode(RETURN));
+        assertEquals(1, apply(curio).bridges);
+        assertTrue(curio.interfaces.contains(MIGRATE + "CurioItemAnimated"));
+        assertEquals(1, curio.methods.size());
+    }
+
     private static void verify(ClassNode c) {
         // structural check only (frames are not required for these straight-line methods at class version 17 when no branch exists)
         ClassWriter w = new ClassWriter(0);

@@ -1074,7 +1074,7 @@ public final class Mc1201Migration {
 
     /**
      * {@code =args}: the call keeps its name and receiver, its arguments are produced again from the old ones. The helper-name column lists one token per
-     * new parameter: {@code N} (old argument N unchanged), {@code true}/{@code false} (a new boolean constant), {@code 8.0F} (a new float constant), or {@code Class.method@a+b} (a static helper taking old arguments a and b, returning the new parameter),
+     * new parameter: {@code N} (old argument N unchanged), {@code true}/{@code false} (a new boolean constant), {@code 8.0F} (a new float constant), {@code N>getter} (a getter of old argument N), or {@code Class.method@a+b} (a static helper taking old arguments a and b, returning the new parameter),
      * and the helper-descriptor column is the new descriptor. The old arguments are spilled to fresh locals first, so any argument can be dropped, reordered or
      * converted (super constructors that lost an id, took a {@code Holder}...).
      */
@@ -1107,6 +1107,14 @@ public final class Mc1201Migration {
                     throw new IllegalStateException("=args float constant for non-float parameter " + j + " in " + call.owner + "." + call.name + call.desc);
                 }
                 il.add(new org.objectweb.asm.tree.LdcInsnNode(Float.parseFloat(tok.substring(0, tok.length() - 1))));
+                continue;
+            }
+            int getter = tok.indexOf('>');
+            if (getter > 0) {
+                // "N>getter": what a getter of old argument N answers
+                int i = Integer.parseInt(tok.substring(0, getter));
+                il.add(new VarInsnNode(Opcodes.ALOAD, slot[i]));
+                il.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, old[i].getInternalName(), tok.substring(getter + 1), "()" + now[j].getDescriptor(), false));
                 continue;
             }
             int at = tok.indexOf('@');
@@ -1230,6 +1238,12 @@ public final class Mc1201Migration {
             }
             MethodNode old = declared(node, b.oldName(), b.oldDesc());
             if (old == null || (old.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT)) != 0) continue;
+            if (b.ret() != null && (b.ret().startsWith("mark:") || b.ret().startsWith("self:"))) {
+                if (!h.isSubclassOf(node.name, b.owner()) && !h.reachesUnknown(node.name)) continue;
+                viaInterface(node, old, b);
+                c.bridges++;
+                continue;
+            }
             if (declared(node, b.newName(), b.newDesc()) != null) continue;
             if (!h.isSubclassOf(node.name, b.owner()) && !h.reachesUnknown(node.name)) continue;
             // a row of a nearer owner for the same old method wins (Mob.getLootTable is final in 1.21.1: a Mob subclass bridges getDefaultLootTable instead)
@@ -1246,6 +1260,37 @@ public final class Mc1201Migration {
             node.methods.add(bridge);
             c.bridges++;
         }
+    }
+
+    /**
+     * {@code mark:Interface} and {@code self:Helper.method:Interface} rows: the old method has no 1.21.1 counterpart it could be called from with converted
+     * arguments, so the layer calls it through an interface of the migrate package (its method must be public for that). With {@code self:} the 1.21.1 method is
+     * answered by the static helper, which gets the receiver and all new parameters (types of the library itself as Object: the layer does not compile against it).
+     */
+    private static void viaInterface(ClassNode node, MethodNode old, Bridge b) {
+        String[] parts = b.ret().split(":");
+        String itf = Mc1201Tables.HELPER_PACKAGE + parts[parts.length - 1];
+        if (!node.interfaces.contains(itf)) node.interfaces.add(itf);
+        old.access = old.access & ~(Opcodes.ACC_PROTECTED | Opcodes.ACC_PRIVATE) | Opcodes.ACC_PUBLIC;
+        if (parts[0].equals("mark") || declared(node, b.newName(), b.newDesc()) != null) return;   // the helper asks for every interface of the class
+        MethodNode out = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_SYNTHETIC, b.newName(), b.newDesc(), null, null);
+        out.visitVarInsn(Opcodes.ALOAD, 0);
+        StringBuilder desc = new StringBuilder("(Ljava/lang/Object;");
+        int slot = 1;
+        for (Type a : Type.getArgumentTypes(b.newDesc())) {
+            boolean known = a.getSort() != Type.OBJECT || a.getInternalName().startsWith("net/minecraft/") || a.getInternalName().startsWith("com/mojang/")
+                    || a.getInternalName().startsWith("java/");
+            desc.append(known ? a.getDescriptor() : "Ljava/lang/Object;");
+            out.visitVarInsn(a.getOpcode(Opcodes.ILOAD), slot);
+            slot += a.getSize();
+        }
+        int dot = parts[1].lastIndexOf('.');
+        out.visitMethodInsn(Opcodes.INVOKESTATIC, Mc1201Tables.HELPER_PACKAGE + parts[1].substring(0, dot), parts[1].substring(dot + 1),
+                desc.append(')').append(Type.getReturnType(b.newDesc()).getDescriptor()).toString(), false);
+        out.visitInsn(Type.getReturnType(b.newDesc()).getOpcode(Opcodes.IRETURN));
+        out.maxStack = Math.max(slot, 2);
+        out.maxLocals = slot;
+        node.methods.add(out);
     }
 
     /** A marked super call passing through this bridge goes on to the superclass instead of back into the old method. */
@@ -1346,6 +1391,16 @@ public final class Mc1201Migration {
             if (tok.startsWith("?")) {
                 il.add(new VarInsnNode(Opcodes.ALOAD, guardSlot[p]));
                 stack += 1;
+                continue;
+            }
+            int getter = tok.indexOf('>');
+            if (getter > 0) {
+                // "N>getter": what a getter of new parameter N answers (the old parameter became a part of the new one)
+                int k = Integer.parseInt(tok.substring(0, getter));
+                il.add(new VarInsnNode(Opcodes.ALOAD, slots[k]));
+                // the getter's return type is the bound of its generic: the old parameter's own type
+                il.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, newArgs[k].getInternalName(), tok.substring(getter + 1), "()" + oldArgs[p].getDescriptor(), false));
+                stack += oldArgs[p].getSize();
                 continue;
             }
             String helper = null;
