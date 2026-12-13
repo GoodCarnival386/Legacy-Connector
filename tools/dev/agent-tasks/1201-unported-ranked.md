@@ -7,7 +7,7 @@ Measured: 85 mods; 34 loads, 32 fails, 12 loads degraded, 4 stuck, 3 missing-dep
 | rank | mod (jar) | downloads | status | first failure / degraded | class |
 |---|---|---|---|---|---|
 | 1 | alexsmobs-1.22.9.jar | 15,995,515 | loads degraded | stand-ins: 0 class/11 method/1 field |  |
-| 2 | Steam_Rails-1.7.4-beta+forge-mc1.20.1.jar | 13,833,688 | fails | Create: Steam 'n' Rails (railways) has failed to load correctly :: java.lang.IllegalArgumentException: Illegal character in path at index 34: /Users/kylepitcock/IdeaProje | missing-class |
+| 2 | Steam_Rails-1.7.4-beta+forge-mc1.20.1.jar | 13,833,688 | fails | Create: Steam 'n' Rails (railways) has failed to load correctly :: java.lang.IllegalArgumentException: Illegal character in path at index 34: <main checkout>je | missing-class |
 | 3 | SpartanWeaponry-1.20.1-forge-3.2.1-all.jar | 13,689,068 | fails | Spartan Weaponry (spartanweaponry) has failed to load correctly :: java.lang.NoClassDefFoundError: net/minecraft/world/item/enchantment/LootBonusEnchantment | missing-class |
 | 4 | alexscaves-2.0.2.jar | 11,631,629 | fails | mixin crash: [21:48:42] [main/WARN] [mixin/]: Mixin alexscaves.mixins.json:SwampHutPieceMixin from mod alexscaves has multiple constructors, <init>(Lnet/minecraft/world/l | mixin |
 | 5 | SpartanShields-1.20.1-forge-3.1.1.jar | 10,907,325 | loads degraded | stand-ins: 0 class/3 method/0 field |  |
