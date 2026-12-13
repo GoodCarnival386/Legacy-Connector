@@ -230,6 +230,55 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertEquals(0, st.repair.dropped);
     }
 
+    private static final String MRV = "Lcom/llamalad7/mixinextras/injector/ModifyReturnValue;";
+    private static final String ATTACH = "(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EntityDimensions;F)Lnet/minecraft/world/phys/Vec3;";
+
+    @Test
+    void pureRenameTakesTheNewName_fireBlockTryCatchFire() {
+        String d = "(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;ILnet/minecraft/util/RandomSource;ILnet/minecraft/core/Direction;)V";
+        ClassNode n = mixin("m/FireMixin", "net/minecraft/world/level/block/FireBlock");
+        MethodNode h = handler(n, "onBurn", "(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;ILnet/minecraft/util/RandomSource;ILnet/minecraft/core/Direction;" + CI + ")V", "tryCatchFire" + d);
+        Mixin1201.Stats st = run(n);
+        AnnotationNode a = h.invisibleAnnotations.get(0);
+        assertEquals(List.of("checkBurnOut" + d), a.values.get(1));
+        assertEquals(0, st.repair.dropped);
+    }
+
+    @Test
+    void injectIntoReturnTypeThatChangedIsWrapped_boatMountedHeight() {
+        ClassNode n = mixin("m/BoatMixin", "net/minecraft/world/entity/vehicle/Boat");
+        handler(n, "onHeight", "(" + CIR + ")V", "getMountedHeightOffset()D");
+        Mixin1201.Stats st = run(n);
+        MethodNode w = find(n, "onHeight$mcc1201");
+        assertNotNull(w);
+        assertEquals(ATTACH.substring(0, ATTACH.indexOf(')')) + CIR + ")V", w.desc);
+        assertEquals(1, calls(w, "attachmentToHeight"));
+        assertEquals(1, calls(w, "heightToAttachment"));
+        assertEquals(1, calls(w, "propagateValue"));
+        assertEquals(0, st.repair.dropped);
+    }
+
+    @Test
+    void modifyReturnValueOfReturnTypeThatChangedIsWrapped_boatMountedHeight() {
+        ClassNode n = mixin("m/BoatMrv", "net/minecraft/world/entity/vehicle/Boat");
+        MethodNode m = new MethodNode(ACC_PRIVATE, "scale", "(D)D", null, null);
+        m.instructions.add(new VarInsnNode(DLOAD, 1));
+        m.instructions.add(new InsnNode(DRETURN));
+        m.maxLocals = 3;
+        m.maxStack = 2;
+        AnnotationNode a = new AnnotationNode(MRV);
+        a.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of("getMountedHeightOffset()D"))));
+        m.invisibleAnnotations = new ArrayList<>(List.of(a));
+        n.methods.add(m);
+        Mixin1201.Stats st = run(n);
+        MethodNode w = find(n, "scale$mcc1201");
+        assertNotNull(w);
+        assertEquals("(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EntityDimensions;F)Lnet/minecraft/world/phys/Vec3;", w.desc);
+        assertEquals(1, calls(w, "scale"));
+        assertEquals(0, st.repair.dropped);
+        assertTrue(w.invisibleAnnotations.contains(a));
+    }
+
     @Test
     void everyRowOfTheTableResolvesAgainstTheIndex() throws Exception {
         int rows = 0;

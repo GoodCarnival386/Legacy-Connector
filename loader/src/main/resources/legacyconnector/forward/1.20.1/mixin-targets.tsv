@@ -46,3 +46,9 @@ M	net/minecraft/world/item/enchantment/EnchantmentHelper	setEnchantments	(Ljava/
 M	net/minecraft/world/entity/player/Player	disableShield	(Z)V	()V	MixinTargetCompat.shieldDisabledByAxe@
 R	net/minecraft/world/inventory/GrindstoneMenu	removeNonCurses	removeNonCursesFrom
 M	net/minecraft/world/inventory/GrindstoneMenu	removeNonCurses	(Lnet/minecraft/world/item/ItemStack;II)Lnet/minecraft/world/item/ItemStack;	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;	0,MixinTargetCompat.zeroInt@,MixinTargetCompat.zeroInt@
+# --- G13: pure renames (R, no M row: the selector takes the new name) and value-type adapters (7th column old return type; flags retOld/retNew, see TargetRemap)
+R	net/minecraft/world/level/block/FireBlock	tryCatchFire	checkBurnOut
+R	net/minecraft/world/entity/Entity	getMountedHeightOffset	getPassengerAttachmentPoint
+R	net/minecraft/world/entity/Entity	getPassengersRidingOffset	getPassengerAttachmentPoint
+M	net/minecraft/world/entity/Entity	getMountedHeightOffset	()D	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EntityDimensions;F)Lnet/minecraft/world/phys/Vec3;		D	retOld=MixinTargetCompat.attachmentToHeight,retNew=MixinTargetCompat.heightToAttachment
+M	net/minecraft/world/entity/Entity	getPassengersRidingOffset	()D	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EntityDimensions;F)Lnet/minecraft/world/phys/Vec3;		D	retOld=MixinTargetCompat.attachmentToHeight,retNew=MixinTargetCompat.heightToAttachment

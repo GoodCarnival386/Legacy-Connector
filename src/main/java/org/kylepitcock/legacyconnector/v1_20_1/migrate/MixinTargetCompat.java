@@ -175,4 +175,25 @@ public final class MixinTargetCompat {
     public static boolean shieldDisabledByAxe() {
         return true;
     }
+
+    /** After an old handler of a value-adapted target ran: a cancelled old returnable hands its converted value to the real one (see {@code TargetRemap.Entry.valueAdapted}). */
+    public static void propagateValue(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Object> old,
+            org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Object> current, Object converted) {
+        if (old.isCancelled() && current.isCancellable() && converted != null) current.setReturnValue(converted);
+    }
+
+    /**
+     * 1.20.1's {@code getPassengersRidingOffset()} / {@code getMountedHeightOffset()} (a {@code double}: the height of the seat above the vehicle's feet) as 1.21.1's
+     * {@code getPassengerAttachmentPoint(...)} {@code Vec3}: its height. Null stays null (a {@code @Inject} at HEAD has no value yet).
+     */
+    public static Object attachmentToHeight(Object attachment) {
+        return attachment instanceof net.minecraft.world.phys.Vec3 v ? (Object) v.y : null;
+    }
+
+    /** The reverse of {@link #attachmentToHeight}: the handler's height replaces the height of the real attachment point (which keeps its horizontal offset, zero when there is none yet). */
+    public static Object heightToAttachment(Object height, Object original) {
+        if (!(height instanceof Number n)) return null;
+        net.minecraft.world.phys.Vec3 o = original instanceof net.minecraft.world.phys.Vec3 v ? v : net.minecraft.world.phys.Vec3.ZERO;
+        return new net.minecraft.world.phys.Vec3(o.x, n.doubleValue(), o.z);
+    }
 }
