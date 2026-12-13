@@ -402,7 +402,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
 
     /** The legacy {@code populate} of one chunk, then (unless a vanilla feature runs them in this dimension) the mods' world generators. */
     /** {@code -Dlegacyconnector.deferredGenApply=false}: wait for the chunk load (the old behaviour; for comparisons). */
-    private static final boolean APPLY_PENDING = !"false".equals(System.getProperty("legacyconnector.deferredGenApply")) && !"false".equals(System.getenv("LEGACYCONNECTOR_DEFERRED_GEN_APPLY"));
+    private static final boolean APPLY_PENDING = !"false".equals(org.kylepitcock.legacyconnector.core.flags.Flags.DEFERRED_GEN_APPLY.get());
 
     void populate(WorldGenLevel level, ChunkAccess chunk, boolean worldGenerators) {
         IChunkProvider provider = legacy();
