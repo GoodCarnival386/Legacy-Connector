@@ -466,4 +466,40 @@ public final class Forward164 {
         legacyconnector.v1_7_10.net.minecraft.server.MinecraftServer server = legacyconnector.v1_7_10.net.minecraft.server.MinecraftServer.getServer();
         if (server != null) server.setDifficultyForAllWorlds(legacyconnector.v1_7_10.net.minecraft.world.EnumDifficulty.getDifficultyEnum(difficulty));
     }
+
+    /** 1.6.4 {@code new NetServerHandler(server, connection, player)}: the 1.7.10 handler over the connection the 1.6.4 manager wraps (a mod's own manager: none). */
+    public static legacyconnector.v1_7_10.net.minecraft.network.NetworkManager connection(legacyconnector.v1_6_4.net.minecraft.network.INetworkManager manager) {
+        legacyconnector.v1_7_10.net.minecraft.network.NetworkManager connection =
+                manager instanceof org.kylepitcock.legacyconnector.v1_6_4.bridge.Manager164 m ? m.mcc$connection() : null;
+        return connection != null ? connection : legacyconnector.v1_7_10.net.minecraft.network.NetworkManager.MCC_DUMMY;
+    }
+
+    /** 1.6.4 {@code skullRenderer.func_82393_a(x, y, z, face, rotation, type, ownerName)}: 1.7.10 takes the owner's profile instead of the name. */
+    public static void renderSkull(legacyconnector.v1_7_10.net.minecraft.client.renderer.tileentity.TileEntitySkullRenderer renderer,
+            float x, float y, float z, int face, float rotation, int type, String owner) {
+        renderer.func_152674_a(x, y, z, face, rotation, type, owner == null || owner.isEmpty() ? null : profile(owner));
+    }
+
+    /** 1.6.4 {@code RenderManager.field_96451_i}: the living entity under the crosshair (1.7.10 keeps any entity there). */
+    public static legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase pointedLiving(
+            legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager manager) {
+        return manager.field_147941_i instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase living ? living : null;
+    }
+
+    /** 1.6.4 {@code Minecraft.pointedEntityLiving}: the pointed entity when it is a living one. */
+    public static legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase pointedEntityLiving(legacyconnector.v1_7_10.net.minecraft.client.Minecraft mc) {
+        return legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$pointedEntity(mc)
+                instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase living ? living : null;
+    }
+
+    /** 1.6.4 {@code gameSettings.chatVisibility}: 0 shown, 1 commands only, 2 hidden (1.7.10: an enum with the same ids). */
+    public static int chatVisibility(legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings settings) {
+        var v = legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.mcc$get$chatVisibility(settings);
+        return v == null ? 0 : v.getChatVisibility();
+    }
+
+    public static void setChatVisibility(legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings settings, int id) {
+        legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.mcc$set$chatVisibility(settings,
+                legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.EnumChatVisibility.getEnumChatVisibility(id));
+    }
 }
