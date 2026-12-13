@@ -1,0 +1,7 @@
+# STARTUP SMOKE (c): small 1.12.2 set, no mod may fail to load; block/item/entity counts are compared with the baseline
+1.12.2 Baubles-1.12-1.5.2
+1.12.2 CodeChickenLib-1.12.2-3.2.3.358
+1.12.2 RedstoneFlux-1.12-2.1.1.1
+1.12.2 CoFHCore-1.12.2-4.6.6.1
+1.12.2 Patchouli-1.0-23.6
+1.12.2 Quark-r1.6-179
