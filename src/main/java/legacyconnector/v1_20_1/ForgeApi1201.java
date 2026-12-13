@@ -160,6 +160,21 @@ public final class ForgeApi1201 {
     }
 
     /**
+     * {@code Method.invoke} in mod code: a method a reflective lookup answered with a stand-in of
+     * {@link org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveAdapters1201} is static and takes the receiver as its first argument.
+     */
+    public static Object methodInvoke(java.lang.reflect.Method method, Object target, Object... args)
+            throws IllegalAccessException, java.lang.reflect.InvocationTargetException {
+        if (org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveAdapters1201.isAdapter(method)) {
+            Object[] all = new Object[(args == null ? 0 : args.length) + 1];
+            all[0] = target;
+            if (args != null) System.arraycopy(args, 0, all, 1, args.length);
+            return method.invoke(null, all);
+        }
+        return method.invoke(target, args);
+    }
+
+    /**
      * {@code Class.getConstructor} in mod code: a Minecraft constructor that 1.20.1 had public and 1.21.1 made private ({@code ResourceLocation(String,
      * String)}, replaced by factories) is still handed out to reflective callers, made accessible, instead of a NoSuchMethodException.
      */
