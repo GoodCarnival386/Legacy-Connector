@@ -444,6 +444,21 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     @Test
+    void removedCacheableFunctionNoneIsProducedByAHelperNotNull() {
+        // Botania's PureDaisyRecipe.Serializer reads CommandFunction.CacheableFunction.NONE (moved class, field removed)
+        ClassNode c = cls("test/Mod", "java/lang/Object");
+        String cf = "Lnet/minecraft/commands/CacheableFunction;";
+        MethodNode m = method(c, ACC_PUBLIC | ACC_STATIC, "none", "()" + cf);
+        m.instructions.add(new FieldInsnNode(GETSTATIC, "net/minecraft/commands/CacheableFunction", "NONE", cf));
+        m.instructions.add(new InsnNode(ARETURN));
+        assertEquals(1, apply(c).fields);
+        MethodInsnNode call = (MethodInsnNode) m.instructions.getFirst();
+        assertEquals(INVOKESTATIC, call.getOpcode());
+        assertEquals("noCacheableFunction", call.name);
+        assertEquals("()" + cf, call.desc);
+    }
+
+    @Test
     void removedConventionTagFieldBecomesNameLookup() {
         ClassNode c = cls("test/Mod", "java/lang/Object");
         String tag = "Lnet/minecraft/tags/TagKey;";
