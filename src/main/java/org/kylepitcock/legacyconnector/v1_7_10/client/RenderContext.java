@@ -1295,8 +1295,38 @@ public final class RenderContext {
      * alpha blended it covered the slot and its neighbours with black squares and starbursts.
      */
     private static RenderType stated(State s, RenderType chosen) {
+        return stated(s, chosen, null);
+    }
+
+    /**
+     * The render type for geometry that user vertex attributes feed (core/glsl/UserAttributes: glVertexAttribPointer draws straight to a mesh of
+     * its own format): the type the current state would pick for textured entity-style geometry, with the program wrapper {@code program} applied.
+     * Flushes the batched geometry first so the draw keeps its order.
+     */
+    public static RenderType userAttributeType(java.util.function.UnaryOperator<RenderType> program) {
+        flushPending();
+        State s = st();
+        ResourceLocation texture = s.texture2d ? s.texture : WHITE_TEXTURE;
+        RenderType base;
+        if (s.blend && s.additiveAlpha) base = LegacyRenderTypes.additiveAlpha(texture, s.depthTest);
+        else if (s.blend && s.additive) base = LegacyRenderTypes.additiveCutout(texture);
+        else if (s.blend) base = s.cull ? RenderType.entityTranslucentCull(texture) : RenderType.entityTranslucent(texture);
+        else base = s.cull ? RenderType.entityCutout(texture) : RenderType.entityCutoutNoCull(texture);
+        return stated(s, base, program);
+    }
+
+    /** The colour legacy code set last (glColor): the default of a vertex colour the arrays do not carry. */
+    public static void colorNow(float[] out) {
+        State s = st();
+        out[0] = s.r;
+        out[1] = s.g;
+        out[2] = s.b;
+        out[3] = s.a;
+    }
+
+    private static RenderType stated(State s, RenderType chosen, java.util.function.UnaryOperator<RenderType> program) {
         // a mod's own shader program is bound (GL20.glUseProgram): the geometry draws through it (docs/wiki/Rendering.md, "Legacy shader programs")
-        final RenderType base = org.kylepitcock.legacyconnector.core.glsl.LegacyProgramTypes.wrap(chosen);
+        final RenderType base = program != null ? program.apply(chosen) : org.kylepitcock.legacyconnector.core.glsl.LegacyProgramTypes.wrap(chosen);
         Frame frame=s.frames.peek();boolean exactDepthState=frame!=null&&frame.exactDepthState;
         // Untextured world glows (AM2's lectern rays) must not occlude geometry behind their transparent edges.
         boolean depthState = (gui(s) != null || exactDepthState || itemMask(s, s.depthFunc)) && !(s.depthFunc == 515 && s.depthWrite && s.colorWrite == 0xF)
