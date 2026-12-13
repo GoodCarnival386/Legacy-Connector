@@ -155,6 +155,8 @@ final class ItemCallbacksB173 {
 
     static float attackDamageBonus(legacyconnector.vb1_7_3.net.minecraft.item.Item item,
             legacyconnector.vb1_7_3.net.minecraft.entity.Entity target, float strength) {
+        // Beta had no cooldown: combat.legacyAttacks (on) deals the item's whole bonus on every hit
+        if (org.kylepitcock.legacyconnector.core.LegacyConfig.legacyAttacks()) strength = 1F;
         return (item.getAttackDamage(target) - 1F) * (0.2F + strength * strength * 0.8F);
     }
 
