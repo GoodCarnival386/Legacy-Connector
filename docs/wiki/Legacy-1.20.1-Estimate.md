@@ -374,6 +374,14 @@ What each bridged library needed (measured with `libApiDiff` and `gap1201 -Pgap.
   renderer draws the block entity. Architectury `DeferredRegister.create(modId, Registries.ENCHANTMENT)` and `RegistrarManager.get(Registries.ENCHANTMENT)` get the
   layer's legacy enchantment registry (`ArchitecturyRegistryCompat`, put into Architectury's table of custom registries), whose entries become data pack enchantments
   the way Forge registrations do. None of these was checked in a game client.
+- **Corpus runs, continued (2026-12-13).** AzureLib's NeoForge 1.21.1 build moved its classes under `mod/azure/azurelib/common/`: `lib-classes.tsv` renames
+  the 528 classes (generated from the class lists of the 1.20.1 and 1.21.1 jars). A dedicated server cannot load client classes, and the JVM verifier loads a
+  class to check an assignment, so a common helper class that also holds client code fails every call into it there: `Round3Compat`'s model helpers moved
+  to `Round3ClientCompat`, and `ServerLinkage1201Test` links every helper class without the client classes. Architectury 9 sent all packets over one channel,
+  so a 1.20.1 mod's server never declared the ids it sends, and Architectury 13 has a payload type per id: `ArchitecturyNetCompat` sends an id the server does
+  not know over the layer's own payload, and the client hands it to the receiver the mod registered there (without Architectury's packet transformers).
+  A tag that includes the Forge tag of its own name names itself once Forge tags are `c:` tags, which overflows 1.21.1's tag sorter: the converter drops
+  that entry. The server runs used no client; none of this was checked in a game client.
 - **Cloth Config 11 to 15, Resourceful Lib/Config, Puzzles Lib, Jade, The One Probe, Citadel, Moonlight, Blueprint** are in the skip table (same mod ids) but have no rewrites: their API diffs were not measured (`libApiDiff` is the tool). Bookshelf has no Modrinth NeoForge file.
 
 Measurement (10 content jars of the corpus that need Architectury/Curios/Patchouli, `gap1201 -Pgap.translate=true`): unresolved symbols **845** with no library jars on the target list (every library class missing) to **702**

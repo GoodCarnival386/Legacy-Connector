@@ -42,6 +42,8 @@ public final class Forge1201Runtime {
         modIds.remove("");
         LOG.info("Forge 1.20.1 facades active for {} mod(s): {}", modIds.size(), modIds);
         modBus.addListener(Forge1201Runtime::onRegisterCapabilities);
+        // packets of 1.20.1 Architectury mods to clients whose ids the server never declared
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.ArchitecturyNetCompat.install();
         modBus.addListener(Forge1201Runtime::onLoadComplete);
         modBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent e) -> LoadGuard1201.loadingDone());
         // Forge filled @ObjectHolder fields after each registry's event

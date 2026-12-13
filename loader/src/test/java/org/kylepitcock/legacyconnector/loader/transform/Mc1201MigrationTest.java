@@ -1983,4 +1983,31 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals("(L" + create + ";Ljava/lang/Object;Z)L" + create + ";", dropped.desc);
         assertEquals("(Ljava/lang/Object;)V", find(init, rl, "<init>").desc);
     }
+
+    /** Architectury 9's sends to clients go to the helper that falls back to the layer's carrier when the server never declared the id. */
+    @Test
+    void architecturySendsToClientsGoThroughTheHelper() {
+        String nm = "dev/architectury/networking/NetworkManager";
+        String buf = "Lnet/minecraft/network/FriendlyByteBuf;";
+        String rl = "Lnet/minecraft/resources/ResourceLocation;";
+        ClassNode user = cls("test/Sender", "java/lang/Object");
+        MethodNode m = method(user, ACC_PUBLIC | ACC_STATIC, "send", "(Lnet/minecraft/server/level/ServerPlayer;Ljava/lang/Iterable;" + rl + buf + ")V");
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new VarInsnNode(ALOAD, 2));
+        m.instructions.add(new VarInsnNode(ALOAD, 3));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, nm, "sendToPlayer", "(Lnet/minecraft/server/level/ServerPlayer;" + rl + buf + ")V", false));
+        m.instructions.add(new VarInsnNode(ALOAD, 1));
+        m.instructions.add(new VarInsnNode(ALOAD, 2));
+        m.instructions.add(new VarInsnNode(ALOAD, 3));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, nm, "sendToPlayers", "(Ljava/lang/Iterable;" + rl + buf + ")V", false));
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxStack = 3;
+        m.maxLocals = 4;
+
+        apply(user);
+
+        String helper = "org/kylepitcock/legacyconnector/v1_20_1/migrate/ArchitecturyNetCompat";
+        assertEquals("(Lnet/minecraft/server/level/ServerPlayer;" + rl + buf + ")V", find(m, helper, "sendToPlayer").desc);
+        assertEquals("(Ljava/lang/Iterable;" + rl + buf + ")V", find(m, helper, "sendToPlayers").desc);
+    }
 }
