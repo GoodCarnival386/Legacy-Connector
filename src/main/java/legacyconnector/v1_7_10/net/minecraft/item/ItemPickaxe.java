@@ -13,7 +13,7 @@ public class ItemPickaxe extends ItemTool {
     }
 
     protected ItemPickaxe(Item.ToolMaterial material) {
-        super(1.0F, material, effectiveBlocks);
+        super(2.0F, material, effectiveBlocks);
     }
 
     /** 1.7.10 coremods answered a pickaxe's speed themselves (vanilla pickaxes: the modern item's speed, which asks them too). */
