@@ -722,6 +722,8 @@ Besides the offline resource check above, the layer records broken content while
 | `no_lang_name` | the display name equals the raw translation key (blocks, items, entity types) | client, same event |
 | `dropped_recipe` | a generated recipe was left out because an ingredient is a missing item (or its translation threw) | `RecipeBridge`, `RecipeBridge1122` (client and server) |
 | `nbt_failure` | a legacy tile entity or entity threw (or produced a tag the chunk writer rejects) while saving its NBT; the chunk saved normally with that object's last good data | `NbtSaveGuard` (hosts of every version; server) |
+| `dropped_data` | a data pack registry entry (damage type, biome, feature...) of a translated 1.20.1 mod that Minecraft 1.21.1 cannot decode was left out, with the entries that reference it, so that the registry load (and the world) survives; the reason is in the detail | `RegistryDataLoaderContainmentMixin`, `DataContainment1201` |
+| `shader_fallback` | a core shader of a translated 1.20.1 mod was replaced by a no-op program so that the resource reload completes | `ShaderContainmentMixin` |
 
 Only plain vanilla-loader models are scanned for textures; models that draw by code (legacy renderers, wrappers) are not asked. Blocks with more than 64 states are sampled.
 
@@ -730,7 +732,7 @@ Section format (one `census` line per mod with registry counts, a `problems` lin
 ```
 Runtime problems (written 2026-11-16T12:00:00; ...)
   census examplemod: blocks=12 blocks_with_model=11 block_entities=2 block_entities_with_renderer=1 entities=3 entities_with_renderer=3 items=30 items_with_model=29
-  problems examplemod: missing_texture=1 missing_model=0 no_item_model=1 no_block_model=1 no_lang_name=0 dropped_recipe=2 nbt_failure=0 total=5
+  problems examplemod: missing_texture=1 missing_model=0 no_item_model=1 no_block_model=1 no_lang_name=0 dropped_recipe=2 nbt_failure=0 dropped_data=0 shader_fallback=0 total=5
     missing_texture examplemod:thing#facing=north: a face uses the missing texture
     dropped_recipe examplemod:gizmo: an ingredient cannot be expressed (missing item or empty ore name)
 total: 5 problem(s) in 1 mod(s)
@@ -754,3 +756,11 @@ total: 5 problem(s) in 1 mod(s)
 - **Where things land** (`run-survey-main/` beside the main checkout, gitignored): `results/<mc>/<jar>.json` (raw evidence per jar), `shots/<mc>/` (JPEG q90 per mod), `client-rows.json` (the rated rows), `game/` (the client's run directory and `logs/latest.log`, `last-batch.log` the previous batch's log). The scripts are copied to `run-survey-main/tools` at start, so removing a worktree does not stop a run.
 - **Apply**: `python tools/survey/apply.py [--all|--mc 1.12.2] [--dry]` rates the evidence and merges source "client" rows into `docs/data/mods.json` (idempotent; the driver runs it every ~50 jars and at the end; maintainer and player entries are never touched; "loads"/unknown results add nothing). Rating: `works` = content present and nothing wrong; `partial` = a placement or spawn threw, missing texture/model or error log lines for the mod, missing-texture magenta or nothing visible in its shot; `fails` = a load phase failed with nothing to show, or the jar alone crashes the client before the world; `crashes` = the client crashed while showing its sample.
 - **Method.** One real client (the `runScreenshotTest` control session, perf mods included, `--noperf` opts out) loads 30-60 jars at once into one superflat world, the translation cache is reused between batches, and a batch that never reaches the world is bisected down to the jar. Library jars listed in `libs.txt` are added to every batch. `enumerate.js` reads the registries once per batch (namespace to jar from `legacyconnector-report.txt`); per mod `showcase.js.tpl` runs once on the server thread (clears the stage, places up to 27 sampled blocks or spawns up to 12 entity types) and one control `shot` follows; all commands of a batch are queued as control files, so there are no per-item waits. The latest.log is scanned per namespace (missing texture/model lines, exceptions with the mod's packages in the stack) and each shot is compared with the empty stage (changed pixels, missing-texture magenta).
+
+## 1.20.1 data census (codec validation without the game)
+
+`./gradlew codecCensus1201 -PcensusJars=<dir of 1.20.1 jars> [-PcensusMode=raw] [-PcensusLimit=n]` converts the data of every jar with `DataConverter1201`, then decodes it with the
+1.21.1 codecs: data pack registries through the game's `RegistryDataLoader` (per element), recipes/advancements/loot tables/item modifiers/predicates/tags per file, and
+core shader stage references. Mod content is stubbed by id; errors naming mod ids or types are counted as "needs mod". Output: `build/devtools/census1201/summary.md` (per type: ok, failing,
+needs mod, top error shapes with file and mod counts) and `results.tsv`. Regression fixtures: `RegistryKillersTest` (loader). Containment of what still fails at run time:
+`RegistryDataLoaderContainmentMixin` (registry elements of legacy mods are dropped with their dependents, `dropped_data`) and `ShaderContainmentMixin` (`shader_fallback`).
