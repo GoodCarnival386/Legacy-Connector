@@ -561,6 +561,18 @@ public final class MiscCompat {
         return registerLate(registry, ResourceLocation.parse(name), value);
     }
 
+    /** A 1.20.1 state's values ({@code ImmutableMap}) as the map a 1.21.1 state is built with (custom {@code BlockState}/{@code FluidState} constructors). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap stateValueMap(com.google.common.collect.ImmutableMap values) {
+        return values == null ? null : new it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap(values);
+    }
+
+    /** The values a 1.21.1 {@code StateDefinition.Factory} is called with, as the {@code ImmutableMap} a 1.20.1 state constructor takes. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static com.google.common.collect.ImmutableMap immutableStateValues(it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap values) {
+        return values == null ? null : com.google.common.collect.ImmutableMap.copyOf((java.util.Map) values);
+    }
+
     private static volatile java.lang.reflect.Field serializerIds;
 
     /**

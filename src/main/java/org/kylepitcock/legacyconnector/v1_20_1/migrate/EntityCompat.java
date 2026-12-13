@@ -117,6 +117,12 @@ public final class EntityCompat {
         return ImmutableMap.copyOf(state.getValues());
     }
 
+    /** {@code StateHolder.getValues()} (any state, fluid states too): an {@code ImmutableMap} in 1.20.1. */
+    public static ImmutableMap<net.minecraft.world.level.block.state.properties.Property<?>, Comparable<?>> holderValues(
+            net.minecraft.world.level.block.state.StateHolder<?, ?> state) {
+        return ImmutableMap.copyOf(state.getValues());
+    }
+
     public static UUID uuidFromString(String s) {
         return UUID.fromString(s.length() == 32 ? s.replaceFirst("(\\p{XDigit}{8})(\\p{XDigit}{4})(\\p{XDigit}{4})(\\p{XDigit}{4})(\\p{XDigit}+)", "$1-$2-$3-$4-$5") : s);
     }
