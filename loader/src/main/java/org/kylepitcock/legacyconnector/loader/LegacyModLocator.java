@@ -1294,12 +1294,14 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         }
     }
 
-    private static Map<String, ClassInfo> scanPeers(LegacyJarTransformer transformer, List<LegacyJar> legacy, LegacyVersion version, List<LibraryBridges.Bridge> bridges) {
+    static Map<String, ClassInfo> scanPeers(LegacyJarTransformer transformer, List<LegacyJar> legacy, LegacyVersion version, List<LibraryBridges.Bridge> bridges) {
         org.kylepitcock.legacyconnector.loader.transform.PeerClasses out = new org.kylepitcock.legacyconnector.loader.transform.PeerClasses();
         // Scan member signatures using original names of all available providers; otherwise a
         // peer's return type can be remapped to an optional shim even though the real API is present.
         Set<String> owned = new HashSet<>();
-        if (version == LegacyVersion.V1_12_2) for (LegacyJar jar : legacy) {
+        // every version (it was 1.12.2 only): a 1.7.10 ProjectRed Base scanned without the real CodeChickenLib's class names had its
+        // MCDataOutput return types mapped to the shim copy, and the jars calling it were linked against that descriptor (NoSuchMethodError)
+        for (LegacyJar jar : legacy) {
             if (jar.version != version || skipReason(jar) != null || LibraryBridges.replacing(jar, bridges) != null
                     || LibraryBridges.obsoleteReason(jar) != null) continue;
             try {
