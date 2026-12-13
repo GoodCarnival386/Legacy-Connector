@@ -54,10 +54,14 @@ Some old libraries and mods have modern replacements. **To use a bridge, install
 | If a legacy mod needs... | Install this modern mod | What you get |
 | --- | --- | --- |
 | Baubles | **Curios** | Bauble items go in Curios slots |
-| NotEnoughItems or JEI (1.12.2) | **JEI** | The old mods' recipe pages show up in JEI |
+| NotEnoughItems or JEI (1.12.2) | **JEI** or **EMI** | The old mods' recipe pages show up in JEI. With EMI and no JEI, NotEnoughItems recipe pages show up in EMI |
 | Waila | **Jade** | Old mods' tooltips show in Jade |
 | Patchouli (1.12.2) | **Patchouli** | Old mods' guide books open in Patchouli |
 | Forestry add-ons (1.7.10) | **Forestry Community Edition** | Gendustry, Magic Bees and other add-ons: their bees, mutations, machine recipes and backpacks become Forestry content |
+| RPLE colored lights (1.7.10) | **Colorful Lighting** | RPLE itself is not loaded. The light colors from your `config/rple` files, your RPLE jar and the mods that register colors become Colorful Lighting's colors |
+| Fluidlogged API (1.12.2) | nothing, built in | Old blocks that hold water use the game's own waterlogging |
+| Farmer's Delight Legacy add-ons (1.12.2) | **Farmer's Delight** | Old add-ons' cooking pot and cutting board recipes, heat sources and knives go into the modern mod. They need the Farmer's Delight Legacy jar as an API library, as for Tinkers' below |
+| Twilight Forest add-ons (1.12.2) | **Twilight Forest** | Old add-ons use the modern mod. They need the Twilight Forest 1.12.2 jar as an API library, as for Tinkers' below |
 | CoFH RF / Redstone Flux | nothing, built in | Old machines and modern cables connect (1 RF = 1 FE) |
 | MixinBooter (1.12.2) | nothing, built in | Mods that need it just work |
 | CraftTweaker add-ons (1.12.2) | **CraftTweaker** | Old add-ons' commands and recipe changes work with it |
@@ -87,6 +91,8 @@ Don't want a bridge? Turn it off in `config/legacyconnector.properties` with `br
 | 1.19.2, 1.18.2, 1.16.5 | | Planned | Built on top of the 1.20.1 pipeline ([plan](docs/wiki/Legacy-1.16-1.19-Plan.md)) |
 
 Not planned: 1.8 to 1.11.2, and the Alpha/early-Beta jar-mod era.
+
+**Forge 1.20.1 mods that cannot load.** A 1.20.1 mod that throws while it loads is left out and named in `logs/legacyconnector-report.txt`, and the game starts without it; it is skipped on the next launch. Failures in a mod's constructor still stop that launch. When a 1.20.1 library has a NeoForge 1.21.1 build (GeckoLib, Curios, Architectury, Pehkui and others), install that build: the report says for each dependency whether it is bridged, translated or missing. This is new and has had little testing in game.
 
 More detail:
 - Per-mod results: the [compatibility site](https://kylebeep.github.io/Legacy-Connector/).
@@ -139,6 +145,7 @@ Settings are in `config/legacyconnector.properties`. The file is written with de
 | `worldgen.modernDimensionTerrain` | `false` | `eligible`: 1.7.10 mod dimensions built on the standard height noise get modern terrain, blended smoothly across biome borders; `true`: every mod dimension (map-driven ones lose their shape); `false`: none ([details](docs/wiki/Mod-Dimensions.md#modern-terrain-for-mod-dimensions)) |
 | `dimensions.names`, `biomes.names`, `blocks.names` | `default` | Readable names for numbered legacy content: dimensions such as `lotr:middle_earth`, biomes, unreadable block/item ids (`modid:legacy:name` entries; old ids keep working; every start writes the resolved table to `config/legacyconnector/names.txt`, [details](docs/wiki/Name-Mappings.md)) |
 | `villages.legacyBuildings` | `true` | Legacy village buildings join the vanilla village pools |
+| `oreDictionary.sameThings` | `false` | `true`: a legacy mod's plant, sapling, leaves, log, planks, food or seed shares a tag with another mod's item of the same kind and name, and legacy recipes take any of them ([details](docs/wiki/Recipes.md#the-same-thing-from-different-mods)) |
 | `modernizeTextures` | `true` | Swap old vanilla art inside legacy textures for the modern vanilla textures |
 
 Every key (textures, ore backgrounds, world height, coremods, energy rates, `perf.*` switches, ...) is documented on the [Configuration](docs/wiki/Configuration.md) page.
@@ -266,6 +273,7 @@ The full technical documentation starts at the [wiki home](docs/wiki/Home.md).
 
 - Beta 1.7.3 support: contributed and maintained by Zekken01.
 - Palladium and its addon packs on Forge 1.20.1: contributed by kentvillamor08.
+- The Forestry, colored light, EMI and Fluidlogged bridges, many coremod hooks and the legacy rendering work: contributed by maxgamer134.
 - Thanks to everyone who tests mods and reports what works on the [compatibility site](https://kylebeep.github.io/Legacy-Connector/) and in the issues.
 
 ## Star history

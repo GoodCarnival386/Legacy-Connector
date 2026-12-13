@@ -155,6 +155,7 @@ public final class LegacyConnector {
             java.util.Set<String> forge1201 = new java.util.HashSet<>(java.util.Arrays.asList(Flags.FORGE1201_MODS.get("").split(",")));
             forge1201.remove("");
             org.kylepitcock.legacyconnector.core.Quarantine.install(forge1201);
+            if (!forge1201.isEmpty()) org.kylepitcock.legacyconnector.v1_20_1.migrate.FailureAttribution1201.install(modBus);
         }
         org.kylepitcock.legacyconnector.core.SilentFailureChecks.register();
         org.kylepitcock.legacyconnector.core.SelfTestWatchdogGuard.register();
