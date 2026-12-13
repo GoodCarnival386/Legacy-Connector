@@ -233,6 +233,9 @@ com/mojang/serialization/DataResult	getOrThrow	(ZLjava/util/function/Consumer;)L
 net/minecraft/nbt/NbtIo	readCompressed	(Ljava/io/InputStream;)Lnet/minecraft/nbt/CompoundTag;	ApiCompat	readCompressed	-
 net/minecraft/nbt/NbtIo	readCompressed	(Ljava/io/File;)Lnet/minecraft/nbt/CompoundTag;	ApiCompat	readCompressed	-
 net/minecraft/nbt/NbtIo	writeCompressed	(Lnet/minecraft/nbt/CompoundTag;Ljava/io/File;)V	ApiCompat	writeCompressed	-
+net/minecraft/nbt/NbtIo	parseCompressed	(Ljava/io/File;Lnet/minecraft/nbt/StreamTagVisitor;)V	ApiCompat	parseCompressed	-
+net/minecraft/nbt/NbtIo	parseCompressed	(Ljava/io/File;Lnet/minecraft/nbt/StreamTagVisitor;Lnet/minecraft/nbt/NbtAccounter;)V	ApiCompat	parseCompressed	-
+net/minecraft/nbt/NbtIo	parseCompressed	(Ljava/io/InputStream;Lnet/minecraft/nbt/StreamTagVisitor;)V	ApiCompat	parseCompressed	-
 net/minecraft/nbt/NbtIo	read	(Ljava/io/File;)Lnet/minecraft/nbt/CompoundTag;	ApiCompat	read	-
 net/minecraft/nbt/NbtIo	write	(Lnet/minecraft/nbt/CompoundTag;Ljava/io/File;)V	ApiCompat	write	-
 net/minecraft/network/FriendlyByteBuf	writeItemStack	(Lnet/minecraft/world/item/ItemStack;Z)Lnet/minecraft/network/FriendlyByteBuf;	ApiCompat	writeItemStack	-

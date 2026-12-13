@@ -1861,4 +1861,23 @@ class Mc1201MigrationTest implements Opcodes {
             assertEquals("(L" + packet + ";)I", h.desc);
         }
     }
+
+    /** {@code NbtIo.parseCompressed(File, StreamTagVisitor)} (ShinColle-kai, #486): 1.21.1 only reads paths with an accounter. */
+    @Test
+    void nbtParseCompressedOfAFileGoesToTheHelper() {
+        ClassNode c = cls("test/Reader", "java/lang/Object");
+        MethodNode m = method(c, ACC_PUBLIC | ACC_STATIC, "read", "()V");
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, "net/minecraft/nbt/NbtIo", "parseCompressed", "(Ljava/io/File;Lnet/minecraft/nbt/StreamTagVisitor;)V", false));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, STACK, "appendEnchantmentNames", "(Ljava/util/List;Lnet/minecraft/nbt/ListTag;)V", false));
+        m.instructions.add(new InsnNode(RETURN));
+
+        apply(c);
+
+        assertNotNull(find(m, MIGRATE + "ApiCompat", "parseCompressed"));
+        assertNotNull(find(m, MIGRATE + "Round17Compat", "appendEnchantmentNames"));
+    }
 }
