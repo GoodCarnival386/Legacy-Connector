@@ -378,8 +378,52 @@ public final class BlockSelfTest {
         StringBuilder ib = new StringBuilder();
         itemProblems.forEach((k, v) -> ib.append("\n  ").append(k).append(": ").append(v));
         LOG.info("ITEM SELF TEST: {} items with problems{}", itemProblems.size(), ib);
-        LOG.info("TAB SELF TEST:{}", org.kylepitcock.legacyconnector.v1_7_10.bridge.CreativeTabBridge.mcc$selfTest());
+        LOG.info("TAB SELF TEST:{}", org.kylepitcock.legacyconnector.v1_7_10.bridge.CreativeTabBridge.mcc$selfTest());
+        LOG.info("TOOLTIP SELF TEST:{}", tooltipSweep());
+    }
+
+    /**
+     * The tooltip of every mod item, with and without advanced tooltips: a tab build (and the item test above) never computes tooltips, so an
+     * {@code addInformation} that calls {@code super} and came back to itself through the adapter (Caveworld's lumbering axe, a StackOverflowError
+     * only when a client drew the tooltip, #485) stayed invisible offline. A throwable is a problem, a stack overflow included.
+     */
+    private static String tooltipSweep() {
+        StringBuilder out = new StringBuilder();
+        int items = 0, failing = 0;
+        for (var item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+            var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
+            if (id.getNamespace().equals("minecraft")) continue;
+            items++;
+            for (var flag : new net.minecraft.world.item.TooltipFlag[] {net.minecraft.world.item.TooltipFlag.NORMAL, net.minecraft.world.item.TooltipFlag.ADVANCED}) {
+                try {
+                    new net.minecraft.world.item.ItemStack(item).getTooltipLines(net.minecraft.world.item.Item.TooltipContext.EMPTY, null, flag);
+                } catch (Throwable t) {
+                    failing++;
+                    if (failing <= 30) out.append("\n  ").append(id).append(flag.isAdvanced() ? " (advanced): " : ": ").append(t.getClass().getSimpleName()).append(' ').append(String.valueOf(t.getMessage()).replace('\n', ' '));
+                    break;
+                }
+            }
+        }
+        // legacy code also asks one item about another item's stack (a tool mod listing the tooltip, name or rarity of the tool it stands for): a vanilla
+        // wrapper asked about a mod item's stack must not hand the question to the mod item, which asked it
+        var vanilla = legacyconnector.v1_7_10.net.minecraft.init.Items.iron_axe;
+        for (var item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+            var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
+            if (id.getNamespace().equals("minecraft") || vanilla == null) continue;
+            try {
+                var stack = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(new net.minecraft.world.item.ItemStack(item));
+                vanilla.addInformation(stack, null, new java.util.ArrayList<String>(), true);
+                vanilla.getItemStackDisplayName(stack);
+                vanilla.getRarity(stack);
+                vanilla.hasEffect(stack);
+            } catch (Throwable t) {
+                failing++;
+                if (failing <= 30) out.append("\n  iron axe asked about ").append(id).append(": ").append(t.getClass().getSimpleName());
+            }
+        }
+        return " " + items + " mod items, " + failing + " failing" + out;
     }
+
 
     /** Placed blocks whose middle-click stack is a vanilla item (a mod's leaves picking stone): name -> picked item. */
     private static final Map<String, String> PICK_FOREIGN = new java.util.TreeMap<>();
