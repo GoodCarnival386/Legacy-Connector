@@ -21,7 +21,11 @@ public final class OreViews {
 
     /** True for the versions that have an ore dictionary (1.4.7 to 1.7.10 share the 1.7.10 shim's one, 1.12.2 has its own). */
     public static boolean has(LegacyVersion version) {
-        return version != null && (version == LegacyVersion.V1_12_2 || shimFamily(version));
+        return version != null && (is1122(version) || shimFamily(version));
+    }
+
+    private static boolean is1122(LegacyVersion v) {
+        return v == LegacyVersion.V1_12_2 || v == LegacyVersion.V1_11_2;
     }
 
     private static boolean shimFamily(LegacyVersion v) {
@@ -31,7 +35,7 @@ public final class OreViews {
     public static List<String> names(LegacyVersion version) {
         if (!has(version)) return List.of();
         TreeSet<String> out = new TreeSet<>();
-        if (version == LegacyVersion.V1_12_2) {
+        if (is1122(version)) {
             for (var e : legacyconnector.v1_12_2.net.minecraftforge.oredict.OreDictionary.mcc$registrations().entrySet()) if (!e.getValue().isEmpty()) out.add(e.getKey());
         } else {
             for (var e : legacyconnector.v1_7_10.net.minecraftforge.oredict.OreDictionary.mcc$registrations().entrySet()) if (!e.getValue().isEmpty()) out.add(e.getKey());
@@ -42,7 +46,7 @@ public final class OreViews {
     public static List<ItemStack> stacks(String oreName, LegacyVersion version) {
         if (oreName == null || !has(version)) return List.of();
         List<ItemStack> out = new ArrayList<>();
-        if (version == LegacyVersion.V1_12_2) {
+        if (is1122(version)) {
             var list = legacyconnector.v1_12_2.net.minecraftforge.oredict.OreDictionary.mcc$registrations().get(oreName);
             if (list == null) return List.of();
             for (var s : new ArrayList<>(list)) {
@@ -73,7 +77,7 @@ public final class OreViews {
         LegacyVersion version = LegacyApi.versionOf(stack).orElse(null);
         if (!has(version)) return List.of();
         TreeSet<String> out = new TreeSet<>();
-        if (version == LegacyVersion.V1_12_2) {
+        if (is1122(version)) {
             var legacy = Stacks1122.fromModern(stack);
             if (legacy.isEmpty()) return List.of();
             for (int id : legacyconnector.v1_12_2.net.minecraftforge.oredict.OreDictionary.getOreIDs(legacy)) out.add(legacyconnector.v1_12_2.net.minecraftforge.oredict.OreDictionary.getOreName(id));

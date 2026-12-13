@@ -254,6 +254,14 @@ public final class LegacyJarInspector {
                 return jar.mods.isEmpty() ? null : jar;
             }
             jar.version = chooseVersion(zip, jar, infoById, refs17, refs112, markers, !modLoaderMods.isEmpty());
+            if (jar.version == LegacyVersion.V1_12_2) {
+                // a Minecraft 1.11.2 jar: hosted as 1.12.2, with the 1.11.2 tables on top (Mc1112Jars)
+                String evidence1112 = Mc1112Jars.evidence(zip, jar, infoById);
+                if (evidence1112 != null) {
+                    jar.sourceVersion = LegacyVersion.V1_11_2;
+                    jar.versionEvidence = "Minecraft 1.11.2, " + evidence1112 + " (hosted as 1.12.2 with the 1.11.2 name and signature tables)";
+                }
+            }
             return jar.version == null ? null : jar;
         }
     }

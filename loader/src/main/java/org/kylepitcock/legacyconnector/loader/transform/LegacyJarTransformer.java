@@ -140,7 +140,14 @@ public final class LegacyJarTransformer {
     }
 
     private LegacyRemapper remapperFor(LegacyVersion version, SynthDemand demand) {
-        LegacyRemapper remapper = new LegacyRemapper(version, McpMappings.forVersion(version), shim, demand);
+        return remapperFor(version, null, demand);
+    }
+
+    /** {@code source} is the jar's {@link LegacyJar#sourceVersion} (null for the jars hosted as what they are); 1.11.2 adds its MCP names and class renames. */
+    private LegacyRemapper remapperFor(LegacyVersion version, LegacyVersion source, SynthDemand demand) {
+        boolean from1112 = source == LegacyVersion.V1_11_2 && version == LegacyVersion.V1_12_2;
+        LegacyRemapper remapper = new LegacyRemapper(version, McpMappings.forVersion(from1112 ? source : version), shim, demand);
+        if (from1112) remapper.sourceRenames(org.kylepitcock.legacyconnector.loader.mapping.ForwardRenames.forVersion(source));
         remapper.crossVersion(crossVersion);
         remapper.crossFills(crossVersionFit.fills().getOrDefault(version.family(), CrossFillTable.NONE));
         return remapper;
@@ -516,7 +523,7 @@ public final class LegacyJarTransformer {
     public List<ClassInfo> scan(LegacyJar jar, java.util.Set<String> ownedClasses) throws IOException {
         if (jar.version == LegacyVersion.V1_20_1) return new Forge1201Transformer(shim).scan(jar);
         Contents c = readPatched(jar);
-        LegacyRemapper remapper = remapperFor(jar.version, null);
+        LegacyRemapper remapper = remapperFor(jar.version, jar.sourceVersion, null);
         notchLocals(c.classes, remapper);
         relocateBundled(jar, c.classes, remapper);
         // A provider's own classes win over optional versioned compatibility shims. Use the same
@@ -635,7 +642,7 @@ public final class LegacyJarTransformer {
         if (jar.version == LegacyVersion.V1_20_1) return new Forge1201Transformer(shim).transform(jar, output, peers);
         Result result = new Result();
         LegacyVersion version = jar.version;
-        LegacyRemapper remapper = remapperFor(version, result.demand);
+        LegacyRemapper remapper = remapperFor(version, jar.sourceVersion, result.demand);
 
         Contents contents = readPatched(jar);
         Map<String, byte[]> classes = contents.classes;
@@ -840,9 +847,11 @@ public final class LegacyJarTransformer {
             int superWrappers = SuperWrappers.apply(node);
             if (superWrappers > 0) result.notes.add(superWrappers + " SuperWrapper placeholder(s) in " + node.name.replace('/', '.') + " call the target class's own method");
             if (jar.sourceVersion == LegacyVersion.V1_2_5) result.compatRedirects += SingleWorldRemote.apply(node);
-            result.compatRedirects += ForwardRedirects.apply(node, version);
+            // a 1.11.2 jar reads the tables of its own source version on top of the 1.12.2 pipeline
+            LegacyVersion tables = jar.sourceVersion == LegacyVersion.V1_11_2 && version == LegacyVersion.V1_12_2 ? LegacyVersion.V1_11_2 : version;
+            result.compatRedirects += ForwardRedirects.apply(node, tables);
             InterfaceFlags.apply(node, hierarchy);
-            int bridged = BridgeMethods.apply(node, hierarchy, version);
+            int bridged = BridgeMethods.apply(node, hierarchy, tables) + Forward1112.apply(node, hierarchy, tables);
             if (bridged > 0) {
                 hierarchy.addLocal(ClassInfo.of(node));
                 bridgeMethods += bridged;

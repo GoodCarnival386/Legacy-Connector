@@ -179,6 +179,9 @@ public final class LegacyConfig {
             # Minecraft 1.2.5 mods (mods/1.2.5/; ModLoader and early Forge, translated to the 1.4.7 layer; alpha). false leaves such jars alone
             # (read by the loader at startup; the older key experimental.minecraft125 is still read when this one is absent).
             versions.minecraft125 = true
+            # Minecraft 1.11.2 mods (mods/1.11.2/; translated as 1.12.2 with the 1.11.2 names and signatures; alpha). false runs such jars as plain
+            # 1.12.2 (read by the loader at startup).
+            versions.minecraft1112 = true
             # A reference to a missing Minecraft 1.21.1 class, method or field no longer keeps a Forge 1.20.1 mod from loading; the
             # stand-in throws only when it runs (read by the loader at startup).
             experimental.forge1201.softlink = true

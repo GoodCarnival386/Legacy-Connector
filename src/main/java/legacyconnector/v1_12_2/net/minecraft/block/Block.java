@@ -437,6 +437,11 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     }
 
     public void getSubBlocks(CreativeTabs tab, legacyconnector.v1_12_2.net.minecraft.util.NonNullList<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> items) {
+        mcc$defaultSubBlocks(tab, items);
+    }
+
+    /** What {@link #getSubBlocks} does without an override: the target of a 1.11.2 mod's {@code super.getSubBlocks(item, tab, list)} (see Redirects1112). */
+    public final void mcc$defaultSubBlocks(CreativeTabs tab, legacyconnector.v1_12_2.net.minecraft.util.NonNullList<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> items) {
         items.add(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(this));
     }
 
