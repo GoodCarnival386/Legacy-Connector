@@ -618,6 +618,16 @@ classes, read by reflection, inert without the mod): BuildCraft 1.4.7-1.6.4 Asse
 Crusher and Rolling Machine, Forestry 1.4.7-1.5.2 Carpenter, Squeezer, Centrifuge, Fermenter, Still, Bottler, Moistener and
 Thermionic Fabricator.
 
+Vanilla recipes while mods load: 1.7.10's `CraftingManager.getRecipeList()` held the vanilla recipes from the start and mods derive from
+them in their load phases (Thermal Expansion's sawmill tries a crafting grid on every `logWood` stack for its planks). Before a server's
+recipe manager exists the list serves the vanilla pack's shaped and shapeless recipes, read from the game's own data pack with tag
+ingredients expanded from the pack's tag files (`core/ModernCrafting`, `VanillaRecipes1710`); smelting is seeded the same way
+(`core/ModernSmelting`). Once a server runs the recipe manager answers (modern mods' and data packs' recipes too).
+
+Fluid gauges in legacy GUIs: JEI looks up uses and recipes of what is under the mouse. For a legacy container screen the layer answers with
+the fluid of a CoFH GUI gauge (`compat/cofh/CofhGuiTanks`, read by reflection) and with the stack an NEI object handler names for the spot
+(`compat/jei/LegacyGuiIngredients`); slots stay JEI's own.
+
 Crafting stations: a legacy block whose tile entity looks recipes up in the crafting manager (`CraftingManager.findMatchingRecipe`,
 or `getRecipeList()` plus `IRecipe.matches`, in the tile class, its superclasses or nested classes) is a catalyst of JEI's crafting
 category, so its "uses" list every crafting recipe (BuildCraft's Autocrafting Table and Advanced Crafting Table). Found from the
