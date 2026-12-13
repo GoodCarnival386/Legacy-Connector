@@ -51,6 +51,8 @@ final class Forge1201Events {
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Forge1201Events::onEffectParticles);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Forge1201Events::onCropGrowPre);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Forge1201Events::onCreateFluidSource);
+        // burn times of 1.20.1 library items whose 1.21.1 class lost the field (handed over by the loader, lib-calls.tsv): the item's own value comes first
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyFuel1201::onBurnTime);
         // @HasResult events whose NeoForge counterpart has its own result enum: the mods' Event.setResult is applied after their handlers
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck e) -> NativeResults1201.apply(e));
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.living.MobSpawnEvent.SpawnPlacementCheck e) -> NativeResults1201.apply(e));

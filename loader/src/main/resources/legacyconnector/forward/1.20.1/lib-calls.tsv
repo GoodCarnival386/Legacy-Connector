@@ -690,3 +690,18 @@ com/simibubi/create/foundation/data/CreateBlockEntityBuilder	instance	(Lcom/tter
 # Architectury registrations into registries that 1.21.1 made data driven (enchantments): the legacy registry of the layer instead
 dev/architectury/registry/registries/DeferredRegister	create	(Ljava/lang/String;Lnet/minecraft/resources/ResourceKey;)Ldev/architectury/registry/registries/DeferredRegister;	=args	0,ArchitecturyRegistryCompat.registryKey@0+1	(Ljava/lang/String;Lnet/minecraft/resources/ResourceKey;)Ldev/architectury/registry/registries/DeferredRegister;
 dev/architectury/registry/registries/RegistrarManager	get	(Lnet/minecraft/resources/ResourceKey;)Ldev/architectury/registry/registries/Registrar;	=args	ArchitecturyRegistryCompat.registryKey@0	(Lnet/minecraft/resources/ResourceKey;)Ldev/architectury/registry/registries/Registrar;
+# Moonlight 1.20.1 to 1.21.1 configs: "synced" is a config type (COMMON_SYNCED) now, build() registers the config, ConfigSpec is ModConfigHolder
+net/mehvahdjukaar/moonlight/api/platform/configs/ConfigBuilder	setSynced	()Lnet/mehvahdjukaar/moonlight/api/platform/configs/ConfigBuilder;	MoonlightCompat	setSynced	(Ljava/lang/Object;)Ljava/lang/Object;
+net/mehvahdjukaar/moonlight/api/platform/configs/ConfigBuilder	buildAndRegister	()Lnet/mehvahdjukaar/moonlight/api/platform/configs/ModConfigHolder;	=	build	-
+net/mehvahdjukaar/moonlight/api/platform/configs/ModConfigHolder	register	()V	MoonlightCompat	register	(Ljava/lang/Object;)V
+net/mehvahdjukaar/moonlight/api/platform/configs/ModConfigHolder	loadFromFile	()V	=	forceLoad	-
+net/mehvahdjukaar/moonlight/api/platform/configs/ModConfigHolder	getName	()Lnet/minecraft/network/chat/Component;	=	getReadableName	-
+net/mehvahdjukaar/moonlight/api/platform/configs/ModConfigHolder	hasConfigScreen	()Z	MoonlightCompat	hasConfigScreen	(Ljava/lang/Object;)Z
+# ModFlowingFluid.Properties.copyFluid is gone in 1.21.1 (the fluid type is always built from the properties): the other fluid type's values are copied
+net/mehvahdjukaar/moonlight/api/fluids/ModFlowingFluid$Properties	copyFluid	(Lnet/minecraft/world/level/material/Fluid;)Lnet/mehvahdjukaar/moonlight/api/fluids/ModFlowingFluid$Properties;	MoonlightCompat	copyFluid	(Ljava/lang/Object;Lnet/minecraft/world/level/material/Fluid;)Ljava/lang/Object;
+# ModBucketItem(Fluid, Properties) is gone; the supplier constructor it delegated to stays
+net/mehvahdjukaar/moonlight/api/item/ModBucketItem	<init>	(Lnet/minecraft/world/level/material/Fluid;Lnet/minecraft/world/item/Item$Properties;)V	=args	MoonlightCompat.fluidSupplier@0,1	(Ljava/util/function/Supplier;Lnet/minecraft/world/item/Item$Properties;)V
+# Moonlight 1.21.1 asks whether an optional texture pack starts enabled (1.20.1: off)
+net/mehvahdjukaar/moonlight/api/platform/ClientHelper	registerOptionalTexturePack	(Lnet/minecraft/resources/ResourceLocation;)V	=args	0,false	(Lnet/minecraft/resources/ResourceLocation;Z)V
+# WoodBasedItem lost its burn time parameter in 1.21.1: the burn time goes to LegacyFuel1201 after the constructor (when the wood type burns, as in 1.20.1)
+net/mehvahdjukaar/moonlight/api/item/WoodBasedItem	<init>	(Lnet/minecraft/world/item/Item$Properties;Lnet/mehvahdjukaar/moonlight/api/set/wood/WoodType;I)V	=args	0,1;MoonlightCompat.woodItemBurnTime@1+2	(Lnet/minecraft/world/item/Item$Properties;Lnet/mehvahdjukaar/moonlight/api/set/wood/WoodType;)V

@@ -395,6 +395,15 @@ What each bridged library needed (measured with `libApiDiff` and `gap1201 -Pgap.
   `registerParrotImitation` (`Parrot.MOB_SOUND_MAP`) and the `BlueprintItemTier` constructor (a tier takes the blocks it cannot mine as a tag).
   Not bridged: the loot and advancement modifier data providers (data generation only) and Blueprint 7's advancement modifier files, which Blueprint 8
   refuses with "No key should_replace_requirements" while the data loads (the mod still loads).
+- **Moonlight 1.20.1 to 1.21.1 (2026-12-13).** Config: `ConfigBuilder.setSynced` sets the builder's type to `COMMON_SYNCED` (a client config cannot be
+  synced, as before), `buildAndRegister` is `build` (which registers), `ConfigSpec` is `ModConfigHolder` (`loadFromFile` is `forceLoad`, `getName` is
+  `getReadableName`). Network: the old `ChannelHandler`/`Message`/`NetworkDir` API is `LegacyMoonlightNetwork`, which sends every message class through
+  the layer's legacy payload channel (`legacyconnector:moonlight/<channel>/<class>`), with the old range defaults and `Context.getSender`. Items:
+  `FuelBlockItem` is a stand-in block item, `WoodBasedItem`'s lost burn time goes to a `FurnaceFuelBurnTimeEvent` table (only for wood that burns, as
+  before), `ModBucketItem(Fluid, ...)` passes a supplier, `ClientHelper.registerOptionalTexturePack(id)` starts the pack disabled, as before.
+  `ModFlowingFluid.Properties.copyFluid(fluid)` used the other fluid's whole fluid type; 1.21.1 builds the type from the properties, so the other type's
+  light, density, temperature, viscosity, rarity and entity-independent flags are copied (its sounds are not). Not checked in a game client: the network
+  messages, the synced config and the fluid behaviour were only exercised by unit tests and a headless server start.
 - **Other corpus fixes (2026-12-13).**
   - Forge's `register(Object)` took instance methods only and `register(Class)` the public static ones; the facade now does the same, so a private
     client-only helper is never looked at on a server and a static handler does not run twice.

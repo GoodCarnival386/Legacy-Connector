@@ -2077,4 +2077,82 @@ class Mc1201MigrationTest implements Opcodes {
         assertNull(find(m, reg + "EntitySubRegistryHelper", "createLivingEntity"));
         assertEquals("(Ljava/lang/String;" + ent + "FF)" + dh, find(m, reg + "EntitySubRegistryHelper", "createEntity").desc);
     }
+
+    private static int stackAt(ClassNode owner, MethodNode m, int opcode) throws Exception {
+        org.objectweb.asm.tree.analysis.Frame<org.objectweb.asm.tree.analysis.BasicValue>[] frames =
+                new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier()).analyze(owner.name, m);
+        for (int i = 0; i < m.instructions.size(); i++) {
+            if (m.instructions.get(i).getOpcode() == opcode) return frames[i].getStackSize();
+        }
+        throw new AssertionError("no opcode " + opcode);
+    }
+
+    @Test
+    void anObjectAnsweringHelperIsCastBackToTheOldReturnType() throws Exception {
+        // Moonlight 1.20.1 ConfigBuilder.setSynced() answered the builder; the layer's helper cannot name the library type and answers Object
+        String cb = "net/mehvahdjukaar/moonlight/api/platform/configs/ConfigBuilder";
+        String holder = "net/mehvahdjukaar/moonlight/api/platform/configs/ModConfigHolder";
+        ClassNode user = cls("test/Configs", "java/lang/Object");
+        MethodNode m = method(user, ACC_PUBLIC | ACC_STATIC, "build", "(L" + cb + ";)L" + holder + ";");
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, cb, "setSynced", "()L" + cb + ";", false));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, cb, "buildAndRegister", "()L" + holder + ";", false));
+        m.instructions.add(new InsnNode(ARETURN));
+        m.maxStack = 1;
+        m.maxLocals = 1;
+
+        apply(user);
+
+        MethodInsnNode helper = find(m, MIGRATE + "MoonlightCompat", "setSynced");
+        assertNotNull(helper);
+        assertEquals(INVOKESTATIC, helper.getOpcode());
+        assertEquals("(Ljava/lang/Object;)Ljava/lang/Object;", helper.desc);
+        assertTrue(helper.getNext() instanceof TypeInsnNode cast && cast.getOpcode() == CHECKCAST && cast.desc.equals(cb));
+        assertNull(find(m, cb, "buildAndRegister"));
+        assertEquals("()L" + holder + ";", find(m, cb, "build").desc);
+        assertEquals(1, stackAt(user, m, ARETURN));
+    }
+
+    @Test
+    void aConstructorArgumentThe121BuildLostGoesToAPostHook() throws Exception {
+        // Moonlight 1.20.1 new WoodBasedItem(properties, woodType, burnTime): 1.21.1 has no burn time; the hook gets the new item and the old arguments
+        String item = "net/mehvahdjukaar/moonlight/api/item/WoodBasedItem";
+        String props = "Lnet/minecraft/world/item/Item$Properties;";
+        String wood = "Lnet/mehvahdjukaar/moonlight/api/set/wood/WoodType;";
+        ClassNode user = cls("test/Items", "java/lang/Object");
+        MethodNode m = method(user, ACC_PUBLIC | ACC_STATIC, "bark", "(" + props + wood + ")L" + item + ";");
+        m.instructions.add(new TypeInsnNode(NEW, item));
+        m.instructions.add(new InsnNode(DUP));
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new VarInsnNode(ALOAD, 1));
+        m.instructions.add(new org.objectweb.asm.tree.IntInsnNode(SIPUSH, 200));
+        m.instructions.add(new MethodInsnNode(INVOKESPECIAL, item, "<init>", "(" + props + wood + "I)V", false));
+        m.instructions.add(new InsnNode(ARETURN));
+        m.maxStack = 5;
+        m.maxLocals = 2;
+        // a subclass passing the burn time to its super constructor
+        ClassNode sub = cls("test/PlankItem", item);
+        MethodNode init = method(sub, ACC_PUBLIC, "<init>", "(" + props + wood + ")V");
+        init.instructions.add(new VarInsnNode(ALOAD, 0));
+        init.instructions.add(new VarInsnNode(ALOAD, 1));
+        init.instructions.add(new VarInsnNode(ALOAD, 2));
+        init.instructions.add(new org.objectweb.asm.tree.IntInsnNode(SIPUSH, 300));
+        init.instructions.add(new MethodInsnNode(INVOKESPECIAL, item, "<init>", "(" + props + wood + "I)V", false));
+        init.instructions.add(new InsnNode(RETURN));
+        init.maxStack = 4;
+        init.maxLocals = 3;
+
+        apply(user, sub);
+
+        for (MethodNode method : new MethodNode[] {m, init}) {
+            MethodInsnNode ctor = find(method, item, "<init>");
+            assertEquals("(" + props + wood + ")V", ctor.desc);
+            MethodInsnNode hook = find(method, MIGRATE + "MoonlightCompat", "woodItemBurnTime");
+            assertNotNull(hook);
+            assertEquals("(Ljava/lang/Object;Ljava/lang/Object;I)V", hook.desc);
+            assertTrue(method.instructions.indexOf(hook) > method.instructions.indexOf(ctor), "the hook runs after the constructor");
+        }
+        assertEquals(1, stackAt(user, m, ARETURN), "the new item, once");
+        assertEquals(0, stackAt(sub, init, RETURN));
+    }
 }

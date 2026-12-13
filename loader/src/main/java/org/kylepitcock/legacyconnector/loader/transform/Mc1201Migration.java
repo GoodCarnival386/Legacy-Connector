@@ -1080,7 +1080,13 @@ public final class Mc1201Migration {
         if (call.getOpcode() != Opcodes.INVOKESTATIC && !special && call.owner.startsWith("net/minecraft/client/") && hd.startsWith("(L" + rule.owner() + ";")) {
             castClientReceiver(m, call, rule.owner());
         }
-        m.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, rule.helper(), rule.helperName(), hd, false));
+        MethodInsnNode helperCall = new MethodInsnNode(Opcodes.INVOKESTATIC, rule.helper(), rule.helperName(), hd, false);
+        m.instructions.set(call, helperCall);
+        if (helperReturn.getSort() == Type.OBJECT && helperReturn.getInternalName().equals("java/lang/Object") && oldReturn.getSort() == Type.OBJECT
+                && !oldReturn.getInternalName().equals("java/lang/Object")) {
+            // a helper that cannot name a library type (the layer does not compile against the library) answers Object: the caller keeps the old type
+            m.instructions.insert(helperCall, new TypeInsnNode(Opcodes.CHECKCAST, oldReturn.getInternalName()));
+        }
         return true;
     }
 
@@ -1154,7 +1160,17 @@ public final class Mc1201Migration {
     private static void rewriteArgs(MethodNode m, MethodInsnNode call, Call rule) {
         Type[] old = Type.getArgumentTypes(call.desc);
         Type[] now = Type.getArgumentTypes(rule.helperDesc());
-        String[] tokens = rule.helperName().split(",");
+        String spec = rule.helperName();
+        String post = null;
+        int semi = spec.indexOf(';');
+        if (semi >= 0) {
+            post = spec.substring(semi + 1).strip();
+            spec = spec.substring(0, semi);
+            if (!call.name.equals("<init>") || post.indexOf('@') < 0) {
+                throw new IllegalStateException("=args post hook needs a constructor and arguments: " + call.owner + "." + call.name + call.desc + " ;" + post);
+            }
+        }
+        String[] tokens = spec.split(",");
         if (tokens.length != now.length) throw new IllegalStateException("=args row for " + call.owner + "." + call.name + call.desc + ": " + tokens.length + " tokens for " + now.length + " parameters");
         int[] slot = new int[old.length];
         int next = m.maxLocals;
@@ -1164,6 +1180,9 @@ public final class Mc1201Migration {
         }
         InsnList il = new InsnList();
         for (int i = old.length - 1; i >= 0; i--) il.add(new VarInsnNode(old[i].getOpcode(Opcodes.ISTORE), slot[i]));
+        // a post hook gets the constructed object: the receiver (on top once the arguments are stored) is duplicated; an uninitialized reference may be,
+        // and the constructor initializes both copies
+        if (post != null) il.add(new InsnNode(Opcodes.DUP));
         for (int j = 0; j < now.length; j++) {
             String tok = tokens[j].strip();
             if (tok.equals("true") || tok.equals("false")) {
@@ -1218,6 +1237,25 @@ public final class Mc1201Migration {
             String cls = helper.substring(0, dot);
             if (!cls.contains("/")) cls = Mc1201Tables.HELPER_PACKAGE + cls;
             il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), desc.toString(), false));
+        }
+        if (post != null) {
+            // ";Class.method@a+b": after the constructor a static hook takes the new object and old arguments a and b (an old argument the constructor lost,
+            // such as a burn time); reference arguments go as Object, the layer cannot name library types
+            int at = post.indexOf('@');
+            InsnList after = new InsnList();
+            StringBuilder desc = new StringBuilder("(Ljava/lang/Object;");
+            for (String a : post.substring(at + 1).split("\\+")) {
+                int i = Integer.parseInt(a.strip());
+                after.add(new VarInsnNode(old[i].getOpcode(Opcodes.ILOAD), slot[i]));
+                desc.append(old[i].getSort() >= Type.ARRAY ? "Ljava/lang/Object;" : old[i].getDescriptor());
+            }
+            desc.append(")V");
+            String helper = post.substring(0, at);
+            int dot = helper.lastIndexOf('.');
+            String cls = helper.substring(0, dot);
+            if (!cls.contains("/")) cls = Mc1201Tables.HELPER_PACKAGE + cls;
+            after.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), desc.toString(), false));
+            m.instructions.insert(call, after);
         }
         m.instructions.insertBefore(call, il);
         call.desc = rule.helperDesc();
