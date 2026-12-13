@@ -1656,6 +1656,14 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         // a client level refuses addFreshEntity (the server sends entities), but 1.12's WorldClient.spawnEntity added client-side entities
         // (Techguns' flying gibs of its gore death effect)
         if (acc() instanceof Level l && l.isClientSide()) return org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldClient1122.spawnClientEntity(l, modern);
+        if (modern instanceof net.minecraft.world.entity.item.FallingBlockEntity falling && acc() instanceof net.minecraft.server.level.ServerLevel sl) {
+            // 1.12's EntityFallingBlock removed the block at its origin on its first tick and died at once when its state was air; the modern
+            // entity does neither (it turns air into sand)
+            var fallState = falling.getBlockState();
+            if (fallState.isAir()) return false;
+            var origin = falling.blockPosition();
+            if (sl.getBlockState(origin).is(fallState.getBlock())) sl.removeBlock(origin, false);
+        }
         boolean added = acc().addFreshEntity(modern);
         if (added && acc() instanceof net.minecraft.server.level.WorldGenRegion) rememberGenerated(modern);
         return added;
