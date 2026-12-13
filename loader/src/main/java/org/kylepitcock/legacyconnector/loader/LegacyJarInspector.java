@@ -254,6 +254,14 @@ public final class LegacyJarInspector {
                 return jar.mods.isEmpty() ? null : jar;
             }
             jar.version = chooseVersion(zip, jar, infoById, refs17, refs112, markers, !modLoaderMods.isEmpty());
+            if (jar.version == LegacyVersion.V1_7_10 && refs17 > 0) {
+                // Minecraft 1.7.2 is a 1.7.10 jar that says so: same shim, the source version is only recorded (Mc172Jars)
+                String ev172 = Mc172Jars.evidence(jar, infoById, path);
+                if (ev172 != null) {
+                    jar.sourceVersion = LegacyVersion.V1_7_2;
+                    jar.versionEvidence = "Minecraft 1.7.2, " + ev172 + " (hosted as 1.7.10; " + jar.versionEvidence + ")";
+                }
+            }
             return jar.version == null ? null : jar;
         }
     }
