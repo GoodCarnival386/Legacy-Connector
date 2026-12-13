@@ -215,6 +215,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private static final ThreadLocal<int[]> SHIFT = ThreadLocal.withInitial(() -> new int[2]);
 
     public static void mcc$enterShifted(int shift) {
+        org.kylepitcock.legacyconnector.core.worldgen.OreSpread.reset();
         SHIFT.get()[0] = shift;
         SHIFTED_WRITES.remove();
         SHIFTED_TILES.remove();
@@ -244,6 +245,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public static void mcc$setRefuseOres(boolean on) {
+        org.kylepitcock.legacyconnector.core.worldgen.OreSpread.reset();
         SHIFT.get()[1] = on ? 1 : 0;
     }
 
@@ -265,26 +267,26 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         int[] s = SHIFT.get();
         if (s[0] == 0 && s[1] == 0) return false;
         if (!(acc() instanceof net.minecraft.server.level.WorldGenRegion region)) return false;
-        return mcc$refuseOrePartition(region.getBlockState(p), state, s[0] != 0, p.getX(), p.getY() - s[0], p.getZ());
+        int min = region.getMinBuildHeight();
+        int passes = org.kylepitcock.legacyconnector.core.worldgen.OreSpread.deepPasses(min);
+        int pass = org.kylepitcock.legacyconnector.core.worldgen.OreSpread.passIndex(s[0], min, passes);
+        return mcc$refuseOrePartition(region.getBlockState(p), state, pass, s[0] != 0 && s[0] == min, passes, p.getX(), p.getY() - s[0], p.getZ());
     }
 
+    /** Two passes (the normal one and the one at the bottom), {@code shiftedPass} telling which: for tests of the plain partition. */
     static boolean mcc$refuseOrePartition(BlockState current, BlockState state, boolean shiftedPass) {
-        return mcc$refuseOrePartition(current, state, shiftedPass, false, 0, 0, 0);
+        return mcc$refuseOrePartition(current, state, shiftedPass ? 1 : 0, shiftedPass, 1, 0, Integer.MIN_VALUE, 0);
     }
 
     /** The write's legacy position (the generator's own coordinates) decides which pass keeps an ore, see {@code OreSpread}. */
-    static boolean mcc$refuseOrePartition(BlockState current, BlockState state, boolean shiftedPass, int x, int legacyY, int z) {
-        return mcc$refuseOrePartition(current, state, shiftedPass, true, x, legacyY, z);
-    }
-
-    private static boolean mcc$refuseOrePartition(BlockState current, BlockState state, boolean shiftedPass, boolean spread, int x, int legacyY, int z) {
+    static boolean mcc$refuseOrePartition(BlockState current, BlockState state, int pass, boolean bottomPass, int deepPasses, int x, int legacyY, int z) {
         boolean ore = state != null && !state.isAir() && current.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)
                 && !state.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD);
-        // a bedrock ore (bedrock replaced by a solid block) belongs to the floor only the shifted pass reaches (#380)
+        // a bedrock ore (bedrock replaced by a solid block) belongs to the floor only the bottom pass reaches (#380)
         boolean bedrockOre = state != null && !state.isAir() && current.is(net.minecraft.world.level.block.Blocks.BEDROCK)
                 && !state.is(net.minecraft.world.level.block.Blocks.BEDROCK);
-        boolean natural = spread && ore && org.kylepitcock.legacyconnector.core.worldgen.OreSpread.natural(x, legacyY, z);
-        return org.kylepitcock.legacyconnector.core.worldgen.OreSpread.refuse(ore, bedrockOre, shiftedPass, natural);
+        int vein = ore ? (legacyY == Integer.MIN_VALUE ? deepPasses : org.kylepitcock.legacyconnector.core.worldgen.OreSpread.veinPass(x, legacyY, z, deepPasses)) : 0;
+        return org.kylepitcock.legacyconnector.core.worldgen.OreSpread.refuse(ore, bedrockOre, pass, bottomPass, vein);
     }
 
     /** An ore a legacy generator put into deepslate becomes its deepslate variant (vanilla's, or the one made for the mod's ore). */
