@@ -130,6 +130,7 @@ public final class Mc1201Migration {
             addRecipeSerializerCodecs(node, c);
             addTriggerCodec(node, c);
             addInstanceValidate(node, c);
+            addContainerItems(node, c);
             addConditionCodec(node, c);
             addSerializerCodec(node, c);
         }
@@ -245,6 +246,37 @@ public final class Mc1201Migration {
         m.maxLocals = 1;
         node.methods.add(m);
         c.bridges++;
+    }
+
+    /**
+     * 1.21.1's {@code BaseContainerBlockEntity} has two abstract methods 1.20.1's lacked, {@code getItems()} and {@code setItems(NonNullList)} (the base class now
+     * reads and writes the stack list for item components). A block entity that extends it directly and implements {@code Container} itself gets both, answered
+     * by {@code ContainerItemsCompat} through the mod's own {@code getContainerSize/getItem/setItem}.
+     */
+    private static void addContainerItems(ClassNode node, Counts c) {
+        if (!"net/minecraft/world/level/block/entity/BaseContainerBlockEntity".equals(node.superName)) return;
+        String helper = Mc1201Tables.HELPER_PACKAGE + "ContainerItemsCompat";
+        if (declared(node, "getItems", "()Lnet/minecraft/core/NonNullList;") == null) {
+            MethodNode m = new MethodNode(Opcodes.ACC_PROTECTED, "getItems", "()Lnet/minecraft/core/NonNullList;", null, null);
+            m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, helper, "items", "(Ljava/lang/Object;)Lnet/minecraft/core/NonNullList;", false));
+            m.instructions.add(new InsnNode(Opcodes.ARETURN));
+            m.maxStack = 1;
+            m.maxLocals = 1;
+            node.methods.add(m);
+            c.bridges++;
+        }
+        if (declared(node, "setItems", "(Lnet/minecraft/core/NonNullList;)V") == null) {
+            MethodNode m = new MethodNode(Opcodes.ACC_PROTECTED, "setItems", "(Lnet/minecraft/core/NonNullList;)V", null, null);
+            m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, helper, "setItems", "(Ljava/lang/Object;Lnet/minecraft/core/NonNullList;)V", false));
+            m.instructions.add(new InsnNode(Opcodes.RETURN));
+            m.maxStack = 2;
+            m.maxLocals = 2;
+            node.methods.add(m);
+            c.bridges++;
+        }
     }
 
     /** A class that implements {@code CriterionTriggerInstance} itself (not through {@code AbstractCriterionTriggerInstance}) lacks 1.21.1's abstract {@code validate(CriterionValidator)}: nothing to validate. */

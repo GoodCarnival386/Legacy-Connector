@@ -150,9 +150,18 @@ public final class EntityCompat {
     /** {@code Item.getDefaultAttributeModifiers(slot)}: the attribute modifiers the item carries in its components for that slot. */
     public static Multimap<Attribute, AttributeModifier> defaultAttributeModifiers(Item item, EquipmentSlot slot) {
         ImmutableMultimap.Builder<Attribute, AttributeModifier> out = ImmutableMultimap.builder();
-        for (var entry : item.components().getOrDefault(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS,
-                net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY).modifiers()) {
+        var fromComponent = item.components().getOrDefault(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS,
+                net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY);
+        for (var entry : fromComponent.modifiers()) {
             if (entry.slot().test(slot)) out.put(entry.attribute().value(), entry.modifier());
+        }
+        // An armor item keeps its defense in the item's own default modifiers (ArmorItem.defaultModifiers), not in the prototype components; a mod's
+        // super.getDefaultAttributeModifiers(slot) call must see them (Saint's Dragons reads the armor modifier's id from it).
+        var own = item.getDefaultAttributeModifiers();
+        if (own != fromComponent) {
+            for (var entry : own.modifiers()) {
+                if (entry.slot().test(slot)) out.put(entry.attribute().value(), entry.modifier());
+            }
         }
         return out.build();
     }

@@ -81,4 +81,9 @@ public final class LegacyPotionUtils {
     public static void addPotionTooltip(ItemStack stack, List<net.minecraft.network.chat.Component> lines, float durationFactor) {
         PotionContents.addPotionTooltip(getMobEffects(stack), lines::add, durationFactor, 20.0f);
     }
+
+    /** {@code PotionUtils.addPotionTooltip(List<MobEffectInstance>, List<Component>, float)}: the overload without a stack. */
+    public static void addPotionTooltip(List<MobEffectInstance> effects, List<net.minecraft.network.chat.Component> lines, float durationFactor) {
+        PotionContents.addPotionTooltip(effects, lines::add, durationFactor, 20.0f);
+    }
 }
