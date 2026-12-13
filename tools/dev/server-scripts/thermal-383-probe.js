@@ -28,16 +28,17 @@ if (tick == 100) {
     out2(s + " be=" + (be == null ? "none" : be.getClass().getName()) + " " + r.join(" "));
   });
   var Ctx = Java.type("net.minecraft.world.item.Item$TooltipContext");
-  var Flag = Java.type("net.minecraft.world.item.TooltipFlag$Default");
-  var ok = 0, bad = 0, firstBad = [];
+  var Flag = Java.type("net.minecraft.world.item.TooltipFlag");
+  var ok = 0, bad = 0, firstBad = [], sample = [];
   RR.ITEM.keySet().forEach(function (k) {
     if (("" + k).indexOf("thermal") != 0 && ("" + k).indexOf("cofh") != 0) return;
     var item = RR.ITEM.get(k);
     try {
       var st = new (Java.type("net.minecraft.world.item.ItemStack"))(item);
-      st.getTooltipLines(Ctx.of(server.registryAccess()), null, Flag.NORMAL);
+      var lines = st.getTooltipLines(Ctx.of(server.registryAccess()), null, Flag.NORMAL);
+      if (sample.length < 6 && ("" + k).indexOf("machine_") > 0) sample.push("" + k + " => " + lines.size() + " lines: " + lines.get(0).getString());
       ok++;
     } catch (e) { bad++; if (firstBad.length < 8) firstBad.push("" + k + ": " + e); }
   });
-  out2("tooltips ok " + ok + " bad " + bad + " " + firstBad.join(" | "));
+  out2("tooltips ok " + ok + " bad " + bad + " " + firstBad.join(" | ") + " SAMPLE " + sample.join(" | "));
 }
