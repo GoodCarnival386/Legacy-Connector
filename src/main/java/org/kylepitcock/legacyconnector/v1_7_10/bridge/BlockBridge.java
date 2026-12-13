@@ -434,7 +434,9 @@ public final class BlockBridge {
         // block's class owns it (otherwise RedLogic's gates would be minecraft:redlogic.gates).
         org.kylepitcock.legacyconnector.core.LegacyModRecord byPackage = owner == null && modId == null ? ownerByPackage(block.getClass()) : null;
         String legacyDomain = modId != null ? modId : owner != null ? owner.getModId() : byPackage != null ? byPackage.legacyId : "minecraft";
-        String namespace = owner != null && modId == null ? owner.record().modernId : byPackage != null ? byPackage.modernId : Ids.modernModId(legacyDomain);
+        // a mod passing its own id gets its own namespace too (a copy next to another version's copy has its own, LegacyModRecord.modernId)
+        String namespace = owner != null && (modId == null || modId.equalsIgnoreCase(owner.record().legacyId)) ? owner.record().modernId
+                : byPackage != null ? byPackage.modernId : Ids.modernModId(legacyDomain);
         ResourceLocation derivedId = ResourceLocation.fromNamespaceAndPath(namespace, Ids.normalizePath(name).replace('/', '_'));
         // a mapping list may give an unreadable name a readable one (blocks.names, core/NameMappings); the derived id stays an alias
         ResourceLocation id = org.kylepitcock.legacyconnector.core.NameMappings.mappedOrOwnName(org.kylepitcock.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM,
