@@ -157,7 +157,7 @@ public final class BlockFlattening1710 {
         }
         base.linkMembers(members, enabled ? byMeta : null);
         List<LegacyBlockAdapter> made = new ArrayList<>(members);
-        if (base.deepVariant() != null) made.addAll(flattenDeep(base.deepVariant(), members));
+        if (base.deepVariant() != null) made.addAll(flattenDeep(base.deepVariant(), members, ib));
         return made;
     }
 
@@ -165,7 +165,7 @@ public final class BlockFlattening1710 {
      * The deepslate twin's subtype blocks, one per subtype block of the ore ({@code mod:name_deepslate_N}): a block tag names whole
      * blocks, so deepslate tin and deepslate copper can only be told apart when they are two.
      */
-    private static List<LegacyBlockAdapter> flattenDeep(LegacyBlockAdapter deep, List<LegacyBlockAdapter> like) {
+    private static List<LegacyBlockAdapter> flattenDeep(LegacyBlockAdapter deep, List<LegacyBlockAdapter> like, ItemBlock ib) {
         ResourceLocation deepId = BuiltInRegistries.BLOCK.getKey(deep.block());
         LegacyBlockAdapter[] byMeta = new LegacyBlockAdapter[16];
         List<LegacyBlockAdapter> members = new ArrayList<>();
@@ -180,6 +180,24 @@ public final class BlockFlattening1710 {
         }
         deep.linkMembers(members, enabled ? byMeta : null);
         return members;
+    }
+
+    /**
+     * A subtype whose ore dictionary names are all {@code block...} (and at least one): a storage block that shares its block with the mod's ores. The deepslate
+     * twin of that block exists for the ore subtypes only; saved worlds lose nothing, since the twin's subtypes were never placed by anything (no item, no generator).
+     */
+    static boolean isStorageSubtype(ItemBlock ib, int damage) {
+        try {
+            int[] ids = legacyconnector.v1_7_10.net.minecraftforge.oredict.OreDictionary.getOreIDs(new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(ib, 1, damage));
+            if (ids.length == 0) return false;
+            for (int id : ids) {
+                String name = legacyconnector.v1_7_10.net.minecraftforge.oredict.OreDictionary.getOreName(id);
+                if (name == null || !(name.length() > 5 && name.startsWith("block") && Character.isUpperCase(name.charAt(5)))) return false;
+            }
+            return true;
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
     }
 
     /** The metadata a subtype item places ({@code ItemBlock.getMetadata}, 4 bits as the 1.7.10 chunk stores it), -1 when it throws. */

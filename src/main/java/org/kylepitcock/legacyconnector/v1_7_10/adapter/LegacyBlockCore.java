@@ -109,6 +109,18 @@ public final class LegacyBlockCore {
     private final boolean customCanHarvest;
     private final boolean sustainsPlants;
     private final boolean customExplosion;
+    /** The mod overrides {@code canConnectRedstone(world, x, y, z, side)}: it decides whether redstone dust connects to it. */
+    private final boolean redstoneConnect;
+    /** The mod overrides the position and exploder aware {@code getExplosionResistance(entity, world, x, y, z, ex, ey, ez)}. */
+    private final boolean explosionResistance;
+    /** The mod overrides {@code canDropFromExplosion(explosion)}. */
+    private final boolean explosionDrops;
+    /** The mod overrides Forge's {@code getExpDrop(world, meta, fortune)}. */
+    private final boolean expDrop;
+    /** The mod overrides Forge's {@code rotateBlock(world, x, y, z, axis)} (what wrenches call). */
+    private final boolean customRotate;
+    /** The mod overrides {@code fillWithRain(world, x, y, z)} (cauldron-like blocks). */
+    private final boolean rainFill;
     private final boolean enchantBonus;
     /** The block overrides getSelectedBoundingBoxFromPool: its outline and the box the player's crosshair hits are not its block bounds. */
     private final boolean selectedBox;
@@ -187,6 +199,15 @@ public final class LegacyBlockCore {
                 legacyconnector.v1_7_10.net.minecraftforge.common.IPlantable.class);
         this.customExplosion = overrides(legacy, "onBlockExploded", World.class, int.class, int.class, int.class,
                 legacyconnector.v1_7_10.net.minecraft.world.Explosion.class);
+        this.redstoneConnect = overrides(legacy, "canConnectRedstone", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class,
+                int.class, int.class);
+        this.explosionResistance = overrides(legacy, "getExplosionResistance", legacyconnector.v1_7_10.net.minecraft.entity.Entity.class, World.class, int.class,
+                int.class, int.class, double.class, double.class, double.class);
+        this.explosionDrops = overrides(legacy, "canDropFromExplosion", legacyconnector.v1_7_10.net.minecraft.world.Explosion.class);
+        this.expDrop = overrides(legacy, "getExpDrop", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class);
+        this.customRotate = overrides(legacy, "rotateBlock", World.class, int.class, int.class, int.class,
+                legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.class);
+        this.rainFill = overrides(legacy, "fillWithRain", World.class, int.class, int.class, int.class);
         this.selectedBox = overrides(legacy, "getSelectedBoundingBoxFromPool", World.class, int.class, int.class, int.class);
         this.enchantBonus = overrides(legacy, "getEnchantPowerBonus", World.class, int.class, int.class, int.class);
         this.dynamicLight = overrides(legacy, "getLightValue", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
@@ -1458,6 +1479,19 @@ public final class LegacyBlockCore {
         return shape;
     }
 
+    /**
+     * The entity a collision query is for, as the legacy entity (1.7.10 passed it to {@code addCollisionBoxesToList}; a block that only collides
+     * for some entities, such as a rope that is solid for a player holding it, answers nothing for null), or null without one.
+     */
+    private static legacyconnector.v1_7_10.net.minecraft.entity.Entity collidingEntity(CollisionContext context) {
+        if (!(context instanceof net.minecraft.world.phys.shapes.EntityCollisionContext ec) || ec.getEntity() == null) return null;
+        try {
+            return EntityBridge.wrap(ec.getEntity());
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
+    }
+
     /** The last collision shape answered in a world, by metadata (see getCollisionShape). */
     private final VoxelShape[] lastCollision = new VoxelShape[16];
 
@@ -1468,7 +1502,7 @@ public final class LegacyBlockCore {
             AxisAlignedBB mask = AxisAlignedBB.getBoundingBox(pos.getX() - 1, pos.getY() - 1, pos.getZ() - 1, pos.getX() + 2, pos.getY() + 2, pos.getZ() + 2);
             synchronized (legacy) {
                 try {
-                    legacy.addCollisionBoxesToList(world(acc), pos.getX(), pos.getY(), pos.getZ(), mask, boxes, null);
+                    legacy.addCollisionBoxesToList(world(acc), pos.getX(), pos.getY(), pos.getZ(), mask, boxes, collidingEntity(context));
                 } catch (RuntimeException | LinkageError e) {
                     shapeFailure(e);
                     return Shapes.block();
@@ -1627,13 +1661,132 @@ public final class LegacyBlockCore {
             return;
         }
         try {
-            World world = World.mcc$wrap(level);
-            var center = explosion.center();
-            legacy.onBlockExploded(world, pos.getX(), pos.getY(), pos.getZ(),
-                    new legacyconnector.v1_7_10.net.minecraft.world.Explosion(world, null, center.x, center.y, center.z, 4.0F));
+            legacy.onBlockExploded(World.mcc$wrap(level), pos.getX(), pos.getY(), pos.getZ(), legacyExplosion(level, explosion));
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("onBlockExploded", legacy, e, null);
             host.mcc$super$onBlockExploded(state, level, pos, explosion);
+        }
+    }
+
+    /** The legacy {@code Explosion} of a modern one: its exploder (a creeper, TNT), centre and radius as the legacy hooks read them. */
+    private static legacyconnector.v1_7_10.net.minecraft.world.Explosion legacyExplosion(Level level, net.minecraft.world.level.Explosion explosion) {
+        World world = World.mcc$wrap(level);
+        var center = explosion.center();
+        var source = explosion.getDirectSourceEntity();
+        return new legacyconnector.v1_7_10.net.minecraft.world.Explosion(world, source == null ? null : EntityBridge.wrap(source), center.x, center.y, center.z,
+                explosion.radius());
+    }
+
+    /**
+     * Forge's {@code Block.getExplosionResistance(exploder, world, x, y, z, explosionX, explosionY, explosionZ)}, asked once per block an explosion's
+     * ray passes (the modern damage calculator asks this per block too): the mod's answer for the exploder and the place, not the static value
+     * registered at start-up. Unbreakable blocks keep their fixed value.
+     */
+    @HostOverride
+    public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        if (!explosionResistance || !(level instanceof Level l) || legacy.mcc$hardness() < 0) return host.mcc$super$getExplosionResistance(state, level, pos, explosion);
+        try {
+            var center = explosion.center();
+            var source = explosion.getDirectSourceEntity();
+            return Math.max(0.0F, legacy.getExplosionResistance(source == null ? null : EntityBridge.wrap(source), World.mcc$wrap(l),
+                    pos.getX(), pos.getY(), pos.getZ(), center.x, center.y, center.z));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getExplosionResistance", legacy, e, null);
+            return host.mcc$super$getExplosionResistance(state, level, pos, explosion);
+        }
+    }
+
+    /** Forge's {@code Block.canDropFromExplosion(explosion)}: whether the exploded block drops its items (the layer asked nobody; TNT-proof ores, mines). */
+    @HostOverride
+    public boolean canDropFromExplosion(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        if (!explosionDrops || !(level instanceof Level l)) return host.mcc$super$canDropFromExplosion(state, level, pos, explosion);
+        try {
+            return legacy.canDropFromExplosion(legacyExplosion(l, explosion));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("canDropFromExplosion", legacy, e, null);
+            return host.mcc$super$canDropFromExplosion(state, level, pos, explosion);
+        }
+    }
+
+    /** Forge's {@code Block.getExpDrop(world, meta, fortune)}: the experience a broken block gives (ores, spawners), with the tool's fortune. */
+    @HostOverride
+    public int getExpDrop(BlockState state, LevelAccessor level, BlockPos pos, @javax.annotation.Nullable net.minecraft.world.level.block.entity.BlockEntity blockEntity,
+            @javax.annotation.Nullable Entity breaker, net.minecraft.world.item.ItemStack tool) {
+        if (!expDrop) return host.mcc$super$getExpDrop(state, level, pos, blockEntity, breaker, tool);
+        try {
+            int fortune = 0;
+            if (tool != null && !tool.isEmpty() && level instanceof Level l) {
+                var enchants = l.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+                fortune = EnchantmentHelper.getItemEnchantmentLevel(enchants.getOrThrow(Enchantments.FORTUNE), tool);
+            }
+            return Math.max(0, legacy.getExpDrop(BlockAccessView.of(level), meta(state), fortune));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getExpDrop", legacy, e, null);
+            return 0;
+        }
+    }
+
+    /**
+     * Forge's {@code Block.canConnectRedstone(world, x, y, z, side)}: redstone dust connects to the block when the mod says so (a wire runs to a machine
+     * or a bus that is no signal source). {@code side} is the wire's direction of look in the legacy {@code Direction} numbering (0 south, 1 west, 2 north,
+     * 3 east), -1 for the diagonal checks above and below: the modern {@code direction} is the same face, null for those.
+     */
+    @HostOverride
+    public boolean canConnectRedstone(BlockState state, BlockGetter level, BlockPos pos, @javax.annotation.Nullable Direction direction) {
+        if (!redstoneConnect) return host.mcc$super$canConnectRedstone(state, level, pos, direction);
+        try {
+            int side = direction == null ? -1 : switch (direction) {
+                case SOUTH -> 0;
+                case WEST -> 1;
+                case NORTH -> 2;
+                case EAST -> 3;
+                default -> -1;
+            };
+            return legacy.canConnectRedstone(BlockAccessView.of(level), pos.getX(), pos.getY(), pos.getZ(), side);
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("canConnectRedstone", legacy, e, null);
+            return host.mcc$super$canConnectRedstone(state, level, pos, direction);
+        }
+    }
+
+    /**
+     * Forge's {@code Block.rotateBlock(world, x, y, z, axis)} for a modern wrench or rotation request: a quarter turn about the vertical axis (clockwise
+     * about up, counter-clockwise about down) is asked of the mod's own code, which changes the world itself; the state it leaves is the answer.
+     */
+    @HostOverride
+    public BlockState rotate(BlockState state, LevelAccessor level, BlockPos pos, net.minecraft.world.level.block.Rotation rotation) {
+        // rotate() is a query in the modern game (structure templates, schematics, Create contraptions and Sable ships ask it of virtual levels and of
+        // states that are not at pos); the legacy method mutates the world. Run it only for the real server world, on its thread, for the state that
+        // stands at pos; anything else gets the pure property rotation.
+        if (!customRotate || rotation == net.minecraft.world.level.block.Rotation.NONE || level == null || level.getClass() != ServerLevel.class
+                || !((ServerLevel) level).getServer().isSameThread() || ((ServerLevel) level).getBlockState(pos) != state) {
+            return host.mcc$super$rotate(state, level, pos, rotation);
+        }
+        Level l = (Level) level;
+        try {
+            World w = World.mcc$wrap(l);
+            var axis = legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.getOrientation(
+                    rotation == net.minecraft.world.level.block.Rotation.COUNTERCLOCKWISE_90 ? Direction.DOWN.get3DDataValue() : Direction.UP.get3DDataValue());
+            boolean turned = legacy.rotateBlock(w, pos.getX(), pos.getY(), pos.getZ(), axis);
+            if (turned && rotation == net.minecraft.world.level.block.Rotation.CLOCKWISE_180) legacy.rotateBlock(w, pos.getX(), pos.getY(), pos.getZ(), axis);
+            return turned ? l.getBlockState(pos) : state;
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("rotateBlock", legacy, e, null);
+            return state;
+        }
+    }
+
+    /** Forge's {@code Block.fillWithRain(world, x, y, z)}: rain falling on the block (a mod's cauldron fills). */
+    @HostOverride
+    public void handlePrecipitation(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.biome.Biome.Precipitation precipitation) {
+        if (!rainFill || precipitation != net.minecraft.world.level.biome.Biome.Precipitation.RAIN) {
+            host.mcc$super$handlePrecipitation(state, level, pos, precipitation);
+            return;
+        }
+        try {
+            legacy.fillWithRain(World.mcc$wrap(level), pos.getX(), pos.getY(), pos.getZ());
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("fillWithRain", legacy, e, null);
         }
     }
 

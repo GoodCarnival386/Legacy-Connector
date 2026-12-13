@@ -690,17 +690,22 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         var p = modern(pos);
         if (internal ? mcc$outsideBuildHeight(pos) : isOutsideBuildHeight(pos)) return false;
         if (outsideRegion(p)) {
+            org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DEFERRED);
             deferOutsideRegion(p, state);
             return false;
         }
         BlockState modernState = StatesBridge1122.toModern(state);
         if (refusedByOrePartition(p, modernState)) {
+            org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_ORE_SPLIT);
             if (shifted()) recordShiftedWrite(p, modernState);
             return false;
         }
         modernState = deepslateVariant(p, modernState);
         modernState = joinChest(p, modernState, flags);
-        if (!org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(acc(), p, modernState)) return false; // into a modern structure / observed as a build
+        if (!org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(acc(), p, modernState)) {
+            org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_STRUCTURE_GUARD);
+            return false; // into a modern structure / observed as a build
+        }
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion region) {
             boolean placed = region.setBlock(p, modernState, flags & ~1);
             if (placed) {
@@ -709,6 +714,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 legacyconnector.v1_7_10.net.minecraft.world.World.mcc$tickGeneratedFluid(region, p, modernState);
                 ensureGeneratedBlockEntity(region, p, modernState);
             }
+            org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(placed ? (modernState.isAir() ? org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.APPLIED_AIR : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.APPLIED) : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_UNCHANGED);
             return placed;
         }
         org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity.mcc$placing(state);
@@ -1495,7 +1501,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         var p = modern(pos);
         TileEntity scratch = shiftedTile(p, pos);
         if (scratch != null) return scratch;
-        if (acc() != null && outsideRegion(p)) return deferredTile(p, pos);
+        if (acc() != null && outsideRegion(p)) {
+            return deferredTile(p, pos);
+        }
         if (acc() == null || unloaded(p)) return null;
         if (acc() instanceof ServerLevel sl && !sl.getServer().isSameThread()) {
             var holder = org.kylepitcock.legacyconnector.core.ReadyChunks.holder(sl, p.getX() >> 4, p.getZ() >> 4);
@@ -1599,11 +1607,15 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 if (org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.replaceStandIn(r.getLevel(), p, tileEntity)) {
                     tileEntity.setWorld(this);
                     tileEntity.setPos(pos);
+                    org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.TILE_DEFERRED);
                 } else if (org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.pendingState(r.getLevel(), p) != null) {
                     deferredTile(p, pos); // makes the stand-in, then replaces it
                     org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.replaceStandIn(r.getLevel(), p, tileEntity);
                     tileEntity.setWorld(this);
                     tileEntity.setPos(pos);
+                    org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.TILE_DEFERRED);
+                } else {
+                    org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.TILE_LOST);
                 }
             }
             return;
@@ -1612,6 +1624,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (be instanceof org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity host) {
             tileEntity.setPos(pos);
             host.mcc$setLegacy(tileEntity);
+            org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.TILE_ATTACHED);
+        } else {
+            org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.TILE_LOST);
         }
     }
 
@@ -1680,6 +1695,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             if (sl.getBlockState(origin).is(fallState.getBlock())) sl.removeBlock(origin, false);
         }
         boolean added = acc().addFreshEntity(modern);
+        org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(added ? org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_SPAWNED : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_REJECTED);
         if (added && acc() instanceof net.minecraft.server.level.WorldGenRegion) rememberGenerated(modern);
         return added;
     }

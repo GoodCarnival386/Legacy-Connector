@@ -104,6 +104,7 @@ public final class RecipeBridge1122 {
                     emptyResults++;
                     LOG.debug("Could not translate legacy recipe {}: {}", r.getRegistryName(), e.toString());
                 } else {
+                    org.kylepitcock.legacyconnector.core.degraded.Ledgers.swallowed("1.12.2 recipe conversion", r, e);
                     LOG.warn("Could not translate legacy recipe {}: {}", r.getRegistryName(), e.toString());
                 }
                 dropped(r, e.toString());
@@ -135,6 +136,7 @@ public final class RecipeBridge1122 {
                 out.put("data/legacyconnector/recipe/" + path + ".json", () -> bytes);
                 ids.put(s[0], net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", path));
             } catch (RuntimeException e) {
+                org.kylepitcock.legacyconnector.core.degraded.Ledgers.swallowed("1.12.2 furnace recipe conversion", null, e);
                 LOG.warn("Could not translate a legacy furnace recipe: {}", e.toString());
             }
         }

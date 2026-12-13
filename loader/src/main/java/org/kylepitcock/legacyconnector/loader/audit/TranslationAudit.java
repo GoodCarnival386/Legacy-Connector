@@ -52,6 +52,8 @@ public final class TranslationAudit {
     public static final String OVERRIDE_SHIM_ONLY = "override-shim-only";
     public static final String FIELD_READ_NEVER_WRITTEN = "field-read-never-updated";
     public static final String FIELD_WRITE_NEVER_READ = "field-write-never-read";
+    /** The mod writes a field the layer never reads, but the mod reads it itself: usually a scratch field of the mod's own code, low value. */
+    public static final String FIELD_WRITE_SELF_READ = "field-write-self-read";
     public static final String CALL_STUB = "call-to-stub";
     public static final String VFIELD_READ_LOCAL = "vfield-read-never-updated";
     public static final String VFIELD_READ_CONST = "vfield-read-constant";
@@ -60,9 +62,19 @@ public final class TranslationAudit {
     public static final String OVERRIDE_ERA = "override-era-uncalled";
     public static final String REFLECT_UNRESOLVED = "reflection-unresolved";
     public static final String REFLECT_PHANTOM = "reflection-phantom-field";
+    // kinds of the 1.20.1 lane (transform/Audit1201)
+    public static final String OVERRIDE_REMOVED = "override-removed-method";
+    public static final String SOFT_HOT = "soft-link-hot";
+    public static final String SOFT_LINK = "soft-link";
+    public static final String MIXIN_DROPPED = "mixin-dropped";
+    public static final String MIXIN_NEUTRALISED = "mixin-neutralised";
+    public static final String EVENT_NEVER = "event-never-posted";
+    public static final String FACADE_STUB = "facade-stub";
+    public static final String DATA_NOT_CONVERTED = "data-not-converted";
     /** In report order; the first kinds are the clearest defects. */
-    public static final List<String> KINDS = List.of(OVERRIDE_DEAD, FIELD_READ_NEVER_WRITTEN, VFIELD_READ_LOCAL, VFIELD_READ_CONST, VFIELD_WRITE_DROPPED,
-            FIELD_WRITE_NEVER_READ, CALL_STUB, REFLECT_UNRESOLVED, REFLECT_PHANTOM, OVERRIDE_ERA, CALL_CONST, OVERRIDE_SHIM_ONLY);
+    public static final List<String> KINDS = List.of(OVERRIDE_REMOVED, SOFT_HOT, MIXIN_DROPPED, EVENT_NEVER, FACADE_STUB, SOFT_LINK, MIXIN_NEUTRALISED, DATA_NOT_CONVERTED,
+            OVERRIDE_DEAD, FIELD_READ_NEVER_WRITTEN, VFIELD_READ_LOCAL, VFIELD_READ_CONST, VFIELD_WRITE_DROPPED,
+            FIELD_WRITE_NEVER_READ, FIELD_WRITE_SELF_READ, CALL_STUB, REFLECT_UNRESOLVED, REFLECT_PHANTOM, OVERRIDE_ERA, CALL_CONST, OVERRIDE_SHIM_ONLY);
 
     private static final int EXAMPLES = 3;
     private static final AuditEras ERAS = AuditEras.load();
@@ -78,7 +90,7 @@ public final class TranslationAudit {
         /** Findings dropped by the allowlist. */
         public int allowed;
 
-        void add(String kind, String member, String site) {
+        public void add(String kind, String member, String site) {
             Agg a = findings.computeIfAbsent(kind, k -> new TreeMap<>()).computeIfAbsent(member, m -> new Agg());
             a.sites++;
             if (a.examples.size() < EXAMPLES && !a.examples.contains(site)) a.examples.add(site);
@@ -222,7 +234,7 @@ public final class TranslationAudit {
         final Map<String, String> fieldMemo = new HashMap<>();
         final List<Pending> fieldReads = new ArrayList<>(), fieldWrites = new ArrayList<>();
         final List<Pending> vGet = new ArrayList<>(), vSet = new ArrayList<>();
-        final Set<String> modWrittenFields = new HashSet<>(), modSetVirtual = new HashSet<>();
+        final Set<String> modReadFields = new HashSet<>(), modWrittenFields = new HashSet<>(), modSetVirtual = new HashSet<>();
         McpMappings mappings;
         boolean mappingsTried;
 
@@ -275,6 +287,32 @@ public final class TranslationAudit {
                 q.addAll(k.interfaces);
             }
             return null;
+        }
+
+        /** True when another shim declaration of {@code sig} above {@code cls} (not {@code except}), a super class's or an interface's, is called by the layer: the mod's method then implements that one. */
+        boolean otherDeclLive(String cls, String except, String sig) {
+            Set<String> seen = new HashSet<>();
+            ArrayDeque<String> q = new ArrayDeque<>();
+            q.add(cls);
+            while (!q.isEmpty()) {
+                String n = q.poll();
+                if (!seen.add(n)) continue;
+                Own o = own.get(n);
+                if (o != null) {
+                    if (o.superName != null) q.add(o.superName);
+                    q.addAll(java.util.Arrays.asList(o.interfaces));
+                    continue;
+                }
+                ClassInfo k = shim.get(n);
+                if (k == null) continue;
+                if (!n.equals(except) && k.methods.containsKey(sig)) {
+                    char t = live.tier(n + "." + sig);
+                    if (t != '0' && t != 'S') return true;
+                }
+                if (k.superName != null) q.add(k.superName);
+                q.addAll(k.interfaces);
+            }
+            return false;
         }
 
         /** The nearest shim declaration of {@code sig} above class {@code cls} (the class's own declaration excluded). */
@@ -371,6 +409,7 @@ public final class TranslationAudit {
                         String d = declAbove(self, name + desc);
                         if (d != null) {
                             char tier = live.tier(d + "." + name + desc);
+                            if ((tier == '0' || tier == 'S') && otherDeclLive(self, d, name + desc)) tier = 'L'; // also implements a live interface/super declaration
                             if (tier == '0') result.add(OVERRIDE_DEAD, display(d + "." + name + desc), site);
                             else if (tier == 'S') result.add(OVERRIDE_SHIM_ONLY, display(d + "." + name + desc), site);
                             else if (ERAS.uncalledIn(version.id(), display(d + "." + name + desc))) result.add(OVERRIDE_ERA, display(d + "." + name + desc), site);
@@ -420,7 +459,10 @@ public final class TranslationAudit {
                             String d = fieldDecl(owner, fname + ":" + fdesc);
                             if (d == null) return;
                             String key = d + "." + fname + ":" + fdesc;
-                            if (op == Opcodes.GETFIELD || op == Opcodes.GETSTATIC) fieldReads.add(new Pending(key, site));
+                            if (op == Opcodes.GETFIELD || op == Opcodes.GETSTATIC) {
+                                fieldReads.add(new Pending(key, site));
+                                modReadFields.add(key);
+                            }
                             else {
                                 fieldWrites.add(new Pending(key, site));
                                 modWrittenFields.add(key);
@@ -520,7 +562,7 @@ public final class TranslationAudit {
                 ClassInfo c = shim.get(p.decl.substring(0, p.decl.indexOf('.')));
                 String fsig = p.decl.substring(p.decl.indexOf('.') + 1);
                 if (c == null || skipField(c, fsig)) continue;
-                if (live.read(p.decl) == '0') result.add(FIELD_WRITE_NEVER_READ, display(p.decl), p.site);
+                if (live.read(p.decl) == '0') result.add(modReadFields.contains(p.decl) ? FIELD_WRITE_SELF_READ : FIELD_WRITE_NEVER_READ, display(p.decl), p.site);
             }
             for (Pending p : vGet) {
                 String stub = live.stub(p.decl);
@@ -574,7 +616,7 @@ public final class TranslationAudit {
         }
     }
 
-    static String stubName(String stub) {
+    public static String stubName(String stub) {
         if (stub.equals("E")) return "empty body";
         if (stub.equals("T")) return "throws";
         if (stub.startsWith("C:")) return "returns constant " + stub.substring(2);

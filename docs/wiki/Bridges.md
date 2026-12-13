@@ -158,7 +158,7 @@ version's copy. For every version the layer decides, in this order:
    small ones get the report note. Classification of the big ones: `docs/agent-notes/worker-g11-1201-2026-12-12.md`; run the detector with
    `loader/.../tools/LibraryState1201Report <jar>...`.
 2. **Side by side** (`experimental.sideBySideLibraries`, default on): when the native API cannot be bridged (rows marked `sideBySide` in `libraries.tsv`,
-   Citadel is the first) or another legacy version holds the same mod id (CodeChickenLib for 1.7.10 and 1.12.2), the legacy copy runs as an isolated unit next to
+   no table library carries the marker since 2026-12-13: Citadel did, but has mixins and entity data and is bridged to the native build now) or another legacy version holds the same mod id (CodeChickenLib for 1.7.10 and 1.12.2), the legacy copy runs as an isolated unit next to
    the other one. Report: `side-by-side: citadel loads as citadel_l1201 next to its other copy ..., packages [...] relocated under ...`.
 3. **Skipped** with a report line (switch off, `exclude`, no packages to isolate, or the older rule "another file holds the same mod in a newer version" within one version).
 

@@ -41,6 +41,10 @@ public final class AdvancementCompat {
         return new LegacyAdvancementList(advancements.getTree());
     }
 
+    public static AdvancementHolder nodeHolder(AdvancementNode node) {
+        return node.holder();
+    }
+
     @Nullable
     public static DisplayInfo getDisplay(AdvancementHolder holder) {
         return holder.value().display().orElse(null);

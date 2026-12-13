@@ -127,13 +127,19 @@ class SideBySideTest {
         return j;
     }
 
+    private static Properties includeCitadel() {
+        Properties p = new Properties();
+        p.setProperty("experimental.sideBySideLibraries.include", "citadel");
+        return p;
+    }
+
     @Test
     void plannerIsolatesALibraryThatClashesWithANativeJar(@TempDir Path dir) throws IOException {
-        // "citadel" is a table library marked sideBySide; a library of the table without the marker is bridged and left to the native build
+        // "citadel" is forced side by side with the include switch (no table library carries the sideBySide marker now); a library of the table without the marker is bridged and left to the native build
         LegacyJar citadel = legacy(jar(dir, "citadel.jar", "com/github/alexthe666/citadel/Citadel.class", "com/github/alexthe666/citadel/server/A.class"), LegacyVersion.V1_20_1, "citadel");
         LegacyJar curios = legacy(jar(dir, "curios.jar", "top/theillusivec4/curios/Curios.class"), LegacyVersion.V1_20_1, "curios");
         LegacyJar other = legacy(jar(dir, "free.jar", "org/free/Free.class"), LegacyVersion.V1_20_1, "freemod");
-        SideBySidePlanner.Result r = SideBySidePlanner.plan(List.of(citadel, curios, other), Set.of("citadel", "curios"), new Properties(), List.of());
+        SideBySidePlanner.Result r = SideBySidePlanner.plan(List.of(citadel, curios, other), Set.of("citadel", "curios"), includeCitadel(), List.of());
         assertNotNull(r.plan().unit(LegacyVersion.V1_20_1, "citadel"));
         assertEquals("citadel_l1201", citadel.mods.get(0).fmlId());
         assertNull(r.plan().unit(LegacyVersion.V1_20_1, "curios"), "bridged library: the native build serves it");

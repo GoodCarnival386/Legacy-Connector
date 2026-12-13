@@ -41,6 +41,7 @@ public final class EventBridge1122 {
         try {
             return MinecraftForge.EVENT_BUS.post(event);
         } catch (RuntimeException | LinkageError e) {
+            org.kylepitcock.legacyconnector.core.degraded.Ledgers.swallowed("1.12.2 event " + event.getClass().getSimpleName() + " handler", null, e);
             long now = System.currentTimeMillis();
             Long last = LAST_WARNING.get(event.getClass());
             if (last == null || now - last > 60_000L) {
@@ -189,6 +190,7 @@ public final class EventBridge1122 {
             if (legacy.isCanceled()) e.setCanceled(true);
             else if (legacy.getComponent() != component && legacy.getComponent() != null) e.setMessage(legacy.getComponent().mcc$modern());
         });
+        DimensionHooks1122.register(bus);
         registerLiving(bus);
         ArmorBridge1122.register(bus);
         registerInteractions(bus);
@@ -492,8 +494,20 @@ public final class EventBridge1122 {
         return level == null ? 0 : WorldBridge1122.dimensionId(level);
     }
 
+    private static final java.util.concurrent.atomic.AtomicBoolean WARNED_PROVIDER_TICK = new java.util.concurrent.atomic.AtomicBoolean();
+
     /** 1.12.2 posted WorldTickEvent for server worlds (the client had ClientTickEvent). */
     private static void worldTick(net.minecraft.world.level.Level level, TickEvent.Phase phase) {
+        if (!level.isClientSide() && phase == TickEvent.Phase.END && level instanceof net.minecraft.server.level.ServerLevel) {
+            // 1.12 (Forge) ran WorldProvider.onWorldUpdateEntities every world tick: the End's provider ticks its dragon fight there (a mod's own End)
+            try {
+                var world = WorldBridge1122.wrap(level);
+                var provider = legacyconnector.v1_12_2.net.minecraft.world.World.mcc$get$provider(world);
+                if (provider != null) provider.onWorldUpdateEntities();
+            } catch (RuntimeException e) {
+                if (WARNED_PROVIDER_TICK.compareAndSet(false, true)) LOG.warn("A world provider's onWorldUpdateEntities failed: {}", e.toString());
+            }
+        }
         if (level.isClientSide() || !wants(TickEvent.WorldTickEvent.class)) return;
         post(new TickEvent.WorldTickEvent(Side.SERVER, phase, WorldBridge1122.wrap(level)));
     }

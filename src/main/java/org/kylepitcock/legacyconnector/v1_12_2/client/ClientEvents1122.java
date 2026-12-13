@@ -158,6 +158,7 @@ public final class ClientEvents1122 {
         try {
             return MinecraftForge.EVENT_BUS.post(event);
         } catch (RuntimeException | LinkageError ex) {
+            org.kylepitcock.legacyconnector.core.degraded.Ledgers.swallowed("1.12.2 client event " + what + " handler", null, ex);
             if (FAILURES.merge(what + ex, 1, Integer::sum) == 1) LOG.warn("A legacy {} handler failed (reported once): {}", what, ex.toString());
             return false;
         }

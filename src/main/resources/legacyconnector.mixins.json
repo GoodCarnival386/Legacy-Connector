@@ -9,6 +9,7 @@
     "CrashReportTrimMixin",
     "EntityTickSoftLinkGuardMixin",
     "ItemStackComponentsReentryMixin",
+    "ItemStackLegacyRarityMixin",
     "SurfaceRuleStateEmulationMixin",
     "NoiseChunkEmulationMixin",
     "OreFeatureEmulationMixin",
@@ -296,9 +297,12 @@
     "perf.LevelChunkStaticTickerMixin",
     "BowItemLegacyLooseMixin",
     "CollisionContextOfNullMixin",
-    "LevelChunkHeldFluidHook1122r9DMixin"
+    "LevelChunkHeldFluidHook1122r9DMixin",
+    "CommandsValidateWindowMixin",
+    "ArgumentTypeInfosValidateMixin"
   ],
   "client": [
+    "ClientHooksArmorTextureMixin",
     "ShaderContainmentMixin",
     "ProgramLegacyGlslMixin",
     "GuiGraphicsHudMeasureMixin",

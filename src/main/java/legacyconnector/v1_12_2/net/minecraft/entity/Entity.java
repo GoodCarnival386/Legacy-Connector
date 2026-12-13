@@ -2083,6 +2083,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return org.kylepitcock.legacyconnector.v1_12_2.entity.Sounds1122.legacy(net.minecraft.sounds.SoundEvents.GENERIC_SPLASH);
     }
 
+    public final boolean mcc$canTriggerWalking() {
+        return canTriggerWalking();
+    }
+
     protected boolean canTriggerWalking() {
         return true;
     }
@@ -2631,6 +2635,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     /** Plays the step sound of the block walked on (snow layers on top count as snow). */
+    public final void mcc$playStepSound(BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.Block block) {
+        playStepSound(pos, block);
+    }
+
     protected void playStepSound(BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.Block block) {
         var m = mcc$entity;
         if (m == null || pos == null) return;
@@ -2703,6 +2711,11 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     /** Fall bookkeeping after a move: landing hands the fall to the block below, falling adds to the fall distance. */
+    public final void mcc$updateFallState(double y, boolean onGroundIn, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state,
+            legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        updateFallState(y, onGroundIn, state, pos);
+    }
+
     protected void updateFallState(double y, boolean onGroundIn, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state,
             legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
         if (onGroundIn) {

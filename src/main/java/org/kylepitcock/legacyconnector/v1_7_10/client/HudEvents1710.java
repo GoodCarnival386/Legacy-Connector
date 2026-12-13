@@ -228,6 +228,7 @@ public final class HudEvents1710 {
             if (!canceled && type != ElementType.ALL && !start.equals(now, 1.0e-4f)) preTransform = start.invert().mul(now);
             return canceled;
         } catch (RuntimeException | LinkageError ex) {
+            org.kylepitcock.legacyconnector.core.degraded.Ledgers.swallowed("1.7.10 HUD overlay handler", null, ex);
             if (HUD_FAILURES.merge(ex.toString(), 1, Integer::sum) == 1) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Hud").warn("A HUD overlay handler failed (reported once per kind of failure): {}", ex.toString());
             }

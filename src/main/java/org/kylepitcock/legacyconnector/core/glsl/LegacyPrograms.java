@@ -364,6 +364,8 @@ public final class LegacyPrograms {
     }
 
     private static void warn(String message) {
+        org.kylepitcock.legacyconnector.core.degraded.Ledgers.count(org.kylepitcock.legacyconnector.core.degraded.Degraded.Category.SHADER, "(legacy shader programs)",
+                message.length() > 200 ? message.substring(0, 200) : message, 1);
         int n = FAILURES.incrementAndGet();
         if (n <= 40) LOG.warn("{}{}", message, n == 40 ? " (further shader problems are not logged)" : "");
     }
@@ -489,7 +491,11 @@ public final class LegacyPrograms {
                 break;
             }
         }
-        if (!p.declared.containsKey(name.substring(0, end))) return -1;
+        if (!p.declared.containsKey(name.substring(0, end))) {
+            org.kylepitcock.legacyconnector.core.degraded.Ledgers.count(org.kylepitcock.legacyconnector.core.degraded.Degraded.Category.SHADER,
+                    "(legacy shader programs)", p.label + ": uniform '" + name + "' does not exist after translation (location -1)", 1);
+            return -1;
+        }
         return p.locationFor(name);
     }
 

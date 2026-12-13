@@ -47,9 +47,15 @@ public class LegacyGeneratorDeepFeature extends Feature<LegacyGeneratorDeepFeatu
             int bottom = Math.max(ctx.origin().getY(), ctx.level().getMinBuildHeight());
             if (bottom >= 0 || !LegacyGenerators.shifted(g)) return false;
             try {
-                g.deepRunner().run(ctx.level(), ctx.origin().getX() >> 4, ctx.origin().getZ() >> 4, bottom);
+                var audit = org.kylepitcock.legacyconnector.core.worldgen.GenAudit.begin(g.modId(), g.generator(), org.kylepitcock.legacyconnector.core.worldgen.GenAudit.dimensionOf(ctx.level()) + " (shifted deep pass)");
+                try {
+                    g.deepRunner().run(ctx.level(), ctx.origin().getX() >> 4, ctx.origin().getZ() >> 4, bottom);
+                } finally {
+                    org.kylepitcock.legacyconnector.core.worldgen.GenAudit.end(audit);
+                }
                 return true;
             } catch (RuntimeException | LinkageError e) {
+                org.kylepitcock.legacyconnector.core.degraded.Ledgers.swallowed("legacy world generator " + id + " (shifted pass)", g.generator(), e);
                 int n = FAILURES.incrementAndGet();
                 if (n <= 3 || n % 200 == 0) {
                     org.kylepitcock.legacyconnector.core.SafeLog.error(LOG, "Legacy world generator {} ({}) failed in its shifted pass ({} failures so far)", id, g.generator().getClass().getName(), n, e);

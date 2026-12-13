@@ -359,6 +359,10 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, IEntit
      */
     @Override
     public void kill() {
+        if (legacy != null && Hosts1122.overrides(legacy.getClass(), "onKillCommand")) {
+            legacy.onKillCommand();
+            return;
+        }
         super.kill();
         if (legacy == null || isRemoved() || isDeadOrDying()) return;
         setHealth(0.0F);
@@ -1060,5 +1064,68 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, IEntit
             srpStationary = SrpStationary1122.isStationary(legacy);
             EntityBridge1122.bind(legacy, this);
         }
+    }
+
+    // ------------------------------------------------------------------ Entity hooks the modern movement code reaches
+
+    /** 1.12 {@code canTriggerWalking}: false means no step sounds, trampling or step events. */
+    @Override
+    protected net.minecraft.world.entity.Entity.MovementEmission getMovementEmission() {
+        if (legacy != null && HookState1122.customWalking(legacy) && !legacy.mcc$canTriggerWalking()) return net.minecraft.world.entity.Entity.MovementEmission.NONE;
+        return super.getMovementEmission();
+    }
+
+    /** 1.12 {@code updateFallState}, called by move() with the block landed on. */
+    @Override
+    protected void checkFallDamage(double y, boolean onGround, net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.BlockPos pos) {
+        if (legacy == null || hooks.inFallState || !HookState1122.customFallState(legacy)) super.checkFallDamage(y, onGround, state, pos);
+        else hooks.fallState(legacy, y, onGround, state, pos);
+    }
+
+    /** 1.12 {@code playStepSound(pos, block)}. */
+    @Override
+    protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        if (legacy != null && HookState1122.customStepSound(legacy)) {
+            legacy.mcc$playStepSound(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.mcc$of(pos),
+                    org.kylepitcock.legacyconnector.v1_12_2.bridge.StatesBridge1122.legacyBlock(state));
+        } else {
+            super.playStepSound(pos, state);
+        }
+    }
+
+    /** 1.12 / Forge {@code getPickedResult}: the stack the middle click gives. */
+    @Override
+    public net.minecraft.world.item.ItemStack getPickResult() {
+        if (legacy != null && HookState1122.customPick(legacy)) {
+            var stack = legacy.getPickedResult(null);
+            return stack == null || stack.isEmpty() ? null : org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack);
+        }
+        return super.getPickResult();
+    }
+
+    /** 1.12 {@code isOnLadder}. */
+    @Override
+    public boolean onClimbable() {
+        if (legacy != null && !hooks.inLadder && Hosts1122.overrides(legacy.getClass(), "isOnLadder")) return hooks.ladder((EntityLivingBase) legacy);
+        return super.onClimbable();
+    }
+
+    @Override
+    public boolean mcc$superOnClimbable() {
+        return super.onClimbable();
+    }
+
+    /** 1.12 {@code isMovementBlocked}: the mob stands still (freezes, is held) while it says so. */
+    @Override
+    protected boolean isImmobile() {
+        if (legacy instanceof EntityLivingBase l && Hosts1122.overrides(legacy.getClass(), "isMovementBlocked")) return l.mcc$isMovementBlocked();
+        return super.isImmobile();
+    }
+
+    /** 1.12 {@code getMaxSpawnedInChunk}: the biggest spawn pack. */
+    @Override
+    public int getMaxSpawnClusterSize() {
+        if (legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving l && Hosts1122.overrides(legacy.getClass(), "getMaxSpawnedInChunk")) return l.getMaxSpawnedInChunk();
+        return super.getMaxSpawnClusterSize();
     }
 }

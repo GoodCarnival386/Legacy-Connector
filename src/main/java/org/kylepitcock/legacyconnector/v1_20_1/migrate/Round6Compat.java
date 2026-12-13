@@ -363,6 +363,15 @@ public final class Round6Compat {
         return p -> p == net.minecraft.world.level.biome.Biome.Precipitation.SNOW;
     }
 
+    /** A fresh array in 1.20.1 enum order, excluding slots added in later versions. */
+    public static net.minecraft.world.entity.EquipmentSlot[] legacyEquipmentSlots() {
+        return new net.minecraft.world.entity.EquipmentSlot[] {
+                net.minecraft.world.entity.EquipmentSlot.MAINHAND, net.minecraft.world.entity.EquipmentSlot.OFFHAND,
+                net.minecraft.world.entity.EquipmentSlot.FEET, net.minecraft.world.entity.EquipmentSlot.LEGS,
+                net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.HEAD
+        };
+    }
+
     /** {@code EquipmentSlot.byTypeAndIndex(type, index)} (static): the slot of that type with that index. */
     public static net.minecraft.world.entity.EquipmentSlot slotByTypeAndIndex(net.minecraft.world.entity.EquipmentSlot.Type type, int index) {
         for (net.minecraft.world.entity.EquipmentSlot slot : net.minecraft.world.entity.EquipmentSlot.values()) {
@@ -407,6 +416,25 @@ public final class Round6Compat {
     /** {@code LootPool.entries = array} (field write): the pool draws from the new entries (it reads its list on every roll). */
     public static void setPoolEntries(net.minecraft.world.level.storage.loot.LootPool pool, net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer[] entries) {
         pool.entries = new java.util.ArrayList<>(java.util.Arrays.asList(entries));
+    }
+
+    /** The mixin accessor {@code LootPool.entries} (an array in 1.20.1, a List in 1.21.1): the entries as an array. */
+    public static net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer[] lootPoolEntries(Object pool) {
+        return poolEntries((net.minecraft.world.level.storage.loot.LootPool) pool);
+    }
+
+    /** The mixin accessor {@code RandomizableContainerBlockEntity.lootTable} (a resource location in 1.20.1, a resource key in 1.21.1). */
+    public static net.minecraft.resources.ResourceLocation containerLootTableOf(Object be) {
+        return Round11Compat.containerLootTable((net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity) be);
+    }
+
+    public static void setContainerLootTableOf(Object be, net.minecraft.resources.ResourceLocation id) {
+        Round11Compat.setContainerLootTable((net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity) be, id);
+    }
+
+    /** The setter of the mixin accessor {@code LootPool.entries}. */
+    public static void setLootPoolEntries(Object pool, net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer[] entries) {
+        setPoolEntries((net.minecraft.world.level.storage.loot.LootPool) pool, entries);
     }
 
     /** {@code Block.appendHoverText(stack, level, tooltip, flag)} called on a block: the 1.21.1 method with an empty tooltip context. */
