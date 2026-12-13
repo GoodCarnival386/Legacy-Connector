@@ -56,3 +56,5 @@ override-never-called	*ILateMixinLoader.*	mixin loader hooks of a legacy mod are
 override-never-called	*ICrashCallable.*	crash report sections only
 field-read-never-updated	*EntityRenderer.anaglyphEnable*	anaglyph 3D does not exist on 1.21.1; always off is the right answer
 field-read-never-updated	*GameSettings.touchscreen*	touchscreen mode is off on a desktop game; the constant is the right answer
+call-to-constant-stub	v1_7_10:net/minecraft/entity/Entity.getCollisionBorderSize*	virtual call: a hosted mod entity answers with its own override (the host forwards it to getPickRadius); 0.1 is the 1.7.10 default for everything else
+call-to-constant-stub	v1_7_10:net/minecraft/entity/Entity.canAttackWithItem*	virtual call: a hosted mod entity answers with its own override (the host forwards it to skipAttackInteraction); true is the 1.7.10 default
