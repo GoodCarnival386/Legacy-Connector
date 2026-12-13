@@ -204,6 +204,15 @@ def process(work):
                     if r:
                         hit = (k, nd, r[0])
                         break
+            if not hit and desc.endswith(")" + REG_OLD):
+                # G5 registry return narrowed: the old method returned a RegistryObject, the new twin (same name and parameters) returns a DeferredHolder subtype
+                # (DeferredBlock/DeferredItem) or the holder itself: the call goes to the new descriptor, the result is assignable to the old type (renamed to DeferredHolder)
+                head = desc[:desc.index(")") + 1]
+                r = find_method(new, classes.get(owner, owner), name,
+                                lambda d, head=head: d.startswith(head) and d[len(head):] in (DEFERRED,) + DEFERRED_SUBTYPES)
+                if r:
+                    calls.append(f"{owner}\t{name}\t{desc}\t=args\t{','.join(str(j) for j in range(len(ps)))}\t{r[1]}")
+                    continue
             if hit and TAG in ps:
                 k, nd, decl = hit
                 tag_at = ps.index(TAG)
