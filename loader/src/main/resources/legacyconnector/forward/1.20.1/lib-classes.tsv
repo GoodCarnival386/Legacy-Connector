@@ -879,3 +879,5 @@ net/mehvahdjukaar/moonlight/api/platform/network/Message	org/kylepitcock/legacyc
 # Moonlight 1.20.1 ConfigSpec is ModConfigHolder in 1.21.1 (calls that changed: lib-calls.tsv); FuelBlockItem is gone (fuel is a data map there)
 net/mehvahdjukaar/moonlight/api/platform/configs/ConfigSpec	net/mehvahdjukaar/moonlight/api/platform/configs/ModConfigHolder
 net/mehvahdjukaar/moonlight/api/item/FuelBlockItem	org/kylepitcock/legacyconnector/v1_20_1/migrate/MoonlightCompat$FuelBlockItem
+# Citadel 1.20.1 CustomArmorMaterial is gone in 2.7 (1.21.1): a stand-in base class for mods' armour materials
+com/github/alexthe666/citadel/server/item/CustomArmorMaterial	org/kylepitcock/legacyconnector/v1_20_1/migrate/CitadelCompat$CustomArmorMaterial

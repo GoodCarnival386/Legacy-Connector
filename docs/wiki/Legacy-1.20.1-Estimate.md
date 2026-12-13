@@ -410,6 +410,13 @@ What each bridged library needed (measured with `libApiDiff` and `gap1201 -Pgap.
   still fails, as a conflict between mods.
 - **`Codec.partialDispatch` (2026-12-13).** Its subtype function answers a `DataResult` of a `MapCodec` in DFU 8 (a `Codec` before): wrapped like the other
   dispatch forms, also when the call names `PrimitiveCodec` as the owner (a dispatch on `Codec.STRING`).
+- **Citadel 2.6 to 2.7 (2026-12-13).** `CustomArmorMaterial` (gone in 2.7) is a stand-in base class for mods' armour materials (same numbers: one
+  durability for every piece, protection indexed by the piece); `CustomToolMaterial`'s constructor takes the tag of blocks the tier cannot mine, made from
+  the old harvest level (vanilla levels 0 to 4); `PacketBufferUtils.read/writeItemStack` (gone) write the stack as 1.20.1's `FriendlyByteBuf` did; every
+  Citadel event takes a result again (a TriState where 2.7 has one, ignored where it has none, as a Forge event without a result did). The corpus mods
+  that depend on Citadel start on a headless server except Ice and Fire, which next stops at its banner patterns: 1.21.1 made that registry data-driven,
+  and a `DeferredRegister` on it never binds (not bridged yet). `EventReplaceBiome` (gone in 2.7) is not bridged; the mod using it still starts. Not
+  checked in a game client.
 - **Other corpus fixes (2026-12-13).**
   - Forge's `register(Object)` took instance methods only and `register(Class)` the public static ones; the facade now does the same, so a private
     client-only helper is never looked at on a server and a static handler does not run twice.
