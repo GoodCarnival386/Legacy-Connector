@@ -86,4 +86,16 @@ class Round543Test implements Opcodes {
             org.junit.jupiter.api.Assertions.assertTrue(t.contains("com/eliotlash/mclib/math/Constant\tsoftware/bernie/geckolib/loading/math/value/Constant"));
         }
     }
+
+    /** #543: a ternary of a mod subclass and its library superclass (not in the set) merges to the library class, not Object (VerifyError "Bad return type"). */
+    @Test
+    void mergeOfModClassAndItsUnknownLibrarySuperclassIsTheLibraryClass() {
+        ClassNode model = cls("mod/BabyModel", "lib/GeoModel");
+        ClassNode mid = cls("mod/Mid", "mod/BabyModel");
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(model);
+        h.add(mid);
+        assertEquals("lib/GeoModel", h.commonSuperClass("mod/Mid", "lib/GeoModel", () -> "java/lang/Object"));
+        assertEquals("lib/GeoModel", h.commonSuperClass("lib/GeoModel", "mod/BabyModel", () -> "java/lang/Object"));
+    }
 }
