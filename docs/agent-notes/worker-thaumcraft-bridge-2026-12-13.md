@@ -1,0 +1,52 @@
+# Thaumcraft 4 bridge to Thaumaturge: inventory and blockers (worker, 2026-12-13)
+
+Status: inventory only, no bridge code changed. The work stopped because the Thaumaturge jar could not be obtained (below).
+
+## Blocker
+
+- Thaumaturge (NeoForge 1.21.1) is not on Modrinth; CurseForge sits behind Cloudflare (no public file URL). The source is public:
+  `github.com/Darkona/Thaumaturge` branch `1.21.1` (fork of leclowndu93150's; mod 1.0.0, NeoForge 21.1.235, about 2100 Java files).
+  I downloaded the source zip to `test-mods-issues/thaumaturge/src/` (gitignored area) but the permission system refused running its Gradle
+  wrapper (untrusted build script) and probing CurseForge's API. Needed: a built `thaumaturge-*.jar` path from the lead/maintainer
+  (or approval to compile the downloaded source with the repo's own toolchain). Without it nothing in `examples/thaumaturge-tc4-api` can be
+  compiled or run (the existing example was never compiled either).
+- Test jars already on disk (`test-mods-audit/1.7.10`): Thaumcraft 4.2.3.4/4.2.3.5, Automagy 0.26.2/0.28.2, Forbidden Magic 0.575, Thaumic
+  Exploration 1.1-53, Thaumic Horizons 1.8.29, Thaumic Tinkerer 2.5 (162/164/508/512), Thaumic Energistics 1.0.0.5/1.1.3.0, Witchery 0.24.1.
+  Not found locally: Witching Gadgets, Gadomancy (the NeoForge port exists), Tainted Magic, Thaumic Bases, Electro-Magic Tools.
+
+## Measurement (constant-pool scan of 7 addons, references to `thaumcraft/*`)
+
+| Addon | thaumcraft refs | of which `thaumcraft.api` |
+|---|---|---|
+| Automagy 0.28.2 | 580 | 200 |
+| Thaumic Horizons 1.8.29 | 623 | 222 |
+| Thaumic Tinkerer 2.5-512 | 424 | 174 |
+| Thaumic Exploration 1.1-53 | 359 | 161 |
+| Thaumic Energistics 1.1.3.0 | 283 | 138 |
+| Forbidden Magic 0.575 | 257 | 160 |
+| Witchery 0.24.1 | 55 | 55 |
+
+Key finding: 6 of 7 addons use Thaumcraft's INTERNAL classes, not just `thaumcraft.api`. Classes used by 6/6 (excluding Witchery):
+`Config`, `Thaumcraft` (`Thaumcraft.proxy`), `ConfigItems` (`itemResource`, `itemShard`, `itemZombieBrain`, `itemWispEssence`, `itemInkwell`),
+`ConfigBlocks` (`blockMagicalLog`, `blockCosmeticSolid`, `blockCosmeticOpaque`, `blockTable`, `blockJar`, `blockFluxGoo`, `blockFluxGas`, `blockTaint`),
+`ItemWandCasting` (`getVis`, `getMaxVis`, `setRod`, `setCap`, `getFocusItem`, `isStaff`, `consumeAllVis`, `getConsumptionModifier`), `CommonProxy`
+(`playerKnowledge`, `getPlayerKnowledge`, `sparkle`, `burst`, `blockRunes`). 5/6: `EntityGolemBase`, `ParticleEngine`, `UtilsFX` (`drawTag`,
+`bindTexture`), `PlayerKnowledge`. 4/6: `ThaumcraftCraftingManager`, `ItemJarFilled`, `TilePedestal`, `TileJarFillable`, `BlockRenderer`,
+`ResearchManager`, `ScanManager`, `Utils`, `ItemWispEssence`.
+`thaumcraft.api` hot list (addon count): `ResearchPage.<init>` 54 call sites, `ResearchItem` ctor/`setParents`/`setRound`/`setSecondary`/`registerResearchItem`
+(5-6 addons), `ThaumcraftApi.registerObjectTag` 7, `addCrucibleRecipe` 6, `addInfusionCraftingRecipe` 6, `addArcaneCraftingRecipe` 6,
+`addShapelessArcaneCraftingRecipe` 5, `ResearchCategories.registerCategory` 6, the primal and compound `Aspect` constants (all 7), `IEssentiaTransport`
+(`takeEssentia`, `canOutputTo`, `getMinimumSuction` 5-6 addons), `AspectList` NBT and arithmetic.
+
+Consequence for the design (owner: the user's TC4 jar may be installed as API): reimplementing the internal classes is not realistic. The mechanism
+already exists: a provider lists classes in `META-INF/legacyconnector/legacy-classes.txt` and the loader takes them from the user's own jar in
+`mods/<version>/api/` (`LegacyApiDonors`; the version folder list already contains `1.7.10`). Plan, not implemented:
+
+1. Rework `thaumaturge-tc4-api` to ship no TC4 classes at build time (today `build.gradle` copies `thaumcraft/api/**` from the jar into the provider jar,
+   which is a redistribution problem) and list `thaumcraft/api/**` plus the internal classes above in `legacy-classes.txt`.
+2. Library mode for the internals: `ConfigItems`/`ConfigBlocks` fields resolved to the Thaumaturge item/block of the same role (table), TC4 originals
+   kept hidden where Thaumaturge has no equivalent; no TC4 world generation, nodes or research book.
+3. API mapping in `NativeMethods1710`: recipes to Thaumaturge's crafting/crucible/infusion recipe types, aspect table (TC4 compound aspects to
+   Thaumaturge), research entries to the book, `IEssentiaTransport` to Thaumaturge essentia, wand vis to the aura/casting equivalent.
+4. Modes for `bridges.thaumcraft1710` (only Thaumaturge, only TC4 = hosted today and unchanged, both = library mode).
+Everything unmapped must return a safe value and be listed once in the report.
