@@ -56,6 +56,19 @@ def read_mods_toml(z):
         return None
 
 
+def required_deps(t):
+    """Required mod ids a 1.20.1 mods.toml names (mandatory=true or type="required"), less the built-in ones."""
+    deps = set()
+    for owner, lst in (t.get("dependencies") or {}).items():
+        if not isinstance(lst, list):
+            continue
+        for d in lst:
+            req = d.get("mandatory", d.get("type", "")) in (True, "required")
+            if req and d.get("modId") and d["modId"].lower() not in BUILTIN:
+                deps.add(d["modId"])
+    return deps
+
+
 def jar_info(path):
     """{ids, version, deps (required mod ids)} of a jar and of the jars nested in META-INF/jarjar; None for a non-mod."""
     try:
@@ -71,20 +84,17 @@ def jar_info(path):
             if m.get("modId"):
                 ids.add(m["modId"])
                 ver = ver or str(m.get("version", ""))
-        for owner, lst in (t.get("dependencies") or {}).items():
-            if not isinstance(lst, list):
-                continue
-            for d in lst:
-                req = d.get("mandatory", d.get("type", "")) in (True, "required")
-                if req and d.get("modId") and d["modId"].lower() not in BUILTIN:
-                    deps.add(d["modId"])
+        deps |= required_deps(t)
         for n in z.namelist():
             if n.startswith("META-INF/jarjar/") and n.endswith(".jar"):
                 try:
                     with zipfile.ZipFile(io.BytesIO(z.read(n))) as zz:
-                        for m in (read_mods_toml(zz) or {}).get("mods", []):
+                        tt = read_mods_toml(zz) or {}
+                        for m in tt.get("mods", []):
                             if m.get("modId"):
                                 ids.add(m["modId"])
+                        # a nested mod's own requirements count too (a mod bundling another that needs a library it does not name itself)
+                        deps |= required_deps(tt)
                 except Exception:
                     pass
         deps -= ids
