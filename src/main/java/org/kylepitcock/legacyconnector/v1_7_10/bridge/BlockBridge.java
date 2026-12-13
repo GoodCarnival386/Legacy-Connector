@@ -471,12 +471,24 @@ public final class BlockBridge {
 
     /** Old id -> renamed id in a registry (a renamed legacy block or item, core/NameMappings): existing worlds and recipes resolve. */
     static void aliasRenamed(net.minecraft.core.Registry<?> registry, ResourceLocation old, ResourceLocation now) {
-        if (old.equals(now) || registry.containsKey(old)) return;
+        if (!aliasable(old, now, registry::containsKey, registry::resolve)) return;
         try {
             registry.addAlias(old, now);
-        } catch (IllegalArgumentException e) {
+        } catch (RuntimeException e) {
+            // never fail a registration over an alias (NeoForge 21.1.222 throws IllegalStateException for a loop)
             LOG.warn("Could not alias {} to {}: {}", old, now, e.getMessage());
         }
+    }
+
+    /**
+     * Whether {@code old -> now} may be added: not a self alias, {@code old} is no registered entry, the alias is not there already
+     * (a block item asks for the pair its block asked for before; NeoForge 21.1.222 reports that as a loop) and {@code now} does not lead back to {@code old}.
+     */
+    static boolean aliasable(ResourceLocation old, ResourceLocation now, java.util.function.Predicate<ResourceLocation> registered,
+            java.util.function.UnaryOperator<ResourceLocation> resolve) {
+        if (old.equals(now) || registered.test(old)) return false;
+        if (now.equals(resolve.apply(old))) return false;
+        return !old.equals(resolve.apply(now));
     }
 
     /**
