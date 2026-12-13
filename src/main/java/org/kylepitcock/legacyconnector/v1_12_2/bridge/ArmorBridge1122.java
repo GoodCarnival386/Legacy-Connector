@@ -63,9 +63,12 @@ public final class ArmorBridge1122 {
             try {
                 if (view == null) view = EventBridge1122.player(player);
                 if (view == null) return;
+                legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$ignoreFieldMoves.set(view);
                 item.onArmorTick(WorldBridge1122.wrap(player.level()), view, Stacks1122.view(player.getItemBySlot(slot)));
             } catch (RuntimeException | LinkageError e) {
                 failed("onArmorTick of " + item.getClass().getName(), e);
+            } finally {
+                legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$ignoreFieldMoves.remove();
             }
         }
         if (view != null) Stacks1122.flushViews();
