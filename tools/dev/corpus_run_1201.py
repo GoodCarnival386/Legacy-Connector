@@ -2,7 +2,10 @@
 """Run-time measurement of a folder of Forge 1.20.1 jars: which mods load on the headless server, and what the first failure of each one is.
 
 usage: corpus_run_1201.py <jar-dir> [<jar-dir> ...] [--batch 1] [--only frag,frag] [--skip-done] [--out build/devtools/c1201] [--autostop 60]
-                          [--native-dir DIR] [--timeout 600] [--limit N]
+                          [--native-dir DIR] [--timeout 600] [--limit N] [--port P] [--min-free-gb G]
+
+Runs on macOS/Linux and Windows (gradlew.bat; the server of this checkout is stopped through tools/dev/verify/kill-server.ps1). Gradle runs with
+--priority low --max-workers=2. On a shared machine pass --port (or set VERIFY_PORT_BASE: port = base + 1) and --min-free-gb 5.
 
 Portable (macOS/Linux; measure_1201.py + verify.sh need Windows and the ATM 9 folder). The jars are only read. For every mod (a jar of the jar dirs that is
 not only a library of another) it builds an isolated server directory `run-corpus1201/r<n>` with the mod, the 1.20.1 jars of its required dependencies
@@ -20,7 +23,7 @@ tools/dev/classify_runtime_1201.py <out>/results.json (the one-command measureme
 
 Server lock: each start takes one of the three /tmp/legacyconnector-server.lock slots (tools/dev/agent-tasks/BRIEF.md) and always releases it.
 """
-import argparse, io, json, os, pathlib, random, re, shutil, signal, socket, subprocess, time, urllib.parse, urllib.request, zipfile
+import argparse, io, json, os, pathlib, random, re, shutil, signal, socket, subprocess, tempfile, time, urllib.parse, urllib.request, zipfile
 
 try:
     import tomllib
@@ -30,7 +33,10 @@ except ImportError:
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 LIBS_TSV = ROOT / "loader/src/main/resources/legacyconnector/forward/1.20.1/libraries.tsv"
 BUILTIN = {"minecraft", "forge", "neoforge", "java", "mixin", "mixinextras", "javafml", "lowcodefml"}
-LOCKS = ["/tmp/legacyconnector-server.lock", "/tmp/legacyconnector-server.lock.2", "/tmp/legacyconnector-server.lock.3"]
+WINDOWS = os.name == "nt"
+# the lock slots live in /tmp (on Windows the temp folder, which Git Bash also calls /tmp)
+LOCK_DIR = tempfile.gettempdir() if WINDOWS else "/tmp"
+LOCKS = [os.path.join(LOCK_DIR, n) for n in ("legacyconnector-server.lock", "legacyconnector-server.lock.2", "legacyconnector-server.lock.3")]
 API = "https://api.modrinth.com/v2"
 UA = {"User-Agent": "legacyconnector-corpus-run"}
 
@@ -155,7 +161,12 @@ def native_jar(slug, ndir):
 
 
 # ---------------------------------------------------------------- server run
+PORT = [0]
+
+
 def free_port():
+    if PORT[0]:
+        return PORT[0]
     for _ in range(100):
         p = random.randrange(26000, 32000)
         try:
@@ -203,7 +214,45 @@ def take_lock():
         time.sleep(30)
 
 
+def free_memory_gb():
+    """Free physical memory in GB (Windows: Win32_OperatingSystem; elsewhere /proc/meminfo or vm_stat; None when unknown)."""
+    try:
+        if WINDOWS:
+            out = subprocess.run(["powershell", "-NoProfile", "-Command", "(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory"],
+                                 capture_output=True, text=True, timeout=60).stdout.strip()
+            return int(out) / 1024 / 1024
+        if os.path.exists("/proc/meminfo"):
+            for l in open("/proc/meminfo"):
+                if l.startswith("MemAvailable:"):
+                    return int(l.split()[1]) / 1024 / 1024
+    except Exception:
+        pass
+    return None
+
+
+MIN_FREE_GB = [0.0]
+
+
+def wait_for_memory():
+    """Shared machines: start a server only with MIN_FREE_GB of physical memory free; otherwise wait (checked every minute)."""
+    if not MIN_FREE_GB[0]:
+        return
+    said = False
+    while True:
+        gb = free_memory_gb()
+        if gb is None or gb >= MIN_FREE_GB[0]:
+            return
+        if not said:
+            print("  waiting for memory: %.1f GB free, %.1f GB wanted" % (gb, MIN_FREE_GB[0]), flush=True)
+            said = True
+        time.sleep(60)
+
+
 def kill_servers_in(run_dir):
+    if WINDOWS:  # the server java of THIS checkout (its program-args file lives under ROOT/build), as tools/dev/verify.sh does
+        subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ROOT / "tools/dev/verify/kill-server.ps1"), "-Root", str(ROOT)],
+                       capture_output=True, timeout=120)
+        return
     me = str(run_dir)
     for pid in subprocess.run(["pgrep", "-f", "serverSubTestRunProgramArgs"], capture_output=True, text=True).stdout.split():
         cwd = subprocess.run(["lsof", "-a", "-d", "cwd", "-p", pid, "-Fn"], capture_output=True, text=True).stdout
@@ -213,22 +262,32 @@ def kill_servers_in(run_dir):
             subprocess.run(["kill", "-9", pid], stderr=subprocess.DEVNULL)
 
 
+def gradle_cmd(run_dir, autostop):
+    """runServerSubTest at low priority (the daemon and the server it forks run below normal: other work on the machine goes first) and two workers."""
+    return ([str(ROOT / "gradlew.bat")] if WINDOWS else ["./gradlew"]) + [
+        "runServerSubTest", "-q", "--priority", "low", "--max-workers=2", "-PsubTestDir=" + str(run_dir), "-PautostopTicks=%d" % autostop]
+
+
 def start(run_dir, autostop, timeout):
+    wait_for_memory()
     lock = take_lock()
     t0 = time.time()
     try:
         glog = run_dir.parent / (run_dir.name + "-gradle.log")
         env = dict(os.environ)
-        if "JAVA_HOME" not in env:
+        if "JAVA_HOME" not in env and not WINDOWS:
             env["JAVA_HOME"] = subprocess.run(["/usr/libexec/java_home", "-v", "21"], capture_output=True, text=True).stdout.strip()
         with open(glog, "w") as out:
-            p = subprocess.Popen(["./gradlew", "runServerSubTest", "-q", "-PsubTestDir=" + str(run_dir), "-PautostopTicks=%d" % autostop],
-                                 cwd=ROOT, env=env, stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
+            p = subprocess.Popen(gradle_cmd(run_dir, autostop), cwd=ROOT, env=env, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                 **({} if WINDOWS else {"start_new_session": True}))
             try:
                 p.wait(timeout=timeout)
             except subprocess.TimeoutExpired:
                 kill_servers_in(run_dir)
+                if WINDOWS:  # gradlew.bat -> the Gradle client java: end the whole tree (the daemon itself stays, as after any build)
+                    subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
                 p.kill()
+                p.wait()
         kill_servers_in(run_dir)
         log = run_dir / "logs/latest.log"
         text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
@@ -421,7 +480,11 @@ def main():
     ap.add_argument("--write-baseline", action="store_true")
     ap.add_argument("--include-native", action="store_true", help="also run mods that have a NeoForge 1.21.1 build (default: they are recorded as status native and left out: the maintainer scope is mods without one; Modrinth lookup cached in tools/compat/native-modrinth.tsv)")
     ap.add_argument("--skip-done", action="store_true", help="skip seed mods already in <out>/results.json")
+    ap.add_argument("--port", type=int, default=0, help="server port of every start (default: VERIFY_PORT_BASE+1 when set, else a random free one)")
+    ap.add_argument("--min-free-gb", type=float, default=float(os.environ.get("CORPUS_MIN_FREE_GB", "0")), help="wait before each start until this much physical memory is free (shared machines)")
     a = ap.parse_args()
+    PORT[0] = a.port or (int(os.environ["VERIFY_PORT_BASE"]) + 1 if os.environ.get("VERIFY_PORT_BASE") else 0)
+    MIN_FREE_GB[0] = a.min_free_gb
     out = pathlib.Path(a.out)
     (out / "logs").mkdir(parents=True, exist_ok=True)
     ndir = pathlib.Path(a.native_dir) if a.native_dir else pathlib.Path(a.dirs[0]).resolve().parent / "test-mods-1201-native"
