@@ -170,7 +170,12 @@ public final class TinkersStatics1710 {
             if (register == null) return 0;
             int count = 0;
             for (Object[] row : FLUID_TYPES) {
-                Object fluid = smeltery.getField((String) row[1]).get(null);
+                Object fluid;
+                try {
+                    fluid = smeltery.getField((String) row[1]).get(null);
+                } catch (NoSuchFieldException absent) {
+                    continue; // this library version has no such holder (1.8.8 lacks moltenQuartzFluid): the other types still register
+                }
                 if (fluid == null || get.invoke(null, row[0]) != null) continue;
                 String blockId = row[4] != null ? (String) row[4] : "minecraft:iron_block";
                 var block = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(blockId));
