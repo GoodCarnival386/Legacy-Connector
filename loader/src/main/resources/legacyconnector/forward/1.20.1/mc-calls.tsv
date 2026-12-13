@@ -1335,3 +1335,4 @@ net/neoforged/neoforge/fluids/crafting/SizedFluidIngredient	getRequiredAmount	()
 net/neoforged/neoforge/fluids/crafting/SizedFluidIngredient	isFluidIngredient	(Lcom/google/gson/JsonElement;)Z	FacadeCompat	isFluidIngredient	-
 net/minecraft/core/particles/ParticleOptions	writeToString	()Ljava/lang/String;	FacadeCompat	writeToString	-
 net/minecraft/world/level/pathfinder/WalkNodeEvaluator	evaluateBlockPathType	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/pathfinder/PathType;)Lnet/minecraft/world/level/pathfinder/PathType;	FacadeCompat	evaluateBlockPathType	-
+net/minecraft/network/protocol/handshake/ClientIntentionPacket	<init>	(Ljava/lang/String;ILnet/minecraft/network/ConnectionProtocol;)V	FacadeCompat	newClientIntention
