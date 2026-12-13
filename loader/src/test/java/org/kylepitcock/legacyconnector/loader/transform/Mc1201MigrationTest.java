@@ -1937,4 +1937,50 @@ class Mc1201MigrationTest implements Opcodes {
 
         assertNotNull(find(m, MIGRATE + "HolderCompat", "addEffectModifier"), "rewritten to the helper of MobEffect.addAttributeModifier");
     }
+    /**
+     * Library calls whose 1.21.1 builds changed: Architectury's enchantment registrations get the legacy registry key, mUtil's ranged send takes a level,
+     * Create's Flywheel 0.6 instance factory is dropped, and Resourceful Lib's codec packet handler takes the codec as an Object (lib-calls.tsv).
+     */
+    @Test
+    void libraryCallsOfChangedBuildsAreRewritten() {
+        String dr = "dev/architectury/registry/registries/DeferredRegister";
+        String key = "net/minecraft/resources/ResourceKey";
+        String create = "com/simibubi/create/foundation/data/CreateBlockEntityBuilder";
+        String rl = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyRlNetwork$LegacyRlCodecPacketHandler";
+        ClassNode user = cls("test/Registrations", "java/lang/Object");
+        MethodNode m = method(user, ACC_PUBLIC | ACC_STATIC, "run", "(Ljava/lang/String;L" + key + ";L" + create + ";Ljava/lang/Object;)V");
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new VarInsnNode(ALOAD, 1));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, dr, "create", "(Ljava/lang/String;L" + key + ";)L" + dr + ";", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new VarInsnNode(ALOAD, 2));
+        m.instructions.add(new VarInsnNode(ALOAD, 3));
+        m.instructions.add(new InsnNode(ICONST_0));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, create, "instance", "(Lcom/tterrag/registrate/util/nullness/NonNullSupplier;Z)L" + create + ";", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxStack = 4;
+        m.maxLocals = 4;
+        ClassNode handler = cls("test/Handler", rl);
+        MethodNode init = method(handler, ACC_PUBLIC, "<init>", "(Ljava/lang/Object;)V");
+        init.instructions.add(new VarInsnNode(ALOAD, 0));
+        init.instructions.add(new VarInsnNode(ALOAD, 1));
+        init.instructions.add(new MethodInsnNode(INVOKESPECIAL, rl, "<init>", "(Lcom/teamresourceful/bytecodecs/base/ByteCodec;)V", false));
+        init.instructions.add(new InsnNode(RETURN));
+        init.maxStack = 2;
+        init.maxLocals = 2;
+
+        apply(user, handler);
+
+        boolean keyed = false;
+        for (AbstractInsnNode in : m.instructions) {
+            if (in instanceof MethodInsnNode c && c.name.equals("registryKey")) keyed = c.owner.endsWith("/ArchitecturyRegistryCompat");
+        }
+        assertTrue(keyed, "the registry key goes through the helper");
+        assertNotNull(find(m, dr, "create"));
+        MethodInsnNode dropped = find(m, "org/kylepitcock/legacyconnector/v1_20_1/migrate/CreateBuilderCompat", "instance");
+        assertNotNull(dropped);
+        assertEquals("(L" + create + ";Ljava/lang/Object;Z)L" + create + ";", dropped.desc);
+        assertEquals("(Ljava/lang/Object;)V", find(init, rl, "<init>").desc);
+    }
 }

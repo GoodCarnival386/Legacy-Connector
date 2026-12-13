@@ -593,6 +593,9 @@ net/minecraft/world/entity/ai/attributes/AttributeMap	getInstance	(Lnet/minecraf
 net/minecraft/world/entity/ai/attributes/AttributeMap	getValue	(Lnet/minecraft/world/entity/ai/attributes/Attribute;)D	MiddleCompat	mapGetValue
 net/minecraft/world/entity/ai/attributes/AttributeSupplier	hasAttribute	(Lnet/minecraft/world/entity/ai/attributes/Attribute;)Z	MiddleCompat	supplierHasAttribute
 net/minecraft/world/entity/ai/attributes/AttributeSupplier	getBaseValue	(Lnet/minecraft/world/entity/ai/attributes/Attribute;)D	MiddleCompat	supplierGetBaseValue
+net/minecraft/world/entity/ai/attributes/AttributeSupplier	getValue	(Lnet/minecraft/world/entity/ai/attributes/Attribute;)D	MiddleCompat	supplierGetValue
+net/minecraft/world/entity/ai/attributes/AttributeSupplier	getModifierValue	(Lnet/minecraft/world/entity/ai/attributes/Attribute;Ljava/util/UUID;)D	MiddleCompat	supplierGetModifierValue
+net/minecraft/world/entity/ai/attributes/AttributeSupplier	hasModifier	(Lnet/minecraft/world/entity/ai/attributes/Attribute;Ljava/util/UUID;)Z	MiddleCompat	supplierHasModifier
 net/minecraft/world/entity/ai/attributes/AttributeInstance	removePermanentModifier	(Ljava/util/UUID;)Z	MiddleCompat	removePermanentModifier
 net/minecraft/world/entity/ai/attributes/AttributeInstance	<init>	(Lnet/minecraft/world/entity/ai/attributes/Attribute;Ljava/util/function/Consumer;)V	=args	HolderCompat.holder@0,1	(Lnet/minecraft/core/Holder;Ljava/util/function/Consumer;)V
 net/minecraft/world/scores/Scoreboard	getOrCreatePlayerScore	(Ljava/lang/String;Lnet/minecraft/world/scores/Objective;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyScore;	MiddleCompat	playerScore
