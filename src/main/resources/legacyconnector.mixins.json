@@ -207,6 +207,7 @@
     "PlayerChunksHookMixin",
     "MinecartTrackFlagsHookMixin",
     "LivingEntityHurtAccess",
+    "WalkAnimationAccess",
     "MobGoalsAccess",
     "EncoderCacheErrorsMixin",
     "AnvilMenuCostHookMixin",
