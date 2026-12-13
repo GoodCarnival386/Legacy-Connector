@@ -430,6 +430,17 @@ What each bridged library needed (measured with `libApiDiff` and `gap1201 -Pgap.
   features came with it: a field row can move a field to another class (`Owner.NAME` as the new name), and an `@native` call row also rewrites a call
   to a method the native library still declares. Not bridged: v8's `WritableMessage`, entity, block entity and level capabilities. The corpus mod
   that uses PuzzlesLib 8 starts on a headless server; nothing was checked in a game client (no packet was sent and no player respawned).
+- **Mixin and startup crashes from the corpus (2026-12-13).** Generic fixes for crashes that took a whole start down:
+  `ForgeRegistry` declares every `IForgeRegistry` method itself, as Forge's concrete class did, so a mixin that shadows `getKey`/`isEmpty`/`getRegistryKey`
+  or injects into `getValues` finds them (the bodies used to be in the final subclass); ModLauncher 10's `INameMappingService` and its `Domain` enum
+  (gone in modlauncher 11) link to the layer's stand-in; the access transformer lines generated for private game members a jar's code uses no longer
+  open the four fields NeoForge's coremod turns into getters (`Biome.climateSettings`, `specialEffects`, `Structure.settings`, `FlowerPotBlock.potted`;
+  one write to `climateSettings` made `Biome` fail to load for every mod); a legacy enchantment's data file keeps `max_level` within 1 to 255;
+  `Registry.lifecycle` and `registerMapping` go to helpers (the entry's registration info; the id asked for is not kept); and a mod's own
+  `getResource`/`getResourceOrThrow`/`open`/`getResourceStack` reads look the 1.21.1 folder name up first (`structures/` is `structure/`). Still failing
+  in the corpus, outside this batch: injector handlers whose target gained a parameter (`saveAdditional`), a mixin shadowing NeoForge's removed
+  `IPlayerExtension.getBlockReach`, a duck interface on a vanilla enchantment the layer replaces, and mods built against older Create or Fragmentum
+  APIs. Checked on headless servers only, not in a game client.
 - **Base classes NeoForge constructs itself (2026-12-13).** A mod class that extended a Forge class only as a base (a recipe serializer extending
   `NewRegistryEvent`) failed with an `IllegalAccessError`, since NeoForge's class keeps its constructor to itself. Such a class, when it uses nothing of
   that class but the constructor, now extends the ancestor mods may construct (`HostSuperRebase1201`, one table entry so far).
