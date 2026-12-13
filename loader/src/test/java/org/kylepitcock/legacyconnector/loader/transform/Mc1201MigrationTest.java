@@ -508,6 +508,48 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     @Test
+    void recipeDefaultsSupplyModernMethodsToImplementationsInOtherJars() {
+        String recipe = "net/minecraft/world/item/crafting/Recipe";
+        String registry = "Lnet/minecraft/core/RegistryAccess;";
+        String container = "Lnet/minecraft/world/Container;";
+        String input = "Lnet/minecraft/world/item/crafting/RecipeInput;";
+        String result = "L" + STACK + ";";
+        ClassNode base = cls("test/CommonRecipe", "java/lang/Object");
+        base.access |= ACC_INTERFACE | ACC_ABSTRACT;
+        base.interfaces.add(recipe);
+        ClassNode defaults = cls("test/CustomOutputRecipe", "java/lang/Object");
+        defaults.access |= ACC_INTERFACE | ACC_ABSTRACT;
+        defaults.interfaces.add(base.name);
+        MethodNode oldResult = method(defaults, ACC_PUBLIC, "getResultItem", "(" + registry + ")" + result);
+        MethodNode oldAssemble = method(base, ACC_PUBLIC, "assemble", "(" + container + registry + ")" + result);
+        for (MethodNode legacy : List.of(oldResult, oldAssemble)) {
+            legacy.instructions.add(new InsnNode(ACONST_NULL));
+            legacy.instructions.add(new InsnNode(ARETURN));
+            legacy.maxStack = 1;
+        }
+        oldResult.maxLocals = 2;
+        oldAssemble.maxLocals = 3;
+        method(base, ACC_PUBLIC | ACC_ABSTRACT, "getResultItem", oldResult.desc);
+
+        assertEquals(2, apply(defaults, base).bridges);
+        assertNull(findDeclared(base, "getResultItem", "(L" + PROVIDER + ";)" + result));
+        MethodNode modernResult = findDeclared(defaults, "getResultItem", "(L" + PROVIDER + ";)" + result);
+        MethodNode modernAssemble = findDeclared(base, "assemble", "(" + input + "L" + PROVIDER + ";)" + result);
+        for (MethodNode modern : List.of(modernResult, modernAssemble)) {
+            assertEquals(ACC_PUBLIC, modern.access & (ACC_PUBLIC | ACC_ABSTRACT | ACC_STATIC));
+            assertNotNull(find(modern, MIGRATE + "BridgeHelpers", "registryAccess"));
+        }
+        MethodInsnNode resultDispatch = find(modernResult, defaults.name, oldResult.name);
+        assertEquals(INVOKEINTERFACE, resultDispatch.getOpcode());
+        assertTrue(resultDispatch.itf);
+        assertEquals(oldResult.desc, resultDispatch.desc);
+        assertEquals(INVOKEINTERFACE, find(modernAssemble, base.name, oldAssemble.name).getOpcode());
+        assertNotNull(find(modernAssemble, MIGRATE + "BridgeHelpers", "container"));
+        verify(base);
+        verify(defaults);
+    }
+
+    @Test
     void itemStackNbtCallsGoToTheHelper() {
         ClassNode c = cls("test/Mod", "java/lang/Object");
         MethodNode m = method(c, ACC_PUBLIC | ACC_STATIC, "tag", "(L" + STACK + ";)L" + CT + ";");
