@@ -669,7 +669,59 @@ public final class BlockBridge {
      */
     private static void registerDeepVariant(Block block, LegacyBlockAdapter adapter, ResourceLocation id) {
         if (!isOre(block, id.getPath()) || adapter instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyEntityHost) return;
-        registerDeepVariantUnchecked(block, adapter, id);
+        // a twin only for stone ores: the registry name and the block's unlocalized name may say another ground (nether_, end_, sand...)
+        if (groundByName(block, id.getPath()) != null) {
+            NON_STONE.add(block);
+            skippedTwin(id);
+            return;
+        }
+        // decided after postInit, when the mod's generators have said what they replace (a nether ore the name does not betray)
+        NAMED_CANDIDATES.add(new Object[] {block, adapter, id});
+    }
+
+    /** Ores a world generator puts into rock other than stone (or whose names say so): no deepslate twin unless a generator also uses stone. */
+    private static final java.util.Set<Block> NON_STONE = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    /** Ores a generator puts into stone. */
+    private static final java.util.Set<Block> STONE_GENERATED = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    private static final List<Object[]> NAMED_CANDIDATES = new ArrayList<>();
+
+    /** Whether the ore's host rock is known not to be stone (names or generator target). */
+    public static boolean nonStoneHost(Block block) {
+        return NON_STONE.contains(block) && !STONE_GENERATED.contains(block);
+    }
+
+    /** The ground the block's names say ({@link org.kylepitcock.legacyconnector.v1_12_2.bridge.OreHost#of}), or null for stone. */
+    static String groundByName(Block block, String path) {
+        List<String> texts = new ArrayList<>();
+        texts.add(path);
+        try {
+            String n = block.getUnlocalizedName();
+            if (n != null) texts.add(n);
+        } catch (RuntimeException | LinkageError e) {
+            // the registry name alone
+        }
+        return org.kylepitcock.legacyconnector.v1_12_2.bridge.OreHost.of(texts, null);
+    }
+
+    /** A block that gets no twin keeps saved worlds readable: a twin id of an earlier build reads as the plain ore. */
+    private static void skippedTwin(ResourceLocation id) {
+        aliasRenamed(BuiltInRegistries.BLOCK, ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath() + "_deepslate"), id);
+    }
+
+    /** After postInit, before the subtype blocks are made: the twins of the name-detected ores whose generators did not say another rock. */
+    public static synchronized void registerNamedTwins() {
+        List<Object[]> todo = new ArrayList<>(NAMED_CANDIDATES);
+        NAMED_CANDIDATES.clear();
+        for (Object[] c : todo) {
+            Block block = (Block) c[0];
+            ResourceLocation id = (ResourceLocation) c[2];
+            if (nonStoneHost(block)) {
+                skippedTwin(id);
+                continue;
+            }
+            if (((LegacyBlockAdapter) c[1]).deepVariant() != null) continue;
+            registerDeepVariantUnchecked(block, (LegacyBlockAdapter) c[1], id);
+        }
     }
 
     private static void registerDeepVariantUnchecked(Block block, LegacyBlockAdapter adapter, ResourceLocation id) {
@@ -690,7 +742,12 @@ public final class BlockBridge {
      * built (preInit/init/postInit, while the registries are open); a twin that cannot be registered any more is skipped.
      */
     public static synchronized void oreGeneratedInStone(Block ore, Block target) {
-        if (ore == null || target == null || target != legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone) return;
+        if (ore == null || target == null) return;
+        if (target != legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone) {
+            NON_STONE.add(ore); // netherrack, end stone, sand, gravel, another mod's rock: the generator says where this ore sits
+            return;
+        }
+        STONE_GENERATED.add(ore);
         if (!(ore.mcc$modern instanceof LegacyBlockAdapter adapter) || adapter.deepVariant() != null || adapter.isDeepVariant()
                 || adapter instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyEntityHost) return;
         if (!org.kylepitcock.legacyconnector.core.LegacyLifecycle.isRegistrationOpen()) return;
@@ -704,8 +761,12 @@ public final class BlockBridge {
      * "ore"). The ore can be one metadata value of a block that also holds machines, so the block may be a {@code BlockContainer} with a
      * renderer of its own as long as the registered value is a full opaque cube without a tile entity (Applied Energistics' Certus ore, #359).
      */
-    public static synchronized void oreRegisteredInOreDict(ItemBlock item, int damage) {
+    public static synchronized void oreRegisteredInOreDict(ItemBlock item, int damage, String oreName) {
         Block block = item.mcc$block();
+        if (block != null && org.kylepitcock.legacyconnector.v1_12_2.bridge.OreHost.of(List.of(oreName), null) != null) {
+            NON_STONE.add(block); // oreNetherCopper, oreEndTin, oreSand...: not a stone ore
+            return;
+        }
         if (block == null || !(block.mcc$modern instanceof LegacyBlockAdapter adapter) || adapter.deepVariant() != null || adapter.isDeepVariant()) return;
         if (!org.kylepitcock.legacyconnector.core.LegacyLifecycle.isRegistrationOpen()) return;
         ResourceLocation id = BuiltInRegistries.BLOCK.getKey(adapter.block());
@@ -765,6 +826,7 @@ public final class BlockBridge {
                 || adapter instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyEntityHost) return;
         ResourceLocation id = BuiltInRegistries.BLOCK.getKey(adapter.block());
         if (id == null || !id.getNamespace().equals(ns)) return;
+        if (nonStoneHost(block) || groundByName(block, id.getPath()) != null) return;
         try {
             if (block.hasTileEntity() || block.getMaterial() != Material.rock || block.getRenderType() != 0) return;
             float hardness = block.getHardness(0);
