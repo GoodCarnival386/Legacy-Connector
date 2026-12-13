@@ -438,8 +438,19 @@ public final class LegacyRemapper extends Remapper {
         return (version == LegacyVersion.V1_5_2 || version == LegacyVersion.V1_4_7) && internalName != null && "net/minecraft/entity/EntityLiving".equals(ForwardRenames.flat(version, legacyClass(internalName)));
     }
 
+    /** Class renames of a source version that is hosted as another one (1.11.2 on 1.12.2: {@code VertexBuffer} is {@code BufferBuilder}); applied to names the jar does not own. */
+    private Map<String, String> sourceRenames = Map.of();
+
+    public void sourceRenames(Map<String, String> renames) {
+        this.sourceRenames = renames;
+    }
+
     @Override
     public String map(String internalName) {
+        if (!sourceRenames.isEmpty() && !localClasses.contains(internalName)) {
+            String renamed = sourceRenames.get(internalName);
+            if (renamed != null) internalName = renamed;
+        }
         if (internalName.endsWith(LIVING_KEEP)) return version.linkPrefix() + "net/minecraft/entity/EntityLiving";
         String o = overrides.get(internalName);
         if (o != null) return o;

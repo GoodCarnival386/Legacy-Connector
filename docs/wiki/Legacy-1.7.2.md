@@ -1,7 +1,7 @@
 # Legacy 1.7.2 (Forge 10.12.x): design and results
 
 Minecraft 1.7.2 support, added on the maintainer's request on 2026-12-13 ("should be easy"; outside the order of the [Version roadmap](Version-Roadmap.md)). Back to [Home](Home.md).
-Status: **alpha, on by default (`versions.minecraft172=false` turns it off)**. Offline link checks and a headless server run only; nothing was played in a game client.
+Status: **alpha, on by default (`versions.minecraft172=false` turns it off)**. Offline link checks only (the headless server run did not finish); nothing was played in a game client.
 
 ## What it is
 
@@ -75,7 +75,15 @@ The Better Minerals Mod, Mystcraft 0.10.15, RedLogic, Immibis Core, Immibis Micr
 Liquid XP, Tubestuff, Cloud Storage, Autofood and Simple Recycling. Mods whose last or only build is 1.7.2 are Super TNT Mod, Altimit mine, The Chaos Mod and Better Minerals; the
 others also have a 1.7.10 build, but the 1.7.2 file is the one tested.
 
-RESULTS_PLACEHOLDER
+Offline link check (`checkLegacyMod`, all 17 jars as one mod set), before and after the bridges:
+
+- **Before:** 0 unresolved references in every jar, but 9 jars used empty placeholders: the pools (`AABBPool`, `Vec3Pool`, `getAABBPool`, `getWorldVec3Pool`, `Vec3.fakePool`) in Super TNT Mod, Mystcraft, RedLogic, Immibis Microblocks, Infinitubes, Liquid XP, Advanced Repulsion Systems and Immibis Peripherals; `getPlayerForUsername` in Immibis Core, Dimensional Anchors, Immibis Peripherals and Mystcraft; `isPlayerOpped` (Immibis Core); `notifyAdmins` (Mystcraft); the string-id `GameProfile` constructor (Tubestuff).
+- **After:** 0 unresolved in all 17; no placeholder of the delta is left. What remains is not 1.7.2 API: `TileEntity.initOC` and the `IComputerAccess` / `ILuaContext` classes (ComputerCraft and OpenComputers integration of Immibis Peripherals and Infinitubes), `IRecipeHandler` (NEI, Tubestuff), `Property.<init>()` (adapted by the linker, Dimensional Anchors), and `org.junit.Assert` (a test class inside RedLogic).
+- Labelled 1.7.2 by the loader: 16 of 17 (15 by `@Mod(acceptedMinecraftVersions=1.7.2)`, Immibis Microblocks by mcmod.info). Mystcraft declares nothing and stays a plain 1.7.10 jar (it links the same).
+- The translation check reports 0 findings in 2031 classes / 10714 methods; the asset check lost no reference.
+- Gate (`tools/dev/gate.sh`): compile, shim index and all tests pass, `Mc172JarsTest` included.
+
+**Headless server run: not completed.** `tools/dev/verify.sh mc172` (server on its own port, no lock slot) was started twice; the first time the jar picker could not find the jars (fixed: `test-mods-172` is now in its search list), the second time the system reported critically low memory and stopped the run before it had printed any number. So there are no self-test numbers (blocks, items, entities loaded) for 1.7.2 yet; run `tools/dev/verify.sh mc172` (set `JAR_ROOT` to the checkout) to get them and `--update` to store the baseline.
 
 ## What was not tested
 

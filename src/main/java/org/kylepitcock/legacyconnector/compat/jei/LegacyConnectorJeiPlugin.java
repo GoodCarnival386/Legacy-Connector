@@ -218,6 +218,14 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
                         for (int[] a : screen.sidePanelAreas()) out.add(new net.minecraft.client.renderer.Rect2i(a[0], a[1], a[2], a[3]));
                         return out;
                     }
+
+                    /** Fluid gauges the GUI draws, and what an NEI object handler shows under the mouse: R and U on them, as on a slot. */
+                    @Override
+                    public java.util.Optional<? extends mezz.jei.api.runtime.IClickableIngredient<?>> getClickableIngredientUnderMouse(
+                            mezz.jei.api.gui.builder.IClickableIngredientFactory factory,
+                            org.kylepitcock.legacyconnector.v1_7_10.client.LegacyContainerScreen screen, double mouseX, double mouseY) {
+                        return LegacyGuiIngredients.under(factory, screen.legacy(), screen.getGuiLeft(), screen.getGuiTop(), mouseX, mouseY);
+                    }
                 });
         // screens with their own copy of GuiContainer (Forestry's) open their ledgers over the list too
         registration.addGuiContainerHandler(org.kylepitcock.legacyconnector.v1_7_10.client.LegacyHostedScreen.class,
