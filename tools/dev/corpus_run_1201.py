@@ -349,14 +349,22 @@ def failed_mods(text):
         for j in range(i + 1, len(lines)):
             hit = re.match(r"^\t- (.*)$", lines[j])
             if not hit:
-                if lines[j].strip() == "" or lines[j].startswith("\tat "):
+                # each error ends with a tab-only line; the block ends at a line that is not indented (or the stack trace)
+                if not lines[j].startswith("\t") or lines[j].startswith("\tat "):
                     break
                 continue
             msg = hit.group(1)
             ident = re.search(r"\(([\w.\-]+)\) has failed to load correctly", msg) or re.search(r"\(([\w.\-]+)\) encountered an error", msg)
             req = re.match(r"Mod (\S+) requires", msg)
-            key = ident.group(1) if ident else (req.group(1) if req else msg[:60])
-            cause = msg
+            # "File <absolute path>.jar is for Minecraft Forge ...": FML refused a jar the layer did not take; key it by the jar's file name
+            # (no local path in keys or causes), the caller maps it back to the jar
+            refused = re.match(r"File (.+?\.jar) (.*)$", msg)
+            if refused:
+                name = re.split(r"[\\/]", refused.group(1))[-1]
+                key, cause = "jar:" + name, name + " " + refused.group(2)
+            else:
+                key = ident.group(1) if ident else (req.group(1) if req else msg[:60])
+                cause = msg
             if j + 1 < len(lines) and lines[j + 1].startswith("\t  "):
                 cause += " :: " + lines[j + 1].strip()
             out.setdefault(key, cause[:400])
@@ -665,8 +673,9 @@ def main():
                 break
             ph = phase_of(text)
             newdrop = set()
+            by_name = {p.name: p for p in by_id.values()}
             for mid, cause in failed.items():
-                jp = by_id.get(mid)
+                jp = by_name.get(mid[4:]) if mid.startswith("jar:") else by_id.get(mid)
                 if jp is None:
                     continue
                 owners = [s for s in live if jp in info[s][0]]
