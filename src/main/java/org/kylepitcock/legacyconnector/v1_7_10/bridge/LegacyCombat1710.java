@@ -26,9 +26,14 @@ public final class LegacyCombat1710 {
         if (line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t) {
             for (Object arg : t.getArgs()) {
                 if (arg instanceof Component c && c.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents n
-                        && n.getKey().equals("attribute.name.generic.attack_speed")) return true;
+                        && isAttackSpeedKey(n.getKey())) return true;
             }
         }
         return false;
+    }
+
+    /** The translation key of the attack speed attribute's name. */
+    public static boolean isAttackSpeedKey(String key) {
+        return "attribute.name.generic.attack_speed".equals(key);
     }
 }

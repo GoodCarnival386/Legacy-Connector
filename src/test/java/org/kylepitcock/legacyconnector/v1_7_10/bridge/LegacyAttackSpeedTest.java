@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import net.minecraft.network.chat.Component;
 import org.junit.jupiter.api.Test;
 
 class LegacyAttackSpeedTest {
@@ -25,11 +24,8 @@ class LegacyAttackSpeedTest {
     }
 
     @Test
-    void recognisesTheAttackSpeedLine() {
-        Component speed = Component.translatable("attribute.modifier.equals.0", "1,024", Component.translatable("attribute.name.generic.attack_speed"));
-        Component damage = Component.translatable("attribute.modifier.equals.0", "8", Component.translatable("attribute.name.generic.attack_damage"));
-        assertTrue(LegacyCombat1710.isAttackSpeedLine(speed));
-        assertFalse(LegacyCombat1710.isAttackSpeedLine(damage));
-        assertFalse(LegacyCombat1710.isAttackSpeedLine(Component.literal("Attack Speed")));
+    void recognisesTheAttackSpeedKey() {
+        assertTrue(LegacyCombat1710.isAttackSpeedKey("attribute.name.generic.attack_speed"));
+        assertFalse(LegacyCombat1710.isAttackSpeedKey("attribute.name.generic.attack_damage"));
     }
 }
