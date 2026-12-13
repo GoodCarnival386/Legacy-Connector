@@ -46,7 +46,8 @@ public final class VanillaFlattening {
     private static Map<String, Integer> blockIds;
     private static String[] blockNames;
     private static Map<BlockState, Integer> nearest;
-    private static final Map<Integer, Item> ITEMS = new HashMap<>();
+    /** Modern item per {@code <legacy name>|<canonical damage>} (see {@link #canonicalDamage}). */
+    private static final Map<String, Item> ITEMS = new HashMap<>();
     private static Map<String, Integer> itemIds;
 
     /** 1.7.10's head block. */
@@ -404,12 +405,12 @@ public final class VanillaFlattening {
     /** Modern item for a legacy vanilla item (or block-item) name and metadata/damage. */
     public static synchronized Item item(String legacyName, int meta) {
         String name = modernised(legacyName);
-        int key = (name.hashCode() * 31) ^ meta;
-        Item cached = ITEMS.get(key);
+        meta = canonicalDamage(name, meta);
+        String fixedKey = name + "|" + meta;
+        Item cached = ITEMS.get(fixedKey);
         if (cached != null) return cached;
         Item result = Items.AIR;
         loadFixed();
-        String fixedKey = name + "|" + meta;
         String id = FIXED_IDS.get(fixedKey);
         try {
             if (id == null) {
@@ -432,8 +433,23 @@ public final class VanillaFlattening {
         } catch (RuntimeException e) {
             LOG.debug("Could not upgrade legacy item {}:{}", name, meta, e);
         }
-        ITEMS.put(key, result);
+        ITEMS.put(fixedKey, result);
         return result;
+    }
+
+    /**
+     * The damage value that names the same modern item as {@code meta}: {@code meta} itself when the 1.13 flattening table has an entry of
+     * its own for it ({@code wool} 3 is {@code light_blue_wool}), else 0. From the 1.12.2 data version on, the flattening is the only fix
+     * whose item id depends on the damage (the later ones move it into the stack's data), so every other damage gives the item of damage 0.
+     * Without this each damage value of a vanilla item was its own trip through the data fixers (about a millisecond): a mod that lists an
+     * item's subtypes by trying every damage value (Caveworld's {@code SubItemHelper} on a dedicated server, 32767 per item) held the
+     * server's start for hours, and the per-damage cache grew without bound.
+     */
+    static int canonicalDamage(String name, int meta) {
+        if (meta == 0) return 0;
+        String flattened = net.minecraft.util.datafix.fixes.ItemStackTheFlatteningFix.updateItem(name, meta);
+        if (flattened == null) return 0; // not a flattened id: the damage stays damage
+        return flattened.equals(net.minecraft.util.datafix.fixes.ItemStackTheFlatteningFix.updateItem(name, 0)) ? 0 : meta;
     }
 
     /**

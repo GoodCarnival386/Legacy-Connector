@@ -35,4 +35,14 @@ class VanillaFlatteningTest {
     void nearestStateReturnsNoMatchForBlocksAddedAfterFlattening() {
         assertEquals(-1, VanillaFlattening.nearestLegacyKey(Blocks.COPPER_BLOCK.defaultBlockState()));
     }
+
+    @Test
+    void damageValuesWithoutAFlattenedItemOfTheirOwnShareTheItemOfDamageZero() {
+        assertEquals(3, VanillaFlattening.canonicalDamage("minecraft:wool", 3)); // light_blue_wool
+        assertEquals(4, VanillaFlattening.canonicalDamage("minecraft:dye", 4)); // lapis_lazuli
+        assertEquals(0, VanillaFlattening.canonicalDamage("minecraft:wool", 30000)); // no such wool: white_wool, as the fixer answers
+        assertEquals(0, VanillaFlattening.canonicalDamage("minecraft:diamond_sword", 100)); // wear, not a variant
+        assertEquals(0, VanillaFlattening.canonicalDamage("minecraft:apple", 7));
+        assertEquals(0, VanillaFlattening.canonicalDamage("minecraft:wool", 0));
+    }
 }
