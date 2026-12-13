@@ -58,3 +58,14 @@ field-read-never-updated	*EntityRenderer.anaglyphEnable*	anaglyph 3D does not ex
 field-read-never-updated	*GameSettings.touchscreen*	touchscreen mode is off on a desktop game; the constant is the right answer
 call-to-constant-stub	v1_7_10:net/minecraft/entity/Entity.getCollisionBorderSize*	virtual call: a hosted mod entity answers with its own override (the host forwards it to getPickRadius); 0.1 is the 1.7.10 default for everything else
 call-to-constant-stub	v1_7_10:net/minecraft/entity/Entity.canAttackWithItem*	virtual call: a hosted mod entity answers with its own override (the host forwards it to skipAttackInteraction); true is the 1.7.10 default
+override-never-called	*IPlantable.getPlantMetadata*	1.7.10's ItemSeeds placed the plant with metadata 0 and never asked; only mods' own seed items call it, and their calls reach the override directly
+override-never-called	*BlockBush.getPlantMetadata*	same: no vanilla or Forge 1.7.10 caller; a mod calling it reaches the override directly
+override-never-called	*BlockReed.getPlantMetadata*	same: no vanilla or Forge 1.7.10 caller; a mod calling it reaches the override directly
+override-never-called	*ItemSeeds.getPlantMetadata*	same: 1.7.10's ItemSeeds.onItemUse placed the crop block with metadata 0
+override-never-called	*Block.idPicked(Lnet/minecraft/world/World;III)I	1.6.4 jars: BridgeMethods turns the override into a getItem bridge (forward/1.6.4/bridge-methods.tsv), which the layer calls; 1.7.10 jars have no idPicked in their game, the method is dead there too
+override-never-called	v1_12_2:net/minecraft/block/Block.canPlaceTorchOnTop*	the modern torch asks the block's face shape (sturdy top), which the layer derives from the legacy shape; no modern hook to forward to
+override-never-called	v1_12_2:net/minecraft/block/Block.isWood*	the modern counterpart is the logs block tag; tags are data, never forwarded from code
+override-never-called	v1_12_2:net/minecraft/block/BlockLog.isWood*	the modern counterpart is the logs block tag; tags are data, never forwarded from code
+call-to-constant-stub	v1_12_2:net/minecraft/block/Block.isFoliage*	the modern counterpart is the leaves block tag; false is right for blocks outside it
+call-to-constant-stub	v1_7_10:net/minecraft/block/Block.isFoliage*	the modern counterpart is the leaves block tag; false is right for blocks outside it
+override-never-called	v1_7_10:net/minecraft/block/Block.recolourBlock*	no vanilla or Forge 1.7.10 code calls it; paintbrushes and dye guns of mods call it on the block they hit and reach the override directly (vanilla coloured blocks answer in BlockColored)

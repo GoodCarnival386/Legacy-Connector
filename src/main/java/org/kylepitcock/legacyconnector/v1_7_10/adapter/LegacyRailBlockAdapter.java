@@ -469,6 +469,43 @@ public class LegacyRailBlockAdapter extends BaseRailBlock implements LegacyBlock
     }
 
     @Override
+    public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        LegacyBlockCore c = core;
+        return c == null ? super.getExplosionResistance(state, level, pos, explosion) : c.getExplosionResistance(state, level, pos, explosion);
+    }
+
+    @Override
+    public boolean canDropFromExplosion(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        LegacyBlockCore c = core;
+        return c == null ? super.canDropFromExplosion(state, level, pos, explosion) : c.canDropFromExplosion(state, level, pos, explosion);
+    }
+
+    @Override
+    public int getExpDrop(BlockState state, LevelAccessor level, BlockPos pos, @javax.annotation.Nullable net.minecraft.world.level.block.entity.BlockEntity blockEntity, @javax.annotation.Nullable Entity breaker, net.minecraft.world.item.ItemStack tool) {
+        LegacyBlockCore c = core;
+        return c == null ? super.getExpDrop(state, level, pos, blockEntity, breaker, tool) : c.getExpDrop(state, level, pos, blockEntity, breaker, tool);
+    }
+
+    @Override
+    public boolean canConnectRedstone(BlockState state, BlockGetter level, BlockPos pos, @javax.annotation.Nullable Direction direction) {
+        LegacyBlockCore c = core;
+        return c == null ? super.canConnectRedstone(state, level, pos, direction) : c.canConnectRedstone(state, level, pos, direction);
+    }
+
+    @Override
+    public BlockState rotate(BlockState state, LevelAccessor level, BlockPos pos, net.minecraft.world.level.block.Rotation rotation) {
+        LegacyBlockCore c = core;
+        return c == null ? super.rotate(state, level, pos, rotation) : c.rotate(state, level, pos, rotation);
+    }
+
+    @Override
+    public void handlePrecipitation(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.biome.Biome.Precipitation precipitation) {
+        LegacyBlockCore c = core;
+        if (c == null) super.handlePrecipitation(state, level, pos, precipitation);
+        else c.handlePrecipitation(state, level, pos, precipitation);
+    }
+
+    @Override
     public float getEnchantPowerBonus(BlockState state, LevelReader level, BlockPos pos) {
         LegacyBlockCore c = core;
         return c == null ? super.getEnchantPowerBonus(state, level, pos) : c.getEnchantPowerBonus(state, level, pos);
@@ -750,6 +787,36 @@ public class LegacyRailBlockAdapter extends BaseRailBlock implements LegacyBlock
     @Override
     public void mcc$super$onBlockExploded(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
         super.onBlockExploded(state, level, pos, explosion);
+    }
+
+    @Override
+    public float mcc$super$getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        return super.getExplosionResistance(state, level, pos, explosion);
+    }
+
+    @Override
+    public boolean mcc$super$canDropFromExplosion(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        return super.canDropFromExplosion(state, level, pos, explosion);
+    }
+
+    @Override
+    public int mcc$super$getExpDrop(BlockState state, LevelAccessor level, BlockPos pos, @javax.annotation.Nullable net.minecraft.world.level.block.entity.BlockEntity blockEntity, @javax.annotation.Nullable Entity breaker, net.minecraft.world.item.ItemStack tool) {
+        return super.getExpDrop(state, level, pos, blockEntity, breaker, tool);
+    }
+
+    @Override
+    public boolean mcc$super$canConnectRedstone(BlockState state, BlockGetter level, BlockPos pos, @javax.annotation.Nullable Direction direction) {
+        return super.canConnectRedstone(state, level, pos, direction);
+    }
+
+    @Override
+    public BlockState mcc$super$rotate(BlockState state, LevelAccessor level, BlockPos pos, net.minecraft.world.level.block.Rotation rotation) {
+        return super.rotate(state, level, pos, rotation);
+    }
+
+    @Override
+    public void mcc$super$handlePrecipitation(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.biome.Biome.Precipitation precipitation) {
+        super.handlePrecipitation(state, level, pos, precipitation);
     }
 
     @Override

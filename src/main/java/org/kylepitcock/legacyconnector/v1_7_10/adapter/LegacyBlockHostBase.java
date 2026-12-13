@@ -161,6 +161,18 @@ public interface LegacyBlockHostBase {
 
     void mcc$super$onBlockExploded(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.Explosion explosion);
 
+    float mcc$super$getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion);
+
+    boolean mcc$super$canDropFromExplosion(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion);
+
+    int mcc$super$getExpDrop(BlockState state, LevelAccessor level, BlockPos pos, @javax.annotation.Nullable net.minecraft.world.level.block.entity.BlockEntity blockEntity, @javax.annotation.Nullable Entity breaker, net.minecraft.world.item.ItemStack tool);
+
+    boolean mcc$super$canConnectRedstone(BlockState state, BlockGetter level, BlockPos pos, @javax.annotation.Nullable Direction direction);
+
+    BlockState mcc$super$rotate(BlockState state, LevelAccessor level, BlockPos pos, net.minecraft.world.level.block.Rotation rotation);
+
+    void mcc$super$handlePrecipitation(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.biome.Biome.Precipitation precipitation);
+
     float mcc$super$getEnchantPowerBonus(BlockState state, LevelReader level, BlockPos pos);
 
     boolean mcc$super$canHarvestBlock(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, Player player);
@@ -221,6 +233,10 @@ public interface LegacyBlockHostBase {
         return mcc$core().legacy();
     }
 
+    default void onFallingBlockLanded(Level level, BlockPos pos, BlockState landed) {
+        mcc$core().onFallingBlockLanded(level, pos, landed);
+    }
+
     default LegacyBlockAdapter deepVariant() {
         return mcc$core().deepVariant();
     }
@@ -229,21 +245,24 @@ public interface LegacyBlockHostBase {
         mcc$core().linkDeepVariant(variant);
     }
 
-    default String memberDescription() {
-        return mcc$core().memberDescription();
-    }
-
-    default boolean staticBounds() {
-        LegacyBlockCore c = mcc$core();
-        return c != null && c.staticBounds();
-    }
-
     default boolean isDeepVariant() {
         return mcc$core().isDeepVariant();
     }
 
     default LegacyBlockAdapter baseBlock() {
         return mcc$core().baseBlock();
+    }
+
+    default String memberDescription() {
+        return mcc$core().memberDescription();
+    }
+
+    default boolean mayCollideBeyondCell() {
+        return mcc$core().mayCollideBeyondCell();
+    }
+
+    default boolean staticBounds() {
+        return mcc$core().staticBounds();
     }
 
     default BlockState stateForMeta(int meta) {
