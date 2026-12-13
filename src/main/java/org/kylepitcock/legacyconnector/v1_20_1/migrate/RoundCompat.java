@@ -928,4 +928,39 @@ public final class RoundCompat {
         }
         return out;
     }
+
+    /** 1.20.1 {@code GravelBlock(Properties)}: 1.21.1 builds gravel as a {@code ColoredFallingBlock} with the dust colour 0xFF807C7B (arg: the properties, unused). */
+    public static net.minecraft.util.ColorRGBA gravelDust(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties) {
+        return new net.minecraft.util.ColorRGBA(-8356741);
+    }
+
+    /**
+     * 1.20.1 {@code WorldDimensions.dimensions()} returned the {@code Registry<LevelStem>}; 1.21.1 returns a {@code Map}. A frozen registry view of the map
+     * (get, getOptional, keySet, entrySet, size, containsKey, stream/iteration work as before; it is a copy, so changes to it do not reach the dimensions).
+     */
+    public static net.minecraft.core.Registry<net.minecraft.world.level.dimension.LevelStem> worldDimensions(net.minecraft.world.level.levelgen.WorldDimensions dimensions) {
+        net.minecraft.core.MappedRegistry<net.minecraft.world.level.dimension.LevelStem> view = new net.minecraft.core.MappedRegistry<>(
+                net.minecraft.core.registries.Registries.LEVEL_STEM, com.mojang.serialization.Lifecycle.stable());
+        for (Map.Entry<ResourceKey<net.minecraft.world.level.dimension.LevelStem>, net.minecraft.world.level.dimension.LevelStem> e : dimensions.dimensions().entrySet()) {
+            view.register(e.getKey(), e.getValue(), net.minecraft.core.RegistrationInfo.BUILT_IN);
+        }
+        view.freeze();
+        return view;
+    }
+
+    /** 1.20.1 {@code ForgeEventFactory.canEntityDespawn(Mob, ServerLevelAccessor)} returned the event's result; 1.21.1 posts a {@code MobDespawnEvent} inside {@code checkMobDespawn}. */
+    public static legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result canEntityDespawn(net.minecraft.world.entity.Mob mob, net.minecraft.world.level.ServerLevelAccessor level) {
+        net.neoforged.neoforge.event.entity.living.MobDespawnEvent event = new net.neoforged.neoforge.event.entity.living.MobDespawnEvent(mob, level);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
+        return switch (event.getResult()) {
+            case ALLOW -> legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result.ALLOW;
+            case DENY -> legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result.DENY;
+            default -> legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result.DEFAULT;
+        };
+    }
+
+    /** The executor argument 1.20.1 passed to {@code ChunkGenerator.fillFromNoise}, which 1.21.1 dropped: the game's background executor (arg: the generator, unused). */
+    public static java.util.concurrent.Executor backgroundExecutor(Object generator) {
+        return net.minecraft.Util.backgroundExecutor();
+    }
 }
