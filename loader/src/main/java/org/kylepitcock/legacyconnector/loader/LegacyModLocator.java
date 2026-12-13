@@ -510,7 +510,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 org.kylepitcock.legacyconnector.loader.transform.Mc1201Tables.setFallbackRoots(roots);
                 if (!roots.isEmpty()) LOG.info("Legacy Connector: 1.20.1 library jar(s) loaded as the fallback, callers link their own API: {}", roots);
             }
-            if (forge1201Enabled(modsDir)) for (String missing : NativeLibraries1201.missing(legacy, LibraryBridges.installedModernIds())) LOG.warn("Legacy Connector: {}", missing);
+            Map<LegacyJar, String> dependencyNotes = Map.of();
+            if (forge1201Enabled(modsDir)) {
+                for (String missing : NativeLibraries1201.missing(legacy, LibraryBridges.installedModernIds())) LOG.warn("Legacy Connector: {}", missing);
+                dependencyNotes = NativeLibraries1201.dependencyNotes(legacy, LibraryBridges.installedModernIds());
+            }
             // Scala, trove, ... are handed to FML only when a legacy mod uses them and nothing else in the pack provides them.
             Set<Path> libraryKeep = new HashSet<>();
             LIBRARY_SKIPS.clear();
@@ -518,6 +522,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     legacy.stream().filter(j -> skipReason(j) == null && LibraryBridges.replacing(j, bridges) == null && LibraryBridges.obsoleteReason(j) == null).toList(),
                     List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2")), LOADER_DIGEST, libraryKeep);
             LIBRARY_SKIPS.putAll(libraries.unsupported());
+            if (forge1201Enabled(modsDir)) LIBRARY_SKIPS.putAll(NativeLibraries1201.dependentsOfRefused(legacy, LibraryBridges.installedModernIds()));
             // b1.7.3 mods released as a client and a server build: the build for this side loads
             LIBRARY_SKIPS.putAll(BetaJars.selectBuilds(legacy, side()));
             // Minecraft 1.2.5 mods (opt-in) come the same way
@@ -835,7 +840,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                             LoaderFlags.MISSING_DEPENDENCIES.set(lines + (jar.mods.isEmpty() ? "" : jar.mods.get(0).legacyId) + "\t" + message + "\n");
                         }
                     }
-                    outcomes.put(jar, sideBySideNotes.getOrDefault(jar, "") + (Files.exists(linkReport) ? Files.readString(linkReport) : "  (cached, no link report)\n"));
+                    outcomes.put(jar, sideBySideNotes.getOrDefault(jar, "") + dependencyNotes.getOrDefault(jar, "") + (Files.exists(linkReport) ? Files.readString(linkReport) : "  (cached, no link report)\n"));
                     translated.add(out);
                     if (captureThaumcraftFix) proofOwners.put(jar.path, out);
                     if (jar.version != null && jar.version.flatNames()) ownerKeeping.add(out);
@@ -1587,6 +1592,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         if (quarantined != null) return "disabled because it failed to load on the previous launch (" + quarantined.reason() + "); delete .legacyconnector/quarantine.tsv to try it again";
         String lib = LIBRARY_SKIPS.get(jar);
         if (lib != null) return lib;
+        String noFallback = NativeLibraries1201.refusedFallback(jar, LibraryBridges.installedModernIds());
+        if (noFallback != null) return noFallback;
         String dup = DUPLICATE_SKIPS.get(jar);
         if (dup != null) return dup;
         // A client-only mod (@Mod class under @SideOnly(CLIENT), or clientSideOnly = true) has nothing to do on a dedicated server: FML dropped it there.

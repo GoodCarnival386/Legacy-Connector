@@ -25,7 +25,11 @@ import java.util.zip.ZipFile;
  */
 public final class NativeLibraries1201 {
     /** A library with a native 1.21.1 build. */
-    public record Library(String modId, String name, String url, boolean preferSideBySide) {}
+    public record Library(String modId, String name, String url, boolean preferSideBySide, boolean nativeOnly) {
+        public Library(String modId, String name, String url, boolean preferSideBySide) {
+            this(modId, name, url, preferSideBySide, false);
+        }
+    }
 
     private static volatile Map<String, Library> table;
     /** Library jars the planner loads next to the native build instead of skipping them. */
@@ -46,7 +50,10 @@ public final class NativeLibraries1201 {
                     for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
                         if (l.isBlank() || l.startsWith("#")) continue;
                         String[] a = l.strip().split("\t");
-                        if (a.length >= 3) m.put(a[0], new Library(a[0], a[1], a[2], a.length >= 4 && a[3].equalsIgnoreCase("sideBySide")));
+                        if (a.length >= 3) {
+                            Set<String> flags = flags(a.length >= 4 ? a[3] : "");
+                            m.put(a[0], new Library(a[0], a[1], a[2], flags.contains("sidebyside"), flags.contains("nativeonly")));
+                        }
                     }
                 }
             } catch (IOException e) {
@@ -55,6 +62,124 @@ public final class NativeLibraries1201 {
             table = t = Map.copyOf(m);
         }
         return t;
+    }
+
+    /** The flags of the 4th column of libraries.tsv: comma or space separated, lower case ({@code sideBySide}, {@code nativeOnly}). */
+    static Set<String> flags(String column) {
+        Set<String> out = new java.util.HashSet<>();
+        for (String f : column.split("[,\\s]+")) if (!f.isBlank()) out.add(f.toLowerCase(Locale.ROOT));
+        return out;
+    }
+
+    /**
+     * Why the 1.20.1 copy of a library is NOT translated although no 1.21.1 build is installed: the library is marked {@code nativeOnly} in the table
+     * (its translated copy cannot start, e.g. a mixin plugin that loads game classes before Mixin is ready), so only the native build works. The
+     * mods that need it then fail as "missing mod" and the report names the build to install. Null for every other jar.
+     */
+    public static String refusedFallback(LegacyJar jar, Set<String> modernIds) {
+        if (jar.version != LegacyVersion.V1_20_1 || jar.mods.isEmpty() || isolated.contains(jar)) return null;
+        Library first = null;
+        for (LegacyModDecl m : jar.mods) {
+            Library lib = table().get(m.legacyId.toLowerCase(Locale.ROOT));
+            if (lib == null || !lib.nativeOnly() || modernIds.contains(m.legacyId.toLowerCase(Locale.ROOT))) return null;
+            if (first == null) first = lib;
+        }
+        return "not loaded: " + first.name() + " only works as its NeoForge 1.21.1 build, which is not installed; install " + first.url()
+                + " (mods that need it will report it as missing)";
+    }
+
+    /**
+     * The 1.20.1 jars that cannot load because a MANDATORY dependency is a {@code nativeOnly} library without its 1.21.1 build: skipped with the reason
+     * (the game starts without them; FML would stop the whole launch on the missing mod).
+     */
+    public static Map<LegacyJar, String> dependentsOfRefused(List<LegacyJar> jars, Set<String> modernIds) {
+        Map<String, Library> refused = new java.util.HashMap<>();
+        for (LegacyJar j : jars) if (refusedFallback(j, modernIds) != null) {
+            for (LegacyModDecl m : j.mods) refused.put(m.legacyId.toLowerCase(Locale.ROOT), table().get(m.legacyId.toLowerCase(Locale.ROOT)));
+        }
+        Map<LegacyJar, String> out = new java.util.IdentityHashMap<>();
+        if (refused.isEmpty()) return out;
+        for (LegacyJar j : jars) {
+            if (j.version != LegacyVersion.V1_20_1 || j.mods.isEmpty() || refusedFallback(j, modernIds) != null) continue;
+            for (Map.Entry<String, Boolean> d : dependencies(j).entrySet()) {
+                Library lib = refused.get(d.getKey());
+                if (lib != null && d.getValue()) {
+                    out.put(j, "not loaded: needs " + lib.name() + ", which only works as its NeoForge 1.21.1 build; install " + lib.url());
+                    break;
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Report notes per jar about the libraries it depends on, in plain words: bridged to the installed native build, running as the translated 1.20.1
+     * copy (and where the native build is), not loaded for lack of the native build, or missing altogether. Only 1.20.1 jars with mods.
+     */
+    public static Map<LegacyJar, String> dependencyNotes(List<LegacyJar> jars, Set<String> modernIds) {
+        Set<String> legacyIds = new java.util.HashSet<>();
+        Set<String> refused = new java.util.HashSet<>();
+        for (LegacyJar j : jars) if (j.version == LegacyVersion.V1_20_1) {
+            boolean no = refusedFallback(j, modernIds) != null;
+            for (LegacyModDecl m : j.mods) {
+                String id = m.legacyId.toLowerCase(Locale.ROOT);
+                if (no) refused.add(id); else legacyIds.add(id);
+            }
+            for (NestedLibrary n : nestedLibraries(j, modernIds)) legacyIds.addAll(n.modIds());
+        }
+        Map<LegacyJar, String> out = new java.util.IdentityHashMap<>();
+        for (LegacyJar j : jars) {
+            if (j.version != LegacyVersion.V1_20_1 || j.mods.isEmpty()) continue;
+            StringBuilder sb = new StringBuilder();
+            Set<String> own = new java.util.HashSet<>();
+            for (LegacyModDecl m : j.mods) own.add(m.legacyId.toLowerCase(Locale.ROOT));
+            for (Map.Entry<String, Boolean> d : dependencies(j).entrySet()) {
+                String id = d.getKey();
+                if (own.contains(id)) continue;
+                Library lib = table().get(id);
+                boolean required = d.getValue();
+                if (modernIds.contains(id)) {
+                    if (lib != null) sb.append("  note: library ").append(lib.name()).append(" is the installed NeoForge 1.21.1 build; this mod's calls into it are bridged to it\n");
+                } else if (refused.contains(id)) {
+                    sb.append("  note: ").append(required ? "NEEDS " : "optional ").append(lib == null ? id : lib.name()).append(", whose 1.20.1 copy cannot run translated: install the NeoForge 1.21.1 build")
+                            .append(lib == null ? "" : " (" + lib.url() + ")").append('\n');
+                } else if (legacyIds.contains(id)) {
+                    if (lib != null) sb.append("  note: library ").append(lib.name()).append(" runs as its translated 1.20.1 copy; the NeoForge 1.21.1 build (").append(lib.url()).append(") is preferred when installed\n");
+                } else if (required) {
+                    sb.append("  note: MISSING dependency ").append(lib == null ? id : lib.name()).append(": install ").append(lib == null ? "the NeoForge 1.21.1 build (or the 1.20.1 jar) of mod id '" + id + "'" : "the NeoForge 1.21.1 build (" + lib.url() + ")").append('\n');
+                }
+            }
+            if (sb.length() > 0) out.put(j, sb.toString());
+        }
+        return out;
+    }
+
+    /** Dependency mod id (lower case, without forge/minecraft/neoforge) to mandatory?, from the jar's mods.toml. */
+    static Map<String, Boolean> dependencies(LegacyJar jar) {
+        Map<String, Boolean> out = new java.util.LinkedHashMap<>();
+        try (ZipFile zip = new ZipFile(jar.existing().toFile())) {
+            ZipEntry e = zip.getEntry("META-INF/mods.toml");
+            if (e == null) return out;
+            parseDependencies(new String(zip.getInputStream(e).readAllBytes(), StandardCharsets.UTF_8), out);
+        } catch (IOException | RuntimeException ignored) {
+            // unreadable: the translator reports it
+        }
+        return out;
+    }
+
+    static void parseDependencies(String toml, Map<String, Boolean> out) {
+        String[] blocks = toml.split("(?m)^\\s*\\[\\[dependencies\\.");
+        for (int i = 1; i < blocks.length; i++) { // [0] is the text before the first dependency table (the [[mods]] ids)
+            String block = blocks[i];
+            int end = block.indexOf("[[");
+            if (end >= 0) block = block.substring(0, end);
+            Matcher m = MOD_ID.matcher(block);
+            if (!m.find()) continue;
+            String id = m.group(1).toLowerCase(Locale.ROOT);
+            if (id.equals("forge") || id.equals("minecraft") || id.equals("neoforge")) continue;
+            boolean mandatory = block.matches("(?s).*mandatory\\s*=\\s*true.*") || block.matches("(?s).*type\\s*=\\s*\"required\".*");
+            out.merge(id, mandatory, (a, b) -> a || b);
+        }
     }
 
     /**
@@ -166,22 +291,7 @@ public final class NativeLibraries1201 {
     /** The mod ids a 1.20.1 jar's mods.toml marks as mandatory dependencies. */
     static List<String> requiredDependencies(LegacyJar jar) {
         List<String> out = new ArrayList<>();
-        try (ZipFile zip = new ZipFile(jar.existing().toFile())) {
-            ZipEntry e = zip.getEntry("META-INF/mods.toml");
-            if (e == null) return out;
-            String toml = new String(zip.getInputStream(e).readAllBytes(), StandardCharsets.UTF_8);
-            for (String block : toml.split("(?m)^\\s*\\[\\[dependencies\\.")) {
-                int end = block.indexOf("[[");
-                if (end >= 0) block = block.substring(0, end);
-                Matcher m = MOD_ID.matcher(block);
-                if (!m.find()) continue;
-                String id = m.group(1).toLowerCase(Locale.ROOT);
-                boolean mandatory = block.matches("(?s).*mandatory\\s*=\\s*true.*");
-                if (mandatory && !id.equals("forge") && !id.equals("minecraft") && !id.equals("neoforge")) out.add(id);
-            }
-        } catch (IOException | RuntimeException ignored) {
-            // unreadable: the translator reports it
-        }
+        dependencies(jar).forEach((id, mandatory) -> { if (mandatory) out.add(id); });
         return out;
     }
 }

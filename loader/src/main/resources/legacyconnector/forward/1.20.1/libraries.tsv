@@ -3,6 +3,8 @@
 # modId TAB name TAB download page of the NeoForge 1.21.1 build [TAB sideBySide]
 # The optional 4th column marks a library whose 1.21.1 API is not compatible with the 1.20.1 one (nothing to bridge to): with the native build installed, the 1.20.1
 # copy of the library runs next to it as an isolated unit (SideBySide; config experimental.sideBySideLibraries).
+# The 4th column holds comma separated flags: sideBySide (above) and nativeOnly: the translated 1.20.1 copy cannot start, so it is NOT loaded as the fallback when the
+# native build is missing; the mods that need it are skipped with one line naming the build to install (NativeLibraries1201.refusedFallback).
 architectury	Architectury API	https://modrinth.com/mod/architectury-api
 curios	Curios API	https://modrinth.com/mod/curios
 geckolib	GeckoLib	https://modrinth.com/mod/geckolib
@@ -40,4 +42,4 @@ connectivity	Connectivity (network handshake patch)	https://modrinth.com/mod/con
 fastsuite	FastSuite (recipe manager patch)	https://modrinth.com/mod/fastsuite
 darkmodeeverywhere	Dark Mode Everywhere	https://modrinth.com/mod/dark-mode-everywhere
 colorwheel	Colorwheel	https://modrinth.com/mod/colorwheel
-pehkui	Pehkui	https://modrinth.com/mod/pehkui
+pehkui	Pehkui	https://modrinth.com/mod/pehkui	nativeOnly
