@@ -75,3 +75,17 @@ Code only, no client, no server run. Commits (one per gap):
 Untested in a GL context (needs the client worker or a reporter): everything above. Specific risks: the custom `VertexFormatElement` registration for generic attributes
 (ids from 6 up; fails cleanly after 26 attributes), `ModelViewMat` = view x legacy pose for attribute draws (wrong under a legacy projection, where the pose already
 holds the camera), the render state of attribute draws (chosen like textured entity geometry), emulated VAOs replacing real ones for `GL30.glGenVertexArrays`.
+
+## Client check A, 2026-12-12 night (headless client A, Mesa llvmpipe, Botania + Baubles + Betweenlands + NTM, before the code worker's commits)
+
+- Botania 1.12.2: all 11 programs (`ShaderHelper` pylonGlow, enchanterRune, manaPool, doppleganger, halo, dopplegangerBar, terraPlateRune, filmGrain, gold,
+  categoryButton, alpha) linked on the real driver (`LegacyPrograms.PROGRAMS`: linked, usable, no failure, one real `ShaderInstance` each, read through
+  reflection with `js.sh`); no `LegacyConnector/Shaders` warning. Placed mana/natura/gaia pylons draw with their translucent glow, and the pylon item draws in
+  hand and hotbar (screens in the run notes). The Gaia Guardian cannot be exercised by `/summon` (it removes itself without an arena), so its
+  `doppleganger` program is only known to link.
+- Betweenlands 3.9.6: in dimension 20 (`/execute in legacyconnector:dim_20 run tp ...`) `ShaderHelper` reports supported/can use, `WorldShader` is created with no
+  `shaderError`, and 7 more programs (post-processing stages) linked with no warning. The dimension renders dark green as expected; whether the post
+  effects look right was not judged against a reference.
+- NTM: its own config disables its shader effects ("Shader effects manually disabled"), so no NTM program was created.
+- `GL_INVALID_OPERATION in glBindVertexArray(non-gen name)` (GlDebug) repeats about once a second from the first frame after the world was entered; seen before
+  the code worker's VAO emulation, so it is vanilla/Mesa or older; check again with the new build.
