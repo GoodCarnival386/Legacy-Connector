@@ -2613,6 +2613,21 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             }
             return null;
         }
+        // a plain json submodel of a variant whose own model is a mod loader's (The Betweenlands' walls: a blank loader model and vanilla's wall_post /
+        // wall_side as submodels): the loader variant is baked by CustomModels1122 and takes its submodels from LOADER_SUBS, so this one goes there too
+        java.util.regex.Matcher plainSub = java.util.regex.Pattern.compile("(meta_(\\d+)|state_\\d+)(_\\d+)?_sub(\\d+)").matcher(key);
+        if (plainSub.matches()) {
+            IBlockState ofState = key.startsWith("state_") ? LOADER_STATE.get() : null;
+            int n = plainSub.group(2) != null ? Integer.parseInt(plainSub.group(2)) : -1;
+            if (plainSub.group(2) != null || ofState != null) {
+                int index = Integer.parseInt(plainSub.group(4));
+                boolean ofLoaderVariant = LOADER_VARIANTS.stream().anyMatch(v -> v.block().equals(blockId) && v.meta() == n && java.util.Objects.equals(v.state(), ofState));
+                if (ofLoaderVariant && LOADER_SUBS.stream().noneMatch(v -> v.block().equals(blockId) && v.meta() == n && v.index() == index
+                        && java.util.Objects.equals(v.state(), ofState))) {
+                    LOADER_SUBS.add(new LoaderSub(blockId, n, index, modelNs, modelPath, source.deepCopy(), ofState));
+                }
+            }
+        }
         if (FORGE_MARKER.get() && source.has("textures") && source.get("textures").isJsonObject() && source.getAsJsonObject("textures").size() > 0) {
             JsonObject generated = new JsonObject();
             generated.addProperty("parent", model);
