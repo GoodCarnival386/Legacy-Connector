@@ -102,7 +102,7 @@ public final class FluidBridge1122 {
 
     /** Registers a modern fluid for every 1.12.2 fluid (call while registries are open, after the mods registered theirs). */
     public static synchronized void register() {
-        int flowing = 0, buckets = 0;
+        int flowing = 0, buckets = 0, holders = 0;
         for (var e : FluidRegistry.getRegisteredFluids().entrySet()) {
             String name = e.getKey();
             if (MODERN.containsKey(name)) continue;
@@ -197,20 +197,31 @@ public final class FluidBridge1122 {
      * give lava's swimming and vision, and fill obsidian-making rules (1.12 asked the block's material, so the same fluids behaved as lava there).
      */
     public static synchronized void contributeTags(Map<String, java.util.function.Supplier<byte[]>> out) {
-        var values = new com.google.gson.JsonArray();
+        // 1.12 treated a fluid by its block's material: Material.WATER fluids were water (entities swam and breathed in them, swimming mobs
+        // pathed through them), Material.LAVA fluids were lava. 1.21 asks the fluid tags, so the fluids go in minecraft:water / minecraft:lava
+        // (without it a mod's water fish lie on the bottom: the swim pathfinder treats a fluid outside minecraft:water as solid)
+        var water = new com.google.gson.JsonArray();
+        var lava = new com.google.gson.JsonArray();
         for (var e : MODERN.entrySet()) {
             var legacy = FluidRegistry.getFluid(e.getKey());
-            if (legacy == null || e.getKey().equals("lava") || e.getKey().equals("water") || !isLavaLike(legacy)) continue;
+            if (legacy == null || e.getKey().equals("lava") || e.getKey().equals("water")) continue;
+            var values = isLavaLike(legacy) ? lava : isWaterLike(legacy) ? water : null;
+            if (values == null) continue;
             Fluid[] pair = FLOWING.get(e.getKey());
             if (pair != null) for (Fluid f : pair) values.add(BuiltInRegistries.FLUID.getKey(f).toString());
             else values.add(BuiltInRegistries.FLUID.getKey(e.getValue()).toString());
         }
+        tag(out, "data/minecraft/tags/fluid/water.json", water);
+        tag(out, "data/minecraft/tags/fluid/lava.json", lava);
+    }
+
+    private static void tag(Map<String, java.util.function.Supplier<byte[]>> out, String path, com.google.gson.JsonArray values) {
         if (values.isEmpty()) return;
         var json = new com.google.gson.JsonObject();
         json.addProperty("replace", false);
         json.add("values", values);
         byte[] bytes = json.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
-        out.put("data/minecraft/tags/fluid/lava.json", () -> bytes);
+        out.put(path, () -> bytes);
     }
 
     /** Whether the legacy fluid is water in 1.12 terms: its block's material is {@code Material.WATER} (what splashes and sounds like water to a swimmer). */
@@ -230,10 +241,37 @@ public final class FluidBridge1122 {
 
     /** Fluid types of fluids with the water material (not vanilla water). */
     private static final java.util.List<FluidType> WATER_LIKE = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /**
+     * Whether a modern fluid type is water in 1.12 terms: vanilla water or a legacy fluid of the water material. 1.12's {@code inWater} and
+     * drowning went by the material (handleMaterialAcceleration with Material.WATER), so a mod's own water counted: The Betweenlands' fish
+     * refill their air while {@code inWater} and drowned in the dimension's swamp water, which is not vanilla water here.
+     */
+    public static boolean isWaterType(FluidType type) {
+        return type == net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value() || WATER_LIKE.contains(type);
+    }
+
+    /** Whether the entity is in water in 1.12 terms (see {@link #isWaterType}). */
+    public static boolean inWater(net.minecraft.world.entity.Entity entity) {
+        if (entity.isInWater()) return true;
+        for (FluidType type : WATER_LIKE) {
+            if (entity.isInFluidType(type)) return true;
+        }
+        return false;
+    }
+    /** Whether the entity's eyes are in water in 1.12 terms (see {@link #isWaterType}). */
+    public static boolean eyeInWater(net.minecraft.world.entity.Entity entity) {
+        if (entity.isEyeInFluid(net.minecraft.tags.FluidTags.WATER)) return true;
+        for (FluidType type : WATER_LIKE) {
+            if (entity.isEyeInFluidType(type)) return true;
+        }
+        return false;
+    }
+
     /** Fluid types of fluids with the lava material (not vanilla lava). */
     private static final java.util.List<FluidType> LAVA_LIKE = new java.util.concurrent.CopyOnWriteArrayList<>();
     /** Entities inside a water-like fluid, with where they were a tick before: a player's own motion is not known on the server, its positions are. */
-    private static final Map<net.minecraft.world.entity.Entity, net.minecraft.world.phys.Vec3> SWIMMERS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private static final Map<net.minecraft.world.entity.Entity, net.minecraft.world.phys.Vec3> SWIMMERS = new com.google.common.collect.MapMaker().weakKeys().makeMap(); // identity: Entity.equals compares ids (client and server twins)
 
     public static void register(net.neoforged.bus.api.IEventBus game) {
         game.addListener(FluidBridge1122::onEntityTick);

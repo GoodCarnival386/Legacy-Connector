@@ -173,6 +173,9 @@ public final class EntityBridge {
         if (modern instanceof net.minecraft.world.entity.item.FallingBlockEntity falling) return new legacyconnector.v1_7_10.net.minecraft.entity.item.EntityFallingBlock(falling);
         if (modern instanceof net.minecraft.world.entity.boss.enderdragon.EndCrystal crystal) return new legacyconnector.v1_7_10.net.minecraft.entity.item.EntityEnderCrystal(crystal);
         if (modern instanceof net.minecraft.world.entity.LightningBolt bolt) return new legacyconnector.v1_7_10.net.minecraft.entity.effect.EntityLightningBolt(bolt);
+        if (modern instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow && !(modern instanceof net.minecraft.world.entity.projectile.ThrownTrident)) {
+            return new legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityArrow(arrow);
+        }
         if (modern instanceof net.minecraft.world.entity.projectile.FishingHook hook) return new legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityFishHook(hook);
         if (modern instanceof LivingEntity living) {
             Entity typed = VanillaMobViews.create(living);
@@ -199,6 +202,9 @@ public final class EntityBridge {
         // the level object only (entity lookup, host creation); the entity is added through world.mcc$level(), the generation region while generating
         Level level = world.mcc$levelObject();
         if (level == null) return false;
+        // a mod's own plain arrow entity is shot as a vanilla arrow (ModArrows1710)
+        if (org.kylepitcock.legacyconnector.v1_7_10.entity.ModArrows1710.replace(entity, level)) return true;
+        if (entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityArrow arrow) arrow.mcc$beforeSpawn();
         if (entity.mcc$entity == null) {
             // Constructed without a world (or before the world was known): give it a host now.
             var host = org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts.adopt(entity, world);
@@ -231,16 +237,20 @@ public final class EntityBridge {
             client.addEntity(entity.mcc$entity);
             return true;
         }
-        // A populator spawning past its generation region (1.7.10 loaded any chunk): the region throws and takes the chunk down with it,
-        // so the entity joins the level on the server thread.
-        if (world.mcc$level() instanceof net.minecraft.server.level.WorldGenRegion region
-                && !region.hasChunk(entity.mcc$entity.blockPosition().getX() >> 4, entity.mcc$entity.blockPosition().getZ() >> 4)) {
-            ServerLevel server = region.getLevel();
-            var late = entity.mcc$entity;
-            server.getServer().execute(() -> server.addFreshEntity(late));
+        var target = world.mcc$level();
+        // A generator that spawns outside the chunks of its generation region (CandyCraft's underground village places its villagers
+        // across a chunk border): 1.7.10 loaded that chunk; the region throws "Requested chunk unavailable". The entity joins the real
+        // level on the server thread instead, where its chunk loads as any other entity's would.
+        if (target instanceof net.minecraft.world.level.WorldGenLevel region && !(target instanceof ServerLevel) && level instanceof ServerLevel sl
+                && !region.hasChunk(net.minecraft.core.SectionPos.blockToSectionCoord(entity.mcc$entity.getBlockX()),
+                        net.minecraft.core.SectionPos.blockToSectionCoord(entity.mcc$entity.getBlockZ()))) {
+            var e = entity.mcc$entity;
+            sl.getServer().execute(() -> {
+                if (!e.isRemoved() && sl.getEntity(e.getUUID()) == null) sl.addFreshEntity(e);
+            });
             return true;
         }
-        return world.mcc$level().addFreshEntity(entity.mcc$entity);
+        return target.addFreshEntity(entity.mcc$entity);
     }
 
     public static void travelToDimension(Entity entity, int dimension) {

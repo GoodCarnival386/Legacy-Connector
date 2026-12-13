@@ -52,13 +52,22 @@ dependencies {
     compileOnly("net.neoforged.fancymodloader:loader:4.0.45") { transitive = false }
     compileOnly("cpw.mods:securejarhandler:3.0.8") { transitive = false }
     compileOnly("cpw.mods:modlauncher:11.0.5") { transitive = false }
+    // the legacy-style early loading window (earlywindow/LegacySplashWindow) draws through FML's early display
+    compileOnly("net.neoforged.fancymodloader:earlydisplay:4.0.45") { transitive = false }
+    compileOnly("org.lwjgl:lwjgl:3.3.3") { transitive = false }
+    compileOnly("org.lwjgl:lwjgl-opengl:3.3.3") { transitive = false }
     compileOnly "org.slf4j:slf4j-api:2.0.9"
+    // the game ships log4j: CoremodLogQuiet shortens legacy coremods' diagnostic dumps
+    compileOnly "org.apache.logging.log4j:log4j-core:2.22.1"
+    compileOnly "org.apache.logging.log4j:log4j-api:2.22.1"
     compileOnly "com.google.code.gson:gson:2.10.1"
     compileOnly "org.jetbrains:annotations:24.1.0"
     api "org.ow2.asm:asm:${asm_version}"
     api "org.ow2.asm:asm-commons:${asm_version}"
     api "org.ow2.asm:asm-tree:${asm_version}"
     api "org.ow2.asm:asm-analysis:${asm_version}"
+    // CompatTextifier (ASM 5's method text for coremods); the game's boot classpath has asm-util
+    compileOnly "org.ow2.asm:asm-util:${asm_version}"
 
     // 1.7.10: the names Forge itself shipped (setBlockName, registerBlockIcons, ...) are what mod authors
     // actually wrote against; MCP stable_12 fills ids Forge's table lacks.
@@ -939,7 +948,9 @@ jar {
 def buildIdDir = layout.buildDirectory.dir('generated/buildId')
 def generateBuildId = tasks.register('generateBuildId') {
     def classesDir = sourceSets.main.java.classesDirectory
-    def hierarchy = fileTree('src/main/resources/legacyconnector/legacy')
+    // every translation table the loader ships (legacy/ hierarchies, forward/<version>/ call, class and library rows, ...): a changed row
+    // changes what translation produces, so it must re-translate as a changed class does
+    def hierarchy = fileTree('src/main/resources/legacyconnector')
     def mappings = fileTree(layout.buildDirectory.dir('generated/mappings'))
     dependsOn 'extractMappings'
     inputs.files(classesDir, hierarchy, mappings)

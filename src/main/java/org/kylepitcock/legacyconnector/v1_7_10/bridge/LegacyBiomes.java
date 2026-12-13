@@ -136,12 +136,15 @@ public final class LegacyBiomes {
                         String n = entries.nextElement().getName();
                         if (!n.endsWith(".class") || !n.contains("Biome") || n.contains("$")) continue;
                         String cn = n.substring(0, n.length() - 6).replace('/', '.');
-                        try {
-                            Class<?> c = Class.forName(cn, false, record.mainClass.getClassLoader());
-                            if (BiomeGenBase.class.isAssignableFrom(c) && c != BiomeGenBase.class) Class.forName(cn, true, record.mainClass.getClassLoader());
-                        } catch (Throwable t) {
-                            LOG.debug("Biome class {} of {} did not initialize: {}", cn, record.legacyId, t.toString());
-                        }
+                        // with the mod active, as during its own init, when it would have run these initializers itself
+                        org.kylepitcock.legacyconnector.v1_7_10.LegacyModContainer1710.runAs(record, () -> {
+                            try {
+                                Class<?> c = Class.forName(cn, false, record.mainClass.getClassLoader());
+                                if (BiomeGenBase.class.isAssignableFrom(c) && c != BiomeGenBase.class) Class.forName(cn, true, record.mainClass.getClassLoader());
+                            } catch (Throwable t) {
+                                LOG.debug("Biome class {} of {} did not initialize: {}", cn, record.legacyId, t.toString());
+                            }
+                        });
                     }
                 }
             } catch (Exception | LinkageError e) {
@@ -173,6 +176,18 @@ public final class LegacyBiomes {
      * {@code #minecraft:is_overworld}, ...): a legacy biome joins every tag that contains the vanilla biome it is modelled on.
      */
     private static void contributeTags(Map<String, Supplier<byte[]>> out) {
+        Map<String, String> templates = new java.util.LinkedHashMap<>();
+        for (BiomeGenBase b : modBiomes()) {
+            // A biome in no BiomeManager list never generated in a default overworld (it belongs to a mod dimension, like one built on the
+            // plains template for it): it joins no vanilla or common tag, or the overworld's mob spawns, ores and structures that key on
+            // those tags would apply in the dimension too.
+            if (inBiomeManagerList(b)) templates.put(b.mcc$modernId().toString(), "minecraft:" + templateFor(b));
+        }
+        contributeTags(out, templates);
+    }
+
+    /** Biome tags for legacy biomes of any version: each modern biome id joins the tags of its vanilla template ({@code minecraft:plains}). */
+    public static void contributeTags(Map<String, Supplier<byte[]>> out, Map<String, String> templateOf) {
         boolean cache = org.kylepitcock.legacyconnector.core.LegacyConfig.perfBiomeJarCache();
         List<net.minecraft.tags.TagKey<net.minecraft.world.level.biome.Biome>> keys = cache ? TAG_KEYS : null;
         if (keys == null) keys = biomeTagKeys();
@@ -180,12 +195,8 @@ public final class LegacyBiomes {
         // the members of the vanilla and NeoForge biome tags come from their jars, the same for the whole session
         Map<String, java.util.Set<String>> memberCache = cache ? TAG_MEMBERS : new HashMap<>();
         Map<String, List<String>> membership = new HashMap<>();
-        for (BiomeGenBase b : modBiomes()) {
-            // A biome in no BiomeManager list never generated in a default overworld (it belongs to a mod dimension, like OreSpawn's Utopia
-            // and Village built on the plains template): it joins no vanilla or common tag, or the overworld's mob spawns, ores and
-            // structures that key on those tags would apply in the dimension too.
-            if (!inBiomeManagerList(b)) continue;
-            String template = "minecraft:" + templateFor(b);
+        for (var biome : templateOf.entrySet()) {
+            String template = biome.getValue();
             for (var key : keys) {
                 java.util.Set<String> members;
                 synchronized (memberCache) {
@@ -193,7 +204,7 @@ public final class LegacyBiomes {
                 }
                 if (!members.contains(template)) continue;
                 membership.computeIfAbsent("data/" + key.location().getNamespace() + "/tags/worldgen/biome/" + key.location().getPath() + ".json", k -> new ArrayList<>())
-                        .add(b.mcc$modernId().toString());
+                        .add(biome.getKey());
             }
         }
         writeTags(out, membership);
@@ -283,6 +294,14 @@ public final class LegacyBiomes {
             effects = new JsonObject();
             json.add("effects", effects);
         }
+        // The colours are the legacy biome's own, never the template's: a wet warm biome took the swamp template, whose swamp grass
+        // modifier and foliage colour painted LOTR's Shire (and every other wet biome) in swamp greys over its own colours. Only a
+        // legacy swamp keeps vanilla's swamp colouring, which its 1.7.10 class had too.
+        if (!(b instanceof legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenSwamp)) {
+            effects.remove("grass_color_modifier");
+            effects.remove("grass_color");
+            effects.remove("foliage_color");
+        }
         int grass = safeColor(() -> b.getBiomeGrassColor(0, 64, 0), 0x91BD59);
         int foliage = safeColor(() -> b.getBiomeFoliageColor(0, 64, 0), 0x77AB2F);
         if (grass != 0x91BD59) effects.addProperty("grass_color", grass & 0xFFFFFF);
@@ -333,6 +352,9 @@ public final class LegacyBiomes {
                     // made mobs count against another cap): the type's own category decides the list, a MISC one takes the legacy list's
                     int target = i;
                     var modern = SpawnClasses.modernType(entry.entityClass);
+                    // vanilla turns a MISC type in a spawn list into a pig (SpawnerData's constructor): a mob the class hierarchy could not
+                    // place takes the category its mod listed it under, as in 1.7.10
+                    LegacyEntitySpawns.adoptMiscCategory(modern, types[i].mcc$modern());
                     if (modern != null) {
                         for (int c = 0; c < types.length; c++) if (types[c].mcc$modern() == modern.getCategory()) target = c;
                     }
@@ -440,7 +462,16 @@ public final class LegacyBiomes {
         long a = rand.nextLong() / 2L * 2L + 1L;
         long b = rand.nextLong() / 2L * 2L + 1L;
         rand.setSeed(chunkX * a + chunkZ * b ^ level.getSeed());
-        legacy.decorate(World.mcc$wrap(level), rand, chunkX << 4, chunkZ << 4);
+        // under the biome's mod lock, as its world generators run: a 1.7.10 biome has one decorator object that keeps the chunk it
+        // decorates in fields (currentWorld, chunk_X, chunk_Z). Two workers decorating the same biome at once (C2ME) made one
+        // decorate the other's region: both wrote the same chunk section ("Accessing PalettedContainer from multiple threads"),
+        // the chunk upgrade failed and the server waited for its spawn area for ever.
+        World world = World.mcc$wrap(level);
+        org.kylepitcock.legacyconnector.core.LegacyModLocks.generation(org.kylepitcock.legacyconnector.core.LegacyModLocks.of(legacy),
+                () -> {
+                    // coremod place BIOME_DECORATOR (ChunkProviderGenerate.populate's biome.decorate call): a hook that decorated leaves the biome's own out
+                    if (!CoremodSitesGen.biomeDecorator(legacy, world, rand, chunkX << 4, chunkZ << 4)) legacy.decorate(world, rand, chunkX << 4, chunkZ << 4);
+                });
         return true;
     }
 

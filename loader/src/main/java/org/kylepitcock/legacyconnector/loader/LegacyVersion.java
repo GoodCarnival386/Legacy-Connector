@@ -99,7 +99,10 @@ public enum LegacyVersion {
             // The sound library 1.7.10 bundled (mods configure it directly); the modern game has its own engine.
             "paulscode/sound/",
             // Guava's TreeTraverser, which the Guava the game ships no longer has (the 1.7.10 and 1.12.2 shims carry it)
-            "com/google/common/collect/TreeTraverser");
+            "com/google/common/collect/TreeTraverser",
+            // JetBrains' annotations: dropped from every jar (one copy per jar would split the package) and not visible from the game, yet read as
+            // classes at runtime (LibrarianLib's save-field scan looks for NotNull); the 1.7.10 and 1.12.2 shims carry them
+            "org/jetbrains/annotations/");
 
     private final String id;
     private final String shimPrefix;

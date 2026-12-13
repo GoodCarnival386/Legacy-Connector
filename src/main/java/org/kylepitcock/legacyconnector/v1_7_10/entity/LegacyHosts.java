@@ -38,8 +38,18 @@ import org.slf4j.LoggerFactory;
 public final class LegacyHosts {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Entities");
 
+    /**
+     * {@code PROJECTILE}: a non-living legacy entity that is a projectile (an {@code IProjectile}, such as arrows and throwables, or a fireball).
+     * Its host is a modern {@link net.minecraft.world.entity.projectile.Projectile}, so modern code that looks for projectiles (shields,
+     * deflection, projectile protection) finds it.
+     */
     public enum Kind {
-        ENTITY, MOB, MONSTER
+        ENTITY, PROJECTILE, MOB, MONSTER;
+
+        /** Living hosts (mobs, monsters): spawn eggs, spawn rules and attributes are theirs only. */
+        public boolean living() {
+            return this == MOB || this == MONSTER;
+        }
     }
 
     /** {@code translationKey}: the legacy entity name key ("entity.Thaumcraft.Firebat.name"). */
@@ -224,14 +234,21 @@ public final class LegacyHosts {
     private static EntityType.Builder<?> builder(Kind kind, MobCategory category) {
         return switch (kind) {
             case ENTITY -> EntityType.Builder.<LegacyEntityHost>of((t, l) -> new LegacyEntityHost((EntityType) t, l, null), category).sized(0.5F, 0.5F);
+            case PROJECTILE -> EntityType.Builder.<LegacyProjectileHost>of((t, l) -> new LegacyProjectileHost((EntityType) t, l, null), category).sized(0.25F, 0.25F);
             case MOB -> EntityType.Builder.<LegacyMobHost>of((t, l) -> new LegacyMobHost((EntityType) t, l, null), category).sized(0.6F, 1.8F);
             case MONSTER -> EntityType.Builder.<LegacyMonsterHost>of((t, l) -> new LegacyMonsterHost((EntityType) t, l, null), category).sized(0.6F, 1.8F);
         };
     }
 
     public static Kind kindOf(Class<?> cls) {
-        if (!EntityLivingBase.class.isAssignableFrom(cls)) return Kind.ENTITY;
+        if (!EntityLivingBase.class.isAssignableFrom(cls)) return isProjectile(cls) ? Kind.PROJECTILE : Kind.ENTITY;
         return IMob.class.isAssignableFrom(cls) ? Kind.MONSTER : Kind.MOB;
+    }
+
+    /** Projectiles of 1.7.10: arrows, throwables and every other {@code IProjectile}, and fireballs (which do not implement it). */
+    static boolean isProjectile(Class<?> cls) {
+        return legacyconnector.v1_7_10.net.minecraft.entity.IProjectile.class.isAssignableFrom(cls)
+                || legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityFireball.class.isAssignableFrom(cls);
     }
 
     /** Spawn category from the legacy hierarchy (by name: most of these legacy classes are synthesized). */
@@ -255,12 +272,46 @@ public final class LegacyHosts {
         return MobCategory.MISC;
     }
 
+    /** The legacy mod a class of a legacy mod's jar belongs to (same module, or same class loader outside modules), else null. */
+    public static org.kylepitcock.legacyconnector.core.LegacyModRecord ownerOf(Class<?> type) {
+        if (type == null) return null;
+        try {
+            for (var record : org.kylepitcock.legacyconnector.core.LegacyMods.all()) {
+                Class<?> main = record.mainClass;
+                if (main == null) continue;
+                boolean same = type.getModule().isNamed() ? main.getModule() == type.getModule() : main.getClassLoader() == type.getClassLoader();
+                if (same) return record;
+            }
+        } catch (RuntimeException | LinkageError e) {
+            // unknown
+        }
+        return null;
+    }
+
+    /**
+     * For an entity hosted by a shared fallback type (a class no mod registered, such as a visual trail): the display name of the legacy mod its
+     * class comes from, so tooltips (Jade) name that mod and not the layer the shared type is registered under. Null for every other entity.
+     */
+    public static String fallbackOwnerName(net.minecraft.world.entity.Entity entity) {
+        if (entity == null || !FALLBACK.containsValue(entity.getType())) return null;
+        Object legacy = org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(entity);
+        var record = legacy == null ? null : ownerOf(legacy.getClass());
+        if (record == null) return null;
+        try {
+            if (record.container != null) return record.container.getModInfo().getDisplayName();
+        } catch (RuntimeException e) {
+            // fall back to the id
+        }
+        return record.legacyId;
+    }
+
     /** Display name of a legacy entity type: the mod's own translation of its legacy name. */
     public static net.minecraft.network.chat.Component displayName(EntityType<?> type) {
         Info i = BY_TYPE.get(type);
         if (i == null) return null;
         String translated = legacyconnector.v1_7_10.net.minecraft.util.StatCollector.translateToLocal(i.translationKey());
-        return net.minecraft.network.chat.Component.literal(translated.equals(i.translationKey()) ? i.fallbackName() : translated);
+        return net.minecraft.network.chat.Component.literal(translated.equals(i.translationKey())
+                ? org.kylepitcock.legacyconnector.core.NameMappings.readableName(i.fallbackName()) : translated);
     }
 
     public static Info info(EntityType<?> type) {
@@ -299,7 +350,16 @@ public final class LegacyHosts {
         LegacyHost previous = BINDING.get();
         BINDING.set(host);
         try {
-            Constructor<?> c = cls.getDeclaredConstructor(World.class);
+            Constructor<?> c;
+            try {
+                c = cls.getDeclaredConstructor(World.class);
+            } catch (NoSuchMethodException none) {
+                // weather effects (lightning bolts: Hardcore Ender Expansion's) were never made by EntityList and only have
+                // (World, x, y, z); the host's position is set after construction, as for any spawn packet
+                c = cls.getDeclaredConstructor(World.class, double.class, double.class, double.class);
+                c.setAccessible(true);
+                return (Entity) c.newInstance(World.mcc$wrap(level), 0D, 0D, 0D);
+            }
             c.setAccessible(true);
             return (Entity) c.newInstance(World.mcc$wrap(level));
         } catch (InvocationTargetException e) {
@@ -337,6 +397,7 @@ public final class LegacyHosts {
     private static LegacyHost create(EntityType<?> type, Kind kind, Level level, Entity legacy) {
         return switch (kind) {
             case ENTITY -> new LegacyEntityHost((EntityType) type, level, legacy);
+            case PROJECTILE -> new LegacyProjectileHost((EntityType) type, level, legacy);
             case MOB -> new LegacyMobHost((EntityType) type, level, legacy);
             case MONSTER -> new LegacyMonsterHost((EntityType) type, level, legacy);
         };
@@ -528,7 +589,7 @@ public final class LegacyHosts {
     public static void onSpawnPlacements(net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent event) {
         for (EntityType<?> type : allTypes()) {
             Info i = BY_TYPE.get(type);
-            if (i == null || i.kind() == Kind.ENTITY) continue;
+            if (i == null || !i.kind().living()) continue;
             boolean monster = i.kind() == Kind.MONSTER;
             @SuppressWarnings({"unchecked", "rawtypes"})
             EntityType<? extends net.minecraft.world.entity.Mob> mobType = (EntityType) type;
@@ -551,7 +612,7 @@ public final class LegacyHosts {
         for (EntityType<?> type : allTypes()) {
             Info i = BY_TYPE.get(type);
             Kind kind = i != null ? i.kind() : FALLBACK.entrySet().stream().filter(e -> e.getValue() == type).map(Map.Entry::getKey).findFirst().orElse(Kind.ENTITY);
-            if (kind == Kind.ENTITY) continue;
+            if (!kind.living()) continue;
             @SuppressWarnings("unchecked")
             EntityType<? extends net.minecraft.world.entity.LivingEntity> living = (EntityType<? extends net.minecraft.world.entity.LivingEntity>) type;
             event.put(living, supplier);

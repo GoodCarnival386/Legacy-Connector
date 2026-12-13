@@ -142,9 +142,17 @@ public class WorldInfo {
         if (level instanceof net.minecraft.server.level.ServerLevel server) change.accept(server);
     }
 
-    /** Weather is shared by all dimensions and lives in the overworld's level data; each setter changes only its own field, as in 1.7.10. */
+    /**
+     * Each setter changes only its own field, as in 1.7.10, and the write goes through the level's OWN data: the overworld's for the
+     * overworld, a legacy mod dimension's weather of its own (core/DimensionWeather) for that dimension, and for other secondary
+     * dimensions a derived view whose setters do nothing, as 1.7.10's DerivedWorldInfo ignored them. Writing the overworld's data from every dimension let a mod
+     * dimension's own weather cycle (its provider's updateWeather, called every tick) start the overworld's rain every minute or so, even
+     * with doWeatherCycle off and right after /weather clear.
+     */
     private void data(java.util.function.Consumer<net.minecraft.world.level.storage.ServerLevelData> change) {
-        weather(l -> change.accept(l.getServer().getWorldData().overworldData()));
+        weather(l -> {
+            if (l.getLevelData() instanceof net.minecraft.world.level.storage.ServerLevelData own) change.accept(own);
+        });
     }
 
     public void setRaining(boolean raining) {
@@ -171,12 +179,12 @@ public class WorldInfo {
 
     public int getRainTime() {
         Level level = level();
-        return level instanceof net.minecraft.server.level.ServerLevel l ? l.getServer().getWorldData().overworldData().getRainTime() : 0;
+        return level instanceof net.minecraft.server.level.ServerLevel l && l.getLevelData() instanceof net.minecraft.world.level.storage.ServerLevelData own ? own.getRainTime() : 0;
     }
 
     public int getThunderTime() {
         Level level = level();
-        return level instanceof net.minecraft.server.level.ServerLevel l ? l.getServer().getWorldData().overworldData().getThunderTime() : 0;
+        return level instanceof net.minecraft.server.level.ServerLevel l && l.getLevelData() instanceof net.minecraft.world.level.storage.ServerLevelData own ? own.getThunderTime() : 0;
     }
 
     public void setWorldTime(long time) {

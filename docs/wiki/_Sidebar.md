@@ -6,6 +6,7 @@
 - [Library candidates](Library-Candidates.md)
 - [World generation](World-Generation.md)
 - [Mod dimensions](Mod-Dimensions.md)
+- [Name mappings](Name-Mappings.md)
 - [Entities](Entities.md)
 - [Rendering](Rendering.md)
 - [Create and Sable](Create-and-Sable.md)

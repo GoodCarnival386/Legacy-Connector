@@ -54,7 +54,6 @@ public abstract class EntityPlayer extends EntityLivingBase {
     @Deprecated
     public int xpCooldown;
     /** The distance walked until the next footstep sound (1.12 kept it in the entity; the modern game plays steps itself). */
-    public int nextStepDistance = 1;
     @Deprecated
     public double chasingPosX;
     @Deprecated
@@ -92,7 +91,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
         GameProfile who = profile != null ? profile : new GameProfile(java.util.UUID.randomUUID(), "[Legacy]");
         try {
             Player stand = null;
-            if (level instanceof net.minecraft.server.level.ServerLevel sl) stand = new net.neoforged.neoforge.common.util.FakePlayer(sl, who);
+            if (level instanceof net.minecraft.server.level.ServerLevel sl) stand = org.kylepitcock.legacyconnector.core.LegacyFakePlayers.get(sl, who);
             else if (level.isClientSide) stand = org.kylepitcock.legacyconnector.v1_12_2.client.Players1122.remote(level, who);
             if (stand != null) org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122.bind(this, stand);
         } catch (RuntimeException | LinkageError e) {
@@ -480,6 +479,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
     }
 
     public void attackTargetEntityWithCurrentItem(Entity target) {
+        // coremod hook site (no-op unless listed): the sweep check of the game's attack (PlayerGame1122Mixin, CoremodSitesGame1122.SWEEPS)
         if (target != null && target.mcc$entity != null) mcc$player().attack(target.mcc$entity);
     }
 
@@ -773,6 +773,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
 
     /** Whether the player shows a skin layer (the client's skin customisation). */
     public boolean isWearing(EnumPlayerModelParts part) {
+        // coremod hook site (no-op unless listed): the game's isModelPartShown (PlayerGame1122Mixin, CoremodSitesGame1122.MODEL_PART_SHOWN)
         return part != null && mcc$player().isModelPartShown(part.mcc$modern());
     }
 

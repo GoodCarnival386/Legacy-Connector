@@ -32,15 +32,6 @@ public final class LegacyResourceConverter {
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("Legacy Connector");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
-    /** Legacy texture folders that must be added to the modern atlases. */
-    private static final String BLOCK_ATLAS = """
-            {
-              "sources": [
-                { "type": "directory", "source": "blocks", "prefix": "blocks/" },
-                { "type": "directory", "source": "items", "prefix": "items/" }
-              ]
-            }
-            """;
 
     private final Map<String, byte[]> output = new LinkedHashMap<>();
     private final Map<String, Map<String, String>> langs = new LinkedHashMap<>();
@@ -52,6 +43,14 @@ public final class LegacyResourceConverter {
     /** namespace -> sound event -> the files (without extension) under assets/<ns>/sounds/, used only if no sounds.json was shipped. */
     private final Map<String, Map<String, java.util.List<String>>> fallbackSounds = new LinkedHashMap<>();
     private final CtmBridge ctm = new CtmBridge();
+    /** 1.9 and later: a sounds.json entry without a namespace names a vanilla (minecraft:) sound; before, the mod's own domain. */
+    private boolean bareSoundsAreVanilla;
+
+    /** Set for jars of 1.12.2 and later ({@link #convertSounds}). */
+    public LegacyResourceConverter bareSoundsAreVanilla(boolean vanilla) {
+        this.bareSoundsAreVanilla = vanilla;
+        return this;
+    }
 
     /**
      * @return true if the entry was consumed (written to the output, possibly renamed, or dropped on purpose).
@@ -88,6 +87,9 @@ public final class LegacyResourceConverter {
             // CoFH's mods keep their language files in assets/<ns>/language/ and read them themselves (BaseMod.LangManager through the resource
             // manager): the original stays where the mod looks for it
             if (!modern.contains("/lang/")) output.putIfAbsent(path, data);
+            // mods also read their own lang files as class path resources (getResourceAsStream("/assets/<ns>/lang/en_us.lang")) to fill
+            // their own tables: a copy stays under the normalized name, which the resource lookups fall back to (the modern game reads .json only)
+            else output.putIfAbsent(modern, data);
             return true;
         }
         if (modern.matches("assets/[^/]+/recipes/.+\\.json")) {
@@ -117,7 +119,7 @@ public final class LegacyResourceConverter {
             recordSound(fallbackSounds, modernSound.group(1), modernSound.group(2));
         }
         if (modern.matches("assets/[^/]+/sounds\\.json")) {
-            data = convertSounds(data, modern.substring("assets/".length(), modern.indexOf('/', "assets/".length())));
+            data = convertSounds(data, bareSoundsAreVanilla ? "minecraft" : modern.substring("assets/".length(), modern.indexOf('/', "assets/".length())));
         } else if (modern.matches("assets/[^/]+/shaders/program/[^/]+\\.(vsh|fsh)")) {
             // GLSL 1.20 post-processing programs in the subset the core profile accepts become #version 150 (else PostShaders1122 skips their chain)
             data = LegacyShaderConverter.toCoreProfile(modern, data);
@@ -354,9 +356,8 @@ public final class LegacyResourceConverter {
         breakOverrideCycles(output);
         cropAnimationStrips(output);
         ctm.apply(output);
-        if (sawTextures) {
-            output.putIfAbsent("assets/minecraft/atlases/blocks.json", BLOCK_ATLAS.getBytes(StandardCharsets.UTF_8));
-        }
+        // the legacy texture folders join the block atlas once, through the runtime's generated pack (GeneratedPack.addLegacyAtlasFolders):
+        // an atlas file in every translated jar made the atlas list every pack once per jar
         return output;
     }
 
@@ -619,7 +620,8 @@ public final class LegacyResourceConverter {
     }
 
     /**
-     * 1.7.10 sounds.json: sound paths without a namespace meant the mod's own domain (1.21 assumes minecraft), names
+     * 1.7.10 sounds.json: sound paths without a namespace meant the mod's own domain (1.21 assumes minecraft, as 1.9 to 1.12 did: those jars
+     * pass "minecraft" here, so Electroblob's Wizardry's "mob/evocation_illager/prepare_summon" stays the evoker's sound), names
      * could contain upper case, and "category" is gone (the volume slider is chosen when a sound is played): it is kept as
      * "legacy_category", which the modern parser ignores and the sound bridge reads to pick the slider. Event keys are
      * sanitized like every other resource path.
@@ -795,6 +797,15 @@ public final class LegacyResourceConverter {
             for (var e : obj.entrySet()) {
                 if (e.getValue() instanceof JsonPrimitive p && p.isString() && isRefKey(e.getKey(), key)) {
                     String fixed = normalizeRef(p.getAsString());
+                    // "mod:oakbranch#thick": the part after '#' tells the mod's own model loaders that the model is theirs (they test the end of
+                    // the name), so it stays; the runtime takes it off again where no loader claims the model
+                    // and so does a name with a second ':' ("loader_domain:kind:othermod:block/x.obj"), which only a loader can read
+                    if (e.getKey().equals("model")) {
+                        String raw = p.getAsString().toLowerCase(Locale.ROOT);
+                        int suffix = raw.indexOf('#');
+                        if (raw.indexOf(':') != raw.lastIndexOf(':')) fixed = raw;
+                        else if (suffix > 0) fixed = normalizeRef(raw.substring(0, suffix)) + raw.substring(suffix);
+                    }
                     // a parent that is no valid id names a model of the mod's own model loader (The Betweenlands'
                     // "item/internal/x$from_item(mod:x)"): the original name is kept for the runtime, which asks the loaders for it
                     if (e.getKey().equals("parent") && !fixed.equals(p.getAsString().toLowerCase(Locale.ROOT))) legacyParent = p.getAsString();

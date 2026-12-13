@@ -1100,7 +1100,34 @@ public abstract class Entity implements ICommandSender {
     }
 
     public String getCommandSenderName() {
+        if (mcc$entity instanceof org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHost && !mcc$entity.hasCustomName()) {
+            String inherited = mcc$inheritedVanillaName(getClass());
+            if (inherited != null) return inherited;
+        }
         return mcc$entity == null ? getClass().getSimpleName() : mcc$entity.getName().getString();
+    }
+
+    private static final java.util.Map<Class<?>, java.util.Optional<net.minecraft.world.entity.EntityType<?>>> INHERITED_NAMES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * The name of a legacy entity no one registered (a mod spawns a plain {@code EntityArrow}, or a subclass it never registered): 1.7.10
+     * named it by its class's EntityList entry, so a vanilla class (or the nearest vanilla class it extends, before any registered mod class)
+     * takes the modern vanilla type's name ("Arrow") instead of the Java class name ("EntityArrow"). Null for a registered entity or one
+     * with no vanilla ancestor.
+     */
+    private static String mcc$inheritedVanillaName(Class<?> cls) {
+        return INHERITED_NAMES.computeIfAbsent(cls, c -> {
+            var registry = legacyconnector.v1_7_10.cpw.mods.fml.common.registry.EntityRegistry.instance();
+            for (Class<?> k = c; k != null && Entity.class.isAssignableFrom(k); k = k.getSuperclass()) {
+                if (registry.lookupModSpawn(k, false) != null) return java.util.Optional.empty();
+                String legacyName = EntityList.classToStringMapping.get(k);
+                if (legacyName == null) continue;
+                var type = legacyconnector.v1_7_10.net.minecraft.tileentity.MobSpawnerBaseLogic.typeFor(legacyName);
+                if (type == null || !"minecraft".equals(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(type).getNamespace())) return java.util.Optional.empty();
+                return java.util.Optional.<net.minecraft.world.entity.EntityType<?>>of(type);
+            }
+            return java.util.Optional.empty();
+        }).map(t -> t.getDescription().getString()).orElse(null);
     }
 
     public IChatComponent getFormattedCommandSenderName() {
@@ -1224,7 +1251,11 @@ public abstract class Entity implements ICommandSender {
         // Through the modern entity, which mods that move blocks elsewhere hook: Sable keeps a ship's blocks ~20 million blocks
         // away and maps distances to them, so a legacy container on a ship (Thaumcraft's arcane workbench) closed at once. The
         // target moves with the legacy y offset (the client player's eye-level posY), so plain worlds get the 1.7.10 result.
-        if (m != null) return m.distanceToSqr(x, y - (mcc$y() - m.getY()), z);
+        // The point is projected first (WorldPositions): a point of a ship's plot measures from where the ship shows.
+        if (m != null) {
+            var p = org.kylepitcock.legacyconnector.core.WorldPositions.project(m.level(), x, y - (mcc$y() - m.getY()), z);
+            return m.distanceToSqr(p.x, p.y, p.z);
+        }
         double dx = mcc$x() - x, dy = mcc$y() - y, dz = mcc$z() - z;
         return dx * dx + dy * dy + dz * dz;
     }
@@ -1280,15 +1311,35 @@ public abstract class Entity implements ICommandSender {
 
     public Vec3 getLookVec() {
         if (mcc$entity == null) return Vec3.createVectorHelper(0, 0, 1);
-        var v = mcc$entity.getLookAngle();
+        var v = org.kylepitcock.legacyconnector.core.ClickAim.look(mcc$entity);
+        if (v == null) v = mcc$entity.getLookAngle();
         return Vec3.createVectorHelper(v.x, v.y, v.z);
     }
 
     /** The look direction, interpolated by the partial tick (1.0 = current). */
     public Vec3 getLook(float partialTick) {
         if (mcc$entity == null) return Vec3.createVectorHelper(0, 0, 1);
-        var v = mcc$entity.getViewVector(partialTick);
+        var v = org.kylepitcock.legacyconnector.core.ClickAim.look(mcc$entity);
+        if (v == null) v = mcc$entity.getViewVector(partialTick);
         return Vec3.createVectorHelper(v.x, v.y, v.z);
+    }
+
+    /**
+     * Data 1.7.10's vanilla spawn packet carried for this entity besides FML's (a fireball's acceleration and shooter); read back on the client by
+     * {@link #mcc$readSpawnExtra}. Nothing by default.
+     */
+    /**
+     * A modern caller (another mod's shield or wall, through the host's {@code onHit}) reports that this projectile hit something: the
+     * projectile's own impact code runs ({@code onImpact} of throwables and fireballs, an arrow's hit). False: this entity has no impact code.
+     */
+    public boolean mcc$impact(legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition hit) {
+        return false;
+    }
+
+    public void mcc$writeSpawnExtra(io.netty.buffer.ByteBuf buf) {
+    }
+
+    public void mcc$readSpawnExtra(io.netty.buffer.ByteBuf buf) {
     }
 
     public float getCollisionBorderSize() {
@@ -1608,6 +1659,14 @@ public abstract class Entity implements ICommandSender {
     }
 
     public boolean interactFirst(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player) {
+        // a vanilla entity (an item frame, a minecart, a boat) right-clicked by legacy code: the modern entity's interaction
+        if (mcc$entity != null && !mcc$hosted() && player != null && player.mcc$entity instanceof net.minecraft.world.entity.player.Player p) {
+            try {
+                return mcc$entity.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND).consumesAction();
+            } catch (RuntimeException e) {
+                return false;
+            }
+        }
         return false;
     }
 

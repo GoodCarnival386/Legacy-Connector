@@ -19,7 +19,7 @@ import legacyconnector.v1_7_10.net.minecraftforge.common.config.Configuration;
 import net.minecraft.server.level.ServerLevel;
 
 /**
- * Forge's chunk loading tickets. Forced chunks are really kept loaded ({@link ServerLevel#setChunkForced}); a chunk
+ * Forge's chunk loading tickets. Forced chunks are really kept loaded (the level's forced chunks, without a synchronous load); a chunk
  * stays forced while any ticket holds it. Tickets of each level are saved with it (saved data, as Forge's forcedchunks.dat) and handed
  * back to their mod's {@link LoadingCallback} when the server has started: BuildCraft's quarry marks itself alive in that callback and
  * stalls without it. Per-mod limits come from {@code config/forgeChunkLoading.cfg}, as in Forge.
@@ -112,7 +112,7 @@ public class ForgeChunkManager {
                 synchronized (forced) {
                     forced.put(pair, t);
                 }
-                level.setChunkForced(pair.chunkXPos, pair.chunkZPos, true);
+                mcc$setForced(level, pair.chunkXPos, pair.chunkZPos, true);
             }
             byMod.computeIfAbsent(mod, k -> new java.util.ArrayList<>()).add(t);
         }
@@ -288,6 +288,21 @@ public class ForgeChunkManager {
         if (c.hasChanged()) c.save();
     }
 
+    public static legacyconnector.v1_7_10.net.minecraftforge.common.config.ConfigCategory getDefaultsCategory() {
+        return getConfig().getCategory("defaults");
+    }
+
+    /** The category of a mod's own chunk loading limits, or null for an object that is no mod. */
+    public static legacyconnector.v1_7_10.net.minecraftforge.common.config.ConfigCategory getConfigFor(Object mod) {
+        var container = legacyconnector.v1_7_10.cpw.mods.fml.common.FMLCommonHandler.instance().findContainerFor(mod);
+        return container == null ? null : getConfig().getCategory(container.getModId());
+    }
+
+    public static void addConfigProperty(Object mod, String propertyName, String value, legacyconnector.v1_7_10.net.minecraftforge.common.config.Property.Type type) {
+        var category = getConfigFor(mod);
+        if (category != null) category.put(propertyName, new legacyconnector.v1_7_10.net.minecraftforge.common.config.Property(propertyName, value, type));
+    }
+
     public static int getMaxTicketLengthFor(String modId) {
         if (overridesEnabled && ticketConstraints.containsKey(modId)) return ticketConstraints.get(modId);
         return getConfig().hasCategory(modId) ? getConfig().get(modId, "maximumTicketCount", 200).getInt()
@@ -356,12 +371,27 @@ public class ForgeChunkManager {
         synchronized (forced) {
             forced.put(chunk, ticket);
         }
-        level.setChunkForced(chunk.chunkXPos, chunk.chunkZPos, true);
+        mcc$setForced(level, chunk.chunkXPos, chunk.chunkZPos, true);
         markDirty(level);
         // Over the depth limit, the oldest chunk is released (Forge's behaviour).
         if (ticket.maxDepth > 0 && ticket.requestedChunks.size() > ticket.maxDepth) {
             unforceChunk(ticket, ticket.requestedChunks.iterator().next());
         }
+    }
+
+    /**
+     * {@link ServerLevel#setChunkForced} without its synchronous load: the chunk joins the level's forced chunks (saved, kept loaded by a
+     * forced ticket) and loads through the chunk system like any forced chunk. 1.7.10's forceChunk only recorded the chunk as well; the
+     * vanilla method loads (and generates) it on the server thread, so a mod forcing a run of fresh chunks from its tick handler (Alfheim's
+     * floating islands, when its dimension first generates) held the server for seconds and let the watchdog kill it.
+     */
+    public static void mcc$setForced(ServerLevel level, int x, int z, boolean add) {
+        var data = level.getDataStorage().computeIfAbsent(net.minecraft.world.level.ForcedChunksSavedData.factory(), "chunks");
+        var pos = new net.minecraft.world.level.ChunkPos(x, z);
+        boolean changed = add ? data.getChunks().add(pos.toLong()) : data.getChunks().remove(pos.toLong());
+        if (!changed) return;
+        data.setDirty(true);
+        level.getChunkSource().updateChunkForced(pos, add);
     }
 
     public static void reorderChunk(Ticket ticket, ChunkCoordIntPair chunk) {
@@ -378,7 +408,7 @@ public class ForgeChunkManager {
             forced.remove(chunk, ticket);
             stillHeld = forced.containsKey(chunk);
         }
-        if (!stillHeld) level.setChunkForced(chunk.chunkXPos, chunk.chunkZPos, false);
+        if (!stillHeld) mcc$setForced(level, chunk.chunkXPos, chunk.chunkZPos, false);
         markDirty(level);
     }
 

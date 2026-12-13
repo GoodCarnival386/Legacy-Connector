@@ -307,6 +307,12 @@ public final class DeferredGenWrites {
                     LOG.warn("Too many blocks placed by {} outside their chunks ({} of its own, {} of {} in all pending); further ones from it are dropped",
                             write.source, own == null ? 0 : own.get(), COUNT.get(), MAX);
                 }
+                // block() recorded the state before queueing: a dropped write must not leave it behind (nothing would ever remove it,
+                // and EndOverhaulManager's hundreds of thousands of dropped island blocks kept growing the map for the server's life)
+                if (write.state != null) {
+                    Map<BlockPos, BlockState> states = STATES.get(level);
+                    if (states != null) states.remove(write.pos, write.state);
+                }
                 return;
             }
         }

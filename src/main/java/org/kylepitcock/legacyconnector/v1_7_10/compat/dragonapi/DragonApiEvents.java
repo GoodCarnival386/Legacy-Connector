@@ -99,6 +99,7 @@ public final class DragonApiEvents {
     }
 
     public static void register(IEventBus bus) {
+        DragonApiItemSprites.register(); // particle textures of sprite-sheet items
         org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator.addPopulationInterceptor((world, chunkX, chunkZ, generator) ->
                 CHUNK_POPULATION.wanted() && CHUNK_POPULATION.post(world, chunkX, chunkZ, generator, generator));
         bus.addListener(EventPriority.HIGH, (net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent e) -> onPlace(e));

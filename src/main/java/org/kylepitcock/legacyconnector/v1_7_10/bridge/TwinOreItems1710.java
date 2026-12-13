@@ -72,7 +72,7 @@ public final class TwinOreItems1710 {
     private static void register(Block block) {
         if (!(block.mcc$modern instanceof LegacyBlockAdapter base) || base.deepVariant() == null) return;
         if (!(Item.getItemFromBlock(block) instanceof ItemBlock item)) return;
-        ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(base);
+        ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(base.block());
         boolean named = BlockBridge.isOre(block, blockId.getPath());
         List<Integer> metas = new ArrayList<>(item.mcc$variants.keySet());
         metas.sort(java.util.Comparator.reverseOrder()); // metadata 0 last: it becomes the variant block's own item
@@ -112,7 +112,7 @@ public final class TwinOreItems1710 {
                 || !(event.getLevel() instanceof net.minecraft.world.level.Level level)) return;
         long now = level.getGameTime();
         if (BROKEN.size() > 256) BROKEN.values().removeIf(e -> e.getKey() != now);
-        BROKEN.put(new Broken(level, event.getPos().asLong()), Map.entry(now, a));
+        BROKEN.put(new Broken(level, event.getPos().asLong()), Map.entry(now, a.block()));
     }
 
     /** The legacy drop code only knows the ore's own item: that item appearing where the variant was just mined is the variant's. */

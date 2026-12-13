@@ -109,6 +109,21 @@ Each key appears once per mod however often it happens; `(layer)` or `(layer mix
 
 ## Reporting
 
+Crash reports stay small: when a crash's stack trace repeats (a stack overflow prints its call loop up to about 1000 frames, twice per
+report, and every frame line lists its class's mixins), the loop is shown twice and the rest folded into one line
+(`... N more frames repeating the M above`; `core/report/StackTrim`, applied by `CrashReportTrimMixin` to every crash report). The frames
+before and after the loop stay.
+
+One loop of that kind no longer crashes the game: two mods' hooks that read the same stack's components through each other (a hook on
+`ItemStack.getComponents` that calls code another mod hooks to read the stack again) ran until the stack overflowed. A nested
+`getComponents` call on the same stack now answers with the stack's own components (`ItemStackComponentsReentryMixin`); the outer call
+still runs every mod's hook.
+
 Run `/legacyconnector report` in the game (0.5.3 and later; single player, or as an operator on a server; right after the problem, before you restart). It writes `logs/legacyconnector-bundle-<yyyyMMdd-HHmmss>.zip` and prints the path in chat with an "open folder" link. The zip holds `latest.log` and `debug.log` (a file over 8 MB keeps its first and last 4 MB), `legacyconnector-report.txt`, `legacyconnector-degraded.txt`, the newest crash report written since the game started, and a `summary.txt` (Legacy Connector, Minecraft, NeoForge and Java versions, OS, memory, the `versions.*`/`experimental.*` settings, the modern mods and the legacy mods with their Minecraft version). Your home folder and user name are replaced by `<home>` / `<user>` and access tokens and session ids are removed in every file. Attach that zip to the GitHub issue, with the mod and its Minecraft version and, for a nightly build, the full version from the jar name.
 
 Without the command: open a GitHub issue and attach `logs/latest.log` and `logs/legacyconnector-report.txt` as files, with the Legacy Connector version (for a nightly build, the full version from the jar name), the mod and its Minecraft version.
+
+## Web services that have shut down
+
+Requests of legacy mods to a service that no longer exists fail as a download does, and the mod uses its built-in values. Where another service has the
+same data, `RetiredServices` answers in the old format: eddb.io's Elite Dangerous commodity list comes from the Ardent API (current market averages).
