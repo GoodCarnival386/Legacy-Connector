@@ -68,7 +68,7 @@ public final class CallRewrites1201 {
     private static final String ENTITY_RENDERERS_ADD_LAYERS =
             "net/neoforged/neoforge/client/event/EntityRenderersEvent$AddLayers";
     private static final String PROJECTILE_IMPACT_EVENT = "net/neoforged/neoforge/event/entity/ProjectileImpactEvent";
-    /** Forge's enum became the migrate class LegacyImpactResult (forge-curated-renames.tsv); the class map runs before this pass. */
+    /** Forge's enum became the migrate class LegacyImpactResult (mc-classes.tsv); the class map runs before this pass. */
     private static final String PROJECTILE_IMPACT_RESULT = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyImpactResult";
     private static final String PROJECTILE_IMPACT_RESULT_DESC = "L" + PROJECTILE_IMPACT_RESULT + ";";
     private static final String ADD_LAYERS_GET_RENDERER_1201_DESC =

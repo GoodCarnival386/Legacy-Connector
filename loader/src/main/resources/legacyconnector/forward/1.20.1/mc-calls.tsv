@@ -1395,7 +1395,7 @@ net/minecraft/world/level/Explosion	getDamageSource	()Lnet/minecraft/world/damag
 net/minecraft/world/level/Explosion	addBlockDrops	(Lit/unimi/dsi/fastutil/objects/ObjectArrayList;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/BlockPos;)V	ExplosionCompat	addBlockDrops	-
 net/minecraft/network/protocol/game/ClientboundExplodePacket	write	(Lnet/minecraft/network/FriendlyByteBuf;)V@special	=args	ExplosionCompat.registryBuf@0	(Lnet/minecraft/network/RegistryFriendlyByteBuf;)V
 net/minecraft/network/protocol/game/ClientboundExplodePacket	<init>	(Lnet/minecraft/network/FriendlyByteBuf;)V	=args	ExplosionCompat.registryBuf@0	(Lnet/minecraft/network/RegistryFriendlyByteBuf;)V
-# ProjectileImpactEvent.ImpactResult (an enum of Forge 1.20.1) is the migrate class LegacyImpactResult (forge-curated-renames.tsv); handlers set it per event, a copy of the arrow tick reads it back
+# ProjectileImpactEvent.ImpactResult (an enum of Forge 1.20.1) is the migrate class LegacyImpactResult (mc-classes.tsv); handlers set it per event, a copy of the arrow tick reads it back
 net/neoforged/neoforge/event/EventHooks	onProjectileImpactResultNullable	(Lnet/minecraft/world/entity/projectile/Projectile;Lnet/minecraft/world/phys/HitResult;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyImpactResult;	ImpactCompat	impactResultNullable	-
 net/neoforged/neoforge/event/entity/ProjectileImpactEvent	setImpactResult	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyImpactResult;)V	ImpactCompat	setImpactResult	-
 net/neoforged/neoforge/event/entity/ProjectileImpactEvent	getImpactResult	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyImpactResult;	ImpactCompat	getImpactResult	-
