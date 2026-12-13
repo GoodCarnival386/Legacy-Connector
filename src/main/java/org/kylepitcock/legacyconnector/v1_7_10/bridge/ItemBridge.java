@@ -941,7 +941,23 @@ public final class ItemBridge {
      * axes 1.0 (and their subclasses: every mod's weapons built on them). Off with {@code items.modernCombat=false}.
      */
     public static double legacyAttackSpeed(Item item) {
-        if (!org.kylepitcock.legacyconnector.core.LegacyConfig.modernWeaponCombat()) return Double.NaN;
+        return legacyAttackSpeed(item, org.kylepitcock.legacyconnector.core.LegacyConfig.modernWeaponCombat());
+    }
+
+    /** Attacks per second that make the recharge instant (the player's base 4.0 plus this table's offset): the old game's "no cooldown". */
+    static final double NO_COOLDOWN_SPEED = 1024.0D;
+
+    /**
+     * The attack speed a legacy weapon is registered with: the 1.9 table with {@code items.modernCombat}, else {@link #NO_COOLDOWN_SPEED}
+     * with {@code combat.legacyAttacks} (the old game had no cooldown), else NaN (bare hand speed).
+     */
+    static double registeredAttackSpeed(Item item, boolean modern, boolean legacyAttacks) {
+        if (modern) return legacyAttackSpeed(item, true);
+        return legacyAttacks ? NO_COOLDOWN_SPEED : Double.NaN;
+    }
+
+    private static double legacyAttackSpeed(Item item, boolean modern) {
+        if (!modern) return Double.NaN;
         if (item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemSword) return 1.6D;
         if (item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemPickaxe) return 1.2D;
         if (item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemSpade || item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemAxe) return 1.0D;
@@ -949,6 +965,33 @@ public final class ItemBridge {
         // ItemSword: daggers, scythes, battleaxes) like a sword. Asked only for items that deal damage.
         if (item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemTool) return 1.2D;
         return 1.6D;
+    }
+
+    /** Whether the stack carries the no-cooldown attack speed of {@link #registeredAttackSpeed} (its tooltip line is noise). */
+    public static boolean hasNoCooldownSpeed(net.minecraft.world.item.ItemStack stack) {
+        for (var entry : stack.getOrDefault(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS,
+                net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY).modifiers()) {
+            if (entry.attribute().is(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED)
+                    && entry.modifier().amount() == NO_COOLDOWN_SPEED - 4.0D) return true;
+        }
+        return false;
+    }
+
+    /** Whether a tooltip line is the "Attack Speed" attribute line (a translatable whose arguments name the attack speed attribute). */
+    public static boolean isAttackSpeedLine(net.minecraft.network.chat.Component line) {
+        if (line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t) {
+            for (Object arg : t.getArgs()) {
+                if (arg instanceof net.minecraft.network.chat.Component c && c.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents n
+                        && n.getKey().equals("attribute.name.generic.attack_speed")) return true;
+            }
+        }
+        return false;
+    }
+
+    /** Drops the attack speed line of legacy weapons that have no cooldown (the number would only say 1024). */
+    public static void hideNoCooldownLine(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) {
+        if (!hasNoCooldownSpeed(e.getItemStack())) return;
+        e.getToolTip().removeIf(ItemBridge::isAttackSpeedLine);
     }
 
     /**
@@ -1071,8 +1114,11 @@ public final class ItemBridge {
         if (anyModifier && damage <= 0) p.attributes(modifiers.build());
         if (damage > 0) {
             // Legacy weapon damage is the total; the modern attribute adds to the player's base 1.
-            double speed = legacyAttackSpeed(item);
-            boolean sword = item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemSword && !Double.isNaN(speed);
+            double speed = registeredAttackSpeed(item, org.kylepitcock.legacyconnector.core.LegacyConfig.modernWeaponCombat(),
+                    org.kylepitcock.legacyconnector.core.LegacyConfig.legacyAttacks());
+            // only the 1.9 table takes 1 off a sword (legacy damage plus the player's base 1 is the old game's total)
+            boolean sword = item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemSword
+                    && !Double.isNaN(legacyAttackSpeed(item));
             var weapon = net.minecraft.world.item.component.ItemAttributeModifiers.builder()
                     .add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE,
                             new net.minecraft.world.entity.ai.attributes.AttributeModifier(net.minecraft.world.item.Item.BASE_ATTACK_DAMAGE_ID,

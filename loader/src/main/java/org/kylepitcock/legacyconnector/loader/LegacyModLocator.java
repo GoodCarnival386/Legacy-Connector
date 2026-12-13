@@ -363,6 +363,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             LOG.info("Legacy Connector {} (loader) starting", Provenance.translatorVersion());
             Mc125Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1112Jars.configure(LibraryBridges.readConfig(modsDir));
+            Mc172Jars.configure(LibraryBridges.readConfig(modsDir));
             if (Mc125Jars.enabled()) {
                 if (org.kylepitcock.legacyconnector.loader.transform.Notch125To147.available()) {
                     LOG.info("Legacy Connector: Minecraft 1.2.5 support is on (alpha; {}=false turns it off): 1.2.5 mods are hosted through the 1.4.7 chain, some load and then do little", Mc125Jars.CONFIG_KEY);
@@ -386,7 +387,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             // launcher services (a shaded Mixin, as many 1.12.2 mods have) must go: NeoForge's early scan of mods/ itself
             // loads such jars as launcher services before anything can translate them, and the game stops.
             // mods/b1.7.3/: Beta 1.7.3 ModLoader/Forge mods (BetaJars)
-            List<Path> modDirs = List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2"), modsDir.resolve(Mc1112Jars.FOLDER), modsDir.resolve("1.20.1"), modsDir.resolve(BetaJars.FOLDER), modsDir.resolve(Mc125Jars.FOLDER));
+            List<Path> modDirs = List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2"), modsDir.resolve(Mc1112Jars.FOLDER), modsDir.resolve("1.20.1"), modsDir.resolve(BetaJars.FOLDER), modsDir.resolve(Mc125Jars.FOLDER));
             prefetchInspections(modDirs, context);
             for (Path dir : modDirs) {
                 if (!Files.isDirectory(dir)) continue;
@@ -434,6 +435,12 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                                 // mods/1.2.5 holds 1.2.5 jars only: with the experiment off they are reported, never half-loaded
                                 context.addLocated(p);
                                 notSupportedNotes.add(Mc125Jars.reportLine(p.getFileName().toString(), "in mods/" + Mc125Jars.FOLDER));
+                                continue;
+                            }
+                            if (jar != null && jar.sourceVersion == LegacyVersion.V1_7_2 && !Mc172Jars.enabled()) {
+                                // Minecraft 1.7.2 support switched off: reported, not loaded
+                                context.addLocated(p);
+                                notSupportedNotes.add(Mc172Jars.reportLine(p.getFileName().toString(), jar.versionEvidence));
                                 continue;
                             }
                             String apiDist = jar == null ? Mc125Jars.takeApiDistribution(packaged != null ? packaged : p) : null;
@@ -592,7 +599,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             LIBRARY_SKIPS.clear();
             BundledLibraries.Result libraries = BundledLibraries.provide(pipeline, cacheDir,
                     legacy.stream().filter(j -> skipReason(j) == null && LibraryBridges.replacing(j, bridges) == null && LibraryBridges.obsoleteReason(j) == null).toList(),
-                    List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2"), modsDir.resolve(Mc1112Jars.FOLDER)), LOADER_DIGEST, libraryKeep);
+                    List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2"), modsDir.resolve(Mc1112Jars.FOLDER)), LOADER_DIGEST, libraryKeep);
             LIBRARY_SKIPS.putAll(libraries.unsupported());
             if (forge1201Enabled(modsDir)) LIBRARY_SKIPS.putAll(NativeLibraries1201.dependentsOfRefused(legacy, LibraryBridges.installedModernIds()));
             // b1.7.3 mods released as a client and a server build: the build for this side loads
@@ -601,7 +608,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             LIBRARY_SKIPS.putAll(Mc125Builds.select(legacy, side()));
             org.kylepitcock.legacyconnector.loader.transform.Notch125To147.registerSet(legacy.stream().filter(j -> !LIBRARY_SKIPS.containsKey(j)).toList());
             libraryNotes = libraries.notes();
-            liteNotes = liteLoaderNotes(List.of(modsDir, modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2")));
+            liteNotes = liteLoaderNotes(List.of(modsDir, modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2")));
             LegacyVersion.setBridgedRoots(bridges.stream().map(LibraryBridges.Bridge::apiRoot).toList());
             // a mod that is never loaded (an engine mod, one the pack switched off) is not there: integrations would call its missing classes
             // (Slab Machines extended FastWorkbench's container). Dependencies on it still count as satisfied (obsoleteIds).
@@ -797,7 +804,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     return patched;
                 }
             });
-            LegacyModDecl.setFmlIds(fmlIdRenames(loading, legacy, List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2"))));
+            LegacyModDecl.setFmlIds(fmlIdRenames(loading, legacy, List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2"))));
             if (!LegacyModDecl.fmlIds().isEmpty()) LOG.info("Legacy Connector: mod ids a modern mod also uses; the legacy mods load as {}", LegacyModDecl.fmlIds());
             org.kylepitcock.legacyconnector.loader.meta.ModMetadataGenerator.setLoadedMods(legacy.stream()
                     .filter(j -> skipReason(j) == null && LibraryBridges.replacing(j, bridges) == null && LibraryBridges.obsoleteReason(j) == null)
@@ -815,7 +822,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             }
             // Mods link against each other (RotaryCraft extends DragonAPI classes), so a jar's translation depends on
             // every legacy jar of its version: that set is part of the cache key, and peers are scanned on a miss.
-            var crossVersion = crossVersionPackages(loading, legacy, List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2")));
+            var crossVersion = crossVersionPackages(loading, legacy, List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2")));
             if (!crossVersion.modernClashes().isEmpty()) {
                 Set<String> pkgs = crossVersion.modernClashes();
                 LOG.info("Legacy Connector: {} packages that legacy jars share with modern mods are relocated in the legacy jars: {}",
@@ -842,9 +849,9 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             if (!fit.fit().isEmpty()) LOG.info("Legacy Connector: mods of other legacy versions that count as loaded (their API links): {}", fit.fit());
             for (String note : fit.notes()) LOG.info("Legacy Connector: {}", note);
             transformer.crossVersionFit(fit);
-            var modernLibs = modernRequiredLibraries(loading, legacy, List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2")));
+            var modernLibs = modernRequiredLibraries(loading, legacy, List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2")));
             transformer.modernLibraries(modernLibs);
-            MixinOnlyJars.adopt(legacy, List.of(modsDir, modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2")));
+            MixinOnlyJars.adopt(legacy, List.of(modsDir, modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2")));
             Map<LegacyVersion, byte[]> fullSet = modSetDigests(legacy, bridges, crossVersion, bundledElsewhere, modernLibs, fit.fingerprint());
             // 1.20.1 translations are keyed on the jar and the launch-wide inputs only; what each asked about the other jars is in its dependency file
             // (TranslationDeps), so a changed mod set re-translates the jars whose answers changed, not all of them

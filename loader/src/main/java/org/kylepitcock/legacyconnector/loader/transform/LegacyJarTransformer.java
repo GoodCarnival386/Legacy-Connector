@@ -849,6 +849,7 @@ public final class LegacyJarTransformer {
             if (jar.sourceVersion == LegacyVersion.V1_2_5) result.compatRedirects += SingleWorldRemote.apply(node);
             // a 1.11.2 jar reads the tables of its own source version on top of the 1.12.2 pipeline
             LegacyVersion tables = jar.sourceVersion == LegacyVersion.V1_11_2 && version == LegacyVersion.V1_12_2 ? LegacyVersion.V1_11_2 : version;
+            if (jar.sourceVersion == LegacyVersion.V1_7_2) result.compatRedirects += Mc172Calls.apply(node);
             result.compatRedirects += ForwardRedirects.apply(node, tables);
             InterfaceFlags.apply(node, hierarchy);
             int bridged = BridgeMethods.apply(node, hierarchy, tables) + Forward1112.apply(node, hierarchy, tables);

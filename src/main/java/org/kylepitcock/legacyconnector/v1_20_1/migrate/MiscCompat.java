@@ -538,6 +538,16 @@ public final class MiscCompat {
         VertexCompat.unsetDefaultColor(consumer);
     }
 
+    private static final net.minecraft.commands.CacheableFunction NO_FUNCTION = new net.minecraft.commands.CacheableFunction(null);
+
+    /**
+     * {@code CommandFunction.CacheableFunction.NONE} (1.20.1) is gone in 1.21.1: it was a function without an id. A mod's own recipe
+     * serializers use it as the "no function" value and call {@code get} on it later, so reading it must not give null.
+     */
+    public static net.minecraft.commands.CacheableFunction noCacheableFunction() {
+        return NO_FUNCTION;
+    }
+
     // SpawnPlacements.Type became SpawnPlacementType with its constants in SpawnPlacementTypes
     public static net.minecraft.world.entity.SpawnPlacementType spawnOnGround() {
         return net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND;

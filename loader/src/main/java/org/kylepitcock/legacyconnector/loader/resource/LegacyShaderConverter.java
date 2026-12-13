@@ -106,6 +106,55 @@ public final class LegacyShaderConverter {
         return out;
     }
 
+    private static final String BUMPY_JSON = "{\n    \"blend\": { \"func\": \"add\", \"srcrgb\": \"one\", \"dstrgb\": \"zero\" },\n    \"vertex\": \"%1$s:bumpy\",\n    \"fragment\": \"%1$s:bumpy\",\n"
+            + "    \"attributes\": [ \"Position\" ],\n    \"samplers\": [ { \"name\": \"DiffuseSampler\" } ],\n    \"uniforms\": [\n"
+            + "        { \"name\": \"ProjMat\", \"type\": \"matrix4x4\", \"count\": 16, \"values\": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },\n"
+            + "        { \"name\": \"InSize\", \"type\": \"float\", \"count\": 2, \"values\": [ 1.0, 1.0 ] },\n        { \"name\": \"OutSize\", \"type\": \"float\", \"count\": 2, \"values\": [ 1.0, 1.0 ] }\n    ]\n}\n";
+    private static final String BUMPY_VSH = "#version 150\n\nin vec4 Position;\n\nuniform mat4 ProjMat;\nuniform vec2 InSize;\n\nout vec2 texCoord;\nout vec2 oneTexel;\n\nvoid main(){\n"
+            + "    vec4 outPos = ProjMat * vec4(Position.xy, 0.0, 1.0);\n    gl_Position = vec4(outPos.xy, 0.2, 1.0);\n\n    oneTexel = 1.0 / InSize;\n    texCoord = outPos.xy * 0.5 + 0.5;\n}\n";
+    private static final String BUMPY_FSH = "#version 150\n\nuniform sampler2D DiffuseSampler;\n\nin vec2 texCoord;\nin vec2 oneTexel;\n\nout vec4 fragColor;\n\nvoid main(){\n"
+            + "    vec4 c = texture(DiffuseSampler, texCoord);\n    vec4 u = texture(DiffuseSampler, texCoord + vec2(0.0, -oneTexel.y));\n    vec4 d = texture(DiffuseSampler, texCoord + vec2(0.0, oneTexel.y));\n"
+            + "    vec4 l = texture(DiffuseSampler, texCoord + vec2(-oneTexel.x, 0.0));\n    vec4 r = texture(DiffuseSampler, texCoord + vec2(oneTexel.x, 0.0));\n\n"
+            + "    float du = dot(normalize(c), normalize(u));\n    float dd = dot(normalize(c), normalize(d));\n    float dl = dot(normalize(c), normalize(l));\n    float dr = dot(normalize(c), normalize(r));\n\n"
+            + "    float i = 64.0;\n    float f = 1.0;\n    f += (du * i) - (dd * i);\n    f += (dr * i) - (dl * i);\n\n    vec4 color = c * clamp(f, 0.5, 2.0);\n    fragColor = vec4(color.rgb, 1.0);\n}\n";
+
+    /**
+     * A mod's {@code assets/<ns>/shaders/post/x.json} (1.20.1) whose passes name a vanilla program 1.21.1 dropped or renamed: {@code blur} is now
+     * {@code minecraft:box_blur} (same uniforms), {@code bumpy} is shipped as a copy in the mod's namespace. Null when no pass names one.
+     * Other removed programs (sobel, phosphor, ntsc, ...) are not restored: the chain still fails to load, as before.
+     */
+    public static java.util.List<DataConverter1201.Out> restoreRemovedPostPrograms(String namespace, String mappedPath, byte[] json) {
+        com.google.gson.JsonObject root;
+        try {
+            root = com.google.gson.JsonParser.parseString(new String(json, StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (RuntimeException e) {
+            return null;
+        }
+        if (!root.has("passes") || !root.get("passes").isJsonArray()) return null;
+        boolean changed = false, bumpy = false;
+        for (var pass : root.getAsJsonArray("passes")) {
+            if (!pass.isJsonObject() || !pass.getAsJsonObject().has("name") || !pass.getAsJsonObject().get("name").isJsonPrimitive()) continue;
+            String name = pass.getAsJsonObject().get("name").getAsString();
+            if (name.equals("blur") || name.equals("minecraft:blur")) {
+                pass.getAsJsonObject().addProperty("name", "minecraft:box_blur");
+                changed = true;
+            } else if (name.equals("bumpy") || name.equals("minecraft:bumpy")) {
+                pass.getAsJsonObject().addProperty("name", namespace + ":bumpy");
+                changed = bumpy = true;
+            }
+        }
+        if (!changed) return null;
+        java.util.List<DataConverter1201.Out> out = new java.util.ArrayList<>();
+        out.add(new DataConverter1201.Out(mappedPath, root.toString().getBytes(StandardCharsets.UTF_8)));
+        if (bumpy) {
+            String base = "assets/" + namespace + "/shaders/program/bumpy";
+            out.add(new DataConverter1201.Out(base + ".json", String.format(BUMPY_JSON, namespace).getBytes(StandardCharsets.UTF_8)));
+            out.add(new DataConverter1201.Out(base + ".vsh", BUMPY_VSH.getBytes(StandardCharsets.UTF_8)));
+            out.add(new DataConverter1201.Out(base + ".fsh", BUMPY_FSH.getBytes(StandardCharsets.UTF_8)));
+        }
+        return out;
+    }
+
     /** Keep legacy callers of the vanilla fog include working without replacing that include for native shaders. */
     static byte[] restoreLegacyFog(byte[] sourceBytes) {
         String source = new String(sourceBytes, StandardCharsets.UTF_8);

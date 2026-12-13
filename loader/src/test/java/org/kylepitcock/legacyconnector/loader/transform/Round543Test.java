@@ -98,4 +98,46 @@ class Round543Test implements Opcodes {
         assertEquals("lib/GeoModel", h.commonSuperClass("mod/Mid", "lib/GeoModel", () -> "java/lang/Object"));
         assertEquals("lib/GeoModel", h.commonSuperClass("lib/GeoModel", "mod/BabyModel", () -> "java/lang/Object"));
     }
+
+    @Test
+    void citadelSendAndItemStackBufferRowsExist() throws Exception {
+        try (var in = ForwardStage.D_1201.open("lib-calls.tsv")) {
+            String t = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            for (String m : new String[] {"Citadel\tsendMSGToAll\t(Ljava/lang/Object;)V\tCitadelCompat\tsendMSGToAll", "Citadel\tsendMSGToServer\t(Ljava/lang/Object;)V\tCitadelCompat\tsendMSGToServer",
+                    "PacketBufferUtils\treadItemStack\t", "PacketBufferUtils\twriteItemStack\t"})
+                org.junit.jupiter.api.Assertions.assertTrue(t.contains(m), m);
+        }
+    }
+
+    /** #519: Alex's Caves post chains name the 1.20.1 vanilla programs blur and bumpy; 1.21.1 renamed the first and dropped the second. */
+    @Test
+    void removedVanillaPostProgramsAreRenamedOrShippedInTheModNamespace() {
+        String json = "{\"targets\":[\"swap\",\"final\"],\"passes\":[{\"name\":\"blur\",\"intarget\":\"final\",\"outtarget\":\"swap\",\"uniforms\":[{\"name\":\"Radius\",\"values\":[32.0]}]},"
+                + "{\"name\":\"bumpy\",\"intarget\":\"swap\",\"outtarget\":\"final\"},{\"name\":\"alexscaves:hologram\",\"intarget\":\"final\",\"outtarget\":\"swap\"}]}";
+        var out = org.kylepitcock.legacyconnector.loader.resource.LegacyShaderConverter.restoreRemovedPostPrograms("alexscaves", "assets/alexscaves/shaders/post/irradiated.json", json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        org.junit.jupiter.api.Assertions.assertNotNull(out);
+        String main = new String(out.get(0).data(), java.nio.charset.StandardCharsets.UTF_8);
+        org.junit.jupiter.api.Assertions.assertTrue(main.contains("\"name\":\"minecraft:box_blur\""));
+        org.junit.jupiter.api.Assertions.assertTrue(main.contains("\"name\":\"alexscaves:bumpy\""));
+        org.junit.jupiter.api.Assertions.assertTrue(main.contains("alexscaves:hologram"));
+        java.util.Set<String> paths = new java.util.HashSet<>();
+        for (var o : out) paths.add(o.path());
+        org.junit.jupiter.api.Assertions.assertTrue(paths.contains("assets/alexscaves/shaders/program/bumpy.json") && paths.contains("assets/alexscaves/shaders/program/bumpy.fsh") && paths.contains("assets/alexscaves/shaders/program/bumpy.vsh"));
+        org.junit.jupiter.api.Assertions.assertNull(org.kylepitcock.legacyconnector.loader.resource.LegacyShaderConverter.restoreRemovedPostPrograms("x", "p", "{\"passes\":[{\"name\":\"blit\"}]}".getBytes()));
+    }
+
+    /** #519: a mixin reads AdvancementWidget.advancement (absent in 1.21.1); the read is answered by the row, not by aconst_null. */
+    @Test
+    void absentAdvancementWidgetFieldReadIsAnsweredByTheRow() {
+        ClassNode n = cls("mod/TabMixin", "java/lang/Object");
+        MethodNode m = new MethodNode(ACC_PUBLIC, "hook", "(Lnet/minecraft/client/gui/screens/advancements/AdvancementWidget;)Ljava/lang/Object;", null, null);
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETFIELD, "net/minecraft/client/gui/screens/advancements/AdvancementWidget", "advancement", "Lnet/minecraft/advancements/AdvancementHolder;"));
+        m.instructions.add(new InsnNode(ARETURN));
+        m.maxStack = 1;
+        m.maxLocals = 2;
+        n.methods.add(m);
+        apply(n);
+        assertEquals(true, calls(m, "migrate/RoundCompat", "widgetAdvancement"));
+    }
 }

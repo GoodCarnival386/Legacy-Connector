@@ -114,9 +114,15 @@ final class Tc4Recipes {
         if (!(in instanceof ItemStack st) || st.getItem() == null) return null;
         var items = Tc4Roles.OWN.get(st.getItem());
         int meta = st.getItemDamage();
-        if (items == null || meta < 0 || meta >= items.length || items[meta] == null) return null;
+        net.minecraft.world.item.Item mapped = null;
+        if (items != null && meta >= 0 && meta < items.length) mapped = items[meta];
+        if (mapped == null && items != null && meta == 32767) {
+            // any damage value: the first subtype stands for it
+            for (var i : items) if (i != null) { mapped = i; break; }
+        }
+        if (mapped == null) return null;
         JsonObject o = new JsonObject();
-        o.addProperty("item", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(items[meta]).toString());
+        o.addProperty("item", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(mapped).toString());
         return o;
     }
 

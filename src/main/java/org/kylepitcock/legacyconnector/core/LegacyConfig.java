@@ -117,6 +117,13 @@ public final class LegacyConfig {
             # uses the current formula.
             combat.legacyArmor = true
 
+            # true (default): legacy weapons (swords, tools and any other item that deals damage, from 1.7.10 and older mods) hit as they did
+            # in the old game: full damage on every click, no attack cooldown or recharge bar, no sweep attack (the victim's own 10 tick
+            # invulnerability after a hit still limits the hit rate, as it did). Vanilla and modern items keep the current rules. false:
+            # legacy weapons swing at the bare hand's speed with the current recharge, as before this option existed. items.modernCombat = true
+            # wins over this: it gives legacy weapons the 1.9 cooldown (sword 1.6, pickaxe 1.2, axe and shovel 1.0) whatever this says.
+            combat.legacyAttacks = true
+
             # Names of legacy mod dimensions, comma separated modid:dimensionId:name entries: lotr:100:middle_earth makes LOTR's dimension 100
             # the dimension lotr:middle_earth. Dimensions without a name are legacyconnector:dim/<id>. "default" stands for the built-in names
             # of popular mods (their default ids); "none" names nothing. The older key legacyconnector:dim_<id> keeps working everywhere
@@ -624,6 +631,14 @@ public final class LegacyConfig {
     /** {@code combat.legacyArmor} (on): worn 1.7.10 armor pieces reduce damage by Forge 1.7.10's rule (see LegacyArmor1710). */
     public static boolean legacyArmor() {
         return bool("combat.legacyArmor", true);
+    }
+
+    /**
+     * {@code combat.legacyAttacks} (on): legacy weapons hit with the old game's rules, no attack cooldown (ItemBridge). Ignored while
+     * {@link #modernWeaponCombat()} is on.
+     */
+    public static boolean legacyAttacks() {
+        return bool("combat.legacyAttacks", true);
     }
 
     /** {@code dimensions.ownWeather} (on): legacy mod dimensions keep weather of their own (core/DimensionWeather). */
