@@ -10,4 +10,6 @@
 - **Start-up hang with mods that scan every item damage value (1.7.10):** a mod building a stack for each of 32767 damage values of every item (Caveworld) made a first launch hang for minutes; fixed (headless server: over 9 minutes down to 13 seconds).
 - **Ropes and other blocks whose collision depends on the entity (1.7.10):** they get their collision box again. Not seen in a game client.
 - **Deepslate ore variants:** no longer generated for storage blocks ("Block of ...") that share an ore's block id.
+- **Native mods were not always recognised (1.20.1):** a native 1.21.1 mod whose `neoforge.mods.toml` has a comment after its `[[mods]]` header (Citadel does) was invisible to the loader, so 1.20.1 mods were linked against the wrong library version. Fixed; Alex's Caves with native Citadel 2.7.1 starts on a headless server (not tested in a game client). A 1.20.1 Citadel jar is ignored when the native one is installed.
+- **Brutality with Better Combat 2.4.0 (1.20.1):** second fix for the crash in its debug renderer (the first one was incomplete). Checked offline only.
 
