@@ -370,6 +370,21 @@ final class Mixin1201 {
         return true;
     }
 
+    /**
+     * The static invokers that {@link #standInRemovedStaticMember} stands in in a mixin interface of ANOTHER jar (a library nested in the jar being
+     * translated, translated on its own): the jar's calls of them go to the helper too ({@link #redirectStandIns}), since that interface leaves its config.
+     * {@code node} is a scratch copy (its methods are rewritten); only {@code st.standIns} is filled.
+     */
+    static void foreignStandIns(ClassNode node, Mc1201Tables t, Stats st) {
+        if ((node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0) return;
+        AnnotationNode mixin = find(node.invisibleAnnotations, MIXIN);
+        if (mixin == null) mixin = find(node.visibleAnnotations, MIXIN);
+        if (mixin == null) return;
+        List<String> targets = targets(mixin);
+        if (targets.size() != 1) return;
+        for (MethodNode m : node.methods) standInRemovedStaticMember(m, targets.get(0), node.name, st, t);
+    }
+
     /** Mixin's default target of an {@code @Invoker} without a value: {@code invokeFoo}/{@code callFoo} invokes {@code foo}. */
     private static String invokerTargetName(String method) {
         for (String prefix : new String[] {"invoke", "call"}) {

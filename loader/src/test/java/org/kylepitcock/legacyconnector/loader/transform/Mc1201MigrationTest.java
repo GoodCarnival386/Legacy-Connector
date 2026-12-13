@@ -2010,4 +2010,71 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals("(Lnet/minecraft/server/level/ServerPlayer;" + rl + buf + ")V", find(m, helper, "sendToPlayer").desc);
         assertEquals("(Ljava/lang/Iterable;" + rl + buf + ")V", find(m, helper, "sendToPlayers").desc);
     }
+
+    @Test
+    void aReturnTypeNarrowedByARowIsCastBackToTheOldType() {
+        // TerrainParticle.updateSprite answered Particle in 1.20.1 and TerrainParticle in 1.21.1: code compiled against the old type passes the value on
+        // as a Particle; without the cast the verifier loads the client classes to check that (a common class linked on a dedicated server fails)
+        String tp = "net/minecraft/client/particle/TerrainParticle";
+        String bs = "Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;";
+        ClassNode user = cls("test/Cluster", "java/lang/Object");
+        MethodNode m = method(user, ACC_PRIVATE | ACC_STATIC, "spawn", "(L" + tp + ";)V");
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, tp, "updateSprite", "(" + bs + ")Lnet/minecraft/client/particle/Particle;", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxStack = 3;
+        m.maxLocals = 1;
+
+        apply(user);
+
+        MethodInsnNode call = find(m, tp, "updateSprite");
+        assertEquals("(" + bs + ")L" + tp + ";", call.desc);
+        assertTrue(call.getNext() instanceof TypeInsnNode cast && cast.getOpcode() == CHECKCAST && cast.desc.equals("net/minecraft/client/particle/Particle"));
+    }
+
+    @Test
+    void blueprintRegistryCallsMatchInTheirRenamedForm() {
+        // the class tables run first: a 1.20.1 RegistryObject return is a DeferredHolder by the time the call rows are matched
+        String reg = "com/teamabnormals/blueprint/core/util/registry/";
+        String dh = "Lnet/neoforged/neoforge/registries/DeferredHolder;";
+        String props = "Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;";
+        String ent = "Lnet/minecraft/world/entity/EntityType$EntityFactory;Lnet/minecraft/world/entity/MobCategory;";
+        ClassNode user = cls("test/Blocks", "java/lang/Object");
+        MethodNode m = method(user, ACC_PUBLIC | ACC_STATIC, "register", "(L" + reg + "BlockSubRegistryHelper;L" + reg + "EntitySubRegistryHelper;)V");
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, reg + "BlockSubRegistryHelper", "createBlock", "(Ljava/lang/String;Ljava/util/function/Supplier;)" + dh, false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, reg + "BlockSubRegistryHelper", "createTrappedChestBlock", "(Ljava/lang/String;" + props + ")" + dh, false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new VarInsnNode(ALOAD, 1));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(FCONST_1));
+        m.instructions.add(new InsnNode(FCONST_1));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, reg + "EntitySubRegistryHelper", "createLivingEntity", "(Ljava/lang/String;" + ent + "FF)" + dh, false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxStack = 6;
+        m.maxLocals = 2;
+
+        apply(user);
+
+        assertEquals("(Ljava/lang/String;Ljava/util/function/Supplier;)Lnet/neoforged/neoforge/registries/DeferredBlock;",
+                find(m, reg + "BlockSubRegistryHelper", "createBlock").desc);
+        // 1.20.1's two-argument trapped chest is named <name>_trapped_chest: the three-argument form keeps that name
+        MethodInsnNode chest = find(m, reg + "BlockSubRegistryHelper", "createTrappedChestBlock");
+        assertEquals("(Ljava/lang/String;Ljava/lang/String;" + props + ")Lnet/neoforged/neoforge/registries/DeferredBlock;", chest.desc);
+        assertNotNull(find(m, "org/kylepitcock/legacyconnector/v1_20_1/migrate/BlueprintCompat", "trappedChestName"));
+        assertNull(find(m, reg + "EntitySubRegistryHelper", "createLivingEntity"));
+        assertEquals("(Ljava/lang/String;" + ent + "FF)" + dh, find(m, reg + "EntitySubRegistryHelper", "createEntity").desc);
+    }
 }

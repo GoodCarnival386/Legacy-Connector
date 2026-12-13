@@ -382,6 +382,38 @@ What each bridged library needed (measured with `libApiDiff` and `gap1201 -Pgap.
   not know over the layer's own payload, and the client hands it to the receiver the mod registered there (without Architectury's packet transformers).
   A tag that includes the Forge tag of its own name names itself once Forge tags are `c:` tags, which overflows 1.21.1's tag sorter: the converter drops
   that entry. The server runs used no client; none of this was checked in a game client.
+- **Blueprint 7 to 8 (2026-12-13).** The generated Blueprint call rows were keyed on the Forge `RegistryObject` descriptor, but the call rows are matched
+  after the class tables have renamed it to `DeferredHolder`, so none of them matched: the keys are in the renamed form now (the generator too). Blueprint 8
+  changed what two registry helpers do with the same signature: `createTrappedChestBlock(name, properties)` now names the block `trapped_<name>_chest`
+  (1.20.1's `createTrappedChestBlockNamed`), so the 1.20.1 call goes to the three-argument form with the old `<name>_trapped_chest`. `createLivingEntity` is
+  `createEntity`, which lost the Forge client spawn factory; an item helper subclass passes a `DeferredRegister.Items`. The classes Blueprint 8 dropped
+  (`EmptyTrigger`, `BlueprintCauldronInteraction`, `BlueprintArmorMaterial`, `BEWLRBlockItem`, `IDataProcessor`/`DataProcessors`) have stand-ins in
+  `BlueprintCompat`; `BlueprintRecordItem` is `LegacyRecordItem` and `WoodBlock` is Blueprint 8's `LogBlock`. Tracked data is built from a stream codec
+  and saved with a map codec now: both are made from the mod's processor (the saved compound keeps the 1.20.1 keys, inside a `Value` field). Also bridged:
+  `RegistryHelper.putSubHelper/getSubHelper` (keyed by the registry key), `DataUtil.registerConfigCondition` (Blueprint 8's own config condition pieces,
+  reached reflectively), `DataUtil.addMix` (brewing), `addParrotFood` (the layer's parrot food set, same approximation as `Parrot.TAME_FOOD`),
+  `registerParrotImitation` (`Parrot.MOB_SOUND_MAP`) and the `BlueprintItemTier` constructor (a tier takes the blocks it cannot mine as a tag).
+  Not bridged: the loot and advancement modifier data providers (data generation only) and Blueprint 7's advancement modifier files, which Blueprint 8
+  refuses with "No key should_replace_requirements" while the data loads (the mod still loads).
+- **Other corpus fixes (2026-12-13).**
+  - Forge's `register(Object)` took instance methods only and `register(Class)` the public static ones; the facade now does the same, so a private
+    client-only helper is never looked at on a server and a static handler does not run twice.
+  - An object a mod puts on its own mod bus and also on the game bus no longer gets its mod bus handlers twice.
+  - The same object registered twice under one name through `RegisterEvent` is ignored, as Forge only warned; a different object under a taken name still fails.
+  - The classes of a jar's nested jars are peers of its hierarchy: a mod class that extends its nested library's `MobEffect` subclass reaches
+    the Minecraft rules. A nested library's static mixin invoker that its own translation replaces by a helper is replaced in the enclosing mod's calls too.
+    Before that the call loaded an interface that had left its mixin config.
+  - A call row that narrows a Minecraft return type (`TerrainParticle.updateSprite` answered `Particle`) gets a cast back to the old type. Without it,
+    the verifier of a common class loaded the client particle classes on a dedicated server.
+  - `PotionBrewing.addContainer/addContainerRecipe` go to the brewing bridge. `FoodProperties.fastFood/saturationModifier` writes, such as a mod changing
+    `Foods.COOKIE`, rebuild the food component of every item that uses that food.
+  - The vanilla `RecordItem` constructor's length is read as seconds.
+  - Farmer's Delight's `KelpRollItem` is a stand-in, and the `MushroomColonyBlock`/`WildCropBlock` constructors take holders.
+  - Architectury's `ArchitecturyRecordItem` is `LegacyRecordItem`, and Create's mounted storage types take a map codec.
+  - A legacy `particle` command without the optional position or delta part no longer stops the translation of the jar.
+
+  Checked by unit tests and headless servers of the affected corpus mods; nothing was checked in a game client (the item renderers of
+  `BEWLRBlockItem` were never drawn).
 - **Cloth Config 11 to 15, Resourceful Lib/Config, Puzzles Lib, Jade, The One Probe, Citadel, Moonlight, Blueprint** are in the skip table (same mod ids) but have no rewrites: their API diffs were not measured (`libApiDiff` is the tool). Bookshelf has no Modrinth NeoForge file.
 
 Measurement (10 content jars of the corpus that need Architectury/Curios/Patchouli, `gap1201 -Pgap.translate=true`): unresolved symbols **845** with no library jars on the target list (every library class missing) to **702**

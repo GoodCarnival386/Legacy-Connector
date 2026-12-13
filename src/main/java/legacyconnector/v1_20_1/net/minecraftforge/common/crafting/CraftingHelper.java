@@ -140,13 +140,17 @@ public final class CraftingHelper {
 
     public static <T extends ICondition> IConditionSerializer<T> register(IConditionSerializer<T> serializer) {
         CONDITIONS.put(serializer.getID(), serializer);
-        com.mojang.serialization.MapCodec<? extends ICondition> codec = conditionCodec(serializer);
-        try {
-            org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.registerLate((net.minecraft.core.Registry) net.neoforged.neoforge.registries.NeoForgeRegistries.CONDITION_SERIALIZERS, serializer.getID(), (Object) codec);
-        } catch (RuntimeException e) {
-            PENDING_CONDITIONS.put(serializer.getID(), codec); // the registry is not open yet; the layer's register event retries
-        }
+        registerConditionCodec(serializer.getID(), conditionCodec(serializer));
         return serializer;
+    }
+
+    /** Registers a condition codec under an id now, or when NeoForge opens the condition serializer registry (a library bridge uses it too). */
+    public static void registerConditionCodec(ResourceLocation id, com.mojang.serialization.MapCodec<? extends ICondition> codec) {
+        try {
+            org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.registerLate((net.minecraft.core.Registry) net.neoforged.neoforge.registries.NeoForgeRegistries.CONDITION_SERIALIZERS, id, (Object) codec);
+        } catch (RuntimeException e) {
+            PENDING_CONDITIONS.put(id, codec); // the registry is not open yet; the layer's register event retries
+        }
     }
 
     /** Called when NeoForge opens the condition serializer registry: serializers a mod registered earlier than that. */

@@ -62,6 +62,9 @@ public final class LegacyBrewing {
     private static final List<IBrewingRecipe> ADDED_RECIPES = new CopyOnWriteArrayList<>();
     /** {@code addMix(from, ingredient, to)} calls: replayed as the builder's own {@code addMix}. */
     private static final List<Object[]> SIMPLE_MIXES = new CopyOnWriteArrayList<>();
+    /** {@code addContainer(item)} and {@code addContainerRecipe(from, ingredient, to)} calls: replayed as the builder's own methods. */
+    private static final List<Item> SIMPLE_CONTAINERS = new CopyOnWriteArrayList<>();
+    private static final List<Item[]> SIMPLE_CONTAINER_MIXES = new CopyOnWriteArrayList<>();
     private static boolean hooked;
 
     private static synchronized void hook() {
@@ -73,6 +76,20 @@ public final class LegacyBrewing {
     /** Puts everything the mods added into the builder of one brewing registry build. */
     private static void replay(RegisterBrewingRecipesEvent event) {
         PotionBrewing.Builder builder = event.getBuilder();
+        for (Item container : SIMPLE_CONTAINERS) {
+            try {
+                builder.addContainer(container);
+            } catch (RuntimeException ignored) {
+                // not a potion item: 1.20.1 refused it as well
+            }
+        }
+        for (Item[] m : SIMPLE_CONTAINER_MIXES) {
+            try {
+                builder.addContainerRecipe(m[0], m[1], m[2]);
+            } catch (RuntimeException ignored) {
+                // not potion items: 1.20.1 refused them as well
+            }
+        }
         for (Object[] m : SIMPLE_MIXES) builder.addMix(BuiltInRegistries.POTION.wrapAsHolder((Potion) m[0]), (Item) m[1], BuiltInRegistries.POTION.wrapAsHolder((Potion) m[2]));
         for (Ingredient container : ADDED_CONTAINERS) {
             for (ItemStack s : container.getItems()) {
@@ -287,6 +304,18 @@ public final class LegacyBrewing {
     /** {@code PotionBrewing.addMix(from, ingredient, to)}. */
     public static void addPotionMix(Potion from, Item ingredient, Potion to) {
         SIMPLE_MIXES.add(new Object[] {from, ingredient, to});
+        hook();
+    }
+
+    /** {@code PotionBrewing.addContainer(container)}: an item potions are brewed in (a potion item). */
+    public static void addContainer(Item container) {
+        SIMPLE_CONTAINERS.add(container);
+        hook();
+    }
+
+    /** {@code PotionBrewing.addContainerRecipe(from, ingredient, to)}: a mix from one potion container to another (potion to splash potion). */
+    public static void addContainerMix(Item from, Item ingredient, Item to) {
+        SIMPLE_CONTAINER_MIXES.add(new Item[] {from, ingredient, to});
         hook();
     }
 

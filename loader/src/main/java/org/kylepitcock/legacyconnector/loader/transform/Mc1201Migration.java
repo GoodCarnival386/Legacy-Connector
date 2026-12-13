@@ -1059,7 +1059,9 @@ public final class Mc1201Migration {
         if (special && h.declaredIn(call.owner, call.name, call.desc) == Origin.MOD) return false;
         String hd = rule.helperDesc();
         if (rule.helper().startsWith("=")) {
+            Type before = Type.getReturnType(call.desc);
             inPlace(m, call, rule);
+            keepNarrowedReturn(m, call, before, h);
             return true;
         }
         if (hd == null) hd = call.getOpcode() == Opcodes.INVOKESTATIC ? call.desc : "(L" + rule.owner() + ";" + call.desc.substring(1);
@@ -1109,6 +1111,21 @@ public final class Mc1201Migration {
      * last two arguments (both one slot wide: constructors that exchanged two parameters), {@code =pop} drops the last argument (one slot), {@code =ret} discards
      * the result of a method that used to return void.
      */
+    /**
+     * A row that keeps the call and gives the 1.21.1 descriptor may narrow a Minecraft return type to a subclass ({@code TerrainParticle.updateSprite}
+     * answered {@code Particle}, now {@code TerrainParticle}). The code after the call was verified with the old type; with the narrower one the verifier must
+     * load both classes to check that the value fits where the old type was passed ({@code ParticleEngine.add(Particle)}), which loads a client class when
+     * the common class holding that code (a lambda run on the client only) is linked on a dedicated server. A {@code CHECKCAST} to the old type restores the
+     * type the code was compiled against; it is never false (the new type is a subclass) and costs no class loading at verification.
+     */
+    static void keepNarrowedReturn(MethodNode m, MethodInsnNode call, Type before, Mc1201Hierarchy h) {
+        Type after = Type.getReturnType(call.desc);
+        if (before.getSort() != Type.OBJECT || after.getSort() != Type.OBJECT || before.equals(after)) return;
+        String old = before.getInternalName();
+        if (!h.isMinecraft(old) || !h.isSubclassOf(after.getInternalName(), old)) return;
+        m.instructions.insert(call, new TypeInsnNode(Opcodes.CHECKCAST, old));
+    }
+
     private static void inPlace(MethodNode m, MethodInsnNode call, Call rule) {
         if (rule.helper().equals("=args")) {
             rewriteArgs(m, call, rule);
