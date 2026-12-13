@@ -399,6 +399,11 @@ public class LegacyEntityHost extends net.minecraft.world.entity.Entity implemen
         }
     }
 
+    @Override
+    public boolean shouldBeSaved() {
+        return super.shouldBeSaved() && LegacyHosts.legacyKeeps(this);
+    }
+
     /** The legacy keys of this entity's last successful save (see NbtSaveGuard). */
     private CompoundTag lastGoodNbt;
 

@@ -324,6 +324,16 @@ public class ProjectileHost1122 extends net.minecraft.world.entity.projectile.Pr
         }, legacy, net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(getType()), blockPosition().toShortString());
     }
 
+    @Override
+    public boolean shouldBeSaved() {
+        return super.shouldBeSaved() && Hosts1122.legacyKeeps(this, false);
+    }
+
+    @Override
+    public boolean saveAsPassenger(CompoundTag tag) {
+        return Hosts1122.legacyKeeps(this, true) && super.saveAsPassenger(tag);
+    }
+
     /** The legacy keys of this entity's last successful save (see NbtSaveGuard). */
     private CompoundTag lastGoodNbt;
 
