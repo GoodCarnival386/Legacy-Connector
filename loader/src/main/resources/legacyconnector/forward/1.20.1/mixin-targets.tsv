@@ -65,3 +65,4 @@ R	net/minecraft/client/renderer/block/model/ItemOverrides	apply	resolve
 R	net/minecraft/world/level/pathfinder/WalkNodeEvaluator	getBlockPathTypeRaw	getPathTypeFromState
 R	net/minecraft/world/entity/LivingEntity	isClimbing	onClimbable
 R	net/minecraft/client/gui/screens/Screen	renderDirtBackground	renderMenuBackground
+M	net/minecraft/client/Camera	getMaxZoom	(D)D	(F)F	MixinTargetCompat.floatToDouble@0	D	retOld=MixinTargetCompat.floatToDoubleBox,retNew=MixinTargetCompat.doubleToFloat
