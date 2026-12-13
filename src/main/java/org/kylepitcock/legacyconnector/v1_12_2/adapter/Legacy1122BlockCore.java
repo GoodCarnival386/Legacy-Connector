@@ -114,6 +114,7 @@ public final class Legacy1122BlockCore {
     private final boolean renderType;
     private final boolean lightOpacity;
     private final boolean slipperiness;
+    private final boolean fillsWithRain;
     private final boolean dropsList;
     /** The mod overrides dropBlockAsItemWithChance (a crop's rare extra seed is spawned there, not in getDrops). */
     private final boolean dropWithChance;
@@ -185,6 +186,7 @@ public final class Legacy1122BlockCore {
         this.lightValue = overrides(legacy, "getLightValue", S, A, P);
         this.renderType = overrides(legacy, "getRenderType", S);
         this.lightOpacity = overrides(legacy, "getLightOpacity", S, A, P);
+        this.fillsWithRain = overrides(legacy, "fillWithRain", W, P);
         this.slipperiness = overrides(legacy, "getSlipperiness", S, A, P, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class);
         this.dropWithChance = overrides(legacy, "dropBlockAsItemWithChance", W, P, S, float.class, int.class);
         this.dropsList = overrides(legacy, "getDrops", legacyconnector.v1_12_2.net.minecraft.util.NonNullList.class, A, P, S, int.class)
@@ -358,6 +360,18 @@ public final class Legacy1122BlockCore {
             Stacks1122.flushViews();
         }
         return done ? ItemInteractionResult.sidedSuccess(level.isClientSide) : ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+    }
+
+    /** 1.12.2's world ticks called {@code fillWithRain} on the top block of a random spot of each chunk while it rained there (cauldrons, rain barrels). */
+    @HostOverride
+    public void handlePrecipitation(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.biome.Biome.Precipitation precipitation) {
+        host.mcc$super$handlePrecipitation(state, level, pos, precipitation);
+        if (precipitation != net.minecraft.world.level.biome.Biome.Precipitation.RAIN || !fillsWithRain) return;
+        try {
+            legacy.fillWithRain(world(level), pos(pos));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("handlePrecipitation", legacy, e, null);
+        }
     }
 
     @HostOverride

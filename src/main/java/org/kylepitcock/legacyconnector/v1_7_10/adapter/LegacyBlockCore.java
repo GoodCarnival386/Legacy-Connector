@@ -100,6 +100,7 @@ public final class LegacyBlockCore {
     private final boolean ownRaycast;
     private final boolean ladder;
     private final boolean expDrop;
+    private final boolean fillsWithRain;
     private final boolean positionalResistance;
     private final boolean pickBlock;
     private final boolean fireSource;
@@ -168,6 +169,7 @@ public final class LegacyBlockCore {
         this.customCollisionBox = declaresBelowBlock(legacy, "getCollisionBoundingBoxFromPool", World.class, int.class, int.class, int.class);
         this.collisionList = declaresBelowBlock(legacy, "addCollisionBoxesToList", World.class, int.class, int.class, int.class, AxisAlignedBB.class,
                 java.util.List.class, legacyconnector.v1_7_10.net.minecraft.entity.Entity.class);
+        this.fillsWithRain = overrides(legacy, "fillWithRain", World.class, int.class, int.class, int.class);
         this.expDrop = overrides(legacy, "getExpDrop", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class);
         this.positionalResistance = overrides(legacy, "getExplosionResistance", legacyconnector.v1_7_10.net.minecraft.entity.Entity.class, World.class,
                 int.class, int.class, int.class, double.class, double.class, double.class)
@@ -1545,6 +1547,18 @@ public final class LegacyBlockCore {
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("getExpDrop", legacy, e, null);
             return 0;
+        }
+    }
+
+    /** 1.7.10's world ticks called {@code fillWithRain} on the top block of a random spot of each chunk while it rained there (cauldrons, rain barrels). */
+    @HostOverride
+    public void handlePrecipitation(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.biome.Biome.Precipitation precipitation) {
+        host.mcc$super$handlePrecipitation(state, level, pos, precipitation);
+        if (precipitation != net.minecraft.world.level.biome.Biome.Precipitation.RAIN || !fillsWithRain) return;
+        try {
+            legacy.fillWithRain(World.mcc$wrap(level), pos.getX(), pos.getY(), pos.getZ());
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("handlePrecipitation", legacy, e, null);
         }
     }
 

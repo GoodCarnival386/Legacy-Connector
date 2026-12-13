@@ -193,6 +193,7 @@ public final class EventBridge1122 {
         ArmorBridge1122.register(bus);
         registerInteractions(bus);
         registerAreaF(bus);
+        EntityEvents1122.register(bus);
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) Client.register(bus);
     }
 
@@ -494,6 +495,8 @@ public final class EventBridge1122 {
 
     /** 1.12.2 posted WorldTickEvent for server worlds (the client had ClientTickEvent). */
     private static void worldTick(net.minecraft.world.level.Level level, TickEvent.Phase phase) {
+        // both sides: 1.12.2's World.updateWeather asked the provider on the client too
+        if (phase == TickEvent.Phase.START) org.kylepitcock.legacyconnector.v1_12_2.dimension.DimensionTime1122.weather(level);
         if (level.isClientSide() || !wants(TickEvent.WorldTickEvent.class)) return;
         post(new TickEvent.WorldTickEvent(Side.SERVER, phase, WorldBridge1122.wrap(level)));
     }

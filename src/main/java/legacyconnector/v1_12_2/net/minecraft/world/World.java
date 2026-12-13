@@ -1722,11 +1722,17 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (entity != null) legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$set$isDead(entity, true);
     }
 
+    /** The world's listeners hear of every entity that joins (boss bar and tracking mods keep their lists with it). */
     public void onEntityAdded(Entity entity) {
+        for (IWorldEventListener l : mcc$listeners()) l.onEntityAdded(entity);
     }
 
     public void onEntityRemoved(Entity entity) {
+        for (IWorldEventListener l : mcc$listeners()) l.onEntityRemoved(entity);
     }
+
+    /** Whether any mod added a world listener (until then joining entities are not reported). */
+    public static volatile boolean mcc$anyListener;
 
     /** Modern entities tick themselves; legacy code asking for an update gets nothing extra. */
     public void updateEntity(Entity entity) {
@@ -2588,6 +2594,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public void addEventListener(IWorldEventListener listener) {
         if (listener == null) return;
+        mcc$anyListener = true;
         synchronized (eventListeners) {
             eventListeners.add(listener);
         }
