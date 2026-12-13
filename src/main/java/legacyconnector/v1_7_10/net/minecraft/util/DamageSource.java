@@ -207,6 +207,7 @@ public class DamageSource {
             case "outOfWorld" -> s.fellOutOfWorld();
             case "magic" -> s.magic();
             case "wither" -> s.wither();
+            case "generic" -> s.generic();
             case "anvil" -> s.anvil(null);
             case "fallingBlock" -> s.fallingBlock(null);
             default -> fireDamage ? s.inFire() : mcc$explosion ? s.explosion(direct, attacker)
@@ -220,6 +221,26 @@ public class DamageSource {
     public static DamageSource mcc$wrap(net.minecraft.world.damagesource.DamageSource modern) {
         if (modern == null) return null;
         if (modern instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyDamageSource1710 own) return own.legacy();
+        // sources without an entity are the 1.7.10 constants: mods compare them by identity (source == DamageSource.outOfWorld in an
+        // immune mob's attackEntityFrom, fall, drown, inWall ...), and /kill's modern genericKill is 1.7.10's outOfWorld
+        if (modern.getEntity() == null && modern.getDirectEntity() == null) {
+            DamageSource constant = switch (modern.getMsgId()) {
+                case "inFire" -> inFire;
+                case "onFire" -> onFire;
+                case "lava" -> lava;
+                case "inWall" -> inWall;
+                case "drown" -> drown;
+                case "starve" -> starve;
+                case "cactus" -> cactus;
+                case "fall" -> fall;
+                case "outOfWorld", "genericKill" -> outOfWorld;
+                case "magic" -> magic;
+                case "wither" -> wither;
+                case "generic" -> generic;
+                default -> null;
+            };
+            if (constant != null) return constant;
+        }
         String type = modern.getMsgId();
         String legacyType = switch (type) {
             case "outOfWorld", "genericKill" -> "outOfWorld"; // /kill: 1.7.10's command dealt outOfWorld damage
