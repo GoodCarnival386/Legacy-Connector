@@ -205,6 +205,26 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     @Test
+    void castToAnAbsentAccessorGoesWhenItsOnlyCallIsRedirectedToAHelper() {
+        // ((MinecraftClientAccessor) Minecraft.getInstance()).getEntityRenderDispatcher() (Brutality's debug renderer mixin): Better Combat's accessor does not
+        // exist in the pack (a mixin interface), the row sends the call to a helper taking Object, and the cast would still link the class (#537)
+        String acc = "net/bettercombat/mixin/client/MinecraftClientAccessor";
+        ClassNode node = cls("test/Dbg", "java/lang/Object");
+        MethodNode m = method(node, ACC_STATIC, "dispatcher", "()Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;");
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, "net/minecraft/client/Minecraft", "m_91087_", "()Lnet/minecraft/client/Minecraft;", false));
+        m.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, acc));
+        m.instructions.add(new MethodInsnNode(INVOKEINTERFACE, acc, "getEntityRenderDispatcher", "()Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;", true));
+        m.instructions.add(new InsnNode(ARETURN));
+        apply(node);
+        for (var in : m.instructions) {
+            if (in instanceof org.objectweb.asm.tree.TypeInsnNode t) assertFalse(t.desc.equals(acc), "cast to the absent accessor left in the method");
+            if (in instanceof MethodInsnNode c) assertFalse(c.owner.equals(acc), "call on the absent accessor left in the method");
+        }
+        assertTrue(java.util.stream.StreamSupport.stream(m.instructions.spliterator(), false)
+                .anyMatch(in -> in instanceof MethodInsnNode c && c.getOpcode() == INVOKESTATIC && c.name.equals("minecraftEntityRenderDispatcher")));
+    }
+
+    @Test
     void methodReferenceOnAnInterfaceThatIsAClassNowBecomesVirtual() {
         // forEach(CoreGeoBone::resetStateChanges): REF_invokeInterface in 1.20.1, where CoreGeoBone was an interface; GeckoLib 4.9 has the class GeoBone
         for (String owner : new String[] {"software/bernie/geckolib/core/animatable/model/CoreGeoBone", "software/bernie/geckolib/cache/object/GeoBone"}) {
