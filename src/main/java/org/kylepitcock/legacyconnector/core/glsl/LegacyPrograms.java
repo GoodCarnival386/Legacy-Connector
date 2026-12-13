@@ -350,6 +350,7 @@ public final class LegacyPrograms {
     }
 
     private static void closeInstances(Program p) {
+        LegacyProgramTypes.forget(p.id);
         List<LegacyProgramShader> old;
         synchronized (p) {
             old = new ArrayList<>(p.instances.values());
