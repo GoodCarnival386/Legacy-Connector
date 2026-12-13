@@ -18,6 +18,7 @@ import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.TypeInsnNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
 /**
@@ -29,11 +30,13 @@ import org.objectweb.asm.tree.VarInsnNode;
  * <pre>
  * M  owner  name  oldDescriptor  newDescriptor  argmap
  * A  owner  name  oldDescriptor  newName  newDescriptor
- * R  owner  oldName  newName       (a method 1.21.1 renamed: only its M row's remap applies, under the new name)
+ * R  owner  oldName  newName       (a method 1.21.1 renamed; with no M row the selector just takes the new name, the descriptor must be unchanged; applies to subclasses)
  * </pre>
  * argmap: one token per old parameter, comma separated: an index into the new parameters, {@code Class.method@N} (static helper of the migrate package taking
  * new parameter N and answering the old parameter) or {@code Class.method@} (static helper with no argument). The callback parameter of the handler follows
- * unchanged. Optional 7th column: the old return type (the new target returns void). Optional 8th column, comma separated flags:
+ * unchanged. Optional 7th column: the old return type (the new target returns void, or another value type: then the flags {@code retOld} and {@code retNew} adapt it,
+ * see {@link Entry#valueAdapted()}; an {@code @Inject} handler gets a {@code CallbackInfoReturnable} of the old type, a MixinExtras {@code @ModifyReturnValue}
+ * handler is wrapped in the conversion). Optional 8th column, comma separated flags:
  * {@code instance} (the old target was static, the new one is an instance method: the wrapper is an instance method calling the static handler) and
  * {@code cancel=Class.method@N} (after the handler, a static helper taking the callback and new parameter N; it undoes what the caller of the new target
  * still does when the handler cancelled, such as adding the projectile a cancelled {@code shootProjectile} was handed).
@@ -58,7 +61,28 @@ public final class TargetRemap {
 
         /** True when the old target returned a value and the new one returns void: the handler's {@code CallbackInfoReturnable} is rebuilt from the {@code CallbackInfo}. */
         public boolean returnConverted() {
-            return !oldReturn.isEmpty();
+            return !oldReturn.isEmpty() && Type.getReturnType(newDesc).getSort() == Type.VOID;
+        }
+
+        /**
+         * True when old and new target both return a value but of another type ({@code double} to {@code Vec3}): the 7th column names the old type and the flags
+         * {@code retOld=Class.method} (new value to old, {@code Object -> Object}) and {@code retNew=Class.method} (old value and the new original, {@code (Object, Object) -> Object}).
+         */
+        public boolean valueAdapted() {
+            return !oldReturn.isEmpty() && Type.getReturnType(newDesc).getSort() != Type.VOID && retOld() != null && retNew() != null;
+        }
+
+        public String retOld() {
+            return flag("retOld=");
+        }
+
+        public String retNew() {
+            return flag("retNew=");
+        }
+
+        private String flag(String prefix) {
+            for (String f : flags) if (f.startsWith(prefix)) return f.substring(prefix.length());
+            return null;
         }
     }
 
@@ -70,6 +94,17 @@ public final class TargetRemap {
     public static synchronized String renamed(String owner, String name) {
         load();
         return RENAMED.getOrDefault(owner + "." + name, name);
+    }
+
+    /** As {@link #renamed(String, String)}; a row of an ancestor ({@code Entity}) applies to every subclass. */
+    public static synchronized String renamed(String owner, String name, List<String> ancestors) {
+        String n = renamed(owner, name);
+        if (!n.equals(name)) return n;
+        for (String a : ancestors) {
+            n = RENAMED.getOrDefault(a + "." + name, name);
+            if (!n.equals(name)) return n;
+        }
+        return name;
     }
     private static boolean loaded;
     private static final String CALLBACK_INFO = "org/spongepowered/asm/mixin/injection/callback/CallbackInfo";
@@ -92,7 +127,7 @@ public final class TargetRemap {
                     continue;
                 }
                 if (f.length < 6) continue;
-                if (f[0].equals("M")) METHODS.put(f[1] + "." + f[2] + f[3], new Entry(f[4], List.of(f[5].split(",")), f.length > 6 ? f[6].trim() : "",
+                if (f[0].equals("M")) METHODS.put(f[1] + "." + f[2] + f[3], new Entry(f[4], (f[5].isBlank() ? List.<String>of() : List.of(f[5].split(","))), f.length > 6 ? f[6].trim() : "",
                         f.length > 7 && !f[7].isBlank() ? List.of(f[7].trim().split(",")) : List.of()));
                 else if (f[0].equals("A")) AT.put(f[1] + "." + f[2] + f[3], new String[] {f[4], f[5]});
             }
@@ -171,12 +206,14 @@ public final class TargetRemap {
     public static boolean wrap(ClassNode node, MethodNode handler, AnnotationNode annotation, Entry e) {
         Type[] ha = Type.getArgumentTypes(handler.desc);
         int cb = HandlerResigner.callbackIndex(ha);
+        if (cb < 0 && e.valueAdapted()) return wrapValue(node, handler, annotation, e);
         if (cb < 0 || cb != ha.length - 1 || cb > e.argMap().size()) return false;
         Type[] newArgs = Type.getArgumentTypes(e.newDesc());
         boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
         // the new target is an instance method where the old one was static: Mixin wants an instance handler, which calls the mod's static one
         boolean wrapperStatic = isStatic && !e.instance();
         boolean convert = e.returnConverted();
+        boolean adapt = e.valueAdapted() && !convert;
         List<Type> wrapperArgs = new ArrayList<>(List.of(newArgs));
         wrapperArgs.add(convert ? Type.getObjectType(CALLBACK_INFO) : ha[cb]);
         String desc = Type.getMethodDescriptor(Type.VOID_TYPE, wrapperArgs.toArray(new Type[0]));
@@ -195,6 +232,22 @@ public final class TargetRemap {
         if (convert) {
             il.add(new VarInsnNode(Opcodes.ALOAD, slots[newArgs.length]));
             il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER_PACKAGE + "MixinTargetCompat", "returnableOf", "(L" + CALLBACK_INFO + ";)L" + CALLBACK_INFO_RETURNABLE + ";", false));
+            il.add(new VarInsnNode(Opcodes.ASTORE, cirSlot));
+        }
+        if (adapt) {
+            // CallbackInfoReturnable of the old value type: built from the new one's id, cancellability and (at a RETURN) value
+            String cir = ha[cb].getInternalName();
+            int nc = slots[newArgs.length];
+            il.add(new TypeInsnNode(Opcodes.NEW, cir));
+            il.add(new InsnNode(Opcodes.DUP));
+            il.add(new VarInsnNode(Opcodes.ALOAD, nc));
+            il.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, CALLBACK_INFO, "getId", "()Ljava/lang/String;", false));
+            il.add(new VarInsnNode(Opcodes.ALOAD, nc));
+            il.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, CALLBACK_INFO, "isCancellable", "()Z", false));
+            il.add(new VarInsnNode(Opcodes.ALOAD, nc));
+            il.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, CALLBACK_INFO_RETURNABLE, "getReturnValue", "()Ljava/lang/Object;", false));
+            il.add(helper(e.retOld(), "(Ljava/lang/Object;)Ljava/lang/Object;"));
+            il.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, cir, "<init>", "(Ljava/lang/String;ZLjava/lang/Object;)V", false));
             il.add(new VarInsnNode(Opcodes.ASTORE, cirSlot));
         }
         if (!isStatic) il.add(new VarInsnNode(Opcodes.ALOAD, 0));
@@ -222,13 +275,26 @@ public final class TargetRemap {
             }
             il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), hd, false));
         }
-        il.add(new VarInsnNode(Opcodes.ALOAD, convert ? cirSlot : slots[newArgs.length]));
+        il.add(new VarInsnNode(Opcodes.ALOAD, convert || adapt ? cirSlot : slots[newArgs.length]));
         boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
         il.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, itf));
         if (convert) {
             il.add(new VarInsnNode(Opcodes.ALOAD, cirSlot));
             il.add(new VarInsnNode(Opcodes.ALOAD, slots[newArgs.length]));
             il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER_PACKAGE + "MixinTargetCompat", "propagate", "(L" + CALLBACK_INFO_RETURNABLE + ";L" + CALLBACK_INFO + ";)V", false));
+        }
+        if (adapt) {
+            // a handler that cancelled (set a return value) hands the converted value to the real callback
+            int nc = slots[newArgs.length];
+            il.add(new VarInsnNode(Opcodes.ALOAD, cirSlot));
+            il.add(new VarInsnNode(Opcodes.ALOAD, nc));
+            il.add(new VarInsnNode(Opcodes.ALOAD, cirSlot));
+            il.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, CALLBACK_INFO_RETURNABLE, "getReturnValue", "()Ljava/lang/Object;", false));
+            il.add(new VarInsnNode(Opcodes.ALOAD, nc));
+            il.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, CALLBACK_INFO_RETURNABLE, "getReturnValue", "()Ljava/lang/Object;", false));
+            il.add(helper(e.retNew(), "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"));
+            il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER_PACKAGE + "MixinTargetCompat", "propagateValue",
+                    "(L" + CALLBACK_INFO_RETURNABLE + ";L" + CALLBACK_INFO_RETURNABLE + ";Ljava/lang/Object;)V", false));
         }
         String cancel = e.cancelHook();
         if (cancel != null) {
@@ -247,18 +313,120 @@ public final class TargetRemap {
         w.instructions = il;
         w.maxLocals = slot + 2;
         // helper results (a long takes two slots) and the receiver: generous
-        w.maxStack = 4 + ha.length * 2;
-        // the injector annotation moves from the handler to the wrapper
+        w.maxStack = 8 + ha.length * 2;
+        if (!moveAnnotation(handler, w, annotation)) return false;
+        node.methods.add(w);
+        return true;
+    }
+
+    /** The injector annotation moves from the handler to the wrapper. */
+    private static boolean moveAnnotation(MethodNode handler, MethodNode w, AnnotationNode annotation) {
         if (handler.invisibleAnnotations != null && handler.invisibleAnnotations.remove(annotation)) {
             if (w.invisibleAnnotations == null) w.invisibleAnnotations = new ArrayList<>();
             w.invisibleAnnotations.add(annotation);
-        } else if (handler.visibleAnnotations != null && handler.visibleAnnotations.remove(annotation)) {
+            return true;
+        }
+        if (handler.visibleAnnotations != null && handler.visibleAnnotations.remove(annotation)) {
             if (w.visibleAnnotations == null) w.visibleAnnotations = new ArrayList<>();
             w.visibleAnnotations.add(annotation);
-        } else {
-            return false;
+            return true;
         }
+        return false;
+    }
+
+    /** A static helper call {@code Class.method} (a bare class name is of the migrate package). */
+    private static MethodInsnNode helper(String token, String desc) {
+        int dot = token.lastIndexOf('.');
+        String cls = token.substring(0, dot);
+        if (!cls.contains("/")) cls = HELPER_PACKAGE + cls;
+        return new MethodInsnNode(Opcodes.INVOKESTATIC, cls, token.substring(dot + 1), desc, false);
+    }
+
+    /**
+     * A MixinExtras {@code @ModifyReturnValue} handler {@code (old original, captured old parameters...)} of a target whose return type changed: the wrapper takes
+     * the new original and the new parameters, converts the original to the old type, runs the handler and converts its answer back
+     * ({@code retNew} also gets the new original, to keep what the old value did not carry).
+     */
+    private static boolean wrapValue(ClassNode node, MethodNode handler, AnnotationNode annotation, Entry e) {
+        Type[] ha = Type.getArgumentTypes(handler.desc);
+        Type oldRet = Type.getReturnType(handler.desc);
+        Type newRet = Type.getReturnType(e.newDesc());
+        if (ha.length < 1 || !ha[0].equals(oldRet) || !oldRet.equals(Type.getType(e.oldReturn()))) return false;
+        if (ha.length - 1 > e.argMap().size()) return false;
+        Type[] newArgs = Type.getArgumentTypes(e.newDesc());
+        boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
+        Type[] wa = new Type[newArgs.length + 1];
+        wa[0] = newRet;
+        System.arraycopy(newArgs, 0, wa, 1, newArgs.length);
+        String desc = Type.getMethodDescriptor(newRet, wa);
+        String name = handler.name + "$mcc1201";
+        for (MethodNode m : node.methods) if (m.name.equals(name) && m.desc.equals(desc)) return false;
+        int[] slots = new int[wa.length];
+        int slot = isStatic ? 0 : 1;
+        for (int i = 0; i < wa.length; i++) {
+            slots[i] = slot;
+            slot += wa[i].getSize();
+        }
+        InsnList il = new InsnList();
+        if (!isStatic) il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        il.add(new VarInsnNode(Opcodes.ALOAD, slots[0]));
+        il.add(helper(e.retOld(), "(Ljava/lang/Object;)Ljava/lang/Object;"));
+        unbox(il, oldRet);
+        for (int p = 1; p < ha.length; p++) {
+            String tok = e.argMap().get(p - 1).trim();
+            int at = tok.indexOf('@');
+            if (at < 0) {
+                int i = Integer.parseInt(tok) + 1;
+                if (i >= wa.length || !wa[i].equals(ha[p])) return false;
+                il.add(new VarInsnNode(wa[i].getOpcode(Opcodes.ILOAD), slots[i]));
+                continue;
+            }
+            String helper = tok.substring(0, at);
+            String arg = tok.substring(at + 1);
+            if (arg.isEmpty()) {
+                il.add(helper(helper, "()" + ha[p].getDescriptor()));
+            } else {
+                int i = Integer.parseInt(arg) + 1;
+                if (i >= wa.length) return false;
+                il.add(new VarInsnNode(wa[i].getOpcode(Opcodes.ILOAD), slots[i]));
+                il.add(helper(helper, "(" + wa[i].getDescriptor() + ")" + ha[p].getDescriptor()));
+            }
+        }
+        boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
+        il.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, itf));
+        box(il, oldRet);
+        il.add(new VarInsnNode(Opcodes.ALOAD, slots[0]));
+        il.add(helper(e.retNew(), "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"));
+        il.add(new TypeInsnNode(Opcodes.CHECKCAST, newRet.getInternalName()));
+        il.add(new InsnNode(Opcodes.ARETURN));
+        MethodNode w = new MethodNode(handler.access, name, desc, null, null);
+        w.instructions = il;
+        w.maxLocals = slot + 1;
+        w.maxStack = 8 + ha.length * 2;
+        if (!moveAnnotation(handler, w, annotation)) return false;
         node.methods.add(w);
         return true;
+    }
+
+    private static final String[][] BOXES = {
+        {"Z", "java/lang/Boolean", "booleanValue"}, {"B", "java/lang/Byte", "byteValue"}, {"C", "java/lang/Character", "charValue"}, {"S", "java/lang/Short", "shortValue"},
+        {"I", "java/lang/Integer", "intValue"}, {"J", "java/lang/Long", "longValue"}, {"F", "java/lang/Float", "floatValue"}, {"D", "java/lang/Double", "doubleValue"}};
+
+    /** The {@code Object} on the stack becomes a value of {@code t} (a {@code null} of a primitive type: a helper must not hand one over). */
+    private static void unbox(InsnList il, Type t) {
+        if (t.getSort() >= Type.ARRAY) {
+            il.add(new TypeInsnNode(Opcodes.CHECKCAST, t.getInternalName()));
+            return;
+        }
+        for (String[] b : BOXES) if (b[0].equals(t.getDescriptor())) {
+            il.add(new TypeInsnNode(Opcodes.CHECKCAST, b[1]));
+            il.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, b[1], b[2], "()" + b[0], false));
+        }
+    }
+
+    private static void box(InsnList il, Type t) {
+        for (String[] b : BOXES) if (b[0].equals(t.getDescriptor())) {
+            il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, b[1], "valueOf", "(" + b[0] + ")L" + b[1] + ";", false));
+        }
     }
 }

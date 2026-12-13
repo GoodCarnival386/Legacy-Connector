@@ -41,6 +41,7 @@ public final class InjectionRepair {
     private static final String INJECT = "Lorg/spongepowered/asm/mixin/injection/Inject;";
     private static final String REDIRECT = "Lorg/spongepowered/asm/mixin/injection/Redirect;";
     private static final String MODIFY_VARIABLE = "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;";
+    private static final String MODIFY_RETURN = "Lcom/llamalad7/mixinextras/injector/ModifyReturnValue;";
     private static final String AT = "Lorg/spongepowered/asm/mixin/injection/At;";
     /** Injectors whose handler does not mirror the parameters of the call an {@code @At(target)} names: the target descriptor can change alone. */
     private static final Set<String> AT_SELECTOR_ONLY = Set.of(INJECT, "Lcom/llamalad7/mixinextras/injector/ModifyReturnValue;",
@@ -256,7 +257,7 @@ public final class InjectionRepair {
         List<String> owners = ownerPart != null ? List.of(ownerPart.substring(1, ownerPart.length() - 1)) : hosts;
         List<Outcome> outs = new ArrayList<>();
         for (String owner : owners) {
-            HostIndex.Lookup lk = idx.hasClass(owner) ? idx.methods(owner, TargetRemap.renamed(owner, name)) : null;
+            HostIndex.Lookup lk = idx.hasClass(owner) ? idx.methods(owner, TargetRemap.renamed(owner, name, idx.allSupers(owner))) : null;
             if (lk == null) {
                 // an owner the index lacks is a class 1.21.1 no longer has only when it is a Minecraft class
                 outs.add(ownerPart != null && owner.startsWith("net/minecraft/") ? Outcome.dead("class " + owner.replace('/', '.') + " does not exist in 1.21.1").at(owner + "." + name) : Outcome.KEEP);
@@ -288,8 +289,14 @@ public final class InjectionRepair {
     private static Outcome one(HostIndex idx, String injector, MethodNode handler, String owner, String ownerPart, String name, String desc, String hint, HostIndex.Lookup lk, AnnotationNode a) {
         Outcome o = oneInner(idx, injector, handler, owner, ownerPart, name, desc, hint, lk, a);
         // a renamed target is reachable only through its table remap (any other repair would keep the old name)
-        if (!TargetRemap.renamed(owner, name).equals(name) && o.kind != Kind.DEAD && o.kind != Kind.REMAP)
-            o = Outcome.dead("method " + name + " was renamed to " + TargetRemap.renamed(owner, name) + " in 1.21.1 and no table row rebuilds its old parameters");
+        String renamed = TargetRemap.renamed(owner, name, idx.allSupers(owner));
+        if (!renamed.equals(name) && o.kind != Kind.DEAD && o.kind != Kind.REMAP) {
+            // a pure rename (same descriptor, the proof found the method under its new name): the selector takes the new name; anything else needs an M row
+            String prefix = ownerPart == null ? "" : ownerPart;
+            if (o.kind == Kind.EXACT || o.kind == Kind.KEEP) o = Outcome.repair(prefix + renamed + (desc == null ? "" : desc), List.of());
+            else if (o.kind == Kind.REPAIR && o.selector.startsWith(prefix + name)) o = Outcome.repair(prefix + renamed + o.selector.substring((prefix + name).length()), o.inserts);
+            else o = Outcome.dead("method " + name + " was renamed to " + renamed + " in 1.21.1 and no table row rebuilds its old parameters");
+        }
         return o.kind == Kind.DEAD ? o.at(owner + "." + name + (desc != null ? desc : hint != null ? hint : "")) : o;
     }
 
@@ -303,6 +310,13 @@ public final class InjectionRepair {
         for (String d : lk.declared()) if (!Boolean.TRUE.equals(idx.isStatic(owner, name, d)) || (handler.access & Opcodes.ACC_STATIC) != 0) decl.add(d);
         if (desc != null && lk.declared().contains(desc)) return Outcome.EXACT;
         boolean inject = INJECT.equals(injector);
+        if (MODIFY_RETURN.equals(injector)) {
+            // a target whose return type changed (double -> Vec3): the table's value adapter wraps the handler
+            String o = desc != null ? desc : hint != null ? hint : TargetRemap.uniqueOldDescriptor(owner, name, List.of(), idx.allSupers(owner));
+            TargetRemap.Entry re = o == null ? null : TargetRemap.method(owner, name, o, idx.allSupers(owner));
+            if (re != null && re.valueAdapted() && lk.declared().contains(re.newDesc()))
+                return Outcome.remap(prefix + TargetRemap.renamed(owner, name, idx.allSupers(owner)) + re.newDesc(), re);
+        }
         if (!inject) {
             if (desc == null) return Outcome.EXACT;
             List<String> c = additions(desc, decl);
@@ -328,7 +342,7 @@ public final class InjectionRepair {
             if (re != null && lk.declared().contains(re.newDesc()) && isPrefix(captured, Arrays.asList(Type.getArgumentTypes(old)))
                     && (re.returnConverted() ? !voidCb && Type.getReturnType(re.newDesc()).getSort() == Type.VOID : callbackFits(voidCb, re.newDesc()))
                     && captured.size() <= re.argMap().size()) {
-                return Outcome.remap(prefix + TargetRemap.renamed(owner, name) + re.newDesc(), re);
+                return Outcome.remap(prefix + TargetRemap.renamed(owner, name, idx.allSupers(owner)) + re.newDesc(), re);
             }
         }
         if (old == null) {
