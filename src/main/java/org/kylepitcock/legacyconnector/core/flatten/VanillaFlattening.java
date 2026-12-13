@@ -404,6 +404,10 @@ public final class VanillaFlattening {
     /** Modern item for a legacy vanilla item (or block-item) name and metadata/damage. */
     public static synchronized Item item(String legacyName, int meta) {
         String name = modernised(legacyName);
+        // the game's flattening tables name damage values up to a few hundred; above that only the potion's splash bit (0x4000) can change the item. A mod that
+        // builds a stack for every damage value 0..32766 (Caveworld's SubItemHelper, for each item without creative subtypes) ran the data fixers over
+        // millions of distinct values at start-up (minutes, the first launch of an empty cache)
+        if (meta > 1024) meta = 1024 | (meta & 0x4000);
         int key = (name.hashCode() * 31) ^ meta;
         Item cached = ITEMS.get(key);
         if (cached != null) return cached;
