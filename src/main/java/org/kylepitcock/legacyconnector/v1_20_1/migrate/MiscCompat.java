@@ -105,7 +105,15 @@ public final class MiscCompat {
     }
 
     public static int getMaxDamage(Item item) {
-        return item.getDefaultInstance().getMaxDamage();
+        // Read the component, never the stack: ItemStack.getMaxDamage() may be hooked by the mod to call back into this
+        // (a mod's own getMaxDamage(ItemStack) override calling Item.getMaxDamage() looped forever, #531).
+        return maxDamage(item.components());
+    }
+
+    /** The {@code MAX_DAMAGE} component of an item's prototype components, 0 when it has none. */
+    public static int maxDamage(net.minecraft.core.component.DataComponentMap components) {
+        Integer max = components.get(net.minecraft.core.component.DataComponents.MAX_DAMAGE);
+        return max == null ? 0 : max;
     }
 
     public static net.minecraft.world.phys.AABB newAabb(BlockPos a, BlockPos b) {
