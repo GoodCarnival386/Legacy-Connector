@@ -40,6 +40,21 @@ public final class DeferredGenWrites {
         }
     }
 
+    /** The attach step of a stand-in tile entity, made for a block; skipped when another block was written at the position after it. */
+    private record StandInAttach(Consumer<BlockEntity> attach, net.minecraft.world.level.block.Block block) implements Consumer<BlockEntity> {
+        @Override
+        public void accept(BlockEntity be) {
+            attach.accept(be);
+        }
+    }
+
+    /** Whether a later write put another block at the position of this attach step: its stand-in belongs to that block, not to the one placed now. */
+    private static boolean supersededAttach(ServerLevel level, Write w) {
+        if (!(w.attach instanceof StandInAttach own)) return false;
+        BlockState pending = pendingState(level, w.pos);
+        return pending != null && pending.getBlock() != own.block();
+    }
+
     /** The block a deferred write will place, per position (what a populator that reads the block back sees). */
     private static final Map<ServerLevel, Map<BlockPos, BlockState>> STATES = new ConcurrentHashMap<>();
     /** Stand-ins for the tile entities of deferred blocks, per position. */
@@ -181,7 +196,7 @@ public final class DeferredGenWrites {
         long durable=intercepted?org.kylepitcock.legacyconnector.vb1_7_3.BetaDeferredGenData.of(level).record(key,state,true):0;
         Object raced = tiles.putIfAbsent(key, made);
         if (raced != null){if(reserved){org.kylepitcock.legacyconnector.vb1_7_3.BetaDeferredGenData.of(level).accepted(durable);COUNT.decrementAndGet();}return raced;}
-        add(level, new Write(key, null, -1, attach,intercepted,durable));
+        add(level, new Write(key, null, -1, attach == null || intercepted ? attach : new StandInAttach(attach, state.getBlock()), intercepted, durable));
         return made;
         }catch(RuntimeException|Error error){if(reserved)COUNT.decrementAndGet();throw error;}
     }
@@ -401,6 +416,7 @@ public final class DeferredGenWrites {
             if(w.durable!=0){applyIntercepted(level,region,w,net.minecraft.world.level.ChunkPos.asLong(chunkX,chunkZ));continue;}
             try {
                 if (w.attach != null) {
+                    if (supersededAttach(level, w)) continue;
                     BlockEntity be = region.getBlockEntity(w.pos);
                     if (be != null) w.attach.accept(be);
                     Map<BlockPos, Object> tiles = TILES.get(level);
@@ -443,6 +459,7 @@ public final class DeferredGenWrites {
                     continue;
                 }
                 if (w.attach != null) {
+                    if (supersededAttach(level, w)) continue;
                     BlockEntity be = level.getBlockEntity(w.pos);
                     if (be != null) w.attach.accept(be);
                     Map<BlockPos, Object> tiles = TILES.get(level);
