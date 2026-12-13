@@ -723,3 +723,7 @@ com/github/alexthe666/citadel/server/message/PacketBufferUtils	writeItemStack	(L
 com/github/alexthe666/citadel/server/message/PacketBufferUtils	readItemStack	(Lio/netty/buffer/ByteBuf;)Lnet/minecraft/world/item/ItemStack;	CitadelCompat	readItemStack	-
 # Citadel 2.7 CustomToolMaterial takes the tag of blocks the tier cannot mine where 1.20.1 took a harvest level (vanilla levels 0 to 4)
 com/github/alexthe666/citadel/server/item/CustomToolMaterial	<init>	(Ljava/lang/String;IIFFI)V	=args	0,1,2,3,4,5,MiscCompat.incorrectBlocksForLevel@1	(Ljava/lang/String;IIFFILnet/minecraft/tags/TagKey;)V
+# PuzzlesLib 8: RegistryManager.whenOn/whenNotOn name PuzzlesLib's ModLoader, which the layer cannot (PuzzlesLibCompat; a translated mod runs as on Forge)
+fuzs/puzzleslib/api/core/v1/ModLoaderEnvironment	getModLoader	()Lfuzs/puzzleslib/api/core/v1/ModLoader;@native	PuzzlesLibCompat	modLoader	(Ljava/lang/Object;)Ljava/lang/Object;
+org/kylepitcock/legacyconnector/v1_20_1/migrate/PuzzlesLibCompat$RegistryManager	whenOn	([Lfuzs/puzzleslib/api/core/v1/ModLoader;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/PuzzlesLibCompat$RegistryManager;	PuzzlesLibCompat	whenOn	(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;
+org/kylepitcock/legacyconnector/v1_20_1/migrate/PuzzlesLibCompat$RegistryManager	whenNotOn	([Lfuzs/puzzleslib/api/core/v1/ModLoader;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/PuzzlesLibCompat$RegistryManager;	PuzzlesLibCompat	whenNotOn	(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;

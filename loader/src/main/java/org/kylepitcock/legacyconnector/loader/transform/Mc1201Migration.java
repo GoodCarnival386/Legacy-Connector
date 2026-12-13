@@ -1043,10 +1043,15 @@ public final class Mc1201Migration {
     private static boolean redirect(MethodNode m, MethodInsnNode call, Mc1201Hierarchy h, Mc1201Tables t) {
         Call rule = null;
         boolean special = call.getOpcode() == Opcodes.INVOKESPECIAL;
+        boolean nativeRow = false;
         for (String owner : h.minecraftAncestors(call.owner)) {
             if (special) rule = t.calls.get(owner + "." + call.name + call.desc + "@special");
             else rule = t.calls.get(owner + "." + call.name + call.desc + "@virtual");   // rows that must not touch super calls
             if (rule == null) rule = t.calls.get(owner + "." + call.name + call.desc);
+            if (rule == null && !special) {
+                rule = t.calls.get(owner + "." + call.name + call.desc + "@native");
+                nativeRow = rule != null;
+            }
             if (rule != null) break;
         }
         if (rule == null && special && h.reachesUnknown(call.owner)) {
@@ -1055,7 +1060,10 @@ public final class Mc1201Migration {
             rule = t.specialRuleFor(call.name, call.desc);
         }
         if (rule == null) return false;
-        if (call.getOpcode() != Opcodes.INVOKESTATIC && !special && h.declaredIn(call.owner, call.name, call.desc) == Origin.MOD) return false;
+        // a method the native 1.21.1 library still declares is a real target, so rows leave it alone; an @native row is for a method that kept its
+        // signature but answers differently for a translated mod (PuzzlesLib's loader query), on a call made through the library's own class
+        boolean nativeTarget = nativeRow && NativeClasses1201.info(call.owner) != null;
+        if (call.getOpcode() != Opcodes.INVOKESTATIC && !special && !nativeTarget && h.declaredIn(call.owner, call.name, call.desc) == Origin.MOD) return false;
         if (special && h.declaredIn(call.owner, call.name, call.desc) == Origin.MOD) return false;
         String hd = rule.helperDesc();
         if (rule.helper().startsWith("=")) {
@@ -1265,6 +1273,12 @@ public final class Mc1201Migration {
 
     private static void rewriteField(MethodNode m, FieldInsnNode f, Field rule) {
         String newName = rule.newName().equals("-") ? f.name : rule.newName();
+        String newOwner = f.owner;
+        int ownerDot = newName.lastIndexOf('.');
+        if (ownerDot > 0) {   // "Owner.NAME": the field moved to another class (PuzzlesLib's ItemTossCallback.EVENT is ItemEntityEvents.TOSS)
+            newOwner = newName.substring(0, ownerDot);
+            newName = newName.substring(ownerDot + 1);
+        }
         String newDesc = rule.newDesc().equals("-") ? f.desc : rule.newDesc();
         InsnList after = new InsnList();
         String post = rule.post();
@@ -1300,6 +1314,7 @@ public final class Mc1201Migration {
             if (!cls.contains("/")) cls = Mc1201Tables.HELPER_PACKAGE + cls;
             after.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, post.substring(dot + 1), "(" + newDesc + ")" + f.desc, false));
         }
+        f.owner = newOwner;
         f.name = newName;
         f.desc = newDesc;
         if (after.size() > 0) m.instructions.insert(f, after);

@@ -417,6 +417,19 @@ What each bridged library needed (measured with `libApiDiff` and `gap1201 -Pgap.
   that depend on Citadel start on a headless server except Ice and Fire, which next stops at its banner patterns: 1.21.1 made that registry data-driven,
   and a `DeferredRegister` on it never binds (not bridged yet). `EventReplaceBiome` (gone in 2.7) is not bridged; the mod using it still starts. Not
   checked in a game client.
+- **PuzzlesLib 8 to 21.1 (2026-12-13).** PuzzlesLib's 1.21.1 build dropped the v2 APIs that 1.20.1 mods use; the layer has stand-ins under the
+  old names. Registry v2 (`RegistryManager`, `RegistryReference`) registers through NeoForge's `DeferredRegister` on the mod's bus (spawn eggs are
+  `DeferredSpawnEggItem`s); `whenOn`/`whenNotOn` filter the next registration as before. Capability v2: a player capability is a data attachment saved
+  through the component's own `write`/`read`, and its respawn strategy (always, keep inventory, returning from the End, never) runs on
+  `PlayerEvent.Clone`; `syncToRemote` sends the component on the legacy payload channel. Network v2 (`NetworkHandlerV2`, `MessageV2`) sends every
+  message class on that channel (`legacyconnector:puzzleslib/<mod>/<context>/<class>`), with the old send targets and the 64-block default range.
+  `AdditionalAddEntityData` is NeoForge's complex spawn data, `PotionBrewingRegistry` goes to the brewing bridge (ingredient recipes, one mix per
+  matching item), `DynamicBuiltinItemRenderer` is `ReloadingBuiltInItemRenderer`, `ServerEntityLevelEvents.LOAD_V2` is `LOAD`, and
+  `ItemTossCallback.EVENT` is `ItemEntityEvents.TOSS` (its listener takes the player first; the lambda adapter swaps the two). A translated mod sees
+  Forge as its loader (`ModLoaderEnvironment.getModLoader()`), since a mod's Forge branch and its other-loader branch otherwise both ran. Two table
+  features came with it: a field row can move a field to another class (`Owner.NAME` as the new name), and an `@native` call row also rewrites a call
+  to a method the native library still declares. Not bridged: v8's `WritableMessage`, entity, block entity and level capabilities. The corpus mod
+  that uses PuzzlesLib 8 starts on a headless server; nothing was checked in a game client (no packet was sent and no player respawned).
 - **Base classes NeoForge constructs itself (2026-12-13).** A mod class that extended a Forge class only as a base (a recipe serializer extending
   `NewRegistryEvent`) failed with an `IllegalAccessError`, since NeoForge's class keeps its constructor to itself. Such a class, when it uses nothing of
   that class but the constructor, now extends the ancestor mods may construct (`HostSuperRebase1201`, one table entry so far).

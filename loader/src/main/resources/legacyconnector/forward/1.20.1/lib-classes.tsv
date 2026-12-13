@@ -881,3 +881,22 @@ net/mehvahdjukaar/moonlight/api/platform/configs/ConfigSpec	net/mehvahdjukaar/mo
 net/mehvahdjukaar/moonlight/api/item/FuelBlockItem	org/kylepitcock/legacyconnector/v1_20_1/migrate/MoonlightCompat$FuelBlockItem
 # Citadel 1.20.1 CustomArmorMaterial is gone in 2.7 (1.21.1): a stand-in base class for mods' armour materials
 com/github/alexthe666/citadel/server/item/CustomArmorMaterial	org/kylepitcock/legacyconnector/v1_20_1/migrate/CitadelCompat$CustomArmorMaterial
+# PuzzlesLib 8 (1.20.1) to 21.1 (1.21.1): the v2 registry, capability and network APIs, the spawn data hook and the brewing registry are gone: the layer's
+# copies (PuzzlesLibCompat, LegacyPuzzlesCapabilities, LegacyPuzzlesNetwork); two event types and the item renderer kept their shape under new names
+fuzs/puzzleslib/api/init/v2/RegistryManager	org/kylepitcock/legacyconnector/v1_20_1/migrate/PuzzlesLibCompat$RegistryManager
+fuzs/puzzleslib/api/init/v2/RegistryReference	org/kylepitcock/legacyconnector/v1_20_1/migrate/PuzzlesLibCompat$RegistryReference
+fuzs/puzzleslib/api/init/v2/PotionBrewingRegistry	org/kylepitcock/legacyconnector/v1_20_1/migrate/PuzzlesLibCompat$PotionBrewingRegistry
+fuzs/puzzleslib/api/entity/v1/AdditionalAddEntityData	org/kylepitcock/legacyconnector/v1_20_1/migrate/PuzzlesLibCompat$AdditionalAddEntityData
+fuzs/puzzleslib/api/capability/v2/CapabilityController	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPuzzlesCapabilities$CapabilityController
+fuzs/puzzleslib/api/capability/v2/ForgeCapabilityHelper	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPuzzlesCapabilities$ForgeCapabilityHelper
+fuzs/puzzleslib/api/capability/v2/data/CapabilityComponent	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPuzzlesCapabilities$CapabilityComponent
+fuzs/puzzleslib/api/capability/v2/data/CapabilityKey	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPuzzlesCapabilities$CapabilityKey
+fuzs/puzzleslib/api/capability/v2/data/PlayerCapabilityKey	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPuzzlesCapabilities$PlayerCapabilityKey
+fuzs/puzzleslib/api/capability/v2/data/PlayerRespawnCopyStrategy	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPuzzlesCapabilities$PlayerRespawnCopyStrategy
+fuzs/puzzleslib/api/network/v2/NetworkHandlerV2	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPuzzlesNetwork$NetworkHandlerV2
+fuzs/puzzleslib/api/network/v2/MessageDirection	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPuzzlesNetwork$MessageDirection
+fuzs/puzzleslib/api/network/v2/MessageV2	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPuzzlesNetwork$MessageV2
+fuzs/puzzleslib/api/network/v2/MessageV2$MessageHandler	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPuzzlesNetwork$MessageV2$MessageHandler
+fuzs/puzzleslib/api/client/init/v1/DynamicBuiltinItemRenderer	fuzs/puzzleslib/api/client/init/v1/ReloadingBuiltInItemRenderer
+fuzs/puzzleslib/api/event/v1/entity/ServerEntityLevelEvents$LoadV2	fuzs/puzzleslib/api/event/v1/entity/ServerEntityLevelEvents$Load
+fuzs/puzzleslib/api/event/v1/entity/player/ItemTossCallback	fuzs/puzzleslib/api/event/v1/entity/player/ItemEntityEvents$Toss
