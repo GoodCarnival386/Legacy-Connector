@@ -1363,3 +1363,7 @@ net/neoforged/fml/config/ConfigTracker	configSets	()Ljava/util/Map;	FacadeCompat
 net/neoforged/fml/config/ConfigTracker	fileMap	()Ljava/util/concurrent/ConcurrentHashMap;	FacadeCompat	fileMap	-
 net/neoforged/fml/config/IConfigSpec	acceptConfig	(Lcom/electronwill/nightconfig/core/CommentedConfig;)V	FacadeCompat	acceptConfig	-
 net/neoforged/neoforge/common/ModConfigSpec	acceptConfig	(Lcom/electronwill/nightconfig/core/CommentedConfig;)V	FacadeCompat	acceptConfig	(Lnet/neoforged/fml/config/IConfigSpec;Lcom/electronwill/nightconfig/core/CommentedConfig;)V
+# --- G10 leftovers: client search trees (LegacySearchRegistry)
+net/minecraft/client/Minecraft	getSearchTree	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySearchRegistry$Key;)Lnet/minecraft/client/searchtree/SearchTree;	LegacySearchRegistry	getSearchTree	-
+net/minecraft/client/Minecraft	populateSearchTree	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySearchRegistry$Key;Ljava/util/List;)V	LegacySearchRegistry	populateSearchTree	-
+net/minecraft/client/searchtree/SearchTree	refresh	()V	LegacySearchRegistry	refresh	-
