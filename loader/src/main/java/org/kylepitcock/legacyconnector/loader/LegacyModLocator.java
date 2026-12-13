@@ -845,6 +845,45 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             Map<LegacyVersion, byte[]> modSet = modSetDigests(legacy, bridges, crossVersion, bundledElsewhere, modernLibs, fit.fingerprint());
             Map<LegacyVersion, Map<String, ClassInfo>> peers = new EnumMap<>(LegacyVersion.class);
             Map<LegacyVersion, SynthDemand> demand = new EnumMap<>(LegacyVersion.class);
+            // Donors of versions other than 1.12.2 are translated first: the add-ons of the provider are translated against the donated API
+            // classes (a reference to a class that exists nowhere is stubbed to throw NoClassDefFoundError), and they load as a game library
+            Set<LegacyApiDonors.Donor> earlyDonors = new HashSet<>();
+            Map<String, Path> donatedLibs = new HashMap<>();
+            for (LegacyApiDonors.Donor d : donors) {
+                LegacyJar src = d.source();
+                if (src == null || src.version == LegacyVersion.V1_12_2) continue;
+                try {
+                    Path out = cacheDir.resolve("donor-" + cacheName(src, modSet.getOrDefault(src.version, new byte[0])));
+                    Path demandFile = out.resolveSibling(out.getFileName() + ".synth.txt");
+                    if (!Files.exists(out) || !Files.exists(demandFile)) {
+                        Map<String, ClassInfo> srcPeers = peers.computeIfAbsent(src.version, v -> scanPeers(transformer, legacy, v, bridges));
+                        long start = System.nanoTime();
+                        LegacyJarTransformer.Result result = transformer.transform(src, out, srcPeers);
+                        result.demand.write(demandFile);
+                        LOG.info("Legacy Connector: translated {} for {} ({} classes) in {} ms", src.fileName(), d.provider().getFileName(), result.classes,
+                                (System.nanoTime() - start) / 1_000_000);
+                    }
+                    demand.computeIfAbsent(src.version, v -> new SynthDemand()).merge(SynthDemand.read(demandFile));
+                    keep.add(out);
+                    keep.add(demandFile);
+                    Path lib = LegacyApiDonors.library(d, out, cacheDir);
+                    keep.add(lib);
+                    pipeline.addPath(lib, ModFileDiscoveryAttributes.DEFAULT, IncompatibleFileReporting.ERROR);
+                    Path merged = LegacyApiDonors.merge(d, out, cacheDir);
+                    keep.add(merged);
+                    donatedLibs.put(d.legacyId().toLowerCase(java.util.Locale.ROOT), merged);
+                    earlyDonors.add(d);
+                } catch (IOException | RuntimeException e) {
+                    String text = "{0} could not take its classes from your copy of the legacy mod: " + e;
+                    LOG.error("Legacy Connector: {}", text.replace("{0}", d.provider().getFileName().toString()), e);
+                    pipeline.addIssue(ModLoadingIssue.warning(text, d.provider().getFileName().toString()));
+                }
+            }
+            if (!donatedLibs.isEmpty()) {
+                for (var e : donatedLibs.entrySet()) modernLibs = modernLibs.withJar(e.getKey(), e.getValue());
+                transformer.modernLibraries(modernLibs);
+                modSet = modSetDigests(legacy, bridges, crossVersion, bundledElsewhere, modernLibs, fit.fingerprint());
+            }
             List<RiskyMods.Entry> risky = new ArrayList<>();
             int uncached = 0;
             Map<LegacyJar, Path> proofScratch = new java.util.IdentityHashMap<>();
@@ -1029,7 +1068,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             // classes go into a copy of the provider jar, which loads in its place
             for (LegacyApiDonors.Donor d : donors) {
                 LegacyJar src = d.source();
-                if (src == null) continue;
+                if (src == null || earlyDonors.contains(d)) continue;
                 try {
                     Path out = cacheDir.resolve("donor-" + cacheName(src, modSet.getOrDefault(src.version, new byte[0])));
                     Path demandFile = out.resolveSibling(out.getFileName() + ".synth.txt");

@@ -74,3 +74,19 @@ Everything unmapped must return a safe value and be listed once in the report.
 - Aliasing `ConfigItems`/`ConfigBlocks` fields onto Thaumaturge items: a TC4 `itemResource` is one item with metadata values; the 1.7.10 shim has no alias from one legacy item with metadata to many modern items (only `Item.mcc$vanilla`, one item). Needs a core feature (per-metadata alias table on the legacy item), then a table `itemResource meta -> thaumaturge item`.
 - Running the donor-listed TC4 internals (`thaumcraft/common/**`): they need TC4's own preInit (`Config.initItems`), which would register a second Thaumcraft.
 - Research entries of add-ons in Thaumaturge's book (its research registry is data driven but entries need stages, requirements, icons; a generator is a project of its own).
+
+## Addon acceptance (headless server, Thaumaturge 1.1.1 + Curios 9.5.1 + Lithostitched + provider + your Thaumcraft 4.2.3.5 in mods/1.7.10/api/)
+
+Two defects found and fixed on the way (loader, commit "provider donors of 1.7.10 and older versions become a game library"):
+1. Donated classes merged into the native provider's jar were not seen by the legacy add-ons; the add-ons also had been translated while `thaumcraft.api.*` existed nowhere, so `AbsentDependencyStubber` replaced the first reference by `throw new NoClassDefFoundError`. Donors of versions other than 1.12.2 are now translated first, loaded as a game library (`apilib-<id>-*.jar`) and counted as the provider's classes (`ModernLibraries.withJar`) when the add-ons are translated.
+2. `MissingLegacyApi` warned about "missing" API classes that a donor supplies.
+
+| Addon | thaumcraft refs (api / all) | Result |
+|---|---|---|
+| Witchery 0.24.1 | 55 / 55 | links and loads (api only); no bridge recipes (it registers none through the API at load) |
+| Automagy 0.28.2 | 200 / 580 | API resolves now; preInit fails at `thaumcraft.common.config.Config` / `ItemHandMirror` (internal) |
+| Forbidden Magic 0.575 | 160 / 257 | same: `ConfigItems.itemResource` is null (internal) |
+| Thaumic Exploration 1.1-53 | 161 / 359 | preInit fails at `thaumcraft.common.blocks.JarStepSound` (internal) |
+| Thaumic Horizons, Thaumic Tinkerer, Thaumic Energistics | 222, 174, 138 / 623, 424, 283 | not run (same internals) |
+
+So in library mode only add-ons that stay on `thaumcraft.api` work today. Add-ons that touch `thaumcraft.common.*` need the internals bridge (item/block aliasing of `ConfigItems`/`ConfigBlocks`, `ItemWandCasting`), listed under "Not done". Not tested in a client.
