@@ -351,6 +351,24 @@ public final class MiscCompat {
         return ContainerHelper.saveAllItems(tag, items, alwaysPutTag, MigrateContext.provider());
     }
 
+    // ------------------------------------------------------------------ worldgen key helpers (1.20.1 parsed the name: "mymod:feature" kept its namespace)
+
+    private static net.minecraft.resources.ResourceLocation legacyLocation(String name) {
+        return net.minecraft.resources.ResourceLocation.parse(name);   // no ':' -> minecraft, as both versions did
+    }
+
+    public static net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.placement.PlacedFeature> placedFeatureKey(String name) {
+        return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.PLACED_FEATURE, legacyLocation(name));
+    }
+
+    public static net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>> configuredFeatureKey(String name) {
+        return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.CONFIGURED_FEATURE, legacyLocation(name));
+    }
+
+    public static net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool> templatePoolKey(String name) {
+        return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.TEMPLATE_POOL, legacyLocation(name));
+    }
+
     public static <T extends SavedData> T computeIfAbsent(DimensionDataStorage storage, Function<CompoundTag, T> loader, Supplier<T> factory, String name) {
         return storage.computeIfAbsent(new SavedData.Factory<>(factory, (tag, provider) -> {
             MigrateContext.remember(provider);

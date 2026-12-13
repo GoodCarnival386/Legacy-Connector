@@ -278,6 +278,18 @@ public final class HolderCompat {
                         };
                     }
                     try {
+                        java.util.Optional<? extends net.minecraft.core.Registry<Enchantment>> present = MigrateContext.registries().registry(Registries.ENCHANTMENT);
+                        if (present.isEmpty() && args == null) {
+                            // before the first datapack load (mod construction, config loading) 1.21.1 has no enchantment registry yet; 1.20.1 code that
+                            // only lists the enchantments there (a config's choice list) sees none instead of failing to construct
+                            switch (name) {
+                                case "iterator": return java.util.Collections.emptyIterator();
+                                case "stream": return java.util.stream.Stream.empty();
+                                case "keySet", "registryKeySet", "entrySet": return java.util.Set.of();
+                                case "size": return 0;
+                                default: break;
+                            }
+                        }
                         net.minecraft.core.Registry<Enchantment> real = MigrateContext.registries().registryOrThrow(Registries.ENCHANTMENT);
                         if (args != null && args.length == 1) {
                             ResourceLocation id = idOf(args[0]);

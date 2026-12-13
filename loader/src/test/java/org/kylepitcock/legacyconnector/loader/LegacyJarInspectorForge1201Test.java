@@ -136,6 +136,17 @@ class LegacyJarInspectorForge1201Test {
                 "An ambiguous placeholder owner must not assign the dependency to either mod");
     }
 
+    /** A malformed Minecraft range without brackets that names 1.20.1 ("1.19,1.20.1,"): Forge accepted it, the jar is a 1.20.1 mod. */
+    @Test
+    void bareCommaListNaming1201IsA1201Jar() {
+        int[] v1201 = {1, 20, 1};
+        assertTrue(LegacyJarInspector.rangeContains("1.19,1.20.1,", v1201));
+        assertTrue(LegacyJarInspector.rangeContains("1.20.1", v1201));
+        assertTrue(LegacyJarInspector.rangeContains("[1.20,1.21)", v1201));
+        org.junit.jupiter.api.Assertions.assertFalse(LegacyJarInspector.rangeContains("1.19,1.19.2", v1201));
+        org.junit.jupiter.api.Assertions.assertFalse(LegacyJarInspector.rangeContains("[1.19,1.20)", v1201));
+    }
+
     // --- multi-loader jars: a neoforge.mods.toml without a Minecraft pin (C9) ---
 
     private static byte[] modClass(String name, String annotationDesc, String referencedInternalName) {

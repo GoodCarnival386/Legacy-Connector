@@ -67,7 +67,64 @@ public class FMLJavaModLoadingContext extends FMLJavaModLoadingContextBase {
             });
         }
         flushEarly();
-        return ModLoadingContext.get().getActiveContainer().getEventBus();
+        IEventBus bus = ModLoadingContext.get().getActiveContainer().getEventBus();
+        return bus != null ? bus : busOfCallingMod();
+    }
+
+    private static IEventBus busOfCallingMod() {
+        ModContainer c = callingModContainer();
+        return c == null ? null : c.getEventBus();
+    }
+
+    /**
+     * The container of the mod that is running when FML has no active one (NeoForge then answers with the {@code minecraft} container): a language provider
+     * that clears the context before it constructs the mod (Scalable Cats Force reads a Scala object's {@code MODULE$}, running its initializer, after
+     * clearing it; Forge's build kept it set). The outermost mod on the call stack is the one Forge would have answered: the mod being constructed, also
+     * when the call comes from a library it runs. Null when no mod is on the stack.
+     */
+    public static ModContainer callingModContainer() {
+        Map<String, ModContainer> byModule = containersByModule();
+        if (byModule == null) return null;
+        ModContainer[] outermost = new ModContainer[1];
+        StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).forEach(f -> {
+            ModContainer c = byModule.get(f.getDeclaringClass().getModule().getName());
+            if (c != null) outermost[0] = c;
+        });
+        return outermost[0];
+    }
+
+    /** Mod containers by module name; built once the {@link ModList} holds its containers (they never change after that). */
+    private static volatile Map<String, ModContainer> containersByModule;
+
+    private static Map<String, ModContainer> containersByModule() {
+        Map<String, ModContainer> byModule = containersByModule;
+        if (byModule != null) return byModule;
+        ModList list = ModList.get();
+        if (list == null || list.getModContainerById("minecraft").isEmpty()) return null;   // the list exists before its containers are set
+        byModule = new java.util.HashMap<>();
+        String self = FMLJavaModLoadingContext.class.getModule().getName();   // the layer: its lifecycle code calls into mods, it is never the asker
+        for (var info : list.getMods()) {
+            if (info.getModId().equals("minecraft") || info.getModId().equals("neoforge")) continue;
+            String module = info.getOwningFile() == null ? null : info.getOwningFile().moduleName();
+            if (module == null || module.equals(self)) continue;
+            Map<String, ModContainer> target = byModule;
+            list.getModContainerById(info.getModId()).ifPresent(c -> { if (c.getEventBus() != null) target.putIfAbsent(module, c); });
+        }
+        containersByModule = byModule = Map.copyOf(byModule);
+        return byModule;
+    }
+
+    /** {@code ModLoadingContext.getActiveContainer()} of a 1.20.1 mod: the {@code minecraft} fallback is replaced by the calling mod when there is one. */
+    public static ModContainer activeContainer(ModLoadingContext context) {
+        ModContainer c = context.getActiveContainer();
+        if (c != null && !"minecraft".equals(c.getModId())) return c;
+        ModContainer calling = callingModContainer();
+        return calling != null ? calling : c;
+    }
+
+    /** {@code ModLoadingContext.getActiveNamespace()} of a 1.20.1 mod, with the same fallback. */
+    public static String activeNamespace(ModLoadingContext context) {
+        return activeContainer(context).getNamespace();
     }
 
     /** Forge 1.20.1's return type (NeoForge's {@code FMLModContainer}): every Java mod's container is one, translated mods included. */

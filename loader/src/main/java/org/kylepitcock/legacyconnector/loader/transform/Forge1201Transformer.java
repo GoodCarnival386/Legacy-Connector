@@ -876,8 +876,11 @@ public final class Forge1201Transformer {
             result.notes.add("Palladium loot-pool Gson deserialization migrated to NeoForge 1.21.1 loot codecs: "
                     + palladiumLootChanges + " manager class(es)");
         }
-        if (ownUnit) {
-            // an isolated library next to its native build registers the same ids as the native one: its deferred registers are not attached to the bus
+        {
+            // an isolated library next to its native build registers the same ids as the native one: its deferred registers are not attached to the bus.
+            // Every other jar: Forge 1.20.1 let a mod attach one DeferredRegister twice (it warned about the doubled entries), NeoForge throws; the second
+            // attach is skipped (registerOnce).
+            String target = ownUnit ? "skipIsolatedRegister" : "registerOnce";
             for (ClassNode node : nodes) {
                 for (MethodNode m : node.methods) {
                     if (m.instructions == null) continue;
@@ -885,7 +888,7 @@ public final class Forge1201Transformer {
                         if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.name.equals("register") && mi.desc.equals("(Lnet/neoforged/bus/api/IEventBus;)V")
                                 && mi.owner.startsWith("net/neoforged/neoforge/registries/DeferredRegister") && mi.getOpcode() != org.objectweb.asm.Opcodes.INVOKESTATIC) {
                             m.instructions.set(mi, new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, "legacyconnector/v1_20_1/ForgeApi1201",
-                                    "skipIsolatedRegister", "(Lnet/neoforged/neoforge/registries/DeferredRegister;Lnet/neoforged/bus/api/IEventBus;)V", false));
+                                    target, "(Lnet/neoforged/neoforge/registries/DeferredRegister;Lnet/neoforged/bus/api/IEventBus;)V", false));
                         }
                     }
                 }

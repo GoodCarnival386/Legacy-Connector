@@ -183,6 +183,16 @@ public final class ForgeApiTail1201 {
 
     // ---- fml event bus subscriber: Bus.bus() was a supplier of the bus
 
+    /** {@code ModLoadingContext.getActiveContainer()}: a language provider that cleared the context while the mod runs answers with the calling mod. */
+    public static net.neoforged.fml.ModContainer activeContainer(net.neoforged.fml.ModLoadingContext context) {
+        return legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(context);
+    }
+
+    /** {@code ModLoadingContext.getActiveNamespace()}, with the same fallback. */
+    public static String activeNamespace(net.neoforged.fml.ModLoadingContext context) {
+        return legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeNamespace(context);
+    }
+
     public static java.util.function.Supplier<net.neoforged.bus.api.IEventBus> busBus(net.neoforged.fml.common.EventBusSubscriber.Bus bus) {
         if (bus == net.neoforged.fml.common.EventBusSubscriber.Bus.MOD) {
             return () -> net.neoforged.fml.ModLoadingContext.get().getActiveContainer().getEventBus();

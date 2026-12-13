@@ -16,7 +16,8 @@ not only a library of another) it builds an isolated server directory `run-corpu
 removed and the start repeats (the "iteration" of the result), so one start measures N mods in about the time of 2-4 starts. A start that fails without naming a
 mod is bisected. --batch 1 (default) is the cleanest signal (a failure is always that mod's), batches are faster.
 
-Result: <out>/results.json, one record per seed mod: status loads | fails | missing-dep (a required mod is not in the jar dirs, not a layer defect) | stuck,
+Result: <out>/results.json, one record per seed mod: status loads | fails | missing-dep (a required mod is not in the jar dirs, not a layer defect) | stuck |
+skipped (FML skipped the jar, or the layer left it out with a "Legacy Connector skipped" line),
 `phase`, `cause` (the FML error lines), `trace` (the first lines of the exception), `content` (blocks, items, entities, block entity types registered) when it
 loaded, `warn` (counts of notable log lines of a single-mod start). Logs of every start are kept in <out>/logs. Group the causes with
 tools/dev/classify_runtime_1201.py <out>/results.json (the one-command measurement is in tools/dev/agent-tasks/1201-gaps.md).
@@ -1059,6 +1060,16 @@ def main():
                     mine = [i for i in index[s]["ids"] if i in held]
                     if mine and not why:
                         rec[s] = {"status": "fails", "phase": "contained", "cause": held[mine[0]], "trace": trace_for(text, mine[0]), "iteration": it + 1, "mod": mine[0]}
+                        continue
+                    # FML skipped the jar itself ("Skipping jar ... is for Minecraft Forge or an older version"): the layer did not take it as a 1.20.1
+                    # mod (an unrecognised mods.toml), so it neither loaded nor failed; it was absent
+                    if re.search(r"Skipping jar\. File [^\n]*[\\/]" + re.escape(s.name) + r" ", text):
+                        rec[s] = {"status": "skipped", "cause": "not recognised as a 1.20.1 mod: FML skipped the jar", "iteration": it + 1}
+                        continue
+                    # the layer itself left the jar out (a library conflict, an engine mod...): its own report line says why
+                    m = re.search(r"Legacy Connector skipped " + re.escape(s.name) + r": ([^\n]*)", text)
+                    if m:
+                        rec[s] = {"status": "skipped", "cause": m.group(1).strip()[:300], "iteration": it + 1}
                         continue
                     # a lone seed whose start crashed with an exception failed (stuck = no exception: a hang or a timeout)
                     r = {"status": ("fails" if crash_cause(text) else "stuck") if why else "loads", "iteration": it + 1}

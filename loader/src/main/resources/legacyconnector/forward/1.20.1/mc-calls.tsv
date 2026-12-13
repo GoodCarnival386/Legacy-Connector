@@ -1405,3 +1405,7 @@ net/minecraft/advancements/critereon/ItemUsedOnLocationTrigger	<init>	(Lnet/mine
 # ATM 9 deep dive: AbstractWidget.renderTexture is gone in 1.21.1 (Forge sliders and mod widgets call it)
 net/minecraft/client/gui/components/AbstractWidget	renderTexture	(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/resources/ResourceLocation;IIIIIIIII)V	Round7ClientCompat	widgetRenderTexture
 net/minecraft/world/item/alchemy/PotionBrewing	<init>	()V	LegacyBrewing	newBrewing	-
+# 1.20.1's worldgen key helpers parsed the name (new ResourceLocation(name): "mymod:trees_walnut" kept its namespace); 1.21.1's take a bare path (withDefaultNamespace) and throw on ':'
+net/minecraft/data/worldgen/placement/PlacementUtils	createKey	(Ljava/lang/String;)Lnet/minecraft/resources/ResourceKey;	MiscCompat	placedFeatureKey	-
+net/minecraft/data/worldgen/features/FeatureUtils	createKey	(Ljava/lang/String;)Lnet/minecraft/resources/ResourceKey;	MiscCompat	configuredFeatureKey	-
+net/minecraft/data/worldgen/Pools	createKey	(Ljava/lang/String;)Lnet/minecraft/resources/ResourceKey;	MiscCompat	templatePoolKey	-

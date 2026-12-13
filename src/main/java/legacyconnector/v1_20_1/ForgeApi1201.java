@@ -249,7 +249,25 @@ public final class ForgeApi1201 {
      * build does not have. The copy's own entries are the native build's (renamed or removed ones too: no duplicate 1.20.1 content).
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
+    private static final java.util.Set<net.neoforged.neoforge.registries.DeferredRegister<?>> ATTACHED_REGISTERS =
+            java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+
+    /**
+     * {@code DeferredRegister.register(IEventBus)} of a 1.20.1 mod. Forge attached a register as often as the mod asked (a second attach doubled the
+     * entries and Forge warned about each); NeoForge throws "Cannot register DeferredRegister to more than one event bus" and the mod fails to construct.
+     * The second attach is skipped.
+     */
+    public static void registerOnce(net.neoforged.neoforge.registries.DeferredRegister<?> register, net.neoforged.bus.api.IEventBus bus) {
+        if (!ATTACHED_REGISTERS.add(register)) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registries").info("Deferred register {} of {} attached a second time: skipped (Forge 1.20.1 allowed it)",
+                    register.getRegistryKey().location(), register.getNamespace());
+            return;
+        }
+        register.register(bus);
+    }
+
     public static void skipIsolatedRegister(net.neoforged.neoforge.registries.DeferredRegister<?> register, net.neoforged.bus.api.IEventBus bus) {
+        if (!ATTACHED_REGISTERS.add(register)) return;
         bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, net.neoforged.neoforge.registries.RegisterEvent.class, event -> {
             if (!event.getRegistryKey().equals(register.getRegistryKey())) return;
             net.minecraft.core.Registry<?> registry = event.getRegistry();

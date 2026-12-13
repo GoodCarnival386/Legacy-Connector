@@ -161,6 +161,32 @@ fails 33. Not yet tested in a game client.
   (R21 verified: no saved-data cast) stopped 16 s after Done: the Ars copy's `EventQueue.serverTick` cast the native build's tome data to the copy's
   class. That handler sits in an `@EventBusSubscriber` class, which NeoForge's automatic subscriber registers, so R18's run-time check never saw it.
   A copy whose native build is installed loses its game-bus subscriber annotations at translation (mod-bus ones stay). Generic.
+- **R23 worldgen key helpers** (mc-calls rows to `MiscCompat.placedFeatureKey/configuredFeatureKey/templatePoolKey`). 1.20.1's
+  `PlacementUtils/FeatureUtils/Pools.createKey(String)` built `new ResourceLocation(name)` (a `mod:` prefix kept its namespace); 1.21.1's use
+  `withDefaultNamespace` and throw on `:` (Caupona: `minecraft:caupona:trees_walnut`, mod construction failed). Found by scanning the 1.21.1
+  `data/worldgen` classes for public static `(String)` key helpers with `withDefaultNamespace` (Carvers/ProcessorLists are private). Generic.
+- **R24 a DeferredRegister attached twice** (`ForgeApi1201.registerOnce`, all translated jars). Forge 1.20.1 let a mod attach one register twice
+  (it warned about the doubled entries); NeoForge throws "Cannot register DeferredRegister to more than one event bus" (Maiden's Merrymaking
+  registers one local twice). The second attach is skipped and logged. Test `RegisterOnce1201Test`. Generic.
+- **R25 enchantment listing before the first datapack load** (`HolderCompat.lazyEnchantmentRegistry`). 1.21.1 has no enchantment registry
+  during mod construction (it is a datapack registry); a 1.20.1 config that lists the enchantments there (JER) failed to construct. The facade's
+  iterator/stream/keySet/size answer empty until the registry exists; other calls still throw. Generic.
+- **R26 1.20.1 jars the layer did not recognise** (`LegacyJarInspector`). Scala mods (`modLoader="kotori_scala"`: Advanced Generators, BdLib) and
+  a malformed bare Minecraft range (`"1.19,1.20.1,"`, Chimes; Forge accepted any bracketless spec) were left to FML, which skipped them, so they
+  never loaded. The Scala language provider has a native NeoForge build (Scalable Cats Force) that keeps the loader name; a bracketless list
+  naming 1.20/1.20.1 counts as 1.20.1. Test `bareCommaListNaming1201IsA1201Jar`. The runner reported such seeds as "loads"; it now records
+  `skipped` when FML skipped the jar. Generic.
+- **R27 1.20.1 Scala mods and the legacy Scala libraries** (`BundledLibraries`). Once recognised, the Scala mods were skipped again: the usage scan
+  counted their `scala/` references as a need for the 1.7.10/1.12.2 Scala 2.11 group, which clashes with Scalable Cats Force's Scala 2.13. A 1.20.1
+  jar takes its Scala from the pack's language provider, so it no longer asks for that group. The runner also records the layer's own
+  "Legacy Connector skipped <jar>: <reason>" lines as `skipped` with that reason. Generic.
+- **R28 a language provider that clears the loading context** (`FMLJavaModLoadingContext.getModEventBus`, forge-call rewrites of
+  `ModLoadingContext.getActiveContainer/getActiveNamespace` to `ForgeApiTail1201`). Scalable Cats Force clears the active container before it reads the
+  Scala object's `MODULE$` (which runs the mod's initializer), so `getModEventBus()` was null (BdLib's `RegistryManager.init` NPE) and
+  `getActiveContainer()` answered `minecraft` (BdLib keyed its registries to it: Advanced Generators registered 0 blocks). With no container, or the
+  `minecraft` fallback, the answer is now the outermost mod on the call stack (the layer, `minecraft` and `neoforge` excluded): the mod being
+  constructed, also when a library it runs asks. Pass 30: Advanced Generators 26 blocks / 46 items / 26 block entity types; its 5 loot table errors
+  are the IC2 EU output blocks it registers only with IC2 present. Generic.
 - **Runner**: a failed datapack load ("can't proceed", the server idles afterwards) now ends the start at once and is blamed on the mod named in its
   own exception (not on the mixin warnings earlier in the log); pack starts copy the previous start's `config/` (a pack's later launches find the
   configs its first launch wrote: native Runelic/Bookshelf/Prickle race to create `runelic.json` on parallel datapack workers when the folder is empty,
