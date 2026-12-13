@@ -61,6 +61,13 @@ public enum LegacyVersion {
      */
     V1_2_5("1.2.5", "legacyconnector/v1_6_4/", "legacyconnector_synth/v1_4_7/"),
     /**
+     * Minecraft 1.11.2 (Forge 13.20.x), a SOURCE version only: such a jar is translated as {@link #V1_12_2} ({@link LegacyJar#sourceVersion} records it, its
+     * {@code version} stays 1.12.2) and additionally reads the tables of {@code legacyconnector/forward/1.11.2/} (class renames, bridge methods for old-signature
+     * overrides, call redirects for {@code GameRegistry.register} and code recipes) and the 1.11.2 MCP names for the SRG ids 1.12.2 lacks
+     * ({@code McpMappings#forSource}). Nothing links against a "1.11.2 shim": the prefixes are the 1.12.2 ones. Last, so the other versions keep their ordinals.
+     */
+    V1_11_2("1.11.2", "legacyconnector/v1_12_2/", "legacyconnector_synth/v1_12_2/"),
+    /**
      * Minecraft 1.7.2 (Forge 10.12.x), a SOURCE version only: its jars have the code shape of 1.7.10 jars and are hosted on the 1.7.10 shim as they are ({@link LegacyJar#version} is
      * {@link #V1_7_10}, {@link LegacyJar#sourceVersion} is this). There is no 1.7.2 shim; the few members 1.7.10 removed or changed live on the 1.7.10 shim ({@link Mc172Jars}).
      * Last, so the other versions keep their ordinals.
@@ -122,6 +129,7 @@ public enum LegacyVersion {
 
     /** The family whose shim this version's jars link against (1.5.2 and 1.6.4 use the 1.7.10 one), or null when it has its own shim. */
     public LegacyVersion forward() {
+        if (this == V1_11_2) return V1_12_2;
         return this == V1_4_7 || this == V1_5_2 || this == V1_6_4 || this == V1_2_5 || this == V1_7_2 ? V1_7_10 : null;
     }
 
