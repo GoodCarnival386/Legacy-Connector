@@ -165,6 +165,7 @@ public final class EventBridge1710 {
         // before anything else reads the ore dictionary with the new tags
         gameBus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,
                 (net.neoforged.neoforge.event.TagsUpdatedEvent e) -> OreDictBridge.tagsChanged());
+        DimensionHooks1710.register(gameBus);
         // ---- FML bus: ticks
         gameBus.addListener((ServerTickEvent.Pre e) -> {
             if (wants(fml(), TickEvent.ServerTickEvent.class)) fml().post(new TickEvent.ServerTickEvent(TickEvent.Phase.START));

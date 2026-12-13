@@ -173,18 +173,9 @@ public final class NativeLibraries1201 {
     }
 
     static void parseDependencies(String toml, Map<String, Boolean> out) {
-        String[] blocks = toml.split("(?m)^\\s*\\[\\[dependencies\\.");
-        for (int i = 1; i < blocks.length; i++) { // [0] is the text before the first dependency table (the [[mods]] ids)
-            String block = blocks[i];
-            int end = block.indexOf("[[");
-            if (end >= 0) block = block.substring(0, end);
-            Matcher m = MOD_ID.matcher(block);
-            if (!m.find()) continue;
-            String id = m.group(1).toLowerCase(Locale.ROOT);
-            if (id.equals("forge") || id.equals("minecraft") || id.equals("neoforge")) continue;
-            boolean mandatory = block.matches("(?s).*mandatory\\s*=\\s*true.*") || block.matches("(?s).*type\\s*=\\s*\"required\".*");
-            out.merge(id, mandatory, (a, b) -> a || b);
-        }
+        ModsToml.dependencies(toml).forEach((id, mandatory) -> {
+            if (!id.equals("forge") && !id.equals("minecraft") && !id.equals("neoforge")) out.merge(id, mandatory, (x, y) -> x || y);
+        });
     }
 
     /**
@@ -248,11 +239,7 @@ public final class NativeLibraries1201 {
                         if (name.equals("META-INF/mods.toml")) {
                             // only the [[mods]] blocks name the jar's own mods (the dependency blocks list other ids)
                             String toml = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-                            for (String block : toml.split("(?m)^\\s*\\[\\[")) {
-                                if (!block.startsWith("mods]]")) continue;
-                                Matcher m = MOD_ID.matcher(block);
-                                if (m.find()) ids.add(m.group(1).toLowerCase(Locale.ROOT));
-                            }
+                            for (String id : ModsToml.modIds(toml)) ids.add(id.toLowerCase(Locale.ROOT));
                         } else if (name.endsWith(".class") && !name.startsWith("META-INF/")) {
                             String[] parts = name.split("/");
                             if (parts.length >= 4) roots.add(parts[0] + "/" + parts[1] + "/" + parts[2] + "/");
@@ -268,7 +255,6 @@ public final class NativeLibraries1201 {
         return out;
     }
 
-    private static final Pattern MOD_ID = Pattern.compile("modId\\s*=\\s*\"([^\"]+)\"");
 
     /**
      * Messages for 1.20.1 mods that require a library of the table which the pack has neither as a 1.21.1 build nor as a 1.20.1 jar: FML would only say
