@@ -82,6 +82,13 @@ public class Legacy1122PlainBlock extends net.minecraft.world.level.block.Block 
     }
 
     @Override
+    public void handlePrecipitation(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.biome.Biome.Precipitation precipitation) {
+        Legacy1122BlockCore c = core;
+        if (c == null) super.handlePrecipitation(state, level, pos, precipitation);
+        else c.handlePrecipitation(state, level, pos, precipitation);
+    }
+
+    @Override
     protected void attack(BlockState state, Level level, BlockPos pos, Player player) {
         Legacy1122BlockCore c = core;
         if (c == null) super.attack(state, level, pos, player);
@@ -331,13 +338,6 @@ public class Legacy1122PlainBlock extends net.minecraft.world.level.block.Block 
     }
 
     @Override
-    public void handlePrecipitation(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.biome.Biome.Precipitation precipitation) {
-        Legacy1122BlockCore c = core;
-        if (c == null) super.handlePrecipitation(state, level, pos, precipitation);
-        else c.handlePrecipitation(state, level, pos, precipitation);
-    }
-
-    @Override
     public float getEnchantPowerBonus(BlockState state, LevelReader level, BlockPos pos) {
         Legacy1122BlockCore c = core;
         return c == null ? super.getEnchantPowerBonus(state, level, pos) : c.getEnchantPowerBonus(state, level, pos);
@@ -466,6 +466,11 @@ public class Legacy1122PlainBlock extends net.minecraft.world.level.block.Block 
     @Override
     public ItemInteractionResult mcc$super$useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         return super.useItemOn(stack, state, level, pos, player, hand, hit);
+    }
+
+    @Override
+    public void mcc$super$handlePrecipitation(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.biome.Biome.Precipitation precipitation) {
+        super.handlePrecipitation(state, level, pos, precipitation);
     }
 
     @Override
@@ -641,11 +646,6 @@ public class Legacy1122PlainBlock extends net.minecraft.world.level.block.Block 
     @Override
     public BlockState mcc$super$rotate(BlockState state, LevelAccessor level, BlockPos pos, net.minecraft.world.level.block.Rotation rotation) {
         return super.rotate(state, level, pos, rotation);
-    }
-
-    @Override
-    public void mcc$super$handlePrecipitation(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.biome.Biome.Precipitation precipitation) {
-        super.handlePrecipitation(state, level, pos, precipitation);
     }
 
     @Override

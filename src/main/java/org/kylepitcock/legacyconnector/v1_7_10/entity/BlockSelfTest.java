@@ -348,6 +348,7 @@ public final class BlockSelfTest {
                 player.closeContainer();
             } catch (RuntimeException | LinkageError ex) {
                 PROBLEMS.putIfAbsent(name, "activation threw " + describe(ex));
+                org.kylepitcock.legacyconnector.core.report.ProbeCommand.selfTestBlock("block-" + name, level, pos, "activation threw " + describe(ex));
             } finally {
                 activationName = null;
             }
@@ -378,10 +379,10 @@ public final class BlockSelfTest {
         StringBuilder ib = new StringBuilder();
         itemProblems.forEach((k, v) -> ib.append("\n  ").append(k).append(": ").append(v));
         LOG.info("ITEM SELF TEST: {} items with problems{}", itemProblems.size(), ib);
-        LOG.info("TAB SELF TEST:{}", org.kylepitcock.legacyconnector.v1_7_10.bridge.CreativeTabBridge.mcc$selfTest());
-        LOG.info("TOOLTIP SELF TEST:{}", tooltipSweep());
-    }
-
+        LOG.info("TAB SELF TEST:{}", org.kylepitcock.legacyconnector.v1_7_10.bridge.CreativeTabBridge.mcc$selfTest());
+        LOG.info("TOOLTIP SELF TEST:{}", tooltipSweep());
+    }
+
     /**
      * The tooltip of every mod item, with and without advanced tooltips: a tab build (and the item test above) never computes tooltips, so an
      * {@code addInformation} that calls {@code super} and came back to itself through the adapter (Caveworld's lumbering axe, a StackOverflowError

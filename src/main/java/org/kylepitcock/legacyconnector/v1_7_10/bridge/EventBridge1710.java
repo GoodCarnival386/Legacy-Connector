@@ -157,6 +157,7 @@ public final class EventBridge1710 {
     }
 
     public static void register(IEventBus gameBus) {
+        CustomItemEntities1710.register(gameBus);
         // the legacy ore names learn the modern ore blocks once the tags are there
         gameBus.addListener(net.neoforged.bus.api.EventPriority.LOW,
                 (net.neoforged.neoforge.event.TagsUpdatedEvent e) -> OreDictBridge.publishModernOres());
@@ -237,7 +238,11 @@ public final class EventBridge1710 {
         });
         gameBus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent e) -> {
             if (wants(fml(), PlayerEvent.PlayerChangedDimensionEvent.class)) {
-                fml().post(new PlayerEvent.PlayerChangedDimensionEvent(player(e.getEntity()), WorldProvider.dimensionId(e.getFrom()), WorldProvider.dimensionId(e.getTo())));
+                var event = new PlayerEvent.PlayerChangedDimensionEvent(player(e.getEntity()), WorldProvider.dimensionId(e.getFrom()), WorldProvider.dimensionId(e.getTo()));
+                // a legacy transfer posts it once its teleporter placed the player, as FML did
+                var held = legacyconnector.v1_7_10.net.minecraft.server.management.ServerConfigurationManager.MCC_HELD_EVENTS.get();
+                if (held != null) held.add(() -> fml().post(event));
+                else fml().post(event);
             }
         });
         gameBus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.ItemCraftedEvent e) -> {
@@ -626,6 +631,8 @@ public final class EventBridge1710 {
         });
         gameBus.addListener((EntityTickEvent.Pre e) -> {
             if (!(e.getEntity() instanceof LivingEntity l) || !wants(forge(), LivingEvent.LivingUpdateEvent.class)) return;
+            // 1.7.10 had no armor stand: every non-player living entity was a mob, and handlers act on that (a worn jetpack flies its mob)
+            if (l instanceof net.minecraft.world.entity.decoration.ArmorStand) return;
             EntityLivingBase view = (EntityLivingBase) EntityBridge.wrap(l);
             if (forge().post(new LivingEvent.LivingUpdateEvent(view))) e.setCanceled(true);
             view.mcc$syncPreviousEquipment();
@@ -1418,6 +1425,10 @@ public final class EventBridge1710 {
 
     static DamageSource legacySource(net.minecraft.world.damagesource.DamageSource modern) {
         String type = modern.getMsgId();
+        // 1.7.10's anvil and falling-block damage had no entity; the modern ones carry the falling block entity, which legacy mobs would take
+        // as their attacker (EntityMob.attackEntityFrom keeps the source's entity as its target and casts it to a living entity)
+        if (type.equals("anvil")) return DamageSource.anvil;
+        if (type.equals("fallingBlock") || type.equals("fallingStalactite")) return DamageSource.fallingBlock;
         if (modern.getDirectEntity() != null || modern.getEntity() != null) return DamageSource.mcc$wrap(modern);
         // Vanilla environmental sources are the legacy singletons (mods compare with == or read the flags: ProjectE's fire immunity).
         switch (type) {
@@ -1487,8 +1498,14 @@ public final class EventBridge1710 {
                     || !(adapter.legacyItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemArmor)
                     || adapter.legacyItem() instanceof legacyconnector.v1_7_10.net.minecraftforge.common.ISpecialArmor) continue;
             if (source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE) && stack.has(net.minecraft.core.component.DataComponents.FIRE_RESISTANT)) continue;
-            stack.hurtAndBreak(amount, player, slot);
+            stack.hurtAndBreak(cappedWear(stack, amount), player, slot);
         }
+    }
+
+    /** At most the wear that can still matter: enough to break the stack even if Unbreaking spared every point it could (per-point loops stay short). */
+    public static int cappedWear(net.minecraft.world.item.ItemStack stack, int amount) {
+        long left = (long) stack.getMaxDamage() - stack.getDamageValue() + 1;
+        return (int) Math.max(1, Math.min(amount, left * 4));
     }
 
     /** Applies the {@code ISpecialArmor} pieces a living entity wears to incoming damage (1.7.10 slots: 0 boots .. 3 helmet). */

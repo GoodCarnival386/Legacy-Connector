@@ -152,6 +152,12 @@ public final class Redirects147 {
         slot.setBackgroundIconTexture(new legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation(blocks ? "textures/atlas/blocks.png" : "textures/atlas/items.png"));
     }
 
+    /** 1.5.2 {@code slot.getBackgroundIconTexture()} (and the {@code texture} field): the sheet path, {@code /terrain.png} for the block atlas, else {@code /gui/items.png}. */
+    public static String slotBackgroundIconTexture(legacyconnector.v1_7_10.net.minecraft.inventory.Slot slot) {
+        legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation texture = slot.getBackgroundIconTexture();
+        return texture != null && texture.getResourcePath().equals("textures/atlas/blocks.png") ? "/terrain.png" : "/gui/items.png";
+    }
+
     /** 1.4.7 {@code world.isBlockProvidingPowerTo(x, y, z, side)}: whether the block powers its neighbor on that side (1.7.10 answers the strength). */
     public static boolean isBlockProvidingPowerTo(World w, int x, int y, int z, int side) {
         return w.isBlockProvidingPowerTo(x, y, z, side) > 0;
@@ -201,7 +207,7 @@ public final class Redirects147 {
 
     /** 1.4.7 {@code spawner.delay} (the countdown to the next spawn; it lives in the spawner logic since 1.6). */
     public static void setSpawnerDelay(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityMobSpawner spawner, int delay) {
-        spawner.getSpawnerBaseLogic().spawnDelay = delay;
+        legacyconnector.v1_7_10.net.minecraft.tileentity.MobSpawnerBaseLogic.mcc$set$spawnDelay(spawner.getSpawnerBaseLogic(), delay);
     }
 
     /** {@code world.setBlockAndMetadataWithNotify(x, y, z, id, meta)}. */
@@ -290,6 +296,23 @@ public final class Redirects147 {
     /** {@code EntityLiving.prevHealth} was an int (1.7.10 made health a float): the health one tick ago, as the layer knows it. */
     public static int prevHealth(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase e) {
         return (int) legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase.mcc$get$prevHealth(e);
+    }
+
+    private static final java.util.Map<Object, Integer> CARRYOVER_DAMAGE = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /**
+     * 1.5.2 {@code EntityLiving.carryoverDamage}: the remainder of the integer armor reduction (damage * (25 - armor) % 25) that mods copying the
+     * vanilla damage code carry into the next hit. 1.7.10 reduces damage as a float and has no such field, so it is kept per entity for the mod's own use.
+     */
+    public static int carryoverDamage(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase e) {
+        Integer v = e == null ? null : CARRYOVER_DAMAGE.get(e);
+        return v == null ? 0 : v;
+    }
+
+    public static void setCarryoverDamage(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase e, int value) {
+        if (e == null) return;
+        if (value == 0) CARRYOVER_DAMAGE.remove(e);
+        else CARRYOVER_DAMAGE.put(e, value);
     }
 
     /** Writes to {@code prevHealth} change nothing: the layer derives it from the health the entity has now (the client's damage flash reads the real one). */

@@ -47,6 +47,7 @@ public class EventNetworkChannel {
             data.getBytes(data.readerIndex(), bytes);
             return new Payload(bytes);
         });
+        RawChannels.registerWire(name, Payload::new);
         synchronized (CHANNELS) {
             CHANNELS.add(this);
         }
@@ -57,11 +58,16 @@ public class EventNetworkChannel {
     }
 
     /** The raw bytes of one packet. */
-    public final class Payload implements CustomPacketPayload {
+    public final class Payload implements CustomPacketPayload, RawChannels.WireBytes {
         final byte[] data;
 
         Payload(byte[] data) {
             this.data = data;
+        }
+
+        @Override
+        public byte[] wireBytes() {
+            return data.clone();
         }
 
         @Override

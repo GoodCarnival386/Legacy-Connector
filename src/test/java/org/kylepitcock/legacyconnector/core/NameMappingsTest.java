@@ -184,6 +184,21 @@ class NameMappingsTest {
     }
 
     @Test
+    void aNumberedSubtypeIdThatOtherContentHasMovesAsideWithoutAnAlias() {
+        NameMappings.configureForTest(Kind.BLOCK_ITEM, "default");
+        var base = ResourceLocation.fromNamespaceAndPath("somemod", "magic_leaves");
+        var other = ResourceLocation.fromNamespaceAndPath("somemod", "magic_leaves_3");
+        var moved = NameMappings.subtype(Kind.BLOCK_ITEM, base, 3, null, () -> null, () -> null, other::equals);
+        assertEquals(ResourceLocation.fromNamespaceAndPath("somemod", "magic_leaves_3_2"), moved);
+        assertFalse(NameMappings.aliases(Kind.BLOCK_ITEM).containsKey(other), "the other content's id must not become an alias of the subtype");
+        // asked again (the flattened block subtype): the same id
+        assertEquals(moved, NameMappings.subtype(Kind.BLOCK_ITEM, base, 3, null));
+        // a free numbered id stays as it was
+        assertEquals(ResourceLocation.fromNamespaceAndPath("somemod", "magic_leaves_1"),
+                NameMappings.subtype(Kind.BLOCK_ITEM, base, 1, null, () -> null, () -> null, other::equals));
+    }
+
+    @Test
     void namesOffTurnsOwnNamesOffToo() {
         NameMappings.configureForTest(Kind.BLOCK_ITEM, "none");
         var derived = ResourceLocation.fromNamespaceAndPath("rivalrebels", "rivalrebelsblock7");

@@ -32,6 +32,19 @@ public class ChunkProviderGenerate implements IChunkProvider {
     private double[] noise6;
     private BiomeGenBase[] biomesForGeneration;
     private final MapGenBase caveGenerator = new MapGenCaves();
+    /**
+     * The overworld's structure generators (mods read them, ChromatiCraft's structure map reads the strongholds). The modern game places
+     * the structures; the stronghold generator answers with the modern stronghold positions.
+     */
+    public legacyconnector.v1_7_10.net.minecraft.world.gen.structure.MapGenStronghold strongholdGenerator =
+            new legacyconnector.v1_7_10.net.minecraft.world.gen.structure.MapGenStronghold();
+    public legacyconnector.v1_7_10.net.minecraft.world.gen.structure.MapGenVillage villageGenerator =
+            new legacyconnector.v1_7_10.net.minecraft.world.gen.structure.MapGenVillage();
+    public legacyconnector.v1_7_10.net.minecraft.world.gen.structure.MapGenMineshaft mineshaftGenerator =
+            new legacyconnector.v1_7_10.net.minecraft.world.gen.structure.MapGenMineshaft();
+    public legacyconnector.v1_7_10.net.minecraft.world.gen.structure.MapGenScatteredFeature scatteredFeatureGenerator =
+            new legacyconnector.v1_7_10.net.minecraft.world.gen.structure.MapGenScatteredFeature();
+    public MapGenBase ravineGenerator = new MapGenRavine();
 
     public ChunkProviderGenerate(World world, long seed, boolean mapFeaturesEnabled) {
         this.worldObj = world;
@@ -117,6 +130,10 @@ public class ChunkProviderGenerate implements IChunkProvider {
     }
 
     public void replaceBlocksForBiome(int cx, int cz, Block[] blocks, byte[] meta, BiomeGenBase[] biomes) {
+        var event = new legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.ChunkProviderEvent.ReplaceBiomeBlocks(this, cx, cz, blocks, meta, biomes, worldObj);
+        legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
+        event.mcc$syncIds();
+        if (event.getResult() == legacyconnector.v1_7_10.cpw.mods.fml.common.eventhandler.Event.Result.DENY) return;
         double d0 = 0.03125D;
         stoneNoise = surfaceNoise.func_151599_a(stoneNoise, cx * 16, cz * 16, 16, 16, d0 * 2.0D, d0 * 2.0D, 1.0D);
         for (int x = 0; x < 16; x++) {

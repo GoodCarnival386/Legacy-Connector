@@ -373,6 +373,8 @@ public class ForgeChunkManager {
         }
         mcc$setForced(level, chunk.chunkXPos, chunk.chunkZPos, true);
         markDirty(level);
+        // after the chunk is recorded: a handler may release it again
+        legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new ForceChunkEvent(ticket, chunk));
         // Over the depth limit, the oldest chunk is released (Forge's behaviour).
         if (ticket.maxDepth > 0 && ticket.requestedChunks.size() > ticket.maxDepth) {
             unforceChunk(ticket, ticket.requestedChunks.iterator().next());
@@ -410,6 +412,7 @@ public class ForgeChunkManager {
         }
         if (!stillHeld) mcc$setForced(level, chunk.chunkXPos, chunk.chunkZPos, false);
         markDirty(level);
+        legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new UnforceChunkEvent(ticket, chunk));
     }
 
     public static ImmutableSetMultimap<ChunkCoordIntPair, Ticket> getPersistentChunksFor(World world) {

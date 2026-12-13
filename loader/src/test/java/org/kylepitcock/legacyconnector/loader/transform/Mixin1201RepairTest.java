@@ -424,4 +424,66 @@ class Mixin1201RepairTest implements Opcodes {
                 methods(a).get(0));
         assertEquals(1, st.repair.repaired);
     }
+
+    @Test
+    void parameterNarrowedToASubclassKeepsTheHandler() {
+        // ClientboundUpdateMobEffectPacket.write(FriendlyByteBuf) became write(RegistryFriendlyByteBuf), a subclass: the old handler takes the new buffer as it is
+        ClassNode n = mixin("m/PacketMixin", "net/minecraft/network/protocol/game/ClientboundUpdateMobEffectPacket");
+        MethodNode h = handler(n, "onWrite", "(Lnet/minecraft/network/FriendlyByteBuf;" + CI + ")V");
+        AnnotationNode a = injector(h, INJECT, "write(Lnet/minecraft/network/FriendlyByteBuf;)V", "TAIL", null);
+        Mixin1201.Stats st = run(n);
+        MethodNode w = find(n, "onWrite$mcc1201");
+        assertNotNull(w, "a wrapper with the 1.21.1 parameter; notes: " + st.repair.notes);
+        assertEquals("(Lnet/minecraft/network/RegistryFriendlyByteBuf;" + CI + ")V", w.desc);
+        assertEquals("write(Lnet/minecraft/network/RegistryFriendlyByteBuf;)V", methods(a).get(0));
+        assertTrue(w.invisibleAnnotations.contains(a));
+    }
+
+    @Test
+    void oldBooleanResultHandlerRunsWhereTheNewTargetBreaksTheItem() {
+        // ItemStack.hurt(int, RandomSource, ServerPlayer) -> boolean "broke" became hurtAndBreak(int, ServerLevel, LivingEntity, Consumer), which breaks the item itself
+        ClassNode n = mixin("m/HurtMixin", ITEM_STACK);
+        MethodNode h = handler(n, "onHurt", "(ILnet/minecraft/util/RandomSource;Lnet/minecraft/server/level/ServerPlayer;" + CIR + ")V");
+        AnnotationNode a = injector(h, INJECT, "hurt(ILnet/minecraft/util/RandomSource;Lnet/minecraft/server/level/ServerPlayer;)Z", "TAIL", null);
+        Mixin1201.Stats st = run(n);
+        MethodNode w = find(n, "onHurt$mcc1201");
+        assertNotNull(w, "notes: " + st.repair.notes);
+        assertEquals("(ILnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;Ljava/util/function/Consumer;" + CI + ")V", w.desc);
+        assertEquals("hurtAndBreak(ILnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;Ljava/util/function/Consumer;)V", methods(a).get(0));
+        AnnotationNode at = (AnnotationNode) ((List<?>) a.values.get(a.values.indexOf("at") + 1)).get(0);
+        assertEquals(List.of("value", "INVOKE", "target", "Lnet/minecraft/world/item/ItemStack;shrink(I)V"), at.values);
+        assertEquals(Boolean.TRUE, a.values.get(a.values.indexOf("cancellable") + 1));
+        List<String> calls = new ArrayList<>();
+        for (var in = w.instructions.getFirst(); in != null; in = in.getNext()) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) calls.add(mi.name);
+        assertEquals(List.of("returnableBreaking", "levelRandom", "serverPlayerOf", "onHurt", "propagateBreak"), calls);
+    }
+
+    @Test
+    void headHandlerOfTheOldBooleanTargetStaysAtTheHead() {
+        ClassNode n = mixin("m/HurtHeadMixin", ITEM_STACK);
+        MethodNode h = handler(n, "onHurt", "(ILnet/minecraft/util/RandomSource;Lnet/minecraft/server/level/ServerPlayer;" + CIR + ")V");
+        AnnotationNode a = injector(h, INJECT, "hurt(ILnet/minecraft/util/RandomSource;Lnet/minecraft/server/level/ServerPlayer;)Z", "HEAD", null);
+        run(n);
+        MethodNode w = find(n, "onHurt$mcc1201");
+        assertNotNull(w);
+        AnnotationNode at = (AnnotationNode) ((List<?>) a.values.get(a.values.indexOf("at") + 1)).get(0);
+        assertEquals(List.of("value", "HEAD"), at.values);
+        List<String> calls = new ArrayList<>();
+        for (var in = w.instructions.getFirst(); in != null; in = in.getNext()) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) calls.add(mi.name);
+        assertTrue(calls.contains("returnableOf") && calls.contains("propagate"), calls.toString());
+    }
+
+    @Test
+    void injectionIntoAMethodTheLayerPutsBackIsKept() {
+        // EnchantmentHelper.getFireAspect(LivingEntity) is gone from 1.21.1; the layer's LegacyQueryMethodsMixin adds it back (E row)
+        ClassNode n = mixin("m/FireMixin", "net/minecraft/world/item/enchantment/EnchantmentHelper");
+        MethodNode h = new MethodNode(ACC_PRIVATE | ACC_STATIC, "onFire", "(Lnet/minecraft/world/entity/LivingEntity;" + CIR + ")V", null, null);
+        h.instructions.add(new InsnNode(RETURN));
+        n.methods.add(h);
+        AnnotationNode a = injector(h, INJECT, "getFireAspect(Lnet/minecraft/world/entity/LivingEntity;)I", "HEAD", null);
+        Mixin1201.Stats st = run(n);
+        assertTrue(h.invisibleAnnotations.contains(a), "kept: " + st.repair.notes);
+        assertEquals(0, st.repair.dropped);
+        assertEquals("getFireAspect(Lnet/minecraft/world/entity/LivingEntity;)I", methods(a).get(0));
+    }
 }

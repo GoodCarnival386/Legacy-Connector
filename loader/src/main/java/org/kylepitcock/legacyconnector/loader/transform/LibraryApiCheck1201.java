@@ -88,17 +88,42 @@ public final class LibraryApiCheck1201 {
         return false;
     }
 
-    /** True when the class or a supertype declares the method, or when a supertype is unknown (a Minecraft class): nothing is proven missing then. */
-    private static boolean declared(String cls, String methodWithDesc, int depth) {
+    /**
+     * True when the class or a supertype declares the method, or when a supertype is unknown (a Minecraft class): nothing is proven missing then. A JDK
+     * supertype ({@code Object}, {@code Enum}, {@code Record}, a collection interface...) is asked through reflection: {@code ordinal()} on a library enum or
+     * {@code hashCode()} on a library interface resolves there.
+     */
+    public static boolean declared(String cls, String methodWithDesc, int depth) {
         NativeClasses1201.Info info = NativeClasses1201.info(cls);
         if (info == null) return true;
         if (info.methods().contains(methodWithDesc)) return true;
         if (depth > 8) return true;
         for (String s : info.supers()) {
-            if (s.equals("java/lang/Object") || s.startsWith("java/")) continue;
+            if (s.startsWith("java/") || s.startsWith("javax/")) {
+                if (jdkDeclares(s, methodWithDesc)) return true;
+                continue;
+            }
             if (declared(s, methodWithDesc, depth + 1)) return true;
         }
         return false;
+    }
+
+    /** Whether a JDK class (or its supertypes) has the method; true when the class cannot be read (nothing proven missing). */
+    static boolean jdkDeclares(String cls, String methodWithDesc) {
+        Class<?> c;
+        try {
+            c = Class.forName(cls.replace('/', '.'), false, ClassLoader.getPlatformClassLoader());
+        } catch (ClassNotFoundException | LinkageError e) {
+            return true;
+        }
+        for (java.lang.reflect.Method m : c.getMethods()) if ((m.getName() + org.objectweb.asm.Type.getMethodDescriptor(m)).equals(methodWithDesc)) return true;
+        for (Class<?> k = c; k != null; k = k.getSuperclass()) { // protected members (Object.clone, Enum.finalize...)
+            for (java.lang.reflect.Method m : k.getDeclaredMethods()) {
+                if (!java.lang.reflect.Modifier.isPrivate(m.getModifiers()) && (m.getName() + org.objectweb.asm.Type.getMethodDescriptor(m)).equals(methodWithDesc)) return true;
+            }
+        }
+        // an interface inherits Object's public methods without declaring them
+        return c.isInterface() && !"java/lang/Object".equals(cls) && jdkDeclares("java/lang/Object", methodWithDesc);
     }
 
     private static String renameDesc(Mc1201Tables t, String desc) {

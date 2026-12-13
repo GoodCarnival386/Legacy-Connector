@@ -52,4 +52,20 @@ class ModConfigSubclass1201Test {
         for (AbstractInsnNode in : m.instructions) if (in instanceof MethodInsnNode mi) calls.add(mi.owner + "." + mi.name);
         assertEquals(List.of(LEGACY + ".wrapperOf", LEGACY + ".addTo"), calls);
     }
+
+    @Test
+    void configEventFactoriesTakeAnyConfigObject() {
+        String event = "legacyconnector/v1_20_1/net/minecraftforge/fml/config/IConfigEvent";
+        ClassNode user = new ClassNode();
+        user.version = Opcodes.V17;
+        user.name = "mod/PreLoad";
+        user.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "fire", "(Ljava/lang/Object;)Ljava/lang/Object;", null, null);
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, event, "loading", "(L" + MOD_CONFIG + ";)L" + event + ";", true));
+        m.instructions.add(new InsnNode(Opcodes.ARETURN));
+        user.methods.add(m);
+        assertEquals(0, ModConfigSubclass1201.apply(new ArrayList<>(List.of(user))));
+        assertEquals("(Ljava/lang/Object;)L" + event + ";", ((MethodInsnNode) m.instructions.get(1)).desc);
+    }
 }

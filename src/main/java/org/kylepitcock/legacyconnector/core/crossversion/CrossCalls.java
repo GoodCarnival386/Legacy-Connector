@@ -112,7 +112,7 @@ public final class CrossCalls {
     public static CallSite bridge(MethodHandles.Lookup caller, String name, MethodType type, String desc) throws Throwable {
         Class<?> self = caller.lookupClass();
         MethodType own = MethodType.fromMethodDescriptorString(desc, self.getClassLoader());
-        MethodHandle h = caller.findVirtual(self, name, own);
+        MethodHandle h = caller.findVirtual(self, name, own).asFixedArity();
         var steps = CrossFold.plan(type.parameterList().subList(1, type.parameterCount()), own.parameterList());
         if (steps == null) return failing(type, new NoSuchMethodError("Legacy Connector: " + self.getName() + "." + name + desc + " does not take " + type), caller, self.getName(), name);
         return new ConstantCallSite(result(CrossFold.fold(h, steps, type, 1), own.returnType(), type.returnType()).asType(type));
@@ -205,7 +205,8 @@ public final class CrossCalls {
         if (best == null) return null;
         MethodHandle h;
         if (kind == SPECIAL) {
-            h = caller.findSpecial(best.getDeclaringClass(), best.getName(), MethodType.methodType(best.getReturnType(), best.getParameterTypes()), caller.lookupClass());
+            h = caller.findSpecial(best.getDeclaringClass(), best.getName(), MethodType.methodType(best.getReturnType(), best.getParameterTypes()), caller.lookupClass())
+                    .asFixedArity();
         } else {
             h = unreflect(caller, best);
         }
@@ -236,10 +237,10 @@ public final class CrossCalls {
         if (best == null) return null;
         MethodHandle h;
         try {
-            h = caller.unreflectConstructor(best);
+            h = caller.unreflectConstructor(best).asFixedArity();
         } catch (IllegalAccessException e) {
             best.setAccessible(true);
-            h = MethodHandles.lookup().unreflectConstructor(best);
+            h = MethodHandles.lookup().unreflectConstructor(best).asFixedArity();
         }
         if (steps != null) return CrossFold.fold(h, steps, type, 0);
         return adapt(h, type, 0);
@@ -295,10 +296,11 @@ public final class CrossCalls {
 
     private static MethodHandle unreflect(MethodHandles.Lookup caller, Method m) throws IllegalAccessException {
         try {
-            return caller.unreflect(m);
+            // fixed arity: the call site passes a varargs method's array itself; a collector would wrap it again when the types are adapted
+            return caller.unreflect(m).asFixedArity();
         } catch (IllegalAccessException e) {
             m.setAccessible(true);
-            return MethodHandles.lookup().unreflect(m);
+            return MethodHandles.lookup().unreflect(m).asFixedArity();
         }
     }
 

@@ -60,9 +60,13 @@ public final class Tinkers1122On1710 {
 
     private Tinkers1122On1710() {}
 
-    /** Whether the stand-in applies: the relocated 1.12.2 API is present, Tinkers 1.7.10 is loaded, Modern Foundry is not. */
+    /**
+     * Whether the stand-in applies: the relocated 1.12.2 API is present, Tinkers 1.7.10 is loaded, no native Tinkers is. With a native one
+     * (Modern Foundry or Neo Tinkers', which has the id {@code tconstruct} too) the 1.7.10 jar is only a class library that never runs, and
+     * the 1.12.2 add-ons go to the native mod ({@link FoundryTinkers1122}).
+     */
     private static boolean active() {
-        if (ModList.get() != null && ModList.get().isLoaded("modernfoundry")) return false;
+        if (ModList.get() != null && NativeTinkers.id() != null) return false;
         // the original 1.12.2 Tinkers runs as a mod (beside 1.7.10): its own registry and fluids serve the add-ons
         for (var m : org.kylepitcock.legacyconnector.core.LegacyMods.all()) {
             if ("1.12.2".equals(m.version) && "tconstruct".equals(m.modernId.toLowerCase(java.util.Locale.ROOT).replaceFirst("_l[0-9]+$", ""))) return false;

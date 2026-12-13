@@ -706,6 +706,26 @@ public final class RenderContext {
         if (m != null) m.get(out.position(), out);
     }
 
+    /**
+     * The legacy camera as GL holds it now: the model-view (the pose, with the modern camera rotation when no legacy projection replaced
+     * the modern one, as {@link #readModelView}) and the projection (as {@link #readProjection}). False outside a legacy frame. Used to
+     * draw the level's sections from a second view the legacy code set up (client/SecondWorldView).
+     */
+    public static boolean legacyViewMatrices(org.joml.Matrix4f modelView, org.joml.Matrix4f projection) {
+        if (!RenderSystem.isOnRenderThread()) return false;
+        State s = st();
+        PoseStack p = pose();
+        if (s == null || p == null) return false;
+        modelView.set(p.last().pose());
+        if (s.projection != null) {
+            projection.set(s.projection);
+        } else {
+            modelView.mulLocal(RenderSystem.getModelViewMatrix());
+            projection.set(RenderSystem.getProjectionMatrix());
+        }
+        return true;
+    }
+
     public static void readModelView(java.nio.FloatBuffer out) {
         PoseStack p = pose();
         if (p == null) return;
@@ -1185,6 +1205,12 @@ public final class RenderContext {
      * the alpha factors, a mask drawn to carve a framebuffer's alpha while keeping its colour (ZERO, ONE / ZERO, ONE_MINUS_SRC_ALPHA:
      * The Betweenlands' sky rifts) was alpha blended into the colour and the alpha never changed.
      */
+    /**
+     * The blend part of a stated render type key that carries no blend function. Not "negative": a packed function whose alpha factor is a
+     * constant one (GL_CONSTANT_ALPHA 0x8003 and up) has bit 31 set, and was taken for "no blend function", so it drew with alpha blending.
+     */
+    private static final int NO_BLEND = -1;
+
     public static int packBlend(int rgb, int alpha) {
         return rgb == alpha ? rgb : rgb & 0xFFFF | alpha + 1 << 16;
     }
@@ -1623,7 +1649,10 @@ public final class RenderContext {
         Frame frame=s.frames.peek();boolean exactDepthState=frame!=null&&frame.exactDepthState;
         // Untextured world glows (AM2's lectern rays) must not occlude geometry behind their transparent edges.
         boolean depthState = (gui(s) != null || exactDepthState || itemMask(s, s.depthFunc)) && !(s.depthFunc == 515 && s.depthWrite && s.colorWrite == 0xF)
-                || !s.texture2d && s.blend && !s.depthWrite;
+                || !s.texture2d && s.blend && !s.depthWrite
+                // a colour mask is carried wherever it is set: a type that carries one puts the host's mask back to all channels after
+                // it draws, so the next draw of a type that carried none wrote the masked channels (glPopAttrib(GL_ENABLE_BIT) between)
+                || s.colorWrite != 0xF;
         boolean blendState = s.blend && (exactDepthState || s.blendSrc != 770 || s.blendDst != 771);
         // the depth function alone, where the write masks are not carried (the world): GL_GREATER, GL_EQUAL... were drawn as GL_LEQUAL
         int worldDepthFunc = !depthState && s.depthTest && s.depthFunc != 515 ? s.depthFunc : -1;
@@ -1632,12 +1661,12 @@ public final class RenderContext {
         if (!depthState && !blendState && worldDepthFunc < 0 && cullFace < 0) return base;
         // -1: the part is not carried, the base type's own state stays (a translucent type's depth writes are off)
         Stated key = new Stated(base, depthState ? s.depthFunc : -1, !depthState || s.depthWrite, depthState ? s.colorWrite : 0xF,
-                blendState ? s.blendSrc : -1, blendState ? s.blendDst : -1, worldDepthFunc, cullFace, cullFace < 0 ? 2305 : s.frontFace);
+                blendState ? s.blendSrc : NO_BLEND, blendState ? s.blendDst : NO_BLEND, worldDepthFunc, cullFace, cullFace < 0 ? 2305 : s.frontFace);
         RenderType known = STATED.get(key);
         if (known != null) return known;
         return STATED.computeIfAbsent(key, k -> withBatchingClass(base, new RenderType(
                 base + (k.depthFunc() < 0 ? "" : "/legacy_depth_" + k.depthFunc() + (k.depthWrite() ? "w" : "") + "_c" + k.colorWrite())
-                        + (k.blendSrc() < 0 ? "" : "/legacy_blend_" + k.blendSrc() + "_" + k.blendDst())
+                        + (k.blendSrc() == NO_BLEND ? "" : "/legacy_blend_" + k.blendSrc() + "_" + k.blendDst())
                         + (k.worldDepthFunc() < 0 ? "" : "/legacy_depthfunc_" + k.worldDepthFunc())
                         + (k.cullFace() < 0 ? "" : "/legacy_cull_" + k.cullFace() + "_" + k.frontFace()), base.format(), base.mode(),
                 base.bufferSize(), base.affectsCrumbling(), base.sortOnUpload(), () -> {
@@ -1653,7 +1682,7 @@ public final class RenderContext {
                         org.lwjgl.opengl.GL11.glCullFace(k.cullFace());
                         org.lwjgl.opengl.GL11.glFrontFace(k.frontFace());
                     }
-                    if (k.blendSrc() >= 0) {
+                    if (k.blendSrc() != NO_BLEND) {
                         RenderSystem.enableBlend();
                         applyBlend(k.blendSrc(), k.blendDst());
                     }
@@ -1670,7 +1699,7 @@ public final class RenderContext {
                         org.lwjgl.opengl.GL11.glCullFace(1029);
                         org.lwjgl.opengl.GL11.glFrontFace(2305);
                     }
-                    if (k.blendSrc() >= 0) {
+                    if (k.blendSrc() != NO_BLEND) {
                         RenderSystem.disableBlend();
                         RenderSystem.defaultBlendFunc();
                     }
@@ -1944,17 +1973,36 @@ public final class RenderContext {
 
     private record Attribs(int mask, boolean texture2d, boolean blend, int blendSrc, int blendDst, boolean legacyDepthTest,
             boolean depthTest, int depthFunc, boolean depthWrite, int colorWrite, boolean lighting, boolean alphaTest, int alphaFunc, float alphaRef, float r, float g, float b, float a,
-            int activeUnit, boolean lightmap, ResourceLocation texture, String sheet, boolean fog, boolean cull, int cullFace, int frontFace, boolean flat) {}
+            int activeUnit, boolean lightmap, ResourceLocation texture, String sheet, boolean fog, boolean cull, int cullFace, int frontFace, boolean flat,
+            boolean scissor, int[] scissorBox, int[] viewport) {}
 
     private static final int GL_CURRENT_BIT = 0x1, GL_POLYGON_BIT = 0x8, GL_FOG_BIT = 0x80, GL_LIGHTING_BIT = 0x40, GL_DEPTH_BUFFER_BIT = 0x100, GL_ENABLE_BIT = 0x2000,
-            GL_COLOR_BUFFER_BIT = 0x4000, GL_TEXTURE_BIT = 0x40000;
+            GL_COLOR_BUFFER_BIT = 0x4000, GL_TEXTURE_BIT = 0x40000, GL_SCISSOR_BIT = 0x80000, GL_VIEWPORT_BIT = 0x800;
 
     public static void pushAttrib(int mask) {
         State s = st();
         if (s.attribs.size() >= 16) return; // GL's own limit (GL_STACK_OVERFLOW): a renderer that never pops must not grow it
+        boolean gl = RenderSystem.isOnRenderThread();
         s.attribs.push(new Attribs(mask, s.texture2d, s.blend, s.blendSrc, s.blendDst, s.legacyDepthTest, s.depthTest, s.depthFunc, s.depthWrite,
                 s.colorWrite, s.lighting, s.alphaTest, s.alphaFunc, s.alphaRef, s.r, s.g, s.b, s.a, s.activeUnit, s.lightmap, s.texture, s.sheet,
-                s.fog, s.cull, s.cullFace, s.frontFace, s.flat));
+                s.fog, s.cull, s.cullFace, s.frontFace, s.flat,
+                // the scissor test, its box and the viewport go to GL at once (not batched): read back from GL, only when the mask saves them
+                // and only on the render thread (the one with a GL context)
+                gl && (mask & (GL_ENABLE_BIT | GL_SCISSOR_BIT)) != 0 && org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_SCISSOR_TEST),
+                gl && (mask & GL_SCISSOR_BIT) != 0 ? scissorBox() : null,
+                gl && (mask & GL_VIEWPORT_BIT) != 0 ? viewport() : null));
+    }
+
+    private static int[] viewport() {
+        int[] box = new int[4];
+        org.lwjgl.opengl.GL11.glGetIntegerv(org.lwjgl.opengl.GL11.GL_VIEWPORT, box);
+        return box;
+    }
+
+    private static int[] scissorBox() {
+        int[] box = new int[4];
+        org.lwjgl.opengl.GL11.glGetIntegerv(org.lwjgl.opengl.GL11.GL_SCISSOR_BOX, box);
+        return box;
     }
 
     /** Puts the saved values back through the legacy GL calls, so the real GL state follows the emulated one. */
@@ -1976,6 +2024,15 @@ public final class RenderContext {
             st.depthTest = s.depthTest(); // a screen's batched geometry depth-tests while its blits do not (see legacyDepthTest)
         }
         if ((m & (GL_ENABLE_BIT | GL_LIGHTING_BIT)) != 0) enable(2896, s.lighting()); // GL_LIGHTING
+        if ((m & (GL_ENABLE_BIT | GL_SCISSOR_BIT)) != 0 && RenderSystem.isOnRenderThread()) enable(3089, s.scissor()); // GL_SCISSOR_TEST
+        if (s.viewport() != null) {
+            int[] v = s.viewport();
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glViewport(v[0], v[1], v[2], v[3]);
+        }
+        if (s.scissorBox() != null) {
+            int[] b = s.scissorBox();
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glScissor(b[0], b[1], b[2], b[3]);
+        }
         if ((m & (GL_ENABLE_BIT | GL_FOG_BIT)) != 0) enable(2912, s.fog()); // GL_FOG
         if ((m & (GL_ENABLE_BIT | GL_POLYGON_BIT)) != 0) enable(2884, s.cull()); // GL_CULL_FACE
         if ((m & GL_POLYGON_BIT) != 0) {

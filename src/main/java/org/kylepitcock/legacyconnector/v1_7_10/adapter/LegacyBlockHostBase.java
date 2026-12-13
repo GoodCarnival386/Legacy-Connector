@@ -147,6 +147,12 @@ public interface LegacyBlockHostBase {
 
     VoxelShape mcc$super$getCollisionShape(BlockState state, BlockGetter getter, BlockPos pos, CollisionContext context);
 
+    void mcc$super$handlePrecipitation(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.biome.Biome.Precipitation precipitation);
+
+    float mcc$super$getFriction(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos, net.minecraft.world.entity.Entity entity);
+
+    float mcc$super$getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion);
+
     int mcc$super$getFlammability(BlockState state, BlockGetter level, BlockPos pos, Direction direction);
 
     int mcc$super$getFireSpreadSpeed(BlockState state, BlockGetter level, BlockPos pos, Direction direction);
@@ -161,8 +167,6 @@ public interface LegacyBlockHostBase {
 
     void mcc$super$onBlockExploded(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.Explosion explosion);
 
-    float mcc$super$getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion);
-
     boolean mcc$super$canDropFromExplosion(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion);
 
     int mcc$super$getExpDrop(BlockState state, LevelAccessor level, BlockPos pos, @javax.annotation.Nullable net.minecraft.world.level.block.entity.BlockEntity blockEntity, @javax.annotation.Nullable Entity breaker, net.minecraft.world.item.ItemStack tool);
@@ -170,8 +174,6 @@ public interface LegacyBlockHostBase {
     boolean mcc$super$canConnectRedstone(BlockState state, BlockGetter level, BlockPos pos, @javax.annotation.Nullable Direction direction);
 
     BlockState mcc$super$rotate(BlockState state, LevelAccessor level, BlockPos pos, net.minecraft.world.level.block.Rotation rotation);
-
-    void mcc$super$handlePrecipitation(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.biome.Biome.Precipitation precipitation);
 
     float mcc$super$getEnchantPowerBonus(BlockState state, LevelReader level, BlockPos pos);
 
@@ -202,7 +204,8 @@ public interface LegacyBlockHostBase {
     }
 
     default boolean isFlattenedMember() {
-        return mcc$core().isFlattenedMember();
+        LegacyBlockCore c = mcc$core();
+        return c != null && c.isFlattenedMember();
     }
 
     default List<LegacyBlockAdapter> members() {
@@ -246,7 +249,8 @@ public interface LegacyBlockHostBase {
     }
 
     default boolean isDeepVariant() {
-        return mcc$core().isDeepVariant();
+        LegacyBlockCore c = mcc$core();
+        return c != null && c.isDeepVariant();
     }
 
     default LegacyBlockAdapter baseBlock() {
@@ -258,11 +262,13 @@ public interface LegacyBlockHostBase {
     }
 
     default boolean mayCollideBeyondCell() {
-        return mcc$core().mayCollideBeyondCell();
+        LegacyBlockCore c = mcc$core();
+        return c != null && c.mayCollideBeyondCell();
     }
 
     default boolean staticBounds() {
-        return mcc$core().staticBounds();
+        LegacyBlockCore c = mcc$core();
+        return c != null && c.staticBounds();
     }
 
     default BlockState stateForMeta(int meta) {
@@ -270,10 +276,12 @@ public interface LegacyBlockHostBase {
     }
 
     default boolean dynamicLight() {
-        return mcc$core().dynamicLight();
+        LegacyBlockCore c = mcc$core();
+        return c != null && c.dynamicLight();
     }
 
     default boolean hidesOutline(BlockGetter level, BlockPos pos) {
-        return mcc$core().hidesOutline(level, pos);
+        LegacyBlockCore c = mcc$core();
+        return c != null && c.hidesOutline(level, pos);
     }
 }

@@ -117,6 +117,34 @@ class Mixin1201TargetRemapTest implements Opcodes {
     }
 
     @Test
+    void modelRowAppliesToEverySubclass_renderToBuffer() {
+        // the row names Model; a mixin into a concrete model (it overrides renderToBuffer in both versions) is adapted the same way
+        for (String model : new String[] {"net/minecraft/client/model/HierarchicalModel", "net/minecraft/client/model/AgeableListModel",
+                "net/minecraft/client/renderer/entity/EnderDragonRenderer$DragonModel"}) {
+            ClassNode n = mixin("m/ModelMixin", model);
+            handler(n, "onRender", "(" + POSE + VC + "IIFFFF" + CI + ")V", "renderToBuffer(" + POSE + VC + "IIFFFF)V");
+            Mixin1201.Stats st = run(n);
+            MethodNode w = find(n, "onRender$mcc1201");
+            assertNotNull(w, model);
+            assertEquals("(" + POSE + VC + "III" + CI + ")V", w.desc);
+            assertEquals(1, calls(w, "colorAlpha"));
+            assertEquals(1, st.repair.repaired, model);
+        }
+    }
+
+    @Test
+    void droppedPredicateParameter_fluidPushing() {
+        ClassNode n = mixin("m/FluidMixin", "net/minecraft/world/entity/Entity");
+        handler(n, "onPush", "(Ljava/util/function/Predicate;" + CI + ")V", "updateFluidHeightAndDoFluidPushing(Ljava/util/function/Predicate;)V");
+        Mixin1201.Stats st = run(n);
+        MethodNode w = find(n, "onPush$mcc1201");
+        assertNotNull(w);
+        assertEquals("(" + CI + ")V", w.desc);
+        assertEquals(1, calls(w, "anyFluid"));
+        assertEquals(1, st.repair.repaired);
+    }
+
+    @Test
     void ambiguousAddedParameterPicksTheMappedIndex_renderClouds() {
         ClassNode n = mixin("m/CloudMixin", "net/minecraft/client/renderer/LevelRenderer");
         handler(n, "onClouds", "(" + POSE + M4 + "FDDD" + CI + ")V", "renderClouds(" + POSE + M4 + "FDDD)V");

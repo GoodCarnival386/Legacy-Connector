@@ -103,6 +103,7 @@ final class LegacyMixinConfigs {
                 // fails the whole target class, and a failed super call is a fatal transformer error)
                 java.util.Set<String> mixinClasses = new java.util.HashSet<>(), ok = new java.util.HashSet<>();
                 if (cfg.has("plugin")) addPluginMixins(cfg, pkg, nodes);
+                else if (!listsMixins(cfg)) addCodeListedAccessors(cfg, pkg, nodes);
                 for (String section : new String[] {"mixins", "client", "server"}) {
                     if (!cfg.has(section) || !cfg.get(section).isJsonArray()) continue;
                     for (JsonElement m : cfg.getAsJsonArray(section)) {
@@ -199,6 +200,31 @@ final class LegacyMixinConfigs {
             }
         }
         return pkg;
+    }
+
+    private static boolean listsMixins(JsonObject cfg) {
+        for (String section : new String[] {"mixins", "client", "server"}) if (cfg.has(section) && cfg.get(section).isJsonArray()) return true;
+        return false;
+    }
+
+    /**
+     * A config with neither a mixin list nor a plugin gets its list from the mod's code at launch (GTNH's early and late mixin loaders build
+     * it from an enum of mixins, each with the mods it needs). That code is not run here, so only the package's pure accessor and invoker
+     * interfaces join "mixins": they add access and change no behaviour, so applying them needs none of the mod's choices, and mod code that
+     * casts a class to one (GTNHLib casts FML's {@code ModAnnotation.EnumHolder} to its accessor) fails without them. The target check below
+     * still decides whether each applies.
+     */
+    private static void addCodeListedAccessors(JsonObject cfg, String pkg, Map<String, ClassNode> nodes) {
+        List<String> added = new ArrayList<>();
+        for (ClassNode node : nodes.values()) {
+            if (!node.name.startsWith(pkg) || !hasAnnotation(node.invisibleAnnotations, MIXIN_DESC) || !accessorOnly(node)) continue;
+            added.add(node.name.substring(pkg.length()).replace('/', '.'));
+        }
+        if (added.isEmpty()) return;
+        java.util.Collections.sort(added);
+        JsonArray mixins = new JsonArray();
+        for (String rel : added) mixins.add(rel);
+        cfg.add("mixins", mixins);
     }
 
     private static void addPluginMixins(JsonObject cfg, String pkg, Map<String, ClassNode> nodes) {

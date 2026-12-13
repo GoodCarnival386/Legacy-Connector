@@ -249,4 +249,73 @@ class LegacyItemStackNbt1201Test {
         assertNull(stack.get(DataComponents.CUSTOM_DATA));
         assertNull(LegacyItemStackNbt1201.getNbt(stack));
     }
+
+    @Test
+    void damageWrittenThroughTheTagDamagesTheItem() {
+        // 1.20.1 kept durability as the tag's Damage key; mods with their own durability wrote it there
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        ItemStackNbt.getOrCreateTag(sword).putInt("Damage", 7);
+
+        assertEquals(7, sword.getDamageValue());
+        assertEquals(7, ItemStackNbt.getOrCreateTag(sword).getInt("Damage"));
+        assertTrue(ItemStackNbt.getOrCreateTag(sword).contains("Damage", 99));
+        assertFalse(sword.get(DataComponents.CUSTOM_DATA).copyTag().contains("Damage"));
+    }
+
+    @Test
+    void numberKeysWrittenThroughTheTagReachTheirComponents() {
+        ItemStack stack = new ItemStack(Items.STONE);
+        CompoundTag tag = ItemStackNbt.getOrCreateTag(stack);
+        tag.putInt("CustomModelData", 3);
+        tag.putBoolean("Unbreakable", true);
+        tag.putInt("RepairCost", 5);
+        tag.putInt("kept", 1);
+
+        assertEquals(3, stack.get(DataComponents.CUSTOM_MODEL_DATA).value());
+        assertTrue(stack.has(DataComponents.UNBREAKABLE));
+        assertEquals(5, stack.get(DataComponents.REPAIR_COST));
+        assertEquals(1, stack.get(DataComponents.CUSTOM_DATA).copyTag().getInt("kept"));
+        assertEquals(java.util.Set.of("kept"), stack.get(DataComponents.CUSTOM_DATA).copyTag().getAllKeys());
+
+        tag.remove("Unbreakable");
+        assertFalse(stack.has(DataComponents.UNBREAKABLE));
+        assertEquals(3, tag.copy().getInt("CustomModelData"));
+    }
+
+    @Test
+    void damageOnAnItemWithoutDurabilityStaysCustomData() {
+        ItemStack stack = new ItemStack(Items.STONE);
+        ItemStackNbt.getOrCreateTag(stack).putInt("Damage", 4);
+
+        assertEquals(4, stack.get(DataComponents.CUSTOM_DATA).copyTag().getInt("Damage"));
+        assertEquals(4, ItemStackNbt.getOrCreateTag(stack).getInt("Damage"));
+    }
+
+    @Test
+    void aNumberKeyLeftInCustomDataMovesToItsComponent() {
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        CompoundTag old = new CompoundTag();
+        old.putInt("Damage", 5);
+        old.putInt("other", 2);
+        sword.set(DataComponents.CUSTOM_DATA, CustomData.of(old));
+
+        assertEquals(5, ItemStackNbt.getOrCreateTag(sword).getInt("Damage"));
+        assertEquals(5, sword.getDamageValue());
+        assertEquals(java.util.Set.of("other"), sword.get(DataComponents.CUSTOM_DATA).copyTag().getAllKeys());
+    }
+
+    @Test
+    void getTagOfADamagedStackStaysLive() {
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        sword.setDamageValue(3);
+        ItemStackNbt.getOrCreateTag(sword).putInt("a", 1);
+
+        CompoundTag tag = ItemStackNbt.getTag(sword);
+        assertEquals(3, tag.getInt("Damage"));
+        tag.putInt("b", 2);
+        tag.putInt("Damage", 9);
+
+        assertEquals(2, sword.get(DataComponents.CUSTOM_DATA).copyTag().getInt("b"));
+        assertEquals(9, sword.getDamageValue());
+    }
 }

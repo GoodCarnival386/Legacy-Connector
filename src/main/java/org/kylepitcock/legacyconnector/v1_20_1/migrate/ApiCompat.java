@@ -90,6 +90,19 @@ public final class ApiCompat {
         return NbtIo.readCompressed(file.toPath(), NbtAccounter.unlimitedHeap());
     }
 
+    /** {@code NbtIo.parseCompressed(file, visitor)} (and the 1.20.1 form with an accounter): 1.21.1 takes a path and an accounter. */
+    public static void parseCompressed(File file, net.minecraft.nbt.StreamTagVisitor visitor) throws IOException {
+        NbtIo.parseCompressed(file.toPath(), visitor, NbtAccounter.unlimitedHeap());
+    }
+
+    public static void parseCompressed(File file, net.minecraft.nbt.StreamTagVisitor visitor, NbtAccounter accounter) throws IOException {
+        NbtIo.parseCompressed(file.toPath(), visitor, accounter);
+    }
+
+    public static void parseCompressed(InputStream in, net.minecraft.nbt.StreamTagVisitor visitor) throws IOException {
+        NbtIo.parseCompressed(in, visitor, NbtAccounter.unlimitedHeap());
+    }
+
     public static void writeCompressed(CompoundTag tag, File file) throws IOException {
         NbtIo.writeCompressed(tag, file.toPath());
     }

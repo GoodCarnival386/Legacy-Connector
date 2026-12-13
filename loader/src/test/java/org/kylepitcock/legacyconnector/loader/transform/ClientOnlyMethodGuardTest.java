@@ -47,4 +47,22 @@ class ClientOnlyMethodGuardTest implements Opcodes {
         method(n, SHIM + "net/minecraft/client/renderer/block/model/ModelResourceLocation");
         assertEquals(0, ClientOnlyMethodGuard.apply(n, SHIM));
     }
+
+    @Test
+    void anIconRegistrarThatOnlyAsksTheRegisterForIconsRunsOnAServer() {
+        // void registerBlockIcons(IIconRegister r) { this.icon = r.registerIcon("mod:ore"); }
+        ClassNode n = node();
+        String register = "legacyconnector/v1_7_10/net/minecraft/client/renderer/texture/IIconRegister";
+        String icon = "Llegacyconnector/v1_7_10/net/minecraft/util/IIcon;";
+        MethodNode m = new MethodNode(ACC_PUBLIC, "registerBlockIcons", "(L" + register + ";)V", null, null);
+        m.visitVarInsn(ALOAD, 0);
+        m.visitVarInsn(ALOAD, 1);
+        m.visitLdcInsn("mod:ore");
+        m.visitMethodInsn(INVOKEINTERFACE, register, "registerIcon", "(Ljava/lang/String;)" + icon, true);
+        m.visitFieldInsn(PUTFIELD, n.name, "icon", icon);
+        m.visitInsn(RETURN);
+        m.visitMaxs(3, 2);
+        n.methods.add(m);
+        assertEquals(0, ClientOnlyMethodGuard.apply(n, "legacyconnector/v1_7_10/"));
+    }
 }
