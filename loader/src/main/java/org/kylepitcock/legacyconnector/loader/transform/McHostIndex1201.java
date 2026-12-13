@@ -1,5 +1,6 @@
 package org.kylepitcock.legacyconnector.loader.transform;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -22,6 +23,20 @@ final class McHostIndex1201 implements HostIndex {
     @Override
     public boolean hasClass(String owner) {
         return McMembers1201.hasClass(owner);
+    }
+
+    @Override
+    public List<String> allSupers(String owner) {
+        List<String> out = new ArrayList<>();
+        ArrayDeque<String> todo = new ArrayDeque<>(h.supers(owner));
+        Set<String> seen = new HashSet<>();
+        while (!todo.isEmpty()) {
+            String c = todo.poll();
+            if (!seen.add(c)) continue;
+            out.add(c);
+            todo.addAll(h.supers(c));
+        }
+        return out;
     }
 
     @Override
