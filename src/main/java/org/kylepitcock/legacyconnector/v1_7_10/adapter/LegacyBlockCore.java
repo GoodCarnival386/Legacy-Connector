@@ -588,6 +588,19 @@ public final class LegacyBlockCore {
         return legacy;
     }
 
+    /**
+     * A falling block entity of this block came to rest ({@code Fallable.onLand}; 1.7.10's EntityFallingBlock called
+     * {@code BlockFalling.func_149828_a}, anvils play their landing sound there).
+     */
+    public void onFallingBlockLanded(Level level, BlockPos pos, BlockState landed) {
+        if (!(legacy instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockFalling falling)) return;
+        try {
+            falling.playSoundWhenFallen(World.mcc$wrap(level), pos.getX(), pos.getY(), pos.getZ(), metaOf(landed));
+        } catch (RuntimeException | LinkageError e) {
+            org.kylepitcock.legacyconnector.core.degraded.LegacyCall.failed("playSoundWhenFallen", legacy, e, null);
+        }
+    }
+
     public LegacyBlockAdapter deepVariant() {
         return deepVariant;
     }
