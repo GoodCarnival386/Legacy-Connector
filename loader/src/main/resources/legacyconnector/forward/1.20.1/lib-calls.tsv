@@ -665,6 +665,8 @@ com/teamabnormals/blueprint/common/world/storage/tracking/TrackedData$Builder	en
 # Farmer's Delight 1.21.1: a mushroom colony names its mushroom by holder, first (1.20.1: properties, then a supplier)
 vectorwing/farmersdelight/common/block/MushroomColonyBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Ljava/util/function/Supplier;)V	=args	RegistryCompat.holderOf@1,0	(Lnet/minecraft/core/Holder;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 vectorwing/farmersdelight/common/block/WildCropBlock	<init>	(Lnet/minecraft/world/effect/MobEffect;ILnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	HolderCompat.holder@0,1,2	(Lnet/minecraft/core/Holder;ILnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
+# Farmer's Delight 1.21.1: a knife takes its tier and properties, the damage and speed travel as attribute modifiers (as vanilla's DiggerItem)
+vectorwing/farmersdelight/common/item/KnifeItem	<init>	(Lnet/minecraft/world/item/Tier;FFLnet/minecraft/world/item/Item$Properties;)V	=args	0,MiscCompat.diggerProps@0+1+2+3	(Lnet/minecraft/world/item/Tier;Lnet/minecraft/world/item/Item$Properties;)V
 # Blueprint 8: a tool tier names the blocks it cannot mine by tag (7: by mining level, as vanilla's Tier.getLevel)
 com/teamabnormals/blueprint/core/api/BlueprintItemTier	<init>	(IIFFILjava/util/function/Supplier;)V	=args	MiscCompat.incorrectBlocksForLevel@0,1,2,3,4,5	(Lnet/minecraft/tags/TagKey;IFFILjava/util/function/Supplier;)V
 # Blueprint 8 has no DataUtil.addMix: brewing mixes are registered through RegisterBrewingRecipesEvent (the layer's brewing bridge collects them)
