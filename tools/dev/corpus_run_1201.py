@@ -69,10 +69,14 @@ def jar_info(path):
             if m.get("modId"):
                 ids.add(m["modId"])
                 ver = ver or str(m.get("version", ""))
-        for owner, lst in (t.get("dependencies") or {}).items():
+        dl = t.get("dependencies") or {}
+        # [[dependencies.<modid>]] tables; a few jars write a bare [[dependencies]] array instead (FML reads neither as a dependency of a mod)
+        for owner, lst in (dl.items() if isinstance(dl, dict) else ()):
             if not isinstance(lst, list):
                 continue
             for d in lst:
+                if not isinstance(d, dict):
+                    continue
                 req = d.get("mandatory", d.get("type", "")) in (True, "required")
                 if req and d.get("modId") and d["modId"].lower() not in BUILTIN:
                     deps.add(d["modId"])
@@ -193,7 +197,9 @@ def neoforge_floor(jar_bytes):
 
 
 def native_jar(slug, ndir):
-    """The newest NeoForge 1.21.1 build of a Modrinth project that starts on the dev NeoForge, cached in ndir (None if there is none)."""
+    """The newest NeoForge 1.21.1 build of a Modrinth project (slug or project id) that starts on the dev NeoForge, cached in ndir (None if there is none).
+    Every download is appended to <ndir>/downloads.tsv (slug, file, size, sha1, url, date) for the jar ledger, and the version's required Modrinth
+    dependencies (project ids) to <ndir>/deps.json, which native_closure reads."""
     cached = sorted(ndir.glob(slug + "__*.jar"))
     if cached:
         return cached[-1]
@@ -202,6 +208,9 @@ def native_jar(slug, ndir):
     vs = json.loads(raw) if raw else []
     for v in vs[:10]:
         f = next((x for x in v["files"] if x.get("primary")), v["files"][0])
+        same = sorted(ndir.glob("*__" + f["filename"]))   # the same file, fetched before under the project's slug or id
+        if same:
+            return same[0]
         data = http(f["url"])
         if not data:
             continue
@@ -210,8 +219,33 @@ def native_jar(slug, ndir):
         ndir.mkdir(parents=True, exist_ok=True)
         dest = ndir / (slug + "__" + f["filename"])
         dest.write_bytes(data)
+        import hashlib
+        with open(ndir / "downloads.tsv", "a", encoding="utf-8") as log:
+            log.write("%s\t%s\t%d\t%s\t%s\t%s\n" % (slug, f["filename"], len(data), hashlib.sha1(data).hexdigest(), f["url"], time.strftime("%Y-%m-%d")))
+        dfile = ndir / "deps.json"
+        dmap = json.loads(dfile.read_text()) if dfile.exists() else {}
+        dmap[dest.name] = sorted({d["project_id"] for d in v.get("dependencies", []) if d.get("dependency_type") == "required" and d.get("project_id")})
+        dfile.write_text(json.dumps(dmap, indent=0, sort_keys=True))
         return dest
     return None
+
+
+def native_closure(slug, ndir):
+    """native_jar of a project plus, recursively, the native builds of its required Modrinth dependencies (a native mod of the pack brings what it needs)."""
+    out, todo, seen = [], [slug], set()
+    dfile = ndir / "deps.json"
+    while todo:
+        s = todo.pop()
+        if s in seen:
+            continue
+        seen.add(s)
+        j = native_jar(s, ndir)
+        if not j:
+            continue
+        out.append(j)
+        dmap = json.loads(dfile.read_text()) if dfile.exists() else {}
+        todo.extend(dmap.get(j.name, []))
+    return out
 
 
 # ---------------------------------------------------------------- server run
@@ -426,12 +460,34 @@ def wait_or_fatal(p, log, timeout, grace=10, stop_early=False):
             raise subprocess.TimeoutExpired(p.args, timeout)
 
 
+NATIVE_IDS = {}
+
+
+def native_ids(j):
+    """Mod ids of a native 1.21.1 jar (its neoforge.mods.toml), cached."""
+    if j not in NATIVE_IDS:
+        ids = set()
+        try:
+            with zipfile.ZipFile(j) as z:
+                t = tomllib.loads(z.read("META-INF/neoforge.mods.toml").decode("utf-8", "replace"))
+            ids = {m["modId"] for m in t.get("mods", []) if m.get("modId")}
+        except Exception:
+            pass
+        NATIVE_IDS[j] = frozenset(ids)
+    return NATIVE_IDS[j]
+
+
 def setup(run_dir, jars, natives, port):
     shutil.rmtree(run_dir, ignore_errors=True)
     (run_dir / "mods").mkdir(parents=True)
     for j in jars:  # like a player's mods folder: the 1.20.1 jars and the native 1.21.1 ones side by side (jars NeoForge itself accepts are found only there)
         shutil.copy2(j, run_dir / "mods" / j.name)
-    for j in natives:
+    have = set()
+    for j in natives:   # the same native mod can come in twice (as a library by slug and as another native's dependency by project id): keep one
+        ids = native_ids(j)
+        if ids and ids <= have:
+            continue
+        have |= ids
         shutil.copy2(j, run_dir / "mods" / j.name)
     (run_dir / "eula.txt").write_text("eula=true\n")
     (run_dir / "server.properties").write_text(
@@ -644,6 +700,8 @@ def main():
     ap.add_argument("--baseline", default="", help="TSV of jar names that must load (tools/dev/1201-corpus-baseline.tsv); after the run, prints every one that does not; --write-baseline rewrites it from the results")
     ap.add_argument("--write-baseline", action="store_true")
     ap.add_argument("--include-native", action="store_true", help="also run mods that have a NeoForge 1.21.1 build (default: they are recorded as status native and left out: the maintainer scope is mods without one; Modrinth lookup cached in tools/compat/native-modrinth.tsv)")
+    ap.add_argument("--native-builds", action="store_true", help="a mod of the set with an official NeoForge 1.21.1 build (by jar sha1, as for --include-native) runs as that build, downloaded from Modrinth into --native-dir with its required dependencies (logged in <native-dir>/downloads.tsv), where another mod depends on it")
+    ap.add_argument("--pack", action="store_true", help="whole-pack mode (implies --native-builds): every start also carries the native builds of all native mods of the set; with a large --batch this is one start of the whole pack, failed mods dropped per iteration")
     ap.add_argument("--shard", default="", help="i/n: measure only every n-th seed starting at i (0-based), so n runners in n worktrees share one corpus")
     ap.add_argument("--skip-done", action="store_true", help="skip seed mods already in <out>/results.json")
     ap.add_argument("--redo", default="", help="with --skip-done: statuses to measure again (e.g. fails,stuck after a fix); other results are kept")
@@ -706,10 +764,15 @@ def main():
                 nj = native_jar(libs.get(d) or LANG_NATIVES[d], ndir) if (d in libs or d in LANG_NATIVES) else None
                 if nj:
                     natives[nj] = 1
+                elif d in by_id and by_id[d] in native_of:   # --native-builds: a mod of the set with an official 1.21.1 build runs as that build
+                    natives.update(dict.fromkeys(native_of[by_id[d]]))
                 elif d in by_id:
                     todo.append(by_id[d])
                 else:
                     missing.append(d)
+        if a.pack:   # --pack: every start carries every native build of the set, so a start looks like the whole pack
+            for nl in native_of.values():
+                natives.update(dict.fromkeys(nl))
         return list(jars), list(natives), missing
 
     if a.only:
@@ -723,6 +786,26 @@ def main():
     redo = {s.strip() for s in a.redo.split(",") if s.strip()}
     seeds = [p for p in seeds if not (a.skip_done and p.name in results and results[p.name].get("status") not in redo)]
     pending_notes = {}
+    native_of = {}   # --native-builds: 1.20.1 jar -> its native 1.21.1 build (+ that build's required dependencies)
+    if a.pack:
+        a.native_builds = True
+    if a.native_builds:   # every jar of the set, libraries of other jars included (a library with an official 1.21.1 build runs as that build)
+        import sys
+        sys.path.insert(0, str(ROOT / "tools/compat"))
+        import native_lookup
+        nlook = native_lookup.Lookup(online=True)
+        for p in sorted(index, key=lambda q: q.name):
+            if any(i in libs for i in index[p]["ids"]):
+                continue   # libraries.tsv already names the native build
+            row = nlook(p, sorted(index[p]["ids"])[0])
+            if row and row.get("native") and native_lookup.sha1(p) in nlook.rows:
+                nl = native_closure(row["slug"], ndir)
+                if nl:
+                    native_of[p] = nl
+                else:
+                    print("  no startable native build of %s (%s): runs translated" % (p.name, row["slug"]), flush=True)
+        nlook.save()
+        print("native builds used: %d jars" % len(native_of), flush=True)
     if not a.include_native:
         import sys
         sys.path.insert(0, str(ROOT / "tools/compat"))
@@ -737,7 +820,7 @@ def main():
             by_hash = native_lookup.sha1(p) in look.rows
             if row and row.get("native") and not by_hash:
                 unclear[p.name] = row["slug"]
-            if row and row.get("native") and by_hash:
+            if row and row.get("native") and by_hash and (p in native_of or not a.native_builds):
                 results[p.name] = {"status": "native", "jar": p.name, "ids": sorted(index[p]["ids"]), "cause": "an official NeoForge 1.21.1 build exists: install it (https://modrinth.com/mod/%s, %s)" % (row["slug"], row.get("version", "")), "slug": row["slug"], "project": row["project"]}
             else:
                 rest.append(p)

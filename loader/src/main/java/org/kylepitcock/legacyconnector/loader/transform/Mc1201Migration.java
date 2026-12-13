@@ -1310,7 +1310,8 @@ public final class Mc1201Migration {
             boolean callSuper = h.declaredIn(node.superName, b.newName(), b.newDesc()) == Origin.MOD;
             MethodNode bridge = bridge(node, old, b, callSuper);
             if (bridge == null) continue;
-            if (t.superCallNeedsMark(b.oldName(), b.oldDesc()) && !node.superName.equals("java/lang/Object")) forwardMarkedSuper(node, bridge, b);
+            if (t.superCallNeedsMark(b.oldName(), b.oldDesc())
+                    && !node.superName.startsWith("java/")) forwardMarkedSuper(node, bridge, b);   // Object, Enum, Record (tool tier enums, recipe records) never declare it
             node.methods.add(bridge);
             c.bridges++;
         }
