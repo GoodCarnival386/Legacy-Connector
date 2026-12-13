@@ -148,15 +148,22 @@ version's copy. For every version the layer decides, in this order:
    Jade, ...): the legacy jar is skipped and its dependents link against the native build. Report: `native bridge: replaced by <id>`.
    **Automatic fallback for code-only libraries.** Whether a bridged library is *code only* is decided from the 1.20.1 jar (`LibraryState1201`): no use of
    `DeferredRegister`/`RegisterEvent`/`NewRegistryEvent`/`RegistryBuilder` or Architectury's registries, no network channels, no capabilities and no mixin config
-   with mixin classes (a mixin patches vanilla, so two copies would both patch it). The `libraries.tsv` flags `codeOnly` / `stateful` (4th column, next to `sideBySide`)
+   with mixin classes (a mixin patches vanilla, so two copies would both patch it; a config is recognised by its content, any name: `x.mixin.json`, `mixins.x.json`). The `libraries.tsv` flags `codeOnly` / `stateful` (4th column, next to `sideBySide`)
    override a wrong guess. When a code-only library's native build is installed, its 1.20.1 copy is in the pack and a mod that depends on it has references the native
    build does not have (`LibraryApiCheck1201`: class gone after the table renames, or method not declared on the native class or its supertypes, no call/member row
-   for it; fields and Forge-named descriptors are not judged), the planner runs the 1.20.1 copy as a unit (step 2) instead of leaving the references unresolved,
+   for it, nor a JDK supertype's method such as `ordinal()`; fields and Forge-named descriptors are not judged), the planner runs the 1.20.1 copy as a unit (step 2) instead of leaving the references unresolved,
    and says so in the report line of the library (`side-by-side: ... Cloth Config API is code only (...) and the installed native build lacks references of x.jar (n, e.g. ...)`).
-   A mod whose library copy is not in the pack gets the note `installing the 1.20.1 copy of the library lets this mod load`. Stateful libraries (content, shared
+   A mod whose library copy is not in the pack gets the note `installing the 1.20.1 copy of the library lets this mod load`; judged for it are classes of the
+   native build's packages to the fourth segment (`net/blay09/mods/balm` does not cover `net/blay09/mods/waystones`) or of a package named after the library
+   (`net/darkhax/bookshelf/api`), never classes of a 1.20.1 jar of the pack (the mod's own, an add-on's). Stateful libraries (content, shared
    state) keep the bridge rows; the big ones only (GeckoLib, Architectury, Curios, Patchouli, Caelus, Citadel, Blueprint, Bookshelf, Create, Farmer's Delight, EMI, PlayerAnimator),
    small ones get the report note. Classification of the big ones: `docs/agent-notes/worker-g11-1201-2026-12-12.md`; run the detector with
-   `loader/.../tools/LibraryState1201Report <jar>...`.
+   `loader/.../tools/LibraryState1201Report <jar>...`, and the whole fallback over a folder (detector verdicts, link-check misses per dependent, planner notes)
+   with `./gradlew libraryFallbackSurvey1201 -PlegacyDir=<1.20.1 jars> -PnativeDir=<NeoForge 1.21.1 jars>`. Survey of 2026-12-13 (150 popular 1.20.1 mods from
+   Modrinth, native builds of 30 libraries): the link check reported misses for 10 dependents, every sampled one a real API change of the native build (Architectury
+   `render(..., DeltaTracker)`, Balm `registerCreativeModeTab` argument order, Puzzles Lib `ModConstructor.construct`, Xaero `getDimensionKey`, Moonlight and
+   Rhino package moves); false positives were the absent-copy notes of 4 mods (their own or an add-on's classes in the author's namespace) and the code-only verdict
+   of two mixin libraries whose configs are named `*.mixin.json` (Konkrete, FerriteCore), both fixed.
 2. **Side by side** (`experimental.sideBySideLibraries`, default on): when the native API cannot be bridged (rows marked `sideBySide` in `libraries.tsv`,
    Citadel is the first) or another legacy version holds the same mod id (CodeChickenLib for 1.7.10 and 1.12.2), the legacy copy runs as an isolated unit next to
    the other one. Report: `side-by-side: citadel loads as citadel_l1201 next to its other copy ..., packages [...] relocated under ...`.

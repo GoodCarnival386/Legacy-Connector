@@ -690,6 +690,15 @@ tasks.register('libApiDiff', JavaExec) {
             (project.findProperty('renames') ? [project.findProperty('renames').toString()] : []) } as CommandLineArgumentProvider)
 }
 
+// The automatic side-by-side fallback of 1.20.1 libraries over a folder: ./gradlew libraryFallbackSurvey1201 -PlegacyDir=<1.20.1 jars> -PnativeDir=<NeoForge 1.21.1 jars>
+tasks.register('libraryFallbackSurvey1201', JavaExec) {
+    dependsOn ':loader:classes'
+    classpath = configurations.loaderTools
+    mainClass = 'org.kylepitcock.legacyconnector.loader.tools.LibraryFallbackSurvey1201'
+    maxHeapSize = '2g'
+    argumentProviders.add({ [project.findProperty('legacyDir').toString(), project.findProperty('nativeDir').toString()] } as CommandLineArgumentProvider)
+}
+
 tasks.register('verify1201', JavaExec) {
     dependsOn tasks.named('classes')
     classpath = sourceSets.main.runtimeClasspath + configurations.loaderTools

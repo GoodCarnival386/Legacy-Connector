@@ -134,22 +134,57 @@ public final class SideBySidePlanner {
      * packages that the build lacks: the note says that installing the 1.20.1 copy lets the mod load (a code-only library then runs side by side).
      */
     static void absentCopyNotes(List<LegacyJar> legacy, Set<String> modernIds, Map<LegacyJar, String> notes) {
+        Set<String> legacyClasses = null;
         Set<String> present = new java.util.HashSet<>();
         for (LegacyJar j : legacy) if (j.version == LegacyVersion.V1_20_1) for (LegacyModDecl m : j.mods) present.add(m.modernId());
         for (LegacyJar dep : legacy) {
             if (dep.version != LegacyVersion.V1_20_1 || dep.mods.isEmpty()) continue;
             List<String> libs = new ArrayList<>();
+            Set<String> libIds = new java.util.HashSet<>();
             for (String id : NativeLibraries1201.dependencies(dep).keySet()) {
                 NativeLibraries1201.Library lib = NativeLibraries1201.table().get(id);
-                if (lib != null && !lib.nativeOnly() && modernIds.contains(id) && !present.contains(id) && !"stateful".equals(lib.state())) libs.add(lib.name());
+                if (lib != null && !lib.nativeOnly() && modernIds.contains(id) && !present.contains(id) && !"stateful".equals(lib.state())) {
+                    libs.add(lib.name());
+                    libIds.add(id.replace("_", ""));
+                }
             }
             if (libs.isEmpty()) continue;
+            // judged: classes of a native library's packages that no 1.20.1 jar of the set holds (the mod's own classes and other mods' classes sit in
+            // the same author namespace as a library often enough: net/blay09/mods/<mod> next to net/blay09/mods/balm), or of a package named after one of
+            // the libraries the mod depends on (a package the native build dropped: net/darkhax/bookshelf/api)
+            if (legacyClasses == null) legacyClasses = classesOf(legacy);
+            Set<String> own = legacyClasses;
             Set<String> un = org.kylepitcock.legacyconnector.loader.transform.LibraryApiCheck1201.unresolved(dep.existing(),
-                    o -> org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201.presence(o) != null);
+                    o -> !own.contains(o) && (org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201.inLibraryPackage(o)
+                            || org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201.presence(o) != null && packageNames(o, libIds)));
             if (un.isEmpty()) continue;
             notes.merge(dep, "  note: references into the installed native build of " + String.join(", ", libs) + " do not link (e.g. " + un.iterator().next()
                     + "); installing the 1.20.1 copy of the library lets this mod load (a code-only library then runs side by side next to the native build)\n", (a, b) -> a + b);
         }
+    }
+
+    /** Whether a package segment of the class is one of the ids ({@code _} dropped, any case): {@code net/darkhax/bookshelf/api/Services} for {@code bookshelf}. */
+    static boolean packageNames(String internalName, Set<String> ids) {
+        String[] parts = internalName.split("/");
+        for (int i = 0; i < parts.length - 1; i++) if (ids.contains(parts[i].toLowerCase(Locale.ROOT).replace("_", ""))) return true;
+        return false;
+    }
+
+    /** Class names (internal form) of the 1.20.1 jars of the set. */
+    private static Set<String> classesOf(List<LegacyJar> legacy) {
+        Set<String> out = new java.util.HashSet<>();
+        for (LegacyJar j : legacy) {
+            if (j.version != LegacyVersion.V1_20_1) continue;
+            try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(j.existing().toFile())) {
+                for (var en = zip.entries(); en.hasMoreElements(); ) {
+                    String n = en.nextElement().getName();
+                    if (n.endsWith(".class") && !n.startsWith("META-INF/")) out.add(n.substring(0, n.length() - 6));
+                }
+            } catch (IOException | RuntimeException ignored) {
+                // unreadable: the translator reports it
+            }
+        }
+        return out;
     }
 
     /** For tests and the locator: lower-case id of a library mod. */

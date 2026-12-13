@@ -51,15 +51,25 @@ public final class LibraryState1201 {
                     for (String[] m : MARKERS) {
                         if (text.contains(m[1]) && seen.add(m[0] + m[1]) && evidence.size() < 6) evidence.add(m[0] + ": " + n.substring(0, n.length() - 6) + " uses " + m[1]);
                     }
-                } else if (n.endsWith(".mixins.json") || n.endsWith("mixins.json")) {
+                } else if (mixinConfigCandidate(n)) {
+                    // any name: "x.mixins.json", "mixins.x.json", "x.mixin.json"... A mixin config is known by its content (a "package" and class lists)
                     String json = new String(zip.getInputStream(e).readAllBytes(), StandardCharsets.UTF_8);
-                    if (hasMixinClasses(json) && evidence.size() < 6) evidence.add("mixin: " + n + " lists mixin classes");
+                    if (json.contains("\"package\"") && hasMixinClasses(json) && evidence.size() < 6) evidence.add("mixin: " + n + " lists mixin classes");
                 }
             }
         } catch (IOException | RuntimeException ex) {
             return new State(false, List.of("unreadable: " + ex.getMessage()));
         }
         return new State(evidence.isEmpty(), evidence);
+    }
+
+    /**
+     * A JSON file that can be a mixin config: Mixin reads configs by the name the manifest ({@code MixinConfigs}) or mods.toml ({@code [[mixins]]}) gives, which
+     * follows no fixed pattern, so every JSON file outside the resource folders ({@code assets/}, {@code data/}) and {@code META-INF/} is a candidate.
+     */
+    static boolean mixinConfigCandidate(String entry) {
+        return entry.endsWith(".json") && !entry.startsWith("assets/") && !entry.startsWith("data/") && !entry.startsWith("META-INF/")
+                && !entry.endsWith("refmap.json");
     }
 
     /** True when a mixin config names at least one class in {@code mixins}, {@code client} or {@code server}. */

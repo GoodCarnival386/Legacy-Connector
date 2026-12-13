@@ -42,6 +42,7 @@ public final class NativeClasses1201 {
             index = null;
             deepClasses = null;
             deepPackages = null;
+            deepPackages4 = null;
             CLASSES.clear();
         }
     }
@@ -123,22 +124,23 @@ public final class NativeClasses1201 {
 
     private static volatile Set<String> deepClasses;
     private static volatile Set<String> deepPackages;
+    private static volatile Set<String> deepPackages4;
 
     private static void deepIndex() {
         if (deepClasses != null) return;
         synchronized (NativeClasses1201.class) {
             if (deepClasses != null) return;
-            Set<String> classes = new HashSet<>(), packages = new HashSet<>();
+            Set<String> classes = new HashSet<>(), packages = new HashSet<>(), packages4 = new HashSet<>();
             for (Path jar : jars) {
                 try (ZipFile zip = new ZipFile(jar.toFile())) {
                     for (var en = zip.entries(); en.hasMoreElements(); ) {
                         ZipEntry e = en.nextElement();
                         String n = e.getName();
-                        if (n.endsWith(".class") && !n.startsWith("META-INF/")) addDeep(n, classes, packages);
+                        if (n.endsWith(".class") && !n.startsWith("META-INF/")) addDeep(n, classes, packages, packages4);
                         else if (n.startsWith("META-INF/jarjar/") && n.endsWith(".jar")) {
                             try (var zin = new java.util.zip.ZipInputStream(zip.getInputStream(e))) {
                                 for (ZipEntry ne; (ne = zin.getNextEntry()) != null; ) {
-                                    if (ne.getName().endsWith(".class") && !ne.getName().startsWith("META-INF/")) addDeep(ne.getName(), classes, packages);
+                                    if (ne.getName().endsWith(".class") && !ne.getName().startsWith("META-INF/")) addDeep(ne.getName(), classes, packages, packages4);
                                 }
                             }
                         }
@@ -148,15 +150,42 @@ public final class NativeClasses1201 {
                 }
             }
             deepPackages = packages;
+            deepPackages4 = packages4;
             deepClasses = classes;
         }
     }
 
-    private static void addDeep(String entry, Set<String> classes, Set<String> packages) {
+    private static void addDeep(String entry, Set<String> classes, Set<String> packages, Set<String> packages4) {
         String name = entry.substring(0, entry.length() - 6);
         classes.add(name);
         String pkg = packagePrefix(name);
         if (pkg != null) packages.add(pkg);
+        String pkg4 = packagePrefix(name, 4);
+        if (pkg4 != null) packages4.add(pkg4);
+    }
+
+    /** The first {@code segments} package segments of a class name, or null for a class in a shallower package. */
+    static String packagePrefix(String internalName, int segments) {
+        int at = -1;
+        for (int i = 0; i < segments; i++) {
+            at = internalName.indexOf('/', at + 1);
+            if (at < 0) return null;
+        }
+        return internalName.substring(0, at);
+    }
+
+    /**
+     * Whether a class sits in a package of an installed native library, judged one segment deeper than {@link #presence}: a class of a package with four or more
+     * segments must share its first four with a native class ({@code net/blay09/mods/balm} does not cover {@code net/blay09/mods/waystones}, nor
+     * {@code dev/latvian/mods/rhino} {@code dev/latvian/mods/kubejs}: one author's mods share three segments). A shallower class falls back to {@link #presence}.
+     */
+    public static boolean inLibraryPackage(String internalName) {
+        if (jars.isEmpty()) return false;
+        deepIndex();
+        if (deepClasses.contains(internalName)) return true;
+        String pkg4 = packagePrefix(internalName, 4);
+        if (pkg4 != null) return deepPackages4.contains(pkg4);
+        return presence(internalName) != null;
     }
 
     /** The first three package segments ({@code fuzs/puzzleslib/api}), or null for a class in a shallower package. */
