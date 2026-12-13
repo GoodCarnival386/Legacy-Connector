@@ -1281,6 +1281,11 @@ public final class Forge1201Transformer {
         }
         java.util.Set<String> openedMembers = PrivateAccess1201.lines(nodes, hierarchy);
         for (String c : shape.opened) openedMembers.add("public-f " + c);
+        java.util.List<String> keptPrivate = dropGetterRedirected(openedMembers);
+        if (!keptPrivate.isEmpty()) {
+            result.notes.add("Access transformer: " + keptPrivate.size() + " field(s) the code uses stay private, NeoForge replaces them with getters (reads go to"
+                    + " the getter, a direct write fails where it runs): " + String.join(", ", keptPrivate));
+        }
         if (shape.converted > 0) result.notes.add("Class shape: " + shape.converted + " class(es) implementing BlockSource (a record in 1.21.1) now extend it and answer through their own getters");
         for (String u : shape.unconverted) result.notes.add("Class shape: " + u + " implements BlockSource (a record in 1.21.1) and extends another class; it cannot be converted and will not load");
         if (!openedMembers.isEmpty()) {
@@ -1869,6 +1874,21 @@ public final class Forge1201Transformer {
             "net/minecraft/world/level/biome/Biome.specialEffects",
             "net/minecraft/world/level/levelgen/structure/Structure.settings",
             "net/minecraft/world/level/block/FlowerPotBlock.potted");
+
+    /**
+     * Removes the lines that would open one of {@link #GETTER_REDIRECTED_FIELDS} from generated access transformer lines (the private members a jar's code
+     * uses): opening one makes NeoForge refuse the whole class, for every mod. Returns the fields kept private.
+     */
+    static java.util.List<String> dropGetterRedirected(java.util.Set<String> lines) {
+        java.util.List<String> kept = new java.util.ArrayList<>();
+        for (var it = lines.iterator(); it.hasNext(); ) {
+            String field = getterRedirectedField(it.next());
+            if (field == null) continue;
+            it.remove();
+            if (!kept.contains(field)) kept.add(field);
+        }
+        return kept;
+    }
 
     /** "class.field" of an access transformer line naming one of {@link #GETTER_REDIRECTED_FIELDS}, else null. */
     static String getterRedirectedField(String line) {
