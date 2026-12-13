@@ -107,8 +107,20 @@ public final class RecipeCompat {
         return id != null && book.contains(id);
     }
 
+    private static final ThreadLocal<Boolean> IN_OWN_ID = ThreadLocal.withInitial(() -> false);
+
     /** {@code Recipe.getId()}: recipes do not know their id in 1.21.1; it is found through the server's recipe manager (null for a recipe it does not hold). */
     public static net.minecraft.resources.ResourceLocation getId(net.minecraft.world.item.crafting.Recipe<?> recipe) {
+        // a recipe class that declares its own getId() (1.20.1 recipes carried their id) answers it
+        if (!IN_OWN_ID.get()) {
+            IN_OWN_ID.set(true);
+            try {
+                net.minecraft.resources.ResourceLocation declared = ownId(recipe);
+                if (declared != null) return declared;
+            } finally {
+                IN_OWN_ID.set(false);
+            }
+        }
         net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server != null) {
             for (net.minecraft.world.item.crafting.RecipeHolder<?> h : server.getRecipeManager().getRecipes()) if (h.value() == recipe) return h.id();
