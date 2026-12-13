@@ -191,6 +191,65 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals("(L" + compat + "$Factory;)" + target, find(make, compat, "adapt").desc);
     }
 
+    private static final String LMF_DESC = "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;";
+
+    private Handle migratedImplHandle(Handle impl, String samDesc) {
+        ClassNode node = cls("test/Refs", "java/lang/Object");
+        MethodNode make = method(node, ACC_STATIC, "make", "()Ljava/util/function/Consumer;");
+        Handle bootstrap = new Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory", LMF_DESC, false);
+        InvokeDynamicInsnNode ref = new InvokeDynamicInsnNode("accept", make.desc, bootstrap, Type.getMethodType("(Ljava/lang/Object;)V"), impl, Type.getMethodType(samDesc));
+        make.instructions.add(ref);
+        make.instructions.add(new InsnNode(ARETURN));
+        apply(node);
+        return (Handle) ref.bsmArgs[1];
+    }
+
+    @Test
+    void castToAnAbsentAccessorGoesWhenItsOnlyCallIsRedirectedToAHelper() {
+        // ((MinecraftClientAccessor) Minecraft.getInstance()).getEntityRenderDispatcher() (Brutality's debug renderer mixin): Better Combat's accessor does not
+        // exist in the pack (a mixin interface), the row sends the call to a helper taking Object, and the cast would still link the class (#537)
+        String acc = "net/bettercombat/mixin/client/MinecraftClientAccessor";
+        ClassNode node = cls("test/Dbg", "java/lang/Object");
+        MethodNode m = method(node, ACC_STATIC, "dispatcher", "()Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;");
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, "net/minecraft/client/Minecraft", "m_91087_", "()Lnet/minecraft/client/Minecraft;", false));
+        m.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, acc));
+        m.instructions.add(new MethodInsnNode(INVOKEINTERFACE, acc, "getEntityRenderDispatcher", "()Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;", true));
+        m.instructions.add(new InsnNode(ARETURN));
+        apply(node);
+        for (var in : m.instructions) {
+            if (in instanceof org.objectweb.asm.tree.TypeInsnNode t) assertFalse(t.desc.equals(acc), "cast to the absent accessor left in the method");
+            if (in instanceof MethodInsnNode c) assertFalse(c.owner.equals(acc), "call on the absent accessor left in the method");
+        }
+        assertTrue(java.util.stream.StreamSupport.stream(m.instructions.spliterator(), false)
+                .anyMatch(in -> in instanceof MethodInsnNode c && c.getOpcode() == INVOKESTATIC && c.name.equals("minecraftEntityRenderDispatcher")));
+    }
+
+    @Test
+    void methodReferenceOnAnInterfaceThatIsAClassNowBecomesVirtual() {
+        // forEach(CoreGeoBone::resetStateChanges): REF_invokeInterface in 1.20.1, where CoreGeoBone was an interface; GeckoLib 4.9 has the class GeoBone
+        for (String owner : new String[] {"software/bernie/geckolib/core/animatable/model/CoreGeoBone", "software/bernie/geckolib/cache/object/GeoBone"}) {
+            Handle out = migratedImplHandle(new Handle(H_INVOKEINTERFACE, owner, "resetStateChanges", "()V", true),
+                    "(Lsoftware/bernie/geckolib/core/animatable/model/CoreGeoBone;)V");
+            assertEquals(H_INVOKEVIRTUAL, out.getTag(), owner);
+            assertFalse(out.isInterface(), owner);
+        }
+    }
+
+    @Test
+    void methodReferenceOnAClassThatIsStillAnInterfaceStaysAnInterfaceHandle() {
+        Handle out = migratedImplHandle(new Handle(H_INVOKEINTERFACE, "java/util/List", "clear", "()V", true), "(Ljava/util/List;)V");
+        assertEquals(H_INVOKEINTERFACE, out.getTag());
+        assertTrue(out.isInterface());
+    }
+
+    @Test
+    void staticMethodReferenceOnAClassThatIsAnInterfaceNowGetsAnInterfaceHandle() {
+        Handle out = migratedImplHandle(new Handle(H_INVOKESTATIC, "com/mojang/serialization/DataResult", "success", "(Ljava/lang/Object;)Lcom/mojang/serialization/DataResult;", false),
+                "(Ljava/lang/Object;)Lcom/mojang/serialization/DataResult;");
+        assertEquals(H_INVOKESTATIC, out.getTag());
+        assertTrue(out.isInterface());
+    }
+
     @Test
     void migratesFinalPoseEyeHeightThroughTheDimensionsOverride() {
         String base = "net/minecraft/world/entity/ambient/AmbientCreature";
