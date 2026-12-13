@@ -1051,7 +1051,7 @@ public class World implements IBlockAccess {
      * no placement callbacks, so a source a generator set beside open air (a spring column on a cliff, a pit of lava) never flowed. Scheduled
      * only for a liquid with an open side, as a flow has nowhere to go otherwise.
      */
-    private static void mcc$tickGeneratedFluid(net.minecraft.server.level.WorldGenRegion region, BlockPos p, BlockState state) {
+    public static void mcc$tickGeneratedFluid(net.minecraft.server.level.WorldGenRegion region, BlockPos p, BlockState state) {
         if (!(state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock)) return;
         var fluid = state.getFluidState();
         if (fluid.isEmpty()) return;
