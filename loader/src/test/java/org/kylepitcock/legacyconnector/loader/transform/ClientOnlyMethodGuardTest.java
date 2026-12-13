@@ -74,10 +74,10 @@ class ClientOnlyMethodGuardTest implements Opcodes {
     void corpusScan() throws Exception {
         String dir = System.getenv("GUARD_CORPUS");
         if (dir == null) return;
-        int jars = 0, methods = 0;
+        int jars = 0, methods = 0, guardedJars = 0, guarded = 0, scanned = 0;
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of(dir))) {
             for (var f : files.filter(x -> x.toString().endsWith(".jar")).sorted().toList()) {
-                int here = 0;
+                int here = 0, hereGuarded = 0;
                 try (var zip = new java.util.zip.ZipFile(f.toFile())) {
                     for (var e : java.util.Collections.list(zip.entries())) {
                         if (!e.getName().endsWith(".class")) continue;
@@ -88,12 +88,25 @@ class ClientOnlyMethodGuardTest implements Opcodes {
                             continue;
                         }
                         for (MethodNode m : c.methods) {
+                            if (m.instructions.size() > 0 && ClientOnlyMethodGuard.lifecycleHandler(m)) {
+                                scanned++;
+                                for (var insn : m.instructions) {
+                                    if (ClientOnlyMethodGuard.touchesClient(insn, new String[] {"net/minecraft/client/", "cpw/mods/fml/client/", "com/mojang/blaze3d/"})) {
+                                        hereGuarded++;
+                                        break;
+                                    }
+                                }
+                            }
                             if (m.instructions.size() > 0 && m.desc.endsWith(")V") && ClientOnlyMethodGuard.lifecycleHandler(m)
                                     && ClientOnlyMethodGuard.alwaysTouchesClient(m, new String[] {"net/minecraft/client/", "cpw/mods/fml/client/", "com/mojang/blaze3d/"})) here++;
                         }
                     }
                 } catch (Exception ex) {
                     // unreadable jar
+                }
+                if (hereGuarded > 0) {
+                    guardedJars++;
+                    guarded += hereGuarded;
                 }
                 if (here > 0) {
                     jars++;
@@ -102,6 +115,7 @@ class ClientOnlyMethodGuardTest implements Opcodes {
                 }
             }
         }
-        System.out.println("GUARDCORPUS total jars=" + jars + " lifecycle handlers=" + methods);
+        System.out.println("GUARDCORPUS total jars=" + jars + " lifecycle handlers dropped by the old rule=" + methods);
+        System.out.println("GUARDCORPUS lifecycle handlers scanned=" + scanned + ", with one or more guarded client uses=" + guarded + " in " + guardedJars + " jars");
     }
 }

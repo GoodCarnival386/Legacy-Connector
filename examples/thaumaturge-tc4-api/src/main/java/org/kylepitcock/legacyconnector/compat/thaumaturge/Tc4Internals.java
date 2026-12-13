@@ -118,14 +118,14 @@ final class Tc4Internals {
         }
     }
 
-    private static final String[] ITEM_PACKAGES = {"", "wands.", "armor.", "baubles.", "equipment.", "relics.", "golems.", "wands.foci."};
+    private static final String[] ITEM_PACKAGES = {"items.", "blocks.", "items.wands.", "items.armor.", "items.baubles.", "items.equipment.", "items.relics.", "items.golems.", "items.wands.foci."};
 
     /** A field typed as the plain Item class: Thaumcraft's own item class of that name ({@code itemWandCasting} is {@code ItemWandCasting}), when it builds without arguments. */
     private static Object itemOfOwnClass(ClassLoader cl, String field) {
         String simple = Character.toUpperCase(field.charAt(0)) + field.substring(1);
         for (String pkg : ITEM_PACKAGES) {
             try {
-                Constructor<?> c = Class.forName("thaumcraft.common.items." + pkg + simple, true, cl).getDeclaredConstructor();
+                Constructor<?> c = Class.forName("thaumcraft.common." + pkg + simple, true, cl).getDeclaredConstructor();
                 c.setAccessible(true);
                 return c.newInstance();
             } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {

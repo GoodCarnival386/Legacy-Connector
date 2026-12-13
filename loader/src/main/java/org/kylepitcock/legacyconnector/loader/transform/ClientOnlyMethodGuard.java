@@ -123,7 +123,7 @@ final class ClientOnlyMethodGuard {
         return false;
     }
 
-    private static boolean touchesClient(AbstractInsnNode insn, String[] client) {
+    static boolean touchesClient(AbstractInsnNode insn, String[] client) {
         if (insn instanceof MethodInsnNode mi) {
             // the render id counter is plain bookkeeping the dedicated server's FML had (mods read it in common init code, Thaumic Exploration's load)
             if (mi.name.equals("getNextAvailableRenderId") && mi.owner.endsWith("fml/client/registry/RenderingRegistry")) return false;

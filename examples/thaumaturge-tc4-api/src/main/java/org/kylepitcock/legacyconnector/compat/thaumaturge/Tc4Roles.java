@@ -10,7 +10,8 @@ import legacyconnector.v1_7_10.net.minecraft.block.Block;
 import legacyconnector.v1_7_10.net.minecraft.item.Item;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
-import org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge;
+import org.kylepitcock.legacyconnector.api.LegacyItems;
+import org.kylepitcock.legacyconnector.api.LegacyVersion;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -49,7 +50,7 @@ final class Tc4Roles {
                         // an add-on casts the block's item to Thaumcraft's own item class: that class, built for the stand-in block
                         Object b = f.get(null);
                         Object own = Class.forName(p[2].substring(7), true, cl).getConstructor().newInstance();
-                        ItemBridge.aliasBlockItem((Block) b, (Item) own);
+                        LegacyItems.setBlockItem(LegacyVersion.V1_7_10, b, own);
                         ownItems++;
                         continue;
                     }
@@ -75,9 +76,9 @@ final class Tc4Roles {
                         LOG.info("Thaumcraft 4 roles: {} keeps its own class ({})", p[1], current.getClass().getSimpleName());
                         continue;
                     }
-                    Item wrapper = ItemBridge.wrapModernSubtypes("thaumcraft:" + p[1], java.util.Arrays.copyOf(all, max + 1));
+                    Item wrapper = (Item) LegacyItems.legacyItemOf(LegacyVersion.V1_7_10, "thaumcraft:" + p[1], java.util.Arrays.copyOf(all, max + 1));
                     if (current instanceof Block b) {
-                        ItemBridge.aliasBlockItem(b, wrapper);
+                        LegacyItems.setBlockItem(LegacyVersion.V1_7_10, b, wrapper);
                     } else {
                         f.set(null, wrapper);
                     }

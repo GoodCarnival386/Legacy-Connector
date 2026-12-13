@@ -44,6 +44,7 @@ final class Tc4Recipes {
         if (type != PackType.SERVER_DATA || !(ThaumcraftApi.internalMethods instanceof NativeMethods1710)) return;
         synchronized (COUNTS) {
             COUNTS.clear();
+            SKIPPED_INPUTS.clear();
             int n = 0;
             for (Object recipe : new ArrayList<>(ThaumcraftApi.getCraftingRecipes())) {
                 JsonObject json = null;
@@ -79,6 +80,23 @@ final class Tc4Recipes {
             itemAspects(out);
         }
         LOG.info("Thaumcraft 4 add-on recipes for Thaumaturge (written/skipped): {}", describe());
+        SKIPPED_INPUTS.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(60)
+                .forEach(e -> LOG.info("Thaumcraft 4 skipped recipe input x{}: {}", e.getValue(), e.getKey()));
+    }
+
+    /** Why recipes were skipped: the input that had no Thaumaturge counterpart, ranked in the log. */
+    private static final Map<String, Integer> SKIPPED_INPUTS = new LinkedHashMap<>();
+
+    private static JsonElement ingredient(Object in) {
+        JsonElement j = RecipeBridge.ingredientJson(in);
+        if (j == null) {
+            String what;
+            if (in instanceof ItemStack st && st.getItem() != null) what = st.getItem().getClass().getSimpleName() + " " + st.getItem().getUnlocalizedName() + " @" + st.getItemDamage();
+            else if (in instanceof java.util.List<?> l) what = "list of " + l.size() + (l.isEmpty() ? "" : " e.g. " + l.get(0));
+            else what = String.valueOf(in);
+            SKIPPED_INPUTS.merge(what, 1, Integer::sum);
+        }
+        return j;
     }
 
     static String describe() {
@@ -104,7 +122,7 @@ final class Tc4Recipes {
                     row.append(' ');
                     continue;
                 }
-                JsonElement ing = RecipeBridge.ingredientJson(in);
+                JsonElement ing = ingredient(in);
                 if (ing == null) return null;
                 String id = ing.toString();
                 Character c = seen.get(id);
@@ -130,7 +148,7 @@ final class Tc4Recipes {
     private static JsonObject shapeless(ShapelessArcaneRecipe r) {
         JsonArray ingredients = new JsonArray();
         for (Object in : r.getInput()) {
-            JsonElement ing = RecipeBridge.ingredientJson(in);
+            JsonElement ing = ingredient(in);
             if (ing == null) return null;
             ingredients.add(ing);
         }
@@ -154,7 +172,7 @@ final class Tc4Recipes {
     private static JsonObject crucible(CrucibleRecipe r) {
         JsonArray aspects = aspects(r.aspects);
         if (aspects.isEmpty()) return null;
-        JsonElement catalyst = RecipeBridge.ingredientJson(r.catalyst);
+        JsonElement catalyst = ingredient(r.catalyst);
         if (catalyst == null) return null;
         JsonObject o = new JsonObject();
         o.addProperty("type", "thaumaturge:crucible");
@@ -168,11 +186,11 @@ final class Tc4Recipes {
         Object result = r.getRecipeOutput();
         if (!(result instanceof ItemStack stack)) return null; // an NBT patch of the catalyst: no counterpart
         JsonArray aspects = aspects(r.getAspects());
-        JsonElement catalyst = RecipeBridge.ingredientJson(r.getRecipeInput());
+        JsonElement catalyst = ingredient(r.getRecipeInput());
         if (aspects.isEmpty() || catalyst == null) return null;
         JsonArray components = new JsonArray();
         for (ItemStack component : r.getComponents()) {
-            JsonElement ing = RecipeBridge.ingredientJson(component);
+            JsonElement ing = ingredient(component);
             if (ing == null) return null;
             components.add(ing);
         }
