@@ -8,6 +8,11 @@
 #   self:Class.method:Interface - the same, and the new method is the static helper (the bridge receiver as Object, then every new parameter).
 # remember: index of the new parameter handed to MigrateContext.remember first (the registry provider, the entity data builder), or -.
 # A call of the old method that resolves to Minecraft's own implementation (super.load(tag)) gets the missing provider/builder argument from MigrateContext.
+net/minecraft/advancements/AdvancementTree$Listener	onAddAdvancementRoot	(Lnet/minecraft/advancements/AdvancementHolder;)V	onAddAdvancementRoot	(Lnet/minecraft/advancements/AdvancementNode;)V	AdvancementCompat.nodeHolder@0	-	-
+net/minecraft/advancements/AdvancementTree$Listener	onRemoveAdvancementRoot	(Lnet/minecraft/advancements/AdvancementHolder;)V	onRemoveAdvancementRoot	(Lnet/minecraft/advancements/AdvancementNode;)V	AdvancementCompat.nodeHolder@0	-	-
+net/minecraft/advancements/AdvancementTree$Listener	onAddAdvancementTask	(Lnet/minecraft/advancements/AdvancementHolder;)V	onAddAdvancementTask	(Lnet/minecraft/advancements/AdvancementNode;)V	AdvancementCompat.nodeHolder@0	-	-
+net/minecraft/advancements/AdvancementTree$Listener	onRemoveAdvancementTask	(Lnet/minecraft/advancements/AdvancementHolder;)V	onRemoveAdvancementTask	(Lnet/minecraft/advancements/AdvancementNode;)V	AdvancementCompat.nodeHolder@0	-	-
+net/minecraft/client/multiplayer/ClientAdvancements$Listener	onUpdateAdvancementProgress	(Lnet/minecraft/advancements/AdvancementHolder;Lnet/minecraft/advancements/AdvancementProgress;)V	onUpdateAdvancementProgress	(Lnet/minecraft/advancements/AdvancementNode;Lnet/minecraft/advancements/AdvancementProgress;)V	AdvancementCompat.nodeHolder@0,1	-	-
 net/minecraft/world/level/block/entity/BlockEntity	load	(Lnet/minecraft/nbt/CompoundTag;)V	loadAdditional	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)V	-	-	1
 net/minecraft/world/level/block/entity/BlockEntity	saveAdditional	(Lnet/minecraft/nbt/CompoundTag;)V	saveAdditional	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)V	-	-	1
 net/minecraft/world/level/block/entity/BlockEntity	getUpdateTag	()Lnet/minecraft/nbt/CompoundTag;	getUpdateTag	(Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/nbt/CompoundTag;	-	-	0
