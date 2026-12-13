@@ -1,11 +1,18 @@
 package org.kylepitcock.legacyconnector.v1_20_1.migrate;
 
+import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.IoSupplier;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.ResourceProvider;
 
 /**
  * A {@code PackResources} written for 1.20.1 serves data under the 1.20.1 directory names ({@code recipes}, {@code tags/items}, {@code loot_tables} ...);
@@ -62,6 +69,47 @@ public final class PackPaths1201 {
 
     public static String path(PackType type, String path) {
         return type == PackType.SERVER_DATA ? toLegacy(path) : path;
+    }
+
+    // ---- a mod's own reads ----------------------------------------------------------------------------------------------------------------------
+    // A 1.20.1 mod that reads data directly (a structure template under structures/, a loot table under loot_tables/) names the 1.20.1 folder, and its
+    // translated jar keeps that data under the 1.21.1 one. These look the 1.21.1 spelling up first and the path as written after it, so asset reads and
+    // paths that still exist are unchanged.
+
+    /** A location in the 1.21.1 spelling, or null when it is already spelt that way. */
+    private static ResourceLocation modern(ResourceLocation loc) {
+        String path = toModern(loc.getPath());
+        return path.equals(loc.getPath()) ? null : ResourceLocation.fromNamespaceAndPath(loc.getNamespace(), path);
+    }
+
+    /** {@code ResourceProvider.getResource(location)}. */
+    public static Optional<Resource> getResource(ResourceProvider provider, ResourceLocation loc) {
+        ResourceLocation modern = modern(loc);
+        if (modern != null) {
+            Optional<Resource> found = provider.getResource(modern);
+            if (found.isPresent()) return found;
+        }
+        return provider.getResource(loc);
+    }
+
+    /** {@code ResourceProvider.getResourceOrThrow(location)}: the exception names the location as the mod asked for it. */
+    public static Resource getResourceOrThrow(ResourceProvider provider, ResourceLocation loc) throws FileNotFoundException {
+        return getResource(provider, loc).orElseThrow(() -> new FileNotFoundException(loc.toString()));
+    }
+
+    /** {@code ResourceProvider.open(location)}. */
+    public static InputStream open(ResourceProvider provider, ResourceLocation loc) throws IOException {
+        return getResourceOrThrow(provider, loc).open();
+    }
+
+    /** {@code ResourceManager.getResourceStack(location)}. */
+    public static List<Resource> getResourceStack(ResourceManager manager, ResourceLocation loc) {
+        ResourceLocation modern = modern(loc);
+        if (modern != null) {
+            List<Resource> found = manager.getResourceStack(modern);
+            if (!found.isEmpty()) return found;
+        }
+        return manager.getResourceStack(loc);
     }
 
     public static PackResources.ResourceOutput output(PackType type, PackResources.ResourceOutput out) {
