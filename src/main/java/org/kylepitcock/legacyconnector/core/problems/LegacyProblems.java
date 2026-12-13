@@ -64,7 +64,8 @@ public final class LegacyProblems {
         DROPPED_RECIPE("dropped_recipe", "recipe dropped"),
         NBT_FAILURE("nbt_failure", "NBT save failed (last good data kept)"),
         DROPPED_DATA("dropped_data", "data pack entry left out (Minecraft 1.21.1 cannot load it)"),
-        SHADER_FALLBACK("shader_fallback", "shader replaced so that the resource reload completes");
+        SHADER_FALLBACK("shader_fallback", "shader replaced so that the resource reload completes"),
+        LOAD_FAILURE("load_failure", "handler threw while loading (mod left out on the next launch)");
 
         public final String key;
         public final String label;

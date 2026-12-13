@@ -57,7 +57,7 @@ public final class ForgeApi1201 {
 
     public static <T extends net.neoforged.bus.api.Event> void addListenerSafe(net.neoforged.bus.api.IEventBus bus, java.util.function.Consumer<T> listener) {
         try {
-            bus.addListener(listener);
+            bus.addListener(org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), listener));
         } catch (IllegalArgumentException e) {
             if (!wrongBus(e)) throw e;
             ignoredWrongBus(e);
@@ -67,7 +67,7 @@ public final class ForgeApi1201 {
     public static <T extends net.neoforged.bus.api.Event> void addListenerSafe(net.neoforged.bus.api.IEventBus bus, net.neoforged.bus.api.EventPriority priority,
             java.util.function.Consumer<T> listener) {
         try {
-            bus.addListener(priority, listener);
+            bus.addListener(priority, org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), listener));
         } catch (IllegalArgumentException e) {
             if (!wrongBus(e)) throw e;
             ignoredWrongBus(e);
@@ -77,7 +77,7 @@ public final class ForgeApi1201 {
     public static <T extends net.neoforged.bus.api.Event> void addListenerSafe(net.neoforged.bus.api.IEventBus bus, net.neoforged.bus.api.EventPriority priority,
             boolean receiveCanceled, java.util.function.Consumer<T> listener) {
         try {
-            bus.addListener(priority, receiveCanceled, listener);
+            bus.addListener(priority, receiveCanceled, org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), listener));
         } catch (IllegalArgumentException e) {
             if (!wrongBus(e)) throw e;
             ignoredWrongBus(e);
@@ -87,7 +87,7 @@ public final class ForgeApi1201 {
     public static <T extends net.neoforged.bus.api.Event> void addListenerSafe(net.neoforged.bus.api.IEventBus bus, net.neoforged.bus.api.EventPriority priority,
             boolean receiveCanceled, Class<T> type, java.util.function.Consumer<T> listener) {
         try {
-            bus.addListener(priority, receiveCanceled, type, listener);
+            bus.addListener(priority, receiveCanceled, type, org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), listener));
         } catch (IllegalArgumentException e) {
             if (!wrongBus(e)) throw e;
             ignoredWrongBus(e);
@@ -160,6 +160,13 @@ public final class ForgeApi1201 {
                     register.getRegistryKey().location());
     }
 
+    private static boolean hasSubscriber(Class<?> type) {
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+            for (java.lang.reflect.Method m : c.getDeclaredMethods()) if (m.isAnnotationPresent(net.neoforged.bus.api.SubscribeEvent.class)) return true;
+        }
+        return false;
+    }
+
     /** Forge accepted {@code bus.register(obj)} for an object without subscriber methods (a mod registering its main class "just in case"); NeoForge throws. */
     public static void busRegister(net.neoforged.bus.api.IEventBus bus, Object target) {
         // a config event handler goes through the per-method wrapper (it tolerates the config read at the unload, see registerEachMethod)
@@ -169,6 +176,13 @@ public final class ForgeApi1201 {
                 registerEachMethod(bus, target);
                 return;
             }
+        }
+        // an object a translated mod puts on its own mod bus goes through the guarded per-method path: a load-phase handler that throws is contained
+        String active = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod();
+        if (active != null && org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(active) && !(target instanceof Class<?>)
+                && bus == net.neoforged.fml.ModLoadingContext.get().getActiveContainer().getEventBus() && hasSubscriber(target.getClass())) {
+            registerEachMethod(bus, target);
+            return;
         }
         try {
             bus.register(target);
@@ -244,7 +258,8 @@ public final class ForgeApi1201 {
                     ? concreteEvents(eventType) : java.util.List.of(eventType);
             for (Class<? extends net.neoforged.bus.api.Event> t : types) {
                 try {
-                    bus.addListener(sub.priority(), sub.receiveCanceled(), (Class) t, (java.util.function.Consumer) event -> {
+                    bus.addListener(sub.priority(), sub.receiveCanceled(), (Class) t, (java.util.function.Consumer) org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(
+                            org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), (java.util.function.Consumer) event -> {
                         try {
                             m.invoke(java.lang.reflect.Modifier.isStatic(m.getModifiers()) ? null : target, event);
                         } catch (java.lang.reflect.InvocationTargetException ex) {
@@ -255,7 +270,7 @@ public final class ForgeApi1201 {
                         } catch (IllegalAccessException ex) {
                             throw new IllegalStateException(ex);
                         }
-                    });
+                    }));
                 } catch (IllegalArgumentException ignored) {
                     // an event of the other bus: Forge never delivered it here either
                 }
@@ -581,7 +596,17 @@ public final class ForgeApi1201 {
 
     public static legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result eventGetResult(Object event) {
         Object r = RESULTS.get(event);
+        if (r == null) {
+            // a NeoForge event with its own result enum: the value an earlier (native) handler set
+            var nativeResult = org.kylepitcock.legacyconnector.v1_20_1.NativeResults1201.read(event);
+            if (nativeResult != null) return nativeResult;
+        }
         return r == null ? legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result.DEFAULT : (legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result) r;
+    }
+
+    /** The result a mod stored with {@code setResult} for this event, or null. */
+    public static legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result storedResult(Object event) {
+        return (legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result) RESULTS.get(event);
     }
 
     public static boolean eventHasResult(Object event) {
