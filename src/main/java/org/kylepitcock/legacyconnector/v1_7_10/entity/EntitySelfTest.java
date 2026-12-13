@@ -162,6 +162,11 @@ public final class EntitySelfTest {
                 if (e instanceof net.minecraft.world.entity.Mob mob) {
                     mob.finalizeSpawn(level, level.getCurrentDifficultyAt(e.blockPosition()), MobSpawnType.COMMAND, null);
                 }
+                // a mod's 1.12.2 item entity without a stack is dead once loaded, as in 1.12.2: the test drops one that holds something
+                if (legacyOf(e) instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem item && item.getItem().isEmpty()) {
+                    item.setItem(org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.view(
+                            new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE)));
+                }
                 // Save and load into a fresh entity.
                 CompoundTag tag = new CompoundTag();
                 e.saveWithoutId(tag);
