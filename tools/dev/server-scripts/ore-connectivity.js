@@ -16,7 +16,7 @@ var HashMap = T_("java.util.HashMap");
 var P = T_("net.minecraft.core.BlockPos");
 var YMIN = -64, YMAX = 320;
 if (typeof st === "undefined") {
-  st = { ring: 0, map: new HashMap(), names: [], idx: {}, byBlock: new HashMap(), done: false };
+  st = { ring: 0, map: new HashMap(), names: [], idx: {}, byBlock: new HashMap(), done: false, genNanos: 0, genChunks: 0 };
 }
 function typeOf(state) {
   var b = state;  // per state: a 1.12.2 mod's ore block carries its type in the meta property (one block, many ores)
@@ -37,7 +37,9 @@ function typeOf(state) {
 }
 function pack(x, y, z) { return ((x + 4096) * 8192 + (z + 4096)) * 1024 + (y + 128); }
 function scanChunk(cx, cz) {
+  var t0 = java.lang.System.nanoTime();
   var chunk = level.getChunk(cx, cz);
+  st.genNanos += java.lang.System.nanoTime() - t0; st.genChunks++;
   var secs = chunk.getSections();
   for (var s = 0; s < secs.length; s++) {
     var sec = secs[s];
@@ -78,7 +80,7 @@ function analyse() {
     d[0]++; if (has(x, y - 1, z)) d[1]++;
     if (x >= 0 && x < 8) slice.push([z, y, t]);
   }
-  var out = { maxY: maxY, minY: minY, maxByType: maxBy, radius: R, names: st.names, counts: counts, bondX: [], bondY: [], bondZ: [], down: down, yhist: yhist, slice: slice, total: 0 };
+  var out = { maxY: maxY, minY: minY, maxByType: maxBy, radius: R, names: st.names, counts: counts, bondX: [], bondY: [], bondZ: [], down: down, yhist: yhist, genMsPerChunk: st.genNanos / 1e6 / Math.max(1, st.genChunks), genChunks: st.genChunks, slice: slice, total: 0 };
   for (var i = 0; i < n; i++) {
     out.total += counts[i];
     out.bondX.push(counts[i] ? bx[i] / counts[i] : 0);
@@ -94,7 +96,7 @@ function analyse() {
   T_("java.nio.file.Files").writeString(T_("java.nio.file.Path").of(OUT), JSON.stringify(out));
   var top = [];
   for (var i = 0; i < n; i++) top.push(st.names[i] + "=" + counts[i] + "(maxY " + maxBy[i] + ")");
-  return "OREPROBE maxY=" + maxY + " minY=" + minY + " total=" + out.total + " bondDown(y=0)=" + out.bondDownAt0 + " bondDown(y=1)=" + out.bondDownAt1 + " bondDown(around)=" + mean + " " + top.join(" ");
+  return "OREPROBE genMsPerChunk=" + (st.genNanos / 1e6 / Math.max(1, st.genChunks)) + " maxY=" + maxY + " minY=" + minY + " total=" + out.total + " bondDown(y=0)=" + out.bondDownAt0 + " bondDown(y=1)=" + out.bondDownAt1 + " bondDown(around)=" + mean + " " + top.join(" ");
 }
 var __r = undefined;
 if (!st.done) {

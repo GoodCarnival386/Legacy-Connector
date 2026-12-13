@@ -14,66 +14,93 @@ class OreSpreadTest {
     }
 
     @Test
+    void stepsAreEvenlySpacedBetweenZeroAndTheFloor() {
+        assertEquals(64, OreSpread.stepFor(2));
+        assertEquals(32, OreSpread.stepFor(3));
+        assertEquals(16, OreSpread.stepFor(5));
+        assertEquals(4, OreSpread.deepPasses(-64, 5));
+        assertEquals(2, OreSpread.deepPasses(-64, 3));
+        assertEquals(1, OreSpread.deepPasses(-64, 2));
+        assertEquals(2, OreSpread.deepPasses(-32, 5), "a dimension with a higher floor gets only the passes below 0");
+        assertEquals(0, OreSpread.deepPasses(0, 5), "no deep pass in the Nether or the End");
+    }
+
+    @Test
     void veinsStartingAtOrAboveSeaLevelStayWhereTheyAre() {
-        for (int i = 0; i < 200; i++) assertTrue(OreSpread.decide(i * 7, 64 + i % 80, i * 3), "y>=64 is natural");
+        for (int i = 0; i < 200; i++) assertEquals(0, OreSpread.decide(i * 7, 64 + i % 80, i * 3, 4));
     }
 
     @Test
-    void lowVeinsSplitAboutEvenlyBetweenOwnHeightAndTheBottom() {
-        int natural = 0, n = 4000;
-        for (int i = 0; i < n; i++) if (OreSpread.decide(i * 5 - 900, i % 64, i * 11)) natural++;
-        assertTrue(natural > n * 0.45 && natural < n * 0.55, "natural share " + natural + "/" + n);
-    }
-
-    @Test
-    void everyLegacyHeightBelow64CanLandInBothHalves() {
-        // each of the 64 legacy layers has veins that stay (modern 0..63) and veins that move down (modern -64..-1): no band stays empty
-        boolean[] stays = new boolean[64], moves = new boolean[64];
-        for (int i = 0; i < 20000; i++) {
-            int y = i % 64;
-            if (OreSpread.decide(i, y, i * 31)) stays[y] = true;
-            else moves[y] = true;
+    void lowVeinsSpreadEvenlyOverAllPasses() {
+        for (int passes : new int[] {1, 2, 4}) {
+            int[] n = new int[passes + 1];
+            int total = 20000;
+            for (int i = 0; i < total; i++) n[OreSpread.decide(i * 5 - 900, i % 64, i * 11, passes)]++;
+            for (int c : n) assertTrue(c > total / (passes + 1) * 0.9 && c < total / (passes + 1) * 1.1, passes + " passes: " + java.util.Arrays.toString(n));
         }
-        for (int y = 0; y < 64; y++) assertTrue(stays[y] && moves[y], "layer " + y);
+    }
+
+    @Test
+    void everyLegacyLayerBelow64ReachesEveryPass() {
+        boolean[][] seen = new boolean[64][5];
+        for (int i = 0; i < 40000; i++) seen[i % 64][OreSpread.decide(i, i % 64, i * 31, 4)] = true;
+        for (int y = 0; y < 64; y++) for (int p = 0; p < 5; p++) assertTrue(seen[y][p], "layer " + y + " pass " + p);
+    }
+
+    @Test
+    void copiesOfARangeOverlapIntoOneBand() {
+        // copper 40-75: with 5 passes (step 16) the copies' ranges [40-s, 75-s] for s = 0,16,32,48,64 leave no height from -24 to 75 uncovered
+        int lo = 40, hi = 75, step = OreSpread.stepFor(5);
+        boolean[] covered = new boolean[200];
+        for (int p = 0; p <= 4; p++) for (int y = lo - p * step; y <= hi - p * step; y++) covered[y + 64] = true;
+        for (int y = lo - 64; y <= hi; y++) assertTrue(covered[y + 64], "modern y " + y);
+        // with 2 passes there is a hole
+        step = OreSpread.stepFor(2);
+        boolean hole = false;
+        boolean[] c2 = new boolean[200];
+        for (int p = 0; p <= 1; p++) for (int y = lo - p * step; y <= hi - p * step; y++) c2[y + 64] = true;
+        for (int y = lo - 64; y <= hi; y++) hole |= !c2[y + 64];
+        assertTrue(hole);
+    }
+
+    @Test
+    void passIndexFollowsTheShift() {
+        assertEquals(0, OreSpread.passIndex(0, -64, 4, 16));
+        assertEquals(4, OreSpread.passIndex(-64, -64, 4, 16), "the bottom pass has the highest index");
+        assertEquals(3, OreSpread.passIndex(-48, -64, 4, 16));
+        assertEquals(1, OreSpread.passIndex(-16, -64, 4, 16));
     }
 
     @Test
     void aVeinMovesAsAWholeAndDecidesByItsFirstBlock() {
-        // find a low vein origin that moves down and one that stays
-        int[] down = null, up = null;
-        for (int i = 0; i < 200 && (down == null || up == null); i++) {
-            if (OreSpread.decide(i, 30, i)) up = up == null ? new int[] {i, 30, i} : up;
-            else down = down == null ? new int[] {i, 30, i} : down;
-        }
-        for (int[] origin : new int[][] {down, up}) {
+        for (int seed = 0; seed < 50; seed++) {
             OreSpread.reset();
-            boolean first = OreSpread.natural(origin[0], origin[1], origin[2]);
-            // the rest of the vein, also above y=64 and 8 blocks away, follows its origin
-            assertEquals(first, OreSpread.natural(origin[0] + 5, origin[1] + 5, origin[2] - 4));
-            assertEquals(first, OreSpread.natural(origin[0] + 3, origin[1] - 6, origin[2] + 8));
+            int x = seed * 17, z = seed * 29;
+            int first = OreSpread.veinPass(x, 30, z, 4);
+            assertEquals(first, OreSpread.veinPass(x + 5, 35, z - 4, 4));
+            assertEquals(first, OreSpread.veinPass(x + 3, 24, z + 8, 4));
         }
     }
 
     @Test
     void aVeinStartingHighIsNaturalWholeEvenWhereItReachesDown() {
         OreSpread.reset();
-        assertTrue(OreSpread.natural(100, 70, 100));
-        assertTrue(OreSpread.natural(103, 62, 98), "its lower part follows the origin");
+        assertEquals(0, OreSpread.veinPass(100, 70, 100, 4));
+        assertEquals(0, OreSpread.veinPass(103, 62, 98, 4), "its lower part follows the origin");
     }
 
     @Test
-    void passesAgreeAndPartitionIsExact() {
-        for (boolean natural : new boolean[] {true, false}) {
-            // an ore of the vein is refused by exactly one pass
-            assertTrue(OreSpread.refuse(true, false, true, natural) != OreSpread.refuse(true, false, false, natural));
-            // everything else: only the normal pass keeps it
-            assertTrue(OreSpread.refuse(false, false, true, natural));
-            assertFalse(OreSpread.refuse(false, false, false, natural));
-            // the bedrock floor is the shifted pass's, whatever the vein decided
-            assertFalse(OreSpread.refuse(true, true, true, natural));
-            assertTrue(OreSpread.refuse(true, true, false, natural));
+    void exactlyOnePassKeepsAnOreAndOnlyTheNormalPassKeepsTheRest() {
+        int passes = 4;
+        for (int vein = 0; vein <= passes; vein++) {
+            int kept = 0;
+            for (int pass = 0; pass <= passes; pass++) if (!OreSpread.refuse(true, false, pass, pass == passes, vein)) kept++;
+            assertEquals(1, kept);
         }
-        assertFalse(OreSpread.refuse(true, false, false, true), "a staying vein is written by the normal pass");
-        assertFalse(OreSpread.refuse(true, false, true, false), "a moved vein is written by the shifted pass");
+        for (int pass = 0; pass <= passes; pass++) {
+            assertEquals(pass != 0, OreSpread.refuse(false, false, pass, pass == passes, 0));
+            assertEquals(pass != passes, OreSpread.refuse(true, true, pass, pass == passes, 0), "the bedrock floor is the bottom pass's");
+        }
+        assertFalse(OreSpread.refuse(true, false, 0, false, 0));
     }
 }

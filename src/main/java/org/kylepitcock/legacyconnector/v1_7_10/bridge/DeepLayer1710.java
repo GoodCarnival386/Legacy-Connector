@@ -136,11 +136,18 @@ public final class DeepLayer1710 {
             String path = g.id.substring(colon + 1);
             put(out, "data/" + ns + "/worldgen/configured_feature/" + path + ".json",
                     "{\"type\":\"legacyconnector:legacy_worldgen_deep\",\"config\":{\"generator\":\"" + g.id + "\"}}");
-            // legacy y=0 at the dimension's bottom; the window ends at modern y=0
-            put(out, "data/" + ns + "/worldgen/placed_feature/" + path + ".json",
-                    "{\"feature\":\"" + g.id + "\",\"placement\":[{\"type\":\"minecraft:height_range\",\"height\":{\"above_bottom\":0}}]}");
+            // legacy y=0 at the dimension's bottom (and, in shifted mode, at the evenly spaced heights above it, see OreSpread)
+            int passes = mode(g) == LegacyConfig.DeepMode.SHIFTED ? org.kylepitcock.legacyconnector.core.worldgen.OreSpread.featureCount() : 1;
+            StringBuilder ids = new StringBuilder();
+            for (int k = 0; k < passes; k++) {
+                String pid = k == 0 ? g.id : g.id + "_s" + k;
+                put(out, "data/" + ns + "/worldgen/placed_feature/" + pid.substring(colon + 1) + ".json",
+                        "{\"feature\":\"" + g.id + "\",\"placement\":[{\"type\":\"minecraft:height_range\",\"height\":{\"above_bottom\":" + k * org.kylepitcock.legacyconnector.core.worldgen.OreSpread.step() + "}}]}");
+                if (k > 0) ids.append(',');
+                ids.append('"').append(pid).append('"');
+            }
             put(out, "data/" + ns + "/neoforge/biome_modifier/" + path + ".json",
-                    "{\"type\":\"neoforge:add_features\",\"biomes\":{\"type\":\"neoforge:any\"},\"features\":\"" + g.id + "\",\"step\":\"underground_ores\"}");
+                    "{\"type\":\"neoforge:add_features\",\"biomes\":{\"type\":\"neoforge:any\"},\"features\":[" + ids + "],\"step\":\"underground_ores\"}");
             FEATURED.add(g.id);
         }
     }
@@ -186,12 +193,17 @@ public final class DeepLayer1710 {
         for (Generator g : gens) {
             if (!modDimension && FEATURED.contains(g.id) || !allowed(g) || BUILDS_STRUCTURES.contains(g.className())) continue;
             // a mod dimension's world is not a generation region: its shifted pass cannot tell ores from other writes, so it stays split
-            if (!modDimension && mode(g) == LegacyConfig.DeepMode.SHIFTED) World.mcc$enterShiftedPass(bottom);
-            else World.mcc$enterDeepPass(bottom);
-            try {
-                run(g, random, chunkSeed, chunkX, chunkZ, world);
-            } finally {
-                World.mcc$leaveDeepPass();
+            boolean shifted = !modDimension && mode(g) == LegacyConfig.DeepMode.SHIFTED;
+            int passes = shifted ? org.kylepitcock.legacyconnector.core.worldgen.OreSpread.deepPasses(bottom) : 1;
+            for (int k = 0; k < passes; k++) {
+                int shift = bottom + (shifted ? k * org.kylepitcock.legacyconnector.core.worldgen.OreSpread.step() : 0);
+                if (shifted) World.mcc$enterShiftedPass(shift);
+                else World.mcc$enterDeepPass(shift);
+                try {
+                    run(g, random, chunkSeed, chunkX, chunkZ, world);
+                } finally {
+                    World.mcc$leaveDeepPass();
+                }
             }
         }
     }

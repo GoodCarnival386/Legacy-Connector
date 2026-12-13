@@ -114,3 +114,13 @@ tin/lead/silver being deepslate-only (see above) is the documented rule and shou
 
 - Server check of the ore heights with Thermal Foundation 1.12.2 (`test-mods-issues/311/ThermalFoundation-1.12.2-2.6.7.1-universal.jar` in the main checkout,
   needs CoFHCore, CoFHWorld, CodeChickenLib, RedstoneFlux next to it) and of the 1.7.10 jar; client look at the oil sand and netherrack textures.
+
+
+### Follow-up: multi-shift spread (deepLayer.spreadSteps, default 5)
+The two-pass version left modern [0,32) nearly empty for copper (range starts at 40). Now N-1 deep passes (shift 0, -16, -32, -48, -64 for N=5; placed feature
+`<id>_s<k>` with above_bottom k*step), veins chosen by hash among N passes (`OreSpread.veinPass`; pass index from the shift and the dimension bottom, so dimensions
+with another floor get fewer passes). Bedrock ores: only the bottom pass. Anchor reset at each pass start. 1.7.10: same, plus the catch-all `runUncovered` loops all passes.
+Timing (spawn-area generation, `Time elapsed`, single runs, Thermal Foundation 1.12.2): off 3319 ms, N=2 3551, N=3 3675, N=5 3925 ms. No heavier jar set was available.
+Histogram, ore blocks per band [-64,0) [0,16) [16,32) [32,48) [48,64) [64,100), 121 chunks, N=5: copper 1149 1151 1023 1213 1024 2583; tin 2193 1020 963 809 218 67;
+silver 1492 441 326 1 0 0 (own range 5-30); lead 1662 558 381 30 0 0 (10-35). N=2 for comparison: copper 2437 105 0 730 2142 2709. Pure shift: copper 5167 2921 1564 0 0 1.
+Blocks per chunk (N=5 / pure shift): copper 67.3/79.8, tin 43.6/44.7, silver 18.7/21.1, lead 21.7/22.6.
