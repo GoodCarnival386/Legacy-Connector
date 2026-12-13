@@ -350,6 +350,7 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylepitcock.le
             te.updateEntity();
         } catch (RuntimeException | LinkageError e) {
             tickFailed = true;
+            org.kylepitcock.legacyconnector.core.degraded.Ledgers.swallowed("1.7.10 tile entity tick", te, e);
             LoggerFactory.getLogger("LegacyConnector/TileEntity").error("Legacy tile entity {} at {} crashed while ticking; it will no longer tick",
                     te.getClass().getName(), worldPosition, e);
             if (org.kylepitcock.legacyconnector.core.perf.Perf.STATIC_TILE_ENTITIES) dropTicker();

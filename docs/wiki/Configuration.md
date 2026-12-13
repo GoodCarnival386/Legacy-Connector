@@ -68,6 +68,7 @@ In game they can be edited from Mods -> Legacy Connector -> Config: a toggle or 
 
 | `energy.fePerEu` | `4` | FE per IC2 EU for IC2 sinks, sources and electric items exposed as NeoForge energy |
 | `energy.fePerMj` | `10` | FE per BuildCraft MJ for BuildCraft power receptors (BuildCraft's own 1 MJ = 10 RF) |
+| `diag.ledgers` | `true` | The runtime diagnostics ledgers of [Diagnostics](Diagnostics.md) (swallowed failures, stub and miss census, world generation and render audits): `false` turns all off. `diag.swallowed`, `diag.census`, `diag.worldgen`, `diag.render` set one ledger and win over `diag.ledgers` (not written to the default file, add them when needed) |
 | `energy.fePerEu.in`, `energy.fePerEu.out` | `energy.fePerEu` | Per direction rate for IC2 EU: `.in` = FE received by a legacy tile or item (modern cables and generators powering legacy machines), `.out` = FE extracted from one (legacy generators feeding modern cables). `0` turns that direction off. Stored/capacity readouts keep using `energy.fePerEu` |
 | `energy.fePerMj.in`, `energy.fePerMj.out` | `energy.fePerMj` | The same per direction rates for BuildCraft MJ (BuildCraft tiles are receive only, so `.out` has nothing to switch today) |
 | `perf.staticTileEntities` | `true` | Legacy tile entities that never ticked in their version (1.7.10: `canUpdate()` false or no `updateEntity()`; 1.12.2: not `ITickable`; or crashed while ticking) get no modern ticker |

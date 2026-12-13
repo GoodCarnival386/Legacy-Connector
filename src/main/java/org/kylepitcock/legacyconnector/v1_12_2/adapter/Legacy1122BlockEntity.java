@@ -256,6 +256,7 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
                 // coremod hook site (no-op unless listed): World.updateEntities' tick call, which a hook may stand in for
                 if (!org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122.tileTicked(t)) t.update();
             } catch (RuntimeException | LinkageError e) {
+                org.kylepitcock.legacyconnector.core.degraded.Ledgers.swallowed("1.12.2 tile entity tick", te, e);
                 if (!failed) LOG.error("Legacy tile entity {} failed while ticking; it stops ticking", te.getClass().getName(), e);
                 failed = true;
                 tickFailed = te;

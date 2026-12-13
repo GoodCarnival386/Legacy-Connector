@@ -188,6 +188,7 @@ public final class WorldGenBridge {
         for (Entry e : gens) {
             fmlRandom.setSeed(chunkSeed);
             IChunkProvider provider = modDimension ? chunkGenerator : ordinary;
+            var audit = org.kylepitcock.legacyconnector.core.worldgen.GenAudit.begin(e.modId(), e.generator, org.kylepitcock.legacyconnector.core.worldgen.GenAudit.dimensionOf(level));
             try {
                 Runnable call = () -> org.kylepitcock.legacyconnector.core.LegacyModLocks.generation(e.lock, level.getLevel(), chunkX, chunkZ, () -> e.generator.generate(fmlRandom, chunkX, chunkZ, world, provider, chunkProvider));
                 if (modDimension) call.run();
@@ -200,11 +201,14 @@ public final class WorldGenBridge {
                     }
                 }
             } catch (RuntimeException | LinkageError ex) {
+                org.kylepitcock.legacyconnector.core.degraded.Ledgers.swallowed("1.7.10 world generator", e.generator, ex);
                 int n = DIMENSION_FAILURES.incrementAndGet();
                 if (n <= 3 || n % 200 == 0) {
                     LOG.error("Legacy world generator {} failed in chunk {},{}{} ({} failures so far)", e.generator.getClass().getName(),
                             chunkX, chunkZ, modDimension ? " of a mod dimension" : "", n, ex);
                 }
+            } finally {
+                org.kylepitcock.legacyconnector.core.worldgen.GenAudit.end(audit);
             }
         }
         // ---- deep layer (DeepLayer1710): each generator's deep pass is a placed feature of its own; this runs the rest

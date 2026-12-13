@@ -219,3 +219,16 @@ How they behave:
 | `legacyconnector.side` | string | `unset` | both | Set by the loader: SERVER or CLIENT, answered to coremods asking for the side. |
 
 <!-- switches:end -->
+
+## Diagnostics ledgers (configuration keys, not system properties)
+
+The runtime ledgers of [Diagnostics](Diagnostics.md) are on by default and cost next to nothing (counters and first-occurrence records). They are switched in `config/legacyconnector.properties`:
+
+| Key | Default | What it switches |
+|---|---|---|
+| `diag.ledgers` | `true` | `false` turns every ledger off (a single `diag.<name>` below still overrides it) |
+| `diag.swallowed` | `true` | swallowed-failure ledger (tick, render, event handler, generation, recipe failures with count and first stack) |
+| `diag.census` | `true` | stub and miss census, events never posted, dropped packets |
+| `diag.worldgen` | `true` | world generation audit per generator class and dimension |
+| `diag.render` | `true` | render audit (renderers that draw nothing or with a missing texture, models without quads, shader problems) |
+

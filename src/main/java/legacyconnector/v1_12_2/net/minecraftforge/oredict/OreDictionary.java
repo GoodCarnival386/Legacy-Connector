@@ -156,6 +156,7 @@ public class OreDictionary {
         org.kylepitcock.legacyconnector.v1_12_2.bridge.CrossVersion1122.addForeignOres(name, out);
         // modern items carrying the name's tag (any modern mod's copper ingot for ingotCopper), once tags are bound
         org.kylepitcock.legacyconnector.v1_12_2.bridge.ModernOres1122.addTagged(name, out);
+        if (out.isEmpty()) org.kylepitcock.legacyconnector.core.degraded.Ledgers.missName("ore", String.valueOf(name));
         return out;
     }
 

@@ -215,7 +215,9 @@ public class Block {
     }
 
     public static Block getBlockFromName(String name) {
-        return BlockBridge.byName(name);
+        Block found = BlockBridge.byName(name);
+        if (found == null) org.kylepitcock.legacyconnector.core.degraded.Ledgers.missName("block", String.valueOf(name));
+        return found;
     }
 
     public static boolean isEqualTo(Block a, Block b) {

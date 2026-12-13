@@ -194,6 +194,7 @@ public final class FmlChannelBridge {
                 VanillaPayloads1710.handleServer(channelName, data, s.playerEntity);
                 return;
             }
+            org.kylepitcock.legacyconnector.core.degraded.Ledgers.packetDropped("channel no mod registered", channelName, String.valueOf(side));
             if (UNKNOWN_CHANNELS.add(channelName + "/" + side)) {
                 LOG.warn("A {}-side custom payload arrived for legacy channel '{}' that no mod registered (logged once per channel; its data is dropped)", side, channelName);
             }

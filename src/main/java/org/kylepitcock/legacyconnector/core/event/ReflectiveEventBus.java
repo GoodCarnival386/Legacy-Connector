@@ -33,6 +33,58 @@ public final class ReflectiveEventBus {
     /** (handler, event class) pairs already reported as cancelling: which mod hides something is the first thing to know. */
     private static final java.util.Set<String> CANCELLERS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    /** Event classes posted at least once on any legacy bus (the diagnostics ledger lists subscribed events that never were). */
+    private static final java.util.Set<Class<?>> POSTED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final java.util.Set<String> NEVER_POSTED_KEYS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    static {
+        org.kylepitcock.legacyconnector.core.degraded.Degraded.addFlushHook(ReflectiveEventBus::listNeverPosted);
+    }
+
+    /** Handlers whose event class (or a subclass) was never posted this session, per owning mod (ledger {@code census}). */
+    private static void listNeverPosted() {
+        java.util.Map<String, Long> counts = new java.util.HashMap<>();
+        java.util.List<ReflectiveEventBus> buses;
+        synchronized (BUSES) {
+            buses = new java.util.ArrayList<>(BUSES);
+        }
+        java.util.List<Class<?>> posted = new java.util.ArrayList<>(POSTED);
+        java.util.Map<Class<?>, Boolean> postedMemo = new java.util.HashMap<>();
+        for (ReflectiveEventBus bus : buses) {
+            List<Listener> all;
+            synchronized (bus) {
+                all = new java.util.ArrayList<>();
+                for (List<Listener> l : bus.byOwner.values()) all.addAll(l);
+            }
+            for (Listener l : all) {
+                boolean was = postedMemo.computeIfAbsent(l.eventType, t -> {
+                    for (Class<?> c : posted) if (t.isAssignableFrom(c)) return true;
+                    return false;
+                });
+                if (was) continue;
+                String owner = org.kylepitcock.legacyconnector.core.degraded.DegradedOwners.ofInstance(l.owner instanceof Class<?> c ? c : l.owner);
+                counts.merge(owner + "\u0000" + bus.name + " " + l.eventType.getName(), 1L, Long::sum);
+            }
+        }
+        java.util.Set<String> now = new java.util.HashSet<>();
+        for (var e : counts.entrySet()) {
+            String k = e.getKey();
+            int z = k.indexOf('\u0000');
+            now.add(k);
+            org.kylepitcock.legacyconnector.core.degraded.Degraded.set(org.kylepitcock.legacyconnector.core.degraded.Degraded.Category.EVENT_NEVER_POSTED,
+                    k.substring(0, z), k.substring(z + 1), e.getValue(), () -> "subscribed (handlers listed as the count) but the layer never posted this event");
+        }
+        for (String old : NEVER_POSTED_KEYS) {
+            if (!now.contains(old)) {
+                int z = old.indexOf('\u0000');
+                org.kylepitcock.legacyconnector.core.degraded.Degraded.set(org.kylepitcock.legacyconnector.core.degraded.Degraded.Category.EVENT_NEVER_POSTED,
+                        old.substring(0, z), old.substring(z + 1), 0, () -> "");
+            }
+        }
+        NEVER_POSTED_KEYS.clear();
+        NEVER_POSTED_KEYS.addAll(now);
+    }
+
     /** Version-specific knowledge: which annotation marks handlers and how events report cancellation. */
     public interface Adapter {
         Class<? extends Annotation> subscribeAnnotation();
@@ -461,6 +513,7 @@ public final class ReflectiveEventBus {
     /** @return true if the event was canceled */
     public boolean post(Object event) {
         Class<?> eventClass = event.getClass();
+        if (!POSTED.contains(eventClass)) POSTED.add(eventClass);
         List<Listener> targets = targets(eventClass);
         HudHook hud = hudHook;
         boolean hudEvent = hud != null && hud.covers(eventClass);
@@ -495,6 +548,7 @@ public final class ReflectiveEventBus {
                 }
             } catch (Throwable t) {
                 // A handler that fails every tick would flood the log (and the disk) in seconds: say so a few times.
+                org.kylepitcock.legacyconnector.core.degraded.Ledgers.swallowed("legacy event handler " + l.name + " for " + eventClass.getSimpleName(), l.owner, t);
                 int n = FAILURES.computeIfAbsent(l.name, k -> new java.util.concurrent.atomic.AtomicInteger()).incrementAndGet();
                 if (n <= 3) {
                     LOG.error("[{}] Exception in legacy event handler {} for {}", name, l.name, eventClass.getName(), t);

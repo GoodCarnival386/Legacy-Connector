@@ -123,7 +123,9 @@ public class EntityList {
     }
 
     public static Entity createEntityByName(String name, World world) {
-        return mcc$create(stringToClassMapping.get(name), world);
+        Class<?> type = stringToClassMapping.get(name);
+        if (type == null) org.kylepitcock.legacyconnector.core.degraded.Ledgers.missName("entity", String.valueOf(name));
+        return mcc$create(type, world);
     }
 
     public static Entity createEntityByID(int id, World world) {

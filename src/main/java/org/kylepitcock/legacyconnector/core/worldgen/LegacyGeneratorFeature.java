@@ -49,10 +49,12 @@ public class LegacyGeneratorFeature extends Feature<LegacyGeneratorFeature.Confi
             int chunkZ = ctx.origin().getZ() >> 4;
             // what the run builds becomes a locatable structure start (LegacyGeneratorStructures); generation itself is unchanged
             LegacyGeneratorStructures.Observation observed = LegacyGeneratorStructures.begin(ctx.level(), id);
+            var audit = org.kylepitcock.legacyconnector.core.worldgen.GenAudit.begin(g.modId(), g.generator(), org.kylepitcock.legacyconnector.core.worldgen.GenAudit.dimensionOf(ctx.level()));
             try {
                 g.runner().run(ctx.level(), chunkX, chunkZ);
                 return true;
             } catch (RuntimeException | LinkageError e) {
+                org.kylepitcock.legacyconnector.core.degraded.Ledgers.swallowed("legacy world generator " + id, g.generator(), e);
                 if (observed != null) observed.undone = true; // a failed run is not recorded
                 int n = FAILURES.incrementAndGet();
                 if (n <= 3) {
@@ -62,6 +64,7 @@ public class LegacyGeneratorFeature extends Feature<LegacyGeneratorFeature.Confi
                 }
                 return false;
             } finally {
+                org.kylepitcock.legacyconnector.core.worldgen.GenAudit.end(audit);
                 LegacyGeneratorStructures.end(observed);
             }
         } finally {

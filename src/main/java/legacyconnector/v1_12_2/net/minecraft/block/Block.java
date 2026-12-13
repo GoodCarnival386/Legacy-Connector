@@ -231,6 +231,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         try {
             return getBlockById(Integer.parseInt(name));
         } catch (NumberFormatException e) {
+            org.kylepitcock.legacyconnector.core.degraded.Ledgers.missName("block", name);
             return null;
         }
     }

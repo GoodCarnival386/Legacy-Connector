@@ -202,6 +202,7 @@ public final class LegacyGenerators {
             ResourceLocation id = e.getKey();
             if (!seen.add(id)) continue;
             if (OBSERVABLE_IDS.contains(id)) observable.add(id);
+            org.kylepitcock.legacyconnector.core.worldgen.GenAudit.registered(e.getValue().modId(), e.getValue().generator());
             String dir = "data/" + id.getNamespace() + "/worldgen/";
             put(out, dir + "configured_feature/" + id.getPath() + ".json",
                     "{\"type\":\"legacyconnector:legacy_generator\",\"config\":{\"generator\":\"" + id + "\"}}");
