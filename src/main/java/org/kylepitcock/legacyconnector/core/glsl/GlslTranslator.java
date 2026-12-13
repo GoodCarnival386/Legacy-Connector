@@ -679,7 +679,7 @@ public final class GlslTranslator {
         if (vs != null) {
             vsCode = vs.body.toString();
             // varying keyword replaced during rewrite: 'out' for every varying; nothing else to do
-            StringBuilder pre = new StringBuilder("#version 150\n");
+            StringBuilder pre = new StringBuilder("#version 150\n// legacyconnector:translated\n");
             appendAttributes(pre, vs);
             appendUniformSupport(pre, vs);
             // the outputs the fragment stage (or the mod) wants
@@ -703,7 +703,7 @@ public final class GlslTranslator {
             uniforms.addAll(vs.uniforms);
             userAttrs.addAll(userAttributes(vs));
         } else {
-            StringBuilder pre = new StringBuilder("#version 150\nin vec3 Position;\nin vec4 Color;\nin vec2 UV0;\nin ivec2 UV2;\n"
+            StringBuilder pre = new StringBuilder("#version 150\n// legacyconnector:translated\nin vec3 Position;\nin vec4 Color;\nin vec2 UV0;\nin ivec2 UV2;\n"
                     + "uniform mat4 ModelViewMat;\nuniform mat4 ProjMat;\nuniform mat4 TextureMat;\n"
                     + "out vec4 lc_FrontColor;\nout float lc_FogFragCoord;\nout vec4 lc_TexCoord[" + Math.max(1, texCoords) + "];\n");
             StringBuilder extra = new StringBuilder("    lc_TexCoord[0] = TextureMat * vec4(UV0, 0.0, 1.0);\n");
@@ -714,7 +714,7 @@ public final class GlslTranslator {
 
         String fsCode;
         if (fs != null) {
-            StringBuilder pre = new StringBuilder("#version 150\n");
+            StringBuilder pre = new StringBuilder("#version 150\n// legacyconnector:translated\n");
             appendUniformSupport(pre, fs);
             if (fsReadsColor) pre.append("in vec4 lc_FrontColor;\n");
             if (fsReadsFog) pre.append("in float lc_FogFragCoord;\n");
@@ -733,15 +733,15 @@ public final class GlslTranslator {
             fsCode = pre + code + "\nvoid main() {\n    lc_user_main();\n}\n";
             uniforms.addAll(fs.uniforms);
         } else {
-            fsCode = "#version 150\nin vec4 lc_FrontColor;\nin vec4 lc_TexCoord[" + Math.max(1, texCoords) + "];\nuniform sampler2D Sampler0;\n"
+            fsCode = "#version 150\n// legacyconnector:translated\nin vec4 lc_FrontColor;\nin vec4 lc_TexCoord[" + Math.max(1, texCoords) + "];\nuniform sampler2D Sampler0;\n"
                     + "out vec4 lc_FragColor;\nvoid main() {\n    lc_FragColor = lc_FrontColor * texture(Sampler0, lc_TexCoord[0].st);\n}\n";
             usesSampler0 = true;
         }
         // a fixed-function fragment stage after a mod vertex stage reads colour and coordinates the vertex stage may not have declared
         if (fs == null && vs != null) {
-            if (!vsCode.contains("out vec4 lc_FrontColor;")) vsCode = vsCode.replace("#version 150\n", "#version 150\nout vec4 lc_FrontColor;\n");
+            if (!vsCode.contains("out vec4 lc_FrontColor;")) vsCode = vsCode.replace("#version 150\n// legacyconnector:translated\n", "#version 150\n// legacyconnector:translated\nout vec4 lc_FrontColor;\n");
             if (!vsCode.contains("out vec4 lc_TexCoord[")) {
-                vsCode = vsCode.replace("#version 150\n", "#version 150\nout vec4 lc_TexCoord[" + Math.max(1, texCoords) + "];\n");
+                vsCode = vsCode.replace("#version 150\n// legacyconnector:translated\n", "#version 150\n// legacyconnector:translated\nout vec4 lc_TexCoord[" + Math.max(1, texCoords) + "];\n");
             }
         }
         // dedupe uniforms by name

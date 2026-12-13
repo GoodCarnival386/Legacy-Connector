@@ -86,6 +86,8 @@ public class Item {
     /** The block face the player is looking at (reach 4.5 survival / 5 creative), or null. */
     protected legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition getMovingObjectPositionFromPlayer(
             legacyconnector.v1_7_10.net.minecraft.world.World world, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, boolean liquids) {
+        var hooked = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites.itemRayTrace(world, player, liquids);
+        if (hooked != null) return hooked;
         double reach = player.mcc$player().isCreative() ? 5.0D : 4.5D;
         var eye = player.mcc$player().getEyePosition(1.0F);
         var look = player.mcc$player().getViewVector(1.0F);

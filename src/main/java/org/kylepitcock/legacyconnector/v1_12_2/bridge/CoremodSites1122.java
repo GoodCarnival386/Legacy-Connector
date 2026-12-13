@@ -62,8 +62,66 @@ public final class CoremodSites1122 {
     public static final Site ITEM_ENTITY_TICK = CoremodSites.site("item entity tick", new Class<?>[] {ENTITY_ITEM},
             "net/minecraft/entity/item/EntityItem.func_70071_h_()V#after:aload 0", "net/minecraft/entity/item/EntityItem.func_70071_h_()V#head");
 
+    /**
+     * The gravity constants themselves, where a hook stands in for the number (0.08 in the living travel, 0.04 item, 0.05 arrow): the modern gravity is scaled by
+     * the hook's answer over that number (the same places as {@code CoremodSites.GRAVITY_*}, with 1.12.2 views). Value: the entity.
+     */
+    public static final Site GRAVITY_LIVING = CoremodSites.site("living entity gravity constant (1.12.2)", new Class<?>[] {ENTITY},
+            "net/minecraft/entity/EntityLivingBase.func_191986_a(FFF)V#const:0.08");
+    public static final Site GRAVITY_ITEM = CoremodSites.site("item gravity constant (1.12.2)", new Class<?>[] {ENTITY},
+            "net/minecraft/entity/item/EntityItem.func_70071_h_()V#const:0.03999999910593033").returns(double.class);
+    public static final Site GRAVITY_ARROW = CoremodSites.site("arrow gravity constant (1.12.2)", new Class<?>[] {ENTITY},
+            "net/minecraft/entity/projectile/EntityArrow.func_70071_h_()V#const:0.05");
+
+    /** World.getRainStrength: a hook that stands in for the whole answer (a tail hook returning its own value, or a head hook). Values: world, partial tick. */
+    public static final Site RAIN_STRENGTH = CoremodSites.site("rain strength (1.12.2)", new Class<?>[] {legacyconnector.v1_12_2.net.minecraft.world.World.class, float.class},
+            "net/minecraft/world/World.func_72867_j(F)F#tail", "net/minecraft/world/World.func_72867_j(F)F#after:aload 0").returns(float.class);
+
+    private static final ThreadLocal<Boolean> IN_RAIN = new ThreadLocal<>();
+
+    /** {@link #RAIN_STRENGTH}; a hook that asks the world itself gets the game's answer. */
+    public static float rainStrength(net.minecraft.world.level.Level level, float strength, float partialTick) {
+        if (!RAIN_STRENGTH.active() || IN_RAIN.get() != null) return strength;
+        IN_RAIN.set(Boolean.TRUE);
+        try {
+            return RAIN_STRENGTH.replace(strength, WorldBridge1122.wrap(level), partialTick) instanceof Number n ? n.floatValue() : strength;
+        } finally {
+            IN_RAIN.remove();
+        }
+    }
+
+    /** {@link #GRAVITY_LIVING}, {@link #GRAVITY_ITEM}, {@link #GRAVITY_ARROW}. */
+    public static double gravityConstant(net.minecraft.world.entity.Entity entity, double gravity) {
+        if (gravity == 0.0) return gravity;
+        Site site = entity instanceof net.minecraft.world.entity.LivingEntity ? GRAVITY_LIVING
+                : entity instanceof net.minecraft.world.entity.item.ItemEntity ? GRAVITY_ITEM
+                : entity instanceof net.minecraft.world.entity.projectile.AbstractArrow ? GRAVITY_ARROW : null;
+        if (site == null || !site.active()) return gravity;
+        double constant = site == GRAVITY_LIVING ? 0.08 : site == GRAVITY_ITEM ? 0.03999999910593033 : 0.05;
+        return CoremodSites.scaleGravity(site, constant, gravity, EntityBridge1122.wrap(entity));
+    }
+
+    /** Whether one of the gravity constant sites has a hook (known from the start). */
+    public static boolean gravityConstantListed() {
+        return GRAVITY_LIVING.listed() || GRAVITY_ITEM.listed() || GRAVITY_ARROW.listed();
+    }
+
     private static final Class<?> LIVING = legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase.class;
     private static final Class<?> BLOCK_STATE = legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class;
+
+    /**
+     * EntityLivingBase.attackEntityFrom, the damage a falling anvil or block does to the helmet: the hook's factor multiplies it (two places of the same
+     * arithmetic, each hook method counted once). Values: the entity.
+     */
+    public static final Site HELMET_DAMAGE = CoremodSites.site("helmet damage factor", new Class<?>[] {LIVING},
+            "net/minecraft/entity/EntityLivingBase.func_70097_a(Lnet/minecraft/util/DamageSource;F)Z#after:aload 0",
+            "net/minecraft/entity/EntityLivingBase.func_70097_a(Lnet/minecraft/util/DamageSource;F)Z#after:fmul").returns(float.class);
+
+    /** {@link #HELMET_DAMAGE}: the damage the game does to the helmet, scaled by the hook's factor. */
+    public static float helmetDamage(net.minecraft.world.entity.LivingEntity entity, float damage) {
+        if (!HELMET_DAMAGE.listed() || !HELMET_DAMAGE.active()) return damage;
+        return HELMET_DAMAGE.replace(1.0F, EntityBridge1122.wrap(entity)) instanceof Number n ? damage * n.floatValue() : damage;
+    }
 
     /** BlockFalling.canFallThrough, last thing: the hook answers the value. Values: the value, the state. */
     public static final Site FALL_THROUGH = CoremodSites.site("block falls through a state", new Class<?>[] {boolean.class, BLOCK_STATE},

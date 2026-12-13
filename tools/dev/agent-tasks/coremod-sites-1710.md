@@ -471,6 +471,8 @@ Served under `compat/` (crafting/smelting hooks); not listed per key. 127 sites.
 
 ## Galacticraft-1.7-3.0.12.504.jar (13 sites, 5 mapped, 8 unmapped)
 
+Checked 2026-12-12: the three gravity hooks and the rain strength hook are mapped (shared `Entity.getGravity` / `Level.getRainLevel` places); the 8 unmapped are 7 client render hooks (footprints, sky, fog, camera, liquid overlay, colour, model; GL state, left alone for the shader work) and `ChunkProviderServer.populate` (`otherModPreventGenerate`: no native hook, terrain populate is a native decoration step).
+
 - mapped `client/gui/GuiSleepMP.func_146418_g()V#tail` -> `micdoodle8/mods/miccore/MicdoodlePlugin.onSleepCancelled()V`
 - **unmapped** `client/particle/EffectRenderer.func_78874_a(Lentity/Entity;F)V#head` -> `micdoodle8/mods/galacticraft/core/proxy/ClientProxyCore.renderFootprints(F)V`
 - **unmapped** `client/renderer/EntityRenderer.func_78466_h(F)V#after:astore 5` -> `micdoodle8/mods/galacticraft/core/util/WorldUtil.getSkyColorHook(Lnet/minecraft/world/World;)Lnet/minecraft/util/Vec3;`
@@ -524,3 +526,12 @@ PlayerAPI replaces the player classes' method bodies (`#replace:` of whole metho
 - NEI `NBTTagCompound/NBTTagList.toString` `fixTrailingCommaList`: needs no place (the modern NBT `toString` has no trailing comma).
 - Galacticraft `ChunkProviderServer.populate` and ChromatiCraft `ChunkProviderEnd` (island bias) hook terrain generation of vanilla chunk providers: no direct modern place.
 - Anti-Gravity `Item.getMovingObjectPositionFromPlayer#head` needs a `MovingObjectPosition` to `BlockHitResult` conversion; `NetHandlerPlayServer.processPlayer` hooks (kick checks) have no modern counterpart.
+
+## Round 6 (2026-12-12, coremod gaps worker)
+
+Re-checked the "Notes for the next round" against the code: the travel hooks (head-cancel, ldc 0.08, const 0.08, sqrt, ifeq, `EntityFlying` tail), `World.func_72856_b` (CLOSEST_VULNERABLE) and `Entity.func_70070_b` are mapped, RotaryCraft's furnace head-cancel is mapped (FURNACE_TAKEN_OVER); the notes above were written before. What was still open and what was done:
+
+- Anti-Gravity `Item.func_77621_a#head`: **mapped** in the shim's own legacy method (`CoremodSites.ITEM_RAY_TRACE`, `Item.getMovingObjectPositionFromPlayer` asks it first; a hook answer is a legacy `MovingObjectPosition`, so no conversion to `BlockHitResult` is needed: legacy mods call the legacy method). Gated, not run (the jar is not in the local libraries).
+- CoFH `Container.func_75135_a#const:1` (`InventoryHelper.mergeItemStack(List, ItemStack, int, int, boolean, boolean)`): read: CoFH's own copy of the vanilla stack-merge loop (honours `isItemValid`, the same rules as `AbstractContainerMenu.moveItemStackTo`); an engine fix, **no equivalent needed** (as listed above).
+- `World.func_72925_a` / `ChunkCache.func_72810_a` (Fisk `ASMHooksClient.getSkyBlockTypeBrightness`): **skipped**. The hook class is a client class (the light of the first-person view), and the modern light query is the `BlockAndTintGetter.getBrightness(LightLayer, BlockPos)` interface default, which a mixin cannot inject into; the render side belongs to the lighting/GL work.
+- `Entity.func_70053_R` (shadow size, Legends/Fisk): client shadow rendering, left alone.

@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import org.kylepitcock.legacyconnector.core.LegacyModRecord;
 import org.kylepitcock.legacyconnector.core.LegacyMods;
@@ -41,17 +42,20 @@ public abstract class AbstractPlayerSwaps implements SwapAdapter {
     /** The shim's package prefix with a trailing dot ({@code legacyconnector.v1_12_2.}). */
     protected abstract String shim();
 
-    /** The Minecraft class (internal name, SRG) the game constructs for this kind of modern player, or null (a fake player, a kind without a swap). */
-    protected abstract String vanillaClass(Player player);
+    /**
+     * The Minecraft class (internal name, SRG) the game constructs for this kind of modern entity, or null (a fake player, a kind without a swap). For
+     * an entity other than a player: the legacy class the shim would view it as.
+     */
+    protected abstract String vanillaClass(Entity entity);
 
-    /** The legacy view of the modern player as it is now (the bridge's wrap). */
-    protected abstract Object currentView(Player player);
+    /** The legacy view of the modern entity as it is now: a player's bridge wrap; for any other entity the view already made, or null (no view is created here). */
+    protected abstract Object currentView(Entity entity);
 
-    /** Runs the constructor with the shim adopting {@code player} as the object it views. */
-    protected abstract Object construct(Player player, Callable<?> constructor) throws ReflectiveOperationException;
+    /** Runs the constructor with the shim adopting {@code entity} as the object it views. */
+    protected abstract Object construct(Entity entity, Callable<?> constructor) throws ReflectiveOperationException;
 
     /** The argument for a constructor parameter of the Minecraft class's constructor (null for what the view does not need). */
-    protected abstract Object argument(Class<?> type, Player player);
+    protected abstract Object argument(Class<?> type, Entity entity);
 
     /** The legacy method name of the slot in this version, or null when the version has no such method. */
     protected abstract String methodName(SwapSlot slot);
@@ -75,11 +79,18 @@ public abstract class AbstractPlayerSwaps implements SwapAdapter {
         return found == MISSING ? null : found;
     }
 
+    /** Whether a swap is listed for the class the game constructs for this entity. */
+    public final boolean hasSwap(Entity entity) {
+        String vanilla = vanillaClass(entity);
+        return vanilla != null && ClassSwaps.find(mc(), vanilla) != null;
+    }
+
     /**
-     * The legacy view of the modern player as the swapped mod class, built with the mod's own constructor; null when no swap applies to this kind of
-     * player or the class cannot be built (the plain shim view is used and the reason logged).
+     * The legacy view of the modern entity as the swapped mod class, built with the mod's own constructor; null when no swap applies to this kind of
+     * entity or the class cannot be built (the plain shim view is used and the reason logged).
      */
-    public final Object swappedView(Player modern) {
+    public final Object swappedView(Entity modern) {
+        if (!(modern instanceof Player) && !ClassSwaps.NON_PLAYER) return null;
         if (!ClassSwaps.ACTIVE) return null;
         String vanilla = vanillaClass(modern);
         ClassSwaps.Swap swap = vanilla == null ? null : ClassSwaps.find(mc(), vanilla);
@@ -94,7 +105,7 @@ public abstract class AbstractPlayerSwaps implements SwapAdapter {
             ctor.setAccessible(true);
             return construct(modern, () -> ctor.newInstance(args));
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-            LOG.warn("The coremod's player class {} could not be made for {}; the plain legacy player is used: {}", cls.getName(), modern.getName().getString(), e.toString());
+            LOG.warn("The coremod's class {} could not be made for {}; the plain legacy view is used: {}", cls.getName(), modern.getName().getString(), e.toString());
             return null;
         }
     }
@@ -125,8 +136,9 @@ public abstract class AbstractPlayerSwaps implements SwapAdapter {
     }
 
     @Override
-    public final Class<?> swappedClass(Player player) {
-        Object view = currentView(player);
+    public final Class<?> swappedClass(Entity entity) {
+        if (!(entity instanceof Player) && !ClassSwaps.NON_PLAYER) return null;
+        Object view = currentView(entity);
         if (view == null) return null;
         Class<?> cls = view.getClass();
         return cls.getName().startsWith(shim()) || cls.getName().startsWith("org.kylepitcock.") ? null : cls;

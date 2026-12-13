@@ -50,11 +50,11 @@ Recorded after the scan fixes (structure compare, `unmap` giving obfuscated name
 
 | Site | Hook | Place on 1.21.1 | State |
 |---|---|---|---|
-| EntityItem.onUpdate const 0.04, EntityArrow gravity, EntityLivingBase.travel const 0.08 | TransformerHooks.getItemGravity / getArrowGravity / getGravityForEntity | Entity.getGravity (EntityGravityMixin, `CoremodSites.gravityConstant`, shared with 1.7.10) | applies where the 1.12 key is listed in the same site (not verified on a server) |
-| World.getRainStrength tail | getRainStrength | none yet | open: Level.getRainLevel return would do |
+| EntityItem.onUpdate const 0.04, EntityArrow gravity, EntityLivingBase.travel const 0.08 (`func_191986_a(FFF)V#const:0.08`) | TransformerHooks.getItemGravity / getArrowGravity / getGravityForEntity | Entity.getGravity (EntityGravityMixin, sites `CoremodSites1122.GRAVITY_LIVING/ITEM/ARROW` with 1.12.2 views, scaled by the hook's answer over the constant; the 1.7.10 sites could not bind these hooks, their parameters are 1.7.10 types) | applies (gated; the 1.12.2 key of the living travel was missing before; not run on a server) |
+| World.getRainStrength tail | getRainStrength | Level.getRainLevel return (LevelRainHookMixin, `CoremodSites1122.RAIN_STRENGTH`) | applies (gated; not run on a server) |
 | EntityRenderer orientCamera / getCameraZoom / getWorldBrightness / colour, fog, sky hooks, addRainParticles | TransformerHooks.* | none | client rendering, legacy GL state and the legacy sky model; open |
 | ParticleManager.renderFootprints, RenderGlobal.getRenderPosY, RenderChunk.isGrating, RegionRenderCacheBuilder.setCurrentBuffer, ItemRenderer.renderLiquidOverlays, ModelBiped.setRotationAngles tail, GuiSleepMP.onSleepCancelled | various | none | legacy renderer state; open |
-| EntityLivingBase armor damage x2 | armorDamageHookF | none | open |
+| EntityLivingBase.attackEntityFrom helmet damage x2 (`#after:aload 0`, `#after:fmul`) | armorDamageHookF (factor from the shield controller, 0 or 1) | Player.hurtHelmet argument (PlayerHelmetDamageHookMixin, `CoremodSites1122.HELMET_DAMAGE`; one call of the hook, a mob has no helmet damage in 1.21.1) | applies (gated; not run on a server) |
 | PlayerList / PlayerControllerMP / NetHandlerPlayClient `new` | class swap | handled by the class swap replay | applies |
 
 ## Round 9: the last 7 (2026-12-10)

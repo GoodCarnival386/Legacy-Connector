@@ -45,7 +45,7 @@ public final class CoremodSitesMore1122 {
         return CoremodSites.site(label, new Class<?>[] {ENTITY}, key).returns(double.class);
     }
 
-    public static final Site GRAVITY_ITEM = gravity("item entity gravity constant", MC + "entity/item/EntityItem.func_70071_h_()V#const:0.03999999910593033");
+    // the item entity constant is CoremodSites1122.GRAVITY_ITEM
     public static final Site GRAVITY_FALLING_BLOCK = gravity("falling block gravity constant", MC + "entity/item/EntityFallingBlock.func_70071_h_()V#const:0.03999999910593033");
     public static final Site GRAVITY_TNT = gravity("primed TNT gravity constant", MC + "entity/item/EntityTNTPrimed.func_70071_h_()V#const:0.03999999910593033");
     public static final Site GRAVITY_MINECART = gravity("minecart gravity constant", MC + "entity/item/EntityMinecart.func_70071_h_()V#const:0.03999999910593033");
@@ -62,7 +62,7 @@ public final class CoremodSitesMore1122 {
     public static final Site ITEM_GRAVITY_APPLIED = CoremodSites.site("item entity gravity applied", new Class<?>[] {ENTITY},
             MC + "entity/item/EntityItem.func_70071_h_()V#const:0.03999999910593033").returns(void.class);
 
-    private static final boolean GRAVITY_LISTED = GRAVITY_ITEM.listed() || GRAVITY_FALLING_BLOCK.listed() || GRAVITY_TNT.listed() || GRAVITY_MINECART.listed()
+    private static final boolean GRAVITY_LISTED = GRAVITY_FALLING_BLOCK.listed() || GRAVITY_TNT.listed() || GRAVITY_MINECART.listed()
             || GRAVITY_XP_ORB.listed() || GRAVITY_ARROW.listed() || GRAVITY_LLAMA_SPIT.listed() || GRAVITY_SHULKER_BULLET.listed() || GRAVITY_BOAT.listed()
             || GRAVITY_THROWABLE.listed();
 
@@ -76,8 +76,7 @@ public final class CoremodSitesMore1122 {
         if (gravity == 0.0) return gravity;
         Site site;
         double constant;
-        if (entity instanceof net.minecraft.world.entity.item.ItemEntity) { site = GRAVITY_ITEM; constant = 0.03999999910593033; }
-        else if (entity instanceof net.minecraft.world.entity.item.FallingBlockEntity) { site = GRAVITY_FALLING_BLOCK; constant = 0.03999999910593033; }
+        if (entity instanceof net.minecraft.world.entity.item.FallingBlockEntity) { site = GRAVITY_FALLING_BLOCK; constant = 0.03999999910593033; }
         else if (entity instanceof net.minecraft.world.entity.item.PrimedTnt) { site = GRAVITY_TNT; constant = 0.03999999910593033; }
         else if (entity instanceof net.minecraft.world.entity.vehicle.AbstractMinecart) { site = GRAVITY_MINECART; constant = 0.03999999910593033; }
         else if (entity instanceof net.minecraft.world.entity.vehicle.Boat) { site = GRAVITY_BOAT; constant = -0.03999999910593033; }

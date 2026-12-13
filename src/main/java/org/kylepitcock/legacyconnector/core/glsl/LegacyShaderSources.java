@@ -26,7 +26,7 @@ public final class LegacyShaderSources {
 
     /** Whether the source is written for the old profile and needs translating. */
     public static boolean isLegacy(String source) {
-        if (source == null || source.contains("#moj_import")) return false;
+        if (source == null || source.contains("#moj_import") || source.contains("// legacyconnector:translated")) return false;
         Matcher v = VERSION.matcher(source);
         int version = v.find() ? Integer.parseInt(v.group(1)) : 110;
         if (version < 150) return true;

@@ -77,7 +77,7 @@ Unrealistic for a real pack, which has one Minecraft version.)
 
 ## Left
 
-- A scan that restricts each list to the transformers of that version's jars.
+- (Done, commit aa5e4c53c, checked 2026-12-12: each version's classes are shown only to the transformers of that version's jars, `Transformer.mc`.)
 - Places for pre-1.7 only methods (`World.getBlockId`...) if a mod's hook there ever has a modern meaning.
 - A re-scan of 1.5.2 and 1.4.7 when official files exist (see round 3: none of the wanted mods has a 1.5.2/1.4.7 file on CurseForge), and of NEI 1.6.4 with
   CodeChickenCore 1.6.4 (not on CurseForge either).

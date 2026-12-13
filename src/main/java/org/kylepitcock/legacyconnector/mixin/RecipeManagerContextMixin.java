@@ -1,5 +1,8 @@
 package org.kylepitcock.legacyconnector.mixin;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.DynamicOps;
 import java.util.Map;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
@@ -8,6 +11,9 @@ import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.item.crafting.RecipeManager;
 import com.google.gson.JsonElement;
 import org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -26,5 +32,15 @@ public abstract class RecipeManagerContextMixin {
     @Inject(method = "apply(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V", at = @At("HEAD"), require = 0)
     private void legacyconnector$rememberRegistries(Map<ResourceLocation, JsonElement> object, ResourceManager manager, ProfilerFiller profiler, CallbackInfo ci) {
         MigrateContext.remember(registries);
+    }
+
+    /**
+     * The recipe file's id while its JSON is parsed: a 1.20.1 serializer's {@code fromJson(id, json)} gets it (the codec has no way to know it), and a recipe that
+     * asks for its own id during construction finds it.
+     */
+    @WrapOperation(method = "apply(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V",
+            at = @At(value = "INVOKE", target = "Lcom/mojang/serialization/Codec;parse(Lcom/mojang/serialization/DynamicOps;Ljava/lang/Object;)Lcom/mojang/serialization/DataResult;"), require = 0)
+    private DataResult<?> legacyconnector$parsingId(Codec<?> codec, DynamicOps<?> ops, Object input, Operation<DataResult<?>> original, @Local ResourceLocation id) {
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.RecipeCompat.parsingRecipe(id, () -> original.call(codec, ops, input));
     }
 }

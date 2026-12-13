@@ -133,6 +133,11 @@ public final class EntityBridge {
         return view;
     }
 
+    /** The view already made for a modern entity, or null (no view is created). */
+    public static Entity existing(net.minecraft.world.entity.Entity modern) {
+        return modern == null ? null : VIEWS.get(modern);
+    }
+
     private static Entity create(net.minecraft.world.entity.Entity modern) {
         if (modern instanceof net.neoforged.neoforge.common.util.FakePlayer fp) return new legacyconnector.v1_7_10.net.minecraftforge.common.util.FakePlayer(fp);
         if (modern instanceof Player swappedPlayer) {

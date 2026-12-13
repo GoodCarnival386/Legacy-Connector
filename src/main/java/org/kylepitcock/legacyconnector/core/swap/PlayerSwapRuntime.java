@@ -3,7 +3,7 @@ package org.kylepitcock.legacyconnector.core.swap;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.Entity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -57,7 +57,7 @@ public final class PlayerSwapRuntime {
         return DISPATCHED.get(slot.ordinal());
     }
 
-    private static SwapAdapter adapterFor(Player player, SwapSlot slot) {
+    private static SwapAdapter adapterFor(Entity player, SwapSlot slot) {
         for (SwapAdapter a : ADAPTERS) {
             Class<?> swapped = a.swappedClass(player);
             if (swapped != null && a.overrides(swapped, slot)) return a;
@@ -67,13 +67,14 @@ public final class PlayerSwapRuntime {
 
     /** Whether the player's legacy class overrides the slot and the call is not the nested one of the override itself. Only called when {@link ClassSwaps#ACTIVE}. */
     public static boolean wants(Object self, SwapSlot slot) {
-        if (!(self instanceof Player player) || ADAPTERS.isEmpty() || SwapGuard.inside(player, slot)) return false;
+        if (!(self instanceof Entity player) || ADAPTERS.isEmpty() || SwapGuard.inside(player, slot)) return false;
+        if (!ClassSwaps.NON_PLAYER && !(player instanceof net.minecraft.world.entity.player.Player)) return false;
         return adapterFor(player, slot) != null;
     }
 
     /** Runs the override; the result (boxed) or {@link #VOID} when it ran, {@link #NOT_HANDLED} when it could not (the game's own code goes on). */
     public static Object call(Object self, SwapSlot slot, Object a, Object b, Object c) {
-        Player player = (Player) self;
+        Entity player = (Entity) self;
         SwapAdapter adapter = adapterFor(player, slot);
         if (adapter == null) return NOT_HANDLED;
         Object[] before = PENDING.get();

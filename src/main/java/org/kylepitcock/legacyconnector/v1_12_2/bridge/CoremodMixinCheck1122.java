@@ -35,7 +35,7 @@ public final class CoremodMixinCheck1122 {
         "net.minecraft.world.entity.monster.EnderMan$EndermanTakeBlockGoal=legacyconnector$coremodTakeAllowed",
         "net.minecraft.world.item.ShovelItem=legacyconnector$coremodPathAllowed",
         "net.minecraft.server.level.ServerLevel=legacyconnector$coremodRandomTick",
-        "net.minecraft.world.entity.player.Player=legacyconnector$coremodElytraStart,legacyconnector$coremodPlayerNoClip,legacyconnector$coremodContainerKept,legacyconnector$coremodFoodEaten,legacyconnector$coremodModelPartShown,legacyconnector$coremodSweeps,legacyconnector$coremodModernPeacefulHeal,legacyconnector$coremodModernPeacefulHunger",
+        "net.minecraft.world.entity.player.Player=legacyconnector$coremodArmorDamage,legacyconnector$coremodElytraStart,legacyconnector$coremodPlayerNoClip,legacyconnector$coremodContainerKept,legacyconnector$coremodFoodEaten,legacyconnector$coremodModelPartShown,legacyconnector$coremodSweeps,legacyconnector$coremodModernPeacefulHeal,legacyconnector$coremodModernPeacefulHunger",
         "net.minecraft.world.item.enchantment.EnchantmentHelper=legacyconnector$coremodPostAttack,legacyconnector$coremodTableCandidates,legacyconnector$coremodRemoveIncompatible,legacyconnector$coremodCreatureDamage,legacyconnector$coremodProtection",
         "net.minecraft.world.effect.MobEffectInstance=legacyconnector$coremodEffectParticles",
         "net.minecraft.world.entity.ai.goal.TemptGoal=legacyconnector$coremodTempts",

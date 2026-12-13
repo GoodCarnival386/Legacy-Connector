@@ -1,5 +1,7 @@
 package org.kylepitcock.legacyconnector.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.kylepitcock.legacyconnector.core.swap.ClassSwaps;
 import org.kylepitcock.legacyconnector.core.swap.PlayerSwapRuntime;
 import org.kylepitcock.legacyconnector.core.swap.SwapSlot;
@@ -42,5 +44,13 @@ public abstract class PlayerSwapLivingMixin {
         if (!ClassSwaps.ACTIVE || !PlayerSwapRuntime.wants(this, SwapSlot.BED_ORIENTATION)) return;
         Object result = PlayerSwapRuntime.call(this, SwapSlot.BED_ORIENTATION, null, null, null);
         if (result != PlayerSwapRuntime.NOT_HANDLED) cir.setReturnValue((net.minecraft.core.Direction) result);
+    }
+
+    @WrapOperation(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;aiStep()V"), require = 0)
+    private void legacyconnector$swapLivingUpdate(net.minecraft.world.entity.LivingEntity entity, Operation<Void> original) {
+        // the one call of aiStep from tick: entities other than players (a player's own handler sits at Player.aiStep)
+        if (ClassSwaps.NON_PLAYER && PlayerSwapRuntime.wants(entity, SwapSlot.LIVING_UPDATE)
+                && PlayerSwapRuntime.call(entity, SwapSlot.LIVING_UPDATE, null, null, null) != PlayerSwapRuntime.NOT_HANDLED) return;
+        original.call(entity);
     }
 }

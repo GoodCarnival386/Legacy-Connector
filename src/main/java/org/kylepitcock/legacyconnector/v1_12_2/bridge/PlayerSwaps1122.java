@@ -24,10 +24,24 @@ public final class PlayerSwaps1122 extends AbstractPlayerSwaps {
         if (!ClassSwaps.ACTIVE) return;
         PlayerSwapRuntime.register(INSTANCE);
         gameBus.addListener((net.neoforged.neoforge.event.server.ServerStartingEvent e) -> INSTANCE.report());
+        if (ClassSwaps.NON_PLAYER) {
+            // a swapped entity class needs its view before the first dispatch: make it when the entity joins (the view is the mod subclass)
+            gameBus.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> {
+                if (!(e.getEntity() instanceof Player) && INSTANCE.hasSwap(e.getEntity())) EntityBridge1122.wrap(e.getEntity());
+            });
+        }
+    }
+
+    /** The shim class the legacy view of a non-player entity would be, as the Minecraft class name; null when the entity has no vanilla legacy class. */
+    private String nonPlayerClass(net.minecraft.world.entity.Entity entity) {
+        if (!ClassSwaps.NON_PLAYER) return null;
+        String name = org.kylepitcock.legacyconnector.v1_12_2.entity.VanillaEntities1122.mcc$legacyNameOf(entity.getType());
+        Class<?> cls = name == null ? null : org.kylepitcock.legacyconnector.v1_12_2.entity.VanillaEntities1122.mcc$legacyClass(name);
+        return cls == null || !cls.getName().startsWith(shim()) ? null : cls.getName().substring(shim().length()).replace('.', '/');
     }
 
     /** The view for {@code EntityBridge1122.create}: the swapped mod class, or null. */
-    public static Entity view(Player modern) {
+    public static Entity view(net.minecraft.world.entity.Entity modern) {
         return (Entity) INSTANCE.swappedView(modern);
     }
 
@@ -42,7 +56,8 @@ public final class PlayerSwaps1122 extends AbstractPlayerSwaps {
     }
 
     @Override
-    protected String vanillaClass(Player player) {
+    protected String vanillaClass(net.minecraft.world.entity.Entity entity) {
+        if (!(entity instanceof Player player)) return nonPlayerClass(entity);
         if (player instanceof ServerPlayer) return "net/minecraft/entity/player/EntityPlayerMP";
         if (!player.level().isClientSide()) return null;
         for (Class<?> c = player.getClass(); c != null; c = c.getSuperclass()) {
@@ -54,25 +69,26 @@ public final class PlayerSwaps1122 extends AbstractPlayerSwaps {
     }
 
     @Override
-    protected Object currentView(Player player) {
+    protected Object currentView(net.minecraft.world.entity.Entity entity) {
+        if (!(entity instanceof Player player)) return EntityBridge1122.existing(entity);
         return EntityBridge1122.wrap(player);
     }
 
     @Override
-    protected Object construct(Player player, Callable<?> constructor) throws ReflectiveOperationException {
+    protected Object construct(net.minecraft.world.entity.Entity player, Callable<?> constructor) throws ReflectiveOperationException {
         Entity view = (Entity) EntityBridge1122.construct(player, constructor);
         if (view.mcc$entity != player) view.mcc$entity = player;
         return view;
     }
 
     @Override
-    protected Object argument(Class<?> type, Player player) {
+    protected Object argument(Class<?> type, net.minecraft.world.entity.Entity player) {
         if (legacyconnector.v1_12_2.net.minecraft.world.World.class.isAssignableFrom(type)) {
             var world = WorldBridge1122.wrap(player.level());
             return type.isInstance(world) ? world : null;
         }
         if (type == legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer.class) return legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer.mcc$instance();
-        if (type == com.mojang.authlib.GameProfile.class) return player.getGameProfile();
+        if (type == com.mojang.authlib.GameProfile.class && player instanceof Player p) return p.getGameProfile();
         if (type == legacyconnector.v1_12_2.net.minecraft.client.Minecraft.class) return legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft();
         return null; // managers, connections, statistics, the recipe book: the view takes those from the modern player
     }
@@ -112,7 +128,7 @@ public final class PlayerSwaps1122 extends AbstractPlayerSwaps {
     }
 
     @Override
-    public Object invoke(Player player, SwapSlot slot, Object a, Object b, Object c) {
+    public Object invoke(net.minecraft.world.entity.Entity player, SwapSlot slot, Object a, Object b, Object c) {
         Entity view = EntityBridge1122.wrap(player);
         switch (slot) {
             case TICK -> view.onUpdate();

@@ -156,7 +156,7 @@ public final class Round6Compat {
 
     /**
      * {@code RecipeManager.fromJson(id, json)} (static): the recipe of a JSON file, through the recipe codec (every registered serializer, vanilla and
-     * mod). Needs the running server's registries; throws {@code JsonParseException} on a bad file as before.
+     * mod). A recipe nested in another one (Botania's gog_alternation) is still in the 1.20.1 form, so its result is read as the 1.21.1 stack first. Needs the running server's registries; throws {@code JsonParseException} on a bad file as before.
      */
     public static net.minecraft.world.item.crafting.Recipe<?> recipeFromJson(ResourceLocation id, com.google.gson.JsonObject json) {
         // the server is not "current" yet while its first data load runs (a mod's nested recipe, Botania's gog_alternation, reads its base recipe then): the
@@ -164,7 +164,7 @@ public final class Round6Compat {
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         net.minecraft.core.HolderLookup.Provider registries = server != null ? server.registryAccess() : MigrateContext.provider();
         var ops = net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, registries);
-        return net.minecraft.world.item.crafting.Recipe.CODEC.parse(ops, json).getOrThrow(msg -> new com.google.gson.JsonParseException(id + ": " + msg));
+        return net.minecraft.world.item.crafting.Recipe.CODEC.parse(ops, RecipeSerializerCompat.legacyResult(json)).getOrThrow(msg -> new com.google.gson.JsonParseException(id + ": " + msg));
     }
 
     /** Argument producer for the cauldron constructors: 1.20.1 passed the plain item map, 1.21.1 a named interaction map. */
@@ -409,5 +409,13 @@ public final class Round6Compat {
     public static void blockHover(net.minecraft.world.level.block.Block block, net.minecraft.world.item.ItemStack stack, net.minecraft.world.level.BlockGetter level,
             java.util.List<net.minecraft.network.chat.Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
         block.appendHoverText(stack, net.minecraft.world.item.Item.TooltipContext.EMPTY, tooltip, flag);
+    }
+
+    /**
+     * {@code new GameProfile(id, name)}: authlib of 1.20.1 took a null id (a profile known by its name only: Botania's "valid" marker profile) and a null name
+     * of an id-only profile; 1.21.1's refuses both. The nil UUID and an empty name stand in.
+     */
+    public static com.mojang.authlib.GameProfile newGameProfile(java.util.UUID id, String name) {
+        return new com.mojang.authlib.GameProfile(id != null ? id : new java.util.UUID(0L, 0L), name != null ? name : "");
     }
 }
