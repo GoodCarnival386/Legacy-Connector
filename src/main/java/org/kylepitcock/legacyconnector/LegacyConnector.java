@@ -203,6 +203,9 @@ public final class LegacyConnector {
             }
         });
         modBus.addListener(LegacyConnector::registerCapabilities);
+        // legacy chunk loader tickets (ForgeChunkManager, all versions) are forced chunks of NeoForge's own manager
+        modBus.addListener(org.kylepitcock.legacyconnector.core.LegacyChunkLoading::register);
+        org.kylepitcock.legacyconnector.core.LegacyChunkLoading.init();
         // Optional: Create's contraption movement checks follow the legacy piston rules (also used by Create Aeronautics).
         if (org.kylepitcock.legacyconnector.core.NativeMods.isLoaded("create")) org.kylepitcock.legacyconnector.compat.create.CreateCompat.init();
         // Optional: the chunks of Sable / Create Aeronautics ships join the legacy lists of loaded chunks and tile entities.
@@ -299,6 +302,8 @@ public final class LegacyConnector {
         org.kylepitcock.legacyconnector.vb1_7_3.BlockHeightmapsB173.register(game);
         // issue 113: nothing of the previous world's component encodings (failed ones included) is carried into the next world of the same session
         game.addListener((net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) -> org.kylepitcock.legacyconnector.core.StackHolders.clearEncoderCache());
+        // legacy commands and 1.12.2 permission nodes as NeoForge permission nodes (core/permission)
+        org.kylepitcock.legacyconnector.core.permission.NativePermissions.listen();
         // renamed legacy biomes (core/NameMappings): their old ids resolve in the server's biome registry before any level reads a chunk
         game.addListener((net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) -> org.kylepitcock.legacyconnector.core.NameMappings.addAliases(
                 org.kylepitcock.legacyconnector.core.NameMappings.Kind.BIOME, e.getServer().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME)));

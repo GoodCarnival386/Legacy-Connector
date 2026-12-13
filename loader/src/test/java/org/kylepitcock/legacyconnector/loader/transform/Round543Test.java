@@ -1,0 +1,101 @@
+package org.kylepitcock.legacyconnector.loader.transform;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+import org.junit.jupiter.api.Test;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.TypeInsnNode;
+
+/** #531 audit gaps (DragonFireball constructor, MobEffectInstance.save, Recipe.getId), #541 (MobBucketItem.getFishType override) and #543 (GeckoLib mclib Constant). */
+class Round543Test implements Opcodes {
+    private static ClassNode cls(String name, String sup) {
+        ClassNode n = new ClassNode();
+        n.version = V17;
+        n.access = ACC_PUBLIC;
+        n.name = name;
+        n.superName = sup;
+        return n;
+    }
+
+    private static void apply(ClassNode n) {
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(n);
+        Mc1201Migration.apply(n, h);
+    }
+
+    private static boolean calls(MethodNode m, String owner, String name) {
+        for (var in : m.instructions) if (in instanceof MethodInsnNode c && c.owner.endsWith(owner) && c.name.equals(name)) return true;
+        return false;
+    }
+
+    @Test
+    void dragonFireballConstructorWithThreeDoublesGoesThroughTheHelper() {
+        ClassNode n = cls("mod/Spawner", "java/lang/Object");
+        MethodNode m = new MethodNode(ACC_PUBLIC, "make", "(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;)Ljava/lang/Object;", null, null);
+        m.instructions.add(new TypeInsnNode(NEW, "net/minecraft/world/entity/projectile/DragonFireball"));
+        m.instructions.add(new InsnNode(DUP));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 2));
+        m.instructions.add(new InsnNode(DCONST_0));
+        m.instructions.add(new InsnNode(DCONST_0));
+        m.instructions.add(new InsnNode(DCONST_0));
+        m.instructions.add(new MethodInsnNode(INVOKESPECIAL, "net/minecraft/world/entity/projectile/DragonFireball", "<init>",
+                "(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;DDD)V", false));
+        m.instructions.add(new InsnNode(ARETURN));
+        m.maxStack = 9;
+        m.maxLocals = 3;
+        n.methods.add(m);
+        apply(n);
+        assertEquals(true, calls(m, "migrate/RoundCompat", "newDragonFireball"));
+        for (var in : m.instructions)
+            if (in instanceof MethodInsnNode c && c.name.equals("<init>")) throw new AssertionError("constructor left: " + c.owner + c.desc);
+    }
+
+    @Test
+    void effectInstanceSubclassOverridingSaveGetsTheNewSignature() {
+        ClassNode n = cls("mod/MagicEffect", "net/minecraft/world/effect/MobEffectInstance");
+        MethodNode own = new MethodNode(ACC_PUBLIC, "save", "(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;", null, null);
+        own.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        own.instructions.add(new InsnNode(ARETURN));
+        own.maxStack = 1;
+        own.maxLocals = 2;
+        n.methods.add(own);
+        apply(n);
+        MethodNode bridge = n.methods.stream().filter(m -> m.name.equals("save") && m.desc.equals("()Lnet/minecraft/nbt/Tag;")).findFirst().orElse(null);
+        assertNotNull(bridge);
+        assertEquals(true, calls(bridge, "migrate/RoundCompat", "emptyTag"));
+    }
+
+    @Test
+    void mobBucketGetFishTypeOverrideIsKeptOnTheStandIn() throws Exception {
+        try (var in = ForwardStage.D_1201.open("mc-calls.tsv")) {
+            String t = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            org.junit.jupiter.api.Assertions.assertTrue(t.contains("MobBucketItem\tgetFishType\t()Lnet/minecraft/world/entity/EntityType;\tRoundCompat\tfishType"));
+        }
+    }
+
+    @Test
+    void geckoLibMclibConstantMapsToTheMathValueConstant() throws Exception {
+        try (var in = ForwardStage.D_1201.open("lib-classes.tsv")) {
+            String t = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            org.junit.jupiter.api.Assertions.assertTrue(t.contains("com/eliotlash/mclib/math/Constant\tsoftware/bernie/geckolib/loading/math/value/Constant"));
+        }
+    }
+
+    /** #543: a ternary of a mod subclass and its library superclass (not in the set) merges to the library class, not Object (VerifyError "Bad return type"). */
+    @Test
+    void mergeOfModClassAndItsUnknownLibrarySuperclassIsTheLibraryClass() {
+        ClassNode model = cls("mod/BabyModel", "lib/GeoModel");
+        ClassNode mid = cls("mod/Mid", "mod/BabyModel");
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(model);
+        h.add(mid);
+        assertEquals("lib/GeoModel", h.commonSuperClass("mod/Mid", "lib/GeoModel", () -> "java/lang/Object"));
+        assertEquals("lib/GeoModel", h.commonSuperClass("lib/GeoModel", "mod/BabyModel", () -> "java/lang/Object"));
+    }
+}

@@ -196,6 +196,16 @@ public final class FluidBridge1122 {
      * The fluid tags: a fluid whose block has the lava material joins {@code minecraft:lava}, which is what the modern game asks to burn entities in it,
      * give lava's swimming and vision, and fill obsidian-making rules (1.12 asked the block's material, so the same fluids behaved as lava there).
      */
+    /** The modern fluids of every registered legacy fluid (source and flowing), by legacy name (a copy). */
+    public static synchronized Map<String, java.util.List<Fluid>> modernFluids() {
+        Map<String, java.util.List<Fluid>> out = new LinkedHashMap<>();
+        for (var e : MODERN.entrySet()) {
+            Fluid[] pair = FLOWING.get(e.getKey());
+            out.put(e.getKey(), pair != null ? java.util.List.of(pair) : java.util.List.of(e.getValue()));
+        }
+        return out;
+    }
+
     public static synchronized void contributeTags(Map<String, java.util.function.Supplier<byte[]>> out) {
         // 1.12 treated a fluid by its block's material: Material.WATER fluids were water (entities swam and breathed in them, swimming mobs
         // pathed through them), Material.LAVA fluids were lava. 1.21 asks the fluid tags, so the fluids go in minecraft:water / minecraft:lava

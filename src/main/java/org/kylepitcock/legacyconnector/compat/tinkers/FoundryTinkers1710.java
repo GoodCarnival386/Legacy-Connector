@@ -39,6 +39,59 @@ public final class FoundryTinkers1710 {
 
     public static void register() {
         GeneratedPack.addRecipeContributor(FoundryTinkers1710::contribute);
+        GeneratedPack.addContributor(FoundryTinkers1710::client);
+    }
+
+    /**
+     * Client resources of the exported materials: the translation ({@code material.<ns>.<path>}, the key Modern Foundry shows) and the
+     * render info (colour) its part and tool models are tinted with. Without them a part shows no name and the default grey.
+     */
+    static void client(PackType type, Map<String, Supplier<byte[]>> out) {
+        if (type != PackType.CLIENT_RESOURCES || !LegacyConfig.bridgeEnabled("tconstruct1710")) return;
+        String nativeId = NativeTinkers.id();
+        if (nativeId == null) return;
+        FoundryData1710.NS = nativeId;
+        try {
+            Class<?> registry = Class.forName(LIB + "TConstructRegistry", true, Thread.currentThread().getContextClassLoader());
+            Set<String> nativeMaterials = FoundryOut.nativeNames("tinkering/materials/definition");
+            Map<?, ?> tool = (Map<?, ?>) registry.getField("toolMaterials").get(null);
+            JsonObject lang = new JsonObject();
+            int count = 0;
+            for (Object m : tool.values()) {
+                String name = (String) get(m, "materialName");
+                String snake = FoundryData1710.snake(name);
+                if (snake.isEmpty() || nativeMaterials.contains(snake)) continue;
+                int color = FoundryData1710.color((Integer) get(m, "primaryColor"), (String) get(m, "tipStyle"));
+                byte[] info = FoundryData1710.renderInfo(color, snake).toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                out.put("assets/" + FoundryData1710.MATERIAL_NS + "/tinkering/materials/" + snake + ".json", () -> info);
+                lang.addProperty("material." + FoundryData1710.MATERIAL_NS + "." + snake, displayName(m, snake));
+                count++;
+            }
+            if (count > 0) {
+                byte[] bytes = lang.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                out.put("assets/legacyconnector_tinkers/lang/en_us.json", () -> bytes);
+                LOG.info("Legacy Tinkers' Construct materials exported to {} client resources: {} names and render infos", NativeTinkers.displayName(nativeId), count);
+            }
+        } catch (ClassNotFoundException ignored) {
+            // no legacy Tinkers' Construct library loaded
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            LOG.warn("Could not read the legacy Tinkers' Construct material names", e);
+        }
+    }
+
+    /** The material's name as the original shows it: its translation, the {@code displayName} it cached, else the capitalised id. */
+    private static String displayName(Object m, String snake) {
+        try {
+            String key = (String) get(m, "localizationString");
+            String translated = key == null ? null : org.kylepitcock.legacyconnector.core.pack.GeneratedTranslations.get("en_us", key);
+            if (FoundryData1710.isName(translated, key)) return translated;
+            Object localized = m.getClass().getMethod("localizedName").invoke(m);
+            if (localized instanceof String s && FoundryData1710.isName(s, key)) return s;
+            if (get(m, "displayName") instanceof String s && FoundryData1710.isName(s, key)) return s;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            // the translation is not available here
+        }
+        return FoundryData1710.title(snake);
     }
 
     static void contribute(PackType type, Map<String, Supplier<byte[]>> out) {
@@ -117,7 +170,7 @@ public final class FoundryTinkers1710 {
             int value = (Integer) get(key, "value");
             String itemId = item == null ? null : itemId(new ItemStack(item, 1, damage));
             if (materialId == null || itemId == null) {
-                w.skipped("material items");
+                w.skipped("material items", setKey + (itemId == null ? " item" : " material"));
                 continue;
             }
             if (!seen.add(itemId + ">" + materialId)) continue;
@@ -154,7 +207,7 @@ public final class FoundryTinkers1710 {
                 continue;
             }
             if (itemId == null || fluid == null || temperature == null) {
-                w.skipped("melting");
+                w.skipped("melting", itemId + " > " + result.getFluid().getName());
                 continue;
             }
             w.recipe("melting", FoundryData1710.melting("legacyconnector:foundry/melting_" + w.next("melting"), itemId, fluid, result.amount, temperature));
@@ -174,7 +227,7 @@ public final class FoundryTinkers1710 {
                     continue;
                 }
                 if (fluid == null || outputId == null || cast != null && castId == null) {
-                    w.skipped("casting");
+                    w.skipped("casting", outputId);
                     continue;
                 }
                 String kind = basin ? "casting_basin" : "casting_table";
@@ -187,16 +240,19 @@ public final class FoundryTinkers1710 {
             List<String> inputs = new ArrayList<>();
             List<Integer> amounts = new ArrayList<>();
             boolean ok = fluidId(result) != null;
+            String missing = ok ? null : result.getFluid().getName();
             for (Object mixer : (List<?>) get(alloy, "mixers")) {
                 String id = fluidId((FluidStack) mixer);
-                if (id == null) ok = false;
-                else {
+                if (id == null) {
+                    ok = false;
+                    if (missing == null) missing = ((FluidStack) mixer).getFluid().getName();
+                } else {
                     inputs.add(id);
                     amounts.add(((FluidStack) mixer).amount);
                 }
             }
             if (!ok || inputs.size() < 2) {
-                w.skipped("alloys");
+                w.skipped("alloys", missing);
                 continue;
             }
             String resultId = fluidId(result);

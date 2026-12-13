@@ -41,4 +41,36 @@ public final class LegacyItems {
     public static Optional<String> oreName(TagKey<Item> tag) {
         return Optional.ofNullable(org.kylepitcock.legacyconnector.v1_7_10.bridge.OreDictBridge.oreNameFor(tag.location()));
     }
+
+    /**
+     * A legacy item (1.7.10 and the versions that run on its shim) whose stacks are modern items, one per legacy damage value:
+     * {@code modernByMeta[meta]} (a null entry and a damage past the array fall back to the first non-null item). A provider that stands in
+     * for a legacy library (Thaumcraft 4's {@code ConfigItems.itemShard} as a native mod's crystal items) hands this item to the legacy
+     * mods that build {@code new ItemStack(item, 1, meta)}; the modern stack converts back to the same legacy item and damage. Pass it to
+     * {@link LegacyAccess#setStatic}. Added in API 0.4.
+     *
+     * @throws UnsupportedOperationException for a version other than 1.7.10, 1.6.4, 1.5.2, 1.4.7 and 1.2.5
+     */
+    public static Object legacyItemOf(LegacyVersion version, String legacyName, Item... modernByMeta) {
+        requireShim(version);
+        return org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge.wrapModernSubtypes(legacyName, modernByMeta);
+    }
+
+    /**
+     * Makes {@code legacyItem} the item of {@code legacyBlock}: {@code Item.getItemFromBlock(block)} and {@code new ItemStack(block, n, meta)}
+     * then read it. For a block object a provider hands out in place of a legacy library's block. Both arguments are legacy objects; same
+     * versions as {@link #legacyItemOf}. Added in API 0.4.
+     */
+    public static void setBlockItem(LegacyVersion version, Object legacyBlock, Object legacyItem) {
+        requireShim(version);
+        org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge.aliasBlockItem(
+                (legacyconnector.v1_7_10.net.minecraft.block.Block) legacyBlock, (legacyconnector.v1_7_10.net.minecraft.item.Item) legacyItem);
+    }
+
+    private static void requireShim(LegacyVersion version) {
+        switch (version) {
+            case V1_7_10, V1_6_4, V1_5_2, V1_4_7, V1_2_5 -> { }
+            default -> throw new UnsupportedOperationException("not available for " + version);
+        }
+    }
 }

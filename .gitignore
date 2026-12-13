@@ -72,3 +72,4 @@ tools/dev/verify/suites/zz-*
 .claude/worktrees/
 test-mods-*/
 test-mods-audit/
+/test-mods-tic/

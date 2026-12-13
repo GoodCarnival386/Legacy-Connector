@@ -344,6 +344,20 @@ public final class Mc1201Hierarchy {
         return null;
     }
 
+    /** Whether {@code target} is a link of the superclass chain of {@code from}, walking the known links (the class names of the unknown end count). */
+    private boolean chainReaches(String from, String target) {
+        String c = from;
+        for (int guard = 0; guard < 64 && c != null; guard++) {
+            if (c.equals(target)) return true;
+            ClassNode n = mod.get(c);
+            if (n != null) c = n.superName;
+            else if (mc().containsKey(c)) c = mc().get(c).superName();
+            else if (peers.containsKey(c)) c = peers.get(c).superName;
+            else return false;
+        }
+        return false;
+    }
+
     private String commonViaChains(String a, String b) {
         List<String> ca = chain(a);
         List<String> cb = chain(b);
@@ -360,6 +374,10 @@ public final class Mc1201Hierarchy {
         if (!known) {
             // a JDK class next to a Minecraft one (a multi-catch of IllegalArgumentException | ResourceLocationException): the ASM fallback cannot load the Minecraft
             // class and answered Object, a handler frame the JVM rejects when the exception is used as RuntimeException (Mana and Artifice: VerifyError)
+            // a mod class and a class of a library that is not in the set (GeoModel of the native GeckoLib): when the library class is a link of the mod class's own
+            // chain it is the common type (a ternary of `babyModel : super.getGeoModel()`), where the ASM fallback answered Object (VerifyError, Saint's Dragons)
+            if (chainReaches(a, b)) return b;
+            if (chainReaches(b, a)) return a;
             String viaChains = commonViaChains(a, b);
             if (viaChains != null) return viaChains;
             try {

@@ -1333,6 +1333,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public void notifyLightSet(BlockPos pos) {
+        for (IWorldEventListener l : mcc$listeners()) l.notifyLightSet(pos);
     }
 
     public boolean checkLight(BlockPos pos) {
@@ -1402,6 +1403,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /** Client: the sections in the range are rebuilt. The server has nothing to redraw. */
     public void markBlockRangeForRenderUpdate(int x1, int y1, int z1, int x2, int y2, int z2) {
+        for (IWorldEventListener l : mcc$listeners()) l.markBlockRangeForRenderUpdate(x1, y1, z1, x2, y2, z2);
         if (!isRemote || level == null) return;
         org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldClient1122.markRenderRange( x1, y1, z1, x2, y2, z2);
     }
@@ -1501,6 +1503,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public void sendBlockBreakProgress(int breakerId, BlockPos pos, int progress) {
+        for (IWorldEventListener l : mcc$listeners()) l.sendBlockBreakProgress(breakerId, pos, progress);
         Level live = mcc$liveLevel();
         if (live != null) live.destroyBlockProgress(breakerId, modern(pos), progress);
     }
@@ -2095,6 +2098,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public void playSound(EntityPlayer player, double x, double y, double z, SoundEvent sound, SoundCategory category, float volume, float pitch) {
+        for (IWorldEventListener l : mcc$listeners()) l.playSoundToAllNearExcept(player, sound, category, x, y, z, volume, pitch);
         Level live = mcc$liveLevel();
         var s = modernSound(sound);
         if (live == null || s == null) return;
@@ -2111,6 +2115,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public void playRecord(BlockPos pos, SoundEvent sound) {
+        for (IWorldEventListener l : mcc$listeners()) l.playRecord(sound, pos);
     }
 
     /** Level event ids are the same as 1.12's; the block-break event's data is a block state id, translated. */
@@ -2172,6 +2177,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public void playBroadcastSound(int id, BlockPos pos, int data) {
+        for (IWorldEventListener l : mcc$listeners()) l.broadcastSound(id, pos, data);
         Level live = mcc$liveLevel();
         if (live != null) live.globalLevelEvent(id, modern(pos), data);
     }

@@ -106,3 +106,23 @@ Donor list now `thaumcraft/api/**`, `common/**`, `client/**`, `codechicken/**` (
 Bridge result of that run (written/skipped): arcane 9/34, crucible 4/12, infusion 1/13, infusion enchantment 0/8 (not mapped), item aspects 35/19; 30 add-on research entries known. Skipped ones use items that exist only as Thaumcraft stand-ins.
 
 Open: (1) role table stand-in -> Thaumaturge item/block (needs per-metadata aliasing: `ConfigBlocks.blockCosmeticSolid` meta 6 = Thaumaturge `stone_arcane`); (2) TE `load` guard; (3) Thaumic Horizons, Tinkerer, Energistics not run; (4) link check of the donor classes (`checkLegacyMod`) not done separately. Nothing tested in a client.
+
+
+## Round 3: guard fix, role table, research tree (server run, no client)
+
+Core: `ClientOnlyMethodGuard` no longer drops an FML lifecycle handler (a `void` method taking an `FML*Event`) whole: the guard goes before each client use, so the common work before it runs on a dedicated server. `RenderingRegistry.getNextAvailableRenderId` counts as no client use (the real server's FML had it; Thaumic Exploration's `load` calls it eight times in the middle of its init). Corpus measurement (`GUARD_CORPUS=<dir> ./gradlew :loader:test --tests '*ClientOnlyMethodGuardTest*' -i`, `test-mods-audit/1.7.10`, 828 jars): 63 jars had 77 lifecycle handlers that the old guard turned into an early return. `ItemBridge.aliasBlockItem(block, item)` makes a stand-in block's item a given (per-metadata, `wrapModernSubtypes`) wrapper.
+
+Provider: `thaumcraft4-roles.tsv` (ConfigItems/ConfigBlocks field, meta = Thaumaturge id; 16 fields, 88 metas, 3 ids Thaumaturge lacks); fields typed `Item` get TC4's own class (`itemWandCasting` is `ItemWandCasting`); fields whose class implements a Thaumcraft interface keep their class (itemResource, itemEssence, itemBaubleBlanks, itemInkwell: add-ons cast them), `blockJar` keeps TC4's `ItemJarNode`; `Config.enchHaste/enchRepair` are built; `Tc4Research` registers the six TC4 categories and answers lookups of the 199 TC4 research keys (`thaumcraft4-research-keys.txt`) with placeholder entries.
+
+Run (Thaumaturge 1.1.1 + Curios + Lithostitched + provider + TC4 jar as api library; six add-ons plus AE2 rv3 beta 6 and Baubles; Thaumic Tinkerer 512 contains its KAMI classes, no separate jar):
+
+| Addon | phase reached |
+|---|---|
+| Forbidden Magic 0.575 | postInit (done) |
+| Thaumic Exploration 1.1-53 | postInit (done; the guard fix made its `load` run) |
+| Thaumic Horizons 1.8.29 | postInit (done) |
+| Thaumic Tinkerer 2.5-512 | postInit (done; needed `Config.enchHaste`) |
+| Thaumic Energistics 1.1.3.0 | postInit (done; its log line about "ThE-core" is its own wording) |
+| Automagy 0.28.2 | postInit fails: `(ItemJarNode) stack.getItem()` of `new ItemStack(ConfigBlocks.blockJar, ...)` still gets the generic item although `blockJar` is aliased to `ItemJarNode` (the stack constructor for a block does not read `BLOCK_ITEMS`); open |
+
+Bridge: arcane 103/75, crucible 91/5, infusion 57/81, infusion enchantment 0/13 (not mapped), item aspects 274/34: 251 of 425 recipes written (skipped 41%, above the 10% target). The skipped ones use stacks of fields the table lacks, OreDict entries nothing registered, or TC4 items that only exist as stand-ins. A world loaded and the server ran to its autostop; not tested in a client; mods.json entries not written.

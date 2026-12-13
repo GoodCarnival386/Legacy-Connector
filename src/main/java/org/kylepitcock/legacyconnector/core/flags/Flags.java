@@ -47,6 +47,8 @@ public enum Flags implements Switch {
     TILE_ROUND_TRIP("legacyconnector.tileRoundTrip", Type.STRING, "", Category.TEST, "place: tile entities with an inventory get a stack and are listed; check: a second run over the same world verifies them."),
     /** Any value: the 1.12.2 placement self test adds the legacy checks to every failure line. */
     PLACEMENT_DIAG("legacyconnector.placementDiag", Type.STRING, "unset", Category.DEBUG, "Any value: the 1.12.2 placement self test adds the legacy checks to every failure line."),
+    /** Legacy permission nodes answer what their legacy check answers (self test at server start). */
+    PERMISSION_SELF_TEST("legacyconnector.permissionSelfTest", Type.FLAG, "false", Category.TEST, "At server start, checks that the NeoForge permission nodes of legacy commands answer what their legacy check answers, for an operator and a player."),
     /** Beta 1.7.3 world generation self test diagnostics. */
     WORLD_GEN_SELF_TEST("legacyconnector.worldGenSelfTest", Type.FLAG, "false", Category.TEST, "Beta 1.7.3 world generation self test diagnostics."),
     /** Beta 1.7.3 entity bounds self test (also part of the entity self test). */

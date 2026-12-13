@@ -14,16 +14,21 @@ set -u
 cd "$(dirname "$0")/../.."
 ROOT="$PWD"
 export JAVA_HOME="${JAVA_HOME:-C:/Program Files/Java/jdk-21}"
-JAR_ROOT="${JAR_ROOT:-Y:/Programming/Minecraft/Retrofit}"
+# the gitignored jar folders live in the MAIN checkout: the parent of the shared .git directory (also from inside a worktree); JAR_ROOT overrides
+if [ -z "${JAR_ROOT:-}" ]; then
+  JAR_ROOT="$(cd "$(git rev-parse --git-common-dir 2>/dev/null)/.." 2>/dev/null && pwd)" || JAR_ROOT="$ROOT"
+fi
 PY="${PYTHON:-python}"
 SUITES_DIR=tools/dev/verify/suites
 BASELINE=tools/dev/verify/baseline.json
 TIMEOUT="${SUITE_TIMEOUT:-900}"
 AUTOSTOP="${AUTOSTOP:-700}"
-SEARCH="test-mods-issues/344 test-mods-issues/298 test-mods-issues test-mods test-mods2 test-mods3 test-mods-1122 test-mods-1112 test-mods-147 test-mods-152 test-mods-164 test-mods-1710-extra test-mods-1201-a test-mods-1201-terramity test-mods-b173 run-subtest/mods run-subtest/mods.aside-20261113 run-screenshots/mods run-screenshots/mods.aside-20261113 test-mods-mcarchive/b1.7.3 test-mods-mcarchive/1.2.5"
+SEARCH="${SEARCH_EXTRA:-} test-mods-audit/1.7.10 test-mods-audit/1.12.2 test-mods-audit/1.6.4 test-mods-audit/1.5.2 test-mods-audit/1.4.7 test-mods-audit/1.2.5 test-mods-audit/b1.7.3 test-mods-1201 test-mods-1201-corpus run-servertest/mods test-mods-issues/344 test-mods-issues/298 test-mods-issues test-mods test-mods2 test-mods3 test-mods-1122 test-mods-1112 test-mods-147 test-mods-152 test-mods-164 test-mods-1710-extra test-mods-1201-a test-mods-1201-terramity test-mods-b173 run-subtest/mods run-subtest/mods.aside-20261113 run-screenshots/mods run-screenshots/mods.aside-20261113 test-mods-mcarchive/b1.7.3 test-mods-mcarchive/1.2.5"
 # read-only jar folders outside the checkout (absolute): ATM 9 holds the 1.20.1 mods, ATM 10 the native 1.21.1 libraries a 1.20.1 mod needs (suite lines `lib <fragment>`)
+# (on a machine without them the 1.20.1 corpus folder of the main checkout is used; a suite whose jars are absent reports MISSING per jar)
 ATM9_MODS="${ATM9_MODS:-X:/Modded games/Prism Launcher/instances/ATM 9 20026/minecraft/mods}"
 ATM10_MODS="${ATM10_MODS:-X:/Modded games/Prism Launcher/instances/ATM10 2026/minecraft/mods}"
+[ -d "$ATM9_MODS" ] || ATM9_MODS="$JAR_ROOT/test-mods-1201-corpus"
 
 update=""; listonly=""; names=(); resume=""; expect_run=""
 for a in "$@"; do
@@ -53,6 +58,13 @@ resolve_suites() {
 kill_server() {
   powershell -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$ROOT/tools/dev/verify/kill-server.ps1")" -Root "$(cygpath -w "$ROOT")" >&2 2>/dev/null
 }
+
+# server slots shared by all workers on the machine (at most three headless servers at once): take one before a server start, always release it
+SLOTS="${VERIFY_SLOTS:-/tmp/legacyconnector-server.lock /tmp/legacyconnector-server.lock.2 /tmp/legacyconnector-server.lock.3}"
+MYSLOT=""
+take_slot() { local sl; while :; do for sl in $SLOTS; do if mkdir "$sl" 2>/dev/null; then MYSLOT="$sl"; return; fi; done; sleep 5; done; }
+drop_slot() { [ -n "$MYSLOT" ] && rmdir "$MYSLOT" 2>/dev/null; MYSLOT=""; }
+trap 'drop_slot' EXIT
 
 emit() { # emit <suite> <json object>: the suite's result file is written right away (resumable runs)
   printf '%s' "$2" | "$PY" tools/dev/verify/verify.py result-write "$RDIR" "$1" "$RUN_ID" "$REV"
@@ -129,6 +141,7 @@ for s in "${names[@]}"; do
   # Minecraft 1.2.5 is on by default; a dev build has no join table unless -Pmappings125 puts it on the classpath
   extra=(); for e in "${jars[@]}"; do [ "${e%%|*}" = "1.2.5" ] && extra=("-Pmappings125"); done
   glog="build/devtools/verify-$s-gradle.log"
+  [ -n "${VERIFY_NOLOCK:-}" ] || take_slot
   if [ -n "${LEGACYCONNECTOR_SHARED_CACHE:-}" ]; then echo "shared translation cache: $LEGACYCONNECTOR_SHARED_CACHE"; fi  # passed to the game as -Dlegacyconnector.sharedCache by build.gradle
   if [ -n "$direct" ] && [ ${#extra[@]} -eq 0 ]; then
     # the game directory is the working directory (the program arguments say --gameDir .); MSYS must not rewrite the Windows arguments
@@ -148,6 +161,7 @@ for s in "${names[@]}"; do
   if [ -n "$timedout" ]; then kill_server; sleep 5; kill $gpid 2>/dev/null; fi
   wait $gpid 2>/dev/null
   kill_server
+  drop_slot
 
   # latest.log rotates at midnight; the per-launch capture retains every startup and self-test line.
   "$PY" tools/dev/verify/verify.py parse "$glog" "$D/crash-reports" > "build/devtools/verify-$s-metrics.json"
