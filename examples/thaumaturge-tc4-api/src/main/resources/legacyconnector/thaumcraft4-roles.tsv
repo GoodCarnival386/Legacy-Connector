@@ -1,6 +1,6 @@
 # Thaumcraft 4 role table: ConfigItems / ConfigBlocks field, then meta=Thaumaturge id (a bare id is in the thaumaturge namespace).
 # The field becomes a legacy item (or the item of the block) whose stacks are that Thaumaturge item per meta. Metas not listed have no Thaumaturge equivalent.
-ConfigItems	itemResource	0=alumentum 1=nitor 2=ingot_thaumium 3=quicksilver 4=tallow 5=brain 6=amber 7=fabric 8=filter 10=mirrored_glass 11=tainted_goo 12=taint_tendril 13=label 14=salis_mundus 15=primal_charm 16=ingot_void 17=void_seed
+ConfigItems	itemResource	0=alumentum 1=nitor_yellow 2=ingot_thaumium 3=quicksilver 4=tallow 5=brain 6=amber 7=fabric 8=filter 10=mirrored_glass 11=tainted_goo 12=taint_tendril 13=label 14=salis_mundus 15=primal_charm 16=ingot_void 17=void_seed
 ConfigItems	itemShard	0=crystal_aer 1=crystal_ignis 2=crystal_aqua 3=crystal_terra 4=crystal_ordo 5=crystal_perditio
 ConfigItems	itemNugget	0=minecraft:iron_nugget 5=nugget_quicksilver 6=nugget_thaumium 7=nugget_void 16=cluster_iron 17=cluster_copper 18=cluster_tin 19=cluster_silver 20=cluster_lead 21=cluster_cinnabar 31=cluster_gold
 ConfigItems	itemEssence	0=phial 1=phial_filled
@@ -25,3 +25,35 @@ ConfigItems	itemThaumometer	0=thaumometer
 ConfigItems	itemFocusPouch	0=focus_pouch
 ConfigItems	itemPrimalCrusher	0=primal_crusher
 ConfigItems	itemAmuletVis	0=amulet_vis
+ConfigItems	itemSwordThaumium	0=thaumium_sword
+ConfigItems	itemPickThaumium	0=thaumium_pickaxe
+ConfigItems	itemAxeThaumium	0=thaumium_axe
+ConfigItems	itemShovelThaumium	0=thaumium_shovel
+ConfigItems	itemHoeThaumium	0=thaumium_hoe
+ConfigItems	itemHelmetThaumium	0=thaumium_helm
+ConfigItems	itemChestThaumium	0=thaumium_chest
+ConfigItems	itemLegsThaumium	0=thaumium_legs
+ConfigItems	itemBootsThaumium	0=thaumium_boots
+ConfigItems	itemSwordVoid	0=void_sword
+ConfigItems	itemPickVoid	0=void_pickaxe
+ConfigItems	itemAxeVoid	0=void_axe
+ConfigItems	itemShovelVoid	0=void_shovel
+ConfigItems	itemHoeVoid	0=void_hoe
+ConfigItems	itemHelmetVoid	0=void_helm
+ConfigItems	itemChestVoid	0=void_chest
+ConfigItems	itemLegsVoid	0=void_legs
+ConfigItems	itemBootsVoid	0=void_boots
+ConfigItems	itemSwordElemental	0=elemental_sword
+ConfigItems	itemPickElemental	0=elemental_pickaxe
+ConfigItems	itemAxeElemental	0=elemental_axe
+ConfigItems	itemShovelElemental	0=elemental_shovel
+ConfigItems	itemHoeElemental	0=elemental_hoe
+ConfigItems	itemBootsTraveller	0=traveller_boots
+ConfigItems	itemHandMirror	0=hand_mirror
+ConfigItems	itemResonator	0=resonator
+ConfigItems	itemManaBean	0=mana_bean
+ConfigItems	itemBottleTaint	0=bottle_taint
+ConfigItems	itemSanitySoap	0=sanity_soap
+ConfigItems	itemSanityChecker	0=sanity_checker
+ConfigItems	itemArcaneDoor	0=arcane_door
+ConfigItems	itemGolemBell	0=golem_bell
