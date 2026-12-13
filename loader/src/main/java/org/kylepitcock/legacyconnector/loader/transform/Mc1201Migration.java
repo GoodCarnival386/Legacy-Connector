@@ -592,6 +592,8 @@ public final class Mc1201Migration {
         while (declared(node, draw, hook.desc) != null) draw += "$";
         render.name = originalHook;
         hook.name = draw;
+        // The old render() was final (Patchouli's GuiButtonBook); it is the renderWidget hook now and its subclasses override that (GuiButtonBookEye).
+        render.access &= ~Opcodes.ACC_FINAL;
         for (MethodNode method : node.methods) {
             if (method.instructions == null) continue;
             for (AbstractInsnNode in : method.instructions) {

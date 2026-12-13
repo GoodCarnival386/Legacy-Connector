@@ -1411,7 +1411,7 @@ class Mc1201MigrationTest implements Opcodes {
         String button = "net/minecraft/client/gui/components/Button";
         String desc = "(Lnet/minecraft/client/gui/GuiGraphics;IIF)V";
         ClassNode node = cls("test/InventoryTab", button);
-        MethodNode render = method(node, ACC_PUBLIC, "render", desc);
+        MethodNode render = method(node, ACC_PUBLIC | ACC_FINAL, "render", desc);
         render.instructions.add(new VarInsnNode(ALOAD, 0));
         render.instructions.add(new VarInsnNode(ALOAD, 1));
         render.instructions.add(new VarInsnNode(ILOAD, 2));
@@ -1428,6 +1428,7 @@ class Mc1201MigrationTest implements Opcodes {
 
         assertNull(findDeclared(node, "render", desc));
         assertSame(render, findDeclared(node, "renderWidget", desc));
+        assertEquals(0, render.access & ACC_FINAL, "subclasses (Patchouli GuiButtonBookEye) override the hook");
         assertSame(draw, findDeclared(node, "mcc$legacy$renderWidget", desc));
         assertEquals(INVOKEVIRTUAL, find(render, node.name, draw.name).getOpcode());
         assertNull(find(render, button, "render"));
