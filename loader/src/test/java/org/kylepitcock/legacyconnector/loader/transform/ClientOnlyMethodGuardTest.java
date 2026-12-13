@@ -47,4 +47,61 @@ class ClientOnlyMethodGuardTest implements Opcodes {
         method(n, SHIM + "net/minecraft/client/renderer/block/model/ModelResourceLocation");
         assertEquals(0, ClientOnlyMethodGuard.apply(n, SHIM));
     }
+
+    /** {@code void load(FMLInitializationEvent e) { Registry.registerAll(); new <client type>(); }} */
+    @Test
+    void anInitHandlerRunsItsCommonWorkBeforeTheFirstClientUse() {
+        ClassNode n = node();
+        MethodNode m = new MethodNode(ACC_PUBLIC, "load", "(L" + SHIM + "cpw/mods/fml/common/event/FMLInitializationEvent;)V", null, null);
+        m.visitMethodInsn(INVOKESTATIC, "mod/Registry", "registerAll", "()V", false);
+        String client = SHIM + "net/minecraft/client/renderer/texture/TextureAtlasSprite";
+        m.visitTypeInsn(NEW, client);
+        m.visitInsn(DUP);
+        m.visitMethodInsn(INVOKESPECIAL, client, "<init>", "()V", false);
+        m.visitInsn(POP);
+        m.visitInsn(RETURN);
+        m.visitMaxs(2, 2);
+        n.methods.add(m);
+        assertEquals(1, ClientOnlyMethodGuard.apply(n, SHIM));
+        // no dedicatedServer() check at the method start: the registry call is the first instruction that runs
+        var first = m.instructions.getFirst();
+        while (first != null && first.getOpcode() < 0) first = first.getNext();
+        org.junit.jupiter.api.Assertions.assertTrue(first instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.name.equals("registerAll"));
+    }
+
+    /** Opt-in corpus measurement: env GUARD_CORPUS=<dir of jars>; prints the lifecycle handlers the old guard dropped whole. */
+    @Test
+    void corpusScan() throws Exception {
+        String dir = System.getenv("GUARD_CORPUS");
+        if (dir == null) return;
+        int jars = 0, methods = 0;
+        try (var files = java.nio.file.Files.list(java.nio.file.Path.of(dir))) {
+            for (var f : files.filter(x -> x.toString().endsWith(".jar")).sorted().toList()) {
+                int here = 0;
+                try (var zip = new java.util.zip.ZipFile(f.toFile())) {
+                    for (var e : java.util.Collections.list(zip.entries())) {
+                        if (!e.getName().endsWith(".class")) continue;
+                        ClassNode c = new ClassNode();
+                        try (var in = zip.getInputStream(e)) {
+                            new org.objectweb.asm.ClassReader(in).accept(c, org.objectweb.asm.ClassReader.SKIP_FRAMES);
+                        } catch (Exception ex) {
+                            continue;
+                        }
+                        for (MethodNode m : c.methods) {
+                            if (m.instructions.size() > 0 && m.desc.endsWith(")V") && ClientOnlyMethodGuard.lifecycleHandler(m)
+                                    && ClientOnlyMethodGuard.alwaysTouchesClient(m, new String[] {"net/minecraft/client/", "cpw/mods/fml/client/", "com/mojang/blaze3d/"})) here++;
+                        }
+                    }
+                } catch (Exception ex) {
+                    // unreadable jar
+                }
+                if (here > 0) {
+                    jars++;
+                    methods += here;
+                    System.out.println("GUARDCORPUS " + f.getFileName() + " " + here);
+                }
+            }
+        }
+        System.out.println("GUARDCORPUS total jars=" + jars + " lifecycle handlers=" + methods);
+    }
 }
