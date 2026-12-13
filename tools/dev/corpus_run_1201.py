@@ -92,7 +92,60 @@ def jar_info(path):
         return {"ids": ids, "deps": deps, "version": ver}
 
 
-LANG_NATIVES = {"kotlinforforge": "kotlin-for-forge"}  # modLoader values other than javafml/lowcodefml: the native 1.21.1 language provider
+LANG_NATIVES = {"kotlinforforge": "kotlin-for-forge"}
+
+
+def lib_packages(ndir, libs):
+    """{library mod id: set of 3-segment package prefixes} from the native 1.21.1 builds already in ndir (their own classes, not nested jars)."""
+    out = {}
+    for j in sorted(ndir.glob("*.jar")):
+        try:
+            with zipfile.ZipFile(j) as z:
+                t = tomllib.loads(z.read("META-INF/neoforge.mods.toml").decode("utf-8", "replace"))
+            info = {"ids": {m["modId"] for m in t.get("mods", []) if m.get("modId")}}
+        except Exception:
+            info = jar_info(j)
+        if not info:
+            continue
+        ids = [i for i in info["ids"] if i in libs]
+        if not ids:
+            continue
+        pk = set()
+        try:
+            with zipfile.ZipFile(j) as z:
+                for n in z.namelist():
+                    parts = n.split("/")
+                    if n.endswith(".class") and not n.startswith("META-INF/") and len(parts) > 3:
+                        pk.add("/".join(parts[:3]))
+        except Exception:
+            continue
+        for i in ids:
+            out.setdefault(i, set()).update(pk)
+    return out
+
+
+def implicit_deps(path, own_ids, lib_pk, cache):
+    """Library mod ids whose packages the jar's classes reference without declaring the library (MCreator mods use GeckoLib so): a player has
+    the library installed, so the start gets its native build too. Cached per jar name and size in cache (a dict saved by the caller)."""
+    key = "%s|%d" % (path.name, path.stat().st_size)
+    if key in cache:
+        return set(cache[key])
+    found = set()
+    try:
+        with zipfile.ZipFile(path) as z:
+            own = {"/".join(n.split("/")[:3]) for n in z.namelist() if n.endswith(".class")}
+            wanted = {lib: [p.encode() + b"/" for p in pk if p not in own] for lib, pk in lib_pk.items() if lib not in own_ids}
+            for n in z.namelist():
+                if not n.endswith(".class") or not wanted:
+                    continue
+                data = z.read(n)
+                for lib in [l for l, pks in wanted.items() if any(x in data for x in pks)]:
+                    found.add(lib)
+                    del wanted[lib]
+    except Exception:
+        pass
+    cache[key] = sorted(found)
+    return found  # modLoader values other than javafml/lowcodefml: the native 1.21.1 language provider
 
 
 def vkey(v):
@@ -531,6 +584,32 @@ def report_blocks(path):
     return out
 
 
+def crash_cause(text):
+    """The exception that stopped a start, or None: the entry under "Loading errors encountered" (mod loading), else the innermost "Caused by" of the
+    trace logged when the server failed to start (a crash while the world or its data load, after mod loading: no FATAL line names it)."""
+    lines = text.splitlines()
+    for i, l in enumerate(lines):
+        if "Loading errors encountered" in l:
+            parts = [x.strip() for x in lines[i + 1:i + 4] if x.strip() and not x.strip().startswith("at ")]
+            if parts:
+                return " :: ".join(parts[:2])[:400]
+    packs = next((i for i, l in enumerate(lines) if "Failed to load datapacks" in l), None)
+    if packs is not None:   # a data pack listener threw: the server logs the event error first, then gives up without a FATAL line
+        err = next((i for i, l in enumerate(lines[:packs]) if "/ERROR]" in l and "Exception caught during firing event" in l), None)
+        if err is None:
+            return lines[packs].strip()[:400]
+        causes = [l.strip() for l in lines[err:packs] if l.strip().startswith("Caused by:")]
+        return (causes[-1] if causes else lines[err].split("Exception caught during firing event:", 1)[-1].strip())[:400]
+    stop = next((i for i, l in enumerate(lines) if "Failed to start the minecraft server" in l or "Exception stopping the server" in l), None)
+    if stop is None:
+        return None
+    causes = [l.strip() for l in lines[stop:] if l.strip().startswith("Caused by:")]
+    if causes:
+        return causes[-1][:400]
+    first = next((l.strip() for l in lines[stop + 1:stop + 3] if l.strip() and not l.strip().startswith("at ")), "")
+    return first[:400] or None
+
+
 def diagnose(text, glog):
     if "FAILED TO BIND TO PORT" in text:
         return "port in use"
@@ -546,7 +625,8 @@ def diagnose(text, glog):
     if fatal:
         return fatal[0][:300]
     if "Done (" not in text:
-        return "server never printed Done"
+        crash = crash_cause(text)
+        return ("crashed before Done: " + crash) if crash else "server never printed Done"
     return ""
 
 
@@ -566,6 +646,7 @@ def main():
     ap.add_argument("--include-native", action="store_true", help="also run mods that have a NeoForge 1.21.1 build (default: they are recorded as status native and left out: the maintainer scope is mods without one; Modrinth lookup cached in tools/compat/native-modrinth.tsv)")
     ap.add_argument("--shard", default="", help="i/n: measure only every n-th seed starting at i (0-based), so n runners in n worktrees share one corpus")
     ap.add_argument("--skip-done", action="store_true", help="skip seed mods already in <out>/results.json")
+    ap.add_argument("--redo", default="", help="with --skip-done: statuses to measure again (e.g. fails,stuck after a fix); other results are kept")
     ap.add_argument("--port", type=int, default=0, help="server port of every start (default: VERIFY_PORT_BASE+1 when set, else a random free one)")
     ap.add_argument("--shared-cache", default=os.environ.get("LEGACYCONNECTOR_SHARED_CACHE") or os.path.join(tempfile.gettempdir(), "legacyconnector-corpus-cache"),
                     help="translation cache shared by all starts and shards (default: legacyconnector-corpus-cache in the temp folder; 'off' disables)")
@@ -596,6 +677,13 @@ def main():
             info = jar_info(p)
             if info and info["ids"]:
                 index[p] = info
+    # libraries a jar uses without declaring them (see implicit_deps)
+    lib_pk = lib_packages(ndir, libs)
+    icache_file = out / "implicit-deps.json"
+    icache = json.loads(icache_file.read_text()) if icache_file.exists() else {}
+    for p, i in index.items():
+        i["deps"] |= implicit_deps(p, i["ids"], lib_pk, icache) - i["ids"]
+    icache_file.write_text(json.dumps(icache, indent=0, sort_keys=True))
     by_id = {}
     for p, i in index.items():
         for mid in i["ids"]:
@@ -629,7 +717,8 @@ def main():
         seeds = [p for p in index if any(f in p.name.lower() for f in fr)]
     else:
         seeds = [p for p, i in index.items() if not (i["ids"] <= used_as_dep)]
-    seeds = [p for p in seeds if not (a.skip_done and p.name in results)]
+    redo = {s.strip() for s in a.redo.split(",") if s.strip()}
+    seeds = [p for p in seeds if not (a.skip_done and p.name in results and results[p.name].get("status") not in redo)]
     pending_notes = {}
     if not a.include_native:
         import sys
@@ -715,7 +804,8 @@ def main():
                     if mine and not why:
                         rec[s] = {"status": "fails", "phase": "contained", "cause": held[mine[0]], "trace": trace_for(text, mine[0]), "iteration": it + 1, "mod": mine[0]}
                         continue
-                    r = {"status": "stuck" if why else "loads", "iteration": it + 1}
+                    # a lone seed whose start crashed with an exception failed (stuck = no exception: a hang or a timeout)
+                    r = {"status": ("fails" if crash_cause(text) else "stuck") if why else "loads", "iteration": it + 1}
                     if why:
                         r["cause"] = why
                     c = [counts[i] for i in index[s]["ids"] if i in counts]
@@ -752,7 +842,8 @@ def main():
                         measure(part)
                     live = []
                     break
-                rec[live[0]] = {"status": "stuck", "phase": ph, "cause": diagnose(text, glog) or "; ".join(failed.values())[:300]}
+                rec[live[0]] = {"status": "fails" if crash_cause(text) else "stuck", "phase": ph,
+                                "cause": diagnose(text, glog) or "; ".join(failed.values())[:300]}
                 live = []
                 break
             live = [s for s in live if s not in newdrop]
