@@ -185,13 +185,19 @@ public final class Audit1201 {
                 if (mem.methods().contains(name + newDesc)) return;
                 for (String d : mem.methods()) if (d.startsWith(name + "(") && sameNameOtherDesc == null) sameNameOtherDesc = ancestor + "." + d;
             }
-            for (String[] row : t.overrides) if (row[0].equals(a) && row[1].equals(moj) && row[2].equals(m.desc)) return;
-            for (Mc1201Tables.Bridge b : t.bridges) if (b.owner().equals(a) && b.oldName().equals(moj) && b.oldDesc().equals(m.desc)) return;
+            for (String[] row : t.overrides) if (row[0].equals(a) && row[1].equals(moj) && (row[2].equals(m.desc) || row[2].equals(newDesc))) return;
+            for (Mc1201Tables.Bridge b : t.bridges) if (b.owner().equals(a) && b.oldName().equals(moj) && (b.oldDesc().equals(m.desc) || b.oldDesc().equals(newDesc))) return;
         }
         if (ch.unknown() && sameNameOtherDesc == null) return;   // a class of another mod may declare it (its own jar's audit sees that)
-        String nearest = ch.mc().get(0);
-        r.add(TranslationAudit.OVERRIDE_REMOVED, nearest + "." + moj + m.desc,
-                c.name + (sameNameOtherDesc != null ? " (1.21.1 has " + sameNameOtherDesc.substring(sameNameOtherDesc.lastIndexOf('/', sameNameOtherDesc.indexOf('.')) + 1) + ")" : ""));
+        // the owner the member is filed under: the farthest Minecraft ancestor that still declares the name in 1.21.1 (so Item and TieredItem are one row), else the nearest one
+        String owner = ch.mc().get(0);
+        for (String a : ch.mc()) {
+            McMembers1201.Members mem = McMembers1201.get(t.classes.getOrDefault(a, a));
+            if (mem != null && mem.methods().stream().anyMatch(d -> d.startsWith(t.renamedMember(a, moj, m.desc) + "("))) owner = a;
+        }
+        r.add(TranslationAudit.OVERRIDE_REMOVED, owner + "." + moj + m.desc,
+                c.name + " extends " + ch.mc().get(0).substring(ch.mc().get(0).lastIndexOf('/') + 1)
+                        + (sameNameOtherDesc != null ? " (1.21.1 has " + sameNameOtherDesc.substring(sameNameOtherDesc.lastIndexOf('/', sameNameOtherDesc.indexOf('.')) + 1) + ")" : ""));
     }
 
     // ---------------------------------------------------------------- translated jar
@@ -268,7 +274,9 @@ public final class Audit1201 {
                         };
                         if (treat != null) {
                             boolean hot = kind.equals("fail") && hotClass && HOT_METHOD.matcher(m.name).matches();
-                            r.add(hot ? TranslationAudit.SOFT_HOT : TranslationAudit.SOFT_LINK, symbol + "  [" + treat + "]", site);
+                            int dot = symbol.indexOf('.');
+                            boolean own = dot > 0 && nodes.containsKey(symbol.substring(0, dot));   // an accessor / duck interface a mixin was to implement
+                            r.add(hot ? TranslationAudit.SOFT_HOT : TranslationAudit.SOFT_LINK, symbol + "  [" + treat + (own ? "; the mod's own class" : "") + "]", site);
                         }
                     } else if (call.owner.startsWith(FACADE) && !call.owner.equals(SoftLink1201.RUNTIME) && live != null) {
                         String key = call.owner + "." + call.name + call.desc;
