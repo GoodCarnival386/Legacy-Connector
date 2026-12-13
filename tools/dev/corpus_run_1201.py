@@ -717,6 +717,9 @@ def main():
         seeds = [p for p in index if any(f in p.name.lower() for f in fr)]
     else:
         seeds = [p for p, i in index.items() if not (i["ids"] <= used_as_dep)]
+    if a.shard:   # before --skip-done: each shard's results file holds only its own seeds, so slicing what is left over would mix the shards
+        i, n = (int(x) for x in a.shard.split("/"))
+        seeds = sorted(seeds, key=lambda p: p.name)[i::n]
     redo = {s.strip() for s in a.redo.split(",") if s.strip()}
     seeds = [p for p in seeds if not (a.skip_done and p.name in results and results[p.name].get("status") not in redo)]
     pending_notes = {}
@@ -746,9 +749,6 @@ def main():
         seeds = rest
     if a.limit:
         seeds = seeds[:a.limit]
-    if a.shard:
-        i, n = (int(x) for x in a.shard.split("/"))
-        seeds = sorted(seeds, key=lambda p: p.name)[i::n]
     print("seeds: %d (of %d jars)" % (len(seeds), len(index)), flush=True)
 
     counter = [0]
