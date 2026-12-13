@@ -363,6 +363,15 @@ public final class Round6Compat {
         return p -> p == net.minecraft.world.level.biome.Biome.Precipitation.SNOW;
     }
 
+    /** A fresh array in 1.20.1 enum order, excluding slots added in later versions. */
+    public static net.minecraft.world.entity.EquipmentSlot[] legacyEquipmentSlots() {
+        return new net.minecraft.world.entity.EquipmentSlot[] {
+                net.minecraft.world.entity.EquipmentSlot.MAINHAND, net.minecraft.world.entity.EquipmentSlot.OFFHAND,
+                net.minecraft.world.entity.EquipmentSlot.FEET, net.minecraft.world.entity.EquipmentSlot.LEGS,
+                net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.HEAD
+        };
+    }
+
     /** {@code EquipmentSlot.byTypeAndIndex(type, index)} (static): the slot of that type with that index. */
     public static net.minecraft.world.entity.EquipmentSlot slotByTypeAndIndex(net.minecraft.world.entity.EquipmentSlot.Type type, int index) {
         for (net.minecraft.world.entity.EquipmentSlot slot : net.minecraft.world.entity.EquipmentSlot.values()) {

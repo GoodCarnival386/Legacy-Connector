@@ -30,7 +30,6 @@ import org.slf4j.LoggerFactory;
 final class StandIns {
     private static final Logger LOG = LoggerFactory.getLogger("Legacy Connector");
     private static final String DIR = "/META-INF/legacyconnector/standins/";
-    private static final Pattern MOD_ID = Pattern.compile("(?m)^\\s*modId\\s*=\\s*[\"']([^\"']+)[\"']");
 
     private StandIns() {}
 
@@ -114,44 +113,14 @@ final class StandIns {
         }
     }
 
-    /** The mod ids a mods.toml depends on: {@code modId} keys inside {@code [[dependencies.<mod>]]} tables. */
+    /** The mod ids a mods.toml depends on: {@code modId} keys inside {@code [[dependencies.<mod>]]} tables ({@link ModsToml}). */
     static List<String> dependencyIds(String toml) {
-        List<String> out = new ArrayList<>();
-        boolean inDeps = false;
-        for (String line : toml.split("\\R")) {
-            String t = line.trim();
-            if (t.startsWith("[")) {
-                inDeps = tableHeader(t).startsWith("[[dependencies.");
-                continue;
-            }
-            if (!inDeps) continue;
-            Matcher m = MOD_ID.matcher(t);
-            if (m.find()) out.add(m.group(1));
-        }
-        return out;
-    }
-
-    /** A TOML table header without spaces and without a trailing comment ({@code [[mods]] #mandatory} is the header of the template mods.toml). */
-    static String tableHeader(String line) {
-        int hash = line.indexOf('#');
-        return (hash >= 0 ? line.substring(0, hash) : line).replace(" ", "").replace("\t", "");
+        return ModsToml.dependencyIds(toml);
     }
 
     /** The mod ids a mods.toml declares: {@code modId} keys inside {@code [[mods]]} tables only (dependency tables name other mods). */
     static List<String> declaredModIds(String toml) {
-        List<String> out = new ArrayList<>();
-        boolean inMods = false;
-        for (String line : toml.split("\\R")) {
-            String t = line.trim();
-            if (t.startsWith("[")) {
-                inMods = tableHeader(t).equals("[[mods]]");
-                continue;
-            }
-            if (!inMods) continue;
-            Matcher m = MOD_ID.matcher(t);
-            if (m.find()) out.add(m.group(1));
-        }
-        return out;
+        return ModsToml.modIds(toml);
     }
 
     private static Path extract(Path cacheDir, String file) throws IOException {

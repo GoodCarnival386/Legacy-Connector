@@ -1284,8 +1284,6 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         return out.classes();
     }
 
-    private static final java.util.regex.Pattern TOML_MOD_ID = java.util.regex.Pattern.compile("(?m)^\\s*modId\\s*=\\s*\"([^\"]+)\"");
-
     /**
      * Legacy modern ids that a modern jar of the pack declares or names as a dependency, mapped to the FML id the legacy
      * mod gets instead ({@code witchery -> witchery_legacy}; see {@link LegacyModDecl#fmlId()}). Addons of Legacy
@@ -1321,8 +1319,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                         if (e == null) continue;
                         String toml = new String(zip.getInputStream(e).readAllBytes(), StandardCharsets.UTF_8);
                         Set<String> ids = new HashSet<>();
-                        var m = TOML_MOD_ID.matcher(toml);
-                        while (m.find()) ids.add(m.group(1));
+                        ids.addAll(ModsToml.allModIds(toml));
                         if (ids.contains(org.kylepitcock.legacyconnector.loader.meta.ModMetadataGenerator.RUNTIME_MOD_ID)) continue;
                         mentioned.addAll(ids);
                     } catch (IOException | RuntimeException e) {
@@ -1375,8 +1372,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                         if (e == null) continue;
                         String toml = new String(zip.getInputStream(e).readAllBytes(), StandardCharsets.UTF_8);
                         Set<String> ids = new HashSet<>();
-                        var m = TOML_MOD_ID.matcher(toml);
-                        while (m.find()) if (required.contains(m.group(1).toLowerCase(java.util.Locale.ROOT))) ids.add(m.group(1).toLowerCase(java.util.Locale.ROOT));
+                        for (String id : ModsToml.allModIds(toml)) if (required.contains(id.toLowerCase(java.util.Locale.ROOT))) ids.add(id.toLowerCase(java.util.Locale.ROOT));
                         if (ids.isEmpty()) continue;
                         Set<String> packages = new HashSet<>();
                         var en = zip.entries();
