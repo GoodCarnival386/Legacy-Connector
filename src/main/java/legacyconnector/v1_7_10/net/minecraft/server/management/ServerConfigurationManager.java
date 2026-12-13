@@ -74,6 +74,7 @@ public class ServerConfigurationManager {
         float yaw = sp.getYRot();
         sp.teleportTo(target, x, y, z, yaw, sp.getXRot());
         if (teleporter != null) {
+            if (legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(target) instanceof legacyconnector.v1_7_10.net.minecraft.world.WorldServer ws) ws.mcc$rememberTeleporter(teleporter);
             // the transfer called setWorld only after placeInPortal: during it the player's worldObj was still the world they left. A copied
             // teleporter raises the player until nothing in worldObj collides with them, which never ends inside the destination's rock (#388)
             var before = player.mcc$worldOverride;
