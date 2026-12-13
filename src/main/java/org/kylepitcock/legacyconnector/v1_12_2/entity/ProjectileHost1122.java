@@ -381,4 +381,48 @@ public class ProjectileHost1122 extends net.minecraft.world.entity.projectile.Pr
             setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
         }
     }
+
+    // ------------------------------------------------------------------ Entity hooks the modern movement code reaches
+
+    /** 1.12 {@code canTriggerWalking}: false means no step sounds, trampling or step events. */
+    @Override
+    protected net.minecraft.world.entity.Entity.MovementEmission getMovementEmission() {
+        if (legacy != null && HookState1122.customWalking(legacy) && !legacy.mcc$canTriggerWalking()) return net.minecraft.world.entity.Entity.MovementEmission.NONE;
+        return super.getMovementEmission();
+    }
+
+    /** 1.12 {@code updateFallState}, called by move() with the block landed on. */
+    @Override
+    protected void checkFallDamage(double y, boolean onGround, net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.BlockPos pos) {
+        if (legacy == null || hooks.inFallState || !HookState1122.customFallState(legacy)) super.checkFallDamage(y, onGround, state, pos);
+        else hooks.fallState(legacy, y, onGround, state, pos);
+    }
+
+    /** 1.12 {@code playStepSound(pos, block)}. */
+    @Override
+    protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        if (legacy != null && HookState1122.customStepSound(legacy)) {
+            legacy.mcc$playStepSound(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.mcc$of(pos),
+                    org.kylepitcock.legacyconnector.v1_12_2.bridge.StatesBridge1122.legacyBlock(state));
+        } else {
+            super.playStepSound(pos, state);
+        }
+    }
+
+    /** 1.12 / Forge {@code getPickedResult}: the stack the middle click gives. */
+    @Override
+    public net.minecraft.world.item.ItemStack getPickResult() {
+        if (legacy != null && HookState1122.customPick(legacy)) {
+            var stack = legacy.getPickedResult(null);
+            return stack == null || stack.isEmpty() ? null : org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack);
+        }
+        return super.getPickResult();
+    }
+
+    /** 1.12 {@code onKillCommand} (the /kill command). */
+    @Override
+    public void kill() {
+        if (legacy != null && Hosts1122.overrides(legacy.getClass(), "onKillCommand")) legacy.onKillCommand();
+        else super.kill();
+    }
 }

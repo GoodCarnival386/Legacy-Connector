@@ -846,6 +846,8 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     public boolean isOnLadder() {
+        // a hosted mob's modern onClimbable asks this method when the mod overrides it: the base answers with the vanilla rule
+        if (mcc$host() != null) return mcc$host().mcc$superOnClimbable();
         var l = mcc$living();
         return l != null && l.onClimbable();
     }
@@ -901,6 +903,10 @@ public abstract class EntityLivingBase extends Entity {
 
     protected boolean isPlayer() {
         return false;
+    }
+
+    public final boolean mcc$isMovementBlocked() {
+        return isMovementBlocked();
     }
 
     protected boolean isMovementBlocked() {
