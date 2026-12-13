@@ -194,6 +194,7 @@ public final class EventBridge1122 {
         registerInteractions(bus);
         registerAreaF(bus);
         EntityEvents1122.register(bus);
+        CustomItemEntities1122.register(bus);
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) Client.register(bus);
     }
 

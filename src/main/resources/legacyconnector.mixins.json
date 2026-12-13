@@ -65,6 +65,7 @@
     "ItemEntityHookModern1122Mixin",
     "ServerGamePacketListenerHookModern1122Mixin",
     "EntityHook1122Mixin",
+    "EntityCollisionBoxes1122Mixin",
     "ItemEntityHook1122Mixin",
     "FireTickHook1122Mixin",
     "SwellGoalHook1122Mixin",
