@@ -593,9 +593,27 @@ public final class ForgeApi1201 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     static boolean alreadyRegistered(RegisterEvent event, net.minecraft.resources.ResourceKey key, ResourceLocation id, Object value) {
         net.minecraft.core.Registry registry = event.getRegistry(key);
-        if (registry == null || !registry.containsKey(id) || registry.get(id) != value) return false;
+        if (registry == null || !registry.containsKey(id)) return false;
+        if (registry.get(id) != value) return vanillaOverride(registry, id, value);
         org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn("The object {} has been registered twice for the same name {} ({}); the second registration is ignored, as Forge did",
                 value, id, key.location());
+        return true;
+    }
+
+    /**
+     * A Forge 1.20.1 registry override: a mod registering its own object under a vanilla name replaced the vanilla entry there. NeoForge 1.21.1 has no
+     * overrides ("Adding duplicate key"), so the vanilla entry stays and the mod's object is left out, with a warning; the holder its construction made
+     * is dropped, or the registry refuses to freeze ("Some intrusive holders were not registered"). Only names of the {@code minecraft} namespace count:
+     * a different object under a mod's name still fails, as a conflict between mods.
+     */
+    @SuppressWarnings({"rawtypes"})
+    public static boolean vanillaOverride(net.minecraft.core.Registry registry, ResourceLocation id, Object value) {
+        if (!"minecraft".equals(id.getNamespace()) || !registry.containsKey(id) || registry.get(id) == value) return false;
+        if (registry instanceof net.minecraft.core.MappedRegistry mapped && mapped.unregisteredIntrusiveHolders != null) {
+            mapped.unregisteredIntrusiveHolders.remove(value);
+        }
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn("A mod overrides the vanilla entry {} of {} with {}; NeoForge has no registry overrides, the vanilla entry stays",
+                id, registry.key().location(), value.getClass().getName());
         return true;
     }
 

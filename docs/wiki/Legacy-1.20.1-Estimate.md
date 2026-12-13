@@ -404,6 +404,10 @@ What each bridged library needed (measured with `libApiDiff` and `gap1201 -Pgap.
   `ModFlowingFluid.Properties.copyFluid(fluid)` used the other fluid's whole fluid type; 1.21.1 builds the type from the properties, so the other type's
   light, density, temperature, viscosity, rarity and entity-independent flags are copied (its sounds are not). Not checked in a game client: the network
   messages, the synced config and the fluid behaviour were only exercised by unit tests and a headless server start.
+- **Forge registry overrides (2026-12-13).** Forge 1.20.1 let a mod register its own object under a vanilla name, replacing the vanilla entry; NeoForge 1.21.1
+  refuses a duplicate key. Such a registration now keeps the vanilla entry, logs a warning and drops the intrusive holder the mod's object made (otherwise
+  the registry refuses to freeze, "Some intrusive holders were not registered"). The mod's replacement is lost. A different object under a mod's own name
+  still fails, as a conflict between mods.
 - **Other corpus fixes (2026-12-13).**
   - Forge's `register(Object)` took instance methods only and `register(Class)` the public static ones; the facade now does the same, so a private
     client-only helper is never looked at on a server and a static handler does not run twice.

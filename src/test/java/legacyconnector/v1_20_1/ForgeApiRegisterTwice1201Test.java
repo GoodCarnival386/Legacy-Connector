@@ -44,4 +44,22 @@ class ForgeApiRegisterTwice1201Test {
         ForgeApi1201.registerEventValue(event, KEY, id, Object::new);
         assertThrows(IllegalStateException.class, () -> ForgeApi1201.registerEventValue(event, KEY, id, Object::new));
     }
+
+    @Test
+    void anOverrideOfAVanillaNameKeepsTheVanillaEntryAndLetsTheRegistryFreeze() throws ReflectiveOperationException {
+        // Forge 1.20.1 let a mod replace a vanilla entry; NeoForge has no overrides: the vanilla entry stays, the mod's object (whose construction made an
+        // intrusive holder, as items and blocks do) is left out and its holder dropped, so the registry still freezes
+        MappedRegistry<Object> registry = new MappedRegistry<>(KEY, Lifecycle.stable(), true);
+        RegisterEvent event = event(registry);
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("minecraft", "thing");
+        Object vanilla = new Object();
+        Object override = new Object();
+        registry.createIntrusiveHolder(vanilla);
+        registry.createIntrusiveHolder(override);
+        ForgeApi1201.registerEventValue(event, KEY, id, () -> vanilla);
+        ForgeApi1201.registerEventValue(event, KEY, id, () -> override);
+        assertSame(vanilla, registry.get(id));
+        assertEquals(1, registry.size());
+        registry.freeze();
+    }
 }
