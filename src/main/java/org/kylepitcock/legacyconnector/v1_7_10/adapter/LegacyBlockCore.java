@@ -216,7 +216,7 @@ public final class LegacyBlockCore {
                 && !(legacy instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockLiquid);
         this.customLocalizedName = overrides(legacy, "getLocalizedName");
         Material material = legacy.getMaterial();
-        this.hasCollision = material == null || material.blocksMovement();
+        this.hasCollision = material == null || material.blocksMovement() || modCollisionBox(legacy);
         host.mcc$registerDefaultState(host.mcc$synced(metaProperty == null ? block.getStateDefinition().any()
                 : block.getStateDefinition().any().setValue(metaProperty, keyMeta)));
     }
@@ -313,6 +313,14 @@ public final class LegacyBlockCore {
     }
 
     /** Whether any class between the object's and {@code Block} declares the method, the hand-written vanilla shim classes included. */
+    /**
+     * A mod class that declares its own {@code getCollisionBoundingBoxFromPool}: 1.7.10 asked it whatever the material (a rope ladder's material does not block
+     * movement, its box is the ladder on the wall, #485); only the shim classes (flowers, fire: null) answer by their material here.
+     */
+    private static boolean modCollisionBox(Object legacy) {
+        return declares(legacy, true, "getCollisionBoundingBoxFromPool", legacyconnector.v1_7_10.net.minecraft.world.World.class, int.class, int.class, int.class);
+    }
+
     private static boolean declaresBelowBlock(Object obj, String name, Class<?>... params) {
         return declares(obj, false, name, params);
     }
@@ -360,7 +368,7 @@ public final class LegacyBlockCore {
         // break it as a replaceable block, so it is solid for fluids and not replaceable (Aquatic Abyss' seaweed was washed away, #520).
         boolean waterPlant = material == Material.water && !(legacy instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockLiquid)
                 && !(legacy instanceof legacyconnector.v1_7_10.net.minecraftforge.fluids.IFluidBlock);
-        if (!material.blocksMovement()) {
+        if (!material.blocksMovement() && !modCollisionBox(legacy)) {
             p.noCollission();
             if (waterPlant) p.forceSolidOn();
         }
