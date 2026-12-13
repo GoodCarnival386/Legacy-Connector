@@ -1249,11 +1249,7 @@ public final class Mc1201Migration {
             // a row of a nearer owner for the same old method wins (Mob.getLootTable is final in 1.21.1: a Mob subclass bridges getDefaultLootTable instead)
             if (moreSpecificBridge(node, h, t, b)) continue;
             // a mod ancestor that already declares the 1.21.1-shaped method (same signature in both versions: inventoryTick) keeps running: the bridge calls it first
-            // Not when an ancestor declares the old method too: its 1.21.1-shaped method is then the bridge generated for it, which dispatches
-            // back into this class's old override (the override's own super call already runs the ancestor's code), so every line a
-            // tooltip or similar collector method adds came out twice.
-            boolean callSuper = h.declaredIn(node.superName, b.newName(), b.newDesc()) == Origin.MOD
-                    && h.declaredIn(node.superName, b.oldName(), b.oldDesc()) != Origin.MOD;
+            boolean callSuper = h.declaredIn(node.superName, b.newName(), b.newDesc()) == Origin.MOD;
             MethodNode bridge = bridge(node, old, b, callSuper);
             if (bridge == null) continue;
             if (t.superCallNeedsMark(b.oldName(), b.oldDesc()) && !node.superName.equals("java/lang/Object")) forwardMarkedSuper(node, bridge, b);

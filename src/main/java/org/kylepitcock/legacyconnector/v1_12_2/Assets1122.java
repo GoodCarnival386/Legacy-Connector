@@ -92,7 +92,6 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         }
         if (type != PackType.CLIENT_RESOURCES) return;
         translateAll(out, true);
-        org.kylepitcock.legacyconnector.v1_7_10.client.LegacyGuiTextures.toasts(out);
     }
 
     /**

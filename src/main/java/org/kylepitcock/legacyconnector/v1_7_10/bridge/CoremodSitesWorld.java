@@ -98,10 +98,6 @@ public final class CoremodSitesWorld {
             "net/minecraft/item/ItemHoe.func_77648_a(Lnet/minecraft/item/ItemStack;Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/world/World;IIIIFFF)Z"
                     + "#replace:func_147449_b(IIILnet/minecraft/block/Block;)Z");
 
-    /** BlockFarmland.onFallenUpon, where it turns to dirt: the hook decides and sets it. Values: world, x, y, z, entity, fall distance. */
-    public static final Site TRAMPLE = CoremodSites.site("farmland trampled", new Class<?>[] {WORLD, int.class, int.class, int.class, ENTITY, float.class},
-            "net/minecraft/block/BlockFarmland.func_149746_a(Lnet/minecraft/world/World;IIILnet/minecraft/entity/Entity;F)V#replace:func_147449_b(IIILnet/minecraft/block/Block;)Z");
-
     /** MobSpawnerBaseLogic.updateSpawner, the spawned mob's getCanSpawnHere: true lets it spawn. Values: mob, spawner. */
     public static final Site SPAWNER_MOB = CoremodSites.site("spawner: the mob may spawn here", new Class<?>[] {LIVING, SPAWNER},
             "net/minecraft/tileentity/MobSpawnerBaseLogic.func_98278_g()V#replace:func_70601_bi()Z").returns(boolean.class);
@@ -136,15 +132,6 @@ public final class CoremodSitesWorld {
                 BlockPos pos = e.getPos();
                 // the hook sets the farmland itself (as it did in place of the game's call); the game's own setBlock then sets the same state
                 TILL.stands(legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), pos.getX(), pos.getY(), pos.getZ());
-            });
-        }
-        if (TRAMPLE.listed()) {
-            gameBus.addListener((net.neoforged.neoforge.event.level.BlockEvent.FarmlandTrampleEvent e) -> {
-                if (e.isCanceled() || !(e.getLevel() instanceof ServerLevel level) || !TRAMPLE.active()) return;
-                BlockPos pos = e.getPos();
-                // the hook decides and turns the farmland to dirt itself: the game's own change is left out when it ran
-                if (TRAMPLE.stands(legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), pos.getX(), pos.getY(), pos.getZ(),
-                        e.getEntity() == null ? null : EntityBridge.wrap(e.getEntity()), e.getFallDistance())) e.setCanceled(true);
             });
         }
     }
