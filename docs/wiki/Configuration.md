@@ -109,7 +109,8 @@ Ores (full blocks whose name has `ore` as a word) get a hidden `<name>_deepslate
 ## Legacy HUD layout
 
 Where legacy mods' HUD overlays are moved is kept in `config/legacyconnector-hud.json`, edited in game from Options > "Legacy HUD..." (see
-[Rendering](Rendering.md#legacy-hud-overlays-automatic-layout-and-the-editor)).
+[Rendering](Rendering.md#legacy-hud-overlays-automatic-layout-and-the-editor)). `config/legacyconnector-hud-shapes.json` holds where each overlay last drew,
+written by the game; deleting it only makes them be measured again.
 
 ## Legacy mods' own config files
 

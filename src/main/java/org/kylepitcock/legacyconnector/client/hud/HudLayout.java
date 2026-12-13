@@ -68,6 +68,10 @@ public final class HudLayout implements ReflectiveEventBus.HudHook {
         List<int[]> sticky;
         /** Last known shape, kept while the overlay is hidden (the editor still shows it). */
         List<int[]> last;
+        /** The GUI size {@link #last} was measured at. */
+        int lastW, lastH;
+        /** The HUD frame this overlay last appeared in after being hidden: what is on the screen already keeps its place. */
+        long since;
         int dx;
         int dy;
         boolean manual;
@@ -83,6 +87,11 @@ public final class HudLayout implements ReflectiveEventBus.HudHook {
 
         boolean active(long now) {
             return sticky != null && now - lastDrawn < WINDOW_MS;
+        }
+
+        /** The last known shape at this GUI size, or null when it has never drawn. */
+        List<int[]> shapeAt(int w, int h) {
+            return last == null || lastW <= 0 || lastH <= 0 ? last : anchored(last, lastW, lastH, w, h);
         }
     }
 
@@ -112,10 +121,17 @@ public final class HudLayout implements ReflectiveEventBus.HudHook {
     private static final Map<String, Map<String, Overlay>> OVERLAYS = new HashMap<>();
     private static final List<Overlay> ALL = new ArrayList<>();
     private static final Map<String, int[]> SAVED = new HashMap<>();
+    /** Shapes of earlier sessions by overlay key: an overlay has its place before it draws for the first time in this one. */
+    private static final Map<String, Remembered> SHAPES = new java.util.TreeMap<>();
+    /** The HUD frame number and its GUI size. */
+    private static long frame;
+    private static int screenW, screenH;
+    /** Remembered overlays of the handlers registered now have been added to ALL (again after each login: mods subscribe late). */
+    private static boolean recalled;
+    private static boolean shapesChanged;
     private static boolean auto = true;
     private static long signature;
     private static boolean dirty = true;
-    static List<Cluster> clusters = List.of();
 
     // the measurement of the handler that runs now
     /** Read by the draw paths (RenderContext.quad, GuiGraphicsHudMeasureMixin) on every draw: only true inside a legacy HUD handler. */
@@ -132,7 +148,11 @@ public final class HudLayout implements ReflectiveEventBus.HudHook {
 
     public static void register() {
         load();
+        loadShapes();
         ReflectiveEventBus.hudHook = INSTANCE;
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn e) -> recalled = false);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> saveShapes());
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.GameShuttingDownEvent e) -> saveShapes());
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (RenderGuiEvent.Pre e) -> beginFrame());
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Init.Post e) -> {
             if (!(e.getScreen() instanceof net.minecraft.client.gui.screens.options.OptionsScreen options)) return;
@@ -250,7 +270,7 @@ public final class HudLayout implements ReflectiveEventBus.HudHook {
         }
     }
 
-    private static Overlay overlay(String handler, String type, Object ownerToken) {
+    static Overlay overlay(String handler, String type, Object ownerToken) {
         Map<String, Overlay> byType = OVERLAYS.computeIfAbsent(handler, k -> new HashMap<>());
         Overlay o = byType.get(type);
         if (o == null) {
@@ -265,6 +285,12 @@ public final class HudLayout implements ReflectiveEventBus.HudHook {
                 o.manual = true;
                 o.dx = saved[0];
                 o.dy = saved[1];
+            }
+            Remembered r = SHAPES.get(o.key);
+            if (r != null) {
+                o.last = r.pieces;
+                o.lastW = r.w;
+                o.lastH = r.h;
             }
             byType.put(type, o);
             ALL.add(o);
@@ -393,13 +419,24 @@ public final class HudLayout implements ReflectiveEventBus.HudHook {
         if (py > maxY) maxY = py;
     }
 
-    private static void drawn(Overlay o, List<int[]> shape) {
+    static void drawn(Overlay o, List<int[]> shape) {
         long now = System.currentTimeMillis();
+        if (!o.active(now)) {
+            o.since = frame;
+            // it appears where it was placed while hidden: the shape that place was found for holds until a window has been measured,
+            // unless it draws somewhere else now
+            List<int[]> known = o.shapeAt(screenW, screenH);
+            o.previous = known != null && contains(pad(bounds(known), JOIN), bounds(shape)) ? known : null;
+            o.window = null;
+            o.windowStart = now;
+        }
         o.lastDrawn = now;
         o.window = o.window == null ? shape : merge(o.window, shape);
-        if (o.windowStart == 0) o.windowStart = now;
         o.sticky = merge(o.previous, o.window);
         o.last = o.sticky;
+        o.lastW = screenW;
+        o.lastH = screenH;
+        shapesChanged = true;
     }
 
     static int[] union(int[] a, int[] b) {
@@ -417,6 +454,14 @@ public final class HudLayout implements ReflectiveEventBus.HudHook {
         long sig = 17;
         var window = Minecraft.getInstance().getWindow();
         int w = window.getGuiScaledWidth(), h = window.getGuiScaledHeight();
+        frame++;
+        if (w != screenW || h != screenH) {
+            // what was measured at the old size says nothing exact about this one: until redrawn, overlays count as hidden ones
+            for (Overlay o : ALL) o.window = o.previous = o.sticky = null;
+            screenW = w;
+            screenH = h;
+        }
+        if (!recalled) recall();
         sig = sig * 31 + w;
         sig = sig * 31 + h;
         sig = sig * 31 + (auto ? 1 : 0);
@@ -436,7 +481,7 @@ public final class HudLayout implements ReflectiveEventBus.HudHook {
         if (sig != signature || dirty) {
             signature = sig;
             dirty = false;
-            layout(now, w, h, false);
+            layout(now, w, h, vanillaRegions(w, h));
         }
     }
 
@@ -461,9 +506,13 @@ public final class HudLayout implements ReflectiveEventBus.HudHook {
 
     /** Clusters of the overlays to lay out: the active ones, or (for the editor) every overlay that has ever drawn. */
     static List<Cluster> cluster(long now, int w, int h, boolean known) {
+        return known ? cluster(w, h, o -> o.active(now) ? o.sticky : o.shapeAt(w, h)) : cluster(w, h, o -> o.active(now) ? o.sticky : null);
+    }
+
+    private static List<Cluster> cluster(int w, int h, java.util.function.Function<Overlay, List<int[]>> shapes) {
         List<Part> parts = new ArrayList<>();
         for (Overlay o : ALL) {
-            List<int[]> shape = known ? o.last : o.active(now) ? o.sticky : null;
+            List<int[]> shape = shapes.apply(o);
             if (shape == null) continue;
             List<int[]> kept = new ArrayList<>(shape.size());
             boolean pinned = false;
@@ -535,8 +584,14 @@ public final class HudLayout implements ReflectiveEventBus.HudHook {
         return out;
     }
 
-    static void layout(long now, int w, int h, boolean known) {
-        List<Cluster> list = cluster(now, w, h, known);
+    /**
+     * Places the overlays on the screen, then finds where each hidden one would go if it appeared now, so it is drawn there from its first
+     * frame. Hidden ones take no room from the others or from each other: many never show together.
+     */
+    static void layout(long now, int w, int h, List<int[]> vanilla) {
+        List<Cluster> list = cluster(now, w, h, false);
+        // one that appears goes around what is there already, not the other way round; those that appeared together keep the order of their keys
+        list.sort(Comparator.comparingLong((Cluster c) -> c.members.stream().mapToLong(o -> o.since).min().orElse(0)));
         List<int[]> placed = new ArrayList<>();
         // the player's places first, then what stays where its mod draws it; both keep the others away
         for (Cluster c : list) {
@@ -550,19 +605,161 @@ public final class HudLayout implements ReflectiveEventBus.HudHook {
             apply(c, 0, 0);
             placed.addAll(c.pieces);
         }
-        List<int[]> vanilla = vanillaRegions(w, h);
         for (Cluster c : list) {
             if (c.manual || c.pinned) continue;
-            int[] move = {0, 0};
-            if (auto) {
-                List<int[]> blockers = new ArrayList<>(placed);
-                if (c.whole) blockers.addAll(vanilla);
-                move = freeSpot(c.pieces, c.rect, blockers, w, h);
-            }
+            int[] move = automatic(c, placed, vanilla, w, h);
             apply(c, move[0], move[1]);
             placed.addAll(shifted(c.pieces, move[0], move[1]));
         }
-        clusters = list;
+        for (Cluster c : cluster(w, h, o -> o.active(now) ? null : o.shapeAt(w, h))) {
+            Cluster joins = null;
+            for (Cluster a : list) {
+                if (a.members.get(0).mod.equals(c.members.get(0).mod) && touches(a.pieces, c.pieces, 1)) {
+                    joins = a;
+                    break;
+                }
+            }
+            if (c.manual) {
+                int[] at = clamp(new int[] {c.rect[0] + c.dx, c.rect[1] + c.dy, c.rect[2], c.rect[3]}, w, h);
+                apply(c, at[0] - c.rect[0], at[1] - c.rect[1]);
+            } else if (joins != null) {
+                apply(c, joins.dx, joins.dy); // it will be part of that cluster
+            } else if (c.pinned) {
+                apply(c, 0, 0);
+            } else {
+                int[] move = automatic(c, placed, vanilla, w, h);
+                apply(c, move[0], move[1]);
+            }
+        }
+    }
+
+    private static int[] automatic(Cluster c, List<int[]> placed, List<int[]> vanilla, int w, int h) {
+        if (!auto) return new int[] {0, 0};
+        List<int[]> blockers = new ArrayList<>(placed);
+        if (c.whole) blockers.addAll(vanilla);
+        return freeSpot(c.pieces, c.rect, blockers, w, h);
+    }
+
+    // ---- before they are on the screen ----
+
+    /** An overlay's shape and the GUI size it was measured at. */
+    record Remembered(int w, int h, List<int[]> pieces) {}
+
+    /**
+     * A shape measured at one GUI size, as it should be at another: HUDs are anchored to the screen's edges or its middle, so each piece
+     * keeps its distance to the nearest of left, centre and right, and of top, centre and bottom.
+     */
+    static List<int[]> anchored(List<int[]> shape, int fromW, int fromH, int w, int h) {
+        if (fromW == w && fromH == h) return shape;
+        List<int[]> out = new ArrayList<>(shape.size());
+        for (int[] r : shape) {
+            out.add(new int[] {anchored(r[0], r[2], fromW, w), anchored(r[1], r[3], fromH, h), r[2], r[3]});
+        }
+        return out;
+    }
+
+    private static int anchored(int at, int size, int from, int to) {
+        int start = Math.abs(at), middle = Math.abs(at + size / 2 - from / 2), end = Math.abs(from - at - size);
+        if (start <= middle && start <= end) return at;
+        return end <= middle ? at + to - from : at + to / 2 - from / 2;
+    }
+
+    private static boolean covered(Class<?> eventType) {
+        return COVERED.get(eventType);
+    }
+
+    /** Adds the remembered overlays of the handlers that are registered now; those of mods no longer installed stay out. */
+    static void recall() {
+        recalled = true;
+        for (ReflectiveEventBus.Handler handler : ReflectiveEventBus.handlers(HudLayout::covered)) {
+            String prefix = handler.name() + "#";
+            for (String key : List.copyOf(SHAPES.keySet())) {
+                if (key.startsWith(prefix)) overlay(handler.name(), key.substring(prefix.length()), handler.ownerToken());
+            }
+        }
+        dirty = true;
+    }
+
+    /** Registered HUD handlers that have never drawn, in this session or a remembered one: "mod: Class.method", sorted. */
+    static List<String> unseen() {
+        java.util.TreeSet<String> out = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (ReflectiveEventBus.Handler handler : ReflectiveEventBus.handlers(HudLayout::covered)) {
+            if (OVERLAYS.getOrDefault(handler.name(), Map.of()).values().stream().anyMatch(o -> o.last != null)) continue;
+            String[] parts = handler.name().split("\\.");
+            String shown = parts.length < 2 ? handler.name() : parts[parts.length - 2] + "." + parts[parts.length - 1];
+            String mod = modName(handler.ownerToken(), null);
+            out.add(mod == null ? shown : mod + ": " + shown);
+        }
+        return List.copyOf(out);
+    }
+
+    private static Path shapesFile() {
+        return FMLPaths.CONFIGDIR.get().resolve("legacyconnector-hud-shapes.json");
+    }
+
+    private static void loadShapes() {
+        Path f = shapesFile();
+        if (!Files.isRegularFile(f)) return;
+        try {
+            SHAPES.putAll(readShapes(Files.readString(f, StandardCharsets.UTF_8)));
+        } catch (Exception e) {
+            LOG.warn("Could not read {} (HUDs are measured again as they draw): {}", f, e.toString());
+        }
+    }
+
+    static void saveShapes() {
+        if (!shapesChanged) return;
+        shapesChanged = false;
+        for (Overlay o : ALL) {
+            // a lambda's class has another name in every session
+            if (o.last == null || o.lastW <= 0 || o.lastH <= 0 || o.key.contains("$$Lambda")) continue;
+            SHAPES.put(o.key, new Remembered(o.lastW, o.lastH, o.last));
+        }
+        try {
+            Files.writeString(shapesFile(), writeShapes(SHAPES), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            LOG.warn("Could not write {}: {}", shapesFile(), e.toString());
+        }
+    }
+
+    /** One overlay per line: {@code "<handler>#<element>": [gui width, gui height, [x, y, width, height], ...]}. */
+    static String writeShapes(Map<String, Remembered> shapes) {
+        StringBuilder out = new StringBuilder("{");
+        String separator = "\n";
+        for (var e : shapes.entrySet()) {
+            JsonArray a = new JsonArray();
+            a.add(e.getValue().w);
+            a.add(e.getValue().h);
+            for (int[] r : e.getValue().pieces) {
+                JsonArray piece = new JsonArray();
+                for (int v : r) piece.add(v);
+                a.add(piece);
+            }
+            out.append(separator).append(new com.google.gson.JsonPrimitive(e.getKey())).append(": ").append(a);
+            separator = ",\n";
+        }
+        return out.append("\n}\n").toString();
+    }
+
+    /** Entries that are not a shape are left out. */
+    static Map<String, Remembered> readShapes(String json) {
+        Map<String, Remembered> out = new HashMap<>();
+        for (var e : JsonParser.parseString(json).getAsJsonObject().entrySet()) {
+            try {
+                JsonArray a = e.getValue().getAsJsonArray();
+                int w = a.get(0).getAsInt(), h = a.get(1).getAsInt();
+                List<int[]> shape = new ArrayList<>();
+                for (int i = 2; i < a.size(); i++) {
+                    JsonArray p = a.get(i).getAsJsonArray();
+                    int[] r = {p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt(), p.get(3).getAsInt()};
+                    if (r[2] > 0 && r[3] > 0) addPiece(shape, r);
+                }
+                if (w > 0 && h > 0 && !shape.isEmpty()) out.put(e.getKey(), new Remembered(w, h, shape));
+            } catch (RuntimeException ex) {
+                LOG.debug("Not a HUD shape: {}", e, ex);
+            }
+        }
+        return out;
     }
 
     private static void apply(Cluster c, int dx, int dy) {

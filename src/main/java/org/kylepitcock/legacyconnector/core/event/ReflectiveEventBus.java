@@ -75,6 +75,22 @@ public final class ReflectiveEventBus {
 
     public static volatile HudHook hudHook;
 
+    /** A registered handler: its name as {@link HudHook#enter} gets it, the event class it takes, and its mod (or null). */
+    public record Handler(String name, Class<?> eventType, Object ownerToken) {}
+
+    /** The handlers registered now, on every legacy bus, whose event class passes {@code filter}: known before any such event is posted. */
+    public static List<Handler> handlers(java.util.function.Predicate<Class<?>> filter) {
+        List<ReflectiveEventBus> buses;
+        synchronized (BUSES) {
+            buses = List.copyOf(BUSES);
+        }
+        List<Handler> out = new ArrayList<>();
+        for (ReflectiveEventBus bus : buses) {
+            for (Listener l : bus.listeners) if (filter.test(l.eventType)) out.add(new Handler(l.name, l.eventType, l.ownerToken));
+        }
+        return out;
+    }
+
     private static final class Listener {
         final Object owner;
         final Class<?> eventType;
