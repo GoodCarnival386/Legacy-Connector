@@ -65,6 +65,7 @@ public final class BugReport {
             files.add(logs.resolve("debug.log"));
             files.add(logs.resolve("legacyconnector-report.txt"));
             files.add(logs.resolve("legacyconnector-degraded.txt"));
+            files.add(logs.resolve("legacyconnector-audit.json")); // the translation-time audit of every jar (docs/wiki/Diagnostics.md)
             Path crash = newestCrashReport(game.resolve("crash-reports"), ManagementFactory.getRuntimeMXBean().getStartTime());
             if (crash != null) files.add(crash);
             String stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));

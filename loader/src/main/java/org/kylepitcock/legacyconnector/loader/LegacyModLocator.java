@@ -370,6 +370,9 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 }
             }
             ShimIndex index = loadShimIndex(runtimeJar);
+            org.kylepitcock.legacyconnector.loader.audit.LivenessSource liveness = org.kylepitcock.legacyconnector.loader.audit.LivenessSource.load(
+                    runtimeJar, LoaderFlags.SHIM_INDEX.get());
+            AUDIT_SIDECARS.clear();
             LOG.info("Legacy Connector: shim index has {} legacy API classes", index.size());
 
             unreadableNotes.clear();
@@ -964,6 +967,17 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     keep.add(linkReport);
                     keep.add(demandFile);
                     keep.add(riskFile);
+                    // the translation-time audit (docs/wiki/Diagnostics.md): bytecode of this jar against the shim's liveness index; cached beside the translation
+                    String auditText = "";
+                    if (!"false".equalsIgnoreCase(LoaderFlags.AUDIT.get())) {
+                        Path auditFile = out.resolveSibling(out.getFileName() + ".audit.json");
+                        var audit = org.kylepitcock.legacyconnector.loader.audit.AuditSidecar.ensure(out, auditFile, jar, index, liveness);
+                        if (audit != null) {
+                            auditText = audit.text();
+                            AUDIT_SIDECARS.put(jar, audit.whole());
+                            keep.add(auditFile);
+                        }
+                    }
                     RiskyMods.Summary risk = RiskyMods.read(riskFile);
                     if (risk != null) risky.add(RiskyMods.entry(jar, risk));
                     if (risk != null) {
@@ -978,7 +992,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                             LoaderFlags.MISSING_DEPENDENCIES.set(lines + (jar.mods.isEmpty() ? "" : jar.mods.get(0).legacyId) + "\t" + message + "\n");
                         }
                     }
-                    outcomes.put(jar, sideBySideNotes.getOrDefault(jar, "") + dependencyNotes.getOrDefault(jar, "") + (Files.exists(linkReport) ? Files.readString(linkReport) : "  (cached, no link report)\n"));
+                    outcomes.put(jar, sideBySideNotes.getOrDefault(jar, "") + dependencyNotes.getOrDefault(jar, "") + (Files.exists(linkReport) ? Files.readString(linkReport) : "  (cached, no link report)\n") + auditText);
                     translated.add(out);
                     if (captureThaumcraftFix) proofOwners.put(jar.path, out);
                     if (jar.version != null && jar.version.flatNames()) ownerKeeping.add(out);
@@ -1988,6 +2002,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     }
 
     private static byte[] indexDigest;
+    /** The cached audit of each translated jar (see {@code AuditSidecar}); {@link #writeReport} puts them into {@code logs/legacyconnector-audit.json}. */
+    private static final Map<LegacyJar, com.google.gson.JsonObject> AUDIT_SIDECARS = new java.util.concurrent.ConcurrentHashMap<>();
     private static byte[] runtimeDigest;
     /** Digest of the loader's own jar: any change to the translator re-translates, without manual version bumps. */
     private static final byte[] LOADER_DIGEST = loaderDigest();
@@ -2359,10 +2375,46 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     for (String p : split.sharedPackages()) w.write("  " + p.replace('/', '.') + "\n");
                 }
             }
+            writeAuditJson(report.resolveSibling("legacyconnector-audit.json"));
             LOG.info("Legacy Connector: wrote compatibility report to {}", report);
         } catch (IOException e) {
             LOG.warn("Legacy Connector: could not write report", e);
         }
+    }
+
+    /** The full machine-readable audit of every translated jar, for the bug report bundle and tools/compat/audit_report.py. */
+    private static void writeAuditJson(Path file) {
+        try {
+            if (AUDIT_SIDECARS.isEmpty()) {
+                Files.deleteIfExists(file);
+                return;
+            }
+            com.google.gson.JsonArray all = new com.google.gson.JsonArray();
+            AUDIT_SIDECARS.entrySet().stream().sorted(java.util.Map.Entry.comparingByKey(java.util.Comparator.comparing(LegacyJar::fileName)))
+                    .forEach(e -> {
+                        com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+                        o.addProperty("jar", e.getKey().fileName());
+                        o.addProperty("mc", e.getKey().version.id());
+                        o.add("mods", modsJson(e.getKey()));
+                        o.add("audit", e.getValue().getAsJsonObject("audit"));
+                        all.add(o);
+                    });
+            Files.writeString(file, new com.google.gson.Gson().toJson(all), StandardCharsets.UTF_8);
+        } catch (IOException | RuntimeException e) {
+            LOG.debug("Legacy Connector: could not write the audit file", e);
+        }
+    }
+
+    private static com.google.gson.JsonArray modsJson(LegacyJar jar) {
+        com.google.gson.JsonArray a = new com.google.gson.JsonArray();
+        for (LegacyModDecl m : jar.mods) {
+            com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+            o.addProperty("id", m.legacyId);
+            o.addProperty("name", m.name);
+            o.addProperty("version", m.version);
+            a.add(o);
+        }
+        return a;
     }
 
     @Override
