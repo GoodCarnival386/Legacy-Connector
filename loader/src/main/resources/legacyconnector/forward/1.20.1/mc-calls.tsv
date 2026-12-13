@@ -1424,6 +1424,10 @@ net/minecraft/world/level/biome/Biome	$set$climateSettings	(Lnet/minecraft/world
 net/minecraft/world/level/biome/Biome	$set$specialEffects	(Lnet/minecraft/world/level/biome/BiomeSpecialEffects;)V	GetterFieldCompat	setSpecialEffects	-
 net/minecraft/world/level/levelgen/structure/Structure	$set$settings	(Lnet/minecraft/world/level/levelgen/structure/Structure$StructureSettings;)V	GetterFieldCompat	setStructureSettings	-
 net/minecraft/world/level/block/FlowerPotBlock	$set$potted	(Lnet/minecraft/world/level/block/Block;)V	GetterFieldCompat	setPotted	-
+# FeatureUtils/PlacementUtils/Pools.createKey(String) parsed "ns:path" in 1.20.1; 1.21.1 puts the whole name under minecraft (WorldgenKeys1201)
+net/minecraft/data/worldgen/features/FeatureUtils	createKey	(Ljava/lang/String;)Lnet/minecraft/resources/ResourceKey;	WorldgenKeys1201	configuredFeature	-
+net/minecraft/data/worldgen/placement/PlacementUtils	createKey	(Ljava/lang/String;)Lnet/minecraft/resources/ResourceKey;	WorldgenKeys1201	placedFeature	-
+net/minecraft/data/worldgen/Pools	createKey	(Ljava/lang/String;)Lnet/minecraft/resources/ResourceKey;	WorldgenKeys1201	templatePool	-
 net/minecraft/world/entity/ai/attributes/AttributeModifier	<init>	(Ljava/util/UUID;Ljava/util/function/Supplier;DLnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation;)V	Round19Compat	newModifier
 net/minecraft/world/entity/projectile/ThrownTrident	$get$tridentItem	()Lnet/minecraft/world/item/ItemStack;	Round19Compat	tridentItem	-
 net/minecraft/gametest/framework/TestFunction	<init>	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/world/level/block/Rotation;IJZIILjava/util/function/Consumer;)V	Round19Compat	newTestFunction
