@@ -111,6 +111,12 @@ public final class LegacyConfig {
             # there sets it). false: they rain when the overworld does, as secondary dimensions do in vanilla.
             dimensions.ownWeather = true
 
+            # true (default): worn 1.7.10 armor pieces reduce damage by their own rule, as Forge 1.7.10 did (a flat 4% per armor point, up to all of
+            # it, limited by the pieces' durability), and only the other armor goes through the current formula (capped at 30 points, weaker
+            # against big hits). Mods balanced for 1.7.10 armor (a boss hitting for 350 against 42 armor points) need it. false: all armor
+            # uses the current formula.
+            combat.legacyArmor = true
+
             # Names of legacy mod dimensions, comma separated modid:dimensionId:name entries: lotr:100:middle_earth makes LOTR's dimension 100
             # the dimension lotr:middle_earth. Dimensions without a name are legacyconnector:dim/<id>. "default" stands for the built-in names
             # of popular mods (their default ids); "none" names nothing. The older key legacyconnector:dim_<id> keeps working everywhere
@@ -610,6 +616,11 @@ public final class LegacyConfig {
      */
     public static boolean sameThings() {
         return bool("oreDictionary.sameThings", false);
+    }
+
+    /** {@code combat.legacyArmor} (on): worn 1.7.10 armor pieces reduce damage by Forge 1.7.10's rule (see LegacyArmor1710). */
+    public static boolean legacyArmor() {
+        return bool("combat.legacyArmor", true);
     }
 
     /** {@code dimensions.ownWeather} (on): legacy mod dimensions keep weather of their own (core/DimensionWeather). */
