@@ -20,7 +20,7 @@ import net.minecraft.world.item.component.Unbreakable;
  *
  * <p>{@code Damage} is a component only for items built with durability; on other items it stays plain custom data, as 1.20.1 kept it. The compound
  * and list keys that are components now ({@code display}, {@code Enchantments}, {@code BlockEntityTag}) are not routed here: a write into a nested tag
- * cannot be seen. A number key a mod wrote before this view existed (in custom data) moves to its component when the view is made.</p>
+ * cannot be seen. A number key a mod wrote before this view existed (in custom data) reads as itself and moves to its component on the next write or merge.</p>
  */
 final class LiveItemTag extends CompoundTag {
     private static final String DAMAGE = "Damage";
@@ -33,7 +33,6 @@ final class LiveItemTag extends CompoundTag {
     LiveItemTag(ItemStack stack, CompoundTag live) {
         super(live.tags);
         this.stack = stack;
-        absorb();
     }
 
     /** The number keys that are components on 1.21.1 (true also when the stack lacks the value). */
@@ -48,6 +47,13 @@ final class LiveItemTag extends CompoundTag {
 
     /** The component's value as the 1.20.1 tag held it; null when 1.20.1 would have had no such key. */
     private Integer read(String key) {
+        Integer component = readComponent(key);
+        // a number key still sitting in the shared custom data (written before this view existed) reads as itself: a read changes nothing
+        if ((component == null || (DAMAGE.equals(key) && component == 0)) && super.get(key) instanceof NumericTag n) return n.getAsInt();
+        return component;
+    }
+
+    private Integer readComponent(String key) {
         switch (key) {
             case DAMAGE -> {
                 return stack.getOrDefault(DataComponents.DAMAGE, 0);
@@ -94,7 +100,7 @@ final class LiveItemTag extends CompoundTag {
     }
 
     /** Moves number keys that sit in the shared map (written before, or merged in) to their components. */
-    private void absorb() {
+    void absorb() {
         for (String key : new String[] {DAMAGE, REPAIR_COST, UNBREAKABLE, CUSTOM_MODEL_DATA}) {
             if (routes(key) && super.get(key) instanceof NumericTag n) write(key, n.getAsInt());
         }

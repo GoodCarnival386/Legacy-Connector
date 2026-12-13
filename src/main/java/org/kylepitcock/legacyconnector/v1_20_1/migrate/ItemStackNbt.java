@@ -155,7 +155,9 @@ public final class ItemStackNbt {
     public static CompoundTag getOrCreateTag(ItemStack stack) {
         if (stack.isEmpty()) return new CompoundTag();
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        return new LiveItemTag(stack, detach(stack, data == null ? CustomData.EMPTY : data));
+        LiveItemTag tag = new LiveItemTag(stack, detach(stack, data == null ? CustomData.EMPTY : data));
+        tag.absorb(); // asking for a tag to write into: number keys left in the custom data move to their components now (getTag only reads)
+        return tag;
     }
 
     private static boolean onlyNumberKeys(CompoundTag extra) {
