@@ -78,6 +78,7 @@ public final class Data1710 implements GeneratedPack.Contributor {
         }
         itemTags(out);
         org.kylepitcock.legacyconnector.v1_7_10.bridge.CommonTags1710.contribute(out);
+        org.kylepitcock.legacyconnector.compat.bettercombat.BetterCombatWeapons1710.contribute(out);
     }
 
     /**
