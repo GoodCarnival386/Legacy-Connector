@@ -19,3 +19,19 @@ Retest by the reporter (nightly 0.5.7-nightly.421): "impossible to enter the wor
   1.20.1 copy is not needed and is ignored while the native one is installed.
 - Not tested: any client (the crash itself is client-only, `onPoseHand` runs when a hand is rendered). Offline the call is now rewritten to
   `CitadelCompat.getResult`, which reads the TriState reflectively.
+
+## Follow-ups (same day)
+
+- Width of the header bug: of 36 native `neoforge.mods.toml` on disk (run-perfmods, issue folders, corpus) 5 have `[[mods]] #mandatory`: Citadel 2.7.1, ModernFix 5.28.0,
+  MoreCulling 1.0.11, Iris Veil Compat 0.4.0, Thaumaturge 1.1.1. Others went through: `LegacyModLocator.fmlIdRenames` (anchored regex) and `LegacyJarInspector` /
+  `Forge1201DependencyResolver` (own comment stripping) were fine; `NativeLibraries1201.MOD_ID` was unanchored (matched `#modId=` in comments) and double-quote only;
+  all hand-rolled readers now use `loader/ModsToml` (comments, quotes of both kinds, spacing, multi-line strings and arrays, commented-out keys; `ModsTomlTest`).
+  Not changed: `LegacyJarInspector.inspectForge1201` (full parser of its own, handles the inline form), `Gap1201` (offline tool).
+- Citadel users without a 1.21.1 build (Alex's Mobs 1.22.9, Ice and Fire 2.1.13-beta-5), gap1201 with native Citadel 2.7.1 as target: Citadel members missing:
+  `Citadel.sendMSGToAll/sendMSGToServer(Object)` (messages became payloads), `PacketBufferUtils.readItemStack/writeItemStack(ByteBuf, ItemStack)`,
+  `CustomToolMaterial.<init>(String,int,int,float,float,int)` (2.7 adds a TagKey), class `CustomArmorMaterial`, and `setResult` of `EventGetFluidRenderType` /
+  `EventGetStarBrightness` (rows written now, with the getters). The first four need design (payload adapter, registry-aware stack codec, tier tag, ArmorMaterial
+  holder) and are not written.
+- Server runs (shared lock): Alex's Mobs + native Citadel 2.7.1: `25 blocks, 278 items, 116 entity types, 6 block entity types`, Done in 8.8 s, silent failure checks 9/0, 0 NoSuchMethodError
+  (one native-side ERROR line about spawn placements of Alex's Mobs entities). Only the 1.20.1 Citadel (no native) + Alex's Caves: Citadel runs as its translated copy (`library jar(s) loaded as the fallback`),
+  353 blocks, 560 items, Done, 9/0: works; the report note says the native build is preferred when installed, which is accurate, so no new message.
