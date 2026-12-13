@@ -1399,3 +1399,4 @@ net/minecraft/network/protocol/game/ClientboundExplodePacket	<init>	(Lnet/minecr
 net/neoforged/neoforge/event/EventHooks	onProjectileImpactResultNullable	(Lnet/minecraft/world/entity/projectile/Projectile;Lnet/minecraft/world/phys/HitResult;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyImpactResult;	ImpactCompat	impactResultNullable	-
 net/neoforged/neoforge/event/entity/ProjectileImpactEvent	setImpactResult	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyImpactResult;)V	ImpactCompat	setImpactResult	-
 net/neoforged/neoforge/event/entity/ProjectileImpactEvent	getImpactResult	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyImpactResult;	ImpactCompat	getImpactResult	-
+net/minecraft/client/gui/screens/advancements/AdvancementWidget	$get$advancement	()Lnet/minecraft/advancements/AdvancementHolder;	RoundCompat	widgetAdvancement	-

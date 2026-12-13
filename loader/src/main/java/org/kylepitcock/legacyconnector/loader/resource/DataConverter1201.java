@@ -268,6 +268,13 @@ public final class DataConverter1201 {
                 return shader;
             }
         }
+        if (namespaceEnd > "assets/".length() && path.startsWith("/shaders/post/", namespaceEnd) && path.endsWith(".json")) {
+            List<Out> post = LegacyShaderConverter.restoreRemovedPostPrograms(path.substring("assets/".length(), namespaceEnd), np, data);
+            if (post != null) {
+                stats.add("shader_removed_post_program");
+                return post;
+            }
+        }
         if (path.startsWith("assets/") && path.endsWith(".json") && path.contains("/animations/")) {
             byte[] fixed = GeckoAnimations1201.fix(data);
             if (fixed != null) stats.add("geckolib_easing_vector");

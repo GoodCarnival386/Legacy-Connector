@@ -20,6 +20,7 @@ Say plainly in commits and replies what was not tested in a game client. Pushing
 
 - Order (2026-11-06; rationale in `docs/wiki/Version-Roadmap.md`): finish 1.7.10, then 1.12.2 (beta since 2026-11-07), then 1.6.4 (beta since 2026-11-08; was: started: a thin forward layer over the 1.7.10 shim; `docs/wiki/Legacy-1.6.4-Estimate.md`), then 1.5.2 and 1.4.7 (small deltas over 1.6.4: same numeric-id model; 1.4.7 and older use flat `net.minecraft.src` names), then 1.20.1 (in-place remap onto NeoForge 1.21.1, not a shim; `docs/wiki/Legacy-1.20.1-Estimate.md`), then 1.19.2 and 1.18.2 (renames and diffs over the 1.20.1 pipeline), then 1.16.5, then 1.2.5 (ModLoader/`BaseMod` emulation, a different layer). 1.8 to 1.11.2 are out of scope; Beta/Alpha/1.0-1.1 jar-mod era is not feasible. Separately, keep the layer able to follow newer NeoForge/Minecraft host versions (1.21.4+). Don't start a later
   version before the earlier one is done (the user may explicitly pull one forward, as for 1.6.4). Keep the README status table and `.gitignore` current.
+  Exception: 1.7.2 was added on request on 2026-12-13 (maintainer: "should be easy"): a SOURCE version hosted on the 1.7.10 shim (`LegacyVersion.V1_7_2`, `Mc172Jars`, `docs/wiki/Legacy-1.7.2.md`), no shim of its own.
   Exception: Beta 1.7.3 (ModLoader / Forge 1.0) was started on request on 2026-11-06, outside that order (`docs/wiki/Legacy-b1.7.3.md`; loader:
   `BetaJars`, `transform/BetaDeobfuscator`, `mapping/BetaMappings`; runtime: `org/.../vb1_7_3` (`PlatformB173`, `BridgeB173`, `VanillaB173`), shim `legacyconnector/vb1_7_3`; test jars in gitignored `test-mods-b173/`, server test with them in `run-subtest/mods/b1.7.3/`).
   Contributor note (Zekken01, 2026-11-07; the maintainer has not set a separate rule for Beta): Beta fixes must implement shared legacy APIs and execute mods' original callbacks, never hardcode behavior by mod identity. The only mod-specific reimplementation considered is a mod's edits to base game classes. Actual-mod regression fixtures may name mods.
@@ -115,6 +116,11 @@ Say plainly in commits and replies what was not tested in a game client. Pushing
   generated assets, `-PclientProxies=<class,...>` runs those mods' client proxies first so their state mappers exist, e.g. `mekanism.client.ClientProxy`) and
   "1.12.2 item placement: N of M placed" (a fake player places every ItemBlock; `-Dlegacyconnector.placementDiag=1` adds the legacy checks per failure). A client smoke test is `./gradlew runClientTest` (mods in `run-clienttest/mods`).
 - The bash tool of this project's sessions rejects some large heredocs (unmatched quote); write files with the Write tool or a Python script file.
+
+## 1.7.2 (alpha, on by default; toggle `versions.minecraft172`)
+
+- No shim of its own: 1.7.2 and 1.7.10 Forge jars share SRG names and `cpw.mods.fml`, so a jar that declares exactly Minecraft 1.7.2 (`@Mod(acceptedMinecraftVersions)`, mcmod.info `mcversion`) or sits in `mods/1.7.2/` is hosted as 1.7.10 with `LegacyJar.sourceVersion` = `V1_7_2` (loader `Mc172Jars`; a jar that says nothing is a 1.7.10 jar). The members 1.7.10 removed live on the 1.7.10 shim (`Vec3Pool`/`AABBPool`, `getPlayerForUsername`, `notifyAdmins`, `EntityTameable.getOwnerName`), `transform/Mc172Calls` rewrites the string-id `GameProfile` constructor (runtime `v1_7_10/bridge/Compat172`).
+- Test: jars in `mods/1.7.2/` (test jars: `test-mods-172`, gitignored), suite `tools/dev/verify.sh mc172`, offline probe `tools/compat/probe.py <dir> --mc 1.7.2`. Delta list and results: `docs/wiki/Legacy-1.7.2.md`.
 
 ## 1.2.5 (alpha, on by default since 0.5.0; toggle `versions.minecraft125`, the old `experimental.minecraft125` is still read)
 

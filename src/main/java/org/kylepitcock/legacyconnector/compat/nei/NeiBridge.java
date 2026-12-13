@@ -561,6 +561,7 @@ public final class NeiBridge {
             // a handler whose transfer rectangles cannot be read lists only its overlay id
         }
         NeiRecipeIds recipeIds = new NeiRecipeIds(keyName(handler));
+        BLANK.remove(handler.getClass().getName());
         listInto(handler, ids, recipeIds, out);
         if (out.isEmpty()) {
             // a handler that lists everything only for an id no GUI or overlay names (NEI reached it by looking up single items): the
@@ -569,8 +570,13 @@ public final class NeiBridge {
             for (String id : lookupIds(handler.getClass())) if (!ids.containsKey(id)) more.put(id, new Object[0]);
             listInto(handler, more, recipeIds, out);
         }
+        Integer blank = BLANK.get(handler.getClass().getName());
+        if (blank != null) LOG.info("NEI handler {}: {} recipe(s) with no resolvable stack left out ({} listed)", handler.getClass().getName(), blank, out.size());
         return out;
     }
+
+    /** Recipes left out of a category because they had no slot at all, by handler class (logged once per handler). */
+    private static final Map<String, Integer> BLANK = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static void listInto(TemplateRecipeHandler handler, Map<String, Object[]> ids, NeiRecipeIds recipeIds, List<Recipe> out) {
         for (var id : ids.entrySet()) {
@@ -579,7 +585,15 @@ public final class NeiBridge {
                 h.loadCraftingRecipes(id.getKey(), id.getValue());
                 for (int i = 0; i < h.numRecipes(); i++) {
                     try {
-                        for (Recipe r : recipesOf(h, i)) out.add(promote(handler, r).identifiedBy(recipeIds));
+                        for (Recipe r : recipesOf(h, i)) {
+                            // a recipe none of whose stacks resolved to an item (an ore name nothing registered, a stack of an absent mod) shows nothing
+                            // but the handler's frame: JEI listed it as a blank page
+                            if (r.inputs().isEmpty() && r.outputs().isEmpty() && r.others().isEmpty()) {
+                                BLANK.merge(handler.getClass().getName(), 1, Integer::sum);
+                                continue;
+                            }
+                            out.add(promote(handler, r).identifiedBy(recipeIds));
+                        }
                     } catch (RuntimeException | LinkageError e) {
                         // skip a broken recipe
                     }
