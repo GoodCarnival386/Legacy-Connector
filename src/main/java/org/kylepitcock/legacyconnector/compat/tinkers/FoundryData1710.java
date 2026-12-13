@@ -251,6 +251,22 @@ public final class FoundryData1710 {
         return o;
     }
 
+    /**
+     * A modifier document whose one module is a stand-in's module type ({@code <stand-in id>:legacy_modifier} or {@code :legacy_trait})
+     * naming the legacy code to run: {@code {"level_display": "<ns>:default", "modules": [{"type": <moduleType>, <field>: <value>}]}}.
+     */
+    public static JsonObject standInModifier(String moduleType, String field, String value) {
+        JsonObject module = new JsonObject();
+        module.addProperty("type", moduleType);
+        module.addProperty(field, value);
+        JsonArray modules = new JsonArray();
+        modules.add(module);
+        JsonObject o = new JsonObject();
+        o.addProperty("level_display", NS + ":default");
+        o.add("modules", modules);
+        return o;
+    }
+
     /** True for a legacy namespace the native mod already covers by tags ({@code minecraft}). */
     public static boolean coveredNatively(String itemId) {
         return itemId != null && itemId.startsWith("minecraft:");
