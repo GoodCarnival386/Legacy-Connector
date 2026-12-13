@@ -1400,3 +1400,4 @@ net/neoforged/neoforge/event/EventHooks	onProjectileImpactResultNullable	(Lnet/m
 net/neoforged/neoforge/event/entity/ProjectileImpactEvent	setImpactResult	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyImpactResult;)V	ImpactCompat	setImpactResult	-
 net/neoforged/neoforge/event/entity/ProjectileImpactEvent	getImpactResult	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyImpactResult;	ImpactCompat	getImpactResult	-
 net/minecraft/client/gui/screens/advancements/AdvancementWidget	$get$advancement	()Lnet/minecraft/advancements/AdvancementHolder;	RoundCompat	widgetAdvancement	-
+net/minecraft/world/entity/ai/attributes/AttributeModifier	<init>	(Ljava/util/UUID;Ljava/util/function/Supplier;DLnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation;)V	HolderCompat	newModifier2
