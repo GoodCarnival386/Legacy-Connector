@@ -116,6 +116,7 @@ public final class LegacyLifecycle {
             // reports them and runs its phases (their content is registered by now)
             if (!org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().isEmpty()) {
                 org.kylepitcock.legacyconnector.api.internal.AddonHost.enter(org.kylepitcock.legacyconnector.api.LegacyPhase.DISCOVERED);
+                org.kylepitcock.legacyconnector.api.internal.AddonHost.enter(org.kylepitcock.legacyconnector.api.LegacyPhase.INTER_MOD);
                 org.kylepitcock.legacyconnector.api.internal.AddonHost.enter(org.kylepitcock.legacyconnector.api.LegacyPhase.REGISTERED);
             }
             return;
@@ -215,6 +216,7 @@ public final class LegacyLifecycle {
         }
         phase(mods, "init", m -> LegacyMods.platform(m.version).init(m));
         for (LegacyPlatform p : LegacyMods.platforms()) p.coreModPhase("init");
+        org.kylepitcock.legacyconnector.api.internal.AddonHost.enter(org.kylepitcock.legacyconnector.api.LegacyPhase.INTER_MOD); // addons send their messages before delivery
         phase(mods, "imc", m -> LegacyMods.platform(m.version).interMod(m));
         for (LegacyPlatform p : LegacyMods.platforms()) p.coreModPhase("postInit");
         phase(mods, "postInit", m -> LegacyMods.platform(m.version).postInit(m));
