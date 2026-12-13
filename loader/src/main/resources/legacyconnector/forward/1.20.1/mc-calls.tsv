@@ -1390,4 +1390,13 @@ net/neoforged/neoforge/event/EventHooks	canEntityDespawn	(Lnet/minecraft/world/e
 net/minecraft/client/gui/screens/advancements/AdvancementTab	getAdvancement	()Lnet/minecraft/advancements/AdvancementHolder;	RoundCompat	tabAdvancement	-
 net/minecraft/world/item/MobBucketItem	getFishType	()Lnet/minecraft/world/entity/EntityType;	RoundCompat	fishType	-
 net/minecraft/world/entity/projectile/DragonFireball	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;DDD)V	RoundCompat	newDragonFireball	-
+# Explosion subclasses (a mod copying Explosion): the damage source is a private field now, addBlockDrops became addOrAppendStack; the explosion packet is registry-aware (its private constructor and write are opened by the access transformer)
+net/minecraft/world/level/Explosion	getDamageSource	()Lnet/minecraft/world/damagesource/DamageSource;	ExplosionCompat	getDamageSource	-
+net/minecraft/world/level/Explosion	addBlockDrops	(Lit/unimi/dsi/fastutil/objects/ObjectArrayList;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/BlockPos;)V	ExplosionCompat	addBlockDrops	-
+net/minecraft/network/protocol/game/ClientboundExplodePacket	write	(Lnet/minecraft/network/FriendlyByteBuf;)V@special	=args	ExplosionCompat.registryBuf@0	(Lnet/minecraft/network/RegistryFriendlyByteBuf;)V
+net/minecraft/network/protocol/game/ClientboundExplodePacket	<init>	(Lnet/minecraft/network/FriendlyByteBuf;)V	=args	ExplosionCompat.registryBuf@0	(Lnet/minecraft/network/RegistryFriendlyByteBuf;)V
+# ProjectileImpactEvent.ImpactResult (an enum of Forge 1.20.1) is the migrate class LegacyImpactResult (mc-classes.tsv); handlers set it per event, a copy of the arrow tick reads it back
+net/neoforged/neoforge/event/EventHooks	onProjectileImpactResultNullable	(Lnet/minecraft/world/entity/projectile/Projectile;Lnet/minecraft/world/phys/HitResult;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyImpactResult;	ImpactCompat	impactResultNullable	-
+net/neoforged/neoforge/event/entity/ProjectileImpactEvent	setImpactResult	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyImpactResult;)V	ImpactCompat	setImpactResult	-
+net/neoforged/neoforge/event/entity/ProjectileImpactEvent	getImpactResult	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyImpactResult;	ImpactCompat	getImpactResult	-
 net/minecraft/client/gui/screens/advancements/AdvancementWidget	$get$advancement	()Lnet/minecraft/advancements/AdvancementHolder;	RoundCompat	widgetAdvancement	-
