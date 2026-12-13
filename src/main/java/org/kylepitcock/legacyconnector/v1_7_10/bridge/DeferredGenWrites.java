@@ -497,7 +497,6 @@ public final class DeferredGenWrites {
     }
 
     private static void restore(ServerLevel level) {
-        if ("false".equals(System.getenv("LEGACYCONNECTOR_DEFERRED_RESTORE"))) return; // for comparisons
         try {
             var f = file(level);
             if (!java.nio.file.Files.exists(f)) return;

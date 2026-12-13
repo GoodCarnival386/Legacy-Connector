@@ -30,7 +30,6 @@ How they behave:
 | `legacyconnector.debugIcons` | string | `unset` | runtime | 1.7.10: logs icon lookups of block classes whose name contains this text. |
 | `legacyconnector.debugItemBounds` | flag | `false` | runtime | Logs the inventory bounds of each block item handler once (also on with the LC_DEBUG environment variable). |
 | `legacyconnector.debugItems` | string | `unset` | runtime | 1.12.2: any value logs the mod items registered at start. |
-| `legacyconnector.deferredGenApply` | toggle | `true` | runtime | false: blocks a legacy generator writes past its generation region wait for the chunk load instead of being placed while the target chunk generates (the old behaviour; for comparing). |
 | `legacyconnector.dumpPacks` | string | `unset` | runtime | A folder, or true for .legacyconnector/pack-dump: every generated resource and data pack is written there when built (wins over debug.dumpPacks in legacyconnector.properties). |
 | `legacyconnector.dumpQuads` | flag | `false` | runtime | Dumps the quads captured from legacy block renderers. |
 | `legacyconnector.earlyChunkLoad` | toggle | `true` | runtime | false: the legacy ChunkEvent.Load of a chunk is posted only when the chunk is promoted to a full chunk (after its decoration) instead of before the decoration of it and its neighbours, as 1.12.2 and 1.7.10 did (for comparing). |
