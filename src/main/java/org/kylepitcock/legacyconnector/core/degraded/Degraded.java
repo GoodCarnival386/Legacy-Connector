@@ -38,7 +38,22 @@ public final class Degraded {
     public static final String OTHER = "(other)";
     public static final String FILE = "legacyconnector-degraded.txt";
 
-    /** What kind of degradation; {@link #label} is the heading of the summary. */
+    /** The ledgers of the runtime diagnostics: each can be switched off with {@code diag.<name>} in {@code legacyconnector.properties}. */
+    public enum Ledger {
+        SWALLOWED("swallowed"), CENSUS("census"), WORLDGEN("worldgen"), RENDER("render");
+
+        public final String configName;
+
+        Ledger(String configName) {
+            this.configName = configName;
+        }
+    }
+
+    /**
+     * What kind of degradation; {@link #label} is the heading of the summary. Categories of a {@link Ledger} are the runtime diagnostics
+     * ledgers (default on, near-zero cost): they log at most {@code logLimit} lines in total (the rest is only in the report) and keep the
+     * stack of the first occurrence of each key.
+     */
     public enum Category {
         ASSET_CAP("asset generation cap hit"),
         ASSET_FALLBACK("asset fell back to a default"),
@@ -48,12 +63,44 @@ public final class Degraded {
         LEGACY_CALL("legacy call failed (fallback used)"),
         SOFT_LINK("member missing in 1.21.1 answered by a stand-in (default / no-op / thrown)"),
         ID_CONFLICT("numeric id taken by another legacy mod (moved to a free id)"),
-        OTHER("other");
+        OTHER("other"),
+        // ledger 1: swallowed failures (the site logs a throttled line itself; the ledger adds count, first stack and mod)
+        SWALLOWED("exception swallowed by the layer (count, first stack)", Ledger.SWALLOWED, 0),
+        // ledger 2: runtime stub and miss census
+        STUB_HIT("call reached a stub or default return of the legacy API", Ledger.CENSUS, 3),
+        MISS_REFLECTION("reflection lookup by name that found nothing", Ledger.CENSUS, 3),
+        MISS_CLASS("legacy class lookup by name of an absent class", Ledger.CENSUS, 3),
+        MISS_NAME("lookup of an absent block, item, entity, sound, fluid or ore name", Ledger.CENSUS, 3),
+        EVENT_NEVER_POSTED("legacy event with subscribers that the layer never posted", Ledger.CENSUS, 0),
+        PACKET_DROPPED("legacy network packet dropped", Ledger.CENSUS, 3),
+        // ledger 3: world generation and spawn audit
+        GEN_WRITE("world generation: block writes applied, deferred or dropped", Ledger.WORLDGEN, 3),
+        GEN_TILE("world generation: tile entities attached or lost", Ledger.WORLDGEN, 3),
+        GEN_ENTITY("world generation: entities spawned or rejected", Ledger.WORLDGEN, 3),
+        GEN_FEATURE("world generation: generators and structures registered and run", Ledger.WORLDGEN, 3),
+        SPAWN_AUDIT("entity spawn attempts and rejections by rule", Ledger.WORLDGEN, 3),
+        // ledger 4: render audit
+        RENDER_EMPTY("renderer drew nothing (no vertices) on its first frames", Ledger.RENDER, 3),
+        RENDER_TEXTURE("renderer drew with a missing texture or an all-zero colour", Ledger.RENDER, 3),
+        MODEL_EMPTY("baked model with no quads or a missing texture", Ledger.RENDER, 3),
+        GL_IGNORED("legacy GL call the GL shim ignores", Ledger.RENDER, 3),
+        SHADER("legacy shader program problem (compile, link, uniform, sampler)", Ledger.RENDER, 3);
 
         public final String label;
+        /** The ledger this category belongs to, or null for the older, always-on categories. */
+        public final Ledger ledger;
+        /** Most log lines this category prints in a session (older categories: unlimited, one per key). */
+        public final int logLimit;
+        final java.util.concurrent.atomic.AtomicInteger logged = new java.util.concurrent.atomic.AtomicInteger();
 
         Category(String label) {
+            this(label, null, Integer.MAX_VALUE);
+        }
+
+        Category(String label, Ledger ledger, int logLimit) {
             this.label = label;
+            this.ledger = ledger;
+            this.logLimit = logLimit;
         }
     }
 
@@ -62,6 +109,8 @@ public final class Degraded {
         public final String key;
         public final String message;
         final AtomicLong count = new AtomicLong();
+        /** The short stack of the first occurrence (ledger categories), or empty. */
+        volatile String detail = "";
 
         Entry(String key, String message) {
             this.key = key;
@@ -70,6 +119,10 @@ public final class Degraded {
 
         public long count() {
             return count.get();
+        }
+
+        public String detail() {
+            return detail;
         }
     }
 
@@ -111,8 +164,17 @@ public final class Degraded {
     }
 
     private static void record(Category category, String owner, String key, Supplier<String> message, boolean warn) {
+        record(category, owner, key, message, warn, 1, null);
+    }
+
+    /**
+     * The one write path. {@code weight} occurrences are added; {@code thrown} (may be null) gives the first-occurrence stack, otherwise a
+     * ledger category captures the caller's stack (first occurrence only).
+     */
+    private static void record(Category category, String owner, String key, Supplier<String> message, boolean warn, long weight, Throwable thrown) {
         try {
             if (category == null || key == null) return;
+            if (category.ledger != null && !LedgerSwitches.enabled(category.ledger)) return;
             if (owner == null) owner = OTHER;
             ConcurrentHashMap<String, Cell> owners = BY_CATEGORY[category.ordinal()];
             Cell cell = owners.get(owner);
@@ -122,29 +184,76 @@ public final class Degraded {
             }
             Entry e = cell.entries.get(key);
             if (e != null) {
-                e.count.incrementAndGet();
+                e.count.addAndGet(weight);
                 return;
             }
             if (cell.entries.size() >= MAX_KEYS_PER_OWNER) {
-                cell.overflow.incrementAndGet();
+                cell.overflow.addAndGet(weight);
                 return;
             }
             String text = message == null ? "" : message.get();
             Entry fresh = new Entry(key, text == null ? "" : text);
+            if (category.ledger != null) fresh.detail = thrown != null ? stackOf(thrown) : callerStack();
             Entry prior = cell.entries.putIfAbsent(key, fresh);
             if (prior != null) {
-                prior.count.incrementAndGet();
+                prior.count.addAndGet(weight);
                 return;
             }
-            fresh.count.incrementAndGet();
-            if (!quiet) {
+            fresh.count.addAndGet(weight);
+            if (!quiet && category.logLimit > 0 && (category.ledger == null || category.logged.incrementAndGet() <= category.logLimit)) {
                 String tag = category.name().toLowerCase(java.util.Locale.ROOT);
-                if (warn) LOG.warn("[{}] {}: {} ({})", tag, owner, fresh.message, key);
-                else LOG.info("[{}] {}: {} ({})", tag, owner, fresh.message, key);
+                String more = category.ledger != null && category.logged.get() == category.logLimit ? " [further " + tag + " entries only in " + FILE + "]" : "";
+                if (warn) LOG.warn("[{}] {}: {} ({}){}", tag, owner, fresh.message, key, more);
+                else LOG.info("[{}] {}: {} ({}){}", tag, owner, fresh.message, key, more);
             }
         } catch (RuntimeException ignored) {
             // the reporting channel must never break the caller
         }
+    }
+
+    /** Frames kept of the first occurrence's stack. */
+    static final int STACK_FRAMES = 8;
+
+    static String stackOf(Throwable t) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(t.toString());
+        StackTraceElement[] st = t.getStackTrace();
+        for (int i = 0; i < st.length && i < STACK_FRAMES; i++) sb.append("\n  at ").append(st[i]);
+        if (st.length > STACK_FRAMES) sb.append("\n  ... ").append(st.length - STACK_FRAMES).append(" more");
+        Throwable c = t.getCause();
+        if (c != null && c != t) {
+            sb.append("\n  caused by ").append(c);
+            StackTraceElement[] cs = c.getStackTrace();
+            if (cs.length > 0) sb.append("\n  at ").append(cs[0]);
+        }
+        return sb.toString();
+    }
+
+    /** The first frames of the current stack that are not this package's (first occurrence of a key only). */
+    static String callerStack() {
+        StackTraceElement[] st = Thread.currentThread().getStackTrace();
+        StringBuilder sb = new StringBuilder();
+        int n = 0;
+        for (StackTraceElement f : st) {
+            String c = f.getClassName();
+            if (c.startsWith("java.lang.Thread") || c.startsWith("org.kylepitcock.legacyconnector.core.degraded.")) continue;
+            sb.append(n == 0 ? "  at " : "\n  at ").append(f);
+            if (++n >= STACK_FRAMES) break;
+        }
+        return sb.toString();
+    }
+
+    /**
+     * A swallowed or reported exception: counted per (category, owner, key); the first occurrence keeps the exception and its short
+     * stack. Never throws; the message is the exception's.
+     */
+    public static void thrown(Category category, String owner, String key, Throwable t) {
+        record(category, owner, key, t == null ? () -> "" : t::toString, true, 1, t);
+    }
+
+    /** Adds {@code n} occurrences (counters of the audits); the message is built on the first occurrence only. */
+    public static void add(Category category, String owner, String key, long n, Supplier<String> message) {
+        record(category, owner, key, message, false, n, null);
     }
 
     /** True when this exact event was noted before (cheap check to skip building an expensive message). */
@@ -176,6 +285,8 @@ public final class Degraded {
     /** Clears everything and restores logging (tests). */
     public static void reset() {
         for (var owners : BY_CATEGORY) owners.clear();
+        Ledgers.reset();
+        for (Category c : Category.values()) c.logged.set(0);
         fileOverride = null;
         quiet = false;
     }
@@ -193,6 +304,11 @@ public final class Degraded {
      * list when nothing was noted.
      */
     public static List<String> summaryLines(int perCategory) {
+        return summaryLines(perCategory, false);
+    }
+
+    /** As {@link #summaryLines(int)}; {@code detail} adds the first-occurrence stack of ledger entries under each key. */
+    public static List<String> summaryLines(int perCategory, boolean detail) {
         TreeMap<String, TreeMap<Category, Cell>> byOwner = new TreeMap<>();
         for (Category c : Category.values()) {
             for (Map.Entry<String, Cell> e : BY_CATEGORY[c.ordinal()].entrySet()) {
@@ -215,6 +331,7 @@ public final class Degraded {
                 for (Entry e : sorted) {
                     if (shown++ >= perCategory) break;
                     out.add("      " + e.key + " x" + e.count() + (e.message.isEmpty() ? "" : ": " + oneLine(e.message)));
+                    if (detail && !e.detail.isEmpty()) for (String d : e.detail.split("\n")) out.add("          " + d);
                 }
                 long more = (long) sorted.size() - Math.min(perCategory, sorted.size()) + cell.overflow.get();
                 if (more > 0) out.add("      ...(+" + more + " more)");
@@ -262,9 +379,10 @@ public final class Degraded {
     /** Rewrites the file with the full summary. Never throws. */
     public static synchronized void writeFile(String phase) {
         try {
+            Ledgers.flush();
             Path p = file();
             if (p == null) return;
-            List<String> lines = summaryLines(Integer.MAX_VALUE / 2);
+            List<String> lines = summaryLines(Integer.MAX_VALUE / 2, true);
             if (lines.isEmpty()) lines = List.of("Degraded behaviour: none noted (" + phase + ")");
             if (p.getParent() != null) Files.createDirectories(p.getParent());
             Files.write(p, lines, StandardCharsets.UTF_8);

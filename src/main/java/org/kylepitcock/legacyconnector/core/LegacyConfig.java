@@ -145,6 +145,14 @@ public final class LegacyConfig {
             bridges.cofhEnergy.enabled = true
             bridges.patchouli.enabled = true
 
+            # Runtime diagnostics ledgers (counters and first-occurrence records written to logs/legacyconnector-degraded.txt and the bug
+            # report bundle; near-zero cost; see docs/wiki/Diagnostics.md). diag.ledgers = false turns all off; each can be set alone.
+            diag.ledgers = true
+            diag.swallowed = true
+            diag.census = true
+            diag.worldgen = true
+            diag.render = true
+
             # Performance. perf.* switches of Legacy Connector's own work are on by default (they change nothing but its speed);
             # see docs/wiki/Performance.md.
             # The generated legacy data and asset packs are not built when the game only reads their metadata (once per pack scan).
@@ -334,6 +342,11 @@ public final class LegacyConfig {
     private static String string(String key, String fallback) {
         String v = values().getProperty(key);
         return v == null || v.isBlank() ? fallback : v.trim();
+    }
+
+    /** {@code diag.<ledger>} (on; {@code diag.ledgers = false} switches every diagnostics ledger off): see {@code Degraded.Ledger}. */
+    public static boolean diagLedger(String name) {
+        return bool("diag." + name, bool("diag.ledgers", true));
     }
 
     /** {@code legacy.deepWorld1122} (on): 1.12.2 code can access blocks below y=0 (see World.isOutsideBuildHeight). */
