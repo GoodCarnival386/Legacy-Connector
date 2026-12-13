@@ -278,6 +278,12 @@ public final class JavaCompatRedirects {
         staticToStatic("org/lwjgl/opengl/GL33", "glVertexAttribDivisor", "(II)V", gl, "glVertexAttribDivisor");
         staticToStatic("org/lwjgl/opengl/ARBInstancedArrays", "glVertexAttribDivisorARB", "(II)V", gl, "glVertexAttribDivisor");
         staticToStatic("org/lwjgl/opengl/GL31", "glDrawArraysInstanced", "(IIII)V", gl, "glDrawArraysInstanced");
+        staticToStatic("org/lwjgl/opengl/GL31", "glDrawElementsInstanced", "(IIIJI)V", gl, "glDrawElementsInstanced");
+        staticToStatic("org/lwjgl/opengl/ARBDrawInstanced", "glDrawElementsInstancedARB", "(IIIJI)V", gl, "glDrawElementsInstanced");
+        staticToStatic(gl20, "glVertexAttrib4f", "(IFFFF)V", gl, "glVertexAttrib4f");
+        staticToStatic(gl20, "glVertexAttrib3f", "(IFFF)V", gl, "glVertexAttrib3f");
+        staticToStatic(gl20, "glVertexAttrib2f", "(IFF)V", gl, "glVertexAttrib2f");
+        staticToStatic(gl20, "glVertexAttrib1f", "(IF)V", gl, "glVertexAttrib1f");
         staticToStatic("org/lwjgl/opengl/ARBDrawInstanced", "glDrawArraysInstancedARB", "(IIII)V", gl, "glDrawArraysInstanced");
         staticToStatic("org/lwjgl/opengl/EXTFramebufferObject", "glCheckFramebufferStatusEXT", "(I)I", gl, "glCheckFramebufferStatusEXT");
         staticToStatic("org/lwjgl/opengl/ARBVertexArrayObject", "glGenVertexArrays", "()I", gl, "glGenVertexArraysARB");

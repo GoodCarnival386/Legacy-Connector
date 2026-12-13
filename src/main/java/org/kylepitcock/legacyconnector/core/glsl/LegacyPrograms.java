@@ -350,6 +350,7 @@ public final class LegacyPrograms {
     }
 
     private static void closeInstances(Program p) {
+        LegacyProgramTypes.forget(p.id);
         List<LegacyProgramShader> old;
         synchronized (p) {
             old = new ArrayList<>(p.instances.values());
@@ -397,6 +398,12 @@ public final class LegacyPrograms {
     /** Marks that geometry was started with {@code p}: a later uniform change draws that geometry first. */
     public static void geometryWith(Program p) {
         p.geometryPending = true;
+    }
+
+    /** Fixed-function state a bound program reads changes: geometry batched with the old state is drawn first. */
+    public static void stateAboutToChange() {
+        Program p = current;
+        if (p != null) beforeStateChange(p);
     }
 
     private static void beforeStateChange(Program p) {
