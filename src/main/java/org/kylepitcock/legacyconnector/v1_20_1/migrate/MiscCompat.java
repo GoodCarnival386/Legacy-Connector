@@ -561,6 +561,77 @@ public final class MiscCompat {
         return registerLate(registry, ResourceLocation.parse(name), value);
     }
 
+    /** A 1.20.1 state's values ({@code ImmutableMap}) as the map a 1.21.1 state is built with (custom {@code BlockState}/{@code FluidState} constructors). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap stateValueMap(com.google.common.collect.ImmutableMap values) {
+        return values == null ? null : new it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap(values);
+    }
+
+    /** The values a 1.21.1 {@code StateDefinition.Factory} is called with, as the {@code ImmutableMap} a 1.20.1 state constructor takes. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static com.google.common.collect.ImmutableMap immutableStateValues(it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap values) {
+        return values == null ? null : com.google.common.collect.ImmutableMap.copyOf((java.util.Map) values);
+    }
+
+    private static volatile java.lang.reflect.Field locationBlock;
+
+    /** {@code LocationPredicate.Builder.setBlock(BlockPredicate)}: 1.21.1 takes a builder; the built predicate goes into the builder's block slot. */
+    public static net.minecraft.advancements.critereon.LocationPredicate.Builder locationSetBlock(net.minecraft.advancements.critereon.LocationPredicate.Builder builder,
+            net.minecraft.advancements.critereon.BlockPredicate predicate) {
+        try {
+            java.lang.reflect.Field field = locationBlock;
+            if (field == null) {
+                field = net.minecraft.advancements.critereon.LocationPredicate.Builder.class.getDeclaredField("block");
+                field.setAccessible(true);
+                locationBlock = field;
+            }
+            field.set(builder, java.util.Optional.ofNullable(predicate));
+            return builder;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot set the block predicate of a location predicate", e);
+        }
+    }
+
+    /** {@code new AbstractPackResources(name, isBuiltin)} (a mod's pack class calling the 1.20.1 super constructor): the pack's location info. */
+    public static net.minecraft.server.packs.PackLocationInfo packLocation(String name, boolean builtin) {
+        return new net.minecraft.server.packs.PackLocationInfo(name, net.minecraft.network.chat.Component.literal(name),
+                builtin ? net.minecraft.server.packs.repository.PackSource.BUILT_IN : net.minecraft.server.packs.repository.PackSource.DEFAULT, java.util.Optional.empty());
+    }
+
+    /** {@code Ingredient.valueFromJson(JsonObject)}: {@code {"item": id}} or {@code {"tag": id}} through the 1.21.1 value codec. */
+    public static net.minecraft.world.item.crafting.Ingredient.Value ingredientValueFromJson(com.google.gson.JsonObject json) {
+        return net.minecraft.world.item.crafting.Ingredient.Value.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json)
+                .getOrThrow(com.google.gson.JsonParseException::new);
+    }
+
+    private static volatile java.lang.reflect.Field serializerIds;
+
+    /**
+     * {@code EntityDataSerializers.registerSerializer(serializer)} from mod code (usually a static initializer). Forge 1.20.1 added the serializer to the vanilla
+     * id map (ids below 256, synced by registration order like vanilla's); NeoForge 1.21.1 throws for any caller outside the class ("must be registered to
+     * NeoForgeRegistries.ENTITY_DATA_SERIALIZERS"), which killed the mod's class initialisation. The serializer goes to the same vanilla map Forge used;
+     * NeoForge's id lookups ({@code CommonHooks.getSerializerId/getSerializer}) read that map first. A serializer already known is not added twice.
+     */
+    @SuppressWarnings("unchecked")
+    public static void registerEntityDataSerializer(net.minecraft.network.syncher.EntityDataSerializer<?> serializer) {
+        if (serializer == null) return;
+        try {
+            java.lang.reflect.Field field = serializerIds;
+            if (field == null) {
+                field = net.minecraft.network.syncher.EntityDataSerializers.class.getDeclaredField("SERIALIZERS");
+                field.setAccessible(true);
+                serializerIds = field;
+            }
+            var ids = (net.minecraft.util.CrudeIncrementalIntIdentityHashBiMap<net.minecraft.network.syncher.EntityDataSerializer<?>>) field.get(null);
+            synchronized (ids) {
+                if (ids.getId(serializer) != -1) return;
+                if (ids.add(serializer) >= 256) throw new IllegalStateException("Vanilla DataSerializer ID limit exceeded");
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot add a legacy entity data serializer", e);
+        }
+    }
+
     /** {@code StructureType.register(name, codec)} (private in vanilla; mods open it with an access transformer): the codec becomes the type's MapCodec. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static net.minecraft.world.level.levelgen.structure.StructureType registerStructureType(String name, com.mojang.serialization.Codec codec) {

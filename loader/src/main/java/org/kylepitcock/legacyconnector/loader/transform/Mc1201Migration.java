@@ -801,19 +801,36 @@ public final class Mc1201Migration {
             a.visitTypeInsn(Opcodes.NEW, impl.getOwner());
             a.visitInsn(Opcodes.DUP);
         }
+        // the parameters the implementation takes (receiver first for an instance method): an erased interface (StateDefinition.Factory's Object owner)
+        // leaves a value typed by the interface, which the metafactory used to cast to the implementation's type; the adapter has to do the same
+        Type[] implArgs = Type.getArgumentTypes(impl.getDesc());
+        if (impl.getTag() != Opcodes.H_INVOKESTATIC && impl.getTag() != Opcodes.H_NEWINVOKESPECIAL) {
+            Type[] withReceiver = new Type[implArgs.length + 1];
+            withReceiver[0] = Type.getObjectType(impl.getOwner());
+            System.arraycopy(implArgs, 0, withReceiver, 1, implArgs.length);
+            implArgs = withReceiver;
+        }
         int slot = 0;
         for (Type ct : captured) { a.visitVarInsn(ct.getOpcode(Opcodes.ILOAD), slot); slot += ct.getSize(); }
         for (int i = 0; i < newParams.length; i++) {
             a.visitVarInsn(newParams[i].getOpcode(Opcodes.ILOAD), slot);
             slot += newParams[i].getSize();
             String cv = i < conv.length ? conv[i] : "-";
+            Type onStack = newParams[i];
             if (cv.equals("-") && !newParams[i].equals(oldParams[i]) && oldParams[i].getSort() == Type.OBJECT) {
                 a.visitTypeInsn(Opcodes.CHECKCAST, oldParams[i].getInternalName());   // the interface is generic now: the impl keeps its own type
+                onStack = oldParams[i];
             }
             if (!cv.equals("-")) {
                 int dot = cv.lastIndexOf('.');
                 a.visitMethodInsn(Opcodes.INVOKESTATIC, "org/kylepitcock/legacyconnector/v1_20_1/migrate/" + cv.substring(0, dot), cv.substring(dot + 1),
                         "(" + newParams[i].getDescriptor() + ")" + oldParams[i].getDescriptor(), false);
+                onStack = oldParams[i];
+            }
+            int at = captured.length + i;
+            if (at < implArgs.length && (implArgs[at].getSort() == Type.OBJECT || implArgs[at].getSort() == Type.ARRAY) && !implArgs[at].equals(onStack)
+                    && !implArgs[at].getInternalName().equals("java/lang/Object")) {
+                a.visitTypeInsn(Opcodes.CHECKCAST, implArgs[at].getInternalName());
             }
         }
         a.visitMethodInsn(op, impl.getOwner(), impl.getName(), impl.getDesc(), impl.isInterface());
