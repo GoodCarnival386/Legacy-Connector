@@ -64,6 +64,17 @@ public final class Quarantine {
             if (key.contains("dependency") || key.contains("missing")) continue;
             failed.put(id, reason(issue));
         }
+        write(failed);
+    }
+
+    /** Marks one translated mod as failed for the next launch (an attributed error outside the loading issues); no-op for a mod this launch did not load from a jar. */
+    public static synchronized void mark(String modId, String reason) {
+        if (modId == null) return;
+        String text = reason == null ? "" : reason.replaceAll("[\\t\\r\\n]+", " ");
+        write(Map.of(modId, text));
+    }
+
+    private static synchronized void write(Map<String, String> failed) {
         if (failed.isEmpty()) return;
         Path dir = FMLPaths.GAMEDIR.get().resolve(".legacyconnector");
         Map<String, String[]> loaded = loaded(dir.resolve("loaded-1201.tsv"));

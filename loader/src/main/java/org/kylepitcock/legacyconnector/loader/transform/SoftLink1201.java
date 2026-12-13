@@ -68,7 +68,7 @@ public final class SoftLink1201 implements Opcodes {
         List<String> lines() {
             List<String> out = new ArrayList<>();
             for (String c : missingClasses) out.add("Soft link: class " + c.replace('/', '.') + " does not exist in 1.21.1; stand-in throws when used");
-            for (String m : missingMethods) out.add("Soft link: method " + m.replace('/', '.') + " does not exist in 1.21.1; stand-in returns the receiver (fluent methods), does nothing (void or primitive results during construction or registration) or throws when called");
+            for (String m : missingMethods) out.add("Soft link: method " + m.replace('/', '.') + " does not exist in 1.21.1; stand-in returns the receiver (fluent), does nothing (void), answers an empty/zero default (pure query) or throws a named SoftLinkException when called (see Soft link policy)");
             for (String f : missingFields) out.add("Soft link: field " + f.replace('/', '.') + " does not exist in 1.21.1; reads give the default value");
             return out;
         }
@@ -81,6 +81,10 @@ public final class SoftLink1201 implements Opcodes {
             for (String f : missingFields) out.add("field " + f);
             return out;
         }
+
+        /** Counts per treatment, set by {@link SoftLink1201#finishStats}. */
+        final Map<String, Integer> treatments = new java.util.TreeMap<>();
+        final Map<String, List<String>> treatedExamples = new java.util.TreeMap<>();
 
         String summary() {
             return missingClasses.size() + " class(es), " + missingMethods.size() + " method(s), " + missingFields.size() + " field(s) in " + sites + " place(s)";
@@ -250,10 +254,24 @@ public final class SoftLink1201 implements Opcodes {
         for (MethodNode m : node.methods) {
             if (m.instructions == null || m.instructions.size() == 0) continue;
             int c = method(m);
-            if (c > 0) m.maxStack += 3;
+            if (c > 0) {
+                m.maxStack += 3;
+                recordHolders(node, m);
+            }
             changes += c;
         }
         return changes == 0 ? 0 : terminating ? 2 : 1;
+    }
+
+    /** Methods that hold stand-ins ({@code class.name+desc} to the symbols), for the load-path analysis ({@link LoadPath1201}). */
+    final Map<String, Set<String>> holders = new HashMap<>();
+
+    private void recordHolders(ClassNode node, MethodNode m) {
+        for (AbstractInsnNode in = m.instructions.getFirst(); in != null; in = in.getNext()) {
+            if (!(in instanceof MethodInsnNode mi) || !mi.owner.equals(RUNTIME) || !(in.getPrevious() instanceof LdcInsnNode l) || !(l.cst instanceof String sym)) continue;
+            int at = sym.indexOf(" @ ");
+            holders.computeIfAbsent(node.name + "." + m.name + m.desc, k -> new TreeSet<>()).add(at < 0 ? sym : sym.substring(0, at));
+        }
     }
 
     /**
@@ -450,6 +468,12 @@ public final class SoftLink1201 implements Opcodes {
         return call(symbol, desc, receiver, null, false, false);
     }
 
+    /** Copies the per-treatment counts into {@link Stats}; called once after the last class. */
+    void finishStats() {
+        stats.treatments.putAll(treatments);
+        for (var e : treatedSymbols.entrySet()) stats.treatedExamples.put(e.getKey(), e.getValue().stream().limit(5).toList());
+    }
+
     /** The code of a method that runs while the mod constructs itself or registers its content. */
     private static boolean construction(MethodNode m) {
         return m.name.equals("<init>") || m.name.equals("<clinit>") || m.name.startsWith("lambda$static$") || m.name.startsWith("lambda$new$");
@@ -472,19 +496,60 @@ public final class SoftLink1201 implements Opcodes {
     private InsnList call(String symbol, String desc, boolean receiver, String owner, boolean construction, boolean classExists) {
         InsnList l = new InsnList();
         Type r = Type.getReturnType(desc);
+        String name = symbol.substring(symbol.indexOf('.') + 1, symbol.indexOf('(') < 0 ? symbol.length() : symbol.indexOf('('));
         boolean fluent = receiver && classExists && owner != null && r.getSort() == Type.OBJECT && !owner.startsWith("[")
                 && assignable(owner, r.getInternalName(), new HashSet<>());
-        boolean quiet = fluent || (construction && classExists && r.getSort() != Type.OBJECT && r.getSort() != Type.ARRAY);
-        if (quiet) {
-            l.add(new LdcInsnNode(symbol));
-            l.add(new MethodInsnNode(INVOKESTATIC, RUNTIME, "note", "(Ljava/lang/String;)V", false));
-        } else failCall(l, symbol);
+        SoftShape1201.Decision d = SoftShape1201.decide(name, desc, fluent, construction, classExists);
+        String site = symbol + " @ " + (current == null ? "?" : current.name);
+        switch (d.treatment()) {
+            case FLUENT -> stat(site, "fluent");
+            case NOOP -> stat(site, "noop");
+            case DEFAULT -> stat(site, "default");
+            default -> stat(site, "throw");
+        }
+        switch (d.treatment()) {
+            case FLUENT -> runtimeCall(l, "note", symbol);
+            case NOOP -> runtimeCall(l, "noop", site);
+            case DEFAULT -> runtimeCall(l, "defaulted", site);
+            default -> runtimeCall(l, "fail", site);
+        }
         Type[] args = Type.getArgumentTypes(desc);
         for (int i = args.length - 1; i >= 0; i--) l.add(new InsnNode(args[i].getSize() == 2 ? POP2 : POP));
-        if (fluent) return l; // the receiver stays on the stack as the result
+        if (d.treatment() == SoftShape1201.Treatment.FLUENT) return l; // the receiver stays on the stack as the result
         if (receiver) l.add(new InsnNode(POP));
-        if (r.getSort() != Type.VOID) l.add(defaultValue(r));
+        if (r.getSort() == Type.VOID) return l;
+        if (d.treatment() == SoftShape1201.Treatment.DEFAULT) pushAnswer(l, d.answer(), r);
+        else l.add(defaultValue(r));
         return l;
+    }
+
+    /** How many stand-ins each treatment got (the report line and the unit tests). */
+    final Map<String, Integer> treatments = new java.util.TreeMap<>();
+    /** Per treatment: the first symbols, for the report. */
+    final Map<String, Set<String>> treatedSymbols = new java.util.TreeMap<>();
+
+    private void stat(String site, String kind) {
+        String symbol = site.substring(0, site.indexOf(" @ "));
+        if (treatedSymbols.computeIfAbsent(kind, k -> new TreeSet<>()).add(symbol)) treatments.merge(kind, 1, Integer::sum);
+    }
+
+    private static void runtimeCall(InsnList l, String method, String arg) {
+        l.add(new LdcInsnNode(arg));
+        l.add(new MethodInsnNode(INVOKESTATIC, RUNTIME, method, "(Ljava/lang/String;)V", false));
+    }
+
+    private static void pushAnswer(InsnList l, SoftShape1201.Answer a, Type r) {
+        String list = "()Ljava/util/List;";
+        switch (a) {
+            case LIST -> l.add(new MethodInsnNode(INVOKESTATIC, RUNTIME, "emptyList", "()Ljava/util/List;", false));
+            case SET -> l.add(new MethodInsnNode(INVOKESTATIC, RUNTIME, "emptySet", "()Ljava/util/Set;", false));
+            case MAP -> l.add(new MethodInsnNode(INVOKESTATIC, RUNTIME, "emptyMap", "()Ljava/util/Map;", false));
+            case OPTIONAL -> l.add(new MethodInsnNode(INVOKESTATIC, "java/util/Optional", "empty", "()Ljava/util/Optional;", false));
+            case STREAM -> l.add(new MethodInsnNode(INVOKESTATIC, "java/util/stream/Stream", "empty", "()Ljava/util/stream/Stream;", true));
+            case ITERATOR -> l.add(new MethodInsnNode(INVOKESTATIC, "java/util/Collections", "emptyIterator", "()Ljava/util/Iterator;", false));
+            case EMPTY_STRING -> l.add(new LdcInsnNode(""));
+            default -> l.add(defaultValue(r));
+        }
     }
 
     /** {@code throw SoftLink1201Runtime.unresolved(symbol)}: for a constructor call on {@code this}, which cannot be skipped. */
