@@ -203,6 +203,9 @@ public final class LegacyConnector {
             }
         });
         modBus.addListener(LegacyConnector::registerCapabilities);
+        // legacy chunk loader tickets (ForgeChunkManager, all versions) are forced chunks of NeoForge's own manager
+        modBus.addListener(org.kylepitcock.legacyconnector.core.LegacyChunkLoading::register);
+        org.kylepitcock.legacyconnector.core.LegacyChunkLoading.init();
         // Optional: Create's contraption movement checks follow the legacy piston rules (also used by Create Aeronautics).
         if (org.kylepitcock.legacyconnector.core.NativeMods.isLoaded("create")) org.kylepitcock.legacyconnector.compat.create.CreateCompat.init();
         // Optional: the chunks of Sable / Create Aeronautics ships join the legacy lists of loaded chunks and tile entities.
