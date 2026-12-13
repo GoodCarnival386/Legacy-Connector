@@ -208,9 +208,13 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public float entityCollisionReduction;
     protected boolean isInWeb;
     public boolean addedToChunk;
+    @Deprecated
     public int chunkCoordX;
+    @Deprecated
     public int chunkCoordY;
+    @Deprecated
     public int chunkCoordZ;
+    private int mcc$local_chunkCoordX, mcc$local_chunkCoordY, mcc$local_chunkCoordZ;
     public long serverPosX;
     public long serverPosY;
     public long serverPosZ;
@@ -322,10 +326,18 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     public static void mcc$set$posX(Entity e, double v) {
+        if (mcc$ignoreFieldMoves.get() == e) return;
         var m = e.mcc$entity;
         if (m != null) m.setPos(v, m.getY(), m.getZ());
         else e.mcc$local_posX = v;
     }
+
+    /**
+     * The entity whose plain position-field writes are dropped on this thread. 1.12 recomputed posX/posY/posZ from the bounding box in every
+     * move(), so a mod's {@code player.posY += x} in an armor or item tick (Erebus' Water Striders) never moved anyone; here the field is
+     * the real position. Only the bridge that calls such ticks sets this; setPosition and the motion fields are unaffected.
+     */
+    public static final ThreadLocal<Entity> mcc$ignoreFieldMoves = new ThreadLocal<>();
 
     public static double mcc$get$posY(Entity e) {
         var m = e.mcc$entity;
@@ -333,6 +345,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     public static void mcc$set$posY(Entity e, double v) {
+        if (mcc$ignoreFieldMoves.get() == e) return;
         var m = e.mcc$entity;
         if (m != null) m.setPos(m.getX(), v, m.getZ());
         else e.mcc$local_posY = v;
@@ -344,6 +357,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     public static void mcc$set$posZ(Entity e, double v) {
+        if (mcc$ignoreFieldMoves.get() == e) return;
         var m = e.mcc$entity;
         if (m != null) m.setPos(m.getX(), m.getY(), v);
         else e.mcc$local_posZ = v;
@@ -567,6 +581,31 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public static void mcc$set$height(Entity e, float v) {
         e.mcc$local_height = v;
         if (e.mcc$host() != null) e.mcc$host().mcc$setSize(mcc$get$width(e), v);
+    }
+
+    /** The chunk the entity stands in, from its position (1.12 updated these fields as the entity moved; mods read them, Erebus' spawner). */
+    public static int mcc$get$chunkCoordX(Entity e) {
+        return net.minecraft.util.Mth.floor(mcc$get$posX(e)) >> 4;
+    }
+
+    public static void mcc$set$chunkCoordX(Entity e, int v) {
+        e.mcc$local_chunkCoordX = v;
+    }
+
+    public static int mcc$get$chunkCoordY(Entity e) {
+        return net.minecraft.util.Mth.clamp(net.minecraft.util.Mth.floor(mcc$get$posY(e)) >> 4, 0, 15);
+    }
+
+    public static void mcc$set$chunkCoordY(Entity e, int v) {
+        e.mcc$local_chunkCoordY = v;
+    }
+
+    public static int mcc$get$chunkCoordZ(Entity e) {
+        return net.minecraft.util.Mth.floor(mcc$get$posZ(e)) >> 4;
+    }
+
+    public static void mcc$set$chunkCoordZ(Entity e, int v) {
+        e.mcc$local_chunkCoordZ = v;
     }
 
     public static int mcc$get$ticksExisted(Entity e) {
@@ -2462,6 +2501,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         Entity moved = changeDimension(dimension);
         if (moved != null && teleporter != null && !teleporter.isVanilla()) {
             try {
+                var mm = moved.mcc$modern();
+                if (mm != null) legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$loadDestination(mm.level(), mm.getX(), mm.getZ());
                 teleporter.placeEntity(mcc$get$world(moved), moved, yaw);
             } catch (RuntimeException | LinkageError e) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Teleporter {} failed to place {}: {}", teleporter.getClass().getName(),
