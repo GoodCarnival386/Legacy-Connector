@@ -1202,8 +1202,14 @@ public final class Legacy1122BlockCore {
     /** Forge's {@code rotateBlock} for a modern wrench or rotation request: a quarter turn about the vertical axis, done by the mod's own code. */
     @HostOverride
     public BlockState rotate(BlockState state, LevelAccessor level, BlockPos pos, net.minecraft.world.level.block.Rotation rotation) {
-        if (!customRotate || !(level instanceof Level l) || l.isClientSide || rotation == net.minecraft.world.level.block.Rotation.NONE
-                || l.getBlockState(pos).getBlock() != block) return host.mcc$super$rotate(state, level, pos, rotation);
+        // rotate() is a query in the modern game (structure templates, schematics, Create contraptions and Sable ships ask it of virtual levels and of
+        // states that are not at pos); the legacy method mutates the world. Run it only for the real server world, on its thread, for the state that
+        // stands at pos; anything else gets the pure property rotation.
+        if (!customRotate || rotation == net.minecraft.world.level.block.Rotation.NONE || level == null || level.getClass() != ServerLevel.class
+                || !((ServerLevel) level).getServer().isSameThread() || ((ServerLevel) level).getBlockState(pos) != state) {
+            return host.mcc$super$rotate(state, level, pos, rotation);
+        }
+        Level l = (Level) level;
         try {
             World w = world(l);
             EnumFacing axis = facing(rotation == net.minecraft.world.level.block.Rotation.COUNTERCLOCKWISE_90 ? net.minecraft.core.Direction.DOWN : net.minecraft.core.Direction.UP);

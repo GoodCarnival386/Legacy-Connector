@@ -1108,6 +1108,17 @@ public final class BlockBridge {
                 break;
             }
         }
+        if (turned == null && state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.AXIS)
+                && axis != legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.UP
+                && axis != legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.DOWN) {
+            // a log turned about a horizontal axis: upright becomes lying across that axis's perpendicular, lying across it becomes upright
+            var current = state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.AXIS);
+            var about = axis.mcc$modern().getAxis();
+            net.minecraft.core.Direction.Axis next = current == about ? null
+                    : current == net.minecraft.core.Direction.Axis.Y ? (about == net.minecraft.core.Direction.Axis.X ? net.minecraft.core.Direction.Axis.Z
+                            : net.minecraft.core.Direction.Axis.X) : net.minecraft.core.Direction.Axis.Y;
+            if (next != null) turned = state.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.AXIS, next);
+        }
         if (turned == null && (axis == legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.UP
                 || axis == legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.DOWN)) {
             BlockState r = state.rotate(axis == legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.UP
