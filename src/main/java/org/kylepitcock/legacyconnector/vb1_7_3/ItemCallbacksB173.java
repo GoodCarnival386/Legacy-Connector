@@ -142,7 +142,9 @@ final class ItemCallbacksB173 {
             var original = EntityViewsB173.wrap(target);
             try (var minecraft = legacyconnector.vb1_7_3.net.minecraft.client.Minecraft.mcc$context(
                     World.mcc$wrap(target.level()), actor)) {
-                float strength = attacker instanceof Player player ? player.getAttackStrengthScale(0.5F) : 1F;
+                // Beta had no cooldown: combat.legacyAttacks (on) deals the item's whole bonus on every hit
+                float strength = attacker instanceof Player player
+                        ? bonusStrength(org.kylepitcock.legacyconnector.core.LegacyConfig.legacyAttacks(), player.getAttackStrengthScale(0.5F)) : 1F;
                 // Native Player.attack invokes this after cooldown scaling and before critical damage.
                 // Add only the legacy item's contribution; retain native attributes and enchantments.
                 return attackDamageBonus(legacy, original, strength);
@@ -153,10 +155,13 @@ final class ItemCallbacksB173 {
         } finally { EntityViewsB173.flush(); BlockEntityViewsB173.flush(); }
     }
 
+    /** The attack strength the item's damage bonus is scaled with: always full with {@code combat.legacyAttacks} (Beta had no cooldown). */
+    static float bonusStrength(boolean legacyAttacks, float nativeStrength) {
+        return legacyAttacks ? 1F : nativeStrength;
+    }
+
     static float attackDamageBonus(legacyconnector.vb1_7_3.net.minecraft.item.Item item,
             legacyconnector.vb1_7_3.net.minecraft.entity.Entity target, float strength) {
-        // Beta had no cooldown: combat.legacyAttacks (on) deals the item's whole bonus on every hit
-        if (org.kylepitcock.legacyconnector.core.LegacyConfig.legacyAttacks()) strength = 1F;
         return (item.getAttackDamage(target) - 1F) * (0.2F + strength * strength * 0.8F);
     }
 
