@@ -118,10 +118,13 @@ public class ForgeChunkManager {
                     forced.put(pair, t);
                 }
                 if (migrate) mcc$setForced(level, pair.chunkXPos, pair.chunkZPos, false); // an older layer kept it in the vanilla list
+                // Forge had the chunks of a saved ticket loaded when the mod's callback ran (its tile entity is read there)
+                level.getChunk(pair.chunkXPos, pair.chunkZPos);
                 org.kylepitcock.legacyconnector.core.LegacyChunkLoading.force(level, t.id, pair.chunkXPos, pair.chunkZPos, true);
             }
             byMod.computeIfAbsent(mod, k -> new java.util.ArrayList<>()).add(t);
         }
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/ChunkLoading").info("Restoring chunk loading tickets of {} (callbacks: {})", byMod.keySet(), CALLBACKS.keySet());
         for (var entry : byMod.entrySet()) {
             LoadingCallback callback = CALLBACKS.get(entry.getKey());
             java.util.List<Ticket> tickets = entry.getValue();
