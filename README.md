@@ -284,7 +284,7 @@ The full technical documentation starts at the [wiki home](docs/wiki/Home.md).
 
 ## AI disclosure
 
-I build most of this project with [Claude Code](https://claude.com/claude-code), Anthropic's AI coding agent: I decide what gets worked
+I build most of this project with [Claude Code](https://claude.com/claude-code): I decide what gets worked
 on, and it writes most of the code, tests and documentation. Many replies in the issue tracker are written by it too; those end with
 "(Written by Claude Code)". Fixes are often made from the code and your logs instead of by playing, so each reply says what was actually
 tested and what was not. Contributions from other people are listed under Credits.
