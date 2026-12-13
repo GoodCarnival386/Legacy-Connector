@@ -107,3 +107,16 @@ Done: #504 (fixed, server-run), #311 (no layer defect, commented).
 
 - Later on 2026-12-12: two feature workers started: generic player-class-swap coremod support (#336, replaces the Galacticraft compat class) and legacy shader programs (GLSL 120 translator, real programs; #470, #316, #114).
 - #517 (Terramity guidebook recipe and seven advancements, Patchouli component) added to the 1.20.1 leftovers worker on the owner's request.
+
+## Evening run (2026-12-12, after the afternoon workers were stopped at about 16:06)
+All committed worker work was merged (master 911b4b2e4). New since the afternoon: #520 Aquatic Abyss (new issue), reporter retests on #513 (softlock on the
+loading screen), #324 (only the "Better than Iron" achievement left), #370 (z-fighting below y=62/63, clouds follow FOV), #112 (reporter confirms the fix).
+Seven workers [running]:
+- n1 1.20.1 crashes: #513, #517/#509, #486 (notes `worker-n1-2026-12-12.md`).
+- n2 1.20.1 leftovers: owed server run of #483/#479/#519, then #511, #303, #320, #309 (`worker-n2-2026-12-12.md`).
+- n3 1.7.10 behaviour: #520, #324 achievement, #516 points 10 and 3 (`worker-n3-2026-12-12.md`).
+- 1.7.10 rendering, code only: #370, #103, #308, #105, #268, #147 (`worker-k-2026-12-12.md`).
+- Legacy shader programs + 1.12.2 rendering, client A: shader leftovers and the GL check (#470, #316/#252, #114), then queue L, #518, #501.
+- Client B: #184/#178, #183, #151/#132 (`worker-f2-2026-12-12.md`).
+- Coremod improvements: leftovers of the player swap and coremod gaps workers (`worker-coremod-gaps-2026-12-12.md`).
+Not assigned tonight: server leftovers of queue G (#293 1.12.2, #233, #383, #342, #289/#345, #295), #143, #312 and the #323 model (need a client), #245.
