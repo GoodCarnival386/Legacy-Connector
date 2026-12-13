@@ -110,6 +110,7 @@ public final class EntityBridge {
 
     public static Entity wrap(net.minecraft.world.entity.Entity modern) {
         if (modern == null) return null;
+        if (modern instanceof org.kylepitcock.legacyconnector.core.host.LegacyPartEntity part && part.legacy() instanceof Entity legacy) return legacy;
         // perf.entityViewCache: the view kept on the entity (wrapped for every legacy event and callback of every entity each tick);
         // VIEWS stays the record of all views (saving, sweeping), the field only mirrors it
         if (org.kylepitcock.legacyconnector.core.perf.Perf.ENTITY_VIEW_CACHE
@@ -249,6 +250,12 @@ public final class EntityBridge {
                 if (!e.isRemoved() && sl.getEntity(e.getUUID()) == null) sl.addFreshEntity(e);
             });
             return true;
+        }
+        // 1.7.10 took a second entity with a UUID already in the world (a copy rebuilt from saved NBT next to its original: captured,
+        // cloned or moved mobs); the modern level refuses it and the entity is lost. The copy gets a UUID of its own, as spawn eggs do.
+        if (target instanceof ServerLevel sl) {
+            var same = sl.getEntity(entity.mcc$entity.getUUID());
+            if (same != null && same != entity.mcc$entity && !same.isRemoved()) entity.mcc$entity.setUUID(java.util.UUID.randomUUID());
         }
         boolean added = target.addFreshEntity(entity.mcc$entity);
         if (added && target instanceof net.minecraft.world.level.WorldGenLevel region && !(target instanceof ServerLevel)) {

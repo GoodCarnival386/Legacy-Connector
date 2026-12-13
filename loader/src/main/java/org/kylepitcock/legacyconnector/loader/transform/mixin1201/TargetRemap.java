@@ -80,6 +80,20 @@ public final class TargetRemap {
             return flag("retNew=");
         }
 
+        /**
+         * {@code breakAt=<call>}: what the old target's boolean result decided ("the item broke", the caller then removed it) the new target does itself, at that
+         * call ({@code Lnet/minecraft/world/item/ItemStack;shrink(I)V}). A TAIL / RETURN handler of the old target runs just before it with the answer {@code true}
+         * preset; answering {@code false} skips the call and the rest of the target, as the old caller skipped it.
+         */
+        public String breakAt() {
+            return flag("breakAt=");
+        }
+
+        /** The old parameters were supertypes of the new ones ({@code FriendlyByteBuf} became {@code RegistryFriendlyByteBuf}): the new argument is passed as it is. */
+        public boolean narrowed() {
+            return flags.contains("narrowed");
+        }
+
         private String flag(String prefix) {
             for (String f : flags) if (f.startsWith(prefix)) return f.substring(prefix.length());
             return null;
@@ -89,6 +103,26 @@ public final class TargetRemap {
     private static final Map<String, Entry> METHODS = new HashMap<>();
     private static final Map<String, String[]> AT = new HashMap<>();
     private static final Map<String, String> RENAMED = new HashMap<>();
+    /** {@code E} rows: methods the layer's own mixins put back on a 1.21.1 class ("owner.name" to "desc" or "desc static"). */
+    private static final Map<String, List<String>> EMULATED = new HashMap<>();
+
+    /**
+     * Descriptors of {@code owner.name} that the layer's mixins add to the 1.21.1 class ({@code E} rows: 1.20.1 methods 1.21.1 removed, put back so that mods'
+     * injections into them still have a target); empty when none.
+     */
+    public static synchronized List<String> emulated(String owner, String name) {
+        load();
+        List<String> out = new ArrayList<>();
+        for (String d : EMULATED.getOrDefault(owner + "." + name, List.of())) out.add(d.split(" ")[0]);
+        return out;
+    }
+
+    /** True/false when {@code owner.name+desc} is an emulated method (static or not), null when it is not one. */
+    public static synchronized Boolean emulatedStatic(String owner, String name, String desc) {
+        load();
+        for (String d : EMULATED.getOrDefault(owner + "." + name, List.of())) if (d.split(" ")[0].equals(desc)) return d.endsWith(" static");
+        return null;
+    }
 
     /** The 1.21.1 name of a method 1.21.1 renamed ({@code R} rows), else {@code name}. */
     public static synchronized String renamed(String owner, String name) {
@@ -124,6 +158,10 @@ public final class TargetRemap {
                 String[] f = line.split("\t", -1);
                 if (f[0].equals("R") && f.length >= 4) {
                     RENAMED.put(f[1] + "." + f[2], f[3].trim());
+                    continue;
+                }
+                if (f[0].equals("E") && f.length >= 4) {
+                    EMULATED.computeIfAbsent(f[1] + "." + f[2], k -> new ArrayList<>()).add(f[3].trim() + (f.length > 4 && f[4].trim().equals("static") ? " static" : ""));
                     continue;
                 }
                 if (f.length < 6) continue;
@@ -214,6 +252,8 @@ public final class TargetRemap {
         boolean wrapperStatic = isStatic && !e.instance();
         boolean convert = e.returnConverted();
         boolean adapt = e.valueAdapted() && !convert;
+        // the old boolean result moved into the new target: a handler at its end runs where the new target acts on it
+        boolean atBreak = convert && e.breakAt() != null && atEnd(annotation);
         List<Type> wrapperArgs = new ArrayList<>(List.of(newArgs));
         wrapperArgs.add(convert ? Type.getObjectType(CALLBACK_INFO) : ha[cb]);
         String desc = Type.getMethodDescriptor(Type.VOID_TYPE, wrapperArgs.toArray(new Type[0]));
@@ -231,7 +271,7 @@ public final class TargetRemap {
         int cirSlot = slot + 1;
         if (convert) {
             il.add(new VarInsnNode(Opcodes.ALOAD, slots[newArgs.length]));
-            il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER_PACKAGE + "MixinTargetCompat", "returnableOf", "(L" + CALLBACK_INFO + ";)L" + CALLBACK_INFO_RETURNABLE + ";", false));
+            il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER_PACKAGE + "MixinTargetCompat", atBreak ? "returnableBreaking" : "returnableOf", "(L" + CALLBACK_INFO + ";)L" + CALLBACK_INFO_RETURNABLE + ";", false));
             il.add(new VarInsnNode(Opcodes.ASTORE, cirSlot));
         }
         if (adapt) {
@@ -256,7 +296,7 @@ public final class TargetRemap {
             int at = tok.indexOf('@');
             if (at < 0) {
                 int i = Integer.parseInt(tok);
-                if (!newArgs[i].equals(ha[p])) return false;
+                if (!newArgs[i].equals(ha[p]) && !(e.narrowed() && newArgs[i].getSort() == Type.OBJECT && ha[p].getSort() == Type.OBJECT)) return false;
                 il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
                 continue;
             }
@@ -281,7 +321,7 @@ public final class TargetRemap {
         if (convert) {
             il.add(new VarInsnNode(Opcodes.ALOAD, cirSlot));
             il.add(new VarInsnNode(Opcodes.ALOAD, slots[newArgs.length]));
-            il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER_PACKAGE + "MixinTargetCompat", "propagate", "(L" + CALLBACK_INFO_RETURNABLE + ";L" + CALLBACK_INFO + ";)V", false));
+            il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER_PACKAGE + "MixinTargetCompat", atBreak ? "propagateBreak" : "propagate", "(L" + CALLBACK_INFO_RETURNABLE + ";L" + CALLBACK_INFO + ";)V", false));
         }
         if (adapt) {
             // a handler that cancelled (set a return value) hands the converted value to the real callback
@@ -315,8 +355,43 @@ public final class TargetRemap {
         // helper results (a long takes two slots) and the receiver: generous
         w.maxStack = 8 + ha.length * 2;
         if (!moveAnnotation(handler, w, annotation)) return false;
+        if (atBreak) moveToCall(annotation, e.breakAt());
         node.methods.add(w);
         return true;
+    }
+
+    /** True when the injector's single {@code @At} is {@code TAIL} or {@code RETURN}. */
+    static boolean atEnd(AnnotationNode a) {
+        AnnotationNode at = singleAt(a);
+        if (at == null || at.values == null) return false;
+        for (int i = 0; i + 1 < at.values.size(); i += 2)
+            if ("value".equals(at.values.get(i))) return "TAIL".equals(at.values.get(i + 1)) || "RETURN".equals(at.values.get(i + 1));
+        return false;
+    }
+
+    private static AnnotationNode singleAt(AnnotationNode a) {
+        if (a.values == null) return null;
+        for (int i = 0; i + 1 < a.values.size(); i += 2) {
+            if (!"at".equals(a.values.get(i))) continue;
+            Object v = a.values.get(i + 1);
+            if (v instanceof AnnotationNode n) return n;
+            if (v instanceof List<?> l && l.size() == 1 && l.get(0) instanceof AnnotationNode n) return n;
+        }
+        return null;
+    }
+
+    /** The injection point becomes {@code @At(value = "INVOKE", target = call)} and the injection cancellable (answering {@code false} cancels). */
+    private static void moveToCall(AnnotationNode a, String call) {
+        AnnotationNode at = singleAt(a);
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", call));
+        for (int i = 0; i + 1 < a.values.size(); i += 2) {
+            if ("cancellable".equals(a.values.get(i))) {
+                a.values.set(i + 1, Boolean.TRUE);
+                return;
+            }
+        }
+        a.values.add("cancellable");
+        a.values.add(Boolean.TRUE);
     }
 
     /** The injector annotation moves from the handler to the wrapper. */

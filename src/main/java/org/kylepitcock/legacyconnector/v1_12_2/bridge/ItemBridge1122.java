@@ -262,7 +262,7 @@ public final class ItemBridge1122 {
                     return path != null ? path : k;
                 }, key, c -> BuiltInRegistries.ITEM.containsKey(c) || BuiltInRegistries.BLOCK.containsKey(c));
         ResourceLocation numbered = ResourceLocation.fromNamespaceAndPath(base.getNamespace(), base.getPath() + "_" + meta);
-        if (!numbered.equals(id) && !BuiltInRegistries.ITEM.containsKey(numbered)) {
+        if (!numbered.equals(id) && !BuiltInRegistries.ITEM.containsKey(numbered) && !BuiltInRegistries.BLOCK.containsKey(numbered)) {
             try {
                 BuiltInRegistries.ITEM.addAlias(numbered, id);
             } catch (IllegalArgumentException e) {

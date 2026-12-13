@@ -329,6 +329,12 @@ public final class Platform1710 implements LegacyPlatform {
     }
 
     @Override
+    public void beforePreInit() {
+        // content holders of libraries a native successor replaces, read by add-ons in their preInit
+        org.kylepitcock.legacyconnector.compat.Compat1710.beforePreInit();
+    }
+
+    @Override
     public void coreModPhase(String phase) {
         legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$postToCoreModBuses(switch (phase) {
             case "construct" -> new legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLConstructionEvent();

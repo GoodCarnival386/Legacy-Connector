@@ -348,6 +348,7 @@ public final class BlockSelfTest {
                 player.closeContainer();
             } catch (RuntimeException | LinkageError ex) {
                 PROBLEMS.putIfAbsent(name, "activation threw " + describe(ex));
+                org.kylepitcock.legacyconnector.core.report.ProbeCommand.selfTestBlock("block-" + name, level, pos, "activation threw " + describe(ex));
             } finally {
                 activationName = null;
             }

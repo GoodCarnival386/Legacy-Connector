@@ -13,7 +13,7 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-168 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+169 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
 ### Debug (29)
 
@@ -121,7 +121,7 @@ How they behave:
 | `mc125.corpus` | path | `unset` | loader | Directory of the real 1.2.5 archives of the bridge corpus test. |
 | `shim.client.update` | string | `unset` | runtime | true: unit test rewrites the shim client type baseline when nothing is new; force: also adds new entries. |
 
-### Perf (8)
+### Perf (9)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -131,6 +131,7 @@ How they behave:
 | `legacyconnector.itemLock` | toggle | `true` | runtime | false turns off the render lock that item rendering forces (measurement switch). |
 | `legacyconnector.perf.classPreload` | toggle | `true` | runtime | false turns off loading (without initializing) the classes of the translated legacy jars and the legacy API shim on spare cores while the game starts, ahead of the mods' own code. |
 | `legacyconnector.sharedCache` | path | `unset` | loader | Directory of a translation cache shared by several game directories or worktrees (read through on a local miss, published to after a translation); env LEGACYCONNECTOR_SHARED_CACHE is the fallback. |
+| `legacyconnector.translationDeps` | toggle | `true` | loader | Cached 1.20.1 translations are kept per mod: each records which classes of the other mods (and of the native 1.21.1 mods) it looked up, and is reused while those answers stay the same, so adding or removing a mod re-translates only the mods that used it. false keys every translation on the whole mod set again. |
 | `legacyconnector.translationThreads` | int | `0` | loader | Threads translating jars at once (0 = automatic: the cores but two, one per 768 MB of heap, at most 10; the largest jars start first). |
 | `legacyconnector.worldgen.lanes1122` | int | `0` | runtime | Instances of a 1.12.2 mod dimension's chunk generator that build terrain (generateChunk) in parallel: 0 = half the cores (at most 8), 1 = one instance for everything, as before. A dimension uses them only when its first generation's check builds 64 test chunks the same on one instance and on several at once (a generator that keeps chunk state on shared objects, such as biomes, stays on one). Population stays on the dimension's first instance, in order. |
 

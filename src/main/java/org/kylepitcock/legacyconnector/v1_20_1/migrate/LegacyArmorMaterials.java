@@ -17,6 +17,10 @@ public final class LegacyArmorMaterials implements LegacyArmorMaterial {
     public static final LegacyArmorMaterials TURTLE = new LegacyArmorMaterials("turtle", ArmorMaterials.TURTLE);
     public static final LegacyArmorMaterials NETHERITE = new LegacyArmorMaterials("netherite", ArmorMaterials.NETHERITE);
 
+    /** {@code ArmorMaterials.CODEC} (the 1.20.1 enum was a {@code StringRepresentable}): the materials by name, read in loot modifier and similar codecs. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static final net.minecraft.util.StringRepresentable.EnumCodec CODEC = MiscCompat.fromEnum(LegacyArmorMaterials::values);
+
     /** The private table of the 1.20.1 enum (base durability per slot), which mods read through an access transformer. */
     public static final java.util.EnumMap<ArmorItem.Type, Integer> HEALTH_FUNCTION_FOR_TYPE = new java.util.EnumMap<>(ArmorItem.Type.class);
 

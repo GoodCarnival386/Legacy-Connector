@@ -70,7 +70,10 @@ public class NetworkEvent extends Event {
 
         public Context(IPayloadContext delegate) {
             this.delegate = delegate;
-            this.direction = delegate.flow().isServerbound() ? NetworkDirection.PLAY_TO_SERVER : NetworkDirection.PLAY_TO_CLIENT;
+            // the configuration phase carries what Forge sent while logging in (login messages of a SimpleChannel)
+            boolean login = delegate.protocol() == net.minecraft.network.ConnectionProtocol.CONFIGURATION;
+            this.direction = delegate.flow().isServerbound() ? (login ? NetworkDirection.LOGIN_TO_SERVER : NetworkDirection.PLAY_TO_SERVER)
+                    : (login ? NetworkDirection.LOGIN_TO_CLIENT : NetworkDirection.PLAY_TO_CLIENT);
         }
 
         public NetworkDirection getDirection() {
@@ -79,7 +82,12 @@ public class NetworkEvent extends Event {
 
         /** The player who sent a serverbound message; null for clientbound ones. */
         public ServerPlayer getSender() {
-            return delegate.flow().isServerbound() && delegate.player() instanceof ServerPlayer p ? p : null;
+            if (!delegate.flow().isServerbound()) return null;
+            try {
+                return delegate.player() instanceof ServerPlayer p ? p : null;
+            } catch (UnsupportedOperationException e) {
+                return null; // configuration phase: the player does not exist yet (Forge's login phase had none either)
+            }
         }
 
         public CompletableFuture<Void> enqueueWork(Runnable runnable) {

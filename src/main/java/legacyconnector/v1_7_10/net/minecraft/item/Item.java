@@ -243,27 +243,30 @@ public class Item {
         return isDamageable() && isDamaged(stack);
     }
 
-    /** Forge: 0 (full) to 1 (broken) fraction for the bar. */
+    /**
+     * Forge: 0 (full) to 1 (broken) fraction for the bar. As Forge 1.7.10, the display damage over the stack's maximum: items that keep
+     * their charge in the stack's tag (energy tools) answer getDisplayDamage and getMaxDamage(stack) from it and leave this to the default.
+     */
     public double getDurabilityForDisplay(ItemStack stack) {
         int max = getMaxDamage(stack);
-        return max <= 0 ? 0 : (double) getDamage(stack) / max;
+        return max <= 0 ? 0 : (double) getDisplayDamage(stack) / max;
     }
 
     public boolean isDamaged(ItemStack stack) {
-        return stack.getItemDamage() > 0;
+        return stack.mcc$legacyDamage() > 0;
     }
 
     public int getDamage(ItemStack stack) {
         // 1.7.10: the stack's itemDamage, which is the metadata for items that are not damageable.
-        return stack.getItemDamage();
+        return stack.mcc$legacyDamage();
     }
 
     public void setDamage(ItemStack stack, int damage) {
         // 1.7.10 (Forge): stack.itemDamage = damage, one field for wear and metadata. A stack whose modern item has durability keeps it as wear;
         // any other (an item with subtypes that counts something in its damage: a gun's spent ammunition) keeps it as its metadata, where
         // getItemDamage reads it back (as wear the modern stack had no room for it and it stayed 0)
-        if (stack.mcc$modern().isDamageableItem()) stack.mcc$setRawDamage(Math.max(0, damage));
-        else stack.setItemDamage(Math.max(0, damage));
+        // (the stored-value path does both, and keeps the wildcard 32767 of a damageable stack)
+        stack.mcc$setLegacyDamage(Math.max(0, damage));
     }
 
     public int getMetadata(int damage) {
@@ -461,7 +464,7 @@ public class Item {
     }
 
     public int getDisplayDamage(ItemStack stack) {
-        return stack.getItemDamage();
+        return stack.mcc$legacyDamage();
     }
 
     /** Forge 1.7.10: emeralds, diamonds, gold and iron ingots pay for a beacon's effect. */

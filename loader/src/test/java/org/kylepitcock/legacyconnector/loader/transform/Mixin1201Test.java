@@ -233,6 +233,50 @@ class Mixin1201Test implements Opcodes {
     }
 
     @Test
+    void accessorsOfARetypedFieldGoToItsHelpersAndTheInterfaceLeavesItsConfig() {
+        // LootPool.entries: LootPoolEntryContainer[] in 1.20.1, a List in 1.21.1; mc-calls.tsv has its $get$ / $set$ rows (Round6Compat)
+        String pool = "net/minecraft/world/level/storage/loot/LootPool";
+        String array = "[Lnet/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer;";
+        ClassNode accessor = mixin("m/LootPoolAccessor", pool);
+        accessor.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode get = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "getEntries", "()" + array, null, null);
+        AnnotationNode getAcc = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+        getAcc.values = new ArrayList<>(List.of("value", "entries"));
+        get.invisibleAnnotations = new ArrayList<>(List.of(getAcc));
+        MethodNode set = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "setEntries", "(" + array + ")V", null, null);
+        set.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;"), new AnnotationNode("Lorg/spongepowered/asm/mixin/Mutable;")));
+        accessor.methods.add(get);
+        accessor.methods.add(set);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(accessor, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        assertEquals(Set.of("m/LootPoolAccessor"), st.droppedClasses, "an interface with no accessor left is out of its config");
+        assertTrue(accessor.methods.isEmpty());
+        assertTrue(accessor.invisibleAnnotations.stream().noneMatch(a -> a.desc.equals("Lorg/spongepowered/asm/mixin/Mixin;")));
+
+        // caller: ((LootPoolAccessor) pool).setEntries(((LootPoolAccessor) pool).getEntries())
+        ClassNode caller = new ClassNode();
+        caller.name = "m/Events";
+        MethodNode m = new MethodNode(ACC_STATIC, "onLoad", "(Ljava/lang/Object;)V", null, null);
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, "m/LootPoolAccessor"));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, "m/LootPoolAccessor"));
+        m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKEINTERFACE, "m/LootPoolAccessor", "getEntries", "()" + array, true));
+        m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKEINTERFACE, "m/LootPoolAccessor", "setEntries", "(" + array + ")V", true));
+        m.instructions.add(new org.objectweb.asm.tree.InsnNode(RETURN));
+        caller.methods.add(m);
+        assertTrue(Mixin1201.redirectStandIns(List.of(caller), st) >= 2);
+        List<String> code = new ArrayList<>();
+        for (var in : m.instructions) {
+            if (in instanceof org.objectweb.asm.tree.TypeInsnNode t) code.add("cast " + t.desc);
+            else if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) code.add((mi.getOpcode() == INVOKESTATIC ? "static " : "call ") + mi.owner.substring(mi.owner.lastIndexOf('/') + 1) + "." + mi.name);
+        }
+        assertTrue(code.stream().noneMatch(c -> c.contains("LootPoolAccessor")), "nothing may load the interface: " + code);
+        // LootPool.entries is also a REMOVED_INSTANCE_FIELDS entry, whose helpers take the instance as Object (no cast) and run first
+        assertEquals(List.of("static Round6Compat.lootPoolEntries", "static Round6Compat.setLootPoolEntries"), code);
+    }
+
+    @Test
     void nonMixinJsonIsLeftAlone() {
         String json = "{\"package\":\"x\",\"name\":\"y\"}";
         assertEquals(json, Mixin1201.config(json, Set.of(), null));

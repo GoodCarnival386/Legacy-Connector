@@ -137,4 +137,17 @@ class SharedCacheTest {
             assertEquals(3, s.count(), "no temporary file is left behind");
         }
     }
+
+    /** A fetched entry without a dependency file must not inherit a stale local one: it would vouch for a translation it does not describe. */
+    @Test
+    void aPartTheEntryLacksIsRemovedLocally() throws Exception {
+        SharedCache c = new SharedCache(dir.resolve("shared"));
+        assertTrue(c.publish("k", translation(dir.resolve("a"), "m", "new")));
+        Map<String, Path> dst = translation(dir.resolve("b"), "m", "old");
+        Files.writeString(dst.get("deps"), "stale");
+        assertTrue(c.fetch("k", dst));
+        assertEquals("new", Files.readString(dst.get("jar")));
+        assertFalse(Files.exists(dst.get("deps")));
+        assertFalse(Files.exists(dst.get("risk")));
+    }
 }

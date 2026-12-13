@@ -212,8 +212,7 @@ public final class LegacyBlockCore {
         this.enchantBonus = overrides(legacy, "getEnchantPowerBonus", World.class, int.class, int.class, int.class);
         this.dynamicLight = overrides(legacy, "getLightValue", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
         this.dynamicOpacity = overrides(legacy, "getLightOpacity", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
-        this.underwater = legacy.getMaterial() == Material.water && !(legacy instanceof legacyconnector.v1_7_10.net.minecraftforge.fluids.IFluidBlock)
-                && !(legacy instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockLiquid);
+        this.underwater = isWaterPlant(legacy);
         this.customLocalizedName = overrides(legacy, "getLocalizedName");
         Material material = legacy.getMaterial();
         this.hasCollision = material == null || material.blocksMovement();
@@ -332,6 +331,12 @@ public final class LegacyBlockCore {
         return false;
     }
 
+    /** A block of the water material that is no fluid block: a legacy in-water plant (seaweed, coral). */
+    static boolean isWaterPlant(Block legacy) {
+        return legacy.getMaterial() == Material.water && !(legacy instanceof legacyconnector.v1_7_10.net.minecraftforge.fluids.IFluidBlock)
+                && !(legacy instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockLiquid);
+    }
+
     private static BlockBehaviour.Properties properties(Block legacy) {
         Material material = legacy.getMaterial();
         // Mod materials may be built from map colours the shim does not provide yet; fall back to stone.
@@ -358,8 +363,7 @@ public final class LegacyBlockCore {
         if (material == Material.air) p.air();
         // A plant that lives IN water (Material.water, no fluid block; see the underwater field): flowing water must neither replace it nor
         // break it as a replaceable block, so it is solid for fluids and not replaceable (Aquatic Abyss' seaweed was washed away, #520).
-        boolean waterPlant = material == Material.water && !(legacy instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockLiquid)
-                && !(legacy instanceof legacyconnector.v1_7_10.net.minecraftforge.fluids.IFluidBlock);
+        boolean waterPlant = isWaterPlant(legacy);
         if (!material.blocksMovement()) {
             p.noCollission();
             if (waterPlant) p.forceSolidOn();
@@ -373,8 +377,15 @@ public final class LegacyBlockCore {
         if (!material.isToolNotRequired()) p.requiresCorrectToolForDrops();
         if (material.getCanBurn()) p.ignitedByLava();
         if (material.isLiquid()) p.liquid();
-        if (material.getMaterialMobility() == 1) p.pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY);
-        else if (material.getMaterialMobility() == 2) p.pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK);
+        // the block's own answer (1.7.10's piston asked getMobilityFlag, whose default is the material's)
+        int mobility = material.getMaterialMobility();
+        try {
+            mobility = legacy.getMobilityFlag();
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getMobilityFlag", legacy, e, null);
+        }
+        if (mobility == 1) p.pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY);
+        else if (mobility == 2) p.pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK);
         p.friction(legacy.slipperiness);
         p.noLootTable(); // drops are computed by the legacy code in getDrops
         // The modern default spawns mobs on every full top face, leaves included; legacy blocks answer canCreatureSpawn
@@ -1495,6 +1506,20 @@ public final class LegacyBlockCore {
     /** The last collision shape answered in a world, by metadata (see getCollisionShape). */
     private final VoxelShape[] lastCollision = new VoxelShape[16];
 
+    /**
+     * A block with per-position bounds keeps them in fields shared by every position. 1.7.10's client set them again for the looked-at
+     * block every frame and for every rendered block, so a collision box read from those fields (the default getCollisionBoundingBoxFromPool,
+     * or a mod's that reads minX..maxX) was usually the right one; here they are set for this position first. Caller holds the lock.
+     */
+    private void updateBounds(LevelAccessor level, BlockPos pos) {
+        if (!dynamicBounds) return;
+        try {
+            legacy.setBlockBoundsBasedOnState(BlockAccessView.of(level), pos.getX(), pos.getY(), pos.getZ());
+        } catch (RuntimeException | LinkageError e) {
+            shapeFailure(e); // the collision box is read from the bounds as they were
+        }
+    }
+
     private VoxelShape collisionShape(BlockState state, BlockGetter level, LevelAccessor viewed, BlockPos pos, CollisionContext context) {
         if (collisionList && viewed instanceof LevelAccessor acc) {
             // Several boxes (machines, frames): collect what the legacy block adds for a mask around the block.
@@ -1502,6 +1527,7 @@ public final class LegacyBlockCore {
             AxisAlignedBB mask = AxisAlignedBB.getBoundingBox(pos.getX() - 1, pos.getY() - 1, pos.getZ() - 1, pos.getX() + 2, pos.getY() + 2, pos.getZ() + 2);
             synchronized (legacy) {
                 try {
+                    updateBounds(acc, pos);
                     legacy.addCollisionBoxesToList(world(acc), pos.getX(), pos.getY(), pos.getZ(), mask, boxes, collidingEntity(context));
                 } catch (RuntimeException | LinkageError e) {
                     shapeFailure(e);
@@ -1520,6 +1546,7 @@ public final class LegacyBlockCore {
             AxisAlignedBB box;
             synchronized (legacy) {
                 try {
+                    updateBounds(acc, pos);
                     box = legacy.getCollisionBoundingBoxFromPool(world(acc), pos.getX(), pos.getY(), pos.getZ());
                 } catch (RuntimeException | LinkageError e) {
                     shapeFailure(e);
@@ -1540,6 +1567,12 @@ public final class LegacyBlockCore {
     }
 
     // ------------------------------------------------------------------ Forge hooks
+
+    /** 1.7.10 read the public {@code slipperiness} field each time something moved over the block, so a mod may change it at any time. */
+    @HostOverride
+    public float getFriction(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos, net.minecraft.world.entity.Entity entity) {
+        return legacy.slipperiness;
+    }
 
     @HostOverride
     public int getFlammability(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {

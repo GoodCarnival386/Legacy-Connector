@@ -115,4 +115,8 @@ public final class LootCompat {
         }
         return out.toArray(new LootItemCondition[0]);
     }
+    /** The id inside a registry key: a 1.20.1 callback that was given the loot table's {@code ResourceLocation} is now given its {@code ResourceKey}. */
+    public static net.minecraft.resources.ResourceLocation keyLocation(net.minecraft.resources.ResourceKey<?> key) {
+        return key == null ? null : key.location();
+    }
 }

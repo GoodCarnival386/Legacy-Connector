@@ -91,7 +91,12 @@ final class ClientOnlyMethodGuard {
      * them on both sides (a mod's own registry entries that carry their item model location are registered with one each). Reaching them
      * is no client use; taking them for one made the whole registration method return on a dedicated server, its registry stayed empty.
      */
-    private static final String[] SERVER_SHIPPED = {"net/minecraft/client/renderer/block/model/ModelResourceLocation"};
+    private static final String[] SERVER_SHIPPED = {"net/minecraft/client/renderer/block/model/ModelResourceLocation",
+            // 1.7.10's icon registrar: the shim's interface loads on a server, where the layer runs a block's or item's registerIcons
+            // against a detached atlas to fill the icon arrays its subtype listing counts (SideOnlyStripper keeps such registrars).
+            // Guarded, the registrar returned at once there and the arrays stayed null: the server listed fewer subtypes than its
+            // clients (Caveworld's ores and gems, metadata 0 only).
+            "net/minecraft/client/renderer/texture/IIconRegister"};
 
     static boolean isClient(String owner, String[] client) {
         if (owner == null) return false;

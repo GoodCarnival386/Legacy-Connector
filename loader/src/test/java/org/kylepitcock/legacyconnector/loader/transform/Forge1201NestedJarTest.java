@@ -47,4 +47,24 @@ class Forge1201NestedJarTest {
         String malformed = "{not-json";
         assertEquals(malformed, Forge1201Transformer.jarJarMetadata(malformed));
     }
+    @Test
+    void aMetadataFreeLibraryThatNamesForgeClassesIsAForgeLibrary() throws Exception {
+        assertTrue(Forge1201Transformer.forgeLibrary(jar("lib/Syncer.class", "net/minecraftforge/common/util/INBTSerializable")));
+        assertTrue(Forge1201Transformer.forgeLibrary(jar("lib/Helper.class", "net/minecraft/world/entity/Entity")));
+        assertFalse(Forge1201Transformer.forgeLibrary(jar("lib/Json.class", "java/util/List")), "a plain Java library");
+        assertFalse(Forge1201Transformer.forgeLibrary(jar("META-INF/mods.toml", "modLoader", "lib/Mod.class", "net/minecraftforge/fml/common/Mod")),
+                "a mod of its own is inspected as one");
+    }
+
+    private static byte[] jar(String... entries) throws java.io.IOException {
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(bytes)) {
+            for (int i = 0; i < entries.length; i += 2) {
+                out.putNextEntry(new java.util.zip.ZipEntry(entries[i]));
+                out.write(entries[i + 1].getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                out.closeEntry();
+            }
+        }
+        return bytes.toByteArray();
+    }
 }

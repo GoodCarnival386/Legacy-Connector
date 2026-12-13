@@ -83,7 +83,7 @@ public final class DeferredGenWrites {
         // another block ends the tile entity: a generator that builds over its own work (Advanced Lightsabers' Sith tomb clears and places
         // its chests twice) gets a new stand-in, copied after the new block; reusing the old one left the second chest empty, and
         // The Betweenlands' dungeon, which puts urns, rune doors and alcoves on one spot in turn, got the earlier block's tile entity
-        if (old != null && old.getBlock() != state.getBlock()) {
+        if (old != null && !sameBlock(old, state)) {
             Map<BlockPos, Object> tiles = TILES.get(level);
             if (tiles != null && tiles.remove(key) != null) {
                 Map<BlockPos, Consumer<BlockEntity>> attaches = ATTACHES.get(level);
@@ -91,6 +91,18 @@ public final class DeferredGenWrites {
             }
         }
         add(level, new Write(key, state, -1));
+    }
+
+    /**
+     * Whether two states are the same block to legacy code: the members of one flattened legacy block (its metadata) are, so a metadata change keeps the
+     * tile entity, as 1.7.10/1.12 {@code TileEntity.shouldRefresh} did.
+     */
+    private static boolean sameBlock(BlockState a, BlockState b) {
+        if (a.is(b.getBlock())) return true;
+        if (a.getBlock() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter x
+                && b.getBlock() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter y) return x.baseBlock() == y.baseBlock();
+        if (a.getBlock() instanceof org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Block) return false;
+        return a.getBlock().getClass() == b.getBlock().getClass(); // a vanilla block's colours and kinds were one block
     }
 
     /** A Beta generation callback already handled this write before it entered the deferred queue. */

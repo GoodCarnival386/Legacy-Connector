@@ -607,7 +607,8 @@ public final class LegacyVertices {
             }
         }
         st.flatGuiQuad = !s.hasNormal() && gui;
-        st.noOwnNormal = !s.hasNormal() && own == null;
+        // not the items lit as a block's top face above: they keep that normal
+        st.noOwnNormal = !s.hasNormal() && own == null && !(a.length > 9 && a[9] == RAW_NORMAL);
         try {
             RenderContext.quad(st, a, b, c, d, fx, fy, fz);
         } finally {

@@ -31,9 +31,10 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
  * {@code Enchantments}/{@code StoredEnchantments} and {@code BlockEntityTag}. Components with no 1.20.1 key stay in the stack and survive
  * {@link #save} through the component form that {@link #of} reads back.</p>
  *
- * <p>Limits (lossy at the edges, on purpose): {@link #getOrCreateTag} returns only the custom data (a live tag that writes through), {@link #getTag} the custom
- * data plus the converted keys (a copy as soon as there are converted keys, so a write to it is lost: mods write through {@code getOrCreateTag} or
- * {@code setTag}). Component values are immutable and shared between stack copies, so a stack gets a private copy of its custom data the first time a tag is
+ * <p>Limits (lossy at the edges, on purpose): {@link #getOrCreateTag} returns the custom data (a live tag that writes through) with the number keys
+ * {@code Damage}, {@code RepairCost}, {@code Unbreakable} and {@code CustomModelData} read from and written to their components ({@link LiveItemTag}),
+ * {@link #getTag} the same live tag, or, when the stack has compound or list keys that are components now ({@code display}, enchantments, block entity
+ * data), a copy with them merged in, so a write to that copy is lost: mods write through {@code getOrCreateTag} or {@code setTag}). Component values are immutable and shared between stack copies, so a stack gets a private copy of its custom data the first time a tag is
  * handed out; that copy stays the stack's live tag (1.20.1 code writes {@code stack.getOrCreateTag().putInt(k, stack.getOrCreateTag().getInt(k) + 1)} and
  * expects both calls to give the same object), and {@link #unshareCopy} gives a copied stack its own.</p>
  */
@@ -67,8 +68,9 @@ public final class ItemStackNbt {
         if (extra == null) {
             // an explicitly empty custom data is an empty tag, as in 1.20.1 (`if (!hasTag()) setTag(new CompoundTag()); getTag().put(...)` is a common pattern)
             if (data == null) return null;
-            return detach(stack, data); // live: a mod that mutates what hasTag/getTag handed out keeps working
+            return new LiveItemTag(stack, detach(stack, data)); // live: a mod that mutates what hasTag/getTag handed out keeps working
         }
+        if (data != null && onlyNumberKeys(extra)) return new LiveItemTag(stack, detach(stack, data)); // the number keys read through to their components
         CompoundTag merged = data == null ? new CompoundTag() : data.copyTag();
         merged.merge(extra);
         return merged;
@@ -149,11 +151,16 @@ public final class ItemStackNbt {
         return getTag(stack) != null;
     }
 
-    /** A private custom data tag that writes through to the stack. */
+    /** A private custom data tag that writes through to the stack; the number keys that are components now go to them ({@link LiveItemTag}). */
     public static CompoundTag getOrCreateTag(ItemStack stack) {
         if (stack.isEmpty()) return new CompoundTag();
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        return detach(stack, data == null ? CustomData.EMPTY : data);
+        return new LiveItemTag(stack, detach(stack, data == null ? CustomData.EMPTY : data));
+    }
+
+    private static boolean onlyNumberKeys(CompoundTag extra) {
+        for (String key : extra.getAllKeys()) if (!LiveItemTag.isRoutedKey(key)) return false;
+        return true;
     }
 
     /** Custom data instances made live for one stack (weak keys compare by identity). */

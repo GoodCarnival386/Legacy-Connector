@@ -1537,7 +1537,7 @@ public final class Legacy1122BlockCore {
 
     @HostOverride
     public float getFriction(BlockState state, LevelReader level, BlockPos pos, Entity entity) {
-        if (!slipperiness) return host.mcc$super$getFriction(state, level, pos, entity);
+        if (!slipperiness) return legacy.slipperiness; // read live, as in 1.12: a mod may change the field at any time
         try {
             return legacy.getSlipperiness(state(state), WorldBridge1122.access(level), pos(pos), entity == null ? null : entity(entity));
         } catch (RuntimeException | LinkageError e) {

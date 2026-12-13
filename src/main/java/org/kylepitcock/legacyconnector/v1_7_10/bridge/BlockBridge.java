@@ -434,7 +434,9 @@ public final class BlockBridge {
         // block's class owns it (otherwise RedLogic's gates would be minecraft:redlogic.gates).
         org.kylepitcock.legacyconnector.core.LegacyModRecord byPackage = owner == null && modId == null ? ownerByPackage(block.getClass()) : null;
         String legacyDomain = modId != null ? modId : owner != null ? owner.getModId() : byPackage != null ? byPackage.legacyId : "minecraft";
-        String namespace = owner != null && modId == null ? owner.record().modernId : byPackage != null ? byPackage.modernId : Ids.modernModId(legacyDomain);
+        // a mod passing its own id gets its own namespace too (a copy next to another version's copy has its own, LegacyModRecord.modernId)
+        String namespace = owner != null && (modId == null || modId.equalsIgnoreCase(owner.record().legacyId)) ? owner.record().modernId
+                : byPackage != null ? byPackage.modernId : Ids.modernModId(legacyDomain);
         ResourceLocation derivedId = ResourceLocation.fromNamespaceAndPath(namespace, Ids.normalizePath(name).replace('/', '_'));
         // a mapping list may give an unreadable name a readable one (blocks.names, core/NameMappings); the derived id stays an alias
         ResourceLocation id = org.kylepitcock.legacyconnector.core.NameMappings.mappedOrOwnName(org.kylepitcock.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM,
@@ -472,6 +474,9 @@ public final class BlockBridge {
     /** Old id -> renamed id in a registry (a renamed legacy block or item, core/NameMappings): existing worlds and recipes resolve. */
     static void aliasRenamed(net.minecraft.core.Registry<?> registry, ResourceLocation old, ResourceLocation now) {
         if (old.equals(now) || registry.containsKey(old)) return;
+        // a block of that id gets its own item under it later: an alias would hand that item's id to this one (core/NameMappings moves a
+        // subtype aside when its numbered id is another block's)
+        if (registry == BuiltInRegistries.ITEM && BuiltInRegistries.BLOCK.containsKey(old)) return;
         try {
             registry.addAlias(old, now);
         } catch (IllegalArgumentException e) {
@@ -828,6 +833,25 @@ public final class BlockBridge {
             try {
                 c.setAccessible(true);
                 return (ItemBlock) c.newInstance(byId);
+            } catch (ReflectiveOperationException e) {
+                LOG.error("Could not construct item block {} for {}", cls.getName(), block, e);
+                return null;
+            }
+        }
+        // FML 1.6.4's registerBlock(block, itemClass, name) tried the item's (int) constructor and then (int, Block): an ItemBlock subclass that
+        // needs its block declares (int id, Block block, extra args...).
+        for (Constructor<?> c : cls.getDeclaredConstructors()) {
+            Class<?>[] p = c.getParameterTypes();
+            if (p.length != full.length + 1 || p[0] != int.class || !box(p[1]).isInstance(block)) continue;
+            Object[] withId = new Object[p.length];
+            withId[0] = legacyconnector.v1_6_4.net.minecraft.util.Ids.blockId(block) - 256;
+            System.arraycopy(full, 0, withId, 1, full.length);
+            boolean fits = true;
+            for (int i = 2; i < p.length; i++) fits &= withId[i] == null ? !p[i].isPrimitive() : box(p[i]).isInstance(withId[i]);
+            if (!fits) continue;
+            try {
+                c.setAccessible(true);
+                return (ItemBlock) c.newInstance(withId);
             } catch (ReflectiveOperationException e) {
                 LOG.error("Could not construct item block {} for {}", cls.getName(), block, e);
                 return null;

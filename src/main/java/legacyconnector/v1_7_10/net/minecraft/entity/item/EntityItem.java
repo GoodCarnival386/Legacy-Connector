@@ -36,7 +36,17 @@ public class EntityItem extends Entity {
             try {
                 e = new ItemEntity(net.minecraft.world.entity.EntityType.ITEM, null);
             } catch (Throwable t) {
-                // a mixin of another mod dereferences the level in the Entity constructor (Data Anchor): allocate without it
+                // a mixin of another mod dereferences the level in the Entity constructor (Data Anchor): build it against a level that
+                // exists (constructing never adds it to that level), so it still holds its item for the mod's renderer
+                var level = mcc$anyLevel();
+                if (level != null) {
+                    try {
+                        return new ItemEntity(level, x, y, z, stack);
+                    } catch (Throwable ignored) {
+                        // fall through to the bare allocation
+                    }
+                }
+                // no level yet (renderers built during client start): allocate without the constructor
                 try {
                     var f = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
                     f.setAccessible(true);
@@ -49,7 +59,29 @@ public class EntityItem extends Entity {
             e.setItem(stack);
             return e;
         }
-        return new ItemEntity(world.mcc$fullLevel(), x, y, z, stack);
+        // the level as an object only (entity construction; a generator's region view is allowed), and no draw from the level's random,
+        // which throws when a generation thread shares it with the server thread
+        return org.kylepitcock.legacyconnector.core.worldgen.GenerationSafe.itemEntity(world.mcc$levelObject(), x, y, z, stack);
+    }
+
+    /** The client's level on a client, else the server's overworld; null before either exists. */
+    private static net.minecraft.world.level.Level mcc$anyLevel() {
+        try {
+            if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+                if (ClientLevelAccess.get() instanceof net.minecraft.world.level.Level level) return level;
+            }
+            var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+            return server == null ? null : server.overworld();
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
+    }
+
+    /** Isolated so a dedicated server never loads client classes; typed Object so verifying it needs no client class either. */
+    private static final class ClientLevelAccess {
+        static Object get() {
+            return net.minecraft.client.Minecraft.getInstance().level;
+        }
     }
 
     public EntityItem(ItemEntity modern) {

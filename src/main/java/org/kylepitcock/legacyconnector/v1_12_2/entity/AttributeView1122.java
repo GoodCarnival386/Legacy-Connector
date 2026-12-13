@@ -44,8 +44,13 @@ public final class AttributeView1122 extends legacyconnector.v1_12_2.net.minecra
         return UUID.nameUUIDFromBytes(id.toString().getBytes());
     }
 
-    private static AttributeModifier legacy(net.minecraft.world.entity.ai.attributes.AttributeModifier m) {
-        return new AttributeModifier(uuidOf(m.id()), m.id().toString(), m.amount(), m.operation().ordinal());
+    /**
+     * Remembers the modern modifier and whether it is saved: a mod that takes an item's modifier off for one attack and puts it back gave it
+     * a second, permanent id, and the weapon's speed penalty stayed on the player.
+     */
+    private AttributeModifier legacy(net.minecraft.world.entity.ai.attributes.AttributeModifier m) {
+        return new AttributeModifier(uuidOf(m.id()), m.id().toString(), m.amount(), m.operation().ordinal())
+                .mcc$readFrom(m, ModernAccess1122.isPermanent(modern, m.id()));
     }
 
     /** The applied modern modifier standing for this legacy UUID (own id first, then item-sourced ids), or null. */
