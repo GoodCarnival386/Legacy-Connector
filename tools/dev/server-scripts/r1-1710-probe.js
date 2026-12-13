@@ -52,6 +52,9 @@ function runContainer(label, makeContainer) {
       var inCont = 0;
       for (var q = 0; q < cs.length; q++) inCont += menu.slots.get(cs[q]).getItem().getCount();
       trail.push(name + ":container=" + inCont);
+      var dump = [];
+      for (var q = 0; q < cs.length; q++) { var it = menu.slots.get(cs[q]).getItem(); if (!it.isEmpty()) dump.push("#" + cs[q] + "=" + it.getCount() + "x" + itemKey(it) + "(" + menu.slots.get(cs[q]).legacy().getClass().getSimpleName() + ")"); }
+      if (!same(before, now)) trail.push("NONEMPTY-CONTAINER-SLOTS " + dump.join(" "));
       if (!same(before, now)) fails.push(name + " census " + JSON.stringify(now) + " vs " + JSON.stringify(before));
     };
     var ps = [];

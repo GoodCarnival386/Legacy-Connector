@@ -167,6 +167,9 @@ function runContainer(label, makeContainer) {
       var inCont = 0;
       for (var q = 0; q < cs.length; q++) inCont += menu.slots.get(cs[q]).getItem().getCount();
       trail.push(name + ":container=" + inCont);
+      var dump = [];
+      for (var q = 0; q < cs.length; q++) { var it = menu.slots.get(cs[q]).getItem(); if (!it.isEmpty()) dump.push("#" + cs[q] + "=" + it.getCount() + "x" + itemKey(it) + "(" + menu.slots.get(cs[q]).legacy().getClass().getSimpleName() + ")"); }
+      if (!same(before, now)) trail.push("NONEMPTY-CONTAINER-SLOTS " + dump.join(" "));
       if (!same(before, now)) fails.push(name + " census " + JSON.stringify(now) + " vs " + JSON.stringify(before));
     };
     var ps = [];
@@ -207,6 +210,28 @@ if (tick == 60) runContainer("thaumcraft arcane workbench", function (sp) { var 
 if (tick == 65) runContainer("thaumcraft golem builder", function (sp) { var te = tileAt("thaumcraft:golem_builder", 22); return new (T("thaumcraft.common.container.ContainerGolemBuilder"))(LegacyPlayerInv(sp), te); });
 if (tick == 70) runContainer("ae2 cell workbench", function (sp) { var te = tileAt("appliedenergistics2:cell_workbench", 24); return new (T("appeng.container.implementations.ContainerCellWorkbench"))(LegacyPlayerInv(sp), te); });
 
+if (tick == 75) runContainer("botania bauble box", function (sp) {
+  var LIS = T("legacyconnector.v1_12_2.net.minecraft.item.ItemStack"), LItem = T("legacyconnector.v1_12_2.net.minecraft.item.Item");
+  var names = []; BR.ITEM.keySet().forEach(function (k) { if (/bauble_?box/i.test("" + k)) names.push("" + k); });
+  out("box items: " + names.join(","));
+  var box = new LIS(LItem.getByNameOrId(names[0]), 1, 0);
+  var inv = new (T("vazkii.botania.client.gui.box.InventoryBaubleBox"))(box);
+  var cont = new (T("vazkii.botania.client.gui.box.ContainerBaubleBox"))(EB.wrap(sp), inv);
+  G.baubleCont = cont;
+  return cont;
+});
+if (tick == 76 && G.baubleCont) X(function () {
+  var cont = G.baubleCont, sp = G.sp;
+  var Hosts = T("org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122");
+  out("bauble box overrides setAll=" + Hosts.overrides(cont.getClass(), "setAll", T("java.util.List").class));
+  T("org.kylepitcock.legacyconnector.v1_12_2.bridge.GuiBridge1122").openManual(sp, 0, cont);
+  var menu = sp.containerMenu;
+  var items = new java.util.ArrayList();
+  for (var i = 0; i < menu.slots.size(); i++) items.add(i == 3 ? stack("minecraft:stick", 4) : stack("minecraft:air", 1));
+  menu.initializeContents(7, items, stack("minecraft:air", 1));
+  out("bauble box initializeContents(slot 3 stick x4) -> menu slot3=" + menu.slots.get(3).getItem() + " legacy=" + cont.getSlot(3).getStack() + " slots=" + menu.slots.size());
+  menu.removed(sp); sp.containerMenu = sp.inventoryMenu;
+}, "baubles setAll");
 // ---- (d) setItem / initializeContents forwarding, bounded call depth
 if (tick == 80) {
   X(function () {
