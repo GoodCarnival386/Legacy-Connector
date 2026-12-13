@@ -25,6 +25,12 @@ public final class PlayerSwaps1710 extends AbstractPlayerSwaps {
         if (!ClassSwaps.ACTIVE) return;
         PlayerSwapRuntime.register(INSTANCE);
         gameBus.addListener((net.neoforged.neoforge.event.server.ServerStartingEvent e) -> INSTANCE.report());
+        if (ClassSwaps.NON_PLAYER) {
+            // a swapped entity class needs its view before the first dispatch: make it when the entity joins (the view is the mod subclass)
+            gameBus.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> {
+                if (!(e.getEntity() instanceof Player) && INSTANCE.hasSwap(e.getEntity())) EntityBridge.wrap(e.getEntity());
+            });
+        }
     }
 
     /** The view for {@code EntityBridge.create}: the swapped mod class, or null. */
@@ -32,9 +38,11 @@ public final class PlayerSwaps1710 extends AbstractPlayerSwaps {
         return (Entity) INSTANCE.swappedView(modern);
     }
 
-    /** 1.7.10 has no table from a modern entity type to its legacy vanilla class (the typed mob views are made by an instanceof chain): only players are swapped. */
+    /** The Minecraft class name of the typed legacy view a non-player entity gets (the mob views' instanceof chain); null for anything else. */
     private String nonPlayerClass(net.minecraft.world.entity.Entity entity) {
-        return null;
+        if (!ClassSwaps.NON_PLAYER || !(entity instanceof net.minecraft.world.entity.LivingEntity living)) return null;
+        Class<?> cls = VanillaMobViews.legacyClass(living);
+        return cls == null ? null : cls.getName().substring(shim().length()).replace('.', '/');
     }
 
     @Override

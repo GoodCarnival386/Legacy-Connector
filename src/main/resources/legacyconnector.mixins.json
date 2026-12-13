@@ -110,6 +110,8 @@
     "PlayerHelmetDamageHookMixin",
     "PlayerSwapEntityMixin",
     "PlayerSwapLivingMixin",
+    "PlayerSwapMobHurtMixin",
+    "PlayerSwapMobRideMixin",
     "PlayerSwapPlayerMixin",
     "PlayerSwapServerMixin",
     "PlayerSwapServerLevelMixin",
