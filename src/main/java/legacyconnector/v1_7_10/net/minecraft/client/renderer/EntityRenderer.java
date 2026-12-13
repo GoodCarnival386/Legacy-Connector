@@ -36,6 +36,10 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
     /** The field of view in degrees: the player's setting (or 70 when {@code useSetting} is false) scaled by speed and effects. */
     public float getFOVModifier(float partialTicks, boolean useSetting) {
         var mc = net.minecraft.client.Minecraft.getInstance();
+        if (useSetting) {
+            float world = org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.worldFovDegrees();
+            if (world > 1.0F && world < 170.0F) return world;
+        }
         float fov = useSetting ? mc.options.fov().get().floatValue() : 70.0F;
         if (mc.player != null) {
             fov *= mc.player.getFieldOfViewModifier();

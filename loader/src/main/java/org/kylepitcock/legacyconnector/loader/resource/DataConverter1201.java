@@ -261,6 +261,13 @@ public final class DataConverter1201 {
             }
             return List.of(new Out(np, shader));
         }
+        if (namespaceEnd > "assets/".length() && path.startsWith("/shaders/core/", namespaceEnd) && path.endsWith(".json")) {
+            List<Out> shader = LegacyShaderConverter.restoreRemovedVanillaPrograms(path.substring("assets/".length(), namespaceEnd), np, data);
+            if (shader != null) {
+                stats.add("shader_removed_vanilla_program");
+                return shader;
+            }
+        }
         if (path.startsWith("assets/") && path.endsWith(".json") && path.contains("/animations/")) {
             byte[] fixed = GeckoAnimations1201.fix(data);
             if (fixed != null) stats.add("geckolib_easing_vector");
@@ -1020,6 +1027,14 @@ public final class DataConverter1201 {
         // a mod's wrapper of the shaped recipe (Mekanism's mek_data, Mystical Agriculture's own types) reads the vanilla shape: same conversion as vanilla's
         // (the same for a mod's wrapper of the shapeless recipe: ingredients and a result, which 1.21.1's inherited codec reads as {id,count,components})
         if (!vanilla && !(o.has("pattern") && o.has("key") && o.has("result")) && !(o.get("ingredients") instanceof JsonArray && o.get("result") instanceof JsonObject)) {
+            // a recipe wrapping other recipes (Botania's gog_alternation {base, gog} and nbt_output_wrapper {recipe}) decodes each of them with the
+            // 1.21.1 recipe codec: every nested object that is a recipe of its own (a type and a result) is converted like a top-level recipe
+            for (String k : new ArrayList<>(o.keySet())) {
+                if (o.get(k) instanceof JsonObject inner && inner.get("type") instanceof JsonPrimitive && inner.has("result")) {
+                    recipeBody(inner, c);
+                    c.hit("recipe_nested");
+                }
+            }
             // any other recipe type of a mod keeps its own shape, but the NBT ingredients inside it (forge:partial_nbt...) are read by the 1.21.1 ingredient codec
             nbtIngredientsDeep(o, c);
             return;

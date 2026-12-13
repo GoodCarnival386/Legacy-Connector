@@ -14,6 +14,10 @@ import org.kylepitcock.legacyconnector.compat.IrisState;
 public final class LegacyProgramTypes {
     private record Key(RenderType base, int program) {}
 
+    private record FormatKey(RenderType base, int program, com.mojang.blaze3d.vertex.VertexFormat format,
+            com.mojang.blaze3d.vertex.VertexFormat.Mode mode) {}
+
+    private static final Map<FormatKey, RenderType> FORMAT_TYPES = new ConcurrentHashMap<>();
     private static final Map<Key, RenderType> TYPES = new ConcurrentHashMap<>();
 
     private LegacyProgramTypes() {}
@@ -36,5 +40,29 @@ public final class LegacyProgramTypes {
             IrisState.copyBatchingClass(base, wrapper);
             return wrapper;
         });
+    }
+
+    /**
+     * Like {@link #wrap} for geometry of a vertex format of its own (a mesh carrying a program's user attributes): the type's state, with
+     * the program's shader for {@code format}, drawn as {@code mode}.
+     */
+    public static RenderType wrapWithFormat(RenderType base, LegacyPrograms.Program p, com.mojang.blaze3d.vertex.VertexFormat format,
+            com.mojang.blaze3d.vertex.VertexFormat.Mode mode) {
+        return FORMAT_TYPES.computeIfAbsent(new FormatKey(base, p.id(), format, mode), k -> {
+            RenderType wrapper = new RenderType(base + "/legacy_program_" + k.program() + "_attrs", format, mode, 1536, false, false, () -> {
+                base.setupRenderState();
+                LegacyPrograms.Program prog = LegacyPrograms.program(k.program());
+                if (prog != null && prog.usable()) {
+                    var shader = LegacyPrograms.shaderFor(prog, format);
+                    if (shader != null) RenderSystem.setShader(() -> shader);
+                }
+            }, base::clearRenderState) {};
+            return wrapper;
+        });
+    }
+
+    /** Forgets the types of a program that was relinked or deleted (its shaders are closed). */
+    static void forget(int program) {
+        FORMAT_TYPES.keySet().removeIf(k -> k.program() == program);
     }
 }

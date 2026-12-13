@@ -47,6 +47,45 @@ public final class LegacyShaderConverter {
         return true;
     }
 
+    /**
+     * Vanilla core shader programs of 1.20.1 that 1.21.1 no longer ships (sources as in 1.20.1; the 1.21.1 renamed counterparts have another
+     * attribute order, so aliasing is not possible). A mod program naming one as its {@code vertex} or {@code fragment} stage (as Botania's halo
+     * does, a "VanillaCopy" of position_color_tex.json) failed with "File not found" and the whole shader reload with it.
+     */
+    private static final java.util.Map<String, String[]> REMOVED_VANILLA_PROGRAMS = java.util.Map.of("position_color_tex", new String[] {
+            "#version 150\n\nin vec3 Position;\nin vec4 Color;\nin vec2 UV0;\n\nuniform mat4 ModelViewMat;\nuniform mat4 ProjMat;\n\nout vec4 vertexColor;\nout vec2 texCoord0;\n\n"
+                    + "void main() {\n    gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);\n\n    vertexColor = Color;\n    texCoord0 = UV0;\n}\n",
+            "#version 150\n\nuniform sampler2D Sampler0;\n\nuniform vec4 ColorModulator;\n\nin vec4 vertexColor;\nin vec2 texCoord0;\n\nout vec4 fragColor;\n\n"
+                    + "void main() {\n    vec4 color = texture(Sampler0, texCoord0) * vertexColor;\n    if (color.a == 0.0) {\n        discard;\n    }\n    fragColor = color * ColorModulator;\n}\n"});
+    private static final Pattern PROGRAM_STAGE = Pattern.compile("\"(vertex|fragment)\"\\s*:\\s*\"(?:minecraft:)?([a-z0-9_]+)\"");
+
+    /**
+     * For a mod's {@code assets/<ns>/shaders/core/x.json} whose stages name a removed vanilla program: the JSON pointing at a copy of that
+     * program inside the mod's own namespace, plus the copy's sources. Null when the JSON names none.
+     */
+    public static java.util.List<DataConverter1201.Out> restoreRemovedVanillaPrograms(String namespace, String mappedPath, byte[] json) {
+        String text = new String(json, StandardCharsets.UTF_8);
+        var m = PROGRAM_STAGE.matcher(text);
+        java.util.Map<String, String[]> used = new java.util.LinkedHashMap<>();
+        StringBuilder rewritten = new StringBuilder();
+        while (m.find()) {
+            String[] src = REMOVED_VANILLA_PROGRAMS.get(m.group(2));
+            if (src == null) continue;
+            used.put(m.group(2), src);
+            m.appendReplacement(rewritten, java.util.regex.Matcher.quoteReplacement("\"" + m.group(1) + "\": \"" + namespace + ":" + m.group(2) + "\""));
+        }
+        if (used.isEmpty()) return null;
+        m.appendTail(rewritten);
+        java.util.List<DataConverter1201.Out> out = new java.util.ArrayList<>();
+        out.add(new DataConverter1201.Out(mappedPath, rewritten.toString().getBytes(StandardCharsets.UTF_8)));
+        for (var e : used.entrySet()) {
+            String base = "assets/" + namespace + "/shaders/core/" + e.getKey();
+            out.add(new DataConverter1201.Out(base + ".vsh", e.getValue()[0].getBytes(StandardCharsets.UTF_8)));
+            out.add(new DataConverter1201.Out(base + ".fsh", e.getValue()[1].getBytes(StandardCharsets.UTF_8)));
+        }
+        return out;
+    }
+
     /** Keep legacy callers of the vanilla fog include working without replacing that include for native shaders. */
     static byte[] restoreLegacyFog(byte[] sourceBytes) {
         String source = new String(sourceBytes, StandardCharsets.UTF_8);

@@ -274,7 +274,16 @@ public final class ItemCallbacks {
             // A key no lang file serves may still be one the legacy translator knows: code-registered (LanguageRegistry) or a
             // renamed vanilla key ("tile.stone.name" of a mod item named like a vanilla one)
             if (net.minecraft.locale.Language.getInstance().has(key)) return Component.translatable(key);
-            return Component.translatableWithFallback(key, legacyconnector.v1_7_10.net.minecraft.util.StatCollector.translateToLocal(key));
+            String translated = legacyconnector.v1_7_10.net.minecraft.util.StatCollector.translateToLocal(key);
+            if (translated.equals(key) && base != null && !base.isEmpty()) {
+                // the lang prefix lookup above can land on a modern alias key of the layer ("entity.mod.clownfish" -> "Clownfish" +
+                // ".name"): the item's own unlocalized name then serves
+                String plainKey = legacy.getUnlocalizedName(view) + ".name";
+                if (net.minecraft.locale.Language.getInstance().has(plainKey)) return Component.translatable(plainKey);
+                String plain = legacyconnector.v1_7_10.net.minecraft.util.StatCollector.translateToLocal(plainKey);
+                if (!plain.equals(plainKey)) return LegacyText.literal(plain);
+            }
+            return Component.translatableWithFallback(key, translated);
         } catch (RuntimeException | LinkageError e) {
             // Names are built for every item at once (the creative search), and a mod's name can depend on another mod that
             // failed to load (BuildCraft facades of MCFrames frames): a broken name must never take the game down.

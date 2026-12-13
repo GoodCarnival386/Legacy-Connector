@@ -26,6 +26,9 @@ public final class CoremodMixinCheck1122 {
     };
     private static final String[] CLIENT = {
         "net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer=legacyconnector$coremodArmorHidden",
+        "net.minecraft.client.multiplayer.ClientLevel=legacyconnector$coremodSkyColor",
+        "net.minecraft.client.renderer.LightTexture=legacyconnector$coremodSunBrightness",
+        "net.minecraft.client.Camera=legacyconnector$coremodCameraZoom",
         "net.minecraft.client.renderer.entity.EntityRenderDispatcher=legacyconnector$coremodFlame",
         "net.minecraft.client.renderer.entity.layers.ParrotOnShoulderLayer=legacyconnector$coremodShoulderTag,legacyconnector$coremodShoulderTagEnd",
         "net.minecraft.client.renderer.entity.ParrotRenderer=legacyconnector$coremodShoulderTexture",
