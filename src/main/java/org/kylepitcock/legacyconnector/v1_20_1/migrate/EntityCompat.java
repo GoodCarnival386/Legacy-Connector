@@ -66,6 +66,11 @@ public final class EntityCompat {
 
     /** {@code Entity.getPassengersRidingOffset()}: where a rider sat (the passenger attachment point replaced it). */
     public static double passengersRidingOffset(Entity entity) {
+        return entity instanceof LegacyPassengerOffsetSource source ? source.getPassengersRidingOffset() : superPassengersRidingOffset(entity);
+    }
+
+    /** {@code super.getPassengersRidingOffset()} in a mod override: the 1.20.1 default (the override itself must not run again). */
+    public static double superPassengersRidingOffset(Entity entity) {
         return entity.getBbHeight() * 0.75D;
     }
 

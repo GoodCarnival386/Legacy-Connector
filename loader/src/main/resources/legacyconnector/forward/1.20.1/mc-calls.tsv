@@ -1375,3 +1375,9 @@ net/minecraft/client/Minecraft	getSearchTree	(Lorg/kylepitcock/legacyconnector/v
 net/minecraft/client/Minecraft	populateSearchTree	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySearchRegistry$Key;Ljava/util/List;)V	LegacySearchRegistry	populateSearchTree	-
 net/minecraft/client/searchtree/SearchTree	refresh	()V	LegacySearchRegistry	refresh	-
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	ofFullCopy	(Lnet/minecraft/world/level/block/state/BlockBehaviour;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	MiscCompat	copyProperties	-
+# --- audit package 'item and entity hooks': super calls of the bridged hooks must not dispatch back into the override
+net/minecraft/world/entity/LivingEntity	getMobType	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobType;@special	MiscCompat	superMobType	-
+net/minecraft/world/entity/Entity	getMyRidingOffset	()D@special	MiscCompat	superMyRidingOffset	-
+net/minecraft/world/entity/Entity	getPassengersRidingOffset	()D@special	EntityCompat	superPassengersRidingOffset
+net/minecraft/world/entity/Mob	canBeLeashed	(Lnet/minecraft/world/entity/player/Player;)Z	OverrideHooks1201	canBeLeashed
+net/minecraft/world/entity/Mob	canBeLeashed	(Lnet/minecraft/world/entity/player/Player;)Z@special	OverrideHooks1201	superCanBeLeashed

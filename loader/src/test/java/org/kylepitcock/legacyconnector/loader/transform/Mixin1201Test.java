@@ -272,7 +272,8 @@ class Mixin1201Test implements Opcodes {
             else if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) code.add((mi.getOpcode() == INVOKESTATIC ? "static " : "call ") + mi.owner.substring(mi.owner.lastIndexOf('/') + 1) + "." + mi.name);
         }
         assertTrue(code.stream().noneMatch(c -> c.contains("LootPoolAccessor")), "nothing may load the interface: " + code);
-        assertEquals(List.of("cast " + pool, "static Round6Compat.poolEntries", "cast " + pool, "static Round6Compat.setPoolEntries"), code);
+        // LootPool.entries is also a REMOVED_INSTANCE_FIELDS entry, whose helpers take the instance as Object (no cast) and run first
+        assertEquals(List.of("static Round6Compat.lootPoolEntries", "static Round6Compat.setLootPoolEntries"), code);
     }
 
     @Test

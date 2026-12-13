@@ -30,6 +30,12 @@ final class MissingLegacyApi {
      * @param shim      whether the layer itself has a class
      */
     static List<LegacyDependencies.Problem> check(List<LegacyJar> checked, Set<String> legacyIds, Set<String> nativeIds, Collection<Path> jars, Predicate<String> shim) {
+        return check(checked, legacyIds, nativeIds, jars, shim, List.of());
+    }
+
+    /** As above; classes a provider takes from the user's copy of the legacy mod ({@link LegacyApiDonors}) count as present. */
+    static List<LegacyDependencies.Problem> check(List<LegacyJar> checked, Set<String> legacyIds, Set<String> nativeIds, Collection<Path> jars, Predicate<String> shim,
+            List<LegacyApiDonors.Donor> donors) {
         List<LegacyDependencies.Problem> out = new ArrayList<>();
         for (LegacyJar jar : checked) {
             if (jar.version == null || jar.version == LegacyVersion.V1_20_1) continue;
@@ -41,6 +47,7 @@ final class MissingLegacyApi {
                     missing.removeIf(shim);
                     if (missing.isEmpty()) continue;
                     for (Path p : jars) removePresent(p, missing);
+                    for (LegacyApiDonors.Donor d : donors) if (d.source() != null && d.legacyId().equalsIgnoreCase(dep.id())) removeDonated(d, missing);
                     if (missing.isEmpty()) continue;
                     String mc = jar.version.id(), example = missing.iterator().next();
                     String name = mod.name != null && !mod.name.isBlank() ? mod.name : mod.legacyId;
@@ -80,6 +87,14 @@ final class MissingLegacyApi {
         }
         used.removeAll(own);
         return used;
+    }
+
+    private static void removeDonated(LegacyApiDonors.Donor donor, Set<String> classes) {
+        try (ZipFile zip = new ZipFile(donor.source().path.toFile())) {
+            classes.removeIf(c -> LegacyApiDonors.matches(donor.patterns(), c + ".class") && zip.getEntry(c + ".class") != null);
+        } catch (IOException e) {
+            // unreadable: the translator reports it
+        }
     }
 
     private static void removePresent(Path jar, Set<String> classes) {

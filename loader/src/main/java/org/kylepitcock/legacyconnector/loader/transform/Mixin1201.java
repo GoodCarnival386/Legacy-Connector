@@ -71,7 +71,14 @@ final class Mixin1201 {
          */
         String droppedSummary() {
             int n = repair.dropped + repair.atDropped + dropped.size() + refDropped.size();
-            if (n == 0) return null;
+            List<String> neutralised = new ArrayList<>();
+            for (String note : repair.notes) if (note.contains("answers a default") || note.contains("goes through the migration help")) neutralised.add(note);
+            if (n == 0 && neutralised.isEmpty()) return null;
+            if (n == 0) {   // only neutralised members (the offline audit reads them; the run-time summary skips the file's first line when it has no counts)
+                StringBuilder only = new StringBuilder("0 mixin injection(s) dropped; ").append(neutralised.size()).append(" member(s) neutralised").append((char) 10);
+                for (String note : neutralised) only.append("neutralised ").append(note).append((char) 10);
+                return only.toString();
+            }
             List<String> first = new ArrayList<>();
             for (String d : repair.droppedTargets) {
                 String t = d.split("	", -1)[1];
@@ -85,6 +92,7 @@ final class Mixin1201 {
             for (String d : repair.droppedTargets) sb.append(d.replace((char) 9, (char) 32)).append((char) 10);
             for (String d : dropped) sb.append("class ").append(d).append((char) 10);
             for (String d : refDropped) sb.append(d).append((char) 10);
+            for (String note : neutralised) sb.append("neutralised ").append(note).append((char) 10);
             if (!refDropped.isEmpty()) sb.append(refDropped.size()).append(" member(s)/class(es) mention a class that does not exist at run time (a library API generation the installed library lacks) and were removed").append((char) 10);
             return sb.toString();
         }
@@ -283,7 +291,14 @@ final class Mixin1201 {
             "com/mojang/blaze3d/vertex/VertexFormat.offsets", "vertexFormatOffsets",
             "net/minecraft/world/entity/AreaEffectCloud.effects", "areaEffectCloudEffects",
             "net/minecraft/network/syncher/SynchedEntityData.itemsById", "synchedEntityDataItemsById",
-            "net/minecraft/network/syncher/SynchedEntityData.lock", "synchedEntityDataLock");
+            "net/minecraft/network/syncher/SynchedEntityData.lock", "synchedEntityDataLock",
+            "net/minecraft/world/level/storage/loot/LootPool.entries", "lootPoolEntries",
+            "net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity.lootTable", "containerLootTableOf");
+
+    /** The setters of {@link #REMOVED_INSTANCE_FIELDS} fields whose type 1.21.1 changed: "owner.field" to the {@code Round6Compat} helper (takes the instance, then the value). */
+    private static final Map<String, String> REMOVED_INSTANCE_FIELD_SETTERS = Map.of(
+            "net/minecraft/world/level/storage/loot/LootPool.entries", "setLootPoolEntries",
+            "net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity.lootTable", "setContainerLootTableOf");
 
     /**
      * An abstract {@code @Accessor getX()} of a field in {@link #REMOVED_INSTANCE_FIELDS} cannot apply (Mixin fails with "No candidates", or the class is dropped and
@@ -291,7 +306,8 @@ final class Mixin1201 {
      * to the migrate helper directly ({@link #redirectStandIns}), the cast included.
      */
     static boolean standInRemovedInstanceAccessor(MethodNode m, String target, String mixinClass, Stats st) {
-        if ((m.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) == 0 || (m.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0 || !m.desc.startsWith("()")) return false;
+        boolean setter = m.desc.endsWith(")V") && Type.getArgumentTypes(m.desc).length == 1;
+        if ((m.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) == 0 || (m.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0 || !(m.desc.startsWith("()") || setter)) return false;
         List<AnnotationNode> owner = m.invisibleAnnotations;
         AnnotationNode a = find(owner, "Lorg/spongepowered/asm/mixin/gen/Accessor;");
         if (a == null) { owner = m.visibleAnnotations; a = find(owner, "Lorg/spongepowered/asm/mixin/gen/Accessor;"); }
@@ -299,11 +315,12 @@ final class Mixin1201 {
         String name = null;
         if (a.values != null) for (int i = 0; i + 1 < a.values.size(); i += 2) if ("value".equals(a.values.get(i)) && a.values.get(i + 1) instanceof String s) name = s;
         if (name == null) { // @Accessor without a value names the field after the method: getBlend / isBlend -> blend
-            String n = m.name.startsWith("get") && m.name.length() > 3 ? m.name.substring(3) : m.name.startsWith("is") && m.name.length() > 2 ? m.name.substring(2) : null;
+            String n = m.name.startsWith("get") && m.name.length() > 3 ? m.name.substring(3) : m.name.startsWith("is") && m.name.length() > 2 ? m.name.substring(2)
+                    : m.name.startsWith("set") && m.name.length() > 3 ? m.name.substring(3) : null;
             if (n != null) name = Character.toLowerCase(n.charAt(0)) + n.substring(1);
         }
         if (name == null) return false;
-        String helper = REMOVED_INSTANCE_FIELDS.get(target + "." + name);
+        String helper = (setter ? REMOVED_INSTANCE_FIELD_SETTERS : REMOVED_INSTANCE_FIELDS).get(target + "." + name);
         if (helper == null) return false;
         owner.remove(a);
         st.instanceStandIns.put(mixinClass + "." + m.name + m.desc, helper);
@@ -392,7 +409,7 @@ final class Mixin1201 {
                 // ((Accessor) region).getX(): the cast cannot hold (the interface is no longer mixed in), the helper takes the plain object
                 if (in.getPrevious() instanceof org.objectweb.asm.tree.TypeInsnNode cast && cast.getOpcode() == org.objectweb.asm.Opcodes.CHECKCAST && cast.desc.equals(mi.owner)) m.instructions.remove(cast);
                 m.instructions.set(mi, new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round6Compat",
-                        helper, "(Ljava/lang/Object;)" + Type.getReturnType(mi.desc).getDescriptor(), false));
+                        helper, "(Ljava/lang/Object;" + (Type.getArgumentTypes(mi.desc).length == 1 ? Type.getArgumentTypes(mi.desc)[0].getDescriptor() : "") + ")" + Type.getReturnType(mi.desc).getDescriptor(), false));
                 n++;
             }
         }
