@@ -508,6 +508,7 @@ net/minecraft/world/item/enchantment/EnchantmentHelper	getRespiration	(Lnet/mine
 net/minecraft/world/item/crafting/Ingredient	fromJson	(Lcom/google/gson/JsonElement;Z)Lnet/minecraft/world/item/crafting/Ingredient;	MiddleCompat	ingredientFromJson
 net/minecraft/world/item/crafting/Ingredient	isVanilla	()Z	MiddleCompat	isVanilla
 net/minecraft/world/item/crafting/Ingredient	checkInvalidation	()Z	MiddleCompat	checkInvalidation
+net/minecraft/world/item/crafting/Ingredient	markValid	()V	MiddleCompat	markValid
 net/minecraft/world/item/crafting/Ingredient	invalidate	()V	MiddleCompat	invalidate
 net/minecraft/world/item/crafting/Ingredient	invalidateAll	()V	MiddleCompat	invalidateAll
 net/minecraft/world/item/crafting/Ingredient	merge	(Ljava/util/Collection;)Lnet/minecraft/world/item/crafting/Ingredient;	MiddleCompat	merge
@@ -837,6 +838,7 @@ net/minecraft/world/item/crafting/RecipeManager	fromJson	(Lnet/minecraft/resourc
 net/minecraft/world/level/block/AbstractCauldronBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Ljava/util/Map;)V	=args	0,Round6Compat.interactionMap@1	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Lnet/minecraft/core/cauldron/CauldronInteraction$InteractionMap;)V
 net/minecraft/world/level/block/LayeredCauldronBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Ljava/util/function/Predicate;Ljava/util/Map;)V	=args	Round6Compat.fillingPrecipitation@1,Round6Compat.interactionMap@2,0	(Lnet/minecraft/world/level/biome/Biome$Precipitation;Lnet/minecraft/core/cauldron/CauldronInteraction$InteractionMap;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 net/minecraft/world/entity/EquipmentSlot	byTypeAndIndex	(Lnet/minecraft/world/entity/EquipmentSlot$Type;I)Lnet/minecraft/world/entity/EquipmentSlot;	Round6Compat	slotByTypeAndIndex	-
+net/minecraft/world/entity/EquipmentSlot	values	()[Lnet/minecraft/world/entity/EquipmentSlot;	Round6Compat	legacyEquipmentSlots	-
 net/minecraft/world/item/trading/MerchantOffer	<init>	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;IIIF)V	Round6Compat	newOffer
 net/minecraft/world/item/trading/MerchantOffer	<init>	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;IIIFI)V	Round6Compat	newOffer
 net/minecraft/world/entity/MobCategory	byName	(Ljava/lang/String;)Lnet/minecraft/world/entity/MobCategory;	Round6Compat	mobCategoryByName
@@ -1274,6 +1276,7 @@ net/minecraft/world/level/block/BaseCoralPlantTypeBlock	<init>	(Lnet/minecraft/w
 # subclasses of ResourceLocation (Tinkers' ResourceId): their super calls take the namespace and path constructor
 net/minecraft/resources/ResourceLocation	<init>	(Ljava/lang/String;)V@special	=args	Round15CommonCompat.namespaceOf@0,Round15CommonCompat.pathOf@0	(Ljava/lang/String;Ljava/lang/String;)V
 net/minecraft/resources/ResourceLocation	<init>	(Ljava/lang/String;Ljava/lang/String;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/ResourceLocationDummy;)V	=pop	-	(Ljava/lang/String;Ljava/lang/String;)V
+net/minecraft/resources/ResourceLocation	decompose	(Ljava/lang/String;C)[Ljava/lang/String;	Round15CommonCompat	decompose
 net/minecraft/network/protocol/game/ClientboundUpdateMobEffectPacket	getEffect	()Lnet/minecraft/world/effect/MobEffect;	PacketCompat1201	effectOf	-
 net/minecraft/network/protocol/game/ClientboundRemoveMobEffectPacket	getEffect	()Lnet/minecraft/world/effect/MobEffect;	PacketCompat1201	effectOf	-
 net/minecraft/world/item/trading/MerchantOffers	writeToStream	(Lnet/minecraft/network/FriendlyByteBuf;)V	PacketCompat1201	writeOffers	-
