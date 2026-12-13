@@ -674,7 +674,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 List<Path> allJars = new ArrayList<>(legacy.stream().map(LegacyJar::existing).toList());
                 allJars.addAll(nativeJars(modsDir));
                 problems.addAll(MissingLegacyApi.check(checked, LegacyDependencies.presentIds(legacy, bridges, Set.of(), apis.keySet()), LibraryBridges.seenModernIds(), allJars,
-                        c -> index.contains("legacyconnector/v1_12_2/" + c) || index.contains("legacyconnector/v1_7_10/" + c)));
+                        c -> index.contains("legacyconnector/v1_12_2/" + c) || index.contains("legacyconnector/v1_7_10/" + c), donors));
                 for (LegacyDependencies.Problem p : problems) {
                     LegacyJar owner = checked.stream().filter(j -> j.mods.contains(p.mod())).findFirst().orElse(null);
                     if (p.fatal()) {
@@ -845,6 +845,45 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             Map<LegacyVersion, byte[]> modSet = modSetDigests(legacy, bridges, crossVersion, bundledElsewhere, modernLibs, fit.fingerprint());
             Map<LegacyVersion, Map<String, ClassInfo>> peers = new EnumMap<>(LegacyVersion.class);
             Map<LegacyVersion, SynthDemand> demand = new EnumMap<>(LegacyVersion.class);
+            // Donors of versions other than 1.12.2 are translated first: the add-ons of the provider are translated against the donated API
+            // classes (a reference to a class that exists nowhere is stubbed to throw NoClassDefFoundError), and they load as a game library
+            Set<LegacyApiDonors.Donor> earlyDonors = new HashSet<>();
+            Map<String, Path> donatedLibs = new HashMap<>();
+            for (LegacyApiDonors.Donor d : donors) {
+                LegacyJar src = d.source();
+                if (src == null || src.version == LegacyVersion.V1_12_2) continue;
+                try {
+                    Path out = cacheDir.resolve("donor-" + cacheName(src, modSet.getOrDefault(src.version, new byte[0])));
+                    Path demandFile = out.resolveSibling(out.getFileName() + ".synth.txt");
+                    if (!Files.exists(out) || !Files.exists(demandFile)) {
+                        Map<String, ClassInfo> srcPeers = peers.computeIfAbsent(src.version, v -> scanPeers(transformer, legacy, v, bridges));
+                        long start = System.nanoTime();
+                        LegacyJarTransformer.Result result = transformer.transform(src, out, srcPeers);
+                        result.demand.write(demandFile);
+                        LOG.info("Legacy Connector: translated {} for {} ({} classes) in {} ms", src.fileName(), d.provider().getFileName(), result.classes,
+                                (System.nanoTime() - start) / 1_000_000);
+                    }
+                    demand.computeIfAbsent(src.version, v -> new SynthDemand()).merge(SynthDemand.read(demandFile));
+                    keep.add(out);
+                    keep.add(demandFile);
+                    Path lib = LegacyApiDonors.library(d, out, cacheDir);
+                    keep.add(lib);
+                    pipeline.addPath(lib, ModFileDiscoveryAttributes.DEFAULT, IncompatibleFileReporting.ERROR);
+                    Path merged = LegacyApiDonors.merge(d, out, cacheDir);
+                    keep.add(merged);
+                    donatedLibs.put(d.legacyId().toLowerCase(java.util.Locale.ROOT), merged);
+                    earlyDonors.add(d);
+                } catch (IOException | RuntimeException e) {
+                    String text = "{0} could not take its classes from your copy of the legacy mod: " + e;
+                    LOG.error("Legacy Connector: {}", text.replace("{0}", d.provider().getFileName().toString()), e);
+                    pipeline.addIssue(ModLoadingIssue.warning(text, d.provider().getFileName().toString()));
+                }
+            }
+            if (!donatedLibs.isEmpty()) {
+                for (var e : donatedLibs.entrySet()) modernLibs = modernLibs.withJar(e.getKey(), e.getValue());
+                transformer.modernLibraries(modernLibs);
+                modSet = modSetDigests(legacy, bridges, crossVersion, bundledElsewhere, modernLibs, fit.fingerprint());
+            }
             List<RiskyMods.Entry> risky = new ArrayList<>();
             int uncached = 0;
             Map<LegacyJar, Path> proofScratch = new java.util.IdentityHashMap<>();
@@ -1029,7 +1068,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             // classes go into a copy of the provider jar, which loads in its place
             for (LegacyApiDonors.Donor d : donors) {
                 LegacyJar src = d.source();
-                if (src == null) continue;
+                if (src == null || earlyDonors.contains(d)) continue;
                 try {
                     Path out = cacheDir.resolve("donor-" + cacheName(src, modSet.getOrDefault(src.version, new byte[0])));
                     Path demandFile = out.resolveSibling(out.getFileName() + ".synth.txt");
@@ -1044,10 +1083,17 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     demand.computeIfAbsent(src.version, v -> new SynthDemand()).merge(SynthDemand.read(demandFile));
                     keep.add(out);
                     keep.add(demandFile);
-                    Path merged = LegacyApiDonors.merge(d, out, cacheDir);
-                    keep.add(merged);
-                    context.addLocated(d.provider());
-                    pipeline.addPath(merged, ModFileDiscoveryAttributes.DEFAULT, IncompatibleFileReporting.ERROR);
+                    if (src.version == LegacyVersion.V1_12_2) {
+                        Path merged = LegacyApiDonors.merge(d, out, cacheDir);
+                        keep.add(merged);
+                        context.addLocated(d.provider());
+                        pipeline.addPath(merged, ModFileDiscoveryAttributes.DEFAULT, IncompatibleFileReporting.ERROR);
+                    } else {
+                        // other versions: a game library beside the unchanged provider (the add-ons read libraries, not a native mod's module)
+                        Path lib = LegacyApiDonors.library(d, out, cacheDir);
+                        keep.add(lib);
+                        pipeline.addPath(lib, ModFileDiscoveryAttributes.DEFAULT, IncompatibleFileReporting.ERROR);
+                    }
                 } catch (IOException | RuntimeException e) {
                     String text = "{0} could not take its classes from " + src.fileName() + " (" + e + "); it loads without them";
                     LOG.error("Legacy Connector: {}", text.replace("{0}", d.provider().getFileName().toString()), e);

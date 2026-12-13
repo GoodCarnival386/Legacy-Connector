@@ -1,27 +1,48 @@
 # Thaumcraft 4 addon API for Thaumaturge
 
-This optional NeoForge mod backs the Thaumcraft 4.2.3.5 public API (`thaumcraft.api`) that translated Forge 1.7.10 addons call with the native Thaumaturge (the Thaumcraft 6 port for NeoForge 1.21.1), the way `examples/thaumaturge-tc6-api` does for 1.12.2 addons. It is a standalone build: the root Gradle build does not include it, no upstream class is committed, and the API classes come from your own Thaumcraft 4 jar.
+This optional NeoForge mod answers the Thaumcraft 4.2.3.5 public API (`thaumcraft.api`) that translated Forge 1.7.10 addons call with the native Thaumaturge (the Thaumcraft 6 port for NeoForge 1.21.1), the way `examples/thaumaturge-tc6-api` does for 1.12.2 addons. It is a standalone build (the root Gradle build does not include it). Its jar holds only its own code: no Thaumcraft class is committed or packaged.
+
+## Install
+
+1. Put this jar, Thaumaturge (with Curios and Lithostitched) and Legacy Connector in `mods/`.
+2. Put your own Thaumcraft 4.2.3.5 jar in `mods/1.7.10/api/`. It is translated at launch and never loaded as a mod; the classes listed in `META-INF/legacyconnector/legacy-classes.txt` (`thaumcraft/api/**`) are added to this provider (loader `LegacyApiDonors`).
+3. Put the Thaumcraft 4 addons in `mods/1.7.10/`.
+
+| Pack contents | What happens |
+|---|---|
+| Thaumaturge + this provider + Thaumcraft 4 in `mods/1.7.10/api/` | Addons use the API through Thaumaturge (below). Thaumcraft 4's own content does not exist. |
+| Thaumcraft 4 in `mods/1.7.10/` (no Thaumaturge) | Today's hosted mode: the real Thaumcraft 4 runs unchanged. |
+| Thaumaturge and the real Thaumcraft 4 in `mods/1.7.10/` | The provider stands down (`legacyconnector-legacy-api-for`): two Thaumcrafts run side by side, each with its own content. Use `bridges.thaumcraft1710.enabled=false` or remove one for a single Thaumcraft. |
+
+`bridges.thaumcraft1710.enabled=false` switches the bridge off.
+
+## Build
 
 ```sh
+./gradlew apiJar bundleJar    # at the repository root: gives build/libs/*-runtime-only.jar
 ./gradlew -p examples/thaumaturge-tc4-api build \
-  -Ptc4Jar=/path/to/Thaumcraft-1.7.10-4.2.3.5.jar \
-  -PlegacyRuntime=/path/to/native/.legacyconnector/cache/legacyconnector-runtime.jar \
-  -PthaumaturgeJar=/path/to/native/mods/thaumaturge.jar
+  -PtranslatedTc4=/path/to/Thaumcraft-1.7.10-4.2.3.5.jar.translated.jar \
+  -PlegacyRuntime=/path/to/build/libs/legacyconnector-...-runtime-only.jar \
+  -PthaumaturgeJar=/path/to/thaumaturge-1.21.1-NeoForge-1.1.1.jar
 ```
 
-Put the built jar next to Thaumaturge and Legacy Connector, and leave the real Thaumcraft 4 jar out of the mods folder. The provider only installs itself when `ThaumcraftApi.internalMethods` is still the API's dummy handler, so it stays out of the way if a real Thaumcraft 4 is present. `bridges.thaumcraft1710.enabled=false` switches it off.
+The translated Thaumcraft jar comes from `./gradlew checkLegacyMod -PkeepDir=<dir> -PlegacyJar=<Thaumcraft jar>`. All three jars are compile-only.
 
 ## What maps
 
-| TC4 `IInternalMethodHandler` | Thaumaturge |
+| Thaumcraft 4 API | Thaumaturge |
 |---|---|
-| `getObjectAspects`, `generateTags` | the item aspect index (`AspectIndexAccess`); native aspects become TC4 `Aspect` objects with the same tag, colour and components |
+| `getObjectAspects`, `generateTags` | the item aspect index; aspects keep their tag (`Tc4Aspects` in the main build maps TC4 tags to native ones; the fifteen compounds Thaumaturge dropped are split into native components) |
+| `registerObjectTag` of addon items | `data/thaumaturge/data_maps/item/base_aspects.json` (data pack) |
+| `addArcaneCraftingRecipe`, `addShapelessArcaneCraftingRecipe` | `thaumaturge:arcane_workbench_shaped` / `_shapeless` recipes (vis = sum of the primal costs, no crystals, no research gate) |
+| `addCrucibleRecipe` | `thaumaturge:crucible` recipes |
+| `addInfusionCraftingRecipe` | `thaumaturge:infusion` recipes (instability kept) |
 | `addWarpToPlayer`, `addStickyWarpToPlayer` | `WarpHelper.addWarp` (normal, temporary, permanent) |
-| `isResearchComplete` | the native completion query when the Thaumaturge build has one; TC4 research keys (`ALCHEMICALMANUFACTURE`) resolve onto native ids by `Tc4ResearchKeys` (unit tested in the main build) |
-| `getBonusObjectTags` | returns the base list |
+| `isResearchComplete` | native completion when the key resolves (`Tc4ResearchKeys`); research an addon registered itself counts as known |
+| `consumeVisFromWand`, `consumeVisFromWandCrafting`, `consumeVisFromInventory` | vis stored in Thaumaturge wands (`WandAccess`), taken from the first wand that holds the whole cost |
+| `hasDiscoveredAspect`, `getDiscoveredAspects` | every aspect counts as discovered |
+| tiles implementing `IEssentiaTransport` | `EssentiaCapabilities.TRANSPORT` capability (`Tc4Addon`) |
 
-Not mapped, logged once per call name and answering with a harmless default: wand vis (`consumeVisFromWand`, `consumeVisFromWandCrafting`, `consumeVisFromInventory`: Thaumaturge has no TC4 wands), `generateVisEffect`, `getStackInRowAndColumn`, `hasDiscoveredAspect` and `getDiscoveredAspects` (Thaumaturge's knowledge model differs).
+Not mapped, answering with a safe default and listed once in the log (`Thaumcraft 4 bridge: ...` line at load complete): `generateVisEffect`, `getStackInRowAndColumn`, `registerEntityTag`, `addInfusionEnchantmentRecipe`, infusion recipes with an NBT output, `ResearchItem` entries (kept in the API's own lists), addon aspects that Thaumaturge does not have, recipes whose items belong to Thaumcraft 4 itself, wand caps, rods and foci of addons.
 
-Recipe and research registration (`addArcaneCraftingRecipe`, `addInfusionCraftingRecipe`, `ResearchItem.registerResearchItem`, ...) is plain Thaumcraft 4 API code that stores into the API's own lists; nothing in Thaumaturge consumes those lists yet, so addon recipes and research pages do not appear in the native mod.
-
-This example was written against the Thaumaturge API names used by `examples/thaumaturge-tc6-api` and has not been compiled or run: no Thaumaturge jar was available when it was written.
+Thaumcraft 4's internal classes (`thaumcraft.common.*`, `thaumcraft.client.*`: `ConfigItems`, `ConfigBlocks`, `ItemWandCasting`, `Thaumcraft.proxy`, ...) are not bridged. An addon that uses only `thaumcraft.api` (Witchery) links and loads on a headless server; one that touches the internals (Automagy, Forbidden Magic, Thaumic Exploration and most others) fails in its preInit with `NoClassDefFoundError` for the internal class and is disabled, and the log says so. Only the main-build unit tests and a headless server start were run; nothing was checked in a client.
