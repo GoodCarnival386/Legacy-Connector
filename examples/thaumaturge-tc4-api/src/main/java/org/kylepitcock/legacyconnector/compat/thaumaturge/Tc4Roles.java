@@ -38,7 +38,14 @@ final class Tc4Roles {
                 for (Field f : Class.forName("thaumcraft.common.config." + k, true, cl).getFields()) {
                     if (!java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
                     Object v = f.get(null);
-                    if (v != null) NAMES.putIfAbsent(v, k + "." + f.getName());
+                    if (v == null) continue;
+                    NAMES.putIfAbsent(v, k + "." + f.getName());
+                    if (v instanceof Block b && legacyconnector.v1_7_10.net.minecraft.item.Item.getItemFromBlock(b) == null) {
+                        // a block with no Thaumaturge counterpart still gets an (unregistered) item, so stacks of it keep their identity and the log names them
+                        Item own = new legacyconnector.v1_7_10.net.minecraft.item.ItemBlock(b);
+                        LegacyItems.setBlockItem(LegacyVersion.V1_7_10, b, own);
+                        NAMES.put(own, k + "." + f.getName());
+                    }
                 }
             } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
                 LOG.warn("Thaumcraft 4 roles: {} not listed: {}", k, e.toString());
