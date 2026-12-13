@@ -684,8 +684,19 @@ public final class ForgeApi1201 {
         Class type = eventClass != null ? eventClass : legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent.class;
         bus.addListener(priority, receiveCancelled, type, (Consumer) (Object event) -> {
             if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent<?> attach && !filter.isInstance(attach.getObject())) return;
+            if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.IGenericEvent<?> generic && generic.getGenericType() != filter) return;
             handler.accept((T) event);
         });
+    }
+
+    /**
+     * Whether {@code event} is a Forge generic event of another type than the class named {@code typeName}: the guard the loader puts at the head of an
+     * annotated handler declared for {@code SomeEvent<typeName>} (Forge delivered a generic event only to handlers of its type). By name, so the handler's
+     * type argument is never loaded; any other event (and a generic event without a type, which Forge gave to no filtered handler) is decided as on Forge.
+     */
+    public static boolean genericMismatch(Object event, String typeName) {
+        if (!(event instanceof legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.IGenericEvent<?> generic)) return false;
+        return !(generic.getGenericType() instanceof Class<?> c && c.getName().equals(typeName));
     }
 
     // ---- items --------------------------------------------------------------------------------------------------------------

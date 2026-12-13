@@ -709,6 +709,7 @@ public final class Forge1201Transformer {
             viaCalls += ForgeApiRewrites1201.apply(node, modEvents, baseIsMinecraft, hierarchy);
             if (modEvents.test(node.name) && ForgeApiRewrites1201.markCancelable(node)) viaCalls++;
             viaCalls += AttachGuards1201.apply(node, jarClasses);
+            viaCalls += GenericEventGuards1201.apply(node);
             if (ForgeApiRewrites1201.markProviders(node)) viaCalls++;
             viaCalls += CapabilityProviderValues1201.apply(node, jarClasses);
             viaCalls += PackPaths1201.apply(node);
