@@ -75,7 +75,14 @@ public final class DeferredGenWrites {
         BlockPos key = pos.immutable();
         // writing the block that is already waiting there changes nothing and must not use up the queue's room: cave carvers line their
         // walls again at every step (Advanced Lightsabers' crystal caves filled the whole queue, and other structures lost their blocks)
-        if (STATES.computeIfAbsent(level, l -> new ConcurrentHashMap<>()).put(key, state) == state) return;
+        BlockState before = STATES.computeIfAbsent(level, l -> new ConcurrentHashMap<>()).put(key, state);
+        if (before == state) return;
+        // a different block now waits here: the stand-in tile entity made for the earlier block is not this block's (The Betweenlands'
+        // dungeon puts urns, rune doors and alcoves on the same spot in turn and casts what getTileEntity returns)
+        if (before != null && before.getBlock() != state.getBlock()) {
+            Map<BlockPos, Object> tiles = TILES.get(level);
+            if (tiles != null) tiles.remove(key);
+        }
         add(level, new Write(key, state, -1));
     }
 
