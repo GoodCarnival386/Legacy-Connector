@@ -1099,6 +1099,20 @@ public final class RenderContext {
         return a << 24 | r << 16 | g << 8 | b;
     }
 
+    /**
+     * The vertical field of view in degrees of the game's own world projection (the one in force before legacy code replaced it), NaN when that
+     * is not a perspective projection. A legacy renderer that sets up its own projection (LOTR's cloud renderer: glLoadIdentity, then
+     * gluPerspective with {@code EntityRenderer.getFOVModifier}) must get the angle the world is drawn with this frame, including the
+     * game's smoothing of sprint/speed changes; a separately computed value made the clouds slide against the terrain while the FOV changed.
+     */
+    public static float worldFovDegrees() {
+        if (!RenderSystem.isOnRenderThread()) return Float.NaN;
+        State s = st();
+        org.joml.Matrix4f p = s.projection != null ? s.savedProjection : RenderSystem.getProjectionMatrix();
+        if (p == null || Math.abs(p.m23() + 1.0F) > 1.0E-3F || Math.abs(p.m33()) > 1.0E-3F || !(p.m11() > 0.0F)) return Float.NaN;
+        return (float) Math.toDegrees(2.0D * Math.atan(1.0D / p.m11()));
+    }
+
     /** The legacy GL_LIGHTING state, including screen renderers that deliberately disable item shading. */
     public static boolean isLightingEnabled() {
         return st().lighting;
