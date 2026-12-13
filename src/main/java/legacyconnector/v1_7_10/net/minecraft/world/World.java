@@ -535,7 +535,8 @@ public class World implements IBlockAccess {
         // refused by both, and the generator then failed on the missing tile entity of the refused ore, losing the rest of its chunk.
         if (!state.isAir() && current.is(Blocks.BEDROCK) && !state.is(Blocks.BEDROCK)) return !deep;
         // shifted mode: the shifted pass keeps the ore writes only, the normal pass everything but them (no cell cut through a vein)
-        if (shifted) return deep ? !ore : ore;
+        // (an ore vein is kept by one of the two passes as a whole, see OreSpread)
+        if (shifted) return org.kylepitcock.legacyconnector.core.worldgen.OreSpread.refuse(ore, false, deep, ore && org.kylepitcock.legacyconnector.core.worldgen.OreSpread.natural(x, y, z));
         // The deep pass above modern 0 (the crossing band) shares the cells of the normal pass there, keyed by modern height.
         int ky = deep && p.getY() >= 0 ? p.getY() : y;
         boolean toDeep = (cellHash(x >> 3, ky >> 3, z >> 3) & 1) == 0;

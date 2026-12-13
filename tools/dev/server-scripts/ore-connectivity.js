@@ -19,15 +19,16 @@ if (typeof st === "undefined") {
   st = { ring: 0, map: new HashMap(), names: [], idx: {}, byBlock: new HashMap(), done: false };
 }
 function typeOf(state) {
-  var b = state.getBlock();
+  var b = state;  // per state: a 1.12.2 mod's ore block carries its type in the meta property (one block, many ores)
   var c = st.byBlock.get(b);
   if (c !== null && c !== undefined) return c;
-  var key = BuiltInRegistries.BLOCK.getKey(b);
+  var key = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+  var metaProp = state.getBlock().getStateDefinition().getProperty("meta");
   var path = String(key.getPath()).replace(/^deepslate_/, "");
   var isOre = /(^|_)ore(_|$)/.test(path) && !/^(nether|end)_/.test(path);
   var t = -1;
   if (isOre) {
-    var name = key.getNamespace() + ":" + path;
+    var name = key.getNamespace() + ":" + path + (metaProp ? "#" + state.getValue(metaProp) : "");
     if (st.idx[name] === undefined) { st.idx[name] = st.names.length; st.names.push(name); }
     t = st.idx[name];
   }
@@ -55,6 +56,7 @@ function analyse() {
   var counts = [], bx = [], by = [], bz = [];
   for (var i = 0; i < n; i++) { counts.push(0); bx.push(0); by.push(0); bz.push(0); }
   var down = {};
+  var yhist = {};
   var slice = [];
   var maxY = -9999, minY = 9999, maxBy = {};
   var it = st.map.entrySet().iterator();
@@ -64,6 +66,7 @@ function analyse() {
     var y = key % 1024 - 128; var r = Math.floor(key / 1024);
     var z = r % 8192 - 4096; var x = Math.floor(r / 8192) - 4096;
     counts[t]++;
+    var yh = (yhist[t] = yhist[t] || {}); var bin = Math.floor(y / 8) * 8; yh[bin] = (yh[bin] || 0) + 1;
     if (y > maxY) maxY = y;
     if (maxBy[t] === undefined || y > maxBy[t]) maxBy[t] = y;
     if (y < minY) minY = y;
@@ -75,7 +78,7 @@ function analyse() {
     d[0]++; if (has(x, y - 1, z)) d[1]++;
     if (x >= 0 && x < 8) slice.push([z, y, t]);
   }
-  var out = { maxY: maxY, minY: minY, maxByType: maxBy, radius: R, names: st.names, counts: counts, bondX: [], bondY: [], bondZ: [], down: down, slice: slice, total: 0 };
+  var out = { maxY: maxY, minY: minY, maxByType: maxBy, radius: R, names: st.names, counts: counts, bondX: [], bondY: [], bondZ: [], down: down, yhist: yhist, slice: slice, total: 0 };
   for (var i = 0; i < n; i++) {
     out.total += counts[i];
     out.bondX.push(counts[i] ? bx[i] / counts[i] : 0);
