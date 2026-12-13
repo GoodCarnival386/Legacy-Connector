@@ -52,6 +52,7 @@ public final class LegacyGuiTextures {
         } catch (IOException | RuntimeException e) {
             // legacy screens keep the missing texture
         }
+        toasts(out);
         try {
             BufferedImage sheet = new BufferedImage(256, 256, BufferedImage.TYPE_INT_ARGB);
             Graphics2D g = sheet.createGraphics();
@@ -104,6 +105,31 @@ public final class LegacyGuiTextures {
     static final String FURNACE = "textures/gui/legacy_furnace.png";
     static final String BREWING = "textures/gui/legacy_brewing_stand.png";
 
+    /** 1.12's toast sheet, rebuilt from the modern toast sprites (also contributed by the 1.12.2 asset pack). */
+    public static void toasts(Map<String, Supplier<byte[]>> out) {
+        try {
+            // 1.12's toast sheet (IToast.TEXTURE_TOASTS): backgrounds of 160x32 for advancement, recipe, system and tutorial toasts at
+            // y 0, 32, 64 and 96, the tutorial icons (20x20) from (176, 0); every legacy toast, mods' own included, draws from it
+            BufferedImage sheet = new BufferedImage(256, 256, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = sheet.createGraphics();
+            draw(g, "textures/gui/sprites/toast/advancement.png", 0, 0);
+            draw(g, "textures/gui/sprites/toast/recipe.png", 0, 32);
+            draw(g, "textures/gui/sprites/toast/system.png", 0, 64);
+            draw(g, "textures/gui/sprites/toast/tutorial.png", 0, 96);
+            draw(g, "textures/gui/sprites/toast/movement_keys.png", 176, 0);
+            draw(g, "textures/gui/sprites/toast/mouse.png", 196, 0);
+            draw(g, "textures/gui/sprites/toast/tree.png", 216, 0);
+            draw(g, "textures/gui/sprites/toast/recipe_book.png", 176, 20);
+            draw(g, "textures/gui/sprites/toast/wooden_planks.png", 196, 20);
+            g.dispose();
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            ImageIO.write(sheet, "png", bytes);
+            byte[] png = bytes.toByteArray();
+            out.put("assets/minecraft/textures/gui/toasts.png", () -> png);
+        } catch (IOException | RuntimeException e) {
+            // legacy toasts keep the missing texture
+        }
+    }
     /** The rebuilt 1.7.10 book sheet ({@link TextureLocations} sends {@code textures/gui/book.png} here). */
     static final String BOOK = "textures/gui/legacy_book.png";
 
