@@ -50,6 +50,20 @@ public class Teleporter implements legacyconnector.v1_12_2.net.minecraftforge.co
         }
     }
 
+    /**
+     * 1.12's getBlockState loaded or generated the chunk it read, so a teleporter scanning the destination (Erebus' keystone scan for the
+     * ground) found it; here a read of an unloaded chunk is air. Loads the chunks around where the entity arrived before the teleporter looks.
+     */
+    public static void mcc$loadDestination(net.minecraft.world.level.Level level, double x, double z) {
+        if (!(level instanceof net.minecraft.server.level.ServerLevel sl) || !sl.getServer().isSameThread()) return;
+        int cx = net.minecraft.util.Mth.floor(x) >> 4, cz = net.minecraft.util.Mth.floor(z) >> 4;
+        try {
+            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) sl.getChunk(cx + dx, cz + dz);
+        } catch (RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").debug("Could not load the destination chunks of a teleport", e);
+        }
+    }
+
     /** Forge's ITeleporter hook. */
     @Override
     public void placeEntity(World world, Entity entity, float yaw) {

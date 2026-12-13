@@ -15,6 +15,7 @@ public abstract class RendererLivingEntity extends Render {
     /** Forge 1.7.10: how far name tags show (mods hide or extend them). */
     public static float NAME_TAG_RANGE = 64.0F;
     public static float NAME_TAG_RANGE_SNEAK = 32.0F;
+    private static final legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation GLINT = new legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation("textures/misc/enchanted_item_glint.png");
     private static final java.util.Set<String> WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
     protected ModelBase mainModel;
     protected ModelBase renderPassModel;
@@ -72,6 +73,13 @@ public abstract class RendererLivingEntity extends Render {
                 if (result > 0 && renderPassModel != null) {
                     renderPassModel.setLivingAnimations(entity, swing, swingAmount, partialTicks);
                     renderPassModel.render(entity, swing, swingAmount, age, headYaw - bodyYaw, pitch, scale);
+                    // 1.7.10 reads the result as flags: 15 in the low bits = draw the pass again with the enchantment glint,
+                    // 16 in the high nibble = func_82408_c (colour/overlay hook) and one more draw
+                    if ((result & 240) == 16) {
+                        func_82408_c(entity, pass, partialTicks);
+                        renderPassModel.render(entity, swing, swingAmount, age, headYaw - bodyYaw, pitch, scale);
+                    }
+                    if ((result & 15) == 15) renderPassGlint(entity, swing, swingAmount, age, headYaw - bodyYaw, pitch, scale);
                 }
             }
             renderEquippedItems(entity, partialTicks);
@@ -79,6 +87,36 @@ public abstract class RendererLivingEntity extends Render {
             RenderContext.pop();
         }
         passSpecialRender(entity, x, y, z);
+    }
+
+    /** 1.7.10's glint: the pass model drawn twice more with the scrolling enchantment texture, additive, depth EQUAL. */
+    private void renderPassGlint(EntityLivingBase entity, float swing, float swingAmount, float age, float headYaw, float pitch, float scale) {
+        float t = (entity.mcc$entity == null ? 0 : entity.mcc$entity.tickCount) + 0.0F;
+        bindTexture(GLINT);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(3042);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glColor4f(0.5F, 0.5F, 0.5F, 1.0F);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDepthFunc(514);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDepthMask(false);
+        for (int k = 0; k < 2; k++) {
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDisable(2896);
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glBlendFunc(768, 1);
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glMatrixMode(5890);
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glLoadIdentity();
+            RenderContext.scale(0.33333334F, 0.33333334F, 0.33333334F);
+            RenderContext.rotate(30.0F - k * 60.0F, 0.0F, 0.0F, 1.0F);
+            RenderContext.translate(0.0F, t * (0.001F + k * 0.003F) * 20.0F, 0.0F);
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glMatrixMode(5888);
+            renderPassModel.render(entity, swing, swingAmount, age, headYaw, pitch, scale);
+        }
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glMatrixMode(5890);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glLoadIdentity();
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glMatrixMode(5888);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(2896);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glBlendFunc(770, 771);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDepthMask(true);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDepthFunc(515);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDisable(3042);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
     protected void renderModel(EntityLivingBase entity, float swing, float swingAmount, float age, float headYaw, float pitch, float scale) {

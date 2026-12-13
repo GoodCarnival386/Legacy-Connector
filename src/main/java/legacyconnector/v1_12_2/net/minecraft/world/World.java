@@ -759,7 +759,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             if (outside == null) OUTSIDE_WRITES.set(outside = new java.util.HashMap<>());
             if (outside.size() < OUTSIDE_WRITES_MAX) outside.put(p.asLong(), modernState);
         }
-        if (modernState != null && !modernState.isAir()) org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.block(r.getLevel(), p, modernState);
+        // air too: the corridors a maze generator carves into rock it spilled past the region (Erebus' antlion maze) are air writes
+        if (modernState != null) org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.block(r.getLevel(), p, modernState);
     }
 
     /** Places a modern state (vanilla template blocks keep their properties this way), with the same rules as {@link #setBlockState}. */

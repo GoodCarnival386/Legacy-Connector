@@ -112,7 +112,26 @@ public final class Dimensions1122 {
 
     /** The level of a legacy dimension; dimension 0 is the overworld of a world created with a mod's world type that brings its own generator. */
     public static net.minecraft.server.level.ServerLevel level(net.minecraft.server.MinecraftServer server, int dimension) {
+        if (dimension == 1) return server.getLevel(net.minecraft.world.level.Level.END); // the End of a mod that replaced its provider (replacedEnd)
         return dimension == 0 ? server.overworld() : server.getLevel(levelKey(dimension));
+    }
+
+    private static final String REPLACED_END_TYPE = NAMESPACE + ":replaced_end_1122";
+
+    /**
+     * The mod's World provider class when a mod took the End over ({@code DimensionManager.unregisterDimension(1)} + {@code registerDimension(1, its
+     * type)}, the End overhauls) and it brings terrain of its own; else null (also with {@code dimensions.replacedEnd} off).
+     */
+    public static Class<?> replacedEnd() {
+        if (!org.kylepitcock.legacyconnector.core.LegacyConfig.replacedEnd()) return null;
+        try {
+            DimensionType type = DimensionManager.getProviderType(1);
+            Class<?> cls = type == null ? null : type.mcc$providerClass();
+            if (cls == null || cls.getName().startsWith("legacyconnector.")) return null;
+            return cls.getMethod("createChunkGenerator").getDeclaringClass().getName().startsWith("legacyconnector.") ? null : cls;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            return null;
+        }
     }
 
     /** The legacy dimension id of a mod dimension's key ({@code twilightforest:twilight_forest}, or {@code legacyconnector:dim_<id>}), or null. */
@@ -146,7 +165,12 @@ public final class Dimensions1122 {
     public static ResourceKey<Level> alias(ResourceKey<Level> key) {
         if (key == null) return null;
         Integer id = plainIdOf(key.location());
-        if (id == null || DimensionManager.getProviderType(id) == null) return null;
+        if (id == null) return null;
+        try {
+            if (DimensionManager.getProviderType(id) == null) return null;
+        } catch (RuntimeException e) {
+            return null; // an unknown id throws in 1.12.2: no alias
+        }
         ResourceLocation current = id(id);
         return current.equals(key.location()) ? null : ResourceKey.create(Registries.DIMENSION, current);
     }
@@ -193,13 +217,17 @@ public final class Dimensions1122 {
 
     /** The dimension type of a mod dimension: 1.12's 0-255 world with the provider's sky; its effects are the 1.12.2 ones (the provider's sky, fog and clouds). */
     static JsonObject dimensionType(boolean sky) {
+        return dimensionType(sky, 0.0F);
+    }
+
+    static JsonObject dimensionType(boolean sky, float ambient) {
         JsonObject type = new JsonObject();
         type.addProperty("ultrawarm", false);
         type.addProperty("natural", true);
         type.addProperty("coordinate_scale", 1.0);
         type.addProperty("has_skylight", sky);
         type.addProperty("has_ceiling", false);
-        type.addProperty("ambient_light", 0.0F);
+        type.addProperty("ambient_light", ambient);
         type.addProperty("monster_spawn_light_level", 7);
         type.addProperty("monster_spawn_block_light_limit", 0);
         type.addProperty("piglin_safe", false);
@@ -221,17 +249,21 @@ public final class Dimensions1122 {
             byte[] bytes = dimensionType(generic).toString().getBytes(StandardCharsets.UTF_8);
             out.put("data/" + NAMESPACE + "/dimension_type/" + RuntimeDimensions1122.typeId(generic).getPath() + ".json", () -> bytes);
         }
+        contributeReplacedEnd(out);
         for (var e : modDimensions().entrySet()) {
             int id = e.getKey();
             boolean sky = true;
+            float ambient = 0.0F;
             try {
                 var ctor = e.getValue().mcc$providerClass().getDeclaredConstructor();
                 ctor.setAccessible(true);
-                sky = ((WorldProvider) ctor.newInstance()).hasSkyLight();
+                WorldProvider probe = (WorldProvider) ctor.newInstance();
+                sky = probe.hasSkyLight();
+                ambient = probe.mcc$ambientLight();
             } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
                 // keep the overworld-like default
             }
-            JsonObject type = dimensionType(sky);
+            JsonObject type = dimensionType(sky, ambient);
             byte[] typeBytes = type.toString().getBytes(StandardCharsets.UTF_8);
             ResourceLocation key = id(id);
             String name = PREFIX + id;
@@ -255,6 +287,38 @@ public final class Dimensions1122 {
             out.put("data/" + key.getNamespace() + "/dimension/" + key.getPath() + ".json", () -> stemBytes);
             LOG.info("1.12.2 mod dimension {} ({}, {}) is available as {}", id, e.getValue().getName(), e.getValue().mcc$providerClass().getName(), key);
         }
+    }
+
+    /**
+     * A mod that replaced the End's provider: the {@code minecraft:the_end} dimension is generated by the mod's chunk generator and biome provider
+     * (as for a mod dimension), with a copy of the End's dimension type that is not the vanilla one, so the vanilla dragon fight does not start beside
+     * the mod's own (the mod runs its own DragonFightManager).
+     */
+    private static void contributeReplacedEnd(Map<String, Supplier<byte[]>> out) {
+        Class<?> provider = replacedEnd();
+        if (provider == null) return;
+        byte[] type = ("{\"ultrawarm\":false,\"natural\":false,\"coordinate_scale\":1.0,\"has_skylight\":false,\"has_ceiling\":false,\"ambient_light\":0.0,"
+                + "\"fixed_time\":6000,\"monster_spawn_light_level\":{\"type\":\"minecraft:uniform\",\"min_inclusive\":0,\"max_inclusive\":7},"
+                + "\"monster_spawn_block_light_limit\":0,\"piglin_safe\":false,\"bed_works\":false,\"respawn_anchor_works\":false,\"has_raids\":true,"
+                + "\"logical_height\":256,\"min_y\":0,\"height\":256,\"infiniburn\":\"#minecraft:infiniburn_end\",\"effects\":\"minecraft:the_end\"}")
+                .getBytes(StandardCharsets.UTF_8);
+        out.put("data/" + NAMESPACE + "/dimension_type/replaced_end_1122.json", () -> type);
+        JsonObject biomeSource = new JsonObject();
+        biomeSource.addProperty("type", NAMESPACE + ":legacy_1122");
+        biomeSource.addProperty("dimension", 1);
+        com.google.gson.JsonArray biomes = new com.google.gson.JsonArray();
+        providerBiomeIds().forEach(biomes::add);
+        biomeSource.add("biomes", biomes);
+        JsonObject generator = new JsonObject();
+        generator.addProperty("type", NAMESPACE + ":legacy_1122");
+        generator.addProperty("dimension", 1);
+        generator.add("biome_source", biomeSource);
+        JsonObject stem = new JsonObject();
+        stem.addProperty("type", REPLACED_END_TYPE);
+        stem.add("generator", generator);
+        byte[] stemBytes = stem.toString().getBytes(StandardCharsets.UTF_8);
+        out.put("data/minecraft/dimension/the_end.json", () -> stemBytes);
+        LOG.info("The End is generated by {} (a 1.12.2 mod replaced the End's world provider; dimensions.replacedEnd = false keeps the game's End)", provider.getName());
     }
 
     /** Development check ({@code -Dlegacyconnector.entitySelfTest=true}): generates an area of every mod dimension and counts blocks. */

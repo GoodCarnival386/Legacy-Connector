@@ -55,59 +55,32 @@ public final class ForgeApi1201 {
         org.slf4j.LoggerFactory.getLogger("LegacyConnector/Events").debug("Listener ignored (its event belongs to the other bus): {}", e.getMessage());
     }
 
-    public static <T extends net.neoforged.bus.api.Event> void addListenerSafe(net.neoforged.bus.api.IEventBus bus, java.util.function.Consumer<T> listener) {
-        addListenerSafe(bus, net.neoforged.bus.api.EventPriority.NORMAL, false, listener);
-    }
-
-    public static <T extends net.neoforged.bus.api.Event> void addListenerSafe(net.neoforged.bus.api.IEventBus bus, net.neoforged.bus.api.EventPriority priority,
-            java.util.function.Consumer<T> listener) {
-        addListenerSafe(bus, priority, false, listener);
-    }
-
     /**
-     * The event type is read from the mod's own listener BEFORE it is wrapped: NeoForge reads it from the lambda it is given, and the wrapper of
-     * {@link org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201#guard} only carries the erased type {@code Event} (abstract: "Cannot register listeners for
-     * abstract class"). A type that cannot be read goes to NeoForge unchanged, which reports it as it would for a native mod.
-     */
-    @SuppressWarnings("unchecked")
-    public static <T extends net.neoforged.bus.api.Event> void addListenerSafe(net.neoforged.bus.api.IEventBus bus, net.neoforged.bus.api.EventPriority priority,
-            boolean receiveCanceled, java.util.function.Consumer<T> listener) {
-        Class<T> type = (Class<T>) listenerEventType(listener);
-        if (type == null) {
-            try {
-                bus.addListener(priority, receiveCanceled, listener);
-            } catch (IllegalArgumentException e) {
-                if (!wrongBus(e)) throw e;
-                ignoredWrongBus(e);
-            }
-            return;
-        }
-        addListenerSafe(bus, priority, receiveCanceled, type, listener);
-    }
-
-    /**
-     * Forge also let a listener take an abstract event class (every subclass was delivered: {@code RegisterColorHandlersEvent}, {@code PlayerEvent}); NeoForge
-     * refuses it, so the listener is added for each concrete subclass ({@link #concreteEvents}). None on this side (client events on a dedicated server): nothing
-     * is added, as the event never fires there.
+     * Registers a listener wrapped by the load guard. The bus finds a lambda's event type from the lambda's own class, which the wrapper would hide
+     * (it would resolve to the abstract {@code Event}), so the type is resolved on the mod's listener first. An unresolvable one is registered unwrapped.
+     * Forge also let a listener take an abstract event class (every subclass was delivered: {@code RegisterColorHandlersEvent},
+     * {@code PlayerEvent}); NeoForge refuses it, so the listener is added for each concrete subclass ({@link #concreteEvents}). None on this side (client
+     * events on a dedicated server): nothing is added, as the event never fires there.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public static <T extends net.neoforged.bus.api.Event> void addListenerSafe(net.neoforged.bus.api.IEventBus bus, net.neoforged.bus.api.EventPriority priority,
-            boolean receiveCanceled, Class<T> type, java.util.function.Consumer<T> listener) {
+    private static <T extends net.neoforged.bus.api.Event> void addGuarded(net.neoforged.bus.api.IEventBus bus, net.neoforged.bus.api.EventPriority priority,
+            boolean receiveCanceled, java.util.function.Consumer<T> listener) {
+        Class<?> type = listenerEventType(listener);
+        if (type == null) {
+            bus.addListener(priority, receiveCanceled, listener);
+            return;
+        }
         java.util.function.Consumer<T> guarded = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), listener);
-        java.util.List<Class<? extends net.neoforged.bus.api.Event>> types = type != net.neoforged.bus.api.Event.class && java.lang.reflect.Modifier.isAbstract(type.getModifiers())
-                ? concreteEvents(type) : java.util.List.of(type);
+        if (type == net.neoforged.bus.api.Event.class || !java.lang.reflect.Modifier.isAbstract(type.getModifiers())) {
+            bus.addListener(priority, receiveCanceled, (Class<T>) type, guarded);
+            return;
+        }
+        java.util.List<Class<? extends net.neoforged.bus.api.Event>> types = concreteEvents((Class<? extends net.neoforged.bus.api.Event>) type);
         if (types.isEmpty()) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Events").debug("Listener for {} not added: no concrete subclass of it on this side", type.getName());
             return;
         }
-        for (Class<? extends net.neoforged.bus.api.Event> t : types) {
-            try {
-                bus.addListener(priority, receiveCanceled, (Class) t, (java.util.function.Consumer) guarded);
-            } catch (IllegalArgumentException e) {
-                if (!wrongBus(e)) throw e;
-                ignoredWrongBus(e);
-            }
-        }
+        for (Class<? extends net.neoforged.bus.api.Event> t : types) bus.addListener(priority, receiveCanceled, (Class) t, (java.util.function.Consumer) guarded);
     }
 
     /** The event class a listener lambda or method reference takes (the way NeoForge's own {@code addListener(Consumer)} finds it), or null when it cannot be read. */
@@ -117,6 +90,45 @@ public final class ForgeApi1201 {
             return type == net.jodah.typetools.TypeResolver.Unknown.class || !net.neoforged.bus.api.Event.class.isAssignableFrom(type) ? null : type;
         } catch (RuntimeException | LinkageError e) {
             return null;
+        }
+    }
+
+    public static <T extends net.neoforged.bus.api.Event> void addListenerSafe(net.neoforged.bus.api.IEventBus bus, java.util.function.Consumer<T> listener) {
+        try {
+            addGuarded(bus, net.neoforged.bus.api.EventPriority.NORMAL, false, listener);
+        } catch (IllegalArgumentException e) {
+            if (!wrongBus(e)) throw e;
+            ignoredWrongBus(e);
+        }
+    }
+
+    public static <T extends net.neoforged.bus.api.Event> void addListenerSafe(net.neoforged.bus.api.IEventBus bus, net.neoforged.bus.api.EventPriority priority,
+            java.util.function.Consumer<T> listener) {
+        try {
+            addGuarded(bus, priority, false, listener);
+        } catch (IllegalArgumentException e) {
+            if (!wrongBus(e)) throw e;
+            ignoredWrongBus(e);
+        }
+    }
+
+    public static <T extends net.neoforged.bus.api.Event> void addListenerSafe(net.neoforged.bus.api.IEventBus bus, net.neoforged.bus.api.EventPriority priority,
+            boolean receiveCanceled, java.util.function.Consumer<T> listener) {
+        try {
+            addGuarded(bus, priority, receiveCanceled, listener);
+        } catch (IllegalArgumentException e) {
+            if (!wrongBus(e)) throw e;
+            ignoredWrongBus(e);
+        }
+    }
+
+    public static <T extends net.neoforged.bus.api.Event> void addListenerSafe(net.neoforged.bus.api.IEventBus bus, net.neoforged.bus.api.EventPriority priority,
+            boolean receiveCanceled, Class<T> type, java.util.function.Consumer<T> listener) {
+        try {
+            bus.addListener(priority, receiveCanceled, type, org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), listener));
+        } catch (IllegalArgumentException e) {
+            if (!wrongBus(e)) throw e;
+            ignoredWrongBus(e);
         }
     }
 
@@ -145,21 +157,6 @@ public final class ForgeApi1201 {
             value = java.util.List.of(array);
         }
         field.set(target, value);
-    }
-
-    /**
-     * {@code Method.invoke} in mod code: a method a reflective lookup answered with a stand-in of
-     * {@link org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveAdapters1201} is static and takes the receiver as its first argument.
-     */
-    public static Object methodInvoke(java.lang.reflect.Method method, Object target, Object... args)
-            throws IllegalAccessException, java.lang.reflect.InvocationTargetException {
-        if (org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveAdapters1201.isAdapter(method)) {
-            Object[] all = new Object[(args == null ? 0 : args.length) + 1];
-            all[0] = target;
-            if (args != null) System.arraycopy(args, 0, all, 1, args.length);
-            return method.invoke(null, all);
-        }
-        return method.invoke(target, args);
     }
 
     /**

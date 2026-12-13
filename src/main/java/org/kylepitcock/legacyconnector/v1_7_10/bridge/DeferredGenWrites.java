@@ -45,6 +45,9 @@ public final class DeferredGenWrites {
     /** Stand-ins for the tile entities of deferred blocks, per position. */
     private static final Map<ServerLevel, Map<BlockPos, Object>> TILES = new ConcurrentHashMap<>();
 
+    /** The attach write that still counts, per position: one queued for a block that was replaced since is skipped. */
+    private static final Map<ServerLevel, Map<BlockPos, Consumer<BlockEntity>>> ATTACHES = new ConcurrentHashMap<>();
+
     private static final Map<ServerLevel, Map<Long, Queue<Write>>> PENDING = new ConcurrentHashMap<>();
     private static final AtomicInteger COUNT = new AtomicInteger();
     private static volatile boolean listening;
@@ -75,29 +78,30 @@ public final class DeferredGenWrites {
         BlockPos key = pos.immutable();
         // writing the block that is already waiting there changes nothing and must not use up the queue's room: cave carvers line their
         // walls again at every step (Advanced Lightsabers' crystal caves filled the whole queue, and other structures lost their blocks)
-        BlockState before = STATES.computeIfAbsent(level, l -> new ConcurrentHashMap<>()).put(key, state);
-        if (before == state) return;
-        // another block: its tile entity is a new one (1.7.10/1.12 TileEntity.shouldRefresh), never the replaced block's stand-in
-        if (before != null && !sameBlock(before, state)) {
+        BlockState old = STATES.computeIfAbsent(level, l -> new ConcurrentHashMap<>()).put(key, state);
+        if (old == state) return;
+        // another block ends the tile entity: a generator that builds over its own work (Advanced Lightsabers' Sith tomb clears and places
+        // its chests twice) gets a new stand-in, copied after the new block; reusing the old one left the second chest empty
+        if (old != null && !sameBlock(old, state)) {
             Map<BlockPos, Object> tiles = TILES.get(level);
-            if (tiles != null) tiles.remove(key);
+            if (tiles != null && tiles.remove(key) != null) {
+                Map<BlockPos, Consumer<BlockEntity>> attaches = ATTACHES.get(level);
+                if (attaches != null) attaches.remove(key);
+            }
         }
         add(level, new Write(key, state, -1));
     }
 
-    /** Whether two states are the same block to legacy code (members of one flattened legacy block are). */
+    /**
+     * Whether two states are the same block to legacy code: the members of one flattened legacy block (its metadata) are, so a metadata change keeps the
+     * tile entity, as 1.7.10/1.12 {@code TileEntity.shouldRefresh} did.
+     */
     private static boolean sameBlock(BlockState a, BlockState b) {
         if (a.is(b.getBlock())) return true;
         if (a.getBlock() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter x
                 && b.getBlock() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter y) return x.baseBlock() == y.baseBlock();
         if (a.getBlock() instanceof org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Block) return false;
         return a.getBlock().getClass() == b.getBlock().getClass(); // a vanilla block's colours and kinds were one block
-    }
-
-    /** A tile entity write whose block has been replaced by a later write still waiting: the stand-in there belongs to that one. */
-    private static boolean superseded(ServerLevel level, BlockPos pos, BlockState placed) {
-        BlockState waiting = pendingState(level, pos);
-        return waiting != null && !sameBlock(waiting, placed);
     }
 
     /** A Beta generation callback already handled this write before it entered the deferred queue. */
@@ -195,6 +199,7 @@ public final class DeferredGenWrites {
         long durable=intercepted?org.kylepitcock.legacyconnector.vb1_7_3.BetaDeferredGenData.of(level).record(key,state,true):0;
         Object raced = tiles.putIfAbsent(key, made);
         if (raced != null){if(reserved){org.kylepitcock.legacyconnector.vb1_7_3.BetaDeferredGenData.of(level).accepted(durable);COUNT.decrementAndGet();}return raced;}
+        if (!intercepted) ATTACHES.computeIfAbsent(level, l -> new ConcurrentHashMap<>()).put(key, attach);
         add(level, new Write(key, null, -1, attach,intercepted,durable));
         return made;
         }catch(RuntimeException|Error error){if(reserved)COUNT.decrementAndGet();throw error;}
@@ -381,6 +386,7 @@ public final class DeferredGenWrites {
             if (e.getLevel() instanceof ServerLevel level) {
                 STATES.remove(level);
                 TILES.remove(level);
+                ATTACHES.remove(level);
                 Map<Long, Queue<Write>> dropped = PENDING.remove(level);
                 if (dropped != null) dropped.values().forEach(DeferredGenWrites::release);
             }
@@ -415,7 +421,7 @@ public final class DeferredGenWrites {
             if(w.durable!=0){applyIntercepted(level,region,w,net.minecraft.world.level.ChunkPos.asLong(chunkX,chunkZ));continue;}
             try {
                 if (w.attach != null) {
-                    if (superseded(level, w.pos, region.getBlockState(w.pos))) continue;
+                    if (replaced(level, w)) continue;
                     BlockEntity be = region.getBlockEntity(w.pos);
                     if (be != null) w.attach.accept(be);
                     Map<BlockPos, Object> tiles = TILES.get(level);
@@ -434,6 +440,12 @@ public final class DeferredGenWrites {
                 LOG.debug("Deferred legacy generation write at {} failed", w.pos, e);
             }
         }
+    }
+
+    /** Whether the block this attach write was made for has been replaced by another one since; else it is used up now. */
+    private static boolean replaced(ServerLevel level, Write w) {
+        Map<BlockPos, Consumer<BlockEntity>> attaches = ATTACHES.get(level);
+        return attaches == null || !attaches.remove(w.pos, w.attach);
     }
 
     private static void apply(ServerLevel level, long key) {
@@ -458,7 +470,7 @@ public final class DeferredGenWrites {
                     continue;
                 }
                 if (w.attach != null) {
-                    if (superseded(level, w.pos, level.getBlockState(w.pos))) continue;
+                    if (replaced(level, w)) continue;
                     BlockEntity be = level.getBlockEntity(w.pos);
                     if (be != null) w.attach.accept(be);
                     Map<BlockPos, Object> tiles = TILES.get(level);

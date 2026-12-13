@@ -40,7 +40,12 @@ public final class SideBySidePlanner {
             String id = jar.mods.get(0).modernId();
             if (exclude.contains(id) || !modernIds.contains(id)) continue;
             NativeLibraries1201.Library lib = NativeLibraries1201.table().get(id);
-            if (lib != null && !lib.preferSideBySide() && !include.contains(id)) continue; // bridged to the native build
+            String why = null;
+            if (lib != null && !lib.preferSideBySide() && !include.contains(id)) {
+                // bridged to the native build, unless the library is code only and its dependents do not link against that build (automatic fallback)
+                why = codeOnlyFallback(jar, lib, legacy, notes);
+                if (why == null) continue;
+            }
             Set<String> roots;
             try {
                 roots = SideBySide.rootsOf(SideBySide.packagesOf(jar.existing()));
@@ -50,7 +55,7 @@ public final class SideBySidePlanner {
             if (roots.isEmpty()) continue;
             for (LegacyModDecl m : jar.mods) {
                 String newId = SideBySide.newIdFor(m.modernId(), jar.version);
-                units.add(new SideBySide.Unit(jar.version, m.modernId(), newId, roots, "native " + id + " (NeoForge 1.21.1) is installed"));
+                units.add(new SideBySide.Unit(jar.version, m.modernId(), newId, roots, why != null ? why : "native " + id + " (NeoForge 1.21.1) is installed"));
             }
             isolated.add(jar);
         }
@@ -67,7 +72,71 @@ public final class SideBySidePlanner {
             }
         }
         NativeLibraries1201.setIsolated(isolated);
+        absentCopyNotes(legacy, modernIds, notes);
         return new Result(plan, notes);
+    }
+
+    /**
+     * The automatic fallback for a library of {@code libraries.tsv} whose native 1.21.1 build is installed: when the 1.20.1 copy is CODE ONLY
+     * ({@link LibraryState1201}: evidence in the jar, overridable by the table flags) and a mod that depends on it has references the native build does not have
+     * ({@link LibraryApiCheck1201}), the 1.20.1 copy is isolated next to the native one instead of leaving those references unresolved. Returns the reason for
+     * the unit, or null to keep the bridge (stateful library, or every reference links).
+     */
+    static String codeOnlyFallback(LegacyJar libJar, NativeLibraries1201.Library lib, List<LegacyJar> legacy, Map<LegacyJar, String> notes) {
+        boolean codeOnly;
+        String evidence;
+        if ("stateful".equals(lib.state())) return null;
+        if ("codeonly".equals(lib.state())) {
+            codeOnly = true;
+            evidence = "table flag codeOnly";
+        } else {
+            LibraryState1201.State st = LibraryState1201.classify(libJar.existing());
+            codeOnly = st.codeOnly();
+            evidence = st.codeOnly() ? "no registry, network, capability or mixin use found" : st.evidence().get(0);
+        }
+        if (!codeOnly) return null;
+        Set<String> classes = new java.util.HashSet<>();
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(libJar.existing().toFile())) {
+            for (var en = zip.entries(); en.hasMoreElements(); ) {
+                String n = en.nextElement().getName();
+                if (n.endsWith(".class") && !n.startsWith("META-INF/")) classes.add(n.substring(0, n.length() - 6));
+            }
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+        String id = lib.modId().toLowerCase(Locale.ROOT);
+        List<String> broken = new ArrayList<>();
+        for (LegacyJar dep : legacy) {
+            if (dep == libJar || dep.version != LegacyVersion.V1_20_1 || dep.mods.isEmpty()) continue;
+            if (!NativeLibraries1201.dependencies(dep).containsKey(id)) continue;
+            Set<String> un = org.kylepitcock.legacyconnector.loader.transform.LibraryApiCheck1201.unresolved(dep.existing(), classes::contains);
+            if (!un.isEmpty()) broken.add(dep.fileName() + " (" + un.size() + (un.size() >= 40 ? "+" : "") + ", e.g. " + un.iterator().next() + ")");
+        }
+        if (broken.isEmpty()) return null;
+        return lib.name() + " is code only (" + evidence + ") and the installed native build lacks references of " + String.join("; ", broken);
+    }
+
+    /**
+     * A mod that depends on a library of the table whose native 1.21.1 build is installed and whose 1.20.1 copy is NOT in the pack, with classes of that build's
+     * packages that the build lacks: the note says that installing the 1.20.1 copy lets the mod load (a code-only library then runs side by side).
+     */
+    static void absentCopyNotes(List<LegacyJar> legacy, Set<String> modernIds, Map<LegacyJar, String> notes) {
+        Set<String> present = new java.util.HashSet<>();
+        for (LegacyJar j : legacy) if (j.version == LegacyVersion.V1_20_1) for (LegacyModDecl m : j.mods) present.add(m.modernId());
+        for (LegacyJar dep : legacy) {
+            if (dep.version != LegacyVersion.V1_20_1 || dep.mods.isEmpty()) continue;
+            List<String> libs = new ArrayList<>();
+            for (String id : NativeLibraries1201.dependencies(dep).keySet()) {
+                NativeLibraries1201.Library lib = NativeLibraries1201.table().get(id);
+                if (lib != null && !lib.nativeOnly() && modernIds.contains(id) && !present.contains(id) && !"stateful".equals(lib.state())) libs.add(lib.name());
+            }
+            if (libs.isEmpty()) continue;
+            Set<String> un = org.kylepitcock.legacyconnector.loader.transform.LibraryApiCheck1201.unresolved(dep.existing(),
+                    o -> org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201.presence(o) != null);
+            if (un.isEmpty()) continue;
+            notes.merge(dep, "  note: references into the installed native build of " + String.join(", ", libs) + " do not link (e.g. " + un.iterator().next()
+                    + "); installing the 1.20.1 copy of the library lets this mod load (a code-only library then runs side by side next to the native build)\n", (a, b) -> a + b);
+        }
     }
 
     /** For tests and the locator: lower-case id of a library mod. */

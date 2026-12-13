@@ -1039,12 +1039,34 @@ public class World implements IBlockAccess {
         boolean placed = lvl().setBlock(p, state, flags);
         if (placed && lvl() instanceof net.minecraft.server.level.WorldGenRegion region) {
             mcc$fixSnowy(region, p, before, state);
+            mcc$tickGeneratedFluid(region, p, state);
             ensureGeneratedBlockEntity(region, p, state);
             org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.updateRedstoneWhenLoaded(region.getLevel(), p, state);
             // an unchanged block is no placement (1.7.10 returned false), and a callback writing itself again would not end
             if (before != state) mcc$generatedBlockAdded(block, x, y, z);
         }
         return placed;
+    }
+
+    /**
+     * 1.7.10's liquids scheduled their first flow tick in {@code onBlockAdded}, which ran in world generation too; a generation region runs
+     * no placement callbacks, so a source a generator set beside open air (a spring column on a cliff, a pit of lava) never flowed. Scheduled
+     * only for a liquid with an open side, as a flow has nowhere to go otherwise.
+     */
+    private static void mcc$tickGeneratedFluid(net.minecraft.server.level.WorldGenRegion region, BlockPos p, BlockState state) {
+        if (!(state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock)) return;
+        var fluid = state.getFluidState();
+        if (fluid.isEmpty()) return;
+        boolean open = false;
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+            if (d == net.minecraft.core.Direction.UP) continue;
+            BlockPos n = p.relative(d);
+            if (region.hasChunkAt(n) && region.getBlockState(n).isAir()) {
+                open = true;
+                break;
+            }
+        }
+        if (open) region.scheduleTick(p, fluid.getType(), fluid.getType().getTickDelay(region));
     }
 
     private static final java.util.Map<Class<?>, Boolean> GENERATED_ON_ADDED = new java.util.concurrent.ConcurrentHashMap<>();
