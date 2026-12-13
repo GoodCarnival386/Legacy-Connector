@@ -544,7 +544,16 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         }
         // an achievement needs its parent first, and is only earned once
         if (achievement.parentAchievement != null && !hasAchievementUnlocked(achievement.parentAchievement)) return;
-        if (hasAchievementUnlocked(achievement)) return;
+        if (hasAchievementUnlocked(achievement)) {
+            // Recorded in the player's data but possibly not in the advancements: the advancement progress was revoked or never
+            // saved (the world was played before the advancement existed, /advancement revoke). The record alone made the
+            // achievement show up only at the next login, when the login handler re-awards it. Awarding is idempotent.
+            if (mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp
+                    && org.kylepitcock.legacyconnector.v1_7_10.bridge.Achievements1710.recordedOnly(sp, achievement)) {
+                org.kylepitcock.legacyconnector.v1_7_10.bridge.Achievements1710.award(sp, achievement);
+            }
+            return;
+        }
         var data = mcc$player().getPersistentData();
         var list = data.getList(ACHIEVEMENTS_TAG, 8);
         list.add(net.minecraft.nbt.StringTag.valueOf(achievement.statId));

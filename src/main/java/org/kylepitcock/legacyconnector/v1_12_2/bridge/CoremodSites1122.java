@@ -106,6 +106,56 @@ public final class CoremodSites1122 {
         return GRAVITY_LIVING.listed() || GRAVITY_ITEM.listed() || GRAVITY_ARROW.listed();
     }
 
+    private static final Class<?> LEGACY_WORLD = legacyconnector.v1_12_2.net.minecraft.world.World.class;
+    private static final Class<?> LEGACY_VEC3D = legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d.class;
+
+    /** EntityRenderer.updateFogColor, after the fog colour vector was computed: the hook answers the colour (client). Values: the world. */
+    public static final Site FOG_COLOR = CoremodSites.site("fog colour (1.12.2)", new Class<?>[] {LEGACY_WORLD},
+            "net/minecraft/client/renderer/EntityRenderer.func_78466_h(F)V#after:astore 9").returns(LEGACY_VEC3D);
+
+    /** EntityRenderer.updateFogColor, after the sky colour vector was computed (client). Values: the world. */
+    public static final Site SKY_COLOR = CoremodSites.site("sky colour (1.12.2)", new Class<?>[] {LEGACY_WORLD},
+            "net/minecraft/client/renderer/EntityRenderer.func_78466_h(F)V#after:astore 5").returns(LEGACY_VEC3D);
+
+    /** EntityRenderer.updateLightmap, the call of {@code World.getSunBrightness}: the hook answers in its place (client). Values: the world. */
+    public static final Site WORLD_BRIGHTNESS = CoremodSites.site("sun brightness of the lightmap (1.12.2)", new Class<?>[] {LEGACY_WORLD},
+            "net/minecraft/client/renderer/EntityRenderer.func_78472_g(F)V#replace:func_72971_b(F)F").returns(float.class);
+
+    /** EntityRenderer.orientCamera, after the third-person distance was read: the hook answers the distance (client). Values: the distance. */
+    public static final Site CAMERA_ZOOM = CoremodSites.site("third-person camera distance (1.12.2)", new Class<?>[] {double.class},
+            "net/minecraft/client/renderer/EntityRenderer.func_78467_g(F)V#after:dstore 10").returns(double.class);
+
+    private static final ThreadLocal<Boolean> IN_VIEW = new ThreadLocal<>();
+
+    /** {@link #FOG_COLOR} / {@link #SKY_COLOR}: the hook's colour (a hook that asks the world itself gets the game's answer), or the game's. */
+    public static net.minecraft.world.phys.Vec3 viewColor(Site site, net.minecraft.world.level.Level level, net.minecraft.world.phys.Vec3 colour) {
+        if (!site.listed() || !site.active() || IN_VIEW.get() != null) return colour;
+        IN_VIEW.set(Boolean.TRUE);
+        try {
+            return site.replace(null, WorldBridge1122.wrap(level)) instanceof legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d v
+                    ? new net.minecraft.world.phys.Vec3(v.x, v.y, v.z) : colour;
+        } finally {
+            IN_VIEW.remove();
+        }
+    }
+
+    /** {@link #WORLD_BRIGHTNESS}. */
+    public static float lightmapBrightness(net.minecraft.world.level.Level level, float brightness) {
+        if (!WORLD_BRIGHTNESS.listed() || !WORLD_BRIGHTNESS.active() || IN_VIEW.get() != null) return brightness;
+        IN_VIEW.set(Boolean.TRUE);
+        try {
+            return WORLD_BRIGHTNESS.replace(brightness, WorldBridge1122.wrap(level)) instanceof Number n ? n.floatValue() : brightness;
+        } finally {
+            IN_VIEW.remove();
+        }
+    }
+
+    /** {@link #CAMERA_ZOOM}. */
+    public static float cameraZoom(float distance) {
+        if (!CAMERA_ZOOM.listed() || !CAMERA_ZOOM.active()) return distance;
+        return CAMERA_ZOOM.replace((double) distance, (double) distance) instanceof Number n ? n.floatValue() : distance;
+    }
+
     private static final Class<?> LIVING = legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase.class;
     private static final Class<?> BLOCK_STATE = legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class;
 

@@ -179,7 +179,7 @@ neoForge {
         screenshotTest {
             client()
             gameDirectory = project.file(project.findProperty('shotDir') ?: 'run-screenshots') // -PshotDir=run-atm10: a copy of a real pack
-            jvmArguments.addAll(project.hasProperty('shotDir') ? '-Xmx12G' : '-Xmx4G') // 15 translated mods do not fit the 2G default (OutOfMemoryError while loading)
+            jvmArguments.addAll('-Xmx' + (project.findProperty('shotHeap') ?: (project.hasProperty('shotDir') ? '12G' : '4G'))) // -PshotHeap=3G (GRADLE_ARGS): the Docker VM is shared, a 4G heap gets the container OOM-killed (exit 137) next to other sessions // 15 translated mods do not fit the 2G default (OutOfMemoryError while loading)
             // -Pjfr=<file.jfr>: Java Flight Recorder (profile settings, recording "lc") from launch; written on exit, or at any time with
             // jcmd <pid> JFR.dump name=lc filename=<file> (a client stopped by force writes nothing); tools/dev/perf/jfr_report.py reads it
             if (project.hasProperty('jfr')) jvmArgument '-XX:StartFlightRecording=name=lc,filename=' + project.property('jfr') + ',settings=profile,dumponexit=true'

@@ -201,6 +201,36 @@ class Mixin1201TargetRemapTest implements Opcodes {
     }
 
     @Test
+    void subclassOfARemappedMethodFollowsTheRow_finalizeSpawnOfZombie() {
+        // the table names Mob/AbstractSkeleton/WitherSkeleton; a mixin into any other mob overriding finalizeSpawn changed with them
+        String lvl = "Lnet/minecraft/world/level/ServerLevelAccessor;";
+        String diff = "Lnet/minecraft/world/DifficultyInstance;";
+        String type = "Lnet/minecraft/world/entity/MobSpawnType;";
+        String grp = "Lnet/minecraft/world/entity/SpawnGroupData;";
+        String tag = "Lnet/minecraft/nbt/CompoundTag;";
+        ClassNode n = mixin("m/ZombieMixin", "net/minecraft/world/entity/monster/Zombie");
+        handler(n, "onSpawn", "(" + lvl + diff + type + grp + tag + CIR + ")V", "finalizeSpawn(" + lvl + diff + type + grp + tag + ")" + grp);
+        Mixin1201.Stats st = run(n);
+        MethodNode w = find(n, "onSpawn$mcc1201");
+        assertNotNull(w);
+        assertEquals("(" + lvl + diff + type + grp + CIR + ")V", w.desc);
+        assertEquals(1, calls(w, "nullTag"));
+        assertEquals(0, st.repair.dropped);
+    }
+
+    @Test
+    void holderParameterUnwrappedForTheOldHandler_itemStackEnchant() {
+        ClassNode n = mixin("m/EnchantMixin", "net/minecraft/world/item/ItemStack");
+        handler(n, "onEnchant", "(Lnet/minecraft/world/item/enchantment/Enchantment;I" + CI + ")V", "enchant(Lnet/minecraft/world/item/enchantment/Enchantment;I)V");
+        Mixin1201.Stats st = run(n);
+        MethodNode w = find(n, "onEnchant$mcc1201");
+        assertNotNull(w);
+        assertEquals("(Lnet/minecraft/core/Holder;I" + CI + ")V", w.desc);
+        assertEquals(1, calls(w, "enchantmentOf"));
+        assertEquals(0, st.repair.dropped);
+    }
+
+    @Test
     void everyRowOfTheTableResolvesAgainstTheIndex() throws Exception {
         int rows = 0;
         try (BufferedReader r = new BufferedReader(new InputStreamReader(

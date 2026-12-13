@@ -90,6 +90,14 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void appendedParametersOfTheSameTypeAreARepair() {
+        // EntityRenderDispatcher.renderHitbox(PoseStack, VertexConsumer, Entity, F) gained three trailing floats: four equal types, still a pure addition
+        String old = "(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;Lnet/minecraft/world/entity/Entity;F)V";
+        String now = "(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;Lnet/minecraft/world/entity/Entity;FFFF)V";
+        assertEquals(List.of(new ParamAlignment.Insert(4, "F"), new ParamAlignment.Insert(4, "F"), new ParamAlignment.Insert(4, "F")), ParamAlignment.pureInsertions(old, now));
+    }
+
+    @Test
     void leadingParameterAddedToTheTarget_issue250() {
         ClassNode n = mixin("m/TooltipMixin", ITEM_STACK);
         // 1.20.1: getTooltipLines(Player, TooltipFlag)
@@ -240,8 +248,10 @@ class Mixin1201RepairTest implements Opcodes {
 
     @Test
     void ambiguousAlignmentIsNotClaimed() {
-        // (int) to (int, int): the old int could be either one
-        assertNull(ParamAlignment.pureInsertions("(I)V", "(II)V"));
+        // (int) to (int, int): the old int could be either one; Minecraft appends, so the new one is read as trailing
+        assertEquals(List.of(new ParamAlignment.Insert(1, "I")), ParamAlignment.pureInsertions("(I)V", "(II)V"));
+        // (float) to (int, float, float): two alignments and the old list is not a prefix: nothing is claimed
+        assertNull(ParamAlignment.pureInsertions("(F)V", "(IFF)V"));
         // (Player, Flag) to (Context, Player, Flag): one way
         List<ParamAlignment.Insert> ins = ParamAlignment.pureInsertions("(" + PLAYER + FLAG + ")V", "(" + CONTEXT + PLAYER + FLAG + ")V");
         assertNotNull(ins);

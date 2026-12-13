@@ -77,6 +77,13 @@ public final class LegacyConnectorJadePlugin implements IWailaPlugin {
                     .serverConnected(registration.isServerConnected()).showDetails(registration.isShowDetailsPressed()).build();
         });
         LegacyJade1122.registerClient(registration);
+        // a body part of a multi-part legacy mob is an entity of its own: point the tooltip at the mob it belongs to
+        registration.addRayTraceCallback((hit, accessor, original) -> {
+            if (!(accessor instanceof EntityAccessor ea) || ea.getEntity() == null) return accessor;
+            var parent = org.kylepitcock.legacyconnector.v1_7_10.entity.EntityParts1710.parentOf(ea.getEntity());
+            if (parent == null) return accessor;
+            return registration.entityAccessor().from(ea).entity(parent).hit(new net.minecraft.world.phys.EntityHitResult(parent, hit.getLocation())).build();
+        });
     }
 
     /** A legacy-hosted entity (any version) that the crosshair of its own game could not pick. */

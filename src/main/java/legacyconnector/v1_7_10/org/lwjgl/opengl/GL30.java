@@ -432,27 +432,40 @@ public class GL30 extends org.lwjgl.opengl.GL30 {
         return RenderSystem.isOnRenderThread() ? org.lwjgl.opengl.GL30.glGetTransformFeedbackVarying(p0, p1, p2, p3) : null;
     }
 
+    // Vertex array objects are emulated while legacy shader programs are on: they carry the user attribute pointers (core/glsl/UserAttributes).
+    private static boolean vaos() {
+        return org.kylepitcock.legacyconnector.core.glsl.LegacyPrograms.enabled();
+    }
+
     public static void glBindVertexArray(int p0) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL30.glBindVertexArray(p0);
+        if (vaos()) org.kylepitcock.legacyconnector.core.glsl.UserAttributes.bindVertexArray(p0);
+        else if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL30.glBindVertexArray(p0);
     }
 
     public static void glDeleteVertexArrays(java.nio.IntBuffer p0) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL30.glDeleteVertexArrays(p0);
+        if (vaos()) {
+            for (int i = p0.position(); i < p0.limit(); i++) org.kylepitcock.legacyconnector.core.glsl.UserAttributes.deleteVertexArray(p0.get(i));
+        } else if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL30.glDeleteVertexArrays(p0);
     }
 
     public static void glDeleteVertexArrays(int p0) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL30.glDeleteVertexArrays(p0);
+        if (vaos()) org.kylepitcock.legacyconnector.core.glsl.UserAttributes.deleteVertexArray(p0);
+        else if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL30.glDeleteVertexArrays(p0);
     }
 
     public static void glGenVertexArrays(java.nio.IntBuffer p0) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL30.glGenVertexArrays(p0);
+        if (vaos()) {
+            for (int i = p0.position(); i < p0.limit(); i++) p0.put(i, org.kylepitcock.legacyconnector.core.glsl.UserAttributes.genVertexArray());
+        } else if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL30.glGenVertexArrays(p0);
     }
 
     public static int glGenVertexArrays() {
+        if (vaos()) return org.kylepitcock.legacyconnector.core.glsl.UserAttributes.genVertexArray();
         return RenderSystem.isOnRenderThread() ? org.lwjgl.opengl.GL30.glGenVertexArrays() : 0;
     }
 
     public static boolean glIsVertexArray(int p0) {
+        if (vaos()) return org.kylepitcock.legacyconnector.core.glsl.UserAttributes.isVertexArray(p0);
         return RenderSystem.isOnRenderThread() ? org.lwjgl.opengl.GL30.glIsVertexArray(p0) : false;
     }
 
@@ -585,11 +598,15 @@ public class GL30 extends org.lwjgl.opengl.GL30 {
     }
 
     public static void glDeleteVertexArrays(int[] p0) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL30.glDeleteVertexArrays(p0);
+        if (vaos()) {
+            for (int v : p0) org.kylepitcock.legacyconnector.core.glsl.UserAttributes.deleteVertexArray(v);
+        } else if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL30.glDeleteVertexArrays(p0);
     }
 
     public static void glGenVertexArrays(int[] p0) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL30.glGenVertexArrays(p0);
+        if (vaos()) {
+            for (int i = 0; i < p0.length; i++) p0[i] = org.kylepitcock.legacyconnector.core.glsl.UserAttributes.genVertexArray();
+        } else if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL30.glGenVertexArrays(p0);
     }
 
 }

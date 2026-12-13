@@ -203,6 +203,18 @@ public final class Achievements1710 {
         });
     }
 
+    /** Whether the achievement has an advancement the player has not completed (earned in legacy code before, or revoked since). */
+    public static boolean recordedOnly(ServerPlayer sp, Achievement a) {
+        try {
+            var server = sp.getServer();
+            if (server == null) return false;
+            var holder = server.getAdvancements().get(idOf(a));
+            return holder != null && !sp.getAdvancements().getOrStartProgress(holder).isDone();
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
     /**
      * The player earned the achievement in legacy code: the advancement of it is awarded too (its toast and chat line are the
      * announcement). False when the achievement has no advancement to award.

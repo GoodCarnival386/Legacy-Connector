@@ -298,7 +298,19 @@ public class Item {
             }
             return modern.getHoverName().getString();
         }
-        return StatCollector.translateToLocal(getUnlocalizedNameInefficiently(stack) + ".name").trim();
+        String key = getUnlocalizedNameInefficiently(stack) + ".name";
+        String translated = StatCollector.translateToLocal(key);
+        if (translated.equals(key)) {
+            // 1.7.10 translated the bare unlocalized name first, which only resolved for mods that put a lang prefix there. The
+            // layer's converted lang files also hold modern aliases without the ".name" suffix (entity types), so a name like
+            // "entity.mod.clownfish" would translate to "Clownfish" and then miss as "Clownfish.name": the plain key serves.
+            String raw = getUnlocalizedName(stack);
+            if (raw != null && !raw.isEmpty()) {
+                String plain = StatCollector.translateToLocal(raw + ".name");
+                if (!plain.equals(raw + ".name")) return plain.trim();
+            }
+        }
+        return translated.trim();
     }
 
     protected String getIconString() {

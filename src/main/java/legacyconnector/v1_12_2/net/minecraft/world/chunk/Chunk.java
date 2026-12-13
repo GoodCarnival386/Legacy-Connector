@@ -525,6 +525,8 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
         }
         var out = mcc$sections.clone();
         if (access != null) for (int i = 0; i < 16; i++) if (isEmptyBetween(i << 4, (i << 4) + 15)) out[i] = NULL_BLOCK_STORAGE;
+        // an index outside 0..15 (a block below y=0 of the modern world) is answered with a view of this chunk at that height
+        org.kylepitcock.legacyconnector.v1_7_10.bridge.ChunkSections.remember(out, i -> new legacyconnector.v1_12_2.net.minecraft.world.chunk.storage.ExtendedBlockStorage(this, i << 4));
         return out;
     }
 

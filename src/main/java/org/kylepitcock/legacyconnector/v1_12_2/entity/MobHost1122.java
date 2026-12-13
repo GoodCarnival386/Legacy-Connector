@@ -743,6 +743,8 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, IEntit
     }
 
     private boolean inLegacySetDead;
+    /** LC_DEBUG=removal in the client/server test scripts logs a stack trace for every hosted mob removal (finds who discards an entity). */
+    private static final boolean TRACE_REMOVAL = String.valueOf(System.getenv("LC_DEBUG")).contains("removal");
 
     /**
      * 1.12's death animation ends in {@code setDead()}, which mods override to do their last act (Kindred Legacy hands the owner the
@@ -750,6 +752,10 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, IEntit
      */
     @Override
     public void remove(net.minecraft.world.entity.Entity.RemovalReason reason) {
+        if (TRACE_REMOVAL && !level().isClientSide() && !isRemoved() && legacy != null) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Removal").warn("{} removed ({}) at {}", legacy.getClass().getName(), reason, blockPosition(),
+                    new Throwable("removal trace"));
+        }
         if (reason == RemovalReason.KILLED && !inLegacySetDead && !isRemoved() && legacy != null
                 && Hosts1122.overrides(legacy.getClass(), "setDead")) {
             inLegacySetDead = true;

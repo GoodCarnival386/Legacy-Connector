@@ -108,16 +108,43 @@ public final class TargetRemap {
     }
 
     /**
+     * The remap of a method target, or of the same method of an ancestor: a subclass that overrides a remapped vanilla method (every {@code finalizeSpawn},
+     * {@code dropCustomDeathLoot}, {@code appendHoverText} override) changed with it. The caller checks that the owner declares the new descriptor.
+     */
+    public static synchronized Entry method(String owner, String name, String oldDesc, List<String> ancestors) {
+        Entry e = method(owner, name, oldDesc);
+        if (e != null) return e;
+        for (String a : ancestors) {
+            e = METHODS.get(a + "." + name + oldDesc);
+            if (e != null) return e;
+        }
+        return null;
+    }
+
+    /**
      * The old descriptor of the one table row of {@code owner.name} whose old parameters start with {@code captured} (a name-only selector without a refmap
      * names no descriptor), or null when no row or more than one fits.
      */
     public static synchronized String uniqueOldDescriptor(String owner, String name, List<Type> captured) {
+        return uniqueOldDescriptor(owner, name, captured, List.of());
+    }
+
+    public static synchronized String uniqueOldDescriptor(String owner, String name, List<Type> captured, List<String> ancestors) {
         load();
-        String prefix = owner + "." + name + "(";
         String found = null;
+        List<String> owners = new ArrayList<>();
+        owners.add(owner);
+        owners.addAll(ancestors);
         for (String key : METHODS.keySet()) {
-            if (!key.startsWith(prefix)) continue;
-            String old = key.substring(owner.length() + 1 + name.length());
+            String old = null;
+            for (String o : owners) {
+                String prefix = o + "." + name + "(";
+                if (key.startsWith(prefix)) {
+                    old = key.substring(o.length() + 1 + name.length());
+                    break;
+                }
+            }
+            if (old == null) continue;
             Type[] args = Type.getArgumentTypes(old);
             if (captured.size() > args.length) continue;
             boolean ok = true;

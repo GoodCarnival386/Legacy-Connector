@@ -218,31 +218,63 @@ public final class GlCompat {
     }
 
     // The rest of what mods call around shaders (OpenMods, CoFH, Mystcraft): virtual too, and never a driver call from a loading thread.
+    // User vertex attributes are recorded (UserAttributes) and carried into the draws that name them while a program is bound.
     public static void glEnableVertexAttribArray(int index) {
+        org.kylepitcock.legacyconnector.core.glsl.UserAttributes.enable(index, true);
     }
 
     public static void glDisableVertexAttribArray(int index) {
+        org.kylepitcock.legacyconnector.core.glsl.UserAttributes.enable(index, false);
     }
 
     public static void glEnableVertexAttribArrayARB(int index) {
+        glEnableVertexAttribArray(index);
     }
 
     public static void glDisableVertexAttribArrayARB(int index) {
+        glDisableVertexAttribArray(index);
     }
 
     public static void glVertexAttribPointer(int index, int size, int type, boolean normalized, int stride, long offset) {
+        org.kylepitcock.legacyconnector.core.glsl.UserAttributes.pointer(index, size, type, normalized, stride, offset);
     }
 
     public static void glVertexAttribPointerARB(int index, int size, int type, boolean normalized, int stride, long offset) {
+        glVertexAttribPointer(index, size, type, normalized, stride, offset);
     }
 
     public static void glVertexAttrib4fARB(int index, float x, float y, float z, float w) {
+        org.kylepitcock.legacyconnector.core.glsl.UserAttributes.constant(index, x, y, z, w);
+    }
+
+    public static void glVertexAttrib4f(int index, float x, float y, float z, float w) {
+        org.kylepitcock.legacyconnector.core.glsl.UserAttributes.constant(index, x, y, z, w);
+    }
+
+    public static void glVertexAttrib3f(int index, float x, float y, float z) {
+        org.kylepitcock.legacyconnector.core.glsl.UserAttributes.constant(index, x, y, z, 1f);
+    }
+
+    public static void glVertexAttrib2f(int index, float x, float y) {
+        org.kylepitcock.legacyconnector.core.glsl.UserAttributes.constant(index, x, y, 0f, 1f);
+    }
+
+    public static void glVertexAttrib1f(int index, float x) {
+        org.kylepitcock.legacyconnector.core.glsl.UserAttributes.constant(index, x, 0f, 0f, 1f);
     }
 
     public static void glVertexAttribDivisor(int index, int divisor) {
+        org.kylepitcock.legacyconnector.core.glsl.UserAttributes.divisor(index, divisor);
     }
 
     public static void glDrawArraysInstanced(int mode, int first, int count, int primcount) {
+        int[] idx = new int[Math.max(0, count)];
+        for (int i = 0; i < idx.length; i++) idx[i] = first + i;
+        org.kylepitcock.legacyconnector.core.glsl.UserAttributes.draw(mode, idx, primcount);
+    }
+
+    public static void glDrawElementsInstanced(int mode, int count, int type, long offset, int primcount) {
+        org.kylepitcock.legacyconnector.core.glsl.UserAttributes.draw(mode, org.kylepitcock.legacyconnector.v1_7_10.client.ClientArrays.indicesOf(count, type, offset), primcount);
     }
 
     /** EXT_framebuffer_object: the status check of a framebuffer that was never created reads as complete. */
@@ -251,10 +283,11 @@ public final class GlCompat {
     }
 
     public static int glGenVertexArraysARB() {
-        return NEXT.getAndIncrement();
+        return org.kylepitcock.legacyconnector.core.glsl.UserAttributes.genVertexArray();
     }
 
     public static void glBindVertexArrayARB(int array) {
+        org.kylepitcock.legacyconnector.core.glsl.UserAttributes.bindVertexArray(array);
     }
 
     public static void glGenQueriesARB(java.nio.IntBuffer ids) {
@@ -286,6 +319,7 @@ public final class GlCompat {
     }
 
     public static void glVertexAttribPointerBuffer(int index, int size, boolean normalized, int stride, java.nio.FloatBuffer data) {
+        org.kylepitcock.legacyconnector.core.glsl.UserAttributes.pointerClient(index, size, normalized, stride, data);
     }
 
     // Uniform uploads: they apply to the program bound now (LegacyPrograms keeps the values until a draw applies the program).

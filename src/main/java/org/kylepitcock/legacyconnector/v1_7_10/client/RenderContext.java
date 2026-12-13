@@ -109,6 +109,7 @@ public final class RenderContext {
         VertexConsumer lineBuffer;
         boolean lineBufferDepth;
         float lineBufferWidth;
+        int lineBufferProgram;
         /** glLineWidth as the mod last set it, 0 if it set none. */
         float lineWidth;
         final Deque<Frame> frames = new ArrayDeque<>();
@@ -1266,6 +1267,20 @@ public final class RenderContext {
         st().lighting = on;
     }
 
+    /**
+     * The vertical field of view in degrees of the game's own world projection (the one in force before legacy code replaced it), NaN when that
+     * is not a perspective projection. A legacy renderer that sets up its own projection (LOTR's cloud renderer: glLoadIdentity, then
+     * gluPerspective with {@code EntityRenderer.getFOVModifier}) must get the angle the world is drawn with this frame, including the
+     * game's smoothing of sprint/speed changes; a separately computed value made the clouds slide against the terrain while the FOV changed.
+     */
+    public static float worldFovDegrees() {
+        if (!RenderSystem.isOnRenderThread()) return Float.NaN;
+        State s = st();
+        org.joml.Matrix4f p = s.projection != null ? s.savedProjection : RenderSystem.getProjectionMatrix();
+        if (p == null || Math.abs(p.m23() + 1.0F) > 1.0E-3F || Math.abs(p.m33()) > 1.0E-3F || !(p.m11() > 0.0F)) return Float.NaN;
+        return (float) Math.toDegrees(2.0D * Math.atan(1.0D / p.m11()));
+    }
+
     /** The legacy GL_LIGHTING state, including screen renderers that deliberately disable item shading. */
     public static boolean isLightingEnabled() {
         return st().lighting;
@@ -1566,6 +1581,32 @@ public final class RenderContext {
         RenderType type = statedState(s, base, true), programmed = programmed(s, type);
         if (programmed != type) return programmed;
         return LegacyFixedFunction.apply(type, kind, gui(s) == null, s.alphaTest, s.alphaFunc, s.alphaRef, s.fog, s.texProj);
+    }
+
+    /**
+     * The render type for geometry that user vertex attributes feed (core/glsl/UserAttributes: glVertexAttribPointer draws straight to a mesh of
+     * its own format): the type the current state would pick for textured entity-style geometry, with the program wrapper {@code program} applied.
+     * Flushes the batched geometry first so the draw keeps its order.
+     */
+    public static RenderType userAttributeType(java.util.function.UnaryOperator<RenderType> program) {
+        flushPending();
+        State s = st();
+        ResourceLocation texture = s.texture2d ? s.texture : WHITE_TEXTURE;
+        RenderType base;
+        if (s.blend && s.additiveAlpha) base = LegacyRenderTypes.additiveAlpha(texture, s.depthTest);
+        else if (s.blend && s.additive) base = LegacyRenderTypes.additiveCutout(texture);
+        else if (s.blend) base = s.cull ? RenderType.entityTranslucentCull(texture) : RenderType.entityTranslucent(texture);
+        else base = s.cull ? RenderType.entityCutout(texture) : RenderType.entityCutoutNoCull(texture);
+        return program.apply(statedState(s, base, true));
+    }
+
+    /** The colour legacy code set last (glColor): the default of a vertex colour the arrays do not carry. */
+    public static void colorNow(float[] out) {
+        State s = st();
+        out[0] = s.r;
+        out[1] = s.g;
+        out[2] = s.b;
+        out[3] = s.a;
     }
 
     /** {@code cullable}: legacy culling applies (raw geometry; model boxes are drawn from both sides as before). */
@@ -1981,11 +2022,14 @@ public final class RenderContext {
             if (shadow) return true; // lines are overlays: none in Iris's shadow map
         }
         VertexConsumer buffer;
-        if (s.inDraw && s.lineBuffer != null && s.lineBufferDepth == s.depthTest && s.lineBufferWidth == s.lineWidth) {
+        // a mod's shader program bound (docs/wiki/Rendering.md, "Legacy shader programs"): the lines draw through it too
+        final int lineProgram = org.kylepitcock.legacyconnector.core.glsl.LegacyPrograms.currentId();
+        if (s.inDraw && s.lineBuffer != null && s.lineBufferDepth == s.depthTest && s.lineBufferWidth == s.lineWidth && s.lineBufferProgram == lineProgram) {
             buffer = s.lineBuffer; // the lines of one draw call share their buffer (a lookup per line was the cost of a wireframe)
         } else {
             s.drawBuffer = null; // another render type: the quads' buffer may be ended by this lookup
-            buffer = buffers(s).getBuffer(LegacyRenderTypes.lines(s.depthTest, s.lineWidth));
+            buffer = buffers(s).getBuffer(programmed(s, LegacyRenderTypes.lines(s.depthTest, s.lineWidth)));
+            s.lineBufferProgram = lineProgram;
             if (s.inDraw) {
                 s.lineBuffer = buffer;
                 s.lineBufferDepth = s.depthTest;
@@ -2014,7 +2058,7 @@ public final class RenderContext {
         // GL_TEXTURE_2D off: the boxes are drawn in the current colour alone. Left on the bound texture they showed whatever was
         // bound last (Advanced Lightsabers' crystals, coloured but with another block's pixels)
         ResourceLocation texture = s.texture2d ? s.texture : WHITE_TEXTURE;
-        if (s.armorLayering) return buffers.getBuffer(RenderType.armorCutoutNoCull(texture));
+        if (s.armorLayering) return buffers.getBuffer(programmed(s, RenderType.armorCutoutNoCull(texture)));
         // blended models keep their blending, as raw geometry does: Thaumcraft's infusion matrix draws its glowing runes as
         // a second additive cube over the stone one, which drew opaque
         if (s.blend && (!s.texture2d || gui(s) == null)) {
@@ -2028,11 +2072,11 @@ public final class RenderContext {
                 // a lamp layer of a few texels drawn as plain alpha shows nothing in vanilla rendering (Doctor Octopus's claw lights:
                 // the eye cube sits inside the claw), but a shader pack's entity pass showed it as a solid red cube on every claw
                 if (TextureAlpha.sparse(texture)) return DISCARD;
-                return buffers.getBuffer(RenderType.entityCutoutNoCull(texture));
+                return buffers.getBuffer(programmed(s, RenderType.entityCutoutNoCull(texture)));
             }
             return buffers.getBuffer(fixed(s, statedState(s, RenderType.entityTranslucent(texture), false), LegacyFixedFunction.Kind.LIT));
         }
-        return buffers.getBuffer(fixed(s, RenderType.entityCutoutNoCull(texture), LegacyFixedFunction.Kind.LIT));
+        return buffers.getBuffer(fixed(s, s.cull ? RenderType.entityCutout(texture) : RenderType.entityCutoutNoCull(texture), LegacyFixedFunction.Kind.LIT));
     }
 
     /** Model boxes: the legacy alpha test and fog (see LegacyFixedFunction), without the culling raw geometry carries. */

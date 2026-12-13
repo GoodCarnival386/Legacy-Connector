@@ -48,3 +48,44 @@ no legacy built-in left in the output). That is a textual check; no GL driver wa
 - User vertex attributes fed by `glVertexAttribPointer` (Betweenlands `VertexBatchRenderer`, NTM GPU particles) reach no program; geometry shaders, `#include`, uniform blocks.
 - Draws that skip `RenderContext.stated` (model buffer, lines) stay unshaded.
 - Not verified with Sodium + Iris in the loop (the docker session has neither).
+
+## Code gaps worker (2026-12-12 evening)
+
+Code only, no client, no server run. Commits (one per gap):
+
+1. `glLight`/`glMaterial`/`glLightModel` state: `core/glsl/LegacyFixedState` (GL initial values, eye-space positions via `RenderContext.readModelView`,
+   halfVector, spot cos, light products, scene colour), set by the `GL11` shim (all LWJGL 2 overloads: `glLight(FloatBuffer|IntBuffer)`, `glLightf/i`,
+   `glMaterial*`, `glLightModel*`), uploaded by `LegacyProgramShader.uploadLights`. A change while geometry of a bound program is batched flushes it first.
+   Test `LegacyFixedStateTest`. Not tracked: `glColorMaterial`, `glFog*` (fog still comes from the game's fog), back-face material.
+2. Lines (`RenderContext` GL lines) and `modelBuffer()` draws go through `LegacyProgramTypes.wrap` too (the line buffer cache is keyed by program).
+3. User vertex attributes: `core/glsl/UserAttributes` (state, VAO emulation, draw into a mesh of its own format), hooks in `ClientArrays` draws,
+   `GlCompat` (enable/disable/pointer/divisor/`glVertexAttrib*f`/instanced draws/VAO ARB), the `GL30` VAO methods, redirects for `glDrawElementsInstanced`
+   and `glVertexAttrib1f..4f`; `LegacyProgramTypes.wrapWithFormat`, `RenderContext.userAttributeType`. Test `UserAttributesTest` (primitive expansion,
+   fetch of types/strides/normalisation, VAO bookkeeping). Design in `docs/wiki/Rendering.md`, "User vertex attributes".
+4. Translator gaps, audit of the local library (812 jars): `#version`-less (38 stages), `#extension` (30), `layout(location)` (comments only in 1.7/1.12 mods),
+   `#include` (only shader-pack jars) all translate already. Geometry shaders appear in NTM (`flashlight.geo`, but NTM has a `flashlight_nogeo` fallback and no
+   `GL_GEOMETRY_SHADER` call in its classes) and HydroEnergy 1.4.10 (GL 3.3 core, `layout(points)` geometry shader, interface blocks, user attributes with
+   `layout(location)`). Not implemented: a geometry stage cannot be attached to a `ShaderInstance` without a relink that invalidates its uniform locations, and
+   only HydroEnergy needs it; such a program fails at link with "shader type ... is not supported" (logged once, unshaded).
+5. Sodium/Iris, code reading only: a program never draws into Iris's shadow pass (`wrap` returns the base type, `UserAttributes.draw` skips); shader setup
+   failures inside the wrapper keep the wrapped type's own shader (`applyShader`, program marked failed, logged once); `LegacyProgramShader.clear` unbinds the
+   units it bound. Sodium's chunk draws never use `RenderType` shaders, so nothing else interacts. The perf-mod jars were not at the stated path
+   (`run-perfmods` is missing in the main checkout), so Iris's own shader substitution (`ExtendedShader`) was not read.
+
+Untested in a GL context (needs the client worker or a reporter): everything above. Specific risks: the custom `VertexFormatElement` registration for generic attributes
+(ids from 6 up; fails cleanly after 26 attributes), `ModelViewMat` = view x legacy pose for attribute draws (wrong under a legacy projection, where the pose already
+holds the camera), the render state of attribute draws (chosen like textured entity geometry), emulated VAOs replacing real ones for `GL30.glGenVertexArrays`.
+
+## Client check A, 2026-12-12 night (headless client A, Mesa llvmpipe, Botania + Baubles + Betweenlands + NTM, before the code worker's commits)
+
+- Botania 1.12.2: all 11 programs (`ShaderHelper` pylonGlow, enchanterRune, manaPool, doppleganger, halo, dopplegangerBar, terraPlateRune, filmGrain, gold,
+  categoryButton, alpha) linked on the real driver (`LegacyPrograms.PROGRAMS`: linked, usable, no failure, one real `ShaderInstance` each, read through
+  reflection with `js.sh`); no `LegacyConnector/Shaders` warning. Placed mana/natura/gaia pylons draw with their translucent glow, and the pylon item draws in
+  hand and hotbar (screens in the run notes). The Gaia Guardian cannot be exercised by `/summon` (it removes itself without an arena), so its
+  `doppleganger` program is only known to link.
+- Betweenlands 3.9.6: in dimension 20 (`/execute in legacyconnector:dim_20 run tp ...`) `ShaderHelper` reports supported/can use, `WorldShader` is created with no
+  `shaderError`, and 7 more programs (post-processing stages) linked with no warning. The dimension renders dark green as expected; whether the post
+  effects look right was not judged against a reference.
+- NTM: its own config disables its shader effects ("Shader effects manually disabled"), so no NTM program was created.
+- `GL_INVALID_OPERATION in glBindVertexArray(non-gen name)` (GlDebug) repeats about once a second from the first frame after the world was entered; seen before
+  the code worker's VAO emulation, so it is vanilla/Mesa or older; check again with the new build.

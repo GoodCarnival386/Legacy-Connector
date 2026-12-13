@@ -233,6 +233,17 @@ public abstract class Entity implements ICommandSender {
         this.dataWatcher = new DataWatcher(this);
         dataWatcher.addObject(0, Byte.valueOf((byte) 0));
         dataWatcher.addObject(1, Short.valueOf((short) 300));
+        // a class swap's mod subclass of a vanilla entity class: a view of the existing modern entity
+        var viewed = org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge.takeViewBinding();
+        if (viewed != null) {
+            this.mcc$entity = viewed;
+            try {
+                entityInit();
+            } catch (RuntimeException | LinkageError e) {
+                // a vanilla class's data keys are not needed by a view
+            }
+            return;
+        }
         // A host constructing this legacy entity, or a new host for an entity a mod constructs itself.
         org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHost host = org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts.takeBinding();
         // An exact vanilla class (new EntityGhast(world)) is a view of the real modern entity.
