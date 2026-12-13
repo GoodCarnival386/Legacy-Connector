@@ -34,6 +34,11 @@ public final class Tc4Addon implements LegacyAddon {
     }
 
     @Override
+    public void onLegacyModsDiscovered() {
+        Tc4Internals.populate();
+    }
+
+    @Override
     public void onLegacyLoadComplete() {
         if (ThaumcraftApi.internalMethods instanceof NativeMethods1710) NativeMethods1710.report();
     }

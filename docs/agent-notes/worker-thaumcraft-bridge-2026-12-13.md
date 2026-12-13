@@ -90,3 +90,19 @@ Two defects found and fixed on the way (loader, commit "provider donors of 1.7.1
 | Thaumic Horizons, Thaumic Tinkerer, Thaumic Energistics | 222, 174, 138 / 623, 424, 283 | not run (same internals) |
 
 So in library mode only add-ons that stay on `thaumcraft.api` work today. Add-ons that touch `thaumcraft.common.*` need the internals bridge (item/block aliasing of `ConfigItems`/`ConfigBlocks`, `ItemWandCasting`), listed under "Not done". Not tested in a client.
+
+
+## Round 2: internals from the donor jar (same setup, Automagy + Forbidden Magic + Thaumic Exploration)
+
+Donor list now `thaumcraft/api/**`, `common/**`, `client/**`, `codechicken/**` (936 classes as a game library). `Tc4Internals` fills `Thaumcraft.proxy`, 111 of 135 `ConfigItems` fields and all 45 `ConfigBlocks` fields with unregistered stand-ins, and builds wand caps/rods (approximate numbers).
+
+| Addon | before round 2 | after round 2 |
+|---|---|---|
+| Forbidden Magic 0.575 | fails in preInit (`ConfigItems`/`ConfigBlocks` null) | loads through postInit |
+| Automagy 0.28.2 | fails in preInit | construct, preInit; fails in init: `ModRecipes.addShapelessArcaneCraftingRecipe` with a stack of a stand-in block (no item, `ItemStack.getItem()` null) |
+| Thaumic Exploration 1.1-53 | fails in preInit | construct, preInit, init (its `load` is skipped on a dedicated server by the loader's client-only guard, so its amber rods are never made); fails in postInit on `WandRod.rods.get("AMBER_staff")` |
+| Thaumic Horizons, Tinkerer, Energistics | not run | not run |
+
+Bridge result of that run (written/skipped): arcane 9/34, crucible 4/12, infusion 1/13, infusion enchantment 0/8 (not mapped), item aspects 35/19; 30 add-on research entries known. Skipped ones use items that exist only as Thaumcraft stand-ins.
+
+Open: (1) role table stand-in -> Thaumaturge item/block (needs per-metadata aliasing: `ConfigBlocks.blockCosmeticSolid` meta 6 = Thaumaturge `stone_arcane`); (2) TE `load` guard; (3) Thaumic Horizons, Tinkerer, Energistics not run; (4) link check of the donor classes (`checkLegacyMod`) not done separately. Nothing tested in a client.
