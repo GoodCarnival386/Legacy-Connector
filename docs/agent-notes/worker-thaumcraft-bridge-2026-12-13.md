@@ -1,6 +1,6 @@
 # Thaumcraft 4 bridge to Thaumaturge: inventory and blockers (worker, 2026-12-13)
 
-Status: inventory only, no bridge code changed. The work stopped because the Thaumaturge jar could not be obtained (below).
+Status: first bridge version implemented (second half of this note). The blocker below was lifted by the lead (Thaumaturge 1.1.1 jar from CurseForge, file 9815157).
 
 ## Blocker
 
@@ -50,3 +50,27 @@ already exists: a provider lists classes in `META-INF/legacyconnector/legacy-cla
    Thaumaturge), research entries to the book, `IEssentiaTransport` to Thaumaturge essentia, wand vis to the aura/casting equivalent.
 4. Modes for `bridges.thaumcraft1710` (only Thaumaturge, only TC4 = hosted today and unchanged, both = library mode).
 Everything unmapped must return a safe value and be listed once in the report.
+
+## Parity table (TC6 bridge, TC4 before, TC4 after)
+
+| Area | TC6 bridge | TC4 before | TC4 after |
+|---|---|---|---|
+| API classes | from the user's TC6 jar via `legacy-classes.txt` | copied into the provider jar at build time | from the user's jar via `legacy-classes.txt` (`thaumcraft/api/**`) |
+| Object aspects of items (`getObjectAspects`) | Thaumaturge index | same | same; `registerObjectTag` of add-on items also written to `base_aspects` data map |
+| Entity tags (`registerEntityTag`) | none | none | none (unmapped) |
+| Custom add-on aspects | none | none | none; TC4 compounds missing natively split into components (`Tc4Aspects`, 15 aspects) |
+| Arcane / crucible / infusion recipes | via TC6 jar data | none | data pack recipes of Thaumaturge's own types (items without a modern form skipped); no research gate; infusion enchantment and NBT-output infusion unmapped |
+| Research (`ResearchItem`, categories) | keys to native entries | keys via `Tc4ResearchKeys` | same; add-on research counts as known; no book entries |
+| Wand vis | aura helpers | logged, returns false | drawn from Thaumaturge wands (`WandAccess`) |
+| Wand caps/rods/foci of add-ons | none | none | none |
+| Essentia transport | n/a | none | `IEssentiaTransport` tiles as `EssentiaCapabilities.TRANSPORT` |
+| Warp | `WarpHelper` | `WarpHelper` | same |
+| Discovered aspects | n/a | false/empty | always true / all aspects |
+| Internal classes (`ConfigItems`, `ItemWandCasting`, ...) | listed donors + holders | none | none (needs item/block alias design, see below) |
+| Golems, nodes, IRepairable/IRunicArmor/IGoggles/... | partly | none | none: these are plain interfaces the add-on implements; Thaumaturge has its own (`IVisDiscountGear`, `IWarpingGear`, `GogglesAccess`) but no adapter was written |
+
+## Not done (why)
+
+- Aliasing `ConfigItems`/`ConfigBlocks` fields onto Thaumaturge items: a TC4 `itemResource` is one item with metadata values; the 1.7.10 shim has no alias from one legacy item with metadata to many modern items (only `Item.mcc$vanilla`, one item). Needs a core feature (per-metadata alias table on the legacy item), then a table `itemResource meta -> thaumaturge item`.
+- Running the donor-listed TC4 internals (`thaumcraft/common/**`): they need TC4's own preInit (`Config.initItems`), which would register a second Thaumcraft.
+- Research entries of add-ons in Thaumaturge's book (its research registry is data driven but entries need stages, requirements, icons; a generator is a project of its own).
