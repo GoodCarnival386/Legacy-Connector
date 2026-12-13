@@ -18,8 +18,17 @@ public final class ModsToml {
     /** A table: {@code name} without brackets ({@code mods}, {@code dependencies.citadel}), the scalar string/boolean values of its keys (unquoted). */
     public record Table(String name, boolean array, Map<String, String> values) {}
 
-    /** All tables in file order; keys before the first header are in a table named "". */
+    /**
+     * All tables; keys before the first header are in a table named "". The file is read by night-config (the TOML library FML itself reads mods.toml with, on the
+     * game's class path); when it rejects the file or is not visible to the loader, the tolerant line reader below answers, as before.
+     */
     public static List<Table> parse(String toml) {
+        List<Table> viaLibrary = NightConfigReader.parse(toml);
+        return viaLibrary != null ? viaLibrary : parseTolerant(toml);
+    }
+
+    /** The line-based reader for the hand-written files a strict parser rejects (a stray {@code [[mods]] #mandatory}-style header, unquoted values...). */
+    public static List<Table> parseTolerant(String toml) {
         String text = toml.replaceAll("(?s)'''.*?'''|\"\"\".*?\"\"\"", "\"\"");
         List<Table> out = new ArrayList<>();
         Table cur = new Table("", false, new LinkedHashMap<>());
@@ -112,5 +121,39 @@ public final class ModsToml {
             else if (c == ']') d--;
         }
         return d;
+    }
+
+    /** night-config, loaded on first use; null from {@link #parse} when it cannot be linked or the text does not parse. */
+    private static final class NightConfigReader {
+        static List<Table> parse(String toml) {
+            try {
+                com.electronwill.nightconfig.core.Config root = new com.electronwill.nightconfig.toml.TomlParser().parse(toml);
+                List<Table> out = new ArrayList<>();
+                walk("", root, false, out);
+                return out;
+            } catch (LinkageError | RuntimeException e) {
+                return null; // library not visible from the loader's layer, or a file it will not read
+            }
+        }
+
+        @SuppressWarnings("unchecked")
+        private static void walk(String name, com.electronwill.nightconfig.core.UnmodifiableConfig config, boolean array, List<Table> out) {
+            Table table = new Table(name, array, new LinkedHashMap<>());
+            out.add(table);
+            List<Map.Entry<String, Object>> children = new ArrayList<>();
+            for (var entry : config.entrySet()) {
+                Object v = entry.getValue();
+                if (v instanceof com.electronwill.nightconfig.core.UnmodifiableConfig || v instanceof List<?> l && !l.isEmpty() && l.get(0) instanceof com.electronwill.nightconfig.core.UnmodifiableConfig) {
+                    children.add(Map.entry(entry.getKey(), v));
+                } else if (v instanceof String || v instanceof Boolean || v instanceof Number) {
+                    table.values().putIfAbsent(entry.getKey(), v.toString());
+                }
+            }
+            for (var child : children) {
+                String childName = name.isEmpty() ? child.getKey() : name + "." + child.getKey();
+                if (child.getValue() instanceof com.electronwill.nightconfig.core.UnmodifiableConfig c) walk(childName, c, false, out);
+                else for (Object o : (List<Object>) child.getValue()) if (o instanceof com.electronwill.nightconfig.core.UnmodifiableConfig c) walk(childName, c, true, out);
+            }
+        }
     }
 }
