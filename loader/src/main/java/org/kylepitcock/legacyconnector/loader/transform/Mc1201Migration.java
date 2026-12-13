@@ -765,7 +765,7 @@ public final class Mc1201Migration {
     /** Classes of 1.20.1 that are interfaces in 1.21.1 (DataResult: Datafixer Upper 6 to 8): static calls need an interface method reference. */
     static final java.util.Set<String> CLASSES_THAT_BECAME_INTERFACES = java.util.Set.of("com/mojang/serialization/DataResult", "net/minecraft/client/renderer/texture/atlas/SpriteResourceLoader");
 
-    private static final java.util.Set<String> CLASSES_THAT_WERE_INTERFACES = java.util.Set.of("software/bernie/geckolib/cache/object/GeoBone");
+    private static final java.util.Set<String> CLASSES_THAT_WERE_INTERFACES = java.util.Set.of("software/bernie/geckolib/cache/object/GeoBone", "software/bernie/geckolib/core/animatable/model/CoreGeoBone");
 
     /**
      * A lambda or method reference for a library functional interface whose method changed its parameters (Architectury's {@code ClientGuiEvent.RenderHud}:
@@ -873,6 +873,12 @@ public final class Mc1201Migration {
             int tag = hd.getTag();
             // H_INVOKEINTERFACE (9) counts too: Recipe::getId, ItemStack-like interface references are handles of an interface method
             if (tag < Opcodes.H_INVOKEVIRTUAL || tag > Opcodes.H_INVOKEINTERFACE || hd.getOwner().startsWith("[")) continue;
+            if (tag == Opcodes.H_INVOKEINTERFACE && CLASSES_THAT_WERE_INTERFACES.contains(hd.getOwner())) {
+                // CoreGeoBone::resetStateChanges: the method reference of an interface that is a class now (a REF_invokeInterface handle on a class fails with "should be CONSTANT_MethodRef")
+                d.bsmArgs[i] = hd = new org.objectweb.asm.Handle(Opcodes.H_INVOKEVIRTUAL, hd.getOwner(), hd.getName(), hd.getDesc(), false);
+                c.calls++;
+                tag = hd.getTag();
+            }
             if (CLASSES_THAT_BECAME_INTERFACES.contains(hd.getOwner()) && !hd.isInterface()) {
                 // DataResult::success: a static method reference to a class that is an interface now
                 d.bsmArgs[i] = hd = new org.objectweb.asm.Handle(tag == Opcodes.H_INVOKEVIRTUAL ? Opcodes.H_INVOKEINTERFACE : tag, hd.getOwner(), hd.getName(), hd.getDesc(), true);
