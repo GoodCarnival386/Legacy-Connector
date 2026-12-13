@@ -36,7 +36,8 @@ BUILTIN = {"minecraft", "forge", "neoforge", "java", "mixin", "mixinextras", "ja
 WINDOWS = os.name == "nt"
 # the lock slots live in /tmp (on Windows the temp folder, which Git Bash also calls /tmp)
 LOCK_DIR = tempfile.gettempdir() if WINDOWS else "/tmp"
-LOCKS = [os.path.join(LOCK_DIR, n) for n in ("legacyconnector-server.lock", "legacyconnector-server.lock.2", "legacyconnector-server.lock.3")]
+# machine-wide start slots; CORPUS_SLOTS raises the count when several runners share the machine (--min-free-gb then gates on memory)
+LOCKS = [os.path.join(LOCK_DIR, "legacyconnector-server.lock" + ("" if i == 0 else ".%d" % (i + 1))) for i in range(int(os.environ.get("CORPUS_SLOTS", "3")))]
 API = "https://api.modrinth.com/v2"
 UA = {"User-Agent": "legacyconnector-corpus-run"}
 
@@ -281,7 +282,7 @@ def start(run_dir, autostop, timeout):
             p = subprocess.Popen(gradle_cmd(run_dir, autostop), cwd=ROOT, env=env, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                  **({} if WINDOWS else {"start_new_session": True}))
             try:
-                p.wait(timeout=timeout)
+                wait_or_fatal(p, run_dir / "logs/latest.log", timeout)
             except subprocess.TimeoutExpired:
                 kill_servers_in(run_dir)
                 if WINDOWS:  # gradlew.bat -> the Gradle client java: end the whole tree (the daemon itself stays, as after any build)
@@ -294,6 +295,34 @@ def start(run_dir, autostop, timeout):
         return text, glog.read_text(encoding="utf-8", errors="replace") if glog.exists() else "", time.time() - t0
     finally:
         release_lock()
+
+
+# a start that hit one of these is over: the server JVM often stays alive after it (non-daemon mod threads), and waiting for the timeout
+# cost 10 minutes per failed start
+FATAL = ("Loading errors encountered:", "Crash report saved to", "Failed to start the minecraft server", "Encountered an unexpected exception")
+
+
+def wait_or_fatal(p, log, timeout, grace=10):
+    """Waits for the Gradle process; returns early (raising TimeoutExpired so the caller ends it) once the server log shows a fatal error."""
+    end = time.time() + timeout
+    seen = None
+    while True:
+        try:
+            p.wait(timeout=5)
+            return
+        except subprocess.TimeoutExpired:
+            pass
+        if time.time() > end:
+            raise subprocess.TimeoutExpired(p.args, timeout)
+        if seen is None:
+            try:
+                text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
+            except OSError:
+                text = ""
+            if any(m in text for m in FATAL):
+                seen = time.time()
+        elif time.time() - seen > grace:  # let the log finish the error block first
+            raise subprocess.TimeoutExpired(p.args, timeout)
 
 
 def setup(run_dir, jars, natives, port):
@@ -479,6 +508,7 @@ def main():
     ap.add_argument("--baseline", default="", help="TSV of jar names that must load (tools/dev/1201-corpus-baseline.tsv); after the run, prints every one that does not; --write-baseline rewrites it from the results")
     ap.add_argument("--write-baseline", action="store_true")
     ap.add_argument("--include-native", action="store_true", help="also run mods that have a NeoForge 1.21.1 build (default: they are recorded as status native and left out: the maintainer scope is mods without one; Modrinth lookup cached in tools/compat/native-modrinth.tsv)")
+    ap.add_argument("--shard", default="", help="i/n: measure only every n-th seed starting at i (0-based), so n runners in n worktrees share one corpus")
     ap.add_argument("--skip-done", action="store_true", help="skip seed mods already in <out>/results.json")
     ap.add_argument("--port", type=int, default=0, help="server port of every start (default: VERIFY_PORT_BASE+1 when set, else a random free one)")
     ap.add_argument("--min-free-gb", type=float, default=float(os.environ.get("CORPUS_MIN_FREE_GB", "0")), help="wait before each start until this much physical memory is free (shared machines)")
@@ -560,6 +590,9 @@ def main():
         seeds = rest
     if a.limit:
         seeds = seeds[:a.limit]
+    if a.shard:
+        i, n = (int(x) for x in a.shard.split("/"))
+        seeds = sorted(seeds, key=lambda p: p.name)[i::n]
     print("seeds: %d (of %d jars)" % (len(seeds), len(index)), flush=True)
 
     counter = [0]
