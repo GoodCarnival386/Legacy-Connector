@@ -22,8 +22,13 @@ public final class LegacyProgramTypes {
 
     private LegacyProgramTypes() {}
 
+    /** The type to draw with when a mod program is bound now, else {@code base} itself. {@link #wrap(RenderType, float)} without an alpha test. */
+    public static RenderType wrap(RenderType base) {
+        return wrap(base, -1.0F);
+    }
+
     /**
-     * The type to draw with when a mod program is bound now, else {@code base} itself.
+     * {@link #wrap(RenderType)} with the legacy alpha test.
      *
      * @param alphaRef the alpha test's reference (GL_GREATER), negative when the test is off
      */

@@ -7,13 +7,14 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** A 1.7.10 dimension's sun angle and moon phase come from its provider and its world's time, as 1.7.10's did (DimensionTime1710). */
+/** A 1.7.10 or 1.12.2 dimension's sun angle and moon phase come from its provider and its world's time, as 1.7.10's did (DimensionTime1710). */
 @Mixin(LevelTimeAccess.class)
 public interface LevelTimeAccess1710Mixin {
     @Inject(method = "getTimeOfDay", at = @At("RETURN"), cancellable = true)
     private void legacyconnector$providerTime(float partialTick, CallbackInfoReturnable<Float> callback) {
         float current = callback.getReturnValue();
         float time = DimensionTime1710.timeOfDay((LevelTimeAccess) this, partialTick, current);
+        time = org.kylepitcock.legacyconnector.v1_12_2.dimension.DimensionTime1122.timeOfDay((LevelTimeAccess) this, partialTick, time);
         if (Float.floatToIntBits(time) != Float.floatToIntBits(current)) callback.setReturnValue(time);
     }
 
@@ -21,6 +22,7 @@ public interface LevelTimeAccess1710Mixin {
     private void legacyconnector$providerMoon(CallbackInfoReturnable<Integer> callback) {
         int current = callback.getReturnValueI();
         int phase = DimensionTime1710.moonPhase((LevelTimeAccess) this, current);
+        phase = org.kylepitcock.legacyconnector.v1_12_2.dimension.DimensionTime1122.moonPhase((LevelTimeAccess) this, phase);
         if (phase != current) callback.setReturnValue(phase);
     }
 }

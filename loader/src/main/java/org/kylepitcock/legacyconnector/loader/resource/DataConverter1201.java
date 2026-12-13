@@ -1399,6 +1399,14 @@ public final class DataConverter1201 {
                     location.add("structures", location.remove("structure"));
                     c.hit("advancement_location_structures");
                 }
+                // the same for the biome: 1.20.1 wrote "biome": "mod:name", 1.21.1 reads "biomes" and ignores the old key, so the criterion matched everywhere
+                // (Prehistoric Fauna's "Intrepid Interloper" was granted at world creation)
+                if (location.has("biome") && !location.has("biomes")
+                        && location.get("biome").isJsonPrimitive()
+                        && location.get("biome").getAsJsonPrimitive().isString()) {
+                    location.add("biomes", location.remove("biome"));
+                    c.hit("advancement_location_biomes");
+                }
             }
             advancementLocationPredicates(value, c);
         }

@@ -103,6 +103,21 @@ def main():
         if r["status"] in ("fails", "stuck"):
             c = cls.classify(r)[0]
         lines.append("| %d | %s | %s | %s | %s | %s |" % (i, jar, "{:,}".format(dl.get(pid, (0,))[0]) if pid in dl else "?", st, cause, c))
+    # root causes: the failed/stuck mods grouped by classify_runtime_1201's class + symbol (one missing member that blocks ten mods is one line), ranked by mods blocked
+    groups = collections.defaultdict(list)
+    for jar, r, pid in recs:
+        if r["status"] in ("fails", "stuck"):
+            cid, sym = cls.classify(r)
+            sym = re.sub(r"\s+", " ", re.sub(r"\[[^\]]*\]|\d\d:\d\d:\d\d", "", sym)).strip()
+            groups[(cid, sym)].append((dl.get(pid, (0,))[0], jar))
+    if groups:
+        lines += ["", "## Root causes of the failures, ranked by the number of mods they block", "",
+                  "Grouped by `classify_runtime_1201.py` (class + the missing symbol / mixin target / exception). A `dependency X:` cause counts for the mod that needs X.", "",
+                  "| # | mods | class | cause | mods (most downloaded first) |", "|---|---|---|---|---|"]
+        ranked = sorted(groups.items(), key=lambda kv: (-len(kv[1]), -sum(d for d, _ in kv[1])))
+        for i, ((cid, sym), js) in enumerate(ranked, 1):
+            names = [j for _, j in sorted(js, reverse=True)]
+            lines.append("| %d | %d | %s | %s | %s |" % (i, len(js), cid, sym[:150].replace("|", "/"), ", ".join(n[:40] for n in names[:8]) + (" ..." if len(names) > 8 else "")))
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("wrote", out, len(recs))
 

@@ -66,11 +66,14 @@ public final class DragonApiClientEvents {
         if (ev == null) return;
         Minecraft mc = Minecraft.getInstance();
         var cam = e.getCamera().getPosition();
-        RenderManager.renderPosX = cam.x;
-        RenderManager.renderPosY = cam.y;
-        RenderManager.renderPosZ = cam.z;
+        // 1.7.10's origin: the viewing player, also in third person (see RenderEvents1710.legacyOrigin)
+        var origin = org.kylepitcock.legacyconnector.v1_7_10.client.RenderEvents1710.legacyOrigin(e.getCamera(), e.getPartialTick().getGameTimeDeltaPartialTick(false));
+        RenderManager.renderPosX = origin.x;
+        RenderManager.renderPosY = origin.y;
+        RenderManager.renderPosZ = origin.z;
         var buffers = mc.renderBuffers().bufferSource();
         var pose = org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.stagePose(e.getModelViewMatrix());
+        if (origin != cam) pose.translate(origin.x - cam.x, origin.y - cam.y, origin.z - cam.z);
         int previousPass = ForgeHooksClient.mcc$swapRenderPass(pass); // MinecraftForgeClient.getRenderPass(), as during renderEntities
         RenderContext.beginWorld(pose, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         try {

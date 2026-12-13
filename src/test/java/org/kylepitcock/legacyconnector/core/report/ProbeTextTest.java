@@ -27,6 +27,14 @@ class ProbeTextTest {
     }
 
     @Test
+    void fileNameKeepsSafeCharactersOnly() {
+        assertEquals("block-mod_thing_3_", ProbeText.fileName("block-mod:thing/3?"));
+        assertEquals("probe", ProbeText.fileName(".."));
+        assertEquals("probe", ProbeText.fileName(null));
+        assertEquals(120, ProbeText.fileName("x".repeat(300)).length());
+    }
+
+    @Test
     void legacyVersionFromPackage() {
         assertEquals("", ProbeText.legacyVersionOf(String.class));
     }

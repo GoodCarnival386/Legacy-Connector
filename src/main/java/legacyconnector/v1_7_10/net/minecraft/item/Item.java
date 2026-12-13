@@ -186,6 +186,19 @@ public class Item {
         return mcc$vanilla != null && getClass().getName().startsWith("legacyconnector.v1_7_10.net.minecraft.");
     }
 
+    /**
+     * The modern stack a vanilla wrapper answers about. Legacy code asks another item about its own stack ({@code base.addInformation(stack, ...)},
+     * {@code base.getItemStackDisplayName(stack)}: Caveworld's lumbering axe lists the tooltip of the tool it stands for), and the stack's own modern item is a
+     * mod item whose callbacks lead back to the legacy code that is asking: an endless recursion (#485). For a foreign stack the wrapper's own modern item
+     * answers, with default components.
+     */
+    protected final net.minecraft.world.item.ItemStack mcc$shellModern(ItemStack stack) {
+        net.minecraft.world.item.ItemStack modern = stack.mcc$modern();
+        if (stack.getItem() == this) return modern;
+        net.minecraft.world.item.ItemStack own = ItemBridge.toModern(this, Math.max(1, ItemStack.mcc$get$stackSize(stack)), stack.getItemDamage());
+        return own.isEmpty() || own.getItem() == modern.getItem() ? modern : own;
+    }
+
     private net.minecraft.world.item.ItemStack getDefaultModernStack() {
         return ItemBridge.toModern(this, 1, 0);
     }
@@ -243,27 +256,30 @@ public class Item {
         return isDamageable() && isDamaged(stack);
     }
 
-    /** Forge: 0 (full) to 1 (broken) fraction for the bar. */
+    /**
+     * Forge: 0 (full) to 1 (broken) fraction for the bar. As Forge 1.7.10, the display damage over the stack's maximum: items that keep
+     * their charge in the stack's tag (energy tools) answer getDisplayDamage and getMaxDamage(stack) from it and leave this to the default.
+     */
     public double getDurabilityForDisplay(ItemStack stack) {
         int max = getMaxDamage(stack);
-        return max <= 0 ? 0 : (double) getDamage(stack) / max;
+        return max <= 0 ? 0 : (double) getDisplayDamage(stack) / max;
     }
 
     public boolean isDamaged(ItemStack stack) {
-        return stack.getItemDamage() > 0;
+        return stack.mcc$legacyDamage() > 0;
     }
 
     public int getDamage(ItemStack stack) {
         // 1.7.10: the stack's itemDamage, which is the metadata for items that are not damageable.
-        return stack.getItemDamage();
+        return stack.mcc$legacyDamage();
     }
 
     public void setDamage(ItemStack stack, int damage) {
         // 1.7.10 (Forge): stack.itemDamage = damage, one field for wear and metadata. A stack whose modern item has durability keeps it as wear;
         // any other (an item with subtypes that counts something in its damage: a gun's spent ammunition) keeps it as its metadata, where
         // getItemDamage reads it back (as wear the modern stack had no room for it and it stayed 0)
-        if (stack.mcc$modern().isDamageableItem()) stack.mcc$setRawDamage(Math.max(0, damage));
-        else stack.setItemDamage(Math.max(0, damage));
+        // (the stored-value path does both, and keeps the wildcard 32767 of a damageable stack)
+        stack.mcc$setLegacyDamage(Math.max(0, damage));
     }
 
     public int getMetadata(int damage) {
@@ -290,7 +306,7 @@ public class Item {
     public String getItemStackDisplayName(ItemStack stack) {
         // vanilla wrappers have no legacy lang entries: their name is the modern item's (Thaumonomicon recipe tooltips)
         if (mcc$vanilla != null && stack != null) {
-            net.minecraft.world.item.ItemStack modern = stack.mcc$modern();
+            net.minecraft.world.item.ItemStack modern = mcc$shellModern(stack);
             // 1.7.10 has an ItemBlock for water, lava and fire; the modern ones have no item and the empty stack's name is "Air"
             if (modern.isEmpty() && this instanceof ItemBlock ib && ib.mcc$block() != null) {
                 net.minecraft.world.level.block.Block block = org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.toModern(ib.mcc$block(), 0).getBlock();
@@ -461,7 +477,7 @@ public class Item {
     }
 
     public int getDisplayDamage(ItemStack stack) {
-        return stack.getItemDamage();
+        return stack.mcc$legacyDamage();
     }
 
     /** Forge 1.7.10: emeralds, diamonds, gold and iron ingots pay for a beacon's effect. */
@@ -510,7 +526,7 @@ public class Item {
             for (EnumRarity e : EnumRarity.values()) if (e.name().equals(r)) return e;
         }
         if (mcc$vanillaShell() && stack != null) {
-            switch (stack.mcc$modern().getRarity()) {
+            switch (mcc$shellModern(stack).getRarity()) {
                 case UNCOMMON: return EnumRarity.uncommon;
                 case RARE: return EnumRarity.rare;
                 case EPIC: return EnumRarity.epic;
@@ -521,7 +537,7 @@ public class Item {
     }
 
     public boolean hasEffect(ItemStack stack) {
-        if (mcc$vanillaShell() && stack != null) return stack.mcc$modern().hasFoil(); // the golden apple, potions, written books...
+        if (mcc$vanillaShell() && stack != null) return mcc$shellModern(stack).hasFoil(); // the golden apple, potions, written books...
         return stack.isItemEnchanted();
     }
 
@@ -532,7 +548,7 @@ public class Item {
     public EnumAction getItemUseAction(ItemStack stack) {
         if (mcc$vanillaShell() && stack != null) {
             // a vanilla item whose class does not answer itself (a potion...): the modern item's use animation
-            switch (stack.mcc$modern().getUseAnimation()) {
+            switch (mcc$shellModern(stack).getUseAnimation()) {
                 case EAT: return EnumAction.eat;
                 case DRINK: return EnumAction.drink;
                 case BLOCK: return EnumAction.block;
@@ -546,7 +562,7 @@ public class Item {
     public int getMaxItemUseDuration(ItemStack stack) {
         if (mcc$vanillaShell() && stack != null) {
             try {
-                return stack.mcc$modern().getUseDuration(null);
+                return mcc$shellModern(stack).getUseDuration(null);
             } catch (RuntimeException e) {
                 return 0;
             }
@@ -715,7 +731,7 @@ public class Item {
             // potion effects, book authors, firework stars, map ids: the modern item's tooltip lines
             try {
                 var lines = new java.util.ArrayList<net.minecraft.network.chat.Component>();
-                var modern = stack.mcc$modern();
+                var modern = mcc$shellModern(stack);
                 modern.getItem().appendHoverText(modern, net.minecraft.world.item.Item.TooltipContext.EMPTY, lines,
                         advanced ? net.minecraft.world.item.TooltipFlag.ADVANCED : net.minecraft.world.item.TooltipFlag.NORMAL);
                 for (var line : lines) list.add(line.getString());
@@ -736,7 +752,7 @@ public class Item {
             var pos = new net.minecraft.core.BlockPos(x, y, z);
             var hit = new net.minecraft.world.phys.BlockHitResult(new net.minecraft.world.phys.Vec3(x + hitX, y + hitY, z + hitZ),
                     net.minecraft.core.Direction.from3DDataValue(side), pos, false);
-            var modern = stack.mcc$modern();
+            var modern = mcc$shellModern(stack);
             try {
                 return modern.useOn(new net.minecraft.world.item.context.UseOnContext(world.mcc$levelObject(), p, net.minecraft.world.InteractionHand.MAIN_HAND, modern, hit) {}).consumesAction();
             } catch (RuntimeException e) {
@@ -759,7 +775,7 @@ public class Item {
         if (mcc$vanillaShell() && stack != null && world != null && player != null && player.mcc$entity instanceof net.minecraft.world.entity.player.Player p
                 && world.mcc$levelObject() != null) {
             // a vanilla item right-clicked by legacy code: the modern item's use, with the stack in the player's hand while it runs
-            var modern = stack.mcc$modern();
+            var modern = mcc$shellModern(stack);
             var held = p.getItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND);
             boolean swap = held != modern;
             if (swap) p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, modern);
@@ -778,7 +794,7 @@ public class Item {
     public ItemStack onEaten(ItemStack stack, World world, EntityPlayer player) {
         if (mcc$vanillaShell() && stack != null && world != null && player != null && player.mcc$entity instanceof net.minecraft.world.entity.LivingEntity living
                 && world.mcc$levelObject() != null) {
-            var modern = stack.mcc$modern();
+            var modern = mcc$shellModern(stack);
             var out = modern.finishUsingItem(world.mcc$levelObject(), living);
             return out == modern ? stack : out.isEmpty() ? stack : ItemStack.mcc$wrap(out);
         }
@@ -801,7 +817,7 @@ public class Item {
         if (mcc$vanillaShell() && stack != null && target != null && attacker != null
                 && target.mcc$entity instanceof net.minecraft.world.entity.LivingEntity t && attacker.mcc$entity instanceof net.minecraft.world.entity.LivingEntity a) {
             try {
-                var modern = stack.mcc$modern();
+                var modern = mcc$shellModern(stack);
                 boolean hit = modern.getItem().hurtEnemy(modern, t, a);
                 if (hit) modern.getItem().postHurtEnemy(modern, t, a);
                 return hit;
@@ -826,7 +842,7 @@ public class Item {
                 && entity != null && entity.mcc$entity instanceof net.minecraft.world.entity.LivingEntity target) {
             // dye on a sheep, a saddle on a pig, a name tag: the modern item's interaction
             try {
-                return stack.mcc$modern().interactLivingEntity(p, target, net.minecraft.world.InteractionHand.MAIN_HAND).consumesAction();
+                return mcc$shellModern(stack).interactLivingEntity(p, target, net.minecraft.world.InteractionHand.MAIN_HAND).consumesAction();
             } catch (RuntimeException e) {
                 return false;
             }

@@ -69,6 +69,33 @@ public final class LegacyHosts {
      * Legacy entity code throwing while its NBT is read or written (a rocket without its type, a projectile without its shooter)
      * must not take down the chunk save or the load: the entity keeps what it had, and the first failure per class is logged.
      */
+    private static final ClassValue<Boolean> SAVE_OVERRIDE = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            try {
+                var m = type.getMethod("writeToNBTOptional", legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound.class);
+                return !m.getDeclaringClass().getName().startsWith("legacyconnector.");
+            } catch (ReflectiveOperationException | LinkageError e) {
+                return Boolean.FALSE;
+            }
+        }
+    };
+
+    /**
+     * Whether the legacy entity wants to be saved: the chunk saved an entity when {@code writeToNBTOptional} returned true (a mod entity
+     * that is never saved returns false). Only a legacy class that overrides it is asked, with a scratch tag.
+     */
+    static boolean legacyKeeps(LegacyHost host) {
+        var legacy = host.mcc$legacy();
+        if (legacy == null || !SAVE_OVERRIDE.get(legacy.getClass())) return true;
+        try {
+            return legacy.writeToNBTOptional(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound());
+        } catch (RuntimeException | LinkageError e) {
+            nbtFailure((net.minecraft.world.entity.Entity) host, "asking whether to save", e);
+            return true;
+        }
+    }
+
     static void nbtFailure(net.minecraft.world.entity.Entity host, String what, Throwable e) {
         if (NBT_FAILED.add(host.getClass())) {
             LOG.warn("A legacy entity threw while {} its NBT ({}); its saved data may be incomplete: {}", what, host.getType().getDescriptionId(), e.toString());
@@ -527,6 +554,31 @@ public final class LegacyHosts {
     /** Consecutive failing server ticks after which an entity is removed (it would otherwise be stuck broken). */
     static final int MAX_FAILED_TICKS = 200;
 
+    private static final java.util.Set<String> LOGGED_SET_DEAD_FAILURES = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * True when a host removed for {@code reason} should first run the mod's {@code setDead()} override: 1.7.10 ended a death
+     * (EntityLivingBase.onDeathUpdate) and /kill (onKillCommand) in setDead(), which mods override as their last act; the modern
+     * game removes a killed entity without it. Server only (the client's removal already calls it), and only for a class that
+     * overrides the method (the shim's own setDead only removes the entity).
+     */
+    static boolean runsSetDeadOnRemoval(net.minecraft.world.entity.Entity host, legacyconnector.v1_7_10.net.minecraft.entity.Entity legacy,
+            net.minecraft.world.entity.Entity.RemovalReason reason) {
+        return reason == net.minecraft.world.entity.Entity.RemovalReason.KILLED && legacy != null && !host.isRemoved() && host.level() != null
+                && !host.level().isClientSide() && overrides(legacy.getClass(), "setDead");
+    }
+
+    /** Runs the mod's setDead() override of a killed host; a failure is logged once per class and the removal goes on. */
+    static void killedSetDead(legacyconnector.v1_7_10.net.minecraft.entity.Entity legacy) {
+        try {
+            legacy.setDead();
+        } catch (RuntimeException | LinkageError t) {
+            if (LOGGED_SET_DEAD_FAILURES.add(legacy.getClass().getName())) {
+                LOG.error("setDead() of legacy entity {} failed when it was killed (logged once)", legacy.getClass().getName(), t);
+            }
+        }
+    }
+
     /**
      * A legacy entity threw while ticking. Logged once per class, side and exception type; never removes anything on
      * the client (where failures are usually particles or client-only effects), and on the server only removes an
@@ -618,5 +670,43 @@ public final class LegacyHosts {
             EntityType<? extends net.minecraft.world.entity.LivingEntity> living = (EntityType<? extends net.minecraft.world.entity.LivingEntity>) type;
             event.put(living, supplier);
         }
+    }
+
+    /** The hit boxes of a multi-part entity; a part the mod puts into the level as an entity of its own is left to it. */
+    static java.util.List<org.kylepitcock.legacyconnector.core.host.LegacyPartEntity.Face> parts(legacyconnector.v1_7_10.net.minecraft.entity.Entity owner) {
+        legacyconnector.v1_7_10.net.minecraft.entity.Entity[] parts = owner.getParts();
+        if (parts == null || parts.length == 0) return java.util.List.of();
+        java.util.List<org.kylepitcock.legacyconnector.core.host.LegacyPartEntity.Face> out = new java.util.ArrayList<>();
+        for (var part : parts) {
+            if (part == null || part == owner) continue;
+            out.add(new org.kylepitcock.legacyconnector.core.host.LegacyPartEntity.Face() {
+                @Override
+                public Object legacy() {
+                    return part;
+                }
+
+                @Override
+                public net.minecraft.world.phys.AABB box() {
+                    var box = legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$boundingBox(part);
+                    return box == null ? null : box.mcc$modern();
+                }
+
+                @Override
+                public boolean stands() {
+                    return part.mcc$entity == null || !part.mcc$entity.isAddedToLevel();
+                }
+
+                @Override
+                public boolean pickable() {
+                    return part.canBeCollidedWith();
+                }
+
+                @Override
+                public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+                    return part.attackEntityFrom(legacyconnector.v1_7_10.net.minecraft.util.DamageSource.mcc$wrap(source), amount);
+                }
+            });
+        }
+        return out;
     }
 }

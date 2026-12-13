@@ -329,8 +329,13 @@ public final class ScreenEvents1122 {
         GuiScreen view = legacyOf(screen);
         view.setGuiSize(screen.width, screen.height);
         view.mcc$buttons().clear();
-        post(new GuiScreenEvent.InitGuiEvent.Pre(view, view.mcc$buttons()));
+        initPre(view);
         preDone = new java.lang.ref.WeakReference<>(screen);
+    }
+
+    /** Posts InitGuiEvent.Pre. Forge cleared the button list after it unless it was cancelled, so what a handler of both events adds is there once. */
+    private static void initPre(GuiScreen view) {
+        if (!post(new GuiScreenEvent.InitGuiEvent.Pre(view, view.mcc$buttons()))) view.mcc$buttons().clear();
     }
 
     /** A handler of InitGuiEvent.Post opened or closed the recipe book: the screen is laid out again for it before it is drawn. */
@@ -401,7 +406,7 @@ public final class ScreenEvents1122 {
         buttons.clear();
         // as in 1.12 the list is empty for Pre (a listener of the base InitGuiEvent gets Pre and Post and would add its buttons twice); the screen's own buttons come after
         if (preDone.get() == screen) preDone = new java.lang.ref.WeakReference<>(null);
-        else post(new GuiScreenEvent.InitGuiEvent.Pre(view, buttons));
+        else initPre(view);
         // the screen's own buttons, as GuiButtons, so handlers can find "Mods", place theirs beside it, move or remove vanilla ones
         List<Mirror> mirrors = new ArrayList<>();
         int index = 0;

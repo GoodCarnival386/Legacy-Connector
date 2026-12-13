@@ -380,6 +380,22 @@ public final class Forge1201Transformer {
         return out;
     }
 
+    /** The names {@link #scan} gives the jar's classes (the Forge renames of their own names), from the file list alone. */
+    public Set<String> peerNames(LegacyJar jar) throws IOException {
+        Set<String> names = new HashSet<>();
+        try (ZipFile zip = new ZipFile(jar.existing().toFile())) {
+            for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
+                ZipEntry e = en.nextElement();
+                String n = e.getName();
+                if (!e.isDirectory() && n.endsWith(".class") && !n.startsWith("META-INF/")) names.add(n.substring(0, n.length() - 6));
+            }
+        }
+        Mapper mapper = new Mapper(names);
+        Set<String> out = new HashSet<>();
+        for (String n : names) out.add(mapper.map(n));
+        return out;
+    }
+
     public LegacyJarTransformer.Result transform(LegacyJar jar, Path output) throws IOException {
         return transform(jar, output, Map.of());
     }
@@ -876,6 +892,11 @@ public final class Forge1201Transformer {
         }
         int modConfigSubclasses = ModConfigSubclass1201.apply(nodes);
         if (modConfigSubclasses > 0) result.notes.add("Subclass of ModConfig (final in NeoForge 1.21.1): " + modConfigSubclasses + " class(es) moved to LegacyModConfig; a getHandler override has no effect");
+        byte[] forgeToml = other.containsKey("META-INF/mods.toml") ? other.get("META-INF/mods.toml") : other.get("META-INF/neoforge.mods.toml");
+        if (forgeToml != null && ClientOnlyMods1201.clientOnly(new String(forgeToml, StandardCharsets.UTF_8))) {
+            int limited = ClientOnlyMods1201.apply(nodes);
+            if (limited > 0) result.notes.add("Client-only mod (its minecraft dependency says side=\"CLIENT\"): " + limited + " @Mod/@EventBusSubscriber annotation(s) limited to the client, so a dedicated server does not load its client code");
+        }
         ModConstructors1201.rememberInstances(nodes);
         int modCtors = ModConstructors1201.apply(nodes);
         if (modCtors > 0) result.notes.add("@Mod constructor taking FMLJavaModLoadingContext: a (IEventBus, ModContainer) constructor was generated for NeoForge");
@@ -1361,6 +1382,12 @@ public final class Forge1201Transformer {
         try {
             Files.write(in, data);
             LegacyJar nested = LegacyJarInspector.inspect(in);
+            if (nested == null && forgeLibrary(data)) {
+                // a library without metadata of its own (FMLModType: GAMELIBRARY) built against Forge 1.20.1: it links to the same API as the mod around it
+                nested = new LegacyJar(in);
+                nested.version = LegacyVersion.V1_20_1;
+                nested.versionEvidence = "library nested in a Forge 1.20.1 jar; its classes name Forge or Minecraft classes";
+            }
             if (nested == null || nested.version != LegacyVersion.V1_20_1) return data;
             new Forge1201Transformer(shim).sideBySide(plan).transform(nested, out, currentPeers);
             result.notes.add("Translated nested " + path.substring(path.lastIndexOf('/') + 1));
@@ -1368,6 +1395,27 @@ public final class Forge1201Transformer {
         } finally {
             Files.deleteIfExists(in);
             Files.deleteIfExists(out);
+        }
+    }
+
+    /**
+     * A nested jar with no mod metadata of any loader whose classes name Forge ({@code net/minecraftforge/}) or Minecraft ({@code net/minecraft/}) classes:
+     * a game library of the enclosing Forge 1.20.1 mod. A plain Java library (no such names) is kept as it is.
+     */
+    static boolean forgeLibrary(byte[] data) {
+        try (java.util.zip.ZipInputStream zin = new java.util.zip.ZipInputStream(new ByteArrayInputStream(data))) {
+            boolean game = false;
+            for (ZipEntry e = zin.getNextEntry(); e != null; e = zin.getNextEntry()) {
+                String n = e.getName();
+                if (n.equals("META-INF/mods.toml") || n.equals("META-INF/neoforge.mods.toml") || n.equals("fabric.mod.json") || n.equals("quilt.mod.json")
+                        || n.equals("mcmod.info")) return false;
+                if (game || !n.endsWith(".class")) continue;
+                String text = new String(zin.readAllBytes(), StandardCharsets.ISO_8859_1);
+                game = text.contains("net/minecraftforge/") || text.contains("net/minecraft/");
+            }
+            return game;
+        } catch (IOException e) {
+            return false;
         }
     }
 

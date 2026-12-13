@@ -201,6 +201,20 @@ class DataConverter1201Test {
     }
 
     @Test
+    void advancementLocationBiomePredicateIsPluralizedFor1211() {
+        String source = """
+                {"criteria":{"a":{"trigger":"minecraft:location","conditions":{"player":[{"condition":"minecraft:entity_properties",
+                  "entity":"this","predicate":{"location":{"biome":"prehistoricfauna:chinle_flats"}}}]}}},
+                 "requirements":[["a"]]}
+                """;
+        JsonElement converted = one("data/prehistoricfauna/advancements/x.json", source, "data/prehistoricfauna/advancement/x.json");
+        JsonObject location = converted.getAsJsonObject().getAsJsonObject("criteria").getAsJsonObject("a").getAsJsonObject("conditions")
+                .getAsJsonArray("player").get(0).getAsJsonObject().getAsJsonObject("predicate").getAsJsonObject("location");
+        assertEquals("prehistoricfauna:chinle_flats", location.get("biomes").getAsString());
+        assertTrue(!location.has("biome"), converted.toString());
+    }
+
+    @Test
     void advancementLocationStructurePredicateIsPluralizedFor1211() {
         String source = """
                 {

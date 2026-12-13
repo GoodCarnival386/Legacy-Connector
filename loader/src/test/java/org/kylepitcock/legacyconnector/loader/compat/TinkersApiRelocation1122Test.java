@@ -41,6 +41,23 @@ class TinkersApiRelocation1122Test {
     }
 
     @Test
+    void laterLaunchesStillAliasTheApiToModernFoundry(@TempDir Path mods) throws Exception {
+        // the first launch moved the jar; on the next one it is already in the api folder and no longer among the legacy jars
+        Files.createDirectories(mods.resolve("1.12.2/api"));
+        Files.writeString(mods.resolve("1.12.2/api/TConstruct-1.12.2.jar"), "api");
+        var aliases = org.kylepitcock.legacyconnector.loader.LibraryBridges.class.getDeclaredField("userAliases");
+        aliases.setAccessible(true);
+        Object before = aliases.get(null);
+        aliases.set(null, java.util.Map.of());
+        try {
+            TinkersApiRelocation1122.apply(mods, new ArrayList<>(), Set.of("modernfoundry"));
+            assertEquals("modernfoundry", org.kylepitcock.legacyconnector.loader.LibraryBridges.alias("tconstruct"));
+        } finally {
+            aliases.set(null, before);
+        }
+    }
+
+    @Test
     void leavesTheJarAloneWithoutModernFoundryOrTinkers1710(@TempDir Path mods) throws IOException {
         LegacyJar tinkers = jar(mods.resolve("TConstruct-1.12.2.jar"), "tconstruct", LegacyVersion.V1_12_2);
         LegacyJar other = jar(mods.resolve("Other-1.7.10.jar"), "other", LegacyVersion.V1_7_10);

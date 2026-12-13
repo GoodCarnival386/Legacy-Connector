@@ -245,6 +245,21 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, IEntit
 
     // ------------------------------------------------------------------ ticking
 
+    private final org.kylepitcock.legacyconnector.core.host.LegacyPartEntity.Parts parts = new org.kylepitcock.legacyconnector.core.host.LegacyPartEntity.Parts();
+
+    @Override
+    public boolean isMultipartEntity() {
+        return getParts().length > 0;
+    }
+
+    /** The legacy entity's hit boxes (see {@link org.kylepitcock.legacyconnector.core.host.LegacyPartEntity}). */
+    @Override
+    public net.neoforged.neoforge.entity.PartEntity<?>[] getParts() {
+        // on a client whose spawn data has not arrived there is no legacy entity to ask yet
+        if (legacy == null) return new net.neoforged.neoforge.entity.PartEntity<?>[0];
+        return parts.get(this, () -> Hosts1122.parts(legacy));
+    }
+
     @Override
     public void tick() {
         if (legacy == null) {
@@ -257,6 +272,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, IEntit
         } catch (RuntimeException | LinkageError e) {
             if (Hosts1122.tickFailed(this, legacy.getClass(), e, ++failedTicks)) discard();
         }
+        parts.follow();
         if (!level().isClientSide()) {
             CompoundTag changed = DataSync1122.changed(legacy);
             if (changed != null) entityData.set(DATA, changed);
@@ -1036,6 +1052,16 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, IEntit
         }, legacy, net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(getType()), blockPosition().toShortString());
     }
 
+    @Override
+    public boolean shouldBeSaved() {
+        return super.shouldBeSaved() && Hosts1122.legacyKeeps(this, false);
+    }
+
+    @Override
+    public boolean saveAsPassenger(CompoundTag tag) {
+        return Hosts1122.legacyKeeps(this, true) && super.saveAsPassenger(tag);
+    }
+
     /** The legacy keys of this entity's last successful save (see NbtSaveGuard). */
     private CompoundTag lastGoodNbt;
 
@@ -1064,6 +1090,53 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, IEntit
             srpStationary = SrpStationary1122.isStationary(legacy);
             EntityBridge1122.bind(legacy, this);
         }
+    }
+
+    // ------------------------------------------------------------------ 1.12.2 methods the game asked the entity (HostForwards1122)
+
+    @Override
+    public void onAddedToLevel() {
+        super.onAddedToLevel();
+        HostForwards1122.added(legacy);
+    }
+
+    @Override
+    public void onRemovedFromLevel() {
+        super.onRemovedFromLevel();
+        HostForwards1122.removed(legacy);
+    }
+
+    @Override
+    protected boolean canAddPassenger(net.minecraft.world.entity.Entity passenger) {
+        Boolean fits = HostForwards1122.canFit(legacy, passenger);
+        return fits != null ? fits : super.canAddPassenger(passenger);
+    }
+
+    @Override
+    protected void addPassenger(net.minecraft.world.entity.Entity passenger) {
+        if (!HostForwards1122.addPassenger(legacy, passenger)) super.addPassenger(passenger);
+    }
+
+    @Override
+    protected void removePassenger(net.minecraft.world.entity.Entity passenger) {
+        if (!HostForwards1122.removePassenger(legacy, passenger)) super.removePassenger(passenger);
+    }
+
+    @Override
+    public boolean canRiderInteract() {
+        Boolean interact = HostForwards1122.riderInteract(legacy);
+        return interact != null ? interact : super.canRiderInteract();
+    }
+
+    @Override
+    public boolean dismountsUnderwater() {
+        Boolean off = HostForwards1122.dismountsUnderwater(legacy, getFirstPassenger());
+        return off != null ? off : super.dismountsUnderwater();
+    }
+
+    @Override
+    public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
+        return super.isInvulnerableTo(source) || HostForwards1122.invulnerable(legacy, source);
     }
 
     // ------------------------------------------------------------------ Entity hooks the modern movement code reaches

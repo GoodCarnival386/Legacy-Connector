@@ -86,7 +86,8 @@ With no hook listed at a place every row is the "no mods" row (one field read). 
 
 ## Current status (read this first; the round tables below are history)
 
-Every 1.7.10 hook of the local sets that an earlier round left DOCUMENTED now has a 1.21 place; the older rows say where. No row is left without a
+Every 1.7.10 hook of the local sets that an earlier round left DOCUMENTED now has a 1.21 place; the older rows say where. Since then the
+scan applies Forge's patches and newer sets were recorded: see "Round 9" at the end for the hooks that are open again. No row is left without a
 place. Limits that remain inside hooked rows (the hook runs, but not everywhere 1.7.10 ran it):
 
 | place | limit | why (what was tried) |
@@ -535,3 +536,39 @@ Re-checked the "Notes for the next round" against the code: the travel hooks (he
 - CoFH `Container.func_75135_a#const:1` (`InventoryHelper.mergeItemStack(List, ItemStack, int, int, boolean, boolean)`): read: CoFH's own copy of the vanilla stack-merge loop (honours `isItemValid`, the same rules as `AbstractContainerMenu.moveItemStackTo`); an engine fix, **no equivalent needed** (as listed above).
 - `World.func_72925_a` / `ChunkCache.func_72810_a` (Fisk `ASMHooksClient.getSkyBlockTypeBrightness`): **skipped**. The hook class is a client class (the light of the first-person view), and the modern light query is the `BlockAndTintGetter.getBrightness(LightLayer, BlockPos)` interface default, which a mixin cannot inject into; the render side belongs to the lighting/GL work.
 - `Entity.func_70053_R` (shadow size, Legends/Fisk): client shadow rendering, left alone.
+
+## Round 9 (2026-12-12, triage of the recorded lists of every local run folder)
+
+Union of the recorded `coremod-hooks-1.7.10.txt` lists (532 hooks) through the offline coverage tool. Some client site classes do not initialise
+offline (FML paths unset), so those rows were checked by key in the source instead. Fixed now:
+
+- ChromatiCraft `getIslandBias` at `ChunkProviderEnd.func_73187_a#after:fload 23`: the Forge-patched key (Forge's `InitNoiseField` event is local 8,
+  so the falloff is local 23, not 22); added to `CoremodSitesGen.END_ISLAND_BIAS`.
+- DragonAPI `PlayerKeepInventoryEvent` in `EntityPlayer.onDeath` (the base class reads the keepInventory rule too): added to
+  `CoremodSitesWorld.KEEP_INVENTORY`.
+
+Open groups, not placed this round:
+
+- FoamFix 1.7.10 (107 hooks: logger wrappers, GhostBuster): an engine/performance mod. `engine-mods.tsv` lists only the 1.12.2 FoamFix; a 1.7.10
+  row would skip it. Left for the engine-list owner.
+- immibis MCTHooks (49 hooks, multipart microblocks in vanilla classes): needs a design, not done.
+- DragonAPI event hooks (`Reika/DragonAPI/Instantiable/Event/...`, 44 hooks in 26 event classes): the largest open group; most likely recorded only
+  since the scan applies Forge's patches (without them DragonAPI drops every patch of a class, see wiki Coremods). None of the 44 keys is on a place. The compat
+  class `compat/dragonapi/DragonApiEvents`/`DragonApiClientEvents` posts 3 of these events from NeoForge events (`PlayerPlaceBlockEvent`,
+  `EntityRenderingLoopEvent`, `FogDistanceEvent`); its header lists most of the others (fire, ice, leaf decay, keep inventory...) as not reproduced.
+  Next step: generic places for the server ones (BlockFire tick/tryCatchFire, BlockLeaves tick, World.canBlockFreezeBody, World.updateEntities
+  tile removal, EntitySheep shearing, EntityPlayer clone and openGui), then the client ones. When a place replays one of the 3 compat-posted
+  events, the compat must stop posting it while the hook is listed, or the event fires twice.
+- Bookshelf (creative tab display pre/post, potions cured, item enchanted, potion constructed), villagerMeta, LambdaLib pipeline, ASJ/Alfheim,
+  extendedpotions, OpenMods framebuffer, Pregenerator, CarbonConfig, PlayerAPI launch, LOTR spawner: no place yet.
+- CoFH `paneConnectsTo` and ASJ `canPaneConnectTo` on Forge's `BlockPane.canPaneConnectTo`: position-aware; the existing `PANE_CONNECTS` place has
+  another key and offers no position. Needs a reading of the transformers before a place.
+- EnderCore `getMaxAnvilCost` on `GuiRepair.func_146979_b#const:40`: the key is already on `CoremodSites.ANVIL_MAX_COST`; the coverage tool lists it
+  unbound only because the client site classes did not initialise offline.
+- `LightVisualBrightnessEvent.fireMixed` on `World.func_72802_i#tail` (the `ChunkCache` key is placed): see the `LIGHT_MIXED` limit above.
+- DragonAPI `EntityInvisibilityDeRenderEvent` in `EntityPlayer.isInvisibleToPlayer` (`replace:` of the team getter; the hook returns a boolean, so the
+  transformer replaced more than the call): the `Entity` key is placed (`CoremodSitesWorld.INVISIBLE_TO`); the player key is left until the transformer
+  is read, since the replaced span decides whether the team test still runs.
+
+Not tested on a server or in a game client.
+

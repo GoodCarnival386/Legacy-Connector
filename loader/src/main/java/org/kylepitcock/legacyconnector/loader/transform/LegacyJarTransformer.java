@@ -508,6 +508,11 @@ public final class LegacyJarTransformer {
     }
 
     /** Scan with original names owned by the other accepted jars of the same version. */
+    /** The names a 1.20.1 jar's classes have in the peer map ({@link #scan}), read from its file list without parsing the classes. */
+    public java.util.Set<String> peerNames1201(LegacyJar jar) throws IOException {
+        return new Forge1201Transformer(shim).peerNames(jar);
+    }
+
     public List<ClassInfo> scan(LegacyJar jar, java.util.Set<String> ownedClasses) throws IOException {
         if (jar.version == LegacyVersion.V1_20_1) return new Forge1201Transformer(shim).scan(jar);
         Contents c = readPatched(jar);
@@ -687,6 +692,8 @@ public final class LegacyJarTransformer {
         }
 
         if (optionalCaptures > 0) result.notes.add(optionalCaptures + " local-capturing mixin callback(s) on shim classes skip the injection if the target locals differ");
+        // methods this jar's generated coremod mixins add to Minecraft classes link as present (CoremodAdditionMixins.addTo put the mixins in the jar)
+        CoremodAdditionMixins.registerAdded(nodes.values(), hierarchy);
 
         if (version == LegacyVersion.V1_12_2) {
             int bridgedAccessors = 0;
@@ -821,6 +828,7 @@ public final class LegacyJarTransformer {
         // enum lookups by name that must also reach the shim's class-backed enums (EnumLookups)
         result.compatRedirects += EnumLookups.apply(nodes);
         int buildHeightChecks = 0;
+        int dropsMeta = 0;
         int intPools = 0;
         int floorClamps = 0;
         int forwardCalls = 0;
@@ -848,6 +856,7 @@ public final class LegacyJarTransformer {
             result.virtualFieldRedirects += ShimLinker.apply(node, hierarchy, result.links, shim.size() == 0 ? null : result.demand);
             result.compatRedirects += Wildcard147.apply(node, version);
             buildHeightChecks += BuildHeightRewriter.apply(node, hierarchy, version);
+            dropsMeta += DropsMetaParameter.apply(node, version);
             org.kylepitcock.legacyconnector.loader.transform.compat.BuildCraftChestPairing.apply(node, version);
             if (org.kylepitcock.legacyconnector.loader.transform.compat.Ic2MinerDepth.apply(node, version) > 0) result.notes.add("The mining machine digs down to the bottom of the world, not only to y=0");
             org.kylepitcock.legacyconnector.loader.transform.compat.AtumKilnRecipeIds.apply(node, version);
@@ -876,6 +885,7 @@ public final class LegacyJarTransformer {
         if (forwardCalls > 0) result.notes.add(forwardCalls + " call(s) of " + version.id() + " API now call their " + version.forward().id() + " equivalent");
         if (livingCasts > 0) result.notes.add(livingCasts + " use(s) of members only EntityLiving has (1.5.2 has no EntityLivingBase) now cast to it");
         if (intPools > 0) result.notes.add(intPools + " shared int array pool(s) (copies of IntCache) hand out new arrays, as world generation uses several threads");
+        if (dropsMeta > 0) result.notes.add(dropsMeta + " getDrops metadata read(s) of the already removed block use the metadata parameter");
         if (buildHeightChecks > 0) result.notes.add(buildHeightChecks + " hard-coded 0..256 height check(s) on a y coordinate now use the world's build range");
         if (floorClamps > 0) result.notes.add(floorClamps + " tile entity height clamp(s) to 1.7.10's bedrock floor now count from the world's bottom");
 

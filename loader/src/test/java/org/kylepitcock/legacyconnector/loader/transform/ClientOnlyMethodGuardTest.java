@@ -118,4 +118,22 @@ class ClientOnlyMethodGuardTest implements Opcodes {
         System.out.println("GUARDCORPUS total jars=" + jars + " lifecycle handlers dropped by the old rule=" + methods);
         System.out.println("GUARDCORPUS lifecycle handlers scanned=" + scanned + ", with one or more guarded client uses=" + guarded + " in " + guardedJars + " jars");
     }
+
+    @Test
+    void anIconRegistrarThatOnlyAsksTheRegisterForIconsRunsOnAServer() {
+        // void registerBlockIcons(IIconRegister r) { this.icon = r.registerIcon("mod:ore"); }
+        ClassNode n = node();
+        String register = "legacyconnector/v1_7_10/net/minecraft/client/renderer/texture/IIconRegister";
+        String icon = "Llegacyconnector/v1_7_10/net/minecraft/util/IIcon;";
+        MethodNode m = new MethodNode(ACC_PUBLIC, "registerBlockIcons", "(L" + register + ";)V", null, null);
+        m.visitVarInsn(ALOAD, 0);
+        m.visitVarInsn(ALOAD, 1);
+        m.visitLdcInsn("mod:ore");
+        m.visitMethodInsn(INVOKEINTERFACE, register, "registerIcon", "(Ljava/lang/String;)" + icon, true);
+        m.visitFieldInsn(PUTFIELD, n.name, "icon", icon);
+        m.visitInsn(RETURN);
+        m.visitMaxs(3, 2);
+        n.methods.add(m);
+        assertEquals(0, ClientOnlyMethodGuard.apply(n, "legacyconnector/v1_7_10/"));
+    }
 }

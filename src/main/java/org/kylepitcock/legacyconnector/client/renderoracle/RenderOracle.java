@@ -79,11 +79,11 @@ public final class RenderOracle {
         String[] frags = filter == null || filter.isBlank() ? new String[0] : filter.split(",");
         for (OracleScenarios.Scenario s : OracleScenarios.all()) {
             for (OracleScenarios.Frame frame : s.frames()) {
-                String name = s.name() + (frame == OracleScenarios.Frame.WORLD ? "" : "@" + frame.name().toLowerCase(Locale.ROOT));
+                String name = s.name() + (frame == OracleScenarios.Frame.WORLD || frame == OracleScenarios.Frame.MODERN ? "" : "@" + frame.name().toLowerCase(Locale.ROOT));
                 if (frags.length > 0 && java.util.Arrays.stream(frags).map(String::trim).noneMatch(name::contains)) continue;
                 Result r;
                 try {
-                    r = runOne(s, frame, name, textures, out);
+                    r = frame == OracleScenarios.Frame.MODERN ? runModern(s, name, textures, out) : runOne(s, frame, name, textures, out);
                 } catch (Throwable t) {
                     LOG.warn("Render oracle scenario {} broke the harness", name, t);
                     r = new Result(name, "ERROR", "harness: " + t, 0, 0, List.of());
@@ -211,6 +211,68 @@ public final class RenderOracle {
         String notes = ref.notes.isEmpty() ? "" : " [notes: " + String.join("; ", ref.notes) + "]";
         boolean fail = badMain > 0 || badFbs > 0;
         return new Result(name, fail ? "FAIL" : "PASS", String.join("; ", problems) + notes, badMain, badFbs, images);
+    }
+
+    /**
+     * A 1.20.1 scenario: its reference (the 1.21.1 API) and its body (the adapters translated 1.20.1 code calls) each draw on a cleared main target
+     * with the same projection, and the two read backs are compared. An exception from the body is a failure of the adapters.
+     */
+    private static Result runModern(OracleScenarios.Scenario s, String name, OracleScenarios.Textures textures, Path out) {
+        Minecraft mc = Minecraft.getInstance();
+        RenderTarget main = mc.getMainRenderTarget();
+        int w = main.width, h = main.height;
+        OracleScenarios.Ctx ctx = new OracleScenarios.Ctx(w, h, textures);
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        buffers.endBatch();
+        Matrix4f savedProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
+        VertexSorting savedSorting = RenderSystem.getVertexSorting();
+        Matrix4fStack modelView = RenderSystem.getModelViewStack();
+        modelView.pushMatrix();
+        float[][] images = new float[2][];
+        Throwable[] errors = new Throwable[2];
+        try {
+            for (int pass = 0; pass < 2; pass++) {
+                main.bindWrite(true);
+                RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, w, h, 0, -1000, 1000), VertexSorting.ORTHOGRAPHIC_Z);
+                modelView.identity();
+                RenderSystem.applyModelViewMatrix();
+                FogRenderer.setupNoFog();
+                RenderSystem.setShaderColor(1, 1, 1, 1);
+                modernDefaults();
+                try {
+                    (pass == 0 ? s.reference() : s.body()).accept(ctx);
+                } catch (Throwable t) {
+                    errors[pass] = t;
+                    try {
+                        // a builder left half built would break the next begin of every 1.20.1 mod (and the game's own tesselator draws)
+                        org.kylepitcock.legacyconnector.v1_20_1.migrate.CompatBufferBuilder.of(com.mojang.blaze3d.vertex.Tesselator.getInstance()).discard();
+                    } catch (Throwable ignored) {
+                        // nothing was building
+                    }
+                }
+                buffers.endBatch();
+                images[pass] = readTarget(main.frameBufferId, w, h);
+            }
+        } finally {
+            modelView.popMatrix();
+            RenderSystem.applyModelViewMatrix();
+            RenderSystem.setProjectionMatrix(savedProjection, savedSorting);
+            RenderSystem.setShaderColor(1, 1, 1, 1);
+            modernDefaults();
+            ctx.dispose();
+            main.bindWrite(true);
+        }
+        if (errors[0] != null) {
+            LOG.warn("Render oracle reference of {} threw", name, errors[0]);
+            return new Result(name, "ERROR", "reference threw " + errors[0], 0, 0, List.of());
+        }
+        if (errors[1] != null) {
+            LOG.warn("Render oracle scenario {} threw", name, errors[1]);
+            return new Result(name, "FAIL", "the adapters threw " + errors[1], 0, 0, List.of());
+        }
+        List<String> images2 = new ArrayList<>();
+        long bad = compare(images[0], images[1], w, h, false, out.resolve(name), "main", images2);
+        return new Result(name, bad > 0 ? "FAIL" : "PASS", bad > 0 ? "main: " + bad + " pixels differ" : "", bad, 0, images2);
     }
 
     /** The modern state a scenario may have changed through raw GL calls (scissor, masks, blend equation and colour), back to the game's. */

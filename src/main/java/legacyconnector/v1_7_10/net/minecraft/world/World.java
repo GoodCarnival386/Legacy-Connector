@@ -675,7 +675,7 @@ public class World implements IBlockAccess {
      * read cost entities squared per tick. Entities legacy code spawns or removes through this world are added or dropped at once.
      */
     public static List mcc$get$loadedEntityList(World w) {
-        Level level = w.mcc$fullLevel();
+        Level level = w.mcc$levelObject();
         if (!(level instanceof ServerLevel s)) {
             if (level == null || !level.isClientSide()) return new ArrayList<>();
             // the client's world held its entities too: Traincraft finds the train of its GUI (openGui x = entity id) in it
@@ -686,6 +686,9 @@ public class World implements IBlockAccess {
             w.mcc$entityListTick = clientTick;
             return clientOut;
         }
+        // only the server thread may walk the level's entity storage: a generation thread (a region view on C2ME's or the game's workers) iterating
+        // it raced the server's adds and removes; such a thread sees no loaded entities (its region's own come through getEntitiesWithinAABB)
+        if (!s.getServer().isSameThread()) return new ArrayList<>();
         int tick = s.getServer().getTickCount();
         // entities of the chunks around players arrive a few ticks after the chunk (a player just moved here): wait for them
         boolean waited = s.getServer().isSameThread() && org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityLoading.awaitAround(s);
@@ -2181,7 +2184,7 @@ public class World implements IBlockAccess {
             cursor.set(at.x, at.y, at.z);
             if (cursor.asLong() == last) continue;
             last = cursor.asLong();
-            var state = view.getBlockState(cursor); // the trace's view: per-tick traces read unready chunks as air (ChromatiCraft's ExplorationMonitor)
+            var state = view.getBlockState(cursor); // the trace's view: per-tick traces stop at unready chunks
             if (state.getBlock() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter && state.liquid()
                     && org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.legacyMeta(state) == 0) {
                 // the face entered: the axis whose cell boundary was crossed last
@@ -2218,6 +2221,7 @@ public class World implements IBlockAccess {
         List<Entity> out = new ArrayList<>();
         AABB modern = box.mcc$modern();
         for (var e : lvl().getEntities((net.minecraft.world.entity.Entity) null, modern, World::visibleToLegacy)) {
+            if (e instanceof org.kylepitcock.legacyconnector.core.host.LegacyPartEntity) continue; // only the query below knew the parts of multi-part entities
             Entity legacy = EntityBridge.wrap(e);
             if (type.isInstance(legacy) && (selector == null || selector.isEntityApplicable(legacy))) out.add(legacy);
         }
@@ -2227,7 +2231,10 @@ public class World implements IBlockAccess {
     public List getEntitiesWithinAABBExcludingEntity(Entity except, AxisAlignedBB box) {
         List<Entity> out = new ArrayList<>();
         var exceptModern = except == null ? null : except.mcc$entity();
-        for (var e : lvl().getEntities(exceptModern, box.mcc$modern(), World::visibleToLegacy)) out.add(EntityBridge.wrap(e));
+        for (var e : lvl().getEntities(exceptModern, box.mcc$modern(), World::visibleToLegacy)) {
+            if (e instanceof org.kylepitcock.legacyconnector.core.host.LegacyPartEntity part && (part.getParent() == exceptModern || part.legacy() == except || !part.stands())) continue;
+            out.add(EntityBridge.wrap(e));
+        }
         return out;
     }
 
@@ -2610,6 +2617,18 @@ public class World implements IBlockAccess {
     }
 
     /** How many levels the sky light is darkened by the time of day and weather (0 at noon .. 11 at night). */
+    /** Phantom: how much darker than full daylight the sky is (0 by day, 11 at night). */
+    @Deprecated
+    public int skylightSubtracted;
+
+    public static int mcc$get$skylightSubtracted(World w) {
+        return w.lvl().getSkyDarken();
+    }
+
+    /** Not kept: the level works it out again every tick, as 1.7.10's did. */
+    public static void mcc$set$skylightSubtracted(World w, int v) {
+    }
+
     public int calculateSkylightSubtracted(float partial) {
         return (int) ((1.0F - getSunBrightnessFactor(partial)) * 11.0F);
     }
@@ -2886,7 +2905,8 @@ public class World implements IBlockAccess {
 
     /** How many entities of the spawn category the world holds ({@code forSpawnCount}: only those that count against the mob cap). */
     public int countEntities(legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType type, boolean forSpawnCount) {
-        if (type == null || !(mcc$fullLevel() instanceof ServerLevel s)) return 0;
+        // the server thread only (see mcc$get$loadedEntityList): a generator's spawn checks count nothing rather than race the entity storage
+        if (type == null || !(mcc$levelObject() instanceof ServerLevel s) || !s.getServer().isSameThread()) return 0;
         var category = type.mcc$modern();
         int n = 0;
         for (var e : s.getAllEntities()) {
