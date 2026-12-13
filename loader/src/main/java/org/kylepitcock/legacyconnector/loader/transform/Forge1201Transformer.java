@@ -1027,6 +1027,8 @@ public final class Forge1201Transformer {
         }
         int modConfigSubclasses = ModConfigSubclass1201.apply(nodes);
         if (modConfigSubclasses > 0) result.notes.add("Subclass of ModConfig (final in NeoForge 1.21.1): " + modConfigSubclasses + " class(es) moved to LegacyModConfig; a getHandler override has no effect");
+        int rebased = HostSuperRebase1201.apply(nodes);
+        if (rebased > 0) result.notes.add("Subclass of a NeoForge class whose constructor mods cannot call, used only as a base: " + rebased + " class(es) moved onto its ancestor");
         byte[] forgeToml = other.containsKey("META-INF/mods.toml") ? other.get("META-INF/mods.toml") : other.get("META-INF/neoforge.mods.toml");
         if (forgeToml != null && ClientOnlyMods1201.clientOnly(new String(forgeToml, StandardCharsets.UTF_8))) {
             int limited = ClientOnlyMods1201.apply(nodes);

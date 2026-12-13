@@ -417,6 +417,9 @@ What each bridged library needed (measured with `libApiDiff` and `gap1201 -Pgap.
   that depend on Citadel start on a headless server except Ice and Fire, which next stops at its banner patterns: 1.21.1 made that registry data-driven,
   and a `DeferredRegister` on it never binds (not bridged yet). `EventReplaceBiome` (gone in 2.7) is not bridged; the mod using it still starts. Not
   checked in a game client.
+- **Base classes NeoForge constructs itself (2026-12-13).** A mod class that extended a Forge class only as a base (a recipe serializer extending
+  `NewRegistryEvent`) failed with an `IllegalAccessError`, since NeoForge's class keeps its constructor to itself. Such a class, when it uses nothing of
+  that class but the constructor, now extends the ancestor mods may construct (`HostSuperRebase1201`, one table entry so far).
 - **Other corpus fixes (2026-12-13).**
   - Forge's `register(Object)` took instance methods only and `register(Class)` the public static ones; the facade now does the same, so a private
     client-only helper is never looked at on a server and a static handler does not run twice.
