@@ -820,14 +820,25 @@ public final class RoundCompat {
     public static void addConfig(net.neoforged.fml.ModContainer container, net.neoforged.fml.config.ModConfig config) {
     }
 
-    public static com.electronwill.nightconfig.core.CommentedConfig getConfigData(net.neoforged.fml.config.ModConfig config) {
-        var loaded = config.getLoadedConfig();
+    /**
+     * {@code config.getConfigData()}. The receiver is an {@code Object}: the call may be made on a mod's own config subclass, which the loader moves to
+     * {@code LegacyModConfig} (no {@code ModConfig}); its data is that of the FML config behind it.
+     */
+    public static com.electronwill.nightconfig.core.CommentedConfig getConfigData(Object config) {
+        var loaded = loadedConfigOf(config);
         return loaded == null ? null : loaded.config();
     }
 
-    public static void saveConfig(net.neoforged.fml.config.ModConfig config) {
-        var loaded = config.getLoadedConfig();
+    /** {@code config.save()} (receiver: see {@link #getConfigData}). */
+    public static void saveConfig(Object config) {
+        var loaded = loadedConfigOf(config);
         if (loaded != null) loaded.save();
+    }
+
+    private static net.neoforged.fml.config.IConfigSpec.ILoadedConfig loadedConfigOf(Object config) {
+        if (config instanceof net.neoforged.fml.config.ModConfig m) return m.getLoadedConfig();
+        if (config instanceof legacyconnector.v1_20_1.net.minecraftforge.fml.config.LegacyModConfig l) return l.getLoadedConfig();
+        return null;
     }
 
     // ------------------------------------------------------------------ packs

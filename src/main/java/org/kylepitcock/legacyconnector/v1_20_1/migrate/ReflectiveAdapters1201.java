@@ -48,14 +48,25 @@ public final class ReflectiveAdapters1201 {
      */
     public static void setConfigData(ModConfig config, CommentedConfig data) {
         if (config == null || data == null) return;
+        setConfigData(config, data, data instanceof FileConfig file ? file.getNioPath()
+                : net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get().resolve(config.getFileName()));
+    }
+
+    /** {@link #setConfigData(ModConfig, CommentedConfig)} with the file the data is saved to ({@code null}: saving only fires the reloading event). */
+    public static void setConfigData(ModConfig config, CommentedConfig data, Path path) {
+        if (config == null || data == null) return;
         IConfigSpec spec = config.getSpec();
-        Path path = data instanceof FileConfig file ? file.getNioPath()
-                : net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get().resolve(config.getFileName());
         IConfigSpec.ILoadedConfig loaded;
         try {
             loaded = (IConfigSpec.ILoadedConfig) loadedConfig().invoke(data, path, config);
         } catch (Throwable t) {
             throw new IllegalStateException("Cannot hand the config data of " + config.getFileName() + " to its spec", t);
+        }
+        try {
+            // Forge's setConfigData replaced the config's data: getConfigData()/getLoadedConfig() answer the new data, as with FML's own loading
+            loadedConfigSetter().invoke(config, loaded);
+        } catch (Throwable t) {
+            throw new IllegalStateException("Cannot hand the config data of " + config.getFileName() + " to its config", t);
         }
         if (!spec.isCorrect(data)) {
             spec.correct(data);
@@ -65,18 +76,32 @@ public final class ReflectiveAdapters1201 {
     }
 
     private static volatile java.lang.invoke.MethodHandle loadedConfig;
+    private static volatile java.lang.invoke.MethodHandle loadedConfigSetter;
 
-    /** FML 4's {@code LoadedConfig(CommentedConfig, Path, ModConfig)} (package-private; the only {@code ILoadedConfig} a spec accepts: the interface is sealed). */
-    @SuppressWarnings({"deprecation", "removal"})
-    private static java.lang.invoke.MethodHandle loadedConfig() throws ReflectiveOperationException {
-        java.lang.invoke.MethodHandle handle = loadedConfig;
+    /** FML 4's package-private {@code ModConfig.loadedConfig} field (set by its tracker when it loads a file). */
+    private static java.lang.invoke.MethodHandle loadedConfigSetter() throws ReflectiveOperationException {
+        java.lang.invoke.MethodHandle handle = loadedConfigSetter;
         if (handle != null) return handle;
+        Class<?> type = Class.forName("net.neoforged.fml.config.LoadedConfig", false, ModConfig.class.getClassLoader());
+        handle = trustedLookup().findSetter(ModConfig.class, "loadedConfig", type);
+        loadedConfigSetter = handle;
+        return handle;
+    }
+
+    @SuppressWarnings({"deprecation", "removal"})
+    private static java.lang.invoke.MethodHandles.Lookup trustedLookup() throws ReflectiveOperationException {
         java.lang.reflect.Field unsafeField = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
         unsafeField.setAccessible(true);
         sun.misc.Unsafe unsafe = (sun.misc.Unsafe) unsafeField.get(null);
         java.lang.reflect.Field implField = java.lang.invoke.MethodHandles.Lookup.class.getDeclaredField("IMPL_LOOKUP");
-        java.lang.invoke.MethodHandles.Lookup trusted = (java.lang.invoke.MethodHandles.Lookup) unsafe.getObject(unsafe.staticFieldBase(implField),
-                unsafe.staticFieldOffset(implField));
+        return (java.lang.invoke.MethodHandles.Lookup) unsafe.getObject(unsafe.staticFieldBase(implField), unsafe.staticFieldOffset(implField));
+    }
+
+    /** FML 4's {@code LoadedConfig(CommentedConfig, Path, ModConfig)} (package-private; the only {@code ILoadedConfig} a spec accepts: the interface is sealed). */
+    private static java.lang.invoke.MethodHandle loadedConfig() throws ReflectiveOperationException {
+        java.lang.invoke.MethodHandle handle = loadedConfig;
+        if (handle != null) return handle;
+        java.lang.invoke.MethodHandles.Lookup trusted = trustedLookup();
         Class<?> type = Class.forName("net.neoforged.fml.config.LoadedConfig", false, ModConfig.class.getClassLoader());
         handle = trusted.findConstructor(type, java.lang.invoke.MethodType.methodType(void.class, CommentedConfig.class, Path.class, ModConfig.class));
         loadedConfig = handle;

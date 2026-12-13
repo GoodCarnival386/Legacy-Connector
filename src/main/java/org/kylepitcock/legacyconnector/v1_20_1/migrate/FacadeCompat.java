@@ -119,7 +119,72 @@ public final class FacadeCompat {
      * NeoForge's {@code ModConfigEvent} goes to the container's own listeners the same way. Anything else is dropped.
      */
     public static void dispatchConfigEvent(net.neoforged.fml.ModContainer container, Object event) {
+        if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.fml.config.IConfigEvent e) event = e.event();
         if (container != null && event instanceof net.neoforged.fml.event.config.ModConfigEvent e) container.acceptEvent(e);
+    }
+
+    // ---- a config loaded by hand ("preload"): ConfigTracker internals, IConfigSpec.acceptConfig(CommentedConfig) -----------------------------
+
+    /**
+     * {@code ConfigTracker.INSTANCE.configSets()} (Forge 1.20.1 method; a package-private field of FML 4): FML's own sets, so a mod that removes a config
+     * from them (to load it by hand) untracks it as before. A mod's own {@code ModConfig} subclass was never tracked here (it is registered only when added to
+     * its container), so removing it changes nothing. Falls back to a copy if FML's field cannot be read.
+     */
+    @SuppressWarnings("unchecked")
+    public static java.util.Map<net.neoforged.fml.config.ModConfig.Type, java.util.Set<net.neoforged.fml.config.ModConfig>> configSets(
+            net.neoforged.fml.config.ConfigTracker tracker) {
+        Object v = trackerField(tracker, "configSets");
+        if (v instanceof java.util.Map<?, ?> m) return (java.util.Map<net.neoforged.fml.config.ModConfig.Type, java.util.Set<net.neoforged.fml.config.ModConfig>>) m;
+        java.util.Map<net.neoforged.fml.config.ModConfig.Type, java.util.Set<net.neoforged.fml.config.ModConfig>> copy = new java.util.EnumMap<>(net.neoforged.fml.config.ModConfig.Type.class);
+        for (var t : net.neoforged.fml.config.ModConfig.Type.values()) copy.put(t, new java.util.LinkedHashSet<>());
+        return copy;
+    }
+
+    /** {@code ConfigTracker.INSTANCE.fileMap()}: FML's file name to config map, see {@link #configSets}. */
+    @SuppressWarnings("unchecked")
+    public static java.util.concurrent.ConcurrentHashMap<String, net.neoforged.fml.config.ModConfig> fileMap(net.neoforged.fml.config.ConfigTracker tracker) {
+        Object v = trackerField(tracker, "fileMap");
+        return v instanceof java.util.concurrent.ConcurrentHashMap<?, ?> m ? (java.util.concurrent.ConcurrentHashMap<String, net.neoforged.fml.config.ModConfig>) m
+                : new java.util.concurrent.ConcurrentHashMap<>();
+    }
+
+    private static Object trackerField(net.neoforged.fml.config.ConfigTracker tracker, String name) {
+        try {
+            java.lang.reflect.Field f = net.neoforged.fml.config.ConfigTracker.class.getDeclaredField(name);
+            org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.setAccessible(f, true);
+            return f.get(tracker == null ? net.neoforged.fml.config.ConfigTracker.INSTANCE : tracker);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /**
+     * {@code spec.acceptConfig(commentedConfig)} (Forge 1.20.1; FML 4 hands specs a loaded config): the data a mod read itself becomes the spec's loaded config
+     * through the FML config the spec belongs to (registered, or the detached config of a mod's own config object that FML does not track); values the spec does
+     * not accept are corrected and saved. A spec of no known config gets a detached config of the active mod. {@code null} unloads the spec.
+     */
+    public static void acceptConfig(net.neoforged.fml.config.IConfigSpec spec, com.electronwill.nightconfig.core.CommentedConfig data) {
+        if (spec == null) return;
+        if (data == null) {
+            spec.acceptConfig(null);
+            return;
+        }
+        net.neoforged.fml.config.ModConfig owner = legacyconnector.v1_20_1.net.minecraftforge.fml.config.LegacyModConfig.modConfigOfSpec(spec);
+        if (owner == null) {
+            for (net.neoforged.fml.config.ModConfig c : fileMap(null).values()) {
+                if (c.getSpec() == spec) {
+                    owner = c;
+                    break;
+                }
+            }
+        }
+        if (owner == null) {
+            net.neoforged.fml.ModContainer active = net.neoforged.fml.ModLoadingContext.get().getActiveContainer();
+            owner = legacyconnector.v1_20_1.net.minecraftforge.fml.config.LegacyModConfig.detachedModConfig(net.neoforged.fml.config.ModConfig.Type.COMMON, spec, active,
+                    (active == null ? "legacy" : active.getModId()) + "-" + Integer.toHexString(System.identityHashCode(spec)) + ".toml");
+        }
+        // the data's own file when it has one (saved through FML's writer like a loaded config); in-memory data is only handed to the spec
+        ReflectiveAdapters1201.setConfigData(owner, data, data instanceof com.electronwill.nightconfig.core.file.FileConfig f ? f.getNioPath() : null);
     }
 
     // ---- SizedFluidIngredient (Create's FluidIngredient of 1.20.1 maps onto it) ------------------------------------------------------------

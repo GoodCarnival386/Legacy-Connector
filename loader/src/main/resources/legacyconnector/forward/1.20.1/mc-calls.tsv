@@ -464,8 +464,8 @@ net/minecraft/server/packs/PathPackResources	<init>	(Ljava/lang/String;Ljava/nio
 net/neoforged/fml/config/ModConfig	<init>	(Lnet/neoforged/fml/config/ModConfig$Type;Lnet/neoforged/fml/config/IConfigSpec;Lnet/neoforged/fml/ModContainer;Ljava/lang/String;)V	RoundCompat	newModConfig	-
 net/neoforged/fml/config/ModConfig	<init>	(Lnet/neoforged/fml/config/ModConfig$Type;Lnet/neoforged/fml/config/IConfigSpec;Lnet/neoforged/fml/ModContainer;)V	RoundCompat	newModConfig	-
 net/neoforged/fml/ModContainer	addConfig	(Lnet/neoforged/fml/config/ModConfig;)V	RoundCompat	addConfig	-
-net/neoforged/fml/config/ModConfig	getConfigData	()Lcom/electronwill/nightconfig/core/CommentedConfig;	RoundCompat	getConfigData	-
-net/neoforged/fml/config/ModConfig	save	()V	RoundCompat	saveConfig	-
+net/neoforged/fml/config/ModConfig	getConfigData	()Lcom/electronwill/nightconfig/core/CommentedConfig;	RoundCompat	getConfigData	(Ljava/lang/Object;)Lcom/electronwill/nightconfig/core/CommentedConfig;
+net/neoforged/fml/config/ModConfig	save	()V	RoundCompat	saveConfig	(Ljava/lang/Object;)V
 net/minecraft/world/effect/MobEffect	getAttributeModifiers	()Ljava/util/Map;	RoundCompat	getAttributeModifiers	-
 net/minecraft/world/effect/MobEffect	getAttributeModifierValue	(ILnet/minecraft/world/entity/ai/attributes/AttributeModifier;)D	RoundCompat	getAttributeModifierValue	-
 net/neoforged/neoforge/event/VanillaGameEvent	getVanillaEvent	()Lnet/minecraft/world/level/gameevent/GameEvent;	EventCompat	vanillaEvent	-
@@ -949,7 +949,7 @@ net/minecraft/server/packs/repository/Pack$Metadata	<init>	(Lnet/minecraft/netwo
 net/neoforged/neoforge/common/brewing/BrewingRecipeRegistry	canBrew	(Lnet/minecraft/core/NonNullList;Lnet/minecraft/world/item/ItemStack;[I)Z	LegacyBrewing	canBrew
 net/neoforged/neoforge/common/brewing/BrewingRecipeRegistry	brewPotions	(Lnet/minecraft/core/NonNullList;Lnet/minecraft/world/item/ItemStack;[I)V	LegacyBrewing	brewPotions
 net/neoforged/neoforge/common/CommonHooks	hasNoElements	(Lnet/minecraft/world/item/crafting/Ingredient;)Z	Round9Compat	hasNoElements
-net/neoforged/fml/config/ModConfig	getHandler	()Llegacyconnector/v1_20_1/net/minecraftforge/fml/config/ConfigFileTypeHandler;	Round9Compat	configHandler
+net/neoforged/fml/config/ModConfig	getHandler	()Llegacyconnector/v1_20_1/net/minecraftforge/fml/config/ConfigFileTypeHandler;	Round9Compat	configHandler	(Ljava/lang/Object;)Llegacyconnector/v1_20_1/net/minecraftforge/fml/config/ConfigFileTypeHandler;
 net/minecraft/network/syncher/EntityDataSerializer	write	(Lnet/minecraft/network/FriendlyByteBuf;Ljava/lang/Object;)V	MiscCompat	serializerWrite	-
 net/minecraft/network/syncher/EntityDataSerializer	read	(Lnet/minecraft/network/FriendlyByteBuf;)Ljava/lang/Object;	MiscCompat	serializerRead	-
 net/neoforged/fml/ModList	getModObjectById	(Ljava/lang/String;)Ljava/util/Optional;	MiscCompat	modObjectById	-
@@ -1346,7 +1346,7 @@ net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	getIdentifi
 net/minecraft/network/protocol/common/ServerboundCustomPayloadPacket	getIdentifier	()Lnet/minecraft/resources/ResourceLocation;	FacadeCompat	serverboundPayloadId
 net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	getData	()Lnet/minecraft/network/FriendlyByteBuf;	FacadeCompat	clientboundPayloadData
 net/minecraft/network/protocol/common/ServerboundCustomPayloadPacket	getData	()Lnet/minecraft/network/FriendlyByteBuf;	FacadeCompat	serverboundPayloadData
-net/neoforged/fml/ModContainer	dispatchConfigEvent	(Lnet/neoforged/fml/config/IConfigEvent;)V	FacadeCompat	dispatchConfigEvent	(Lnet/neoforged/fml/ModContainer;Ljava/lang/Object;)V
+net/neoforged/fml/ModContainer	dispatchConfigEvent	(Llegacyconnector/v1_20_1/net/minecraftforge/fml/config/IConfigEvent;)V	FacadeCompat	dispatchConfigEvent	(Lnet/neoforged/fml/ModContainer;Ljava/lang/Object;)V
 net/neoforged/neoforge/fluids/crafting/SizedFluidIngredient	fromFluidStack	(Lnet/neoforged/neoforge/fluids/FluidStack;)Lnet/neoforged/neoforge/fluids/crafting/SizedFluidIngredient;	FacadeCompat	fromFluidStack	-
 net/neoforged/neoforge/fluids/crafting/SizedFluidIngredient	getRequiredAmount	()I	FacadeCompat	getRequiredAmount	-
 net/neoforged/neoforge/fluids/crafting/SizedFluidIngredient	isFluidIngredient	(Lcom/google/gson/JsonElement;)Z	FacadeCompat	isFluidIngredient	-
@@ -1358,3 +1358,8 @@ net/minecraft/world/level/pathfinder/WalkNodeEvaluator	isDiagonalValid	(Lnet/min
 net/minecraft/world/level/pathfinder/NodeEvaluator	getTargetFromNode	(Lnet/minecraft/world/level/pathfinder/Node;)Lnet/minecraft/world/level/pathfinder/Target;	PathfinderCompat1201	targetFromNode	-
 net/minecraft/world/entity/LivingEntity	$get$lyHeadRot	()D	LivingFields1201	getLyHeadRot	-
 net/minecraft/world/entity/LivingEntity	$set$lyHeadRot	(D)V	LivingFields1201	setLyHeadRot	-
+# --- G10 leftovers: a config a mod loads by hand before FML does (Forge's preload pattern: untrack it, read it, set the data, fire its loading event)
+net/neoforged/fml/config/ConfigTracker	configSets	()Ljava/util/Map;	FacadeCompat	configSets	-
+net/neoforged/fml/config/ConfigTracker	fileMap	()Ljava/util/concurrent/ConcurrentHashMap;	FacadeCompat	fileMap	-
+net/neoforged/fml/config/IConfigSpec	acceptConfig	(Lcom/electronwill/nightconfig/core/CommentedConfig;)V	FacadeCompat	acceptConfig	-
+net/neoforged/neoforge/common/ModConfigSpec	acceptConfig	(Lcom/electronwill/nightconfig/core/CommentedConfig;)V	FacadeCompat	acceptConfig	(Lnet/neoforged/fml/config/IConfigSpec;Lcom/electronwill/nightconfig/core/CommentedConfig;)V
