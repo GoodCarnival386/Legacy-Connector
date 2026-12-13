@@ -58,6 +58,14 @@ public final class MixinTargetCompat {
         return context.level();
     }
 
+    /**
+     * Forge 1.20.1's {@code Entity.updateFluidHeightAndDoFluidPushing(Predicate<FluidState>)} (which fluids to update) became NeoForge's no-argument method,
+     * which updates every fluid type: a predicate that accepts every fluid.
+     */
+    public static java.util.function.Predicate<?> anyFluid() {
+        return fluid -> true;
+    }
+
     /** A {@code boolean} parameter 1.21.1 dropped: false. */
     public static boolean noFlag() {
         return false;

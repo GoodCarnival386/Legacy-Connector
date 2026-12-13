@@ -11,6 +11,8 @@ M	net/minecraft/client/renderer/GameRenderer	renderItemInHand	(Lcom/mojang/blaze
 M	net/minecraft/client/gui/screens/ChatScreen	handleChatInput	(Ljava/lang/String;Z)Z	(Ljava/lang/String;Z)V	0,1	Z
 M	net/minecraft/client/model/geom/ModelPart	render	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V	0,1,2,3,MixinTargetCompat.colorRed@4,MixinTargetCompat.colorGreen@4,MixinTargetCompat.colorBlue@4,MixinTargetCompat.colorAlpha@4
 M	net/minecraft/client/model/geom/ModelPart	compile	(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V	(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V	0,1,2,3,MixinTargetCompat.colorRed@4,MixinTargetCompat.colorGreen@4,MixinTargetCompat.colorBlue@4,MixinTargetCompat.colorAlpha@4
+# every model's renderToBuffer (EntityModel, ListModel, HierarchicalModel... override it; the row applies to subclasses): colour floats -> one ARGB int
+M	net/minecraft/client/model/Model	renderToBuffer	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V	0,1,2,3,MixinTargetCompat.colorRed@4,MixinTargetCompat.colorGreen@4,MixinTargetCompat.colorBlue@4,MixinTargetCompat.colorAlpha@4
 M	net/minecraft/client/renderer/LevelRenderer	renderClouds	(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FDDD)V	(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FDDD)V	0,2,3,4,5,6
 M	net/minecraft/client/renderer/LevelRenderer	renderSky	(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V	(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V	MixinTargetCompat.freshPoseStack@,1,2,3,4,5
 M	net/minecraft/client/gui/Gui	render	(Lnet/minecraft/client/gui/GuiGraphics;F)V	(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V	0,MixinTargetCompat.partialTick@1
@@ -66,3 +68,5 @@ R	net/minecraft/world/level/pathfinder/WalkNodeEvaluator	getBlockPathTypeRaw	get
 R	net/minecraft/world/entity/LivingEntity	isClimbing	onClimbable
 R	net/minecraft/client/gui/screens/Screen	renderDirtBackground	renderMenuBackground
 M	net/minecraft/client/Camera	getMaxZoom	(D)D	(F)F	MixinTargetCompat.floatToDouble@0	D	retOld=MixinTargetCompat.floatToDoubleBox,retNew=MixinTargetCompat.doubleToFloat
+# Forge's fluid pushing took a predicate of the fluids to update; NeoForge's has none (every fluid type is updated)
+M	net/minecraft/world/entity/Entity	updateFluidHeightAndDoFluidPushing	(Ljava/util/function/Predicate;)V	()V	MixinTargetCompat.anyFluid@
