@@ -27,6 +27,25 @@ final class Tc4Roles {
 
     private Tc4Roles() {}
 
+    /** Stand-ins that keep their own class (add-ons cast them) and the Thaumaturge item of each of their metas; read by the recipe translation. */
+    static final java.util.Map<Object, net.minecraft.world.item.Item[]> OWN = new java.util.IdentityHashMap<>();
+    /** Name of the ConfigItems/ConfigBlocks field each stand-in sits in, to name unmapped recipe inputs. */
+    static final java.util.Map<Object, String> NAMES = new java.util.IdentityHashMap<>();
+
+    static void nameStandIns(ClassLoader cl) {
+        for (String k : new String[] {"ConfigItems", "ConfigBlocks"}) {
+            try {
+                for (Field f : Class.forName("thaumcraft.common.config." + k, true, cl).getFields()) {
+                    if (!java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+                    Object v = f.get(null);
+                    if (v != null) NAMES.putIfAbsent(v, k + "." + f.getName());
+                }
+            } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+                LOG.warn("Thaumcraft 4 roles: {} not listed: {}", k, e.toString());
+            }
+        }
+    }
+
     private static boolean ownInterface(Class<?> k) {
         for (; k != null && k != Object.class; k = k.getSuperclass()) {
             for (Class<?> i : k.getInterfaces()) if (i.getName().startsWith("thaumcraft.")) return true;
@@ -51,6 +70,19 @@ final class Tc4Roles {
                         Object b = f.get(null);
                         Object own = Class.forName(p[2].substring(7), true, cl).getConstructor().newInstance();
                         LegacyItems.setBlockItem(LegacyVersion.V1_7_10, b, own);
+                        if (p.length > 3) {
+                            net.minecraft.world.item.Item[] metaItems = new net.minecraft.world.item.Item[64];
+                            int top = -1;
+                            for (String e : p[3].trim().split("\\s+")) {
+                                int eq = e.indexOf('=');
+                                ResourceLocation rl = ResourceLocation.fromNamespaceAndPath("thaumaturge", e.substring(eq + 1));
+                                if (!BuiltInRegistries.ITEM.containsKey(rl)) continue;
+                                int meta = Integer.parseInt(e.substring(0, eq));
+                                metaItems[meta] = BuiltInRegistries.ITEM.get(rl);
+                                top = Math.max(top, meta);
+                            }
+                            OWN.put(own, java.util.Arrays.copyOf(metaItems, top + 1));
+                        }
                         ownItems++;
                         continue;
                     }
@@ -73,6 +105,7 @@ final class Tc4Roles {
                     Object current = f.get(null);
                     if (current != null && !(current instanceof Block) && ownInterface(current.getClass())) {
                         // add-ons cast it to Thaumcraft's own interface (IEssentiaContainerItem): the original class stays
+                        OWN.put(current, java.util.Arrays.copyOf(all, max + 1));
                         LOG.info("Thaumcraft 4 roles: {} keeps its own class ({})", p[1], current.getClass().getSimpleName());
                         continue;
                     }
@@ -92,6 +125,7 @@ final class Tc4Roles {
             LOG.warn("Thaumcraft 4 roles: table unreadable: {}", e.toString());
             return;
         }
+        nameStandIns(cl);
         LOG.info("Thaumcraft 4 roles: {} fields of ConfigItems/ConfigBlocks stand for Thaumaturge items ({} metas; {} ids not in Thaumaturge); {} blocks keep their own item class", fields, metas, missing, ownItems);
     }
 }

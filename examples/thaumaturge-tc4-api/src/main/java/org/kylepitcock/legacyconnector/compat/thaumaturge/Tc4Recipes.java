@@ -89,14 +89,35 @@ final class Tc4Recipes {
 
     private static JsonElement ingredient(Object in) {
         JsonElement j = RecipeBridge.ingredientJson(in);
+        if (j == null) j = viaRoles(in);
         if (j == null) {
             String what;
-            if (in instanceof ItemStack st && st.getItem() != null) what = st.getItem().getClass().getSimpleName() + " " + st.getItem().getUnlocalizedName() + " @" + st.getItemDamage();
-            else if (in instanceof java.util.List<?> l) what = "list of " + l.size() + (l.isEmpty() ? "" : " e.g. " + l.get(0));
+            if (in instanceof ItemStack st && st.getItem() != null) {
+                String field = Tc4Roles.NAMES.get(st.getItem());
+                what = (field != null ? field : st.getItem().getClass().getSimpleName()) + " @" + st.getItemDamage();
+            } else if (in instanceof java.util.List<?> l) what = "list of " + l.size() + (l.isEmpty() ? " (an ore name nothing is registered under)" : " e.g. " + l.get(0));
             else what = String.valueOf(in);
             SKIPPED_INPUTS.merge(what, 1, Integer::sum);
         }
         return j;
+    }
+
+    /** A stack of a stand-in that keeps its own class (itemResource and the like): the Thaumaturge item the role table gives for its damage. */
+    private static JsonElement viaRoles(Object in) {
+        if (in instanceof java.util.List<?> l) {
+            for (Object o : l) {
+                JsonElement e = o == null ? null : viaRoles(o);
+                if (e != null) return e;
+            }
+            return null;
+        }
+        if (!(in instanceof ItemStack st) || st.getItem() == null) return null;
+        var items = Tc4Roles.OWN.get(st.getItem());
+        int meta = st.getItemDamage();
+        if (items == null || meta < 0 || meta >= items.length || items[meta] == null) return null;
+        JsonObject o = new JsonObject();
+        o.addProperty("item", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(items[meta]).toString());
+        return o;
     }
 
     static String describe() {

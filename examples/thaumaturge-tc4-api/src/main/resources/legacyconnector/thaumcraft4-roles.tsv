@@ -20,4 +20,8 @@ ConfigBlocks	blockStoneDevice	1=pedestal_arcane 2=infusion_matrix 5=recharge_ped
 ConfigBlocks	blockTable	0=table_wood 1=table_stone 14=deconstruction_table 15=arcane_workbench
 ConfigBlocks	blockCustomOre	0=ore_cinnabar 7=ore_amber
 ConfigBlocks	blockCandle	0=candle_white 1=candle_orange 2=candle_magenta 3=candle_light_blue 4=candle_yellow 5=candle_lime 6=candle_pink 7=candle_gray 8=candle_light_gray 9=candle_cyan 10=candle_purple 11=candle_blue 12=candle_brown 13=candle_green 14=candle_red 15=candle_black
-ConfigBlocks	blockJar	=class:thaumcraft.common.blocks.ItemJarNode
+ConfigBlocks	blockJar	=class:thaumcraft.common.blocks.ItemJarNode	0=jar_normal 1=jar_void
+ConfigItems	itemThaumometer	0=thaumometer
+ConfigItems	itemFocusPouch	0=focus_pouch
+ConfigItems	itemPrimalCrusher	0=primal_crusher
+ConfigItems	itemAmuletVis	0=amulet_vis
