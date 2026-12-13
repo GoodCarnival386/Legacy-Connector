@@ -27,6 +27,7 @@ import org.kylepitcock.legacyconnector.loader.LegacyJarInspector;
 import org.kylepitcock.legacyconnector.loader.LegacyVersion;
 import org.kylepitcock.legacyconnector.loader.shim.ClassInfo;
 import org.kylepitcock.legacyconnector.loader.shim.ShimIndex;
+import org.kylepitcock.legacyconnector.loader.shim.ShimLiveness;
 import org.kylepitcock.legacyconnector.loader.synth.SynthDemand;
 import org.kylepitcock.legacyconnector.loader.synth.SynthJarBuilder;
 import org.kylepitcock.legacyconnector.loader.transform.LegacyJarTransformer;
@@ -105,6 +106,14 @@ public final class CheckJar {
         JsonArray records = new JsonArray();
         Path out = Files.createTempDirectory("legacyconnector-check");
         LegacyJarTransformer transformer = new LegacyJarTransformer(index, CheckJar.class.getClassLoader());
+        // the liveness index (what the layer does with the shim) sits next to the shim index; without it the translation audit is skipped
+        ShimLiveness liveness = ShimLiveness.empty();
+        Path livenessFile = Path.of(args[0]).resolveSibling("shim-liveness.txt");
+        if (Files.isRegularFile(livenessFile)) {
+            try (InputStream in = Files.newInputStream(livenessFile)) {
+                liveness = ShimLiveness.read(in);
+            }
+        }
         List<LegacyJar> jars = new ArrayList<>();
         // "@list.txt" names a file with one jar path per line (a few hundred jars overflow the Windows command line)
         List<String> jarArgs = new ArrayList<>();
@@ -308,6 +317,7 @@ public final class CheckJar {
                         java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             }
             verifyBytecode(index, jar, outJar, peers.get(jar.version), rec);
+            auditJar(index, liveness, jar, outJar, rec);
             originals.add(jar.existing());
             demand.computeIfAbsent(jar.version, v -> new SynthDemand()).merge(result.demand);
             System.out.println(jar.fileName() + " [" + jar.version.id() + ", " + jar.versionEvidence + "]: " + result.classes + " classes, "
@@ -551,6 +561,20 @@ public final class CheckJar {
             }
         } catch (Exception | LinkageError e) {
             System.out.println("  bytecode verification skipped: " + e);
+        }
+    }
+
+    private static final org.kylepitcock.legacyconnector.loader.audit.AuditAllowlist ALLOWLIST = org.kylepitcock.legacyconnector.loader.audit.AuditAllowlist.load();
+
+    /** The translation-time audit ({@link org.kylepitcock.legacyconnector.loader.audit.TranslationAudit}); on by default, {@code -Pauditoff} would skip it by an empty liveness index. */
+    private static void auditJar(ShimIndex index, ShimLiveness liveness, LegacyJar jar, Path outJar, JsonObject rec) {
+        if (liveness.isEmpty() || !Files.isRegularFile(outJar)) return;
+        try {
+            var audit = org.kylepitcock.legacyconnector.loader.audit.TranslationAudit.run(outJar, jar.version, index, liveness, ALLOWLIST);
+            rec.add("audit", audit.json());
+            System.out.print(audit.text(3, "  "));
+        } catch (Exception | LinkageError e) {
+            System.out.println("  translation audit skipped: " + e);
         }
     }
 
