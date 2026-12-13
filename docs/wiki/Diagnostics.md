@@ -45,6 +45,7 @@ Code: `loader/.../audit/TranslationAudit.java`. It runs over each translated jar
 | `vfield-read-never-updated` / `vfield-read-constant` | the same for fields shown through `mcc$get$` accessors: the getter reads storage nobody sets / returns a constant | |
 | `vfield-write-dropped` | the mod writes a virtual field whose setter is empty or fills storage nothing reads | a write that changes nothing in the game |
 | `field-write-never-read` | the mod writes a field nothing in the layer reads back | `Entity.fireResistance`, `riddenByEntity` |
+| `field-write-self-read` | the same, but the mod reads the field itself (a scratch field of the mod's own code), listed apart and last | `RenderBlocks.aoBrightnessXYZNNN` |
 | `call-to-stub` | the mod calls a shim method that does nothing and that the layer itself never calls (a live hook's default is not a stub) | `EntityTameable.playTameEffect` |
 | `call-to-constant-stub` | the same for methods that return a constant; often the right default (a colour, `false`), so listed apart and last | |
 | `reflection-unresolved` | a constant name given to `ObfuscationReflectionHelper`/`ReflectionHelper` or `Class.getDeclaredField/getMethod` is not a member of the shim class (SRG names are mapped first) | the `field_184764_bw` case |

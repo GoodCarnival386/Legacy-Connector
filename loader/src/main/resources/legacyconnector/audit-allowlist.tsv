@@ -10,3 +10,49 @@ vfield-write-dropped	*GameSettings.mcc$set$fboEnable*	framebuffers are always on
 override-removed-method	com/mojang/blaze3d/vertex/VertexConsumer.*	VertexConsumerBridge1201 adds addVertex/setColor/setUv... bridges to a class that declares vertex(DDD)
 override-removed-method	net/minecraft/data/*	data generators only run with --data, never in play (the mod ships its provider classes)
 facade-stub	*RegisterCapabilitiesEvent.register*	deliberate: a capability exists once CapabilityManager.get names it, nothing to register
+override-never-called	*IModGuiFactory.runtimeGuiCategories*	only the main config screen of a mod is used; FML's runtime option categories have no counterpart in 1.21.1
+override-never-called	*IModGuiFactory.getHandlerFor*	only the main config screen of a mod is used; FML's runtime option categories have no counterpart in 1.21.1
+override-never-called	*IFMLLoadingPlugin.getAccessTransformerClass*	loading plugins run at translation time (access transformers and coremods are applied by the loader), never as runtime calls
+override-never-called	*IFMLLoadingPlugin.getASMTransformerClass*	loading plugins run at translation time (access transformers and coremods are applied by the loader), never as runtime calls
+override-never-called	*IFMLLoadingPlugin.getModContainerClass*	loading plugins run at translation time (access transformers and coremods are applied by the loader), never as runtime calls
+override-never-called	*IFMLLoadingPlugin.getSetupClass*	loading plugins run at translation time (access transformers and coremods are applied by the loader), never as runtime calls
+override-never-called	*IFMLLoadingPlugin.injectData*	loading plugins run at translation time (access transformers and coremods are applied by the loader), never as runtime calls
+override-never-called	*IClassTransformer.transform*	coremod class transformers are applied by the loader at translation time
+override-never-called	*IConfigureNEI.getName*	NeiBridge only calls loadConfig; name and version are display strings of NEI's own plugin list
+override-never-called	*IConfigureNEI.getVersion*	NeiBridge only calls loadConfig; name and version are display strings of NEI's own plugin list
+override-never-called	*TileEntity.onDataPacket(Llegacyconnector/v1_6_4/*	1.6.4's description packet handler is found by reflection (Tiles164.find) and called by Tiles164.deliver
+override-never-called	*IChunkProvider.unloadQueuedChunks*	chunk loading, saving and unloading belong to the host's chunk system; only provideChunk/populate of a legacy provider are used
+override-never-called	*IChunkProvider.canSave*	chunk loading, saving and unloading belong to the host's chunk system; only provideChunk/populate of a legacy provider are used
+override-never-called	*IChunkProvider.saveChunks*	chunk loading, saving and unloading belong to the host's chunk system; only provideChunk/populate of a legacy provider are used
+override-never-called	*IChunkProvider.saveExtraData*	chunk loading, saving and unloading belong to the host's chunk system; only provideChunk/populate of a legacy provider are used
+override-never-called	*IChunkProvider.getLoadedChunkCount*	chunk loading, saving and unloading belong to the host's chunk system; only provideChunk/populate of a legacy provider are used
+override-never-called	*IChunkProvider.makeString*	chunk loading, saving and unloading belong to the host's chunk system; only provideChunk/populate of a legacy provider are used
+override-never-called	*IChunkProvider.chunkExists*	chunk loading, saving and unloading belong to the host's chunk system; only provideChunk/populate of a legacy provider are used
+override-never-called	*IBlockAccess.extendedLevelsInChunkCache*	a Forge render-only height probe; 1.21.1 has no extended chunk sections
+call-to-stub	*Profiler.startSection*	profiler sections only time code; a no-op loses nothing
+call-to-stub	*Profiler.endSection*	profiler sections only time code; a no-op loses nothing
+call-to-stub	*Profiler.endStartSection*	profiler sections only time code; a no-op loses nothing
+call-to-stub	*Keyboard.enableRepeatEvents*	1.21.1 screens always receive key repeats
+call-to-stub	*RecipeSorter.register*	recipes are data pack entries; their registration order has no effect
+call-to-stub	*FMLCommonHandler.registerCrashCallable*	crash report sections only
+call-to-stub	*FMLCommonHandler.exitJava*	the host owns shutdown
+call-to-stub	*ProgressManager.pop*	loading bar bookkeeping
+override-never-called	*IBlockAccess.*	a mod's own IBlockAccess implementation (a world view or chunk cache) is only used by that mod's code; the layer never receives one to call
+override-never-called	*IEarlyMixinLoader.getMixinConfigs*	mixin loader hooks of a legacy mod are not run; its mixin configs are replaced or dropped at translation
+override-never-called	*ILateMixinLoader.getMixinConfigs*	mixin loader hooks of a legacy mod are not run; its mixin configs are replaced or dropped at translation
+override-never-called	*IChunkProvider.loadChunk*	loadChunk is the old name of provideChunk; the layer calls provideChunk and legacy providers forward loadChunk to it
+override-never-called	*NetworkMod.clientSideRequired*	a compatibility declaration (display only); the layer has its own client/server requirement rules
+override-never-called	*NetworkMod.serverSideRequired*	a compatibility declaration (display only); the layer has its own client/server requirement rules
+override-never-called	*BaseMod.getPriorities*	ModLoader load-order metadata; the layer loads mods in its own dependency order
+override-never-called	*LoadingDisplay.*	loading screen text and progress; the host owns the loading screens
+override-never-called	*ChunkSource.canSave*	chunk loading, saving and ticking belong to the host's chunk system; only a legacy source's generation methods are used
+override-never-called	*ChunkSource.getDebugInfo*	chunk loading, saving and ticking belong to the host's chunk system; only a legacy source's generation methods are used
+override-never-called	*ChunkSource.isChunkLoaded*	chunk loading, saving and ticking belong to the host's chunk system; only a legacy source's generation methods are used
+override-never-called	*ChunkSource.loadChunk*	chunk loading, saving and ticking belong to the host's chunk system; only a legacy source's generation methods are used
+override-never-called	*ChunkSource.save*	chunk loading, saving and ticking belong to the host's chunk system; only a legacy source's generation methods are used
+override-never-called	*ChunkSource.tick*	chunk loading, saving and ticking belong to the host's chunk system; only a legacy source's generation methods are used
+override-never-called	*IEarlyMixinLoader.*	mixin loader hooks of a legacy mod are not run; its mixin configs are replaced or dropped at translation
+override-never-called	*ILateMixinLoader.*	mixin loader hooks of a legacy mod are not run; its mixin configs are replaced or dropped at translation
+override-never-called	*ICrashCallable.*	crash report sections only
+field-read-never-updated	*EntityRenderer.anaglyphEnable*	anaglyph 3D does not exist on 1.21.1; always off is the right answer
+field-read-never-updated	*GameSettings.touchscreen*	touchscreen mode is off on a desktop game; the constant is the right answer
