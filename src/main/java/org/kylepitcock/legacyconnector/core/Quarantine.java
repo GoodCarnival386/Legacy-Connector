@@ -36,6 +36,23 @@ public final class Quarantine {
         }, "LegacyConnector-quarantine"));
     }
 
+    /** Writes one mod to the list at once (a handler of the mod threw during loading and was contained, see {@code LoadGuard1201}). */
+    public static void recordNow(String modId, String reason) {
+        Path dir = FMLPaths.GAMEDIR.get().resolve(".legacyconnector");
+        String[] jar = loaded(dir.resolve("loaded-1201.tsv")).get(modId);
+        if (jar == null) return;
+        try {
+            Path file = dir.resolve("quarantine.tsv");
+            List<String> lines = new ArrayList<>();
+            if (Files.isRegularFile(file)) lines.addAll(Files.readAllLines(file, StandardCharsets.UTF_8));
+            lines.removeIf(l -> l.startsWith(modId + "\t"));
+            lines.add(modId + "\t" + jar[0] + "\t" + jar[1] + "\t" + reason);
+            Files.write(file, lines, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            LOG.warn("Could not write the quarantine list: {}", e.toString());
+        }
+    }
+
     static void record(Set<String> modIds, List<ModLoadingIssue> issues) {
         Map<String, String> failed = new LinkedHashMap<>();
         for (ModLoadingIssue issue : issues) {
