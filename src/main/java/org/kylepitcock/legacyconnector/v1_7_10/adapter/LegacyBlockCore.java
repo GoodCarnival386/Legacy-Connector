@@ -1453,6 +1453,20 @@ public final class LegacyBlockCore {
     /** The last collision shape answered in a world, by metadata (see getCollisionShape). */
     private final VoxelShape[] lastCollision = new VoxelShape[16];
 
+    /**
+     * A block with per-position bounds keeps them in fields shared by every position. 1.7.10's client set them again for the looked-at
+     * block every frame and for every rendered block, so a collision box read from those fields (the default getCollisionBoundingBoxFromPool,
+     * or a mod's that reads minX..maxX) was usually the right one; here they are set for this position first. Caller holds the lock.
+     */
+    private void updateBounds(LevelAccessor level, BlockPos pos) {
+        if (!dynamicBounds) return;
+        try {
+            legacy.setBlockBoundsBasedOnState(BlockAccessView.of(level), pos.getX(), pos.getY(), pos.getZ());
+        } catch (RuntimeException | LinkageError e) {
+            shapeFailure(e); // the collision box is read from the bounds as they were
+        }
+    }
+
     private VoxelShape collisionShape(BlockState state, BlockGetter level, LevelAccessor viewed, BlockPos pos, CollisionContext context) {
         if (collisionList && viewed instanceof LevelAccessor acc) {
             // Several boxes (machines, frames): collect what the legacy block adds for a mask around the block.
@@ -1460,6 +1474,7 @@ public final class LegacyBlockCore {
             AxisAlignedBB mask = AxisAlignedBB.getBoundingBox(pos.getX() - 1, pos.getY() - 1, pos.getZ() - 1, pos.getX() + 2, pos.getY() + 2, pos.getZ() + 2);
             synchronized (legacy) {
                 try {
+                    updateBounds(acc, pos);
                     legacy.addCollisionBoxesToList(world(acc), pos.getX(), pos.getY(), pos.getZ(), mask, boxes, null);
                 } catch (RuntimeException | LinkageError e) {
                     shapeFailure(e);
@@ -1478,6 +1493,7 @@ public final class LegacyBlockCore {
             AxisAlignedBB box;
             synchronized (legacy) {
                 try {
+                    updateBounds(acc, pos);
                     box = legacy.getCollisionBoundingBoxFromPool(world(acc), pos.getX(), pos.getY(), pos.getZ());
                 } catch (RuntimeException | LinkageError e) {
                     shapeFailure(e);
