@@ -51,3 +51,26 @@ returns null for a vanilla block entity, which looked like a defect and is not o
 - Not examined: item 5 (Beam Origin stencil), item 6 (Sludge Menace: the entity is a tube of multipart dummies drawn by a custom renderer; a summoned one with `{NoAI:1b}` ends
   at y=0.05 near the origin, an NBT summon problem worth a look, the plain summon works), item 7 wall faces, the rift sky, the pebble pile in water. The rubber bucket places a
   spreading rubber fluid (levels 1-5 around the source) which draws as stepped terrain; whether 1.12 looked the same is unknown.
+
+## Client check 2026-12-13 (second worker: #470 shader, #316 leftovers)
+
+Screenshots (gitignored, worktree `agent-a18cdf01effc5f3a0`): `run-screenshots/control/out/` (`b1`, `b2`, `d1`, `e1`, `e2`, `s3`, `s6`, `pb2`, `pb3`, `r1`); copies in `%TEMP%\bot`.
+
+- Gaia Guardian (#470): start = four `botania:pylon[meta=2]` at (+-4,+1,+-4), beacon, hold the terrasteel and use the beacon with the shift key DOWN
+  (`mc.options.keyShift.setDown(true)` through js; the `sneak` verb did not make the use sneak: the beacon screen opened instead).
+  Read through reflection (`LegacyPrograms.PROGRAMS`, the `values` of the doppleganger program): during the spawn phase `grainIntensity=1.0`, `disfiguration=0.3`
+  and the boss draws as a scrambled bright noise figure (`d1`); afterwards `grainIntensity=0.05`, `disfiguration=0.025` and it is almost black (`b1`, `e1`, `e2`).
+  `doppleganger.frag` outputs `(r+g+b)/50 + rand*grainIntensity` per channel: 0.03 plus at most 0.05 of grain is 7..21 of 255, and the pixels over the boss measure exactly
+  7..21 grey (crop of `e2`). So the layer reproduces the shader; the near-black figure is the shader's own maths, not a layer defect. No code change.
+  Not checked: the extra flash on hit (`grainIntensity` rises with `hurtTime`); `/damage` did not move the uniforms.
+- Botania magic landmines (boss arena) draw as white upright slabs (`b2`, `e1`): the mod registers no renderer for them, so the layer draws the fallback entity renderer's
+  bounding box. 1.12's `RenderEntity` does the same for an entity without a renderer, so probably faithful; not investigated further.
+- #316 sky inside the rift: `/blevent on thebetweenlands:rift` in dimension 20 shows the crack filled with pale blue (`r1`), the rest stays dark green.
+- #316 pebble pile in water: the pile draws its pebble inside the water (`pb2`); with swamp water in the flat overworld the water is near black (biome colour of swamp
+  water outside the dimension), so the pebble is hidden under it (`pb3`). Not a defect of the pile as far as seen.
+- #316 Beam Origin mirror: `thebetweenlands:mud_tower_beam_origin` placed with `visibility` set to 1 through reflection shows the translucent pyramid but no
+  mirrored world (`s3`, `s6`); the mirror needs the dungeon state, so the stencil question is NOT answered. The main target has stencil enabled
+  (`isStencilEnabled()` true) and the 1.7.10 `GL11` shim flushes batches before `glStencilFunc/Op/Mask`; the next suspects are `VertexBatchRenderer` (VBO draws) and
+  the entity part of `renderMirrorWorld` not going through that flush.
+- #316 Sludge Menace: `/summon thebetweenlands:sludge_menace` (also with `NoAI`) in dimension 20 or the overworld reports "Summoned" but the entity is gone at
+  once (wall-face entities remove themselves without a wall); no leftover entity found near the origin on server or client.
