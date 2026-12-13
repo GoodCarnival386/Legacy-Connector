@@ -1458,6 +1458,19 @@ public final class LegacyBlockCore {
         return shape;
     }
 
+    /**
+     * The entity a collision query is for, as the legacy entity (1.7.10 passed it to {@code addCollisionBoxesToList}; a block that only collides
+     * for some entities, such as a rope that is solid for a player holding it, answers nothing for null), or null without one.
+     */
+    private static legacyconnector.v1_7_10.net.minecraft.entity.Entity collidingEntity(CollisionContext context) {
+        if (!(context instanceof net.minecraft.world.phys.shapes.EntityCollisionContext ec) || ec.getEntity() == null) return null;
+        try {
+            return EntityBridge.wrap(ec.getEntity());
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
+    }
+
     /** The last collision shape answered in a world, by metadata (see getCollisionShape). */
     private final VoxelShape[] lastCollision = new VoxelShape[16];
 
@@ -1468,7 +1481,7 @@ public final class LegacyBlockCore {
             AxisAlignedBB mask = AxisAlignedBB.getBoundingBox(pos.getX() - 1, pos.getY() - 1, pos.getZ() - 1, pos.getX() + 2, pos.getY() + 2, pos.getZ() + 2);
             synchronized (legacy) {
                 try {
-                    legacy.addCollisionBoxesToList(world(acc), pos.getX(), pos.getY(), pos.getZ(), mask, boxes, null);
+                    legacy.addCollisionBoxesToList(world(acc), pos.getX(), pos.getY(), pos.getZ(), mask, boxes, collidingEntity(context));
                 } catch (RuntimeException | LinkageError e) {
                     shapeFailure(e);
                     return Shapes.block();
