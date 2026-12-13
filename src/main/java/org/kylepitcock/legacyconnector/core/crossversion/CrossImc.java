@@ -75,6 +75,35 @@ public final class CrossImc {
         return false;
     }
 
+    /**
+     * A message from an addon ({@code LegacyImc}) to a legacy mod, delivered to its version's queue before the legacy IMC phase; works whether or
+     * not cross-version sharing is enabled. {@code value} is a String, a modern CompoundTag or a modern ItemStack.
+     *
+     * @return true when a queue took it
+     */
+    public static boolean deliverFromAddon(String modId, String key, Object value, String sender) {
+        if (modId == null || key == null || value == null) return false;
+        CrossVersion.installAll();
+        var record = LegacyMods.find(modId);
+        if (record != null) {
+            if (org.kylepitcock.legacyconnector.core.LegacyLifecycle.hasFailed(record)) return false;
+            String family = LegacyMods.family(record.version);
+            for (Entry e : SINKS) {
+                if (!e.family.equals(family)) continue;
+                e.sink.deliver(record.legacyId, key, value, sender);
+                return true;
+            }
+            return false;
+        }
+        for (String id : Flags.FORGE1201_MODS.get("").split(",")) {
+            if (id.isEmpty() || !id.equalsIgnoreCase(modId)) continue;
+            Object v = value;
+            net.neoforged.fml.InterModComms.sendTo(sender, id, key, () -> v);
+            return true;
+        }
+        return false;
+    }
+
     /** NeoForge's IMC phase: messages NeoForge mods queued for legacy mods reach them (see the class comment). */
     public static void deliverModern(net.neoforged.fml.event.lifecycle.InterModProcessEvent event) {
         if (!CrossVersion.enabled()) return;

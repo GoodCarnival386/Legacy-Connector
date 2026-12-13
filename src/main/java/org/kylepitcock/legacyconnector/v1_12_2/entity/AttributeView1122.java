@@ -110,6 +110,13 @@ public final class AttributeView1122 extends legacyconnector.v1_12_2.net.minecra
     @Override
     public void applyModifier(AttributeModifier modifier) {
         if (modifier == null || hasModifier(modifier)) return;
+        // a modifier the mod took off that was not its own (the held weapon's attack speed): put the original back, under its own id and as
+        // transient as it was, not as a permanent copy that outlives the item (ItemGreatsword removes and re-applies them around a swing)
+        var taken = takenOff(modifier.getID());
+        if (taken != null && taken.operation().ordinal() == modifier.getOperation() && taken.amount() == modifier.getAmount()) {
+            modern.addTransientModifier(taken);
+            return;
+        }
         if (modifier.isSaved()) modern.addPermanentModifier(modifier.mcc$modern());
         else modern.addTransientModifier(modifier.mcc$modern());
     }
@@ -122,7 +129,24 @@ public final class AttributeView1122 extends legacyconnector.v1_12_2.net.minecra
     @Override
     public void removeModifier(UUID id) {
         var m = find(id);
-        if (m != null) modern.removeModifier(m.id());
+        if (m == null) return;
+        modern.removeModifier(m.id());
+        if (!m.id().getNamespace().equals("legacyconnector") && !m.id().getPath().startsWith("modifier/")) {
+            synchronized (TAKEN) {
+                TAKEN.computeIfAbsent(modern, k -> new java.util.HashMap<>()).put(id, m);
+            }
+        }
+    }
+
+    /** Modifiers of other origin the mod removed, per modern instance, kept to be put back by {@link #applyModifier}. */
+    private static final java.util.Map<net.minecraft.world.entity.ai.attributes.AttributeInstance, java.util.Map<UUID, net.minecraft.world.entity.ai.attributes.AttributeModifier>> TAKEN =
+            new java.util.WeakHashMap<>();
+
+    private net.minecraft.world.entity.ai.attributes.AttributeModifier takenOff(UUID id) {
+        synchronized (TAKEN) {
+            var map = TAKEN.get(modern);
+            return map == null ? null : map.remove(id);
+        }
     }
 
     @Override

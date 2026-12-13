@@ -415,6 +415,7 @@ public class World implements IBlockAccess {
      */
     public static void mcc$enterShiftedPass(int shift) {
         DEEP_PASSES.incrementAndGet();
+        org.kylepitcock.legacyconnector.core.worldgen.OreSpread.reset();
         DEEP_SHIFT.set(new int[] {shift, Integer.MAX_VALUE});
     }
 
@@ -509,6 +510,7 @@ public class World implements IBlockAccess {
 
     /** Normal pass of a generator whose ores come from the shifted pass: 0 = no split, 1 = split by cell (old), 2 = ores refused (shifted). */
     public static void mcc$setOreMode(int mode) {
+        org.kylepitcock.legacyconnector.core.worldgen.OreSpread.reset();
         MCC_ORE_SPLIT.set(mode);
     }
 
@@ -535,7 +537,14 @@ public class World implements IBlockAccess {
         // refused by both, and the generator then failed on the missing tile entity of the refused ore, losing the rest of its chunk.
         if (!state.isAir() && current.is(Blocks.BEDROCK) && !state.is(Blocks.BEDROCK)) return !deep;
         // shifted mode: the shifted pass keeps the ore writes only, the normal pass everything but them (no cell cut through a vein)
-        if (shifted) return deep ? !ore : ore;
+        // (an ore vein is kept by one of the two passes as a whole, see OreSpread)
+        if (shifted) {
+            int min = lvl().getMinBuildHeight();
+            int passes = org.kylepitcock.legacyconnector.core.worldgen.OreSpread.deepPasses(min);
+            int pass = deep ? org.kylepitcock.legacyconnector.core.worldgen.OreSpread.passIndex(deepShift(), min, passes) : 0;
+            int vein = ore ? org.kylepitcock.legacyconnector.core.worldgen.OreSpread.veinPass(x, y, z, passes) : 0;
+            return org.kylepitcock.legacyconnector.core.worldgen.OreSpread.refuse(ore, false, pass, deep && deepShift() == min, vein);
+        }
         // The deep pass above modern 0 (the crossing band) shares the cells of the normal pass there, keyed by modern height.
         int ky = deep && p.getY() >= 0 ? p.getY() : y;
         boolean toDeep = (cellHash(x >> 3, ky >> 3, z >> 3) & 1) == 0;
@@ -1053,7 +1062,7 @@ public class World implements IBlockAccess {
      * no placement callbacks, so a source a generator set beside open air (a spring column on a cliff, a pit of lava) never flowed. Scheduled
      * only for a liquid with an open side, as a flow has nowhere to go otherwise.
      */
-    private static void mcc$tickGeneratedFluid(net.minecraft.server.level.WorldGenRegion region, BlockPos p, BlockState state) {
+    public static void mcc$tickGeneratedFluid(net.minecraft.server.level.WorldGenRegion region, BlockPos p, BlockState state) {
         if (!(state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock)) return;
         var fluid = state.getFluidState();
         if (fluid.isEmpty()) return;

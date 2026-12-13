@@ -420,11 +420,50 @@ public final class MiscCompat {
     // ------------------------------------------------------------------ ingredients
 
     public static Ingredient ingredientFromJson(JsonElement json) {
-        return Ingredient.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow(com.google.gson.JsonParseException::new);
+        return Ingredient.CODEC.parse(MigrateContext.registries().createSerializationContext(JsonOps.INSTANCE), singleItemsAsList(json)).getOrThrow(com.google.gson.JsonParseException::new);
+    }
+
+    /**
+     * The registry-less {@code JsonOps} parse a mod's {@code fromJson} does only accepts an item list for the {@code items} of a {@code neoforge:components}
+     * ingredient (the data pack parse with registry ops also takes one id): a single id becomes a one-element list. A copy is made only when something changes.
+     */
+    public static JsonElement singleItemsAsList(JsonElement json) {
+        if (json == null) return null;
+        if (json.isJsonArray()) {
+            com.google.gson.JsonArray out = null;
+            var array = json.getAsJsonArray();
+            for (int i = 0; i < array.size(); i++) {
+                JsonElement fixed = singleItemsAsList(array.get(i));
+                if (fixed != array.get(i) && out == null) {
+                    out = new com.google.gson.JsonArray();
+                    for (int j = 0; j < i; j++) out.add(array.get(j));
+                }
+                if (out != null) out.add(fixed);
+            }
+            return out != null ? out : json;
+        }
+        if (!json.isJsonObject()) return json;
+        var obj = json.getAsJsonObject();
+        JsonElement items = obj.get("items");
+        boolean single = obj.has("type") && items != null && items.isJsonPrimitive() && items.getAsJsonPrimitive().isString()
+                && !items.getAsString().startsWith("#");
+        boolean changed = single;
+        JsonElement children = obj.get("children");
+        JsonElement fixedChildren = children == null ? null : singleItemsAsList(children);
+        if (fixedChildren != children) changed = true;
+        if (!changed) return json;
+        var copy = obj.deepCopy();
+        if (single) {
+            com.google.gson.JsonArray list = new com.google.gson.JsonArray();
+            list.add(items.getAsString());
+            copy.add("items", list);
+        }
+        if (fixedChildren != children) copy.add("children", fixedChildren);
+        return copy;
     }
 
     public static JsonElement ingredientToJson(Ingredient ingredient) {
-        return Ingredient.CODEC.encodeStart(JsonOps.INSTANCE, ingredient).getOrThrow(IllegalStateException::new);
+        return Ingredient.CODEC.encodeStart(MigrateContext.registries().createSerializationContext(JsonOps.INSTANCE), ingredient).getOrThrow(IllegalStateException::new);
     }
 
     public static void ingredientToNetwork(Ingredient ingredient, FriendlyByteBuf buf) {

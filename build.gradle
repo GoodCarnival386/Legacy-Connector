@@ -417,6 +417,8 @@ def generateShimIndex = tasks.register('generateShimIndex', JavaExec) {
     def classDirs = sourceSets.main.output.classesDirs
     inputs.files classDirs
     outputs.file shimIndexFile
+    outputs.file layout.buildDirectory.file('generated/shimIndex/legacyconnector/shim-liveness.txt')
+    maxHeapSize = '2g'
     argumentProviders.add({ [shimIndexFile.get().asFile.absolutePath] + classDirs.files.collect { it.absolutePath } } as CommandLineArgumentProvider)
 }
 // Members of the hand-written shim may be added, never silently removed or changed (a mod that linked against one would turn into an

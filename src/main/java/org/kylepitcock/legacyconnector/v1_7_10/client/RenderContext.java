@@ -792,6 +792,12 @@ public final class RenderContext {
         return f == null ? LightTexture.FULL_BRIGHT : f.light;
     }
 
+    /** The context light, or the light a mod forced with OpenGlHelper.setLightmapTextureCoords / Tessellator.setBrightness (glow parts of a model). */
+    public static int lightOrForced() {
+        State s = st();
+        return s.forcedLight >= 0 ? s.forcedLight : light();
+    }
+
     public static int overlay() {
         Frame f = frames().peek();
         return f == null ? OverlayTexture.NO_OVERLAY : f.overlay;

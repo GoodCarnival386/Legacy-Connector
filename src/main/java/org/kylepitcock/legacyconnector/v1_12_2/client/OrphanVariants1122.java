@@ -147,6 +147,42 @@ public final class OrphanVariants1122 {
         }
     }
 
+    /**
+     * The textures of a blockstate variant's model: the variant's own texture overrides and those of the model it names (a mod's loader model
+     * or a json model with its parents), as Forge's variant model listed them. Mods read them in TextureStitchEvent.Pre to register sprites that
+     * only the variant's model uses (The Betweenlands' spike trap overlays).
+     */
+    public static java.util.Collection<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation> textures(ModelResourceLocation location) {
+        java.util.Set<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation> out = new java.util.LinkedHashSet<>();
+        try {
+            String ns = location.getNamespace();
+            JsonObject variant = LegacyVariants1122.resolve(read("assets/" + ns + "/blockstates/" + location.getPath() + ".json"), location.getVariant());
+            if (variant == null) return out;
+            if (variant.has("textures") && variant.get("textures").isJsonObject()) {
+                for (var t : variant.getAsJsonObject("textures").entrySet()) {
+                    if (t.getValue().isJsonPrimitive() && !t.getValue().getAsString().startsWith("#")) {
+                        out.add(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(t.getValue().getAsString()));
+                    }
+                }
+            }
+            String model = string(variant, "model");
+            if (model == null) return out;
+            int colon = model.indexOf(':');
+            String modelNs = colon < 0 ? "minecraft" : model.substring(0, colon);
+            String name = model.substring(colon + 1);
+            var loaded = loaderModel(location);
+            if (loaded != null) {
+                out.addAll(loaded.getTextures());
+            } else {
+                out.addAll(legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoaderRegistry.getModel(
+                        new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(modelNs, name.startsWith("block/") ? name : "block/" + name)).getTextures());
+            }
+        } catch (Exception | LinkageError e) {
+            // a variant without a readable model has no textures
+        }
+        return out;
+    }
+
     private static int angle(JsonObject variant, String key) {
         return variant.has(key) && variant.get(key).isJsonPrimitive() ? Math.floorMod(variant.get(key).getAsInt(), 360) : 0;
     }

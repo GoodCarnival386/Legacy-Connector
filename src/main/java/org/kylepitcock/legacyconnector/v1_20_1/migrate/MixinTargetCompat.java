@@ -233,4 +233,19 @@ public final class MixinTargetCompat {
     public static Object skinWithCapeLoaded(Object loaded, Object original) {
         return Boolean.FALSE.equals(loaded) ? withTextures(original, null, null, true, false) : null;
     }
+
+    /** {@code Camera.getMaxZoom(double)} (1.20.1) became {@code getMaxZoom(float)}: the argument as the old double. */
+    public static double floatToDouble(float value) {
+        return value;
+    }
+
+    /** The old handler's double result as the new float result. */
+    public static Object doubleToFloat(Object value, Object original) {
+        return value instanceof Number n ? (Object) n.floatValue() : null;
+    }
+
+    /** The new float value as the old double (null stays null). */
+    public static Object floatToDoubleBox(Object value) {
+        return value instanceof Number n ? (Object) n.doubleValue() : null;
+    }
 }

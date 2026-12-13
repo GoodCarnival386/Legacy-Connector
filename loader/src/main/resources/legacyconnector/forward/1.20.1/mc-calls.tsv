@@ -1353,3 +1353,8 @@ net/neoforged/neoforge/fluids/crafting/SizedFluidIngredient	isFluidIngredient	(L
 net/minecraft/core/particles/ParticleOptions	writeToString	()Ljava/lang/String;	FacadeCompat	writeToString	-
 net/minecraft/world/level/pathfinder/WalkNodeEvaluator	evaluateBlockPathType	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/pathfinder/PathType;)Lnet/minecraft/world/level/pathfinder/PathType;	FacadeCompat	evaluateBlockPathType	-
 net/minecraft/network/protocol/handshake/ClientIntentionPacket	<init>	(Ljava/lang/String;ILnet/minecraft/network/ConnectionProtocol;)V	FacadeCompat	newClientIntention
+net/minecraft/world/level/pathfinder/WalkNodeEvaluator	getCachedBlockType	(Lnet/minecraft/world/entity/Mob;III)Lnet/minecraft/world/level/pathfinder/PathType;	PathfinderCompat1201	cachedBlockType	-
+net/minecraft/world/level/pathfinder/WalkNodeEvaluator	isDiagonalValid	(Lnet/minecraft/world/level/pathfinder/Node;Lnet/minecraft/world/level/pathfinder/Node;Lnet/minecraft/world/level/pathfinder/Node;Lnet/minecraft/world/level/pathfinder/Node;)Z	PathfinderCompat1201	isDiagonalValid	-
+net/minecraft/world/level/pathfinder/NodeEvaluator	getTargetFromNode	(Lnet/minecraft/world/level/pathfinder/Node;)Lnet/minecraft/world/level/pathfinder/Target;	PathfinderCompat1201	targetFromNode	-
+net/minecraft/world/entity/LivingEntity	$get$lyHeadRot	()D	LivingFields1201	getLyHeadRot	-
+net/minecraft/world/entity/LivingEntity	$set$lyHeadRot	(D)V	LivingFields1201	setLyHeadRot	-

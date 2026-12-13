@@ -60,7 +60,11 @@ public final class LegacySupport {
         ITEM_CAPABILITIES("Built-in item/fluid/energy capabilities of items"),
         FLUID_LOOKUP("`LegacyFluids.modernFluid` / `legacyFluid` / `fromLegacy` / `toLegacy`"),
         BUCKET_LOOKUP("`LegacyFluids.bucketOf`"),
-        CREATIVE_TAB_LOOKUP("`LegacyTabs.modernTab` / `modernTabs`");
+        CREATIVE_TAB_LOOKUP("`LegacyTabs.modernTab` / `modernTabs`"),
+        ORE_DICTIONARY_VIEW("`LegacyOreDictionary.names` / `stacks` / `namesOf` (API 0.4)"),
+        ORE_ICON("`LegacyOreDictionary.iconOf` (API 0.4)"),
+        TOOL_MATERIALS("`LegacyToolMaterials.of` (API 0.4)"),
+        INTER_MOD_MESSAGES("`LegacyAddon.onLegacyInterMod` / `LegacyImc` / `LegacyPhase.INTER_MOD` (API 0.4)");
 
         private final String label;
 
@@ -142,6 +146,13 @@ public final class LegacySupport {
                 l("buckets registered with the container registry"), l("buckets registered with the container registry"), w("also generated buckets"),
                 na("Beta has no fluid registry"), w("the fluid's bucket item"));
         row(Feature.CREATIVE_TAB_LOOKUP, w(), w(), w(), w(), w(), l("one tab per mod, no tab objects"), w("the tab itself"));
+        row(Feature.ORE_DICTIONARY_VIEW, w("the 1.7.10 dictionary"), w("the 1.7.10 dictionary"), w("the 1.7.10 dictionary"), w(), w(), na("Beta has no ore dictionary"),
+                na("item tags, no ore dictionary"));
+        row(Feature.ORE_ICON, w("`setTextureName`"), w("`setTextureName`"), w("`setTextureName`"), w("`setTextureName`"), noop("textures are named in model files"),
+                na("Beta has no ore dictionary"), na("item tags, no ore dictionary"));
+        row(Feature.TOOL_MATERIALS, w("the 1.7.10 enum"), w("the 1.7.10 enum"), w("the 1.7.10 enum"), w("incl. `EnumHelper` additions"), w("incl. additions"),
+                na("a fixed vanilla enum"), na("native `Tier`"));
+        row(Feature.INTER_MOD_MESSAGES, w(), w(), w(), w(), w(), na("Beta has no inter-mod messages"), l("sent through NeoForge `InterModComms`"));
     }
 
     /** The answer for one feature and version. */

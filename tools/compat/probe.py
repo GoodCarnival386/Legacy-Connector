@@ -653,6 +653,12 @@ def main():
             if r.get("mc") == "1.4.7":
                 r["mc"] = "1.2.5"
     annotate_engine(records)
+    if any("audit" in r for r in records) and not a.dry_run and not a.source:   # the translation-time audit's ranked worklist (docs/wiki/Diagnostics.md)
+        import audit_report
+        mods = audit_report.load([path], a.mc)
+        if mods:
+            audit_report.write_tsv(audit_report.rank(mods), ROOT / "docs" / "data" / f"audit-worklist-{a.mc}.tsv", 150)
+            print(f"audit worklist: {len(mods)} mods -> docs/data/audit-worklist-{a.mc}.tsv")
     if NATIVE["lookup"]:
         NATIVE["lookup"].save()
     counts = {}

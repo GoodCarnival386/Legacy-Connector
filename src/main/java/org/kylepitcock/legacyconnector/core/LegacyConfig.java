@@ -50,6 +50,13 @@ public final class LegacyConfig {
             # Per-mod overrides, comma separated mod ids or generator class prefixes: these use the other mode than deepLayer.mode.
             deepLayer.splitMods =
             deepLayer.shiftedMods =
+            # Shifted mode only: spread the ores of legacy y 0-63 over the whole world (-64..63) instead of moving them all down: each ore vein is
+            # kept as a whole either at its own height or moved down to the bottom, and veins that start at or above y=64 stay where they are.
+            # false: every ore moves down by 64 (the older behaviour; ores meant for y 64+ then sit 64 lower).
+            deepLayer.spread = true
+            # How many heights a vein can land at (2-9): 2 = its own height or the bottom of the world, more = evenly spaced heights between (each
+            # one is another run of the mod's generator per chunk, which costs generation time; see World-Generation.md).
+            deepLayer.spreadSteps = 5
 
             # What legacy world generators build in place (shrines, towers, huts) is recorded as a modern structure where it is
             # built, so /locate structure <mod>:legacy/<name> finds the ones in chunks that have generated.
@@ -694,6 +701,16 @@ public final class LegacyConfig {
             if (modId != null && s.equalsIgnoreCase(modId) || generatorClass.startsWith(s)) return true;
         }
         return false;
+    }
+
+    /** {@code deepLayer.spreadSteps}: see {@code OreSpread}. */
+    public static int deepSpreadSteps() {
+        return nonNegativeInt("deepLayer.spreadSteps", 5);
+    }
+
+    /** {@code deepLayer.spread} (on): see {@code OreSpread}. */
+    public static boolean deepSpread() {
+        return bool("deepLayer.spread", true);
     }
 
     public static boolean deepLayerAllows(String generatorClass) {

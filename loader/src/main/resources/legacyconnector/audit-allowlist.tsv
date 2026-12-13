@@ -1,0 +1,9 @@
+# Findings of the translation audit that are expected (docs/wiki/Diagnostics.md). kind <TAB> member pattern (display form, * wildcard) <TAB> reason. A reason is required.
+field-write-never-read	v1_12_2:net/minecraftforge/fml/common/ModMetadata.*	mod metadata is display-only; the layer builds the mod list entry from its own records
+field-write-never-read	v1_7_10:cpw/mods/fml/common/ModMetadata.*	mod metadata is display-only; the layer builds the mod list entry from its own records
+call-to-stub	v1_12_2:org/lwjgl/opengl/Display.*	the host owns the game window; legacy window calls are meant to do nothing
+call-to-stub	v1_7_10:org/lwjgl/opengl/Display.*	the host owns the game window; legacy window calls are meant to do nothing
+call-to-stub	*ColorizerFoliage.getFoliageColor*	the constant is the vanilla value of that colour
+vfield-read-constant	*GameSettings.mcc$get$anaglyph*	anaglyph 3D does not exist on 1.21.1; always off is the right answer
+vfield-read-constant	*GameSettings.mcc$get$fboEnable*	framebuffers are always on in 1.21.1
+vfield-write-dropped	*GameSettings.mcc$set$fboEnable*	framebuffers are always on in 1.21.1; the legacy switch has nothing to turn off

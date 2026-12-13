@@ -203,6 +203,20 @@ Yes. Legacy mods run on a dedicated server too; client-only mods are skipped the
 No. It is a NeoForge 1.21.1 mod. Fabric mods on NeoForge are what Sinytra Connector does; Legacy Connector is the equivalent for old Forge versions.
 </details>
 
+## Addon API
+
+Other NeoForge 1.21.1 mods can build on the legacy mods through a small public API that ships inside the Legacy Connector jar (API 0.4,
+package `org.kylepitcock.legacyconnector.api`). An addon is an ordinary NeoForge mod; it never touches the internals of the layer. It can:
+
+- react to the legacy load phases, and to a legacy mod failing or missing a dependency;
+- call a legacy mod's own classes by their original names, and convert items, blocks, fluids and tile entities between legacy and modern;
+- expose legacy tile entities and items as NeoForge capabilities (items, fluids, energy) on top of the ones the layer already provides;
+- read the legacy ore dictionary and tool materials, and send inter-mod messages to legacy mods (new in 0.4, in the nightly builds).
+
+The API does not break in patch releases. Guide, support per legacy version and an example addon (modern aspects for Thaumcraft 4):
+[Addon API](docs/wiki/Addon-API.md). [Legacy Connector Extras](https://github.com/KyleBeep/Legacy-Connector-Extras) is an optional addon
+built on it (Tetra and Tinkers' materials from other mods' metals, shared machine recipes; untested in a game so far).
+
 ## Reporting problems
 
 Open a [GitHub issue](https://github.com/KyleBeep/Legacy-Connector/issues) and attach these as files:
@@ -265,9 +279,15 @@ You need JDK 21:
 To contribute:
 - Read [Development](docs/wiki/Development.md) (test tools, regression suites) and [`AGENTS.md`](AGENTS.md) (design rules and workflow).
 - The [Architecture](docs/wiki/Architecture.md) page explains how the translation works.
-- To write an addon for legacy mods, see the [Addon API](docs/wiki/Addon-API.md) (API 0.3, every supported version).
 
 The full technical documentation starts at the [wiki home](docs/wiki/Home.md).
+
+## AI disclosure
+
+I build most of this project with Claude Code: I decide what gets worked
+on, and it writes most of the code, tests and documentation. Many replies in the issue tracker are written by it too; those end with
+"(Written by Claude Code)". Fixes are often made from the code and your logs instead of by playing, so each reply says what was actually
+tested and what was not. Contributions from other people are listed under Credits.
 
 ## Credits
 
