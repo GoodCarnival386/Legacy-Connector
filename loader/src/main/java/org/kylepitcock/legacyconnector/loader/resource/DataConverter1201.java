@@ -337,6 +337,7 @@ public final class DataConverter1201 {
             if (np.contains("/palladium/powers/") && root.isJsonObject()) {
                 palladiumPower(root.getAsJsonObject(), c);
             }
+            if (np.contains("/modifiers/advancements/") && root.isJsonObject()) advancementModifierGroup(root.getAsJsonObject(), c);
             if (dir.equals("loot_table") || dir.equals("loot_modifiers") || dir.equals("predicate")) loot(root, c);
             if (dir.equals("dimension_type") && root.isJsonObject()) dimensionType(root.getAsJsonObject(), c);
             if (dir.equals("damage_type") && root.isJsonObject()) damageType(root.getAsJsonObject(), c);
@@ -1353,6 +1354,32 @@ public final class DataConverter1201 {
             for (JsonElement child : e.getAsJsonArray()) changed |= invalidTextColors(child);
         }
         return changed;
+    }
+
+    /**
+     * An advancement modifier group ({@code data/<ns>/modifiers/advancements/}, a library's own format that its native 1.21.1 build reads): a
+     * {@code criteria} modifier must name {@code should_replace_requirements} in 1.21.1, which 1.20.1 read only next to {@code requirements} and
+     * otherwise took as false; its criteria get the conversions of advancement criteria.
+     */
+    private static void advancementModifierGroup(JsonObject o, Ctx c) {
+        if (!o.has("modifiers") || !o.get("modifiers").isJsonArray()) return;
+        for (JsonElement e : o.getAsJsonArray("modifiers")) {
+            if (!e.isJsonObject()) continue;
+            JsonObject m = e.getAsJsonObject();
+            String type = m.has("type") && m.get("type").isJsonPrimitive() ? m.get("type").getAsString() : "";
+            if (!(type.equals("criteria") || type.endsWith(":criteria")) || !m.has("config") || !m.get("config").isJsonObject()) continue;
+            JsonObject config = m.getAsJsonObject("config");
+            if (!config.has("should_replace_requirements")) {
+                config.addProperty("should_replace_requirements", false);
+                c.hit("adv_modifier_replace_flag");
+            }
+            if (config.has("criteria")) {
+                itemPredicates(config.get("criteria"), c);
+                advancementLocationPredicates(config.get("criteria"), c);
+                criterionConditions(config.get("criteria"), c);
+                statePredicateValues(config.get("criteria"), c);
+            }
+        }
     }
 
     private static void advancementBody(JsonObject o, Ctx c) {

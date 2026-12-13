@@ -28,6 +28,22 @@ class DataConverter1201Test {
     }
 
     @Test
+    void advancementCriteriaModifiersNameTheReplaceFlag() {
+        JsonElement out = one("data/m/modifiers/advancements/husbandry/breed.json", """
+                {"modifiers":[{"type":"criteria","config":{"criteria":{"m:bred":{"trigger":"m:bred"}},
+                 "indexed_requirements":[{"index":0,"replace":false,"requirements":["m:bred"]}]}},
+                 {"type":"criteria","config":{"criteria":{"m:x":{"trigger":"m:x"}},"requirements":[["m:x"]],"should_replace_requirements":true}},
+                 {"type":"parent","config":"minecraft:story/root"}],
+                 "priority":"normal","selector":"minecraft:husbandry/breed_an_animal"}
+                """, "data/m/modifiers/advancements/husbandry/breed.json");
+        var mods = out.getAsJsonObject().getAsJsonArray("modifiers");
+        assertEquals(false, mods.get(0).getAsJsonObject().getAsJsonObject("config").get("should_replace_requirements").getAsBoolean());
+        assertEquals(true, mods.get(1).getAsJsonObject().getAsJsonObject("config").get("should_replace_requirements").getAsBoolean());
+        assertEquals("minecraft:story/root", mods.get(2).getAsJsonObject().get("config").getAsString());
+        assertEquals(1, mods.get(0).getAsJsonObject().getAsJsonObject("config").getAsJsonArray("indexed_requirements").size());
+    }
+
+    @Test
     void recipesNestedInAModRecipeAreConverted() {
         JsonElement out = one("data/m/recipes/n.json", """
                 {"type":"m:gog_alternation","base":{"type":"minecraft:crafting_shapeless","ingredients":[{"item":"minecraft:stick"}],"result":{"item":"m:a"}},
