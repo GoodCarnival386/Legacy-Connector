@@ -7,4 +7,7 @@
 - **1.20.1 item and mob overrides:** mods that change how long an item is used, its attributes, rarity or tool rules, or how a mob is ridden, leashed, hit by explosions or rewards experience, now have those changes applied. Compared against the mods' own answers on a headless server with about ten mods; tooltips, seat heights and leashing are not seen in a game client. Mod undead mobs are not yet treated as undead by Smite.
 - **Stygian End (1.12.2):** the Ender Dragon spawns again in the End the mod replaces (its own dragon fight was never ticked). Seen in a game client: dragon and boss bar; the fight itself, End cities and outer islands were not checked.
 - **Botania 1.20.1:** creating a world no longer crashes (a mixin accessor class could not be loaded). Seen in a game client; the Lexica Botania book is still empty.
+- **Start-up hang with mods that scan every item damage value (1.7.10):** a mod building a stack for each of 32767 damage values of every item (Caveworld) made a first launch hang for minutes; fixed (headless server: over 9 minutes down to 13 seconds).
+- **Ropes and other blocks whose collision depends on the entity (1.7.10):** they get their collision box again. Not seen in a game client.
+- **Deepslate ore variants:** no longer generated for storage blocks ("Block of ...") that share an ore's block id.
 
