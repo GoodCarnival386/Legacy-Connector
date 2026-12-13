@@ -918,7 +918,8 @@ final class RefGl {
                 double e0 = edge(b.wx, b.wy, c.wx, c.wy, cx, cy), e1 = edge(c.wx, c.wy, a.wx, a.wy, cx, cy), e2 = edge(a.wx, a.wy, b.wx, b.wy, cx, cy);
                 if (!inside(e0, b, c) || !inside(e1, c, a) || !inside(e2, a, b)) continue;
                 double l0 = e0 / area, l1 = e1 / area, l2 = e2 / area;
-                double z = l0 * a.wz + l1 * b.wz + l2 * c.wz;
+                // a triangle at one depth has that depth exactly (the weighted sum of three equal depths is not, in floating point)
+                double z = a.wz == b.wz && b.wz == c.wz ? a.wz : l0 * a.wz + l1 * b.wz + l2 * c.wz;
                 double pw = l0 * a.iw + l1 * b.iw + l2 * c.iw;
                 double k0 = l0 * a.iw / pw, k1 = l1 * b.iw / pw, k2 = l2 * c.iw / pw;
                 double r, g, bb, al;
@@ -1030,9 +1031,10 @@ final class RefGl {
         if (alphaTest && !compare(alphaFunc, a, Math.max(0, Math.min(1, alphaRef)))) return;
         int i = py * tg.w + px;
         if (depthTest && tg.d != null) {
-            double zc = Math.max(0, Math.min(1, z));
+            // stored as a 24 bit depth buffer stores it: two surfaces a rounding error apart compare equal, as on the GPU
+            float zc = (float) (Math.rint(Math.max(0, Math.min(1, z)) * 0xFFFFFF) / 0xFFFFFF);
             if (!compare(depthFunc, zc, tg.d[i])) return;
-            if (depthMask) tg.d[i] = (float) zc;
+            if (depthMask) tg.d[i] = zc;
         }
         fragments++;
         double sr = clamp(r), sg = clamp(g), sb = clamp(b), sa = clamp(a);

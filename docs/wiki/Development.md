@@ -463,7 +463,7 @@ real fixed-function OpenGL drew for the same calls. Code: `org.kylepitcock.legac
 - **Reference** (`RefGl`, `RefDriver`): a CPU OpenGL 1.x pipeline (matrix stacks, immediate mode and client arrays, every filled primitive,
   clipping, perspective-correct texturing nearest/linear repeat/clamp, texgen object/eye linear with q, texture matrix, flat/smooth
   shading, culling, scissor, viewport, fog linear/exp/exp2, alpha test, blending with separate factors, equations and the constant colour,
-  colour/depth masks, depth test, clears, display lists, push/pop attrib). The legacy helpers are modelled after the original code (1.7.10
+  colour/depth masks, depth test stored as a 24 bit depth buffer stores it, clears, display lists, push/pop attrib). The legacy helpers are modelled after the original code (1.7.10
   Tessellator, 1.12.2 GlStateManager without its cache, both Framebuffers: creation leaves depth testing on and the window bound, a clear
   returns to the window, `framebufferRender` leaves its orthographic matrices). Lighting, stencil, logic ops, sphere maps, programs and
   other texture environments are not modelled: a scenario that needs them is reported SKIP.
@@ -474,6 +474,21 @@ real fixed-function OpenGL drew for the same calls. Code: `org.kylepitcock.legac
   Betweenlands' sky rift), `texgen_projected_cube` (eye-linear texgen through a projective texture matrix, divided per fragment),
   `fog_linear_textured` (legacy fog parameters on textured geometry, also in a sky frame) and `program_units` (a GLSL program reading
   three texture units; the reference models it with the scenario's `RefGl.ProgramModel`, any other program is skipped).
+- **Edge-case matrix** (`OracleMatrix`, `v7.m.*` and `v12.m.*`): each case is written once against a small `Leg` interface and runs through
+  both legacy paths: every source blend factor against every destination factor, separate alpha factors into a framebuffer, every blend
+  equation, every depth and alpha function with masks and references, the three fog modes and degenerate fog parameters, texgen modes and
+  coordinates, every wrap mode pair under each filter (magnified and minified), every primitive mode with flat shading, culling and line
+  widths, all sixteen colour masks (draws and clears), scissor and viewport boxes off screen or empty, colours and depths out of range,
+  rotated, mirrored and sheared matrices, texture matrices, framebuffer variants, state changed between draws of one batch; 1.7.10 only:
+  `glPushAttrib` per bit and display lists per kind of recorded state.
+- **1.20.1 scenarios** (`v20.*`, frame `MODERN`): no trace; each scenario draws once with the native 1.21.1 API (the reference) and once
+  through the 1.20.1 vertex adapters (`CompatBufferBuilder`, `VertexCompat`, `SharedBufferCompat`), and the two read-backs are compared. An
+  exception in the adapters fails the scenario. `v20.m.*` covers every vertex format, primitive mode and writing style (chained, on the
+  builder, raw element writes, bulk data, the one-call vertex), every colour overload, absent elements and the default colour.
+- **Known differences** (failing scenarios that are not defects): wide lines land a pixel or two apart (the host draws lines as screen-space
+  quads; `*.lines`, `*.prim_line*`); the host's shaders discard fragments with alpha 0 even with blending off (`*.color_range`);
+  `glBlendFunc(SRC_ALPHA, ONE_MINUS_SRC_ALPHA)` writes vanilla's translucent alpha into a framebuffer (`*.blend_alpha_src_src_alpha`);
+  minification without mipmaps differs by a few levels (`*.wrap_min_*`); a one pixel seam on a shared triangle edge (`v12.buffer_modes`).
 - **Run**: `SCENARIO=renderoracle NOPERF=1 EXTRA="-PshotDir=run-shots-renderoracle" tools/dev/quick-shots.sh` (title screen, scenarios,
   quit; `-PrenderOracle=<name fragments>` in `EXTRA` runs a subset). The log line is `RENDER ORACLE: N scenarios, M passed, K failed`;
   `<game dir>/render-oracle/report.txt` lists each scenario, and each failing one has `main-` / `fbN-` `reference.png`, `emulated.png` and
