@@ -419,6 +419,7 @@ def main():
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--baseline", default="", help="TSV of jar names that must load (tools/dev/1201-corpus-baseline.tsv); after the run, prints every one that does not; --write-baseline rewrites it from the results")
     ap.add_argument("--write-baseline", action="store_true")
+    ap.add_argument("--include-native", action="store_true", help="also run mods that have a NeoForge 1.21.1 build (default: they are recorded as status native and left out: the maintainer scope is mods without one; Modrinth lookup cached in tools/compat/native-modrinth.tsv)")
     ap.add_argument("--skip-done", action="store_true", help="skip seed mods already in <out>/results.json")
     a = ap.parse_args()
     out = pathlib.Path(a.out)
@@ -469,6 +470,31 @@ def main():
     else:
         seeds = [p for p, i in index.items() if not (i["ids"] <= used_as_dep)]
     seeds = [p for p in seeds if not (a.skip_done and p.name in results)]
+    pending_notes = {}
+    if not a.include_native:
+        import sys
+        sys.path.insert(0, str(ROOT / "tools/compat"))
+        import native_lookup
+        look = native_lookup.Lookup(online=True)
+        unclear = {}
+        rest = []
+        for p in seeds:
+            row = look(p, sorted(index[p]["ids"])[0])
+            # official builds only: a row keyed by the jar's sha1 is the SAME Modrinth project that published the 1.20.1 jar; a row matched by mod id alone may be a
+            # third-party port or fork, so such a mod stays in scope ("native build unclear")
+            by_hash = native_lookup.sha1(p) in look.rows
+            if row and row.get("native") and not by_hash:
+                unclear[p.name] = row["slug"]
+            if row and row.get("native") and by_hash:
+                results[p.name] = {"status": "native", "jar": p.name, "ids": sorted(index[p]["ids"]), "cause": "an official NeoForge 1.21.1 build exists: install it (https://modrinth.com/mod/%s, %s)" % (row["slug"], row.get("version", "")), "slug": row["slug"], "project": row["project"]}
+            else:
+                rest.append(p)
+        look.save()
+        resfile.write_text(json.dumps(results, indent=1))
+        for n, slug in unclear.items():
+            pending_notes[n] = "native build unclear: a 1.21.1 build of '%s' exists on Modrinth, matched by mod id only (may be a third-party port)" % slug
+        print("official native 1.21.1 build exists (not measured): %d" % (len(seeds) - len(rest)), flush=True)
+        seeds = rest
     if a.limit:
         seeds = seeds[:a.limit]
     print("seeds: %d (of %d jars)" % (len(seeds), len(index)), flush=True)
@@ -478,6 +504,8 @@ def main():
     def merge(rec):
         for s, r in rec.items():
             r["jar"] = s.name
+            if s.name in pending_notes:
+                r["nativeUnclear"] = pending_notes[s.name]
             r["ids"] = sorted(index[s]["ids"])
             results[s.name] = r
         resfile.write_text(json.dumps(results, indent=1))
@@ -501,7 +529,7 @@ def main():
             setup(rd, list(jars), list(natives), free_port())
             text, glog, secs = start(rd, a.autostop, a.timeout)
             failed = failed_mods(text)
-            if not failed:
+            if not failed and "Done (" not in text:   # a start that reached Done was not killed by a mixin warning
                 failed = crash_mods(set(by_id), glog, text)
             print("  start %d (%d seeds, %d jars, %ds): %d failed %s" % (counter[0], len(live), len(jars), secs, len(failed), ", ".join(sorted(failed))[:120]), flush=True)
             if (rd / "logs/latest.log").exists():
