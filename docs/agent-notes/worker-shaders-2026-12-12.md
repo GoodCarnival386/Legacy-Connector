@@ -89,3 +89,13 @@ holds the camera), the render state of attribute draws (chosen like textured ent
 - NTM: its own config disables its shader effects ("Shader effects manually disabled"), so no NTM program was created.
 - `GL_INVALID_OPERATION in glBindVertexArray(non-gen name)` (GlDebug) repeats about once a second from the first frame after the world was entered; seen before
   the code worker's VAO emulation, so it is vanilla/Mesa or older; check again with the new build.
+
+## Resume here (2026-12-13), client A worker
+
+Verified in the headless client (Mesa llvmpipe, before and after the code worker's commits): Botania 1.12.2 programs link and pylons draw with glow (item in hand too); Betweenlands
+post-processing programs link, dimension 20 renders, no GL errors after the VAO emulation (`glBindVertexArray(non-gen name)` ran about once a second before it).
+Gaia Guardian, NTM shaders (disabled by the mod), user-attribute draws (VertexBatchRenderer, NTM particles) were NOT seen working: no client check.
+Merged in this branch: master (fork PR #522), the code worker's branch `worktree-agent-a055dd2dd3f04f791`; gate passed on that tree.
+Next: `tools/dev/session.sh` with `LC_SESSION=a GRADLE_ARGS=-PshotHeap=3G`; jars in `run/mods/1.12.2/` (copy from `test-mods-issues/<n>`), plus `Jade`, `curios`, `jei` in `run/mods/`.
+Sets: Chisel+CTM+PortalGun+iChunUtil+CD4017BE_lib+RedstoneControl (#89 #397 #138), NTM+CTM alone (#114: the 3-mod run hung in the world-creation resource reload, see worker-l2 notes),
+Thaumcraft 6 / SRParasites / Lepidodendron (#125 #158 #247). Inspect programs with `CONTROL=<work-a control dir> bash tools/dev/js.sh -f p4.js` (reflection over `LegacyPrograms.PROGRAMS`).
