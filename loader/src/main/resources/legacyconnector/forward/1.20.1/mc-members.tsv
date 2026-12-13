@@ -115,3 +115,8 @@ net/minecraft/network/protocol/game/ClientboundPlayerCombatKillPacket	getMessage
 net/minecraft/network/protocol/game/ClientboundUpdateAttributesPacket$AttributeSnapshot	getBase	()D	base
 net/minecraft/network/protocol/game/ClientboundUpdateAttributesPacket$AttributeSnapshot	getModifiers	()Ljava/util/Collection;	modifiers
 net/minecraft/world/level/storage/WorldData	getAllowCommands	()Z	isAllowCommands
+net/minecraft/world/level/pathfinder/NodeEvaluator	getGoal	(DDD)Lnet/minecraft/world/level/pathfinder/Target;	getTarget
+net/minecraft/world/level/pathfinder/WalkNodeEvaluator	getGoal	(DDD)Lnet/minecraft/world/level/pathfinder/Target;	getTarget
+net/minecraft/world/level/pathfinder/FlyNodeEvaluator	getGoal	(DDD)Lnet/minecraft/world/level/pathfinder/Target;	getTarget
+net/minecraft/world/level/pathfinder/SwimNodeEvaluator	getGoal	(DDD)Lnet/minecraft/world/level/pathfinder/Target;	getTarget
+net/minecraft/world/level/pathfinder/AmphibiousNodeEvaluator	getGoal	(DDD)Lnet/minecraft/world/level/pathfinder/Target;	getTarget
