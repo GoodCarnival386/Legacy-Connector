@@ -250,7 +250,11 @@ public final class EntityBridge {
             });
             return true;
         }
-        return target.addFreshEntity(entity.mcc$entity);
+        boolean added = target.addFreshEntity(entity.mcc$entity);
+        if (added && target instanceof net.minecraft.world.level.WorldGenLevel region && !(target instanceof ServerLevel)) {
+            DeferredGenWrites.entityAdded(region, entity.mcc$entity);
+        }
+        return added;
     }
 
     public static void travelToDimension(Entity entity, int dimension) {
