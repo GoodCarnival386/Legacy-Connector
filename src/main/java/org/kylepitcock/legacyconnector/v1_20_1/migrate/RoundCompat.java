@@ -963,4 +963,26 @@ public final class RoundCompat {
     public static java.util.concurrent.Executor backgroundExecutor(Object generator) {
         return net.minecraft.Util.backgroundExecutor();
     }
+
+    /** 1.20.1 {@code AdvancementTab.getAdvancement()}: the tab's root advancement; 1.21.1 keeps the root as an {@code AdvancementNode}. */
+    public static net.minecraft.advancements.AdvancementHolder tabAdvancement(net.minecraft.client.gui.screens.advancements.AdvancementTab tab) {
+        return tab.getRootNode().holder();
+    }
+
+    private static volatile java.lang.reflect.Field bucketType;
+
+    /** Forge 1.20.1 {@code MobBucketItem.getFishType()} (protected hook); 1.21.1 keeps the entity type in the private field {@code type}. */
+    public static net.minecraft.world.entity.EntityType<?> fishType(net.minecraft.world.item.MobBucketItem item) {
+        try {
+            java.lang.reflect.Field f = bucketType;
+            if (f == null) {
+                f = net.minecraft.world.item.MobBucketItem.class.getDeclaredField("type");
+                f.setAccessible(true);
+                bucketType = f;
+            }
+            return (net.minecraft.world.entity.EntityType<?>) f.get(item);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("MobBucketItem has no entity type field", e);
+        }
+    }
 }
