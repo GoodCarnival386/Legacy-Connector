@@ -35,8 +35,9 @@ import org.objectweb.asm.Type;
  * <ul>
  * <li>{@link #OVERRIDE_DEAD}: the mod overrides a shim method nothing in the layer ever calls (a hook the layer never fires);
  * {@link #OVERRIDE_SHIM_ONLY}: only code that is itself never run by the layer calls it.</li>
- * <li>{@link #FIELD_READ_NEVER_WRITTEN} / {@link #FIELD_READ_INIT_ONLY}: the mod reads a legacy field no layer code ever updates (or only
- * the constructor sets), and the mod itself never writes it either.</li>
+ * <li>{@link #OVERRIDE_ERA}: the mod overrides a method the layer calls but its own version's game never did (see {@link AuditEras}).</li>
+ * <li>{@link #FIELD_READ_NEVER_WRITTEN}: the mod reads a legacy field nothing ever writes (not the layer, not the mod itself).
+ * Fields only a constructor sets are not reported: that is how value classes (Vec3d, AxisAlignedBB, Slot) work.</li>
  * <li>{@link #FIELD_WRITE_NEVER_READ}: the mod writes a legacy field no layer code ever reads back.</li>
  * <li>{@link #CALL_STUB}: the mod calls a shim method whose body is empty, a constant or a throw, that the layer itself never calls
  * (the default of a hook the layer calls is not a stub).</li>
@@ -50,19 +51,20 @@ public final class TranslationAudit {
     public static final String OVERRIDE_DEAD = "override-never-called";
     public static final String OVERRIDE_SHIM_ONLY = "override-shim-only";
     public static final String FIELD_READ_NEVER_WRITTEN = "field-read-never-updated";
-    public static final String FIELD_READ_INIT_ONLY = "field-read-init-only";
     public static final String FIELD_WRITE_NEVER_READ = "field-write-never-read";
     public static final String CALL_STUB = "call-to-stub";
     public static final String VFIELD_READ_LOCAL = "vfield-read-never-updated";
     public static final String VFIELD_READ_CONST = "vfield-read-constant";
     public static final String VFIELD_WRITE_DROPPED = "vfield-write-dropped";
+    public static final String OVERRIDE_ERA = "override-era-uncalled";
     public static final String REFLECT_UNRESOLVED = "reflection-unresolved";
     public static final String REFLECT_PHANTOM = "reflection-phantom-field";
     /** In report order; the first kinds are the clearest defects. */
     public static final List<String> KINDS = List.of(OVERRIDE_DEAD, FIELD_READ_NEVER_WRITTEN, VFIELD_READ_LOCAL, VFIELD_READ_CONST, VFIELD_WRITE_DROPPED,
-            FIELD_WRITE_NEVER_READ, CALL_STUB, REFLECT_UNRESOLVED, REFLECT_PHANTOM, FIELD_READ_INIT_ONLY, OVERRIDE_SHIM_ONLY);
+            FIELD_WRITE_NEVER_READ, CALL_STUB, REFLECT_UNRESOLVED, REFLECT_PHANTOM, OVERRIDE_ERA, OVERRIDE_SHIM_ONLY);
 
     private static final int EXAMPLES = 3;
+    private static final AuditEras ERAS = AuditEras.load();
 
     private TranslationAudit() {}
 
@@ -370,6 +372,7 @@ public final class TranslationAudit {
                             char tier = live.tier(d + "." + name + desc);
                             if (tier == '0') result.add(OVERRIDE_DEAD, display(d + "." + name + desc), site);
                             else if (tier == 'S') result.add(OVERRIDE_SHIM_ONLY, display(d + "." + name + desc), site);
+                            else if (ERAS.uncalledIn(version.id(), display(d + "." + name + desc))) result.add(OVERRIDE_ERA, display(d + "." + name + desc), site);
                         }
                     }
                     return new MethodVisitor(Opcodes.ASM9) {
@@ -509,10 +512,8 @@ public final class TranslationAudit {
                 String fsig = p.decl.substring(p.decl.indexOf('.') + 1);
                 if (c == null || skipField(c, fsig)) continue;
                 if (modWrittenFields.contains(p.decl)) continue;
-                boolean isStatic = staticField(c, fsig);
                 char w = live.written(p.decl);
                 if (w == '0') result.add(FIELD_READ_NEVER_WRITTEN, display(p.decl), p.site);
-                else if (w == 'I' && !isStatic) result.add(FIELD_READ_INIT_ONLY, display(p.decl), p.site);
             }
             for (Pending p : fieldWrites) {
                 ClassInfo c = shim.get(p.decl.substring(0, p.decl.indexOf('.')));
@@ -560,11 +561,6 @@ public final class TranslationAudit {
                     if (!read) result.add(VFIELD_WRITE_DROPPED, display(p.decl) + "  [stored in " + f + ", read by no live code]", p.site);
                 }
             }
-        }
-
-        boolean staticField(ClassInfo c, String fsig) {
-            Integer acc = c.fields.get(fsig);
-            return acc != null && (acc & Opcodes.ACC_STATIC) != 0;
         }
 
         /** Constants, synthetic storage and the layer's own members are not part of the legacy field contract. */

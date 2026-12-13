@@ -91,6 +91,7 @@ public final class ShimLivenessGenerator {
                     final List<Integer> ops = new ArrayList<>();
                     Object ldc;
                     String firstField;
+                    boolean modernField;
                     int invokes;
 
                     private void op(int opcode) {
@@ -144,6 +145,7 @@ public final class ShimLivenessGenerator {
                     public void visitFieldInsn(int opcode, String owner, String fname, String fdesc) {
                         op(opcode);
                         if (firstField == null) firstField = fname;
+                        if (!owner.startsWith(ShimIndexGenerator.SHIM_ROOT)) modernField = true;
                         char kind = switch (opcode) {
                             case Opcodes.GETFIELD -> GET;
                             case Opcodes.PUTFIELD -> PUT;
@@ -183,7 +185,7 @@ public final class ShimLivenessGenerator {
                         if (body == null) return;
                         body.refs = refs.stream().mapToInt(Integer::intValue).toArray();
                         if (!body.hasCode || body.ctor) return;
-                        body.stub = stubKind(ops, ldc, accessor, name, invokes, firstField);
+                        body.stub = stubKind(ops, ldc, accessor && !modernField, name, invokes, firstField);
                     }
                 };
             }
