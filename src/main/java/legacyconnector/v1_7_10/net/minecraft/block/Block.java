@@ -305,11 +305,47 @@ public class Block {
     }
 
     public String getHarvestTool(int metadata) {
-        return mcc$harvestTool[metadata & 15];
+        String set = mcc$harvestTool[metadata & 15];
+        return set != null || mcc$vanilla == null ? set : mcc$vanillaTool();
     }
 
     public int getHarvestLevel(int metadata) {
-        return mcc$harvestLevel[metadata & 15];
+        int set = mcc$harvestLevel[metadata & 15];
+        if (set >= 0 || mcc$vanilla == null || mcc$harvestTool[metadata & 15] != null) return set;
+        return mcc$vanillaTool() == null ? set : mcc$vanillaLevel();
+    }
+
+    /**
+     * Forge 1.7.10 gave the vanilla blocks its tools mine a harvest tool and level (ForgeHooks.initTools) and left the rest, which
+     * legacy tools then judged by material lists. A modern vanilla block's mineable and needs-tool tags say the same for every block
+     * (stone bricks, end stone, quartz ...), so a legacy tool that asks the block gets an answer. Never for mods' own blocks (their tool is what they set).
+     */
+    private String mcc$vanillaTool() {
+        try {
+            var modern = org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.modernBlock(this);
+            if (modern == null) return null;
+            var state = modern.defaultBlockState();
+            if (state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE)) return "pickaxe";
+            if (state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_AXE)) return "axe";
+            if (state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_SHOVEL)) return "shovel";
+        } catch (RuntimeException | LinkageError e) {
+            // tags not bound yet (mods loading): no answer
+        }
+        return null;
+    }
+
+    private int mcc$vanillaLevel() {
+        try {
+            var modern = org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.modernBlock(this);
+            if (modern == null) return -1;
+            var state = modern.defaultBlockState();
+            if (state.is(net.minecraft.tags.BlockTags.NEEDS_DIAMOND_TOOL)) return 3;
+            if (state.is(net.minecraft.tags.BlockTags.NEEDS_IRON_TOOL)) return 2;
+            if (state.is(net.minecraft.tags.BlockTags.NEEDS_STONE_TOOL)) return 1;
+            return 0;
+        } catch (RuntimeException | LinkageError e) {
+            return -1;
+        }
     }
 
     public boolean isToolEffective(String type, int metadata) {
