@@ -22,6 +22,7 @@
     "TranslatableArgumentsMixin",
     "MappedRegistryLazyViewMixin",
     "ItemStackOversizedResultMixin",
+    "RegistryDataLoaderContainmentMixin",
     "RecipeManagerContextMixin",
     "ReloadableResourcesContextMixin",
     "FireCatchHook1122Mixin",
@@ -144,6 +145,7 @@
     "CollisionContextOfNullMixin"
   ],
   "client": [
+    "ShaderContainmentMixin",
     "ProgramLegacyGlslMixin",
     "KeyboardCharacterPostMixin",
     "LegacyInsetFaceLightMixin",
