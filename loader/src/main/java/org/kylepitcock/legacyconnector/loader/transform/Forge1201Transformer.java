@@ -389,11 +389,14 @@ public final class Forge1201Transformer {
      * The classes of the jars nested in the jar being translated ({@code META-INF/jars/}, {@code META-INF/jarjar/}), as {@link #scan} sees a peer jar. A mod
      * class often extends a class of its own nested library (a {@code MobEffect} subclass of the library): without these the hierarchy ends in "unknown" there
      * and calls through the library class never reach the rules of Minecraft's classes. A nested jar is translated on its own, like a peer jar.
+     * A nested library whose native 1.21.1 build is installed is left out: FML loads the native build instead of the nested copy, so the mod's calls into it
+     * reach the native API, and the library's call rules ({@code lib-calls.tsv}) must apply to them (as peers, its classes would count as the mod's own).
      */
     Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> nestedPeers(Map<String, byte[]> other) {
         Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> out = new java.util.HashMap<>();
         Set<String> watched = null;
         for (Map<String, byte[]> classes : nestedClassBytes(other)) {
+            if (replacedByNative(classes.keySet())) continue;
             if (watched == null) watched = Mc1201Tables.get().watchedMethodNames();
             Mapper mapper = new Mapper(classes.keySet());
             for (byte[] data : classes.values()) {
@@ -406,6 +409,17 @@ public final class Forge1201Transformer {
             }
         }
         return out;
+    }
+
+    /**
+     * Whether a nested jar is a library whose native build is installed: most of a fixed sample of its classes (the first ones by name) exist in the native
+     * jars. A sample keeps the answers the translation cache records ({@code NativeClasses1201.presence}) few and the same on every run.
+     */
+    static boolean replacedByNative(java.util.Collection<String> classNames) {
+        List<String> sample = classNames.stream().sorted().limit(8).toList();
+        if (sample.isEmpty()) return false;
+        long present = sample.stream().filter(n -> Boolean.TRUE.equals(NativeClasses1201.presence(n))).count();
+        return present * 2 > sample.size();
     }
 
     /** The class files of each jar nested in the jar ({@code META-INF/jars/}, {@code META-INF/jarjar/}), internal name to bytes; unreadable jars are left out. */
