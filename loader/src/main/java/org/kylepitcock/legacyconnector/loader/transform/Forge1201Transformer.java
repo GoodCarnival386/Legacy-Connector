@@ -1194,7 +1194,7 @@ public final class Forge1201Transformer {
                 String script = new String(data, StandardCharsets.UTF_8);
                 String converted = JsCoremods1201.convert(script, this::mapScriptClass, srg);
                 if (!converted.equals(script)) coremodsConverted++;
-                data = converted.getBytes(StandardCharsets.UTF_8);
+                data = JsCoremods1201.guarded(converted).getBytes(StandardCharsets.UTF_8);
             }
             outResources.put(name, data);
         }

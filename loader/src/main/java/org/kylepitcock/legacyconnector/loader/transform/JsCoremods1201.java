@@ -27,9 +27,105 @@ import java.util.regex.Pattern;
 final class JsCoremods1201 {
     private static final Pattern FORGE_CLASS = Pattern.compile("net([./])minecraftforge\\1[A-Za-z0-9_$./]*[A-Za-z0-9_$]");
     private static final Pattern SRG = Pattern.compile("\\b(?:m_\\d+_|f_\\d+_|func_\\d+_[A-Za-z]+_?|field_\\d+_[A-Za-z]+_?)\\b");
-    private static final Pattern MAP_CALL = Pattern.compile("\\b[A-Za-z_$][\\w$]*\\.map(?:Method|Field)\\s*\\(");
+    // the whole qualifier: TypeScript-compiled scripts call coremods_1.ASMAPI.mapMethod(...), and replacing only ASMAPI.mapMethod left
+    // "coremods_1.(function ...)" behind, a syntax error that stopped the script (and every transformer in it) from loading
+    private static final Pattern MAP_CALL = Pattern.compile("(?<![\\w$.])[A-Za-z_$][\\w$]*(?:\\s*\\.\\s*[A-Za-z_$][\\w$]*)*\\s*\\.\\s*map(?:Method|Field)\\s*\\(");
 
     private JsCoremods1201() {}
+
+    /**
+     * Appended to every translated coremod script: a METHOD transformer aimed at a Minecraft class first runs on a copy of the method, and is skipped
+     * (logged) when the copy shows the classic break of a coremod written against older vanilla bytecode: a local slot it loads by number and hands
+     * straight to its own call holds another type in this version (Twilight Forest 1.19.2's book title hook loaded the book's CompoundTag from slot 2,
+     * where 1.21.1 keeps a WrittenBookContent: the VerifyError stopped the vanilla bootstrap of the whole pack). Only a mismatch the method itself
+     * proves (every store to the slot has a known, different type) skips a transformer; anything else, or a failing check, runs it as before. The
+     * coremod sandbox has no ASM analysis package, hence this narrow check in the script itself.
+     */
+    static final String GUARD = """
+
+            ;(function () {
+              if (typeof initializeCoreMod !== 'function') return;
+              var lcOriginal = initializeCoreMod;
+              var lcMethodNode = Java.type('org.objectweb.asm.tree.MethodNode');
+              var lcType = Java.type('org.objectweb.asm.Type');
+              var lcIdentity = Java.type('java.util.IdentityHashMap');
+              function lcLog(text) {
+                try { Java.type('net.neoforged.coremod.api.ASMAPI').log('WARN', text); } catch (e) { print(text); }
+              }
+              function lcIsCall(op) { return op >= 182 && op <= 185; }
+              function lcReal(insns, i, step) { while (i >= 0 && i < insns.length && insns[i].getOpcode() < 0) i += step; return i; }
+              function lcStored(insns, before, slot) {
+                var out = [];
+                for (var i = 0; i < insns.length; i++) {
+                  var n = insns[i];
+                  if (!before.containsKey(n) || n.getOpcode() !== 58 || n['var'] !== slot) continue;
+                  var j = lcReal(insns, i - 1, -1);
+                  if (j < 0) return [];
+                  var p = insns[j], t = null, op = p.getOpcode();
+                  if (op === 192) t = p.desc;
+                  else if (lcIsCall(op)) { var r = lcType.getReturnType(p.desc); if (r.getSort() === lcType.OBJECT) t = r.getInternalName(); }
+                  else if (op === 180 || op === 178) { var f = lcType.getType(p.desc); if (f.getSort() === lcType.OBJECT) t = f.getInternalName(); }
+                  if (t === null) return [];
+                  if (out.indexOf(t) < 0) out.push(t);
+                }
+                return out;
+              }
+              function lcMismatch(m, before) {
+                var params = (lcType.getArgumentsAndReturnSizes(m.desc) >> 2) - ((m.access & 8) !== 0 ? 1 : 0);
+                var insns = m.instructions.toArray();
+                for (var i = 0; i < insns.length; i++) {
+                  var n = insns[i];
+                  if (before.containsKey(n) || n.getOpcode() !== 25 || n['var'] < params) continue;
+                  var j = lcReal(insns, i + 1, 1);
+                  if (j >= insns.length || before.containsKey(insns[j]) || !lcIsCall(insns[j].getOpcode())) continue;
+                  var args = lcType.getArgumentTypes(insns[j].desc);
+                  if (args.length === 0 || args[args.length - 1].getSort() !== lcType.OBJECT) continue;
+                  var want = args[args.length - 1].getInternalName();
+                  if (want === 'java/lang/Object') continue;
+                  var stored = lcStored(insns, before, n['var']);
+                  if (stored.length > 0 && stored.indexOf(want) < 0) return 'local slot ' + n['var'] + ' holds ' + stored.join('/') + ' here, the patch passes it as ' + want;
+                }
+                return null;
+              }
+              function lcGuard(key, target, transformer) {
+                return function (method) {
+                  try {
+                    var copy = new lcMethodNode(method.access, method.name, method.desc, method.signature, null);
+                    method.accept(copy);
+                    var before = new lcIdentity();
+                    var list = copy.instructions.toArray();
+                    for (var i = 0; i < list.length; i++) before.put(list[i], true);
+                    transformer(copy);
+                    var why = lcMismatch(copy, before);
+                    if (why !== null) {
+                      lcLog('Legacy Connector: skipped the legacy coremod patch ' + key + ' of ' + target['class'] + '.' + method.name
+                          + ': it was written for older vanilla bytecode (' + why + ')');
+                      return method;
+                    }
+                  } catch (e) {
+                    // the check could not run: the transformer runs as it is
+                  }
+                  return transformer(method);
+                };
+              }
+              initializeCoreMod = function () {
+                var map = lcOriginal.apply(this, arguments);
+                for (var key in map) {
+                  var e = map[key];
+                  if (e && e.target && e.target.type === 'METHOD' && typeof e.transformer === 'function'
+                      && String(e.target['class']).indexOf('net.minecraft.') === 0) {
+                    e.transformer = lcGuard(key, e.target, e.transformer);
+                  }
+                }
+                return map;
+              };
+            })();
+            """;
+
+    /** The converted script with {@link #GUARD} appended. */
+    static String guarded(String converted) {
+        return converted + GUARD;
+    }
 
     /** The script paths {@code coremods.json} lists (empty when the jar has none or the file does not parse). */
     static Set<String> scripts(byte[] coremodsJson) {
