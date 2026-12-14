@@ -750,7 +750,8 @@ def failed_mods(text):
                 continue
             msg = hit.group(1)
             ident = re.search(r"\(([\w.\-]+)\) has failed to load correctly", msg) or re.search(r"\(([\w.\-]+)\) encountered an error", msg)
-            req = re.match(r"Mod (\S+) requires", msg)
+            # "Mod X requires Y", "Mod X only supports Y 1.2 or above", "Mod X is incompatible with Y": X is the mod that cannot start
+            req = re.match(r"Mod (\S+) (?:requires|only supports|is incompatible with) ", msg)
             # "File <absolute path>.jar is for Minecraft Forge ...": FML refused a jar the layer did not take; key it by the jar's file name
             # (no local path in keys or causes), the caller maps it back to the jar
             refused = re.match(r"File (.+?\.jar) (.*)$", msg)
@@ -1242,14 +1243,16 @@ def main():
             for mid, cause in failed.items():
                 if mid.startswith("jar:"):
                     continue
-                hit = [q for q, nl in native_of.items() if mid in native_ids(nl[0])] or [q for q, nl in native_of.items() if any(mid in native_ids(j) for j in nl)]
+                # the libraries.tsv natives (LIBS_KEY) stay native whatever happens: a failing one is left out as a lone native, not demoted with the rest
+                mods_of = {q: nl for q, nl in native_of.items() if q != LIBS_KEY}
+                hit = [q for q, nl in mods_of.items() if mid in native_ids(nl[0])] or [q for q, nl in mods_of.items() if any(mid in native_ids(j) for j in nl)]
                 for q in hit:
                     demote[q] = cause
                     handled.add(mid)
                 if not hit:
                     # a translated mod that broke on a native library's newer API: the library runs translated, the mod starts again
                     tr = trace_for(text, mid)
-                    for q in blamed_natives(tr, native_of):
+                    for q in blamed_natives(tr, mods_of):
                         demote[q] = "its API differs for translated %s: %s" % (mid, cause)
                         handled.add(mid)
                     # the same for a libraries.tsv library the set carries as a jar of its own (Balm, Architectury of a 1.19.2 pack)
