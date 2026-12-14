@@ -120,10 +120,10 @@ class Mixin1201RepairTest implements Opcodes {
 
     @Test
     void aConstructorInvokerThatNoLongerMatchesGoesWithTheInjectorCallingIt() {
-        // 1.20.1 GuiMessageTag.Icon(String, int, int, int, int, int); 1.21.1 takes a sprite: <init>(String, int, ResourceLocation, int, int)
-        String icon = "net/minecraft/client/GuiMessageTag$Icon";
+        // Item has no Item(int) constructor in 1.21.1 (and is no enum, so nothing rewrites the invoker)
+        String icon = "net/minecraft/world/item/Item";
         ClassNode n = mixin("m/IconMixin", icon);
-        MethodNode create = new MethodNode(ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_STATIC, "create", "(Ljava/lang/String;IIIII)L" + icon + ";", null, null);
+        MethodNode create = new MethodNode(ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_STATIC, "create", "(I)L" + icon + ";", null, null);
         AnnotationNode invoker = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Invoker;");
         invoker.values = new ArrayList<>(List.of("value", "<init>"));
         create.invisibleAnnotations = new ArrayList<>(List.of(invoker));
@@ -142,10 +142,10 @@ class Mixin1201RepairTest implements Opcodes {
 
     @Test
     void aMixinWhoseStaticInitializerCallsAGoneConstructorInvokerIsDropped() {
-        // an enum value added from the mixin's static initializer (merged into the target's): it would throw there and fail the whole enum
-        String icon = "net/minecraft/client/GuiMessageTag$Icon";
+        // the mixin's static initializer (merged into the target's) would throw there and fail the whole target class
+        String icon = "net/minecraft/world/item/Item";
         ClassNode n = mixin("m/IconMixin", icon);
-        MethodNode create = new MethodNode(ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_STATIC, "create", "(Ljava/lang/String;IIIII)L" + icon + ";", null, null);
+        MethodNode create = new MethodNode(ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_STATIC, "create", "(I)L" + icon + ";", null, null);
         AnnotationNode invoker = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Invoker;");
         invoker.values = new ArrayList<>(List.of("value", "<init>"));
         create.invisibleAnnotations = new ArrayList<>(List.of(invoker));
@@ -157,6 +157,28 @@ class Mixin1201RepairTest implements Opcodes {
         n.methods.add(clinit);
         Mixin1201.Stats st = run(n);
         assertTrue(st.droppedClasses.contains("m/IconMixin"), st.dropped.toString());
+    }
+
+    @Test
+    void anEnumConstantInvokerIsRewrittenOntoTheNewConstructor() {
+        // 1.20.1 GuiMessageTag.Icon(String, int, int u, int v, int width, int height); 1.21.1: (String, int, ResourceLocation sprite, int width, int height)
+        String icon = "net/minecraft/client/GuiMessageTag$Icon";
+        ClassNode n = mixin("m/IconMixin", icon);
+        MethodNode create = new MethodNode(ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_STATIC, "create", "(Ljava/lang/String;IIIII)L" + icon + ";", null, null);
+        AnnotationNode invoker = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Invoker;");
+        invoker.values = new ArrayList<>(List.of("value", "<init>"));
+        create.invisibleAnnotations = new ArrayList<>(List.of(invoker));
+        n.methods.add(create);
+        assertEquals(List.of(), Mixin1201.removeUnresolvableAccessors(n, List.of(icon), new Mc1201Hierarchy()));
+        assertTrue(create.invisibleAnnotations.isEmpty());
+        List<String> code = new ArrayList<>();
+        for (var in : create.instructions) {
+            if (in instanceof org.objectweb.asm.tree.VarInsnNode v) code.add("load " + v.var);
+            else if (in.getOpcode() == org.objectweb.asm.Opcodes.ACONST_NULL) code.add("null");
+            else if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) code.add(mi.name + mi.desc);
+        }
+        // name, ordinal, no sprite, width (slot 4), height (slot 5)
+        assertEquals(List.of("load 0", "load 1", "null", "load 4", "load 5", "<init>(Ljava/lang/String;ILnet/minecraft/resources/ResourceLocation;II)V"), code);
     }
 
     @Test

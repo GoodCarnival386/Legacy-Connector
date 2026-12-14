@@ -613,7 +613,7 @@ final class Mixin1201 {
             if (inv != null && "<init>".equals(name)) {
                 // a constructor invoker (static, returns the target): constructors are not inherited, so only the target's own count
                 String ctor = "<init>" + Type.getMethodDescriptor(Type.VOID_TYPE, Type.getArgumentTypes(m.desc));
-                if (!McMembers1201.get(target).methods().contains(ctor)) gone.add(m);
+                if (!McMembers1201.get(target).methods().contains(ctor) && !enumConstructorInvokerRewritten(m, a, target)) gone.add(m);
                 continue;
             }
             if (name == null || name.startsWith("<") || name.matches("[fm]_\\d+_.*")) continue; // an SRG name not mapped here: unknown, not absent
@@ -653,6 +653,64 @@ final class Mixin1201 {
             for (MethodNode m : handlers) out.add(m.name + m.desc + " (an injector calling it)");
         }
         return out;
+    }
+
+    /**
+     * A static constructor {@code @Invoker} of a Minecraft enum (the idiom that adds an enum constant, {@code create(name, ordinal, ...)}) whose 1.20.1
+     * constructor 1.21.1 changed: the invoker becomes a private static method that calls the 1.21.1 constructor (merged into the enum, so the private
+     * constructor is reachable). Name and ordinal pass through; the other parameters of the new constructor are matched from the end by type with the
+     * old ones (the trailing ones, such as width and height, kept their place), and a new parameter with no match gets null or zero. Only when the
+     * enum has exactly one such constructor. Other code finds the constant by name ({@code valueOf}), so removing the invoker failed the whole enum.
+     */
+    static boolean enumConstructorInvokerRewritten(MethodNode m, AnnotationNode invoker, String target) {
+        if ((m.access & org.objectweb.asm.Opcodes.ACC_STATIC) == 0) return false;
+        McMembers1201.Members mm = McMembers1201.get(target);
+        if (mm == null || !mm.methods().contains("values()[L" + target + ";")) return false;
+        Type[] old = Type.getArgumentTypes(m.desc);
+        if (old.length < 2 || !old[0].getDescriptor().equals("Ljava/lang/String;") || old[1].getSort() != Type.INT
+                || !Type.getReturnType(m.desc).getInternalName().equals(target)) return false;
+        String ctor = null;
+        for (String md : mm.methods()) {
+            if (!md.startsWith("<init>(Ljava/lang/String;I")) continue;
+            if (ctor != null) return false;
+            ctor = md.substring("<init>".length());
+        }
+        if (ctor == null) return false;
+        Type[] now = Type.getArgumentTypes(ctor);
+        // the slot of each old parameter, and which new parameter takes which old one (matched from the end, same type)
+        int[] slot = new int[old.length];
+        for (int i = 0, s = 0; i < old.length; s += old[i].getSize(), i++) slot[i] = s;
+        int[] from = new int[now.length];
+        from[0] = 0; from[1] = 1;
+        int o = old.length - 1;
+        for (int n = now.length - 1; n >= 2; n--) {
+            from[n] = -1;
+            if (o >= 2 && old[o].equals(now[n])) from[n] = o--;
+        }
+        org.objectweb.asm.tree.InsnList body = new org.objectweb.asm.tree.InsnList();
+        body.add(new org.objectweb.asm.tree.TypeInsnNode(org.objectweb.asm.Opcodes.NEW, target));
+        body.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.DUP));
+        for (int n = 0; n < now.length; n++) {
+            if (from[n] >= 0) body.add(new org.objectweb.asm.tree.VarInsnNode(old[from[n]].getOpcode(org.objectweb.asm.Opcodes.ILOAD), slot[from[n]]));
+            else switch (now[n].getSort()) {
+                case Type.OBJECT, Type.ARRAY -> body.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ACONST_NULL));
+                case Type.LONG -> body.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.LCONST_0));
+                case Type.FLOAT -> body.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.FCONST_0));
+                case Type.DOUBLE -> body.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.DCONST_0));
+                default -> body.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ICONST_0));
+            }
+        }
+        body.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESPECIAL, target, "<init>", ctor, false));
+        body.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ARETURN));
+        if (m.invisibleAnnotations != null) m.invisibleAnnotations.remove(invoker);
+        if (m.visibleAnnotations != null) m.visibleAnnotations.remove(invoker);
+        m.access = (m.access & ~(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_PROTECTED | org.objectweb.asm.Opcodes.ACC_ABSTRACT))
+                | org.objectweb.asm.Opcodes.ACC_PRIVATE;
+        m.instructions = body;
+        m.tryCatchBlocks = new ArrayList<>();
+        m.localVariables = null;
+        m.maxStack = 0; m.maxLocals = 0; // recomputed when the class is written (COMPUTE_MAXS / COMPUTE_FRAMES)
+        return true;
     }
 
     /** In the list of {@link #removeUnresolvableAccessors}: the mixin's static initializer calls a removed member, so the whole mixin is dropped. */
