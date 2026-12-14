@@ -27,6 +27,11 @@ public final class Early1201 {
         if (value instanceof Object[] array && field.getType() == java.util.List.class && field.getDeclaringClass().getName().equals(LOOT_POOL)) {
             value = java.util.List.of(array);
         }
+        // Forge's FluidStack.fluidDelegate (a Holder.Reference) is NeoForge's FluidStack.fluid (the fluid itself): see classGetDeclaredField
+        if (value instanceof net.minecraft.core.Holder<?> holder && field.getType() == net.minecraft.world.level.material.Fluid.class
+                && field.getDeclaringClass() == net.neoforged.neoforge.fluids.FluidStack.class) {
+            value = holder.value();
+        }
         field.set(target, value);
     }
 
@@ -67,6 +72,9 @@ public final class Early1201 {
                 f.setAccessible(true);
                 return f;
             }
+            // Forge's FluidStack kept its fluid as a Holder.Reference "fluidDelegate"; NeoForge keeps the fluid in "fluid". A mod that rewrites a stack's
+            // fluid through it (Phosphophyllite's fluid stack, in its static initializer) gets that field; fieldSet turns the holder it writes into its fluid
+            if ("fluidDelegate".equals(name) && owner == net.neoforged.neoforge.fluids.FluidStack.class) return owner.getDeclaredField("fluid");
             throw e;
         }
     }
