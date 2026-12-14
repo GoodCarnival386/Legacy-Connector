@@ -13,6 +13,49 @@
 # stage 1: tables (registry statics, constructor-to-factory rows, level/world/block/commands/network/chat rows, class moves)
 # Rows of this stage only go between this marker and the next one (keeps parallel work mergeable).
 # ====================================================================================================
+# vanilla biome builders took no lookups before 1.19.3 (Biomes1192; generated from both versions' OverworldBiomes/NetherBiomes/EndBiomes)
+net/minecraft/data/worldgen/biome/OverworldBiomes	oldGrowthTaiga	(Z)Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldOldGrowthTaiga	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	sparseJungle	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldSparseJungle	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	jungle	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldJungle	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	bambooJungle	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldBambooJungle	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	windsweptHills	(Z)Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldWindsweptHills	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	desert	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldDesert	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	plains	(ZZZ)Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldPlains	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	mushroomFields	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldMushroomFields	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	savanna	(ZZ)Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldSavanna	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	badlands	(Z)Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldBadlands	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	coldOcean	(Z)Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldColdOcean	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	ocean	(Z)Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldOcean	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	lukeWarmOcean	(Z)Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldLukeWarmOcean	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	warmOcean	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldWarmOcean	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	frozenOcean	(Z)Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldFrozenOcean	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	forest	(ZZZ)Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldForest	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	taiga	(Z)Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldTaiga	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	darkForest	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldDarkForest	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	swamp	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldSwamp	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	mangroveSwamp	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldMangroveSwamp	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	river	(Z)Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldRiver	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	beach	(ZZ)Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldBeach	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	theVoid	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldTheVoid	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	frozenPeaks	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldFrozenPeaks	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	jaggedPeaks	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldJaggedPeaks	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	stonyPeaks	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldStonyPeaks	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	snowySlopes	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldSnowySlopes	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	grove	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldGrove	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	lushCaves	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldLushCaves	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	dripstoneCaves	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldDripstoneCaves	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	deepDark	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldDeepDark	-
+net/minecraft/data/worldgen/biome/NetherBiomes	netherWastes	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	netherNetherWastes	-
+net/minecraft/data/worldgen/biome/NetherBiomes	soulSandValley	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	netherSoulSandValley	-
+net/minecraft/data/worldgen/biome/NetherBiomes	basaltDeltas	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	netherBasaltDeltas	-
+net/minecraft/data/worldgen/biome/NetherBiomes	crimsonForest	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	netherCrimsonForest	-
+net/minecraft/data/worldgen/biome/NetherBiomes	warpedForest	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	netherWarpedForest	-
+net/minecraft/data/worldgen/biome/EndBiomes	endBarrens	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	endEndBarrens	-
+net/minecraft/data/worldgen/biome/EndBiomes	theEnd	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	endTheEnd	-
+net/minecraft/data/worldgen/biome/EndBiomes	endMidlands	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	endEndMidlands	-
+net/minecraft/data/worldgen/biome/EndBiomes	endHighlands	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	endEndHighlands	-
+net/minecraft/data/worldgen/biome/EndBiomes	smallEndIslands	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	endSmallEndIslands	-
+net/minecraft/data/worldgen/biome/OverworldBiomes	meadow	()Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Biomes1192	overworldMeadow	-
 # Constructors that became factories (1.19.3 dropped the floating-point BlockPos/Vec3i constructors; 1.19.3 SoundEvent has factories for its range)
 net/minecraft/core/BlockPos	<init>	(DDD)V	net/minecraft/core/BlockPos	containing	-
 net/minecraft/core/BlockPos	<init>	(Lnet/minecraft/world/phys/Vec3;)V	net/minecraft/core/BlockPos	containing	(Lnet/minecraft/core/Position;)Lnet/minecraft/core/BlockPos;
@@ -61,8 +104,14 @@ net/minecraft/world/level/block/DoorBlock	<init>	(Lnet/minecraft/world/level/blo
 net/minecraft/world/level/block/TrapDoorBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Blocks1192.oakSet@0,0	(Lnet/minecraft/world/level/block/state/properties/BlockSetType;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 net/minecraft/world/level/block/FenceGateBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Blocks1192.oakWood@0,0	(Lnet/minecraft/world/level/block/state/properties/WoodType;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 net/minecraft/world/level/block/ButtonBlock	<init>	(ZLnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Blocks1192.buttonSet@0,org/kylepitcock/legacyconnector/v1_19_2/migrate/Blocks1192.buttonTicks@0,1	(Lnet/minecraft/world/level/block/state/properties/BlockSetType;ILnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
+net/minecraft/world/item/StandingAndWallBlockItem	<init>	(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/item/Item$Properties;)V	=args	0,1,2,org/kylepitcock/legacyconnector/v1_19_2/migrate/Blocks1192.standingAttach@2	(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/item/Item$Properties;Lnet/minecraft/core/Direction;)V
 net/minecraft/world/level/block/PressurePlateBlock	<init>	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySensitivity;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Blocks1192.plateSet@0,1	(Lnet/minecraft/world/level/block/state/properties/BlockSetType;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 net/minecraft/world/level/block/state/properties/WoodType	create	(Ljava/lang/String;)Lnet/minecraft/world/level/block/state/properties/WoodType;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Blocks1192	createWoodType
+net/minecraft/world/level/block/state/properties/WoodType	<init>	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Blocks1192	createWoodType
+# registries made in code (1.19.2 Registry.registerDefaulted/registerSimple, private: reached through invoker mixins, Mixin1201.standInRemovedStaticMember)
+net/minecraft/core/Registry	registerDefaulted	(Lnet/minecraft/resources/ResourceKey;Ljava/lang/String;Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/RegistryBootstrap1192;)Lnet/minecraft/core/DefaultedRegistry;	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192	registerDefaulted	-
+net/minecraft/core/Registry	registerSimple	(Lnet/minecraft/resources/ResourceKey;Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/RegistryBootstrap1192;)Lnet/minecraft/core/Registry;	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192	registerSimple	-
+net/minecraft/core/Holder	hackyErase	(Lnet/minecraft/core/Holder;)Lnet/minecraft/core/Holder;	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192	hackyErase	-
 # FML: 1.20 dropped the name argument of getOrCreateGameRelativePath (it only went to the log)
 net/neoforged/fml/loading/FMLPaths	getOrCreateGameRelativePath	(Ljava/nio/file/Path;Ljava/lang/String;)Ljava/nio/file/Path;	=pop	getOrCreateGameRelativePath	(Ljava/nio/file/Path;)Ljava/nio/file/Path;
 # advancements: the statics of 1.19.2 EntityPredicate.Composite (now ContextAwarePredicate, mc-classes.tsv) live on EntityPredicate since 1.20

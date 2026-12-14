@@ -15,6 +15,11 @@ public final class Blocks1192 {
     private Blocks1192() {}
 
     /** The wooden set for a block whose 1.19.2 constructor took only its properties. */
+    /** 1.19.2 {@code StandingAndWallBlockItem(Block, Block, Properties)}: the wall block hung on the sides, the attach direction 1.19.3 added is DOWN. */
+    public static net.minecraft.core.Direction standingAttach(net.minecraft.world.item.Item.Properties properties) {
+        return net.minecraft.core.Direction.DOWN;
+    }
+
     public static BlockSetType oakSet(BlockBehaviour.Properties properties) {
         return BlockSetType.OAK;
     }

@@ -259,4 +259,53 @@ public final class BuiltinRegistries1192 {
             }
         }
     }
+
+    /**
+     * {@code RegistryAccess.REGISTRIES} (1.19.2): the data pack registries by key. 1.19.3 dropped the field; the host's list (vanilla worldgen and dimensions,
+     * and the ones NeoForge mods add) answers. Read at each access, so registries declared later count.
+     */
+    public static java.util.Map<ResourceKey<? extends Registry<?>>, net.minecraft.resources.RegistryDataLoader.RegistryData<?>> dataRegistries() {
+        java.util.Map<ResourceKey<? extends Registry<?>>, net.minecraft.resources.RegistryDataLoader.RegistryData<?>> out = new java.util.LinkedHashMap<>();
+        net.neoforged.neoforge.registries.DataPackRegistriesHooks.getDataPackRegistriesWithDimensions().forEach(d -> out.put(d.key(), d));
+        return java.util.Collections.unmodifiableMap(out);
+    }
+
+    /**
+     * {@code Registry.registerDefaulted(key, defaultId, bootstrap)} (1.19.2, private, reached through an invoker mixin): a registry made in code with a
+     * default entry. NeoForge adds such a registry through {@code NewRegistryEvent} on the mod's bus; the bootstrap is not run, as on 1.19.2, where it only
+     * ran in the game's own bootstrap and a mod fills its registry by registering into it.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static <T> net.minecraft.core.DefaultedRegistry<T> registerDefaulted(ResourceKey<? extends Registry<T>> key, String defaultId,
+            RegistryBootstrap1192<T> bootstrap) {
+        Registry<T> registry = new net.neoforged.neoforge.registries.RegistryBuilder<T>((ResourceKey) key)
+                .defaultKey(net.minecraft.resources.ResourceLocation.parse(defaultId)).create();
+        net.neoforged.fml.ModContainer container = net.neoforged.fml.ModLoadingContext.get().getActiveContainer();
+        net.neoforged.bus.api.IEventBus bus = container == null ? null : container.getEventBus();
+        if (bus == null) {
+            LOG.warn("Legacy Connector: registry {} made outside a mod's construction is not added to the game", key.location());
+        } else {
+            bus.addListener(net.neoforged.neoforge.registries.NewRegistryEvent.class,
+                    (java.util.function.Consumer<net.neoforged.neoforge.registries.NewRegistryEvent>) event -> event.register(registry));
+        }
+        return (net.minecraft.core.DefaultedRegistry<T>) registry;
+    }
+
+    /** {@code Registry.registerSimple(key, bootstrap)} (1.19.2, private): as {@link #registerDefaulted}, without a default entry. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static <T> Registry<T> registerSimple(ResourceKey<? extends Registry<T>> key, RegistryBootstrap1192<T> bootstrap) {
+        Registry<T> registry = new net.neoforged.neoforge.registries.RegistryBuilder<T>((ResourceKey) key).create();
+        net.neoforged.fml.ModContainer container = net.neoforged.fml.ModLoadingContext.get().getActiveContainer();
+        net.neoforged.bus.api.IEventBus bus = container == null ? null : container.getEventBus();
+        if (bus == null) LOG.warn("Legacy Connector: registry {} made outside a mod's construction is not added to the game", key.location());
+        else bus.addListener(net.neoforged.neoforge.registries.NewRegistryEvent.class,
+                (java.util.function.Consumer<net.neoforged.neoforge.registries.NewRegistryEvent>) event -> event.register(registry));
+        return registry;
+    }
+
+    /** 1.19.2 {@code Holder.hackyErase(holder)}: an unchecked widening of the holder's type, removed in 1.19.3. */
+    @SuppressWarnings("unchecked")
+    public static <T> net.minecraft.core.Holder<T> hackyErase(net.minecraft.core.Holder<? extends T> holder) {
+        return (net.minecraft.core.Holder<T>) holder;
+    }
 }

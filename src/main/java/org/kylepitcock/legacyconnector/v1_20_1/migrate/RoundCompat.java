@@ -558,6 +558,19 @@ public final class RoundCompat {
         return malus < 0 ? net.minecraft.world.level.pathfinder.PathType.BLOCKED : net.minecraft.world.level.pathfinder.PathType.OPEN;
     }
 
+    /**
+     * {@code GrassColorModifier.create(constantName, serializedName, modifier)}: NeoForge adds such constants only at startup, from a declaration file, so the
+     * plain modifier ({@code NONE}) stands in: the mod loads, its biomes keep their own grass color without the custom tint. Logged once per name.
+     */
+    public static net.minecraft.world.level.biome.BiomeSpecialEffects.GrassColorModifier createGrassColorModifier(String name, String serializedName,
+            net.minecraft.world.level.biome.BiomeSpecialEffects.GrassColorModifier.ColorModifier modifier) {
+        if (STANDIN_ENUMS.add("GrassColorModifier:" + name)) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Enums").warn(
+                "Legacy Connector: grass color modifier '{}' cannot be added on NeoForge 1.21.1 at runtime; 'none' stands in (no custom grass tint)", serializedName);
+        return net.minecraft.world.level.biome.BiomeSpecialEffects.GrassColorModifier.NONE;
+    }
+
+    private static final java.util.Set<String> STANDIN_ENUMS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     public static net.minecraft.world.item.ItemDisplayContext createDisplayContext(String name, ResourceLocation id, net.minecraft.world.item.ItemDisplayContext parent) {
         return parent != null ? parent : net.minecraft.world.item.ItemDisplayContext.NONE;
     }

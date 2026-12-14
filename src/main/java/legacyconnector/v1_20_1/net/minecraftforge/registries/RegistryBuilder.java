@@ -104,6 +104,27 @@ public class RegistryBuilder<T> {
         return this;
     }
 
+    // Forge's named forms of the callbacks (onAdd ... onBake; Moonlight)
+    public RegistryBuilder<T> onAdd(IForgeRegistry.AddCallback<T> cb) {
+        return add(cb);
+    }
+
+    public RegistryBuilder<T> onClear(IForgeRegistry.ClearCallback<T> cb) {
+        return add(cb);
+    }
+
+    public RegistryBuilder<T> onCreate(IForgeRegistry.CreateCallback<T> cb) {
+        return add(cb);
+    }
+
+    public RegistryBuilder<T> onValidate(IForgeRegistry.ValidateCallback<T> cb) {
+        return add(cb);
+    }
+
+    public RegistryBuilder<T> onBake(IForgeRegistry.BakeCallback<T> cb) {
+        return add(cb);
+    }
+
     /** Forge 1.20.1: the factory of stand-ins for unknown ids (see {@link IForgeRegistry.MissingFactory}). */
     public RegistryBuilder<T> set(IForgeRegistry.MissingFactory<T> factory) {
         return this;

@@ -70,6 +70,17 @@ public final class LootCompat {
         }
     };
 
+    /**
+     * {@code LootItemConditions.register(name, serializer)} (private in vanilla, opened by access transformers): registers the condition type under
+     * the name (no namespace: minecraft) as the vanilla method did. Mods call it while registries take entries.
+     */
+    @SuppressWarnings("unchecked")
+    public static net.minecraft.world.level.storage.loot.predicates.LootItemConditionType registerCondition(String name, LegacyLootSerializer serializer) {
+        var type = new net.minecraft.world.level.storage.loot.predicates.LootItemConditionType(codec(serializer));
+        return net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.LOOT_CONDITION_TYPE,
+                net.minecraft.resources.ResourceLocation.parse(name), type);
+    }
+
     /** {@code new LootItemFunctionType(serializer)} and {@code new LootItemConditionType(serializer)}. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static MapCodec codec(LegacyLootSerializer serializer) {

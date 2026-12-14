@@ -73,6 +73,17 @@ Switch: `versions.minecraft1192` (default `true`; [Configuration](Configuration.
 Not covered by stage 1: writes to `Entity.level` (no public setter in 1.21.1), the `Level` constructor, `ItemEntity` owner/thrower, the 1.19.2
 `ServerPlayer`/`Player` constructors with `ProfilePublicKey`, `LocalPlayer.commandSigned`.
 
+## Known limits from the ATM 8 pack runs (2026-12-14)
+
+- Structurize compares the DataFixer's newest data version with its own list and refuses to start on 1.21.1; faking the version would change how
+  every world is upgraded, so it stays out.
+- A custom `BiomeSpecialEffects.GrassColorModifier` (`GrassColorModifier.create`, an enum extension) stands in as `NONE`: the biome's grass keeps the
+  plain color, and biome JSON that names the custom modifier does not decode.
+- A client-only mod whose config loads client classes on the server (as on Forge) fails on a dedicated server; that is not a translation defect.
+- `ChunkGenerator.commonCodec` (structure sets in the generator codec, gone in 1.19.3) has no stand-in yet: mod chunk generators built on it fail.
+- `@OnlyIn(CLIENT)` that 1.19.2 vanilla put on server-safe methods (`ArmorMaterial.getName`) and mods copied is dropped in classes that implement a
+  layer stand-in, as long as the method touches no client class: the layer reads those methods on the server.
+
 ## Link numbers (ATM 8, 379 jars with code)
 
 Offline link check: `./gradlew gap1201 -PtargetJars=@<list> -PgapJars=<ATM 8 jars> -Pgap.translate=true` (the real transformer, with the detection),
