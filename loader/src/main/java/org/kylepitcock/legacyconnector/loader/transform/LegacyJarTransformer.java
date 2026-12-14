@@ -197,6 +197,8 @@ public final class LegacyJarTransformer {
             int fieldAccesses = CoremodAddedFields.rewrite(jar, c.classes, shim);
             if (fieldAccesses > 0) c.notes.add(fieldAccesses + " access(es) of fields legacy coremods added to Minecraft's classes read and write the per-object coremod state");
         }
+        // the mod's calls of its own accessor/invoker mixin interfaces on vanilla classes access the vanilla class directly
+        if (LegacyMixinConfigs.handles(jar.version)) c.notes.addAll(AccessorCalls.rewrite(c.classes, c.other));
         // 1.12.2 mixins on vanilla classes: their @Shadow fields become accesses of the vanilla class, translated like the mod's own code
         if (jar.version == LegacyVersion.V1_12_2) c.notes.addAll(LegacyMixinConfigs.retargetShadowFields(c.classes));
         // Beta 1.7.3 jars are obfuscated: named first, then relocated like the other families
