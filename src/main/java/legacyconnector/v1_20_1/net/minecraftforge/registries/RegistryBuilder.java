@@ -116,6 +116,33 @@ public class RegistryBuilder<T> {
     public RegistryBuilder<T> missing(IForgeRegistry.MissingFactory<T> factory) {
         return set(factory);
     }
+    private com.mojang.serialization.Codec<T> dataCodec;
+    private com.mojang.serialization.Codec<T> networkCodec;
+
+    /**
+     * Forge 1.19.2: the registry's entries come from data packs ({@code data/<ns>/<registry ns>/<registry path>/}), decoded with {@code codec}; Forge 1.20
+     * moved this to {@code DataPackRegistryEvent}. A builder marked so is declared as a NeoForge data pack registry ({@code ForgeApi1201.makeRegistry}).
+     */
+    public RegistryBuilder<T> dataPackRegistry(com.mojang.serialization.Codec<T> codec) {
+        return dataPackRegistry(codec, null);
+    }
+
+    /** As {@link #dataPackRegistry(com.mojang.serialization.Codec)}, synced to clients with {@code networkCodec} (none: not synced). */
+    public RegistryBuilder<T> dataPackRegistry(com.mojang.serialization.Codec<T> codec, com.mojang.serialization.Codec<T> networkCodec) {
+        this.dataCodec = codec;
+        this.networkCodec = networkCodec;
+        return this;
+    }
+
+    /** The data pack codec, or null for a static registry. */
+    public com.mojang.serialization.Codec<T> mcc$dataCodec() {
+        return dataCodec;
+    }
+
+    public com.mojang.serialization.Codec<T> mcc$networkCodec() {
+        return networkCodec;
+    }
+
     public ResourceLocation mcc$name() {
         return registryName;
     }

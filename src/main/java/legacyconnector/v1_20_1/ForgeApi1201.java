@@ -49,6 +49,17 @@ public final class ForgeApi1201 {
         return seg.find() ? seg.replaceFirst(java.util.regex.Matcher.quoteReplacement(modId)) : modId + "-" + fileName;
     }
 
+    /**
+     * Forge's {@code GameData.checkPrefix(name, warnOverrides)} (NeoForge removed it): a registry name without a namespace gets the namespace of the mod
+     * being loaded ("minecraft" outside a mod), as Forge did; one with a namespace keeps it.
+     */
+    public static net.minecraft.resources.ResourceLocation gameDataCheckPrefix(String name, boolean warnOverrides) {
+        int colon = name.lastIndexOf(':');
+        if (colon >= 0) return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(name.substring(0, colon), name.substring(colon + 1));
+        String mod = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod();
+        return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(mod == null ? "minecraft" : mod, name);
+    }
+
     // ---- entities ------------------------------------------------------------------------------------------------------------
 
     /** {@code EntityType.Builder.setCustomClientFactory(..)}: vanilla spawning with the type's own factory replaces it. */
@@ -841,6 +852,13 @@ public final class ForgeApi1201 {
     /** {@code DeferredRegister.makeRegistry(() -> new RegistryBuilder<T>()...)}: NeoForge's builder is filled from the Forge one when the registry is created. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Supplier makeRegistry(DeferredRegister register, Supplier builder) {
+        legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder early = null;
+        try {
+            if (builder.get() instanceof legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder fb && fb.mcc$dataCodec() != null) early = fb;
+        } catch (RuntimeException e) {
+            // a builder that cannot be made yet: made again when NeoForge creates the registry
+        }
+        if (early != null) return dataPackRegistry(register.getRegistryKey(), early);
         net.minecraft.core.Registry reg = register.makeRegistry(b -> {
             legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder fb = (legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder) builder.get();
             net.neoforged.neoforge.registries.RegistryBuilder nb = fb.mcc$toNeo(register.getRegistryKey());
@@ -974,8 +992,29 @@ public final class ForgeApi1201 {
     /** {@code NewRegistryEvent.create(forgeBuilder)}. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Supplier newRegistryCreate(net.neoforged.neoforge.registries.NewRegistryEvent event, legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder builder) {
+        if (builder.mcc$dataCodec() != null) return dataPackRegistry(net.minecraft.resources.ResourceKey.createRegistryKey(builder.mcc$name()), builder);
         net.minecraft.core.Registry reg = event.create(builder.mcc$toNeo(net.minecraft.resources.ResourceKey.createRegistryKey(builder.mcc$name())));
         return () -> new ForgeRegistryWrapper(reg);
+    }
+
+    /**
+     * A Forge 1.19.2 data pack registry ({@code RegistryBuilder.dataPackRegistry(codec, networkCodec)}): declared through NeoForge's
+     * {@code DataPackRegistryEvent.NewRegistry} on the mod's bus, where 1.20 Forge and NeoForge declare them. No static registry is built; the handle
+     * answers from the loaded world's registry of that key.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static Supplier dataPackRegistry(net.minecraft.resources.ResourceKey key, legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder builder) {
+        net.neoforged.fml.ModContainer container = net.neoforged.fml.ModLoadingContext.get().getActiveContainer();
+        net.neoforged.bus.api.IEventBus bus = container == null ? null : container.getEventBus();
+        if (bus == null) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").warn("Legacy Connector: data pack registry {} declared outside a mod's construction; left out", key.location());
+        } else {
+            com.mojang.serialization.Codec codec = builder.mcc$dataCodec();
+            com.mojang.serialization.Codec network = builder.mcc$networkCodec();
+            bus.addListener(net.neoforged.neoforge.registries.DataPackRegistryEvent.NewRegistry.class,
+                    (java.util.function.Consumer<net.neoforged.neoforge.registries.DataPackRegistryEvent.NewRegistry>) event -> event.dataPackRegistry(key, codec, network));
+        }
+        return () -> new ForgeRegistryWrapper(key);
     }
 
     /** A view of a vanilla registry as Forge's handle. */

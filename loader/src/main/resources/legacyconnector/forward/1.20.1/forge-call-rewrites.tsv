@@ -14,6 +14,7 @@ net/neoforged/neoforge/registries/DeferredHolder.orElseGet(Ljava/util/function/S
 net/neoforged/neoforge/registries/DeferredHolder.orElseThrow(Ljava/util/function/Supplier;)Ljava/lang/Object;	holderOrElseThrow
 net/neoforged/neoforge/registries/DeferredHolder.stream()Ljava/util/stream/Stream;	holderStream
 net/neoforged/neoforge/registries/RegisterEvent.getForgeRegistry()Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;	registerEventForgeRegistry
+net/neoforged/neoforge/registries/GameData.checkPrefix(Ljava/lang/String;Z)Lnet/minecraft/resources/ResourceLocation;	gameDataCheckPrefix
 # capabilities: any receiver (block entity, entity, stack, level, a mod's own provider); super.getCapability of a Minecraft parent becomes superGetCapability
 *.getCapability(Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/Capability;Lnet/minecraft/core/Direction;)Llegacyconnector/v1_20_1/net/minecraftforge/common/util/LazyOptional;	getCapability
 *.getCapability(Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/Capability;)Llegacyconnector/v1_20_1/net/minecraftforge/common/util/LazyOptional;	getCapability
