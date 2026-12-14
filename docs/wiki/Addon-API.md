@@ -133,7 +133,7 @@ Use REGISTERED only when the legacy mod must see your data before its own loadCo
 | `LegacyAccess` | reflection on legacy objects: `invokeStatic`, `invoke`, `newInstance`, `getStatic`, `getField`, `setField`, `setStatic`, `isInstance`, `hasMethod` |
 | `LegacyItems` | `toLegacy(ItemStack, version)`, `fromLegacy(Object)`, `oreName(TagKey<Item>)` (the ore dictionary name of a common tag: `c:nuggets/copper` -> `nuggetCopper`), `legacyItemOf(version, name, Item...)` (a legacy item whose stacks are modern items per damage value; 1.7.10 and the shim versions), `setBlockItem(version, legacyBlock, legacyItem)` |
 | `LegacyBlocks` | `legacyBlock`, `legacyMeta`, `legacyState` (1.12.2), `fromLegacy`, `fromLegacyState`, `legacyTile(BlockEntity)`, `legacyTile(Level, BlockPos)`, `tileVersion`, `versionOf` |
-| `LegacyWorlds` | `toLegacy(Level, version)` |
+| `LegacyWorlds` | `toLegacy(Level, version)`, `fromLegacy(legacyWorld)` |
 | `LegacyContentHooks` | `itemKey(id or stack, version)` -> `LegacyItemKey(version, legacyName, damage, legacyItem)`, `legacyStack(id, count, version)`, `legacyBlockStack(id, count, version)`, `modernItemId(legacyStack)`, `numericBlockId` / `numericItemId` / `legacyBlockById` / `legacyItemById` (numeric-id versions and Beta 1.7.3) |
 | `LegacyCapabilities` | `forTile(modId, className, capability, adapter)`, `forAnyTile(capability, adapter)`, adapter constants |
 | `LegacyFluids` | `modernFluid(legacyFluid)`, `legacyFluid(modern, version)`, `fromLegacy(legacyFluidStack)`, `toLegacy(FluidStack, version)`, `bucketOf(legacyFluid)` (added in 0.3) |
@@ -301,6 +301,9 @@ Helpers for addon code that runs inside legacy mods' code paths (hooks called fr
   the layer extends below 0 and above 256 where the modern world does.
 - `LegacyWorlds.particle(legacyName, version, vx, vy, vz)`: the modern particle for a legacy `spawnParticle` name.
 - `LegacyWorlds.shownPosition(level, point)`: where a point shows when a moving-structure mod keeps blocks in a far plot.
+- `LegacyWorlds.fromLegacy(legacyWorld)`: the modern level behind a legacy world (client levels too, and the dimension's full level behind a
+  world-generation region's view); null for anything else.
+- `LegacyEntities.aiTask(legacyLiving, mutexBits, mob -> goal)`: a legacy AI task that runs a modern goal, for a legacy mob's `tasks` list.
 - `LegacyEffects.byLegacyId(id, version)`: the modern effect behind a legacy potion id.
 - `LegacyItems.breakingTool(player)`: the tool the current block break started with (the hand is empty when the break used it up).
 - `LegacyItems.attackSpeed(legacyItem)`: the attack speed the layer gives a legacy weapon, NaN for none.
@@ -394,6 +397,8 @@ to rewrite this block).
 | `LegacyWorlds.bottomY` / `topY` (API 0.5) | yes | yes | yes | yes | limited (a modern `Level` only) | limited (a modern `Level` only) | yes (the level itself) | yes | yes | limited (a modern `Level` only) |
 | `LegacyWorlds.particle` (API 0.5) | yes | yes | yes | yes | no-op (null) | no-op (null) | n.a. (modern particles) | yes | yes | no-op (null) |
 | `LegacyWorlds.shownPosition` (API 0.5) | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| `LegacyWorlds.fromLegacy` (API 0.5) | yes | yes | yes | yes | yes | yes | yes (the level itself) | yes | yes | yes |
+| `LegacyEntities.aiTask` (API 0.5) | yes | yes | yes | yes | yes | n.a. (Beta mobs have no task lists) | n.a. (modern goals: add them directly) | yes | yes | yes |
 | `LegacyEffects.byLegacyId` (API 0.5) | yes | yes | yes | yes | no-op (null) | no-op (null) | n.a. (modern effects) | yes | yes | no-op (null) |
 | `LegacyItems.breakingTool` (API 0.5) | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
 | `LegacyItems.attackSpeed` (API 0.5) | yes | yes | yes | yes | no-op (NaN) | no-op (NaN) | n.a. (modern items) | yes | yes | no-op (NaN) |

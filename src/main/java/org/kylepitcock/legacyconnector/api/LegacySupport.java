@@ -71,6 +71,8 @@ public final class LegacySupport {
         WORLD_HEIGHT("`LegacyWorlds.bottomY` / `topY` (API 0.5)"),
         LEGACY_PARTICLES("`LegacyWorlds.particle` (API 0.5)"),
         SHOWN_POSITION("`LegacyWorlds.shownPosition` (API 0.5)"),
+        WORLD_FROM_LEGACY("`LegacyWorlds.fromLegacy` (API 0.5)"),
+        AI_TASKS("`LegacyEntities.aiTask` (API 0.5)"),
         EFFECT_IDS("`LegacyEffects.byLegacyId` (API 0.5)"),
         BREAKING_TOOL("`LegacyItems.breakingTool` (API 0.5)"),
         ATTACK_SPEED("`LegacyItems.attackSpeed` (API 0.5)"),
@@ -173,6 +175,8 @@ public final class LegacySupport {
         row(Feature.WORLD_HEIGHT, w(), w(), w(), w(), l("a modern `Level` only"), l("a modern `Level` only"), w("the level itself"));
         row(Feature.LEGACY_PARTICLES, w(), w(), w(), w(), noop("null"), noop("null"), na("modern particles"));
         all(Feature.SHOWN_POSITION, w());
+        row(Feature.WORLD_FROM_LEGACY, w(), w(), w(), w(), w(), w(), w("the level itself"));
+        row(Feature.AI_TASKS, w(), w(), w(), w(), w(), na("Beta mobs have no task lists"), na("modern goals: add them directly"));
         row(Feature.EFFECT_IDS, w(), w(), w(), w(), noop("null"), noop("null"), na("modern effects"));
         all(Feature.BREAKING_TOOL, w());
         row(Feature.ATTACK_SPEED, w(), w(), w(), w(), noop("NaN"), noop("NaN"), na("modern items"));

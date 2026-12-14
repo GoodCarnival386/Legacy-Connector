@@ -19,6 +19,16 @@ public final class LegacyWorlds {
     }
 
     /**
+     * The modern level behind a legacy world, the inverse of {@link #toLegacy}: server and client levels, and the full level of the dimension
+     * while the legacy world is a world-generation region's view (use it as the level object only: blocks of chunks still generating are
+     * read through the legacy world). A modern {@code Level} answers itself; {@code null} for anything else (a mod's own block view, a
+     * detached world). API 0.5.
+     */
+    public static Level fromLegacy(Object legacyWorld) {
+        return Hosting.levelFromLegacy(legacyWorld);
+    }
+
+    /**
      * The lowest block y of a legacy world, chunk cache or generation region ({@code IBlockAccess}): 0 in a 0-256 world, the modern
      * world's bottom where the layer extends legacy worlds below 0. A modern {@code Level} answers its own; anything else 0. API 0.5.
      */

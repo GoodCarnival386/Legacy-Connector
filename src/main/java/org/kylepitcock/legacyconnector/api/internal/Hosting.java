@@ -46,6 +46,28 @@ public final class Hosting {
         return null;
     }
 
+    public static Level levelFromLegacy(Object world) {
+        if (world instanceof legacyconnector.v1_7_10.net.minecraft.world.World w) return w.mcc$levelObject();
+        if (world instanceof legacyconnector.v1_12_2.net.minecraft.world.World w) return w.mcc$levelObject();
+        if (world instanceof legacyconnector.vb1_7_3.net.minecraft.world.World w) return w.mcc$level();
+        if (world instanceof Level level) return level;
+        if (world instanceof net.minecraft.world.level.WorldGenLevel region) return region.getLevel();
+        return null;
+    }
+
+    public static Object aiTask(Object living, int mutexBits,
+            java.util.function.Function<net.minecraft.world.entity.PathfinderMob, net.minecraft.world.entity.ai.goal.Goal> goal) {
+        java.util.Objects.requireNonNull(goal, "goal");
+        if (living instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving l) {
+            return new legacyconnector.v1_7_10.net.minecraft.entity.ai.GoalTask(l, mutexBits, goal) {};
+        }
+        if (living instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving l) {
+            return new legacyconnector.v1_12_2.net.minecraft.entity.ai.GoalTask1122(l, mutexBits,
+                    m -> m instanceof net.minecraft.world.entity.PathfinderMob p ? goal.apply(p) : null) {};
+        }
+        throw new IllegalArgumentException("not a legacy EntityLiving with AI tasks: " + (living == null ? "null" : living.getClass().getName()));
+    }
+
     public static int bottomY(Object world) {
         if (world instanceof legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess access) return BuildHeight.bottom(access);
         if (world instanceof Level level) return level.getMinBuildHeight();
