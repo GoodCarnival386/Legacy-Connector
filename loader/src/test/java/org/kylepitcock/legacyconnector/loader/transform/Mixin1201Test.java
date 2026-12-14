@@ -202,13 +202,22 @@ class Mixin1201Test implements Opcodes {
         Mixin1201.redirectStandIns(List.of(n, caller), st);
 
         assertTrue(st.droppedClasses.contains("m/RecipeManagerAccessor"), "the interface keeps no annotation: out of the config");
-        boolean helper = false;
+        boolean viaBridge = false;
         for (var in : use.instructions) {
             assertFalse(in instanceof org.objectweb.asm.tree.TypeInsnNode, "the cast to the stood-in interface goes");
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.getOpcode() == INVOKESTATIC && mi.owner.equals("m/Caller")
+                    && mi.desc.equals("(Ljava/lang/Object;" + type + ")Ljava/util/Map;")) viaBridge = true;
+        }
+        assertTrue(viaBridge, "the call site calls a static bridge of the caller that takes the receiver as it is");
+        MethodNode bridge = caller.methods.stream().filter(m -> m.name.startsWith("lc$invoker$")).findFirst().orElseThrow();
+        boolean cast = false, helper = false;
+        for (var in : bridge.instructions) {
+            if (in instanceof org.objectweb.asm.tree.TypeInsnNode ti && ti.getOpcode() == CHECKCAST && ti.desc.equals(mgr)) cast = true;
             if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.getOpcode() == INVOKESTATIC && mi.name.equals("byType")
                     && mi.desc.equals("(L" + mgr + ";" + type + ")Ljava/util/Map;")) helper = true;
         }
-        assertTrue(helper, "the call site calls the call table's helper with the receiver first");
+        assertTrue(cast, "the bridge casts the receiver to the invoker's target (the call site may hold it as a supertype or Object)");
+        assertTrue(helper, "the bridge calls the call table's helper with the receiver first");
     }
 
     /** An instance {@code @Invoker} of a method that was static in 1.20.1 (an {@code @static} row): the call drops the receiver and calls the helper. */

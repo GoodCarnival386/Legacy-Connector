@@ -9,9 +9,10 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * Forge 1.18.2's {@code IRegistryDelegate} ({@code block.delegate}, {@code item.delegate}; Forge 41 removed it for the entry's holder): the loader
  * renames the interface to this one and turns reads of an entry's {@code delegate} field into {@link RegistryNames1182#delegate(Object)}, one
- * delegate per entry. Like Forge's, delegates are equal when their names are, so they keep working as map keys.
+ * delegate per entry. Like Forge's, a delegate is a Supplier of its entry and delegates are equal when their names are, so they keep working as map keys.
  */
-public interface RegistryDelegate1182<T> {
+public interface RegistryDelegate1182<T> extends java.util.function.Supplier<T> {
+    @Override
     T get();
 
     ResourceLocation name();

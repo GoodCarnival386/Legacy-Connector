@@ -84,4 +84,23 @@ public final class Misc1182 {
         buf.writeResourceLocation(registry.key().location());
         buf.writeVarInt(registry.getId(entry));
     }
+
+    /** FML's {@code FileUtils.getOrCreateDirectory(Path, String)} (gone from NeoForge's loader): creates the folder when missing; the name only labelled the log line. */
+    public static java.nio.file.Path getOrCreateDirectory(java.nio.file.Path dir, String name) {
+        try {
+            java.nio.file.Files.createDirectories(dir);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException("Could not create " + name + " directory " + dir, e);
+        }
+        return dir;
+    }
+
+    /**
+     * Minecraft 1.18.2's {@code new PoiType(name, states, maxTickets, predicate, validRange)}: a record of the states, tickets and range since 1.19.
+     * The name comes from the registry entry, and the predicate (which point types the type accepts) moved to the villager profession.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.minecraft.world.entity.ai.village.poi.PoiType poiType(String name, java.util.Set states, int maxTickets, java.util.function.Predicate predicate, int validRange) {
+        return new net.minecraft.world.entity.ai.village.poi.PoiType(states, maxTickets, validRange);
+    }
 }

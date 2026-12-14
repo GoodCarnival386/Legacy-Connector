@@ -50,9 +50,10 @@ class Stage1182ChainTest {
         // every row names a Forge class on the left, and no row maps a class onto itself (composeRenames drops those)
         for (var e : b.entrySet()) {
             assertTrue(e.getKey().startsWith("net/minecraftforge/"), e.getKey());
-            // or the erased entry interface, or an event the layer posts in place of one Forge 41 removed (v1_18_2/client)
+            // or the erased entry interface, or an event the layer posts in place of one Forge 41 removed (v1_18_2/client), or the game class a
+            // Forge wrapper became (stage C: DataSerializerEntry is the EntityDataSerializer it wrapped)
             assertTrue(e.getValue().startsWith("net/minecraftforge/") || e.getValue().equals("java/lang/Object")
-                    || e.getValue().startsWith("org/kylepitcock/legacyconnector/v1_18_2/"), e.getValue());
+                    || e.getValue().startsWith("org/kylepitcock/legacyconnector/v1_18_2/") || e.getValue().startsWith("net/minecraft/"), e.getValue());
             assertTrue(!e.getKey().equals(e.getValue()), e.getKey());
         }
     }
