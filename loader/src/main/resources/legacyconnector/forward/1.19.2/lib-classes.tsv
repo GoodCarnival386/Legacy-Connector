@@ -1,0 +1,4 @@
+# Library bridges for 1.19.2 mods: class renames (old TAB new), applied like mc-classes.tsv.
+# Architectury 6 -> 13: Registries became RegistrarManager in 1.19.3, members unchanged
+dev/architectury/registry/registries/Registries	dev/architectury/registry/registries/RegistrarManager
+dev/architectury/registry/registries/Registries$RegistryProvider	dev/architectury/registry/registries/RegistrarManager$RegistryProvider
