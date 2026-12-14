@@ -2415,45 +2415,6 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals("(Ljava/lang/String;" + ent + "FF)" + dh, find(m, reg + "EntitySubRegistryHelper", "createEntity").desc);
     }
 
-    /**
-     * LibX 4 -> LibX 6 (forward/1.19.2 lib rows): the mod's {@code super(tab)} becomes {@code super()} followed by the hook that keeps the tab, and its read of
-     * the {@code tab} field LibX 6 dropped (through the mod's own class) asks the helper with the receiver.
-     */
-    @Test
-    void libraryConstructorThatLostItsOnlyParameterAndAnInstanceFieldItDroppedGoToTheHooks() throws Exception {
-        String reg = "org/moddingx/libx/mod/ModXRegistration";
-        String tab = "Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;";
-        String hook = "org/kylepitcock/legacyconnector/v1_19_2/compat/LibX1192";
-        ClassNode mod = cls("test/MyMod", reg);
-        MethodNode init = method(mod, ACC_PUBLIC, "<init>", "(" + tab + ")V");
-        init.instructions.add(new VarInsnNode(ALOAD, 0));
-        init.instructions.add(new VarInsnNode(ALOAD, 1));
-        init.instructions.add(new MethodInsnNode(INVOKESPECIAL, reg, "<init>", "(" + tab + ")V", false));
-        init.instructions.add(new InsnNode(RETURN));
-        init.maxStack = 2;
-        init.maxLocals = 2;
-        MethodNode read = method(mod, ACC_PUBLIC, "myTab", "()" + tab);
-        read.instructions.add(new VarInsnNode(ALOAD, 0));
-        read.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETFIELD, "test/MyMod", "tab", tab));
-        read.instructions.add(new InsnNode(ARETURN));
-        read.maxStack = 1;
-        read.maxLocals = 1;
-
-        Mc1201Hierarchy h = hierarchy(mod);
-        Mc1201Migration.apply(mod, h, Mc1201Tables.forSource("1.19.2"));
-
-        MethodInsnNode ctor = find(init, reg, "<init>");
-        assertEquals("()V", ctor.desc);
-        MethodInsnNode keep = find(init, hook, "rememberTab");
-        assertNotNull(keep);
-        assertEquals("(Ljava/lang/Object;Ljava/lang/Object;)V", keep.desc);
-        assertTrue(init.instructions.indexOf(keep) > init.instructions.indexOf(ctor), "the hook runs after the constructor");
-        assertEquals(0, stackAt(mod, init, RETURN));
-        MethodInsnNode get = find(read, hook, "tab");
-        assertNotNull(get, "the field read asks the helper");
-        assertEquals("(Ljava/lang/Object;)" + tab, get.desc);
-    }
-
     private static int stackAt(ClassNode owner, MethodNode m, int opcode) throws Exception {
         org.objectweb.asm.tree.analysis.Frame<org.objectweb.asm.tree.analysis.BasicValue>[] frames =
                 new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier()).analyze(owner.name, m);

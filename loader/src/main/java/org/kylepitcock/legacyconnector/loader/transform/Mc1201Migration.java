@@ -1374,8 +1374,7 @@ public final class Mc1201Migration {
                 throw new IllegalStateException("=args post hook needs a constructor and arguments: " + call.owner + "." + call.name + call.desc + " ;" + post);
             }
         }
-        // no new parameter at all: a constructor that lost its only one (LibX's ModXRegistration(CreativeModeTab), whose post hook keeps the tab)
-        String[] tokens = spec.isBlank() ? new String[0] : spec.split(",");
+        String[] tokens = spec.split(",");
         if (tokens.length != now.length) throw new IllegalStateException("=args row for " + call.owner + "." + call.name + call.desc + ": " + tokens.length + " tokens for " + now.length + " parameters");
         int[] slot = new int[old.length];
         int next = m.maxLocals;

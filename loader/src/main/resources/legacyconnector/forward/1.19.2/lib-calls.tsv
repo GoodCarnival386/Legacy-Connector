@@ -1,9 +1,3 @@
 # Library bridges for 1.19.2 mods (stage C), read after mc-calls.tsv of this stage; skipped when the library runs translated.
 # Architectury 6 -> native Architectury 13
 dev/architectury/registry/CreativeTabRegistry	create	(Lnet/minecraft/resources/ResourceLocation;Ljava/util/function/Supplier;)Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Architectury1192	createTab	-
-# LibX 4 -> LibX 6: the mod's creative tab left ModX (compat/LibX1192 keeps it and gives it to the items LibX's base classes make)
-org/moddingx/libx/mod/ModXRegistration	<init>	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;)V@special	=args	;org/kylepitcock/legacyconnector/v1_19_2/compat/LibX1192.rememberTab@0	()V
-org/moddingx/libx/mod/ModX	<init>	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;)V@special	=args	;org/kylepitcock/legacyconnector/v1_19_2/compat/LibX1192.rememberTab@0	()V
-# LibX 4's ModX.tab (the tab given to the constructor above), read through the mod's own class
-org/moddingx/libx/mod/ModX	$get$tab	()Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;	org/kylepitcock/legacyconnector/v1_19_2/compat/LibX1192	tab	(Ljava/lang/Object;)Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;
-org/moddingx/libx/mod/ModXRegistration	$get$tab	()Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;	org/kylepitcock/legacyconnector/v1_19_2/compat/LibX1192	tab	(Ljava/lang/Object;)Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;
