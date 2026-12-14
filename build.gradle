@@ -188,7 +188,7 @@ neoForge {
             if (project.hasProperty('testWindow')) systemProperty 'legacyconnector.testWindow', project.property('testWindow')
             if (project.hasProperty('standinsDir')) systemProperty 'legacyconnector.standinsDir', project.file(project.property('standinsDir')).absolutePath
             // -Pmappings125: host the 1.2.5 jars of mods/1.2.5 (needs the join table in the loader, see docs/wiki/Legacy-1.2.5.md)
-            ['shotWorldType', 'shotMods', 'shotBlocksPerMod', 'shotItemsPerMod', 'shotTour', 'shotSeed', 'shotScenario', 'shotLoadWorld', 'shotRenderDistance', 'shotBlocks', 'shotItems', 'shotSkip', 'shotEntities', 'shotMetas', 'shotCommands', 'debugIcons', 'debugAssets', 'debugAsm', 'renderOracle', 'renderOracleDir'].each { p ->
+            ['shotWorldType', 'shotMods', 'shotBlocksPerMod', 'shotItemsPerMod', 'shotTour', 'shotSeed', 'shotScenario', 'shotLoadWorld', 'shotRenderDistance', 'shotBlocks', 'shotItems', 'shotSkip', 'shotPace', 'shotSound', 'shotEntities', 'shotMetas', 'shotCommands', 'debugIcons', 'debugAssets', 'debugAsm', 'renderOracle', 'renderOracleDir'].each { p ->
                 if (project.hasProperty(p)) systemProperty 'legacyconnector.' + p, project.property(p)
             }
             if (project.hasProperty('shotWidth') && project.hasProperty('shotHeight')) {
@@ -396,6 +396,24 @@ tasks.register('writeServerSubTestLaunch') {
     dependsOn { run.get().taskDependencies.getDependencies(run.get()) }
     def out = layout.buildDirectory.file('moddev/serverSubTestLaunch.txt')
     def env = layout.buildDirectory.file('moddev/serverSubTestLaunchEnv.txt')
+    outputs.upToDateWhen { false }
+    doLast {
+        def t = run.get()
+        def cmd = [t.javaLauncher.get().executablePath.asFile.absolutePath] + t.allJvmArgs +
+            ['-cp', t.classpathProvider.files.collect { it.absolutePath }.join(File.pathSeparator), t.mainClass.get()] + t.args
+        out.get().asFile.setText(cmd.join('\n') + '\n', 'UTF-8')
+        env.get().asFile.setText(t.environmentProperty.get().collect { k, v -> "$k=$v" }.join('\n') + '\n', 'UTF-8')
+    }
+}
+
+// tools/dev/pack-shots.sh starts many graphical test clients after one Gradle run, the same way: writeScreenshotTestLaunch builds what
+// runScreenshotTest needs and writes its java command (build/moddev/screenshotTestLaunch.txt, one argument per line, run in the game
+// directory) and environment (screenshotTestLaunchEnv.txt). The script replaces the heap and the legacyconnector.shot* properties per run.
+tasks.register('writeScreenshotTestLaunch') {
+    def run = tasks.named('runScreenshotTest')
+    dependsOn { run.get().taskDependencies.getDependencies(run.get()) }
+    def out = layout.buildDirectory.file('moddev/screenshotTestLaunch.txt')
+    def env = layout.buildDirectory.file('moddev/screenshotTestLaunchEnv.txt')
     outputs.upToDateWhen { false }
     doLast {
         def t = run.get()

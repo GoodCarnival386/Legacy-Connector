@@ -101,14 +101,16 @@ How they behave:
 | `legacyconnector.shotEntities` | string | `unset` | runtime | Comma list of entity ids to show. |
 | `legacyconnector.shotItems` | string | `unset` | runtime | Comma list of item ids to show. |
 | `legacyconnector.shotItemsPerMod` | int | `36` | runtime | Cap of items shown per mod. |
-| `legacyconnector.shotLoadWorld` | string | empty | runtime | Existing world folder the screenshot test loads instead of creating one. |
+| `legacyconnector.shotLoadWorld` | string | empty | runtime | World folder the screenshot test opens instead of creating a new world; created under that name when it does not exist yet (pack runs keep their world). |
 | `legacyconnector.shotMetas` | string | `0` | runtime | Block metadata values the block survey shows. |
 | `legacyconnector.shotMods` | string | `unset` | runtime | Comma list of mod ids whose blocks and items the screenshot test shows. |
+| `legacyconnector.shotPace` | string | `ready` | runtime | How the screenshot test waits before a shot: ready = until the chunks around the camera are loaded and drawn (tick-driven); fixed = the old fixed tick counts. |
 | `legacyconnector.shotRenderDistance` | int | `16` | runtime | Render distance in chunks of the screenshot test. |
 | `legacyconnector.shotScenario` | string | `unset` | runtime | Screenshot scenario name (control, title...); setting it also turns the memory log on. |
 | `legacyconnector.shotSeed` | long | `20241022` | runtime | World seed of the screenshot test. |
 | `legacyconnector.shotServer` | string | empty | runtime | host:port of a remote server the screenshot test joins. |
 | `legacyconnector.shotSkip` | string | empty | runtime | Comma list of mod ids or block/item ids the screenshot test leaves out. |
+| `legacyconnector.shotSound` | flag | `false` | runtime | Test clients (screenshot test) are muted from launch (every sound category at zero, for the session only); true keeps the game's sound settings. |
 | `legacyconnector.shotTour` | int | `6` | runtime | Number of stops of the terrain tour. |
 | `legacyconnector.shotWorldType` | string | empty | runtime | World type of the screenshot test world (empty = default). |
 | `legacyconnector.splashShots` | path | `unset` | loader | Directory the legacy-style early loading screen saves its frames to (screenshots of the splash). |
