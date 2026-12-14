@@ -143,11 +143,14 @@ public final class MiddleCompat {
         return canEquip(stack.getItem(), stack, slot, entity);
     }
 
-    /** {@code Item.getAttributeModifiers(EquipmentSlot, ItemStack)}: the modifiers of the stack's component for that slot. */
+    /** {@code Item.getAttributeModifiers(EquipmentSlot, ItemStack)}: dispatch the mod override without posting the stack's attribute event again. */
     public static Multimap<Attribute, AttributeModifier> getAttributeModifiers(Item item, EquipmentSlot slot, ItemStack stack) {
-        ImmutableMultimap.Builder<Attribute, AttributeModifier> out = ImmutableMultimap.builder();
-        stack.getAttributeModifiers().forEach(slot, (attribute, modifier) -> out.put(attribute.value(), modifier));
-        return out.build();
+        return item instanceof LegacyStackAttributeSource source ? source.getAttributeModifiers(slot, stack) : superAttributeModifiers(item, slot, stack);
+    }
+
+    /** Forge's default stack hook delegates to the slot-only hook; a super call must not enter the stack override or its event. */
+    public static Multimap<Attribute, AttributeModifier> superAttributeModifiers(Item item, EquipmentSlot slot, ItemStack stack) {
+        return item instanceof LegacyAttributeSource source ? source.getDefaultAttributeModifiers(slot) : EntityCompat.defaultAttributeModifiers(item, slot);
     }
 
     // ------------------------------------------------------------------ enchantment queries (registry lookups now)
