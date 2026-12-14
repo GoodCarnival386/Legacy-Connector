@@ -107,6 +107,7 @@ public final class Mc1201Migration {
         swapItemPredicateSuper(node, c);
         renameBusConstant(node);
         keepAbstractOnlyInMethods(node);
+        keepLayerReadOnlyInMethods(node, h);
         dropEmptySubscriber(node);
         c.current = node;
         for (MethodNode m : node.methods) {
@@ -499,6 +500,56 @@ public final class Mc1201Migration {
             if ((m.access & Opcodes.ACC_ABSTRACT) == 0 || m.visibleAnnotations == null || namesClientClass(m.desc)) continue;
             m.visibleAnnotations.removeIf(a -> a.desc.equals("Lnet/neoforged/api/distmarker/OnlyIn;"));
         }
+    }
+
+    /**
+     * A class that implements one of the layer's stand-ins for a vanilla type (an armor material: {@code LegacyArmorMaterial}) copied the old vanilla
+     * {@code @OnlyIn(CLIENT)} of methods the client alone called then ({@code ArmorMaterial.getName}). The layer reads them on both sides to build the
+     * 1.21.1 object, and the dist cleaner had removed them on a dedicated server (AbstractMethodError for every such armor). The marker goes from methods
+     * whose signature and code name no client class; any other method keeps it.
+     */
+    static void keepLayerReadOnlyInMethods(ClassNode node, Mc1201Hierarchy h) {
+        boolean marked = false;
+        for (MethodNode m : node.methods) if (clientOnly(m)) marked = true;
+        if (!marked || !reachesLayerType(node.name, h)) return;
+        for (MethodNode m : node.methods) {
+            if (!clientOnly(m) || (m.access & Opcodes.ACC_STATIC) != 0 || namesClientClass(m.desc) || usesClientClass(m)) continue;
+            m.visibleAnnotations.removeIf(a -> a.desc.equals("Lnet/neoforged/api/distmarker/OnlyIn;"));
+        }
+    }
+
+    private static boolean clientOnly(MethodNode m) {
+        return m.visibleAnnotations != null && m.visibleAnnotations.stream().anyMatch(a -> a.desc.equals("Lnet/neoforged/api/distmarker/OnlyIn;"));
+    }
+
+    private static boolean reachesLayerType(String name, Mc1201Hierarchy h) {
+        ArrayDeque<String> todo = new ArrayDeque<>(h.supers(name));
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        while (!todo.isEmpty()) {
+            String s = todo.poll();
+            if (s == null || !seen.add(s) || s.startsWith("java/")) continue;
+            if (s.startsWith("org/kylepitcock/legacyconnector/")) return true;
+            todo.addAll(h.supers(s));
+        }
+        return false;
+    }
+
+    private static boolean usesClientClass(MethodNode m) {
+        if (m.instructions == null) return false;
+        for (AbstractInsnNode in : m.instructions) {
+            String text = switch (in) {
+                case MethodInsnNode mi -> mi.owner + " " + mi.desc;
+                case FieldInsnNode fi -> fi.owner + " " + fi.desc;
+                case TypeInsnNode ti -> ti.desc;
+                case org.objectweb.asm.tree.InvokeDynamicInsnNode id -> id.desc + " " + java.util.Arrays.toString(id.bsmArgs);
+                case org.objectweb.asm.tree.LdcInsnNode ldc -> String.valueOf(ldc.cst);
+                default -> null;
+            };
+            if (text != null && (text.contains("net/minecraft/client/") || text.contains("net/neoforged/neoforge/client/") || text.contains("com/mojang/blaze3d/"))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** True when a method descriptor names a class only the client has (Minecraft's and NeoForge's client packages, Blaze3D). */
@@ -1387,9 +1438,11 @@ public final class Mc1201Migration {
     private static void addBridges(ClassNode node, Mc1201Hierarchy h, Mc1201Tables t, Counts c) {
         boolean isInterface = (node.access & Opcodes.ACC_INTERFACE) != 0;
         for (Bridge b : t.bridges) {
-            // A legacy recipe interface can supply the implementation to recipes in other jars.
-            // Bridge the default on its declaring interface so those recipes inherit it normally.
-            if (isInterface && !b.owner().equals(RECIPE)) continue;
+            // A mod interface can supply the implementation as a default method to classes in other jars (a recipe interface; an armor material
+            // interface whose default getDefenseForSlot calls the mod's own abstract method). Bridge the default on its declaring interface so those
+            // classes inherit it normally. Only for an interface that extends the row's owner (an interface owner then), and only plain bridges.
+            if (isInterface && !h.isSubclassOf(node.name, b.owner())) continue;
+            if (isInterface && !b.owner().equals(RECIPE) && b.ret() != null && (b.ret().startsWith("mark:") || b.ret().startsWith("self:"))) continue;
             if (isMobFinalizeSpawnBridge(b)
                     && (h.isSubclassOf(node.name, b.owner()) || h.reachesUnknown(node.name))
                     && h.hasNonSyntheticModDeclaration(node.name, b.newName(), b.newDesc())) {
@@ -1402,7 +1455,7 @@ public final class Mc1201Migration {
             }
             MethodNode old = declared(node, b.oldName(), b.oldDesc());
             if (old == null || (old.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT)) != 0) continue;
-            if (isInterface && ((old.access & Opcodes.ACC_PUBLIC) == 0 || !h.isSubclassOf(node.name, RECIPE))) continue;
+            if (isInterface && (old.access & Opcodes.ACC_PUBLIC) == 0) continue;
             if (b.ret() != null && (b.ret().startsWith("mark:") || b.ret().startsWith("self:"))) {
                 if (!h.isSubclassOf(node.name, b.owner()) && !h.reachesUnknown(node.name)) continue;
                 viaInterface(node, old, b);
