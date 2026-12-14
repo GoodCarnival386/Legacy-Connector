@@ -58,6 +58,11 @@ below). Cold first run of the pack mode (new game folder, empty shared cache, th
 - Screenshots looked at by eye (Mekanism block showcase, Mekanism item page): the same framing, lighting, HUD and inventory as before. Before
   the id-order change the two runs had shown different samples, so a pixel comparison of old and new shots is not possible.
 
+- A warm run with the old fixed waits (`PACE=fixed`, same build) took 783 s: 3.95 s per block shot and 2.31 s per item page, so the waits
+  alone account for about 330 s of the run. It showed exactly the same 63 block showcases as the ready-paced run before it, and the Mekanism
+  showcase looks the same under both paces. Only the held item and items dropped on the ground differ, because the kept world collects them
+  across runs.
+
 ## Found on the way (not fixed here)
 
 - Hyperbox (1.20.1) fails to construct in this game folder: `commoble.infiniverse.api.UnregisterDimensionEvent` is missing because Ars
@@ -71,6 +76,5 @@ below). Cold first run of the pack mode (new game folder, empty shared cache, th
 
 - Only on Windows, one pack, without the performance mods; the terrain tour (`TOUR` > 0), entity, village and GUI scenarios still use their old
   fixed waits and were not timed.
-- `PACE=fixed` was not run again to separate the pacing gain from the recipe and reload fixes; the per-shot times above are the pacing.
 - The Dank Storage / LaserIO / Corail Woodcutter recipes now parse and sync; using them in game (crafting the Dank upgrade, the woodcutter)
   was not tried.
