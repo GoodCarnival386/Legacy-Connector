@@ -269,4 +269,20 @@ class Mc1201TablesAuditTest {
         }
         assertTrue(bad.isEmpty(), "mc-calls.tsv helper rows without a helper method of the descriptor the rewrite calls:\n" + String.join("\n", bad));
     }
+
+    /** The loader's list of the layer's abstract facade events (Subscribers1201) is every facade event class declared abstract. */
+    @Test
+    void theLayersAbstractEventsAreAllListed() throws java.io.IOException {
+        Path facade = SRC.resolve("legacyconnector/v1_20_1");
+        java.util.regex.Pattern decl = java.util.regex.Pattern.compile("(?m)^public abstract class (\\w+) extends (?:net\\.neoforged\\.bus\\.api\\.)?Event\\b");
+        java.util.Set<String> found = new java.util.TreeSet<>();
+        try (var files = java.nio.file.Files.walk(facade)) {
+            for (Path f : (Iterable<Path>) files.filter(x -> x.toString().endsWith(".java"))::iterator) {
+                var m = decl.matcher(java.nio.file.Files.readString(f));
+                if (m.find()) found.add(SRC.relativize(f).toString().replace('\\', '/').replaceAll("\\.java$", ""));
+            }
+        }
+        assertTrue(!found.isEmpty(), "no abstract facade event found under " + facade);
+        org.junit.jupiter.api.Assertions.assertEquals(found, new java.util.TreeSet<>(Subscribers1201.LAYER_ABSTRACT_EVENTS));
+    }
 }

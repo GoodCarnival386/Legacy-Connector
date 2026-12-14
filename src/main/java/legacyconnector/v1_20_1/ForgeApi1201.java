@@ -535,6 +535,12 @@ public final class ForgeApi1201 {
                 registerEachMethod(bus, target);
                 return;
             }
+            // Forge's register(Class) took the class's static handlers and ignored its instance ones (Apotheosis registers its client module class, whose
+            // handlers are instance methods it never meant for that call); NeoForge refuses the class. registerEachMethod keeps Forge's choice: statics only.
+            if (message != null && message.contains("to be static")) {
+                registerEachMethod(bus, target);
+                return;
+            }
             // Forge also registered the @SubscribeEvent methods a superclass declares (Cyclops Core mods extend ModBase); NeoForge refuses the object
             if (message != null && message.contains("however its supertype")) {
                 registerEachMethod(bus, target);
@@ -663,9 +669,11 @@ public final class ForgeApi1201 {
     public static java.util.List<Class<? extends net.neoforged.bus.api.Event>> concreteEvents(Class<? extends net.neoforged.bus.api.Event> abstractType) {
         return CONCRETE.computeIfAbsent(abstractType, base -> {
             java.util.List<Class<? extends net.neoforged.bus.api.Event>> out = new java.util.ArrayList<>();
+            // the base's own package too: the layer's abstract facade events (TickEvent, RenderGuiOverlayEvent) keep their subclasses beside them
+            String own = base.getPackageName().replace('.', '/') + "/";
             try {
                 for (String n : classNames(base)) {
-                    if (!n.endsWith(".class") || !n.startsWith("net/neoforged/neoforge/event/") && !n.startsWith("net/neoforged/neoforge/client/event/")) continue;
+                    if (!n.endsWith(".class") || !n.startsWith("net/neoforged/neoforge/event/") && !n.startsWith("net/neoforged/neoforge/client/event/") && !n.startsWith(own)) continue;
                     String cn = n.substring(0, n.length() - 6).replace('/', '.');
                     try {
                         Class<?> c = Class.forName(cn, false, base.getClassLoader());
@@ -740,7 +748,10 @@ public final class ForgeApi1201 {
                     throw new IllegalStateException(ex);
                 }
             };
-            where.addListener(sub.priority(), sub.receiveCanceled(), (Class) eventType, (java.util.function.Consumer) listener);
+            // Forge delivered every subclass's event to a listener of an abstract one (BlockUI's RenderGuiOverlayEvent handler); NeoForge refuses the type
+            java.util.List<Class<? extends net.neoforged.bus.api.Event>> types = java.lang.reflect.Modifier.isAbstract(eventType.getModifiers())
+                    ? concreteEvents(eventType) : java.util.List.of(eventType);
+            for (Class<? extends net.neoforged.bus.api.Event> t : types) where.addListener(sub.priority(), sub.receiveCanceled(), (Class) t, (java.util.function.Consumer) listener);
             if (modEvent) ROUTED.computeIfAbsent(target, k -> new java.util.ArrayList<>()).add(listener);
         }
     }
