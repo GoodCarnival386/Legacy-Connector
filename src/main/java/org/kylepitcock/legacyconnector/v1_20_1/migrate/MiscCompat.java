@@ -104,8 +104,13 @@ public final class MiscCompat {
         entity.igniteForSeconds(seconds);
     }
 
+    /**
+     * 1.20.1's {@code Item.getMaxDamage()}: the durability the item was built with, read from its own default components. Not through an
+     * {@code ItemStack}: mods that hook {@code ItemStack.getMaxDamage} and call this from the hook (per-stack durability built on the item's) would loop.
+     */
     public static int getMaxDamage(Item item) {
-        return item.getDefaultInstance().getMaxDamage();
+        // The old no-arg getter read the item field without invoking stack-level overrides.
+        return item.components().getOrDefault(net.minecraft.core.component.DataComponents.MAX_DAMAGE, 0);
     }
 
     public static net.minecraft.world.phys.AABB newAabb(BlockPos a, BlockPos b) {
@@ -533,6 +538,16 @@ public final class MiscCompat {
         VertexCompat.unsetDefaultColor(consumer);
     }
 
+    private static final net.minecraft.commands.CacheableFunction NO_FUNCTION = new net.minecraft.commands.CacheableFunction(null);
+
+    /**
+     * {@code CommandFunction.CacheableFunction.NONE} (1.20.1) is gone in 1.21.1: it was a function without an id. A mod's own recipe
+     * serializers use it as the "no function" value and call {@code get} on it later, so reading it must not give null.
+     */
+    public static net.minecraft.commands.CacheableFunction noCacheableFunction() {
+        return NO_FUNCTION;
+    }
+
     // SpawnPlacements.Type became SpawnPlacementType with its constants in SpawnPlacementTypes
     public static net.minecraft.world.entity.SpawnPlacementType spawnOnGround() {
         return net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND;
@@ -565,8 +580,17 @@ public final class MiscCompat {
         return net.minecraft.world.entity.SpawnPlacementTypes.NO_RESTRICTIONS;
     }
 
-    /** {@code LivingEntity.getMobType()}, answered from the entity type tags that replaced {@code MobType}. */
+    /** {@code LivingEntity.getMobType()}: a mod entity's own override, else the entity type tags that replaced {@code MobType}. */
     public static LegacyMobType getMobType(LivingEntity entity) {
+        if (entity instanceof LegacyMobTypeSource source) {
+            LegacyMobType own = source.getMobType();
+            if (own != null) return own;
+        }
+        return superMobType(entity);
+    }
+
+    /** {@code super.getMobType()} in a mod override: the tags only (the override itself must not run again). */
+    public static LegacyMobType superMobType(LivingEntity entity) {
         net.minecraft.world.entity.EntityType<?> type = entity.getType();
         if (type.is(net.minecraft.tags.EntityTypeTags.UNDEAD)) return LegacyMobType.UNDEAD;
         if (type.is(net.minecraft.tags.EntityTypeTags.ARTHROPOD)) return LegacyMobType.ARTHROPOD;
@@ -600,6 +624,10 @@ public final class MiscCompat {
         return registerLate(registry, ResourceLocation.parse(name), value);
     }
 
+    public static <V, T extends V> T registerLate(net.minecraft.core.Registry<V> registry, net.minecraft.resources.ResourceKey<V> key, T value) {
+        return registerLate(registry, key.location(), value);
+    }
+
     /** A 1.20.1 state's values ({@code ImmutableMap}) as the map a 1.21.1 state is built with (custom {@code BlockState}/{@code FluidState} constructors). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap stateValueMap(com.google.common.collect.ImmutableMap values) {
@@ -610,6 +638,46 @@ public final class MiscCompat {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static com.google.common.collect.ImmutableMap immutableStateValues(it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap values) {
         return values == null ? null : com.google.common.collect.ImmutableMap.copyOf((java.util.Map) values);
+    }
+
+    private static volatile java.lang.reflect.Field propertiesMapColor;
+
+    /**
+     * {@code BlockBehaviour.Properties.copy(block)} (1.21.1 {@code ofFullCopy}): the copy also takes the source's map color function, and in 1.21.1 some
+     * vanilla blocks that had a plain color in 1.20.1 read their own {@code waterlogged} state for it (the barrier became waterloggable). On a mod block
+     * without that property every state then fails to build ("Cannot get property ... waterlogged"). The copied function is kept; a state it cannot read gets
+     * the color of the source's default state, which is what the 1.20.1 copy gave.
+     */
+    @SuppressWarnings("unchecked")
+    public static net.minecraft.world.level.block.state.BlockBehaviour.Properties copyProperties(net.minecraft.world.level.block.state.BlockBehaviour source) {
+        net.minecraft.world.level.block.state.BlockBehaviour.Properties props = net.minecraft.world.level.block.state.BlockBehaviour.Properties.ofFullCopy(source);
+        java.util.function.Function<net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.material.MapColor> copied;
+        try {
+            java.lang.reflect.Field field = propertiesMapColor;
+            if (field == null) {
+                field = net.minecraft.world.level.block.state.BlockBehaviour.Properties.class.getDeclaredField("mapColor");
+                field.setAccessible(true);
+                propertiesMapColor = field;
+            }
+            copied = (java.util.function.Function<net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.material.MapColor>) field.get(props);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return props;   // the copy as it is
+        }
+        if (copied == null || !(source instanceof net.minecraft.world.level.block.Block block)) return props;
+        net.minecraft.world.level.material.MapColor fallback;
+        try {
+            fallback = copied.apply(block.defaultBlockState());
+        } catch (RuntimeException e) {
+            fallback = net.minecraft.world.level.material.MapColor.NONE;
+        }
+        net.minecraft.world.level.material.MapColor plain = fallback;
+        return props.mapColor(state -> {
+            try {
+                return copied.apply(state);
+            } catch (IllegalArgumentException e) {   // a property of the source block that this block does not have
+                return plain;
+            }
+        });
     }
 
     private static volatile java.lang.reflect.Field locationBlock;
@@ -955,7 +1023,8 @@ public final class MiscCompat {
 
     /** {@code MobEffectInstance.save(CompoundTag)}: writes the effect into the tag and returns it (1.21.1 encodes with a codec). */
     public static CompoundTag saveEffect(net.minecraft.world.effect.MobEffectInstance effect, CompoundTag tag) {
-        Tag saved = effect.save();
+        // the base class's own save(): its codec (a call to effect.save() would reach a subclass bridge for the mod's save(CompoundTag), which calls super.save)
+        Tag saved = net.minecraft.world.effect.MobEffectInstance.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, effect).getOrThrow();
         if (saved instanceof CompoundTag c) tag.merge(c);
         return tag;
     }
@@ -994,8 +1063,13 @@ public final class MiscCompat {
         return entity.canChangeDimensions(entity.level(), entity.level());
     }
 
-    /** {@code Entity.getMyRidingOffset()}: replaced by the vehicle's attachment points; no offset here. */
+    /** {@code Entity.getMyRidingOffset()}: a mod entity's override (it feeds the vehicle attachment point), else none (the attachment points replaced it). */
     public static double myRidingOffset(Entity entity) {
+        return entity instanceof LegacyMyRidingOffsetSource source ? source.getMyRidingOffset() : 0.0D;
+    }
+
+    /** {@code super.getMyRidingOffset()} in a mod override. */
+    public static double superMyRidingOffset(Entity entity) {
         return 0.0D;
     }
 
@@ -1021,5 +1095,9 @@ public final class MiscCompat {
     public static net.minecraft.nbt.CompoundTag serializeCapsHandle(java.lang.invoke.MethodHandle handle, Object provider) throws Throwable {
         if (provider instanceof legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.CapabilityProvider<?> cp) return (net.minecraft.nbt.CompoundTag) handle.invoke(cp);
         return null;
+    }
+    /** A library mixin accessor {@code getEntityRenderDispatcher()} that is applied to Minecraft: the Minecraft member itself. */
+    public static net.minecraft.client.renderer.entity.EntityRenderDispatcher minecraftEntityRenderDispatcher(Object minecraft) {
+        return net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher();
     }
 }

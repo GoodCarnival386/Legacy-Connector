@@ -34,8 +34,25 @@ public final class CommandBridge1710 {
     public static void register(net.minecraft.server.MinecraftServer server, ICommand command) {
         ensureListener();
         REGISTERED.add(command);
+        declarePermission(command);
         addTo(server.getCommands().getDispatcher(), command);
         for (var p : server.getPlayerList().getPlayers()) server.getCommands().sendCommands(p);
+    }
+
+    /** The native permission node of a command ({@code <modid>.command.<name>}; default: the command's own check). */
+    private static void declarePermission(ICommand command) {
+        try {
+            org.kylepitcock.legacyconnector.core.permission.NativePermissions.declare(nodeOf(command), "Use the legacy command /" + command.getCommandName(),
+                    player -> command.canCommandSenderUseCommand(sender(player.createCommandSourceStack())));
+        } catch (RuntimeException | LinkageError e) {
+            LoggerFactory.getLogger("LegacyConnector/Commands").debug("No permission node for /{}", command, e);
+        }
+    }
+
+    static String nodeOf(ICommand command) {
+        var owner = org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts.ownerOf(command.getClass());
+        return org.kylepitcock.legacyconnector.core.permission.NativePermissions.nodeName(owner == null ? "legacyconnector" : owner.legacyId,
+                "command." + command.getCommandName());
     }
 
     private static void addTo(com.mojang.brigadier.CommandDispatcher<CommandSourceStack> dispatcher, ICommand command) {
@@ -125,6 +142,11 @@ public final class CommandBridge1710 {
      */
     private static boolean canUse(CommandSourceStack src, ICommand command) {
         try {
+            // a permission mod (LuckPerms, FTB Ranks) decides for real players; without one the node's default is this same legacy check
+            if (src.getEntity() instanceof ServerPlayer player) {
+                Boolean native_ = org.kylepitcock.legacyconnector.core.permission.NativePermissions.query(player, nodeOf(command));
+                if (native_ != null) return native_;
+            }
             return command.canCommandSenderUseCommand(sender(src));
         } catch (RuntimeException | LinkageError e) {
             if (REPORTED.add(command.getCommandName()))

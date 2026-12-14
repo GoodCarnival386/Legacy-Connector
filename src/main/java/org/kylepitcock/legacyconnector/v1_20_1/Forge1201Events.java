@@ -40,6 +40,8 @@ final class Forge1201Events {
     }
 
     static void init() {
+        // a mod item's 1.20.1 getDefaultAttributeModifiers(slot) override replaces the attribute component its prototype got from the old constructors
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, org.kylepitcock.legacyconnector.v1_20_1.migrate.OverrideHooks1201::onItemAttributes);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Forge1201Events::onIncomingDamage);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Forge1201Events::onDamagePre);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Forge1201Events::onEntityTick);

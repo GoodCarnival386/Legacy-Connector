@@ -45,12 +45,16 @@ public enum LoaderFlags {
     /** false: references to missing 1.21.1 symbols fail at link time instead of becoming stand-ins (wins over the config key). */
     FORGE1201_SOFTLINK("legacyconnector.forge1201.softlink", Type.STRING, "true", Category.COMPAT, "false: references to missing 1.21.1 symbols fail at link time instead of becoming stand-ins (wins over the config key)."),
     /** true or false: 1.2.5 hosting on or off, wins over the config key. */
+    MC1112("legacyconnector.mc1112", Type.STRING, "unset", Category.COMPAT, "true or false: 1.11.2 source-version handling on or off (off: such jars are translated as plain 1.12.2), wins over the config key."),
+    /** true or false: 1.7.2 hosting on or off, wins over the config key. */
+    MC172("legacyconnector.mc172", Type.STRING, "unset", Category.COMPAT, "true or false: 1.7.2 hosting on or off, wins over the config key."),
     MC125("legacyconnector.mc125", Type.STRING, "unset", Category.COMPAT, "true or false: 1.2.5 hosting on or off, wins over the config key."),
     /** true or false: side-by-side library versions on or off, wins over the config key. */
     SIDE_BY_SIDE_LIBRARIES("legacyconnector.sideBySideLibraries", Type.STRING, "unset", Category.COMPAT, "true or false: side-by-side library versions on or off, wins over the config key."),
     /** Directory of a translation cache shared by several game directories or worktrees (read through on a local miss, published to after a translation); env LEGACYCONNECTOR_SHARED_CACHE is the fallback. */
     SHARED_CACHE("legacyconnector.sharedCache", Type.PATH, "unset", Category.PERF, "Directory of a translation cache shared by several game directories or worktrees (read through on a local miss, published to after a translation); env LEGACYCONNECTOR_SHARED_CACHE is the fallback."),
     /** Threads translating jars at once (0 = automatic). */
+    TRANSLATION_DEPS("legacyconnector.translationDeps", Type.TOGGLE, "true", Category.PERF, "Cached 1.20.1 translations are kept per mod: each records which classes of the other mods (and of the native 1.21.1 mods) it looked up, and is reused while those answers stay the same, so adding or removing a mod re-translates only the mods that used it. false keys every translation on the whole mod set again."),
     TRANSLATION_THREADS("legacyconnector.translationThreads", Type.INT, "0", Category.PERF, "Threads translating jars at once (0 = automatic: the cores but two, one per 768 MB of heap, at most 10; the largest jars start first)."),
     /** Vanilla client jar of a legacy version (key written with the version without dots, for example vanilla1122); default: config coremods.vanillaJar or the launcher's copy. */
     VANILLA_JAR("legacyconnector.vanilla<mc>", Type.PATH, "unset", Category.COMPAT, "Vanilla client jar of a legacy version (key written with the version without dots, for example vanilla1122); default: config coremods.vanillaJar or the launcher's copy."),

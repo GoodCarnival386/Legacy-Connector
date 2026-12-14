@@ -89,6 +89,15 @@ public class ShapedOreRecipe implements IRecipe {
         return out;
     }
 
+    /** The grid width and height Forge kept in private fields (NEI read them by reflection to lay a shaped ore recipe out). */
+    public int mcc$width() {
+        return width;
+    }
+
+    public int mcc$height() {
+        return height;
+    }
+
     public static Object[] getInput(ShapedOreRecipe recipe) {
         return recipe.getInput();
     }

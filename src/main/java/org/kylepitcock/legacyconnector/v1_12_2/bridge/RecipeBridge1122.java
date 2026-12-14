@@ -349,6 +349,7 @@ public final class RecipeBridge1122 {
         for (var e : tags.entrySet()) {
             var tag = OreDictBridge.tagFor(e.getKey());
             items.add(tag.toString(), e.getValue());
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.RecipeBridge.addFoodKind(items, e.getKey(), e.getValue());
             if (tags.get(e.getKey()).isEmpty()) items.tags().computeIfAbsent(tag.toString(), k -> new LinkedHashSet<>());
             if (!org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockTagMirror.mirrored(tag) || tag.toString().startsWith("c:ores")) continue;
             if (itemsOfBlock == null) itemsOfBlock = itemsOfBlocks();
@@ -375,20 +376,6 @@ public final class RecipeBridge1122 {
     }
 
     private static void writeTag(Map<String, Supplier<byte[]>> out, String kind, String tagName, Set<String> ids) {
-        var tag = net.minecraft.resources.ResourceLocation.parse(tagName);
-        {
-            JsonObject json = new JsonObject();
-            json.addProperty("replace", false);
-            JsonArray values = new JsonArray();
-            for (String id : ids) {
-                JsonObject v = new JsonObject();
-                v.addProperty("id", id);
-                v.addProperty("required", false);
-                values.add(v);
-            }
-            json.add("values", values);
-            byte[] bytes = GSON.toJson(json).getBytes(StandardCharsets.UTF_8);
-            out.merge("data/" + tag.getNamespace() + "/tags/" + kind + "/" + tag.getPath() + ".json", () -> bytes, (a, b) -> a);
-        }
+        org.kylepitcock.legacyconnector.core.tags.TagFiles.add(out, kind, tagName, ids);
     }
 }

@@ -100,11 +100,19 @@ public final class HolderCompat {
 
     /** A 1.20.1 modifier is identified by a UUID and a name; 1.21.1 by a resource location: the UUID keeps it unique. */
     public static ResourceLocation modifierId(UUID uuid) {
+        // the two vanilla base modifiers keep the vanilla ids: the tooltip shows them as the green "+x" lines (and "attack damage" of the weapon)
+        if (uuid.equals(EntityCompat.baseAttackDamageUuid())) return net.minecraft.world.item.Item.BASE_ATTACK_DAMAGE_ID;
+        if (uuid.equals(EntityCompat.baseAttackSpeedUuid())) return net.minecraft.world.item.Item.BASE_ATTACK_SPEED_ID;
         return ResourceLocation.fromNamespaceAndPath("legacyconnector", "modifier/" + uuid);
     }
 
     /** The resource location of a 1.20.1 modifier given as a UUID string (anything that is not a valid path character is replaced). */
     public static ResourceLocation modifierId(String uuid) {
+        try {
+            return modifierId(UUID.fromString(uuid));
+        } catch (IllegalArgumentException notAUuid) {
+            // fall through: the string is used as it is
+        }
         StringBuilder sb = new StringBuilder();
         for (char c : uuid.toLowerCase(java.util.Locale.ROOT).toCharArray()) sb.append(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '_' || c == '-' || c == '.' ? c : '_');
         return ResourceLocation.fromNamespaceAndPath("legacyconnector", "modifier/" + sb);
@@ -113,6 +121,8 @@ public final class HolderCompat {
     /** 1.20.1 {@code MobEffect.addAttributeModifier(Attribute, String uuid, double, Operation)}: the attribute is a holder and the id a resource location now. */
     public static net.minecraft.world.effect.MobEffect addEffectModifier(net.minecraft.world.effect.MobEffect effect, Attribute attribute, String uuid,
             double amount, AttributeModifier.Operation op) {
+        // 1.20.1 AttackDamageMobEffect ignored the amount: its modifiers were worth multiplier * (amplifier + 1)
+        if (effect instanceof LegacyAttackDamageMobEffect a) amount = a.legacyModifierAmount();
         return effect.addAttributeModifier(holder(attribute), modifierId(uuid), amount, op);
     }
 

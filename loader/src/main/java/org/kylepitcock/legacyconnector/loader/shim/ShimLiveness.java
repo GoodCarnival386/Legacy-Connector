@@ -34,6 +34,8 @@ public final class ShimLiveness {
     public final Map<String, String> stubs = new HashMap<>();
     public final Map<String, Character> fieldWrite = new HashMap<>();
     public final Map<String, Character> fieldRead = new HashMap<>();
+    /** Shim classes constructed by some other class (the layer posts them); a facade event not in here is never posted. */
+    public final java.util.Set<String> built = new java.util.TreeSet<>();
     public int classes;
     public int methods;
 
@@ -75,6 +77,7 @@ public final class ShimLiveness {
         for (var e : new TreeMap<>(stubs).entrySet()) w.write("K " + e.getValue() + " " + e.getKey() + "\n");
         for (var e : new TreeMap<>(fieldWrite).entrySet()) w.write("FW " + e.getValue() + " " + e.getKey() + "\n");
         for (var e : new TreeMap<>(fieldRead).entrySet()) w.write("FR " + e.getValue() + " " + e.getKey() + "\n");
+        for (String b : built) w.write("B - " + b + "\n");
         w.flush();
     }
 
@@ -89,6 +92,7 @@ public final class ShimLiveness {
                     case "M" -> l.methodTier.put(p[2], p[1].charAt(0));
                     case "K" -> l.stubs.put(p[2], p[1]);
                     case "FW" -> l.fieldWrite.put(p[2], p[1].charAt(0));
+                    case "B" -> l.built.add(p[2]);
                     case "FR" -> l.fieldRead.put(p[2], p[1].charAt(0));
                     default -> throw new IOException("Bad shim liveness line: " + line);
                 }

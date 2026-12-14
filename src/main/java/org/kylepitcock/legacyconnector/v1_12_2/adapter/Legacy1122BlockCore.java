@@ -114,7 +114,6 @@ public final class Legacy1122BlockCore {
     private final boolean renderType;
     private final boolean lightOpacity;
     private final boolean slipperiness;
-    private final boolean fillsWithRain;
     private final boolean dropsList;
     /** The mod overrides dropBlockAsItemWithChance (a crop's rare extra seed is spawned there, not in getDrops). */
     private final boolean dropWithChance;
@@ -125,6 +124,10 @@ public final class Legacy1122BlockCore {
     private final boolean flammable;
     private final boolean sustainsPlants;
     private final boolean customExplosion;
+    private final boolean redstoneConnect;
+    private final boolean explosionDrops;
+    private final boolean customRotate;
+    private final boolean rainFill;
     private final boolean enchantBonus;
     private final boolean entityDestroy;
     private final boolean pathNode;
@@ -186,7 +189,6 @@ public final class Legacy1122BlockCore {
         this.lightValue = overrides(legacy, "getLightValue", S, A, P);
         this.renderType = overrides(legacy, "getRenderType", S);
         this.lightOpacity = overrides(legacy, "getLightOpacity", S, A, P);
-        this.fillsWithRain = overrides(legacy, "fillWithRain", W, P);
         this.slipperiness = overrides(legacy, "getSlipperiness", S, A, P, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class);
         this.dropWithChance = overrides(legacy, "dropBlockAsItemWithChance", W, P, S, float.class, int.class);
         this.dropsList = overrides(legacy, "getDrops", legacyconnector.v1_12_2.net.minecraft.util.NonNullList.class, A, P, S, int.class)
@@ -204,6 +206,10 @@ public final class Legacy1122BlockCore {
         this.flammable = overrides(legacy, "isFlammable", A, P, EnumFacing.class);
         this.sustainsPlants = overrides(legacy, "canSustainPlant", S, A, P, EnumFacing.class, legacyconnector.v1_12_2.net.minecraftforge.common.IPlantable.class);
         this.customExplosion = overrides(legacy, "onBlockExploded", W, P, legacyconnector.v1_12_2.net.minecraft.world.Explosion.class);
+        this.redstoneConnect = overrides(legacy, "canConnectRedstone", S, A, P, EnumFacing.class);
+        this.explosionDrops = overrides(legacy, "canDropFromExplosion", legacyconnector.v1_12_2.net.minecraft.world.Explosion.class);
+        this.customRotate = overrides(legacy, "rotateBlock", W, P, EnumFacing.class);
+        this.rainFill = overrides(legacy, "fillWithRain", W, P);
         this.enchantBonus = overrides(legacy, "getEnchantPowerBonus", W, P);
         this.entityDestroy = overrides(legacy, "canEntityDestroy", S, A, P, E);
         this.pathNode = overrides(legacy, "getAiPathNodeType", S, A, P) || overrides(legacy, "getAiPathNodeType", S, A, P, legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving.class)
@@ -360,18 +366,6 @@ public final class Legacy1122BlockCore {
             Stacks1122.flushViews();
         }
         return done ? ItemInteractionResult.sidedSuccess(level.isClientSide) : ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
-    }
-
-    /** 1.12.2's world ticks called {@code fillWithRain} on the top block of a random spot of each chunk while it rained there (cauldrons, rain barrels). */
-    @HostOverride
-    public void handlePrecipitation(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.biome.Biome.Precipitation precipitation) {
-        host.mcc$super$handlePrecipitation(state, level, pos, precipitation);
-        if (precipitation != net.minecraft.world.level.biome.Biome.Precipitation.RAIN || !fillsWithRain) return;
-        try {
-            legacy.fillWithRain(world(level), pos(pos));
-        } catch (RuntimeException | LinkageError e) {
-            LegacyCall.failed("handlePrecipitation", legacy, e, null);
-        }
     }
 
     @HostOverride
@@ -1172,6 +1166,75 @@ public final class Legacy1122BlockCore {
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("onBlockExploded", legacy, e, null);
             host.mcc$super$onBlockExploded(state, level, pos, explosion);
+        }
+    }
+
+    /** Forge's {@code canDropFromExplosion}: whether the exploded block drops its items. */
+    @HostOverride
+    public boolean canDropFromExplosion(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        if (!explosionDrops || !(level instanceof Level l)) return host.mcc$super$canDropFromExplosion(state, level, pos, explosion);
+        try {
+            World world = world(l);
+            var center = explosion.center();
+            var source = explosion.getDirectSourceEntity();
+            return legacy.canDropFromExplosion(new legacyconnector.v1_12_2.net.minecraft.world.Explosion(world, source == null ? null : entity(source), center.x,
+                    center.y, center.z, explosion.radius(), false, true));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("canDropFromExplosion", legacy, e, null);
+            failure("canDropFromExplosion", e);
+            return host.mcc$super$canDropFromExplosion(state, level, pos, explosion);
+        }
+    }
+
+    /** Forge's {@code canConnectRedstone}: whether redstone dust connects to the block from that side (null: the diagonal checks above and below). */
+    @HostOverride
+    public boolean canConnectRedstone(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, @javax.annotation.Nullable net.minecraft.core.Direction direction) {
+        if (!redstoneConnect) return host.mcc$super$canConnectRedstone(state, level, pos, direction);
+        try {
+            return legacy.canConnectRedstone(state(state), WorldBridge1122.access(level), pos(pos), facing(direction));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("canConnectRedstone", legacy, e, null);
+            failure("canConnectRedstone", e);
+            return host.mcc$super$canConnectRedstone(state, level, pos, direction);
+        }
+    }
+
+    /** Forge's {@code rotateBlock} for a modern wrench or rotation request: a quarter turn about the vertical axis, done by the mod's own code. */
+    @HostOverride
+    public BlockState rotate(BlockState state, LevelAccessor level, BlockPos pos, net.minecraft.world.level.block.Rotation rotation) {
+        // rotate() is a query in the modern game (structure templates, schematics, Create contraptions and Sable ships ask it of virtual levels and of
+        // states that are not at pos); the legacy method mutates the world. Run it only for the real server world, on its thread, for the state that
+        // stands at pos; anything else gets the pure property rotation.
+        if (!customRotate || rotation == net.minecraft.world.level.block.Rotation.NONE || level == null || level.getClass() != ServerLevel.class
+                || !((ServerLevel) level).getServer().isSameThread() || ((ServerLevel) level).getBlockState(pos) != state) {
+            return host.mcc$super$rotate(state, level, pos, rotation);
+        }
+        Level l = (Level) level;
+        try {
+            World w = world(l);
+            EnumFacing axis = facing(rotation == net.minecraft.world.level.block.Rotation.COUNTERCLOCKWISE_90 ? net.minecraft.core.Direction.DOWN : net.minecraft.core.Direction.UP);
+            boolean turned = legacy.rotateBlock(w, pos(pos), axis);
+            if (turned && rotation == net.minecraft.world.level.block.Rotation.CLOCKWISE_180) legacy.rotateBlock(w, pos(pos), axis);
+            return turned ? l.getBlockState(pos) : state;
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("rotateBlock", legacy, e, null);
+            failure("rotateBlock", e);
+            return state;
+        }
+    }
+
+    /** Forge's {@code fillWithRain}: rain falling on the block (a mod's cauldron or barrel fills). */
+    @HostOverride
+    public void handlePrecipitation(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.biome.Biome.Precipitation precipitation) {
+        if (!rainFill || precipitation != net.minecraft.world.level.biome.Biome.Precipitation.RAIN) {
+            host.mcc$super$handlePrecipitation(state, level, pos, precipitation);
+            return;
+        }
+        try {
+            legacy.fillWithRain(world(level), pos(pos));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("fillWithRain", legacy, e, null);
+            failure("fillWithRain", e);
         }
     }
 

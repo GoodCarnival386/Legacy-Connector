@@ -116,8 +116,49 @@ public final class EventBridge1710 {
         return bus.mcc$hasListeners(type);
     }
 
+    private static final java.util.Map<net.minecraft.world.level.Level, java.util.Set<Long>> EARLY = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    private static boolean consumeEarly(net.minecraft.world.level.Level level, long pos) {
+        java.util.Set<Long> set = EARLY.get(level);
+        return set != null && set.remove(pos);
+    }
+
+    /**
+     * 1.7.10 populated a chunk after it was loaded: ChunkEvent.Load (a mod registers the chunk in its own storage there) preceded the
+     * decoration of the chunk and its neighbours. The modern game posts it only when the chunk is promoted to a full chunk, after its
+     * features; so before a chunk of a generation region is decorated the legacy Load goes out for it and the region's neighbours that are
+     * still being generated, and the modern event of those chunks is not forwarded a second time.
+     */
+    public static void earlyLoad(net.minecraft.world.level.WorldGenLevel region, int cx, int cz) {
+        if ("false".equals(org.kylepitcock.legacyconnector.core.flags.Flags.EARLY_CHUNK_LOAD.get()) || !wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkEvent.Load.class)) return;
+        var level = region.getLevel();
+        java.util.Set<Long> set = EARLY.computeIfAbsent(level, k -> java.util.concurrent.ConcurrentHashMap.newKeySet());
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                int x = cx + dx, z = cz + dz;
+                net.minecraft.world.level.chunk.ChunkAccess access;
+                try {
+                    if (!region.hasChunk(x, z)) continue;
+                    access = region.getChunk(x, z, net.minecraft.world.level.chunk.status.ChunkStatus.EMPTY, false);
+                } catch (RuntimeException ex) {
+                    continue;
+                }
+                if (access == null || access instanceof net.minecraft.world.level.chunk.LevelChunk) continue;
+                if (!set.add(net.minecraft.world.level.ChunkPos.asLong(x, z))) continue;
+                var event = new legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkEvent.Load(new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(World.mcc$wrap(level), access));
+                legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest.MCC_CHUNK_LOADING.set(Boolean.TRUE);
+                try {
+                    TerrainEvents1710.exclusive(() -> forge().post(event));
+                } finally {
+                    legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest.MCC_CHUNK_LOADING.set(Boolean.FALSE);
+                }
+            }
+        }
+    }
+
     public static void register(IEventBus gameBus) {
         CustomItemEntities1710.register(gameBus);
+        DeferredGenWrites.install();
         // the legacy ore names learn the modern ore blocks once the tags are there
         gameBus.addListener(net.neoforged.bus.api.EventPriority.LOW,
                 (net.neoforged.neoforge.event.TagsUpdatedEvent e) -> OreDictBridge.publishModernOres());
@@ -126,6 +167,7 @@ public final class EventBridge1710 {
         // before anything else reads the ore dictionary with the new tags
         gameBus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,
                 (net.neoforged.neoforge.event.TagsUpdatedEvent e) -> OreDictBridge.tagsChanged());
+        DimensionHooks1710.register(gameBus);
         // ---- FML bus: ticks
         gameBus.addListener((ServerTickEvent.Pre e) -> {
             if (wants(fml(), TickEvent.ServerTickEvent.class)) fml().post(new TickEvent.ServerTickEvent(TickEvent.Phase.START));
@@ -493,6 +535,7 @@ public final class EventBridge1710 {
         });
         gameBus.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Load e) -> {
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkEvent.Load.class) || !(e.getLevel() instanceof net.minecraft.world.level.Level level)) return;
+            if (consumeEarly(level, e.getChunk().getPos().toLong())) return; // posted before this chunk's decoration (earlyLoad)
             // the chunk is not fetchable yet while its load event runs: chest views must not fill loot tables (setChanged would wait for it)
             legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest.MCC_CHUNK_LOADING.set(Boolean.TRUE);
             try {
@@ -503,6 +546,7 @@ public final class EventBridge1710 {
             }
         });
         gameBus.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Unload e) -> {
+            if (e.getLevel() instanceof net.minecraft.world.level.Level ul) consumeEarly(ul, e.getChunk().getPos().toLong());
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkEvent.Unload.class) || !(e.getLevel() instanceof net.minecraft.world.level.Level level)) return;
             var event = new legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkEvent.Unload(new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(World.mcc$wrap(level), e.getChunk()));
             TerrainEvents1710.exclusive(() -> forge().post(event));
@@ -1454,6 +1498,8 @@ public final class EventBridge1710 {
                     || !(stack.getItem() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyItemAdapter adapter)
                     || !(adapter.legacyItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemArmor)
                     || adapter.legacyItem() instanceof legacyconnector.v1_7_10.net.minecraftforge.common.ISpecialArmor) continue;
+            // the legacy armor rule wore these out in ApplyArmor
+            if (org.kylepitcock.legacyconnector.core.LegacyConfig.legacyArmor() && ((legacyconnector.v1_7_10.net.minecraft.item.ItemArmor) adapter.legacyItem()).damageReduceAmount > 0) continue;
             if (source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE) && stack.has(net.minecraft.core.component.DataComponents.FIRE_RESISTANT)) continue;
             stack.hurtAndBreak(cappedWear(stack, amount), player, slot);
         }
@@ -1484,19 +1530,26 @@ public final class EventBridge1710 {
     private static void specialArmor(LivingIncomingDamageEvent e) {
         if (e.isCanceled() || e.getAmount() <= 0.0F || specialArmorFailures > 20) return;
         var living = e.getEntity();
+        boolean formula = org.kylepitcock.legacyconnector.core.LegacyConfig.legacyArmor();
         ItemStack[] worn = null;
+        boolean plain = false;
         for (int i = 0; i < 4; i++) {
             var stack = living.getItemBySlot(ARMOR_SLOTS[3 - i]);
-            if (stack.isEmpty() || !(stack.getItem() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyItemAdapter adapter)
-                    || !(adapter.legacyItem() instanceof legacyconnector.v1_7_10.net.minecraftforge.common.ISpecialArmor)) continue;
+            if (stack.isEmpty() || !(stack.getItem() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyItemAdapter adapter)) continue;
+            Object legacy = adapter.legacyItem();
+            boolean special = legacy instanceof legacyconnector.v1_7_10.net.minecraftforge.common.ISpecialArmor;
+            boolean plainPiece = formula && legacy instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemArmor armor && armor.damageReduceAmount > 0;
+            if (!special && !plainPiece) continue;
             if (worn == null) worn = new ItemStack[4];
             worn[i] = ItemStack.mcc$wrap(stack);
+            plain |= plainPiece || special && formula;
         }
         if (worn == null) return;
         try {
             EntityLivingBase victim = (EntityLivingBase) EntityBridge.wrap(living);
             float left = legacyconnector.v1_7_10.net.minecraftforge.common.ISpecialArmor.ArmorProperties.ApplyArmor(victim, worn,
                     legacySource(e.getSource()), e.getAmount());
+            if (plain) LegacyArmor1710.excludeFromModernArmor(e.getContainer(), living);
             if (left <= 0.0F) e.setCanceled(true);
             else e.setAmount(left);
         } catch (RuntimeException | LinkageError ex) {

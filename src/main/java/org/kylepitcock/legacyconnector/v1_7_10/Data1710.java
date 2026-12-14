@@ -32,7 +32,7 @@ public final class Data1710 implements GeneratedPack.Contributor {
         org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyEntitySpawns.contribute(out);
         org.kylepitcock.legacyconnector.v1_7_10.bridge.Records1710.contribute(out);
         org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.contribute(out);
-        if (net.neoforged.fml.ModList.get().isLoaded("curios")) org.kylepitcock.legacyconnector.compat.curios.CuriosBaubles.data(out);
+        if (org.kylepitcock.legacyconnector.core.NativeMods.isLoaded("curios")) org.kylepitcock.legacyconnector.compat.curios.CuriosBaubles.data(out);
         Map<String, Set<String>> tags = new LinkedHashMap<>();
         for (Block b : BlockBridge.modBlocks()) {
             if (b.mcc$modern == null) continue;
@@ -77,6 +77,8 @@ public final class Data1710 implements GeneratedPack.Contributor {
             out.put("data/" + rl[0] + "/tags/block/" + rl[1] + ".json", () -> bytes);
         }
         itemTags(out);
+        org.kylepitcock.legacyconnector.v1_7_10.bridge.CommonTags1710.contribute(out);
+        org.kylepitcock.legacyconnector.compat.bettercombat.BetterCombatWeapons1710.contribute(out);
     }
 
     /**

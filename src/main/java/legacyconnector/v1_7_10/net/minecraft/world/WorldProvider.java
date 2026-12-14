@@ -159,7 +159,7 @@ public class WorldProvider {
     }
 
     public boolean canRespawnHere() {
-        return dimensionId == 0;
+        return dimensionId != -1 && dimensionId != 1;
     }
 
     public int getAverageGroundLevel() {
@@ -231,7 +231,7 @@ public class WorldProvider {
     }
 
     public long getSeed() {
-        return worldObj == null ? 0L : worldObj.getSeed();
+        return worldObj == null ? 0L : worldObj.mcc$levelSeed();
     }
 
     public long getWorldTime() {

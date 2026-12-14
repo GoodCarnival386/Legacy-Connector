@@ -37,6 +37,12 @@ public final class ModMetadataGenerator {
         loadedMods = Set.copyOf(modernIds);
     }
 
+    /** Whether a required dependency on {@code target} stays required: it is one of the legacy mods being loaded (or nothing is known). */
+    public static boolean loadedAnswer(String target) {
+        Set<String> l = loadedMods;
+        return l == null || l.contains(target);
+    }
+
     public static String entrypointName(LegacyModDecl decl) {
         return "legacyconnector/generated/" + decl.fmlId() + "/LegacyModEntrypoint";
     }
@@ -68,7 +74,8 @@ public final class ModMetadataGenerator {
                 if (target.equals(mod.fmlId())) continue;
                 // Dependencies between mods of the same jar are implicit; FML rejects self-file cycles badly.
                 if (ids.contains(target) && !dep.required()) continue;
-                boolean required = dep.required() && (loadedMods == null || loadedMods.contains(target));
+                boolean required = dep.required() && loadedAnswer(target);
+                org.kylepitcock.legacyconnector.loader.transform.TranslationDeps.record("loaded-mod", target, () -> String.valueOf(loadedAnswer(target)));
                 // Shim-hosted versions: presence only. The legacy lifecycle runs those mods in their after:/before: order itself
                 // (LegacyMods.ordered, which tolerates the cycles packs carry: A after:B and B after:A, chains through optional
                 // integrations), while NeoForge's sort rejects any cycle and stops the game. Forge 1.20.1 mods run as NeoForge mods, in

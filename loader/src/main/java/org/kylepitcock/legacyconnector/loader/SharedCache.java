@@ -38,7 +38,7 @@ final class SharedCache {
     /** The parts a usable entry must have; the others are optional. */
     static final List<String> REQUIRED = List.of("jar", "synth");
     /** Restore order: the part whose presence marks a local hit last. */
-    private static final List<String> RESTORE_ORDER = List.of("links", "risk", "jar", "synth");
+    private static final List<String> RESTORE_ORDER = List.of("links", "risk", "deps", "jar", "synth");
 
     /** Creates a hard link {@code link} to {@code existing}; replaceable so tests can force the copy fallback. */
     @FunctionalInterface
@@ -114,8 +114,10 @@ final class SharedCache {
             }
             for (String name : RESTORE_ORDER) {
                 Path target = targets.get(name);
-                if (target == null || !parts.containsKey(name)) continue;
-                restore(dir.resolve(name), target);
+                if (target == null) continue;
+                // a part the entry lacks must not stay behind from another translation (a stale dependency file would vouch for this one)
+                if (!parts.containsKey(name)) Files.deleteIfExists(target);
+                else restore(dir.resolve(name), target);
             }
             hits.incrementAndGet();
             bytesSaved.addAndGet(total);

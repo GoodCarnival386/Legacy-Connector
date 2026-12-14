@@ -405,6 +405,7 @@ public final class Platform1710 implements LegacyPlatform {
     public void afterPostInit() {
         org.kylepitcock.legacyconnector.v1_7_10.bridge.PotionBridge.flush();
         BlockBridge.registerImplicit();
+        BlockBridge.registerNamedTwins(); // the generators have said what their ores replace
         org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge.registerImplicit();
         injectObjectHolders();
         org.kylepitcock.legacyconnector.v1_7_10.bridge.Brewing1710.ensureListener();
@@ -421,7 +422,7 @@ public final class Platform1710 implements LegacyPlatform {
         TileEntityBridge.registerType(adapters);
         org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts.registerMapped();
         CreativeTabBridge.registerTabs();
-        if (net.neoforged.fml.ModList.get().isLoaded("curios")) org.kylepitcock.legacyconnector.compat.curios.CuriosBaubles.registerItems();
+        if (org.kylepitcock.legacyconnector.core.NativeMods.isLoaded("curios")) org.kylepitcock.legacyconnector.compat.curios.CuriosBaubles.registerItems();
         org.kylepitcock.legacyconnector.compat.waila.WailaBridge.processRegistrations();
         // Mods (Biomes O' Plenty) replace the vanilla biome statics by reflection and can leave them null: put the vanilla ones back,
         // and initialise the class on this thread so no generation worker is the first to touch it.

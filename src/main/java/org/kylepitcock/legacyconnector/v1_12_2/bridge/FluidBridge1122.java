@@ -196,6 +196,16 @@ public final class FluidBridge1122 {
      * The fluid tags: a fluid whose block has the lava material joins {@code minecraft:lava}, which is what the modern game asks to burn entities in it,
      * give lava's swimming and vision, and fill obsidian-making rules (1.12 asked the block's material, so the same fluids behaved as lava there).
      */
+    /** The modern fluids of every registered legacy fluid (source and flowing), by legacy name (a copy). */
+    public static synchronized Map<String, java.util.List<Fluid>> modernFluids() {
+        Map<String, java.util.List<Fluid>> out = new LinkedHashMap<>();
+        for (var e : MODERN.entrySet()) {
+            Fluid[] pair = FLOWING.get(e.getKey());
+            out.put(e.getKey(), pair != null ? java.util.List.of(pair) : java.util.List.of(e.getValue()));
+        }
+        return out;
+    }
+
     public static synchronized void contributeTags(Map<String, java.util.function.Supplier<byte[]>> out) {
         // 1.12 treated a fluid by its block's material: Material.WATER fluids were water (entities swam and breathed in them, swimming mobs
         // pathed through them), Material.LAVA fluids were lava. 1.21 asks the fluid tags, so the fluids go in minecraft:water / minecraft:lava
@@ -350,14 +360,24 @@ public final class FluidBridge1122 {
         if (stack == null || stack.amount <= 0 || stack.getFluid() == null) return FluidStack.EMPTY;
         Fluid fluid = MODERN.get(stack.getFluid().getName());
         if (fluid == null) fluid = STAND_IN_FLUIDS.get(stack.getFluid().getName());
-        return fluid == null ? FluidStack.EMPTY : new FluidStack(fluid, stack.amount);
+        if (fluid == null) return FluidStack.EMPTY;
+        var out = new FluidStack(fluid, stack.amount);
+        // the stack's tag rides along (Thermal's potion fluid keeps the potion in it): a recipe viewer or a modern tank that took the
+        // stack without it showed every potion in the default colour and the tanks in the world as water
+        if (stack.tag != null && !stack.tag.mcc$modern().isEmpty())
+            out.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(stack.tag.mcc$modern().copy()));
+        return out;
     }
 
     public static synchronized legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack fromModern(FluidStack stack) {
         if (stack == null || stack.isEmpty()) return null;
         var legacy = legacyOf(stack.getFluid());
         if (legacy == null) legacy = standIn(stack.getFluid());
-        return legacy == null ? null : new legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack(legacy, stack.getAmount());
+        if (legacy == null) return null;
+        var data = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        if (data == null || data.isEmpty()) return new legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack(legacy, stack.getAmount());
+        return new legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack(legacy, stack.getAmount(),
+                new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(data.copyTag()));
     }
 
     private static final Map<String, Fluid> STAND_IN_FLUIDS = new HashMap<>();
@@ -636,7 +656,7 @@ public final class FluidBridge1122 {
         public boolean isFluidValid(int tank, FluidStack stack) {
             IFluidTankProperties[] p = target().getTankProperties();
             var legacy = fromModern(stack);
-            return legacy != null && p != null && tank < p.length && p[tank].canFillFluidType(legacy);
+            return legacy != null && p != null && tank < p.length && p[tank].canFill() && p[tank].canFillFluidType(legacy);
         }
 
         @Override

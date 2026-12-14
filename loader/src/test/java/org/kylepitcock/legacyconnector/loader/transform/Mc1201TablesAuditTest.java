@@ -184,6 +184,7 @@ class Mc1201TablesAuditTest {
         for (String[] r : rows("mc-bridges.tsv")) {
             String owner = cm.getOrDefault(r[0], r[0]);
             if (!McMembers1201.hasClass(owner)) continue;
+            if (r[6].startsWith("mark:")) continue;   // no 1.21.1 method: the layer calls the old one through an interface
             if (!hasMethod(owner, r[3], r[4], cm)) bad.add(owner + " " + r[3] + r[4]);
         }
         assertTrue(bad.isEmpty(), "mc-bridges.tsv rows whose 1.21.1 method does not exist:\n" + String.join("\n", bad));

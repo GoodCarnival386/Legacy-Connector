@@ -53,6 +53,7 @@ body:
         - "1.18.2 (planned)"
         - "1.16.5 (planned)"
         - "1.2.5 (experimental, opt-in)"
+        - "1.7.2 (alpha)"
         - "Beta 1.7.3 (alpha, ModLoader)"
         - "Other (1.8 - 1.11.2 are not supported)"
     validations:
@@ -102,7 +103,7 @@ body:
     id: neoforge-version
     attributes:
       label: NeoForge version
-      placeholder: "21.1.258"
+      placeholder: "21.1.268"
     validations:
       required: true
 

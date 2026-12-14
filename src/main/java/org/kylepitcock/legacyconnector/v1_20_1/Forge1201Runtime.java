@@ -83,6 +83,7 @@ public final class Forge1201Runtime {
         NeoForge.EVENT_BUS.addListener(Forge1201Runtime::onPlayerTickPre);
         NeoForge.EVENT_BUS.addListener(Forge1201Runtime::onPlayerTickPost);
         NeoForge.EVENT_BUS.addListener(Forge1201Runtime::onEntityJoin);
+        LegacyQueries1201.enable(NeoForge.EVENT_BUS);
         legacyconnector.v1_20_1.CapsSave1201.enable(NeoForge.EVENT_BUS);
         Forge1201Events.init();
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) Forge1201Client.init(modBus);
@@ -198,7 +199,15 @@ public final class Forge1201Runtime {
             bridgeItem(event, entry.getValue(), Capabilities.EnergyStorage.ITEM, ForgeCapabilities.ENERGY);
             items++;
         }
-        if (ModList.get().isLoaded("curios")) org.kylepitcock.legacyconnector.v1_20_1.migrate.CuriosCompat.registerCapabilities(event);
+        if (org.kylepitcock.legacyconnector.core.NativeMods.isLoaded("curios")) {
+            try {
+                org.kylepitcock.legacyconnector.v1_20_1.migrate.CuriosCompat.registerCapabilities(event);
+            } catch (LinkageError e) {
+                // the loaded Curios is not the 1.21.1 one this bridge is written for (a 1.20.1 copy a mod bundles, translated because no 1.21.1 build is
+                // installed): that copy keeps its own 1.20.1 capability, the bridge stays out
+                LOG.warn("Curios item capabilities are not bridged: the installed Curios is not the NeoForge 1.21.1 build ({}); install Curios for 1.21.1", e.toString());
+            }
+        }
         LOG.info("Capabilities of {} legacy block entity type(s) and {} item(s) are visible to NeoForge", types, items);
     }
 

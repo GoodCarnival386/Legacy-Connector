@@ -62,6 +62,7 @@ final class ItemCallbacks1122 {
     final boolean leftClick;
     final boolean dropped;
     final boolean enchantTable;
+    final boolean bookEnchant;
     private int failures;
 
     ItemCallbacks1122(Item legacy) {
@@ -107,6 +108,7 @@ final class ItemCallbacks1122 {
         leftClick = o("onLeftClickEntity", S, P, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class);
         dropped = o("onDroppedByPlayer", S, P);
         enchantTable = o("canApplyAtEnchantingTable", S, legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.class);
+        bookEnchant = o("isBookEnchantable", S, S);
     }
 
     /** Forge's Item.getItemBurnTime: the item's own furnace burn time, -1 for the usual rules (fuel data maps, fuel handlers). */
@@ -120,6 +122,16 @@ final class ItemCallbacks1122 {
     }
 
     /** The anvil repairs the item with what its getIsRepairable accepts (its tool or armor material's repair item, a mod's own rule). */
+    /** Forge's Item.isBookEnchantable: the anvil asks the item whether the book may be applied. */
+    boolean bookEnchantable(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.ItemStack book) {
+        try {
+            return legacy.isBookEnchantable(Stacks1122.fromModern(stack), Stacks1122.fromModern(book));
+        } catch (RuntimeException | LinkageError e) {
+            failure("isBookEnchantable", e);
+            return true;
+        }
+    }
+
     boolean repairable(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.ItemStack candidate) {
         try {
             return legacy.getIsRepairable(Stacks1122.fromModern(stack), Stacks1122.fromModern(candidate));

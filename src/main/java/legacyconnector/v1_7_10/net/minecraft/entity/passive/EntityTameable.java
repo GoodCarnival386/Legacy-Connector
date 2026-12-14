@@ -77,6 +77,23 @@ public abstract class EntityTameable extends EntityAnimal implements IEntityOwna
         return dataWatcher.getWatchableObjectString(17);
     }
 
+    /** Minecraft 1.7.2 {@code getOwnerName()}: the owner's player name ("" when untamed or not online; 1.7.6 stores the UUID, {@link #func_152113_b}). */
+    public String getOwnerName() {
+        EntityLivingBase owner = getOwner();
+        return owner instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer p ? p.getCommandSenderName() : "";
+    }
+
+    /** Minecraft 1.7.2 {@code setOwner(name)}: tames for the online player of that name (an unknown name leaves the owner as it was, an empty one clears it). */
+    public void setOwner(String name) {
+        if (name == null || name.isEmpty()) {
+            func_152115_b("");
+            return;
+        }
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        var player = server == null ? null : server.getPlayerList().getPlayerByName(name);
+        if (player != null) func_152115_b(player.getUUID().toString());
+    }
+
     public void func_152115_b(String owner) {
         var t = mcc$tamable();
         if (t != null) {
@@ -109,7 +126,21 @@ public abstract class EntityTameable extends EntityAnimal implements IEntityOwna
         return aiSit;
     }
 
+    /** Hearts (tamed) or smoke (failed) around the animal; the client plays it for entity events 7 and 6. */
     protected void playTameEffect(boolean success) {
+        if (mcc$world() == null) return;
+        String particle = success ? "heart" : "smoke";
+        for (int i = 0; i < 7; i++) {
+            mcc$world().spawnParticle(particle, mcc$x() + rand.nextFloat() * mcc$get$width(this) * 2.0F - mcc$get$width(this), mcc$y() + 0.5D + rand.nextFloat() * mcc$get$height(this),
+                    mcc$z() + rand.nextFloat() * mcc$get$width(this) * 2.0F - mcc$get$width(this), rand.nextGaussian() * 0.02D, rand.nextGaussian() * 0.02D, rand.nextGaussian() * 0.02D);
+        }
+    }
+
+    @Override
+    public void handleHealthUpdate(byte state) {
+        if (state == 7) playTameEffect(true);
+        else if (state == 6) playTameEffect(false);
+        else super.handleHealthUpdate(state);
     }
 
     @Override
