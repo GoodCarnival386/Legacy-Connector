@@ -436,6 +436,20 @@ First error per mod, grouped:
 | Translated-code faults, layer side, to investigate | Create 1.20.1 copy: VerifyError in a Steam 'n' Rails mixin handler merged into `Train` (`Bad local variable type`); Caupona: `minecraft:caupona:trees_walnut` (a namespaced name used where 1.21.1 expects a bare path, likely a `TreeGrower` name); Maiden's Merrymaking: "Cannot register DeferredRegister to more than one event bus"; Structurize (and MineColonies, Multi-Piston): "old mod on much newer vanilla, missing newest data versions" (`DataVersion` enum check); JER: "Missing registry minecraft:enchantment" at construction (enchantments are a datapack registry in 1.21.1) |
 | Other | SFM (native) `childConfig` reflection into the config library; Patchouli native rejects RebornStorage's 1.20.1 book (`use_resource_pack=false`); Twilight Forest (native) `GrassColorModifier.create` enum extension; Amendments copy (Moonlight `ConfigBuilder.setSynced`); Aether copy (`INBTSynchable`); MythicBotany |
 
+### Status after 2026-12-14 (commits 199b0102a, merges a85987eb8 and 28d32e57c of local master)
+
+- Of the 33: the four Balm dependents and the four Integrated mods load on the server now (R48, R49); Twilight Delight gets past L2 Serial (R47).
+- Still open, and why:
+  - EvilCraft: register event order (see the reverted attempt above).
+  - Structurize/MineColonies/Multi-Piston: Structurize's own guard compares the data fixer's newest schema with its enum of known data versions. Answering
+    with 1.20.1's schema would upgrade blueprints only to 1.20.1 data (no item components); dropping the guard patches the mod's behaviour.
+  - MythicBotany: LibX 1.20 to 1.21 annotation-processor and network API, plus Botania classes.
+  - Refined Polymorph: needs Refined Storage 1.20.1 (mixed set).
+  - The other rows of the table: mixed sets or other-side classes, unchanged.
+- `docs/data/mods.json` NOT updated: `tools/compat/from_client.py` cannot rate 1.20.1 runs yet. The 1.20.1 report has no "Legacy content" table and the 1.20.1
+  path prints no block/item self tests, so every mod (the failing ones included) came out "loads". Teaching it the 1.20.1 report (or rating from the
+  corpus runner's results.json) is a tooling task of its own.
+
 ## 6. Next (queued 2026-12-13)
 
 ATM 8 (Minecraft 1.19.2) deep dive after this one. The jars are already copied to `_compat_jars/atm8-1.19.2/` (379). The README lists 1.19.2 as "Planned"
