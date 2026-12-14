@@ -291,6 +291,8 @@ class Stage1182ChainTest {
         Map<String, String> forge = Forge1201Transformer.forgeClasses("1.18.2");
         assertEquals(mp + "ModelLoaderRegistry1182", forge.get("net/minecraftforge/client/model/ModelLoaderRegistry"));
         assertEquals(mp + "IModelGeometry1182", forge.get("net/minecraftforge/client/model/geometry/IModelGeometry"));
+        // the ModelBakery -> ModelBaker rows are stage C (1.19.2 jars need them too), with helpers in v1_19_2/client/model
+        String shared = "org/kylepitcock/legacyconnector/v1_19_2/client/model/";
         Mc1201Tables t = Mc1201Tables.forSource("1.18.2");
         String bakery = "Lnet/minecraft/client/resources/model/ModelBakery;";
         String oldBake = "(" + bakery + "Ljava/util/function/Function;Lnet/minecraft/client/resources/model/ModelState;Lnet/minecraft/resources/ResourceLocation;)"
@@ -323,14 +325,14 @@ class Stage1182ChainTest {
         Mc1201Hierarchy h = new Mc1201Hierarchy();
         h.add(node);
         Mc1201Migration.apply(node, h, t);
-        assertTrue(node.interfaces.contains(mp + "UnbakedModels1182$Bake"), node.interfaces.toString());
-        assertTrue(node.interfaces.contains(mp + "UnbakedModels1182$Materials"), node.interfaces.toString());
+        assertTrue(node.interfaces.contains(shared + "UnbakedModels1192$Bake"), node.interfaces.toString());
+        assertTrue(node.interfaces.contains(shared + "UnbakedModels1192$Materials"), node.interfaces.toString());
         assertTrue(node.methods.stream().anyMatch(x -> x.name.equals("bake") && x.desc.startsWith("(Lnet/minecraft/client/resources/model/ModelBaker;")),
                 "1.21.1 bake");
         assertTrue(node.methods.stream().anyMatch(x -> x.name.equals("resolveParents") && x.desc.equals("(Ljava/util/function/Function;)V")), "resolveParents");
         boolean getModel = false;
         for (var insn : materials.instructions) {
-            if (insn instanceof MethodInsnNode c && c.owner.equals(mp + "Geometry1182") && c.name.equals("getModel")) getModel = true;
+            if (insn instanceof MethodInsnNode c && c.owner.equals(shared + "Bakery1192") && c.name.equals("getModel")) getModel = true;
         }
         assertTrue(getModel, "bakery.getModel asks the baker of the bake in progress");
     }
@@ -347,5 +349,33 @@ class Stage1182ChainTest {
         org.junit.jupiter.api.Assertions.assertNotNull(t.calls.get(dr + ".create(Ljava/lang/Class;Ljava/lang/String;)L" + dr + ";"));
         org.junit.jupiter.api.Assertions.assertNotNull(t.calls.get(dr + ".makeRegistry(Ljava/lang/Class;Ljava/util/function/Supplier;)Ljava/util/function/Supplier;"));
         org.junit.jupiter.api.Assertions.assertNotNull(t.calls.get("com/mojang/serialization/DataResult.error(Ljava/lang/String;)Lcom/mojang/serialization/DataResult;"));
+    }
+
+    /** A Forge 43 geometry (1.19.2 and, through the chain, 1.18.2 jars) keeps its ModelBakery-shaped bake and gains the 1.21.1 one. */
+    @Test
+    void forge43GeometryBakeGainsTheModelBakerForm() {
+        String shared = "org/kylepitcock/legacyconnector/v1_19_2/client/model/";
+        String ctx = "Lnet/neoforged/neoforge/client/model/geometry/IGeometryBakingContext;";
+        String oldBake = "(" + ctx + "Lnet/minecraft/client/resources/model/ModelBakery;Ljava/util/function/Function;Lnet/minecraft/client/resources/model/ModelState;"
+                + "Lnet/minecraft/client/renderer/block/model/ItemOverrides;Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/resources/model/BakedModel;";
+        for (String source : new String[] {"1.19.2", "1.18.2"}) {
+            ClassNode node = new ClassNode();
+            node.version = Opcodes.V17;
+            node.access = Opcodes.ACC_PUBLIC;
+            node.name = "x/CableGeometry";
+            node.superName = "java/lang/Object";
+            node.interfaces.add("net/neoforged/neoforge/client/model/geometry/IUnbakedGeometry");
+            MethodNode bake = new MethodNode(Opcodes.ACC_PUBLIC, "bake", oldBake, null, null);
+            bake.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+            bake.instructions.add(new InsnNode(Opcodes.ARETURN));
+            node.methods.add(bake);
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(node);
+            Mc1201Migration.apply(node, h, Mc1201Tables.forSource(source));
+            assertTrue(node.interfaces.contains(shared + "Geometries1192$Bake"), source + ": " + node.interfaces);
+            assertTrue(node.methods.stream().anyMatch(x -> x.name.equals("bake") && x.desc.equals("(" + ctx
+                    + "Lnet/minecraft/client/resources/model/ModelBaker;Ljava/util/function/Function;Lnet/minecraft/client/resources/model/ModelState;"
+                    + "Lnet/minecraft/client/renderer/block/model/ItemOverrides;)Lnet/minecraft/client/resources/model/BakedModel;")), source + ": 1.21.1 bake");
+        }
     }
 }

@@ -1,4 +1,4 @@
-package org.kylepitcock.legacyconnector.v1_18_2.client.model;
+package org.kylepitcock.legacyconnector.v1_19_2.client.model;
 
 import com.mojang.datafixers.util.Pair;
 import java.util.Collection;
@@ -19,27 +19,27 @@ import net.minecraft.client.resources.model.UnbakedModel;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Forge 1.18.2's {@code UnbakedModel} contract on 1.21.1: {@code bake(ModelBakery, Function, ModelState, ResourceLocation)} and
+ * The 1.18.2 / 1.19.2 {@code UnbakedModel} contract on 1.21.1: {@code bake(ModelBakery, Function, ModelState, ResourceLocation)} and
  * {@code getMaterials(Function, Set)} became {@code bake(ModelBaker, Function, ModelState)} and {@code resolveParents(Function)} in 1.19.3. A mod's
- * own model keeps its old methods; forward stage B makes it implement {@link Bake} / {@link Materials} and gives it the new ones, which call these
+ * own model keeps its old methods; forward stage C makes it implement {@link Bake} / {@link Materials} and gives it the new ones, which call these
  * helpers ({@code self:} rows of mc-bridges.tsv). Calls of the old methods on any model go through {@link #callBake} and {@link #callGetMaterials}.
  */
-public final class UnbakedModels1182 {
-    private UnbakedModels1182() {}
+public final class UnbakedModels1192 {
+    private UnbakedModels1192() {}
 
-    /** A mod's model with Forge 1.18.2's {@code bake}. */
+    /** A mod's model with the 1.19.2 {@code bake}. */
     public interface Bake {
         BakedModel bake(ModelBakery bakery, Function<Material, TextureAtlasSprite> spriteGetter, ModelState state, ResourceLocation location);
     }
 
-    /** A mod's model with Forge 1.18.2's {@code getMaterials}, which also resolved the parent models. */
+    /** A mod's model with the 1.19.2 {@code getMaterials}, which also resolved the parent models. */
     public interface Materials {
         Collection<Material> getMaterials(Function<ResourceLocation, UnbakedModel> modelGetter, Set<Pair<String, String>> missingTextureErrors);
     }
 
-    /** The 1.21.1 {@code bake} of a mod's model: its own Forge 1.18.2 {@code bake}, with this baker as the one its bakery calls reach. */
+    /** The 1.21.1 {@code bake} of a mod's model: its own 1.19.2 {@code bake}, with this baker as the one its bakery calls reach. */
     public static BakedModel bake(Object self, ModelBaker baker, Function<Material, TextureAtlasSprite> spriteGetter, ModelState state) {
-        return Geometry1182.with(baker, () -> ((Bake) self).bake(null, spriteGetter, state, null));
+        return Bakery1192.with(baker, () -> ((Bake) self).bake(null, spriteGetter, state, null));
     }
 
     /** The 1.21.1 {@code resolveParents} of a mod's model: its own {@code getMaterials}, which asked the getter for the parents. */
@@ -51,7 +51,7 @@ public final class UnbakedModels1182 {
     public static BakedModel callBake(UnbakedModel model, ModelBakery bakery, Function<Material, TextureAtlasSprite> spriteGetter, ModelState state,
             ResourceLocation location) {
         if (model instanceof Bake legacy) return legacy.bake(bakery, spriteGetter, state, location);
-        return model.bake(Geometry1182.baker(), spriteGetter, state);
+        return model.bake(Bakery1192.baker(), spriteGetter, state);
     }
 
     /** {@code blockModel.bake(bakery, sprites, state, location)} (typed as the call's owner: a client class the verifier need not load twice). */
@@ -62,7 +62,7 @@ public final class UnbakedModels1182 {
 
     /**
      * {@code model.getMaterials(getter, errors)} on any model: a 1.21.1 model resolves its parents and names no textures (atlases list theirs since
-     * 1.19.3, so the textures a Forge 1.18.2 model collected here no longer decide what is stitched).
+     * 1.19.3, so the textures a 1.19.2 model collected here no longer decide what is stitched).
      */
     public static Collection<Material> callGetMaterials(UnbakedModel model, Function<ResourceLocation, UnbakedModel> modelGetter,
             Set<Pair<String, String>> missingTextureErrors) {
@@ -74,29 +74,29 @@ public final class UnbakedModels1182 {
     /** {@code blockModel.bake(bakery, owner, sprites, state, location, guiLight3d)}. */
     public static BakedModel bakeBlockModel(BlockModel model, ModelBakery bakery, BlockModel owner, Function<Material, TextureAtlasSprite> spriteGetter,
             ModelState state, ResourceLocation location, boolean guiLight3d) {
-        return model.bake(Geometry1182.baker(), owner, spriteGetter, state, guiLight3d);
+        return model.bake(Bakery1192.baker(), owner, spriteGetter, state, guiLight3d);
     }
 
     /** {@code blockModel.bakeVanilla(bakery, owner, sprites, state, location, guiLight3d)}. */
     public static BakedModel bakeVanilla(BlockModel model, ModelBakery bakery, BlockModel owner, Function<Material, TextureAtlasSprite> spriteGetter,
             ModelState state, ResourceLocation location, boolean guiLight3d) {
-        return model.bakeVanilla(Geometry1182.baker(), owner, spriteGetter, state, guiLight3d);
+        return model.bakeVanilla(Bakery1192.baker(), owner, spriteGetter, state, guiLight3d);
     }
 
     /** {@code blockModel.getOverrides(bakery, owner, sprites)}. */
     public static ItemOverrides getOverrides(BlockModel model, ModelBakery bakery, BlockModel owner, Function<Material, TextureAtlasSprite> spriteGetter) {
-        return model.getOverrides(Geometry1182.baker(), owner, spriteGetter);
+        return model.getOverrides(Bakery1192.baker(), owner, spriteGetter);
     }
 
     /** {@code new ItemOverrides(bakery, model, modelGetter, overrides)}: 1.19.3 asks the baker for the override models. */
     public static ItemOverrides itemOverrides(ModelBakery bakery, BlockModel model, Function<ResourceLocation, UnbakedModel> modelGetter,
             List<ItemOverride> overrides) {
-        return new ItemOverrides(Geometry1182.baker(), model, overrides);
+        return new ItemOverrides(Bakery1192.baker(), model, overrides);
     }
 
-    /** Forge 1.18.2's {@code new ItemOverrides(bakery, model, modelGetter, spriteGetter, overrides)}. */
+    /** Forge 40-43's {@code new ItemOverrides(bakery, model, modelGetter, spriteGetter, overrides)}. */
     public static ItemOverrides itemOverrides(ModelBakery bakery, UnbakedModel model, Function<ResourceLocation, UnbakedModel> modelGetter,
             Function<Material, TextureAtlasSprite> spriteGetter, List<ItemOverride> overrides) {
-        return new ItemOverrides(Geometry1182.baker(), model, overrides, spriteGetter);
+        return new ItemOverrides(Bakery1192.baker(), model, overrides, spriteGetter);
     }
 }
