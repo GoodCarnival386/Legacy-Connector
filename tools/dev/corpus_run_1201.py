@@ -1147,7 +1147,11 @@ def main():
             row = nlook(p, sorted(index[p]["ids"])[0])
             if row and row.get("native") and native_lookup.sha1(p) in nlook.rows:
                 nl = native_closure(row["slug"], ndir)
-                if nl:
+                if nl and not (index[p]["ids"] & native_ids(nl[0])):
+                    # the project's 1.21.1 build is another library now (GeckoLib 3, mod id geckolib3 in software.bernie.geckolib3, became GeckoLib 4,
+                    # geckolib): it cannot serve the mods built for this one, which keeps running translated beside it
+                    print("  native build of %s declares none of its mod ids %s (%s): runs translated" % (p.name, sorted(index[p]["ids"]), nl[0].name), flush=True)
+                elif nl:
                     native_of[p] = nl
                 else:
                     print("  no startable native build of %s (%s): runs translated" % (p.name, row["slug"]), flush=True)
