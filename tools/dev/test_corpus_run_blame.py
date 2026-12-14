@@ -96,3 +96,19 @@ class DisplacingNativesTest(unittest.TestCase):
             self.assertEqual([pathlib.Path(d, "AttributeFix-1192.jar")], cr.drop_displacing_natives(native_of, pack))
             native_of = {pathlib.Path(d, "AttributeFix-1192.jar"): [fix]}
             self.assertEqual([], cr.drop_displacing_natives(native_of, pack, frozenset({"bookshelf"})))   # an optional dependency does not count
+
+    def test_a_library_native_that_requires_a_mod_no_native_provides_falls_back(self):
+        import pathlib
+        with tempfile.TemporaryDirectory() as d:
+            nd = pathlib.Path(d)
+            fix = nd / "attributefix__attributefix-21.jar"
+            with zipfile.ZipFile(fix, "w") as z:
+                z.writestr("META-INF/neoforge.mods.toml", '[[mods]]\nmodId="attributefix"\n[[dependencies.attributefix]]\nmodId="bookshelf"\ntype="required"\n')
+            balm = pathlib.Path(jar(d, "balm__balm-21.jar", "balm", []))
+            libs = {"attributefix": "attributefix", "balm": "balm"}
+            native_of = {cr.LIBS_KEY: [fix, balm]}
+            no_lib = set()
+            self.assertEqual(["attributefix"], cr.drop_unstartable_libs(native_of, libs, no_lib, nd))
+            self.assertEqual({"attributefix"}, no_lib)
+            self.assertEqual([balm], native_of[cr.LIBS_KEY])
+            self.assertEqual([], cr.drop_unstartable_libs(native_of, libs, no_lib, nd))   # settled
