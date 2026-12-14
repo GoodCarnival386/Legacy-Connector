@@ -281,7 +281,9 @@ final class Datagen1201 {
                 for (Type t : instantiated.getArgumentTypes()) desc.append(t.getDescriptor());
                 Type ret = instantiated.getReturnType();
                 desc.append(')').append(ret.getDescriptor());
-                MethodNode stub = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC, "mcc$datagen$" + (added.size()) + "$" + impl.getName(),
+                // a constructor reference's implementation is named <init>, which no other method may be called (ClassFormatError)
+                String implName = tag == Opcodes.H_NEWINVOKESPECIAL ? "new" : impl.getName();
+                MethodNode stub = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC, "mcc$datagen$" + (added.size()) + "$" + implName,
                         desc.toString(), null, null);
                 switch (ret.getSort()) {
                     case Type.VOID -> stub.instructions.add(new InsnNode(Opcodes.RETURN));
