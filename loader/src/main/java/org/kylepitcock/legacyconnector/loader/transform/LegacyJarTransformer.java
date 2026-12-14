@@ -842,6 +842,9 @@ public final class LegacyJarTransformer {
         int bridgeMethods = 0;
         int livingCasts = 0;
         for (ClassNode node : nodes.values()) {
+            // addons' class patches first (loader API LegacyClassPatcher): they match the mod's own instructions, and the layer's rewrites
+            // below apply to what they insert as to the rest
+            if (AddonClassPatchers.any()) result.notes.addAll(AddonClassPatchers.apply(node, version.id()));
             if (LegacyAsmVisitorApi.upgrade(node)) result.compatRedirects++;
             result.compatRedirects += JavaCompatRedirects.apply(node);
             int superWrappers = SuperWrappers.apply(node);

@@ -1075,6 +1075,7 @@ public final class BlockBridge {
      * ({@code perf.blockLookupCache}) and only the first lookup per modern block takes the bridge's lock.
      */
     public static Block legacyBlock(BlockState state) {
+        state = org.kylepitcock.legacyconnector.api.internal.BlockReadAs.as1710(state); // an addon's read-as pairing (LegacyBlocks.readAs)
         var modern = state.getBlock();
         if (modern instanceof LegacyBlockAdapter a) return (Block) a.legacy();
         if (modern == net.minecraft.world.level.block.Blocks.LAVA || modern == net.minecraft.world.level.block.Blocks.WATER) {
@@ -1160,6 +1161,7 @@ public final class BlockBridge {
     }
 
     public static int legacyMeta(BlockState state) {
+        state = org.kylepitcock.legacyconnector.api.internal.BlockReadAs.as1710(state); // an addon's read-as pairing (LegacyBlocks.readAs)
         if (state.getBlock() instanceof LegacyBlockAdapter) return LegacyBlockAdapter.metaOf(state);
         if (!org.kylepitcock.legacyconnector.core.perf.Perf.BLOCK_LOOKUP_CACHE) return vanillaMeta(state);
         // a vanilla state's metadata depends on the state alone (the flattening table): remembered on the state, plus one

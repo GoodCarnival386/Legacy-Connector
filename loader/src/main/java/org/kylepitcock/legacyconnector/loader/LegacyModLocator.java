@@ -364,6 +364,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             Mc125Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1112Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc172Jars.configure(LibraryBridges.readConfig(modsDir));
+            // addons' class patches (loader API LegacyClassPatcher): read before any jar is translated, part of each patched jar's cache key
+            org.kylepitcock.legacyconnector.loader.transform.AddonClassPatchers.init(modsDir, LibraryBridges.readConfig(modsDir));
             if (Mc125Jars.enabled()) {
                 if (org.kylepitcock.legacyconnector.loader.transform.Notch125To147.available()) {
                     LOG.info("Legacy Connector: Minecraft 1.2.5 support is on (alpha; {}=false turns it off): 1.2.5 mods are hosted through the 1.4.7 chain, some load and then do little", Mc125Jars.CONFIG_KEY);
@@ -2055,6 +2057,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         if (indexDigest != null) md.update(indexDigest);
         if (modSet != null) md.update(modSet);
         translationSwitches(md, jar);
+        if (org.kylepitcock.legacyconnector.loader.transform.AddonClassPatchers.any() && jar.version != null) org.kylepitcock.legacyconnector.loader.transform.AddonClassPatchers.updateDigest(md, jar.existing(), jar.version.id());
         org.kylepitcock.legacyconnector.loader.transform.compat.MixinAdmissionPolicy.updateDigest(md, jar);
         for (var e : jar.adoptedResources.entrySet()) {
             md.update(("|adopted=" + e.getKey()).getBytes(StandardCharsets.UTF_8));

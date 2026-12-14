@@ -23,8 +23,9 @@ class Api04Test {
     }
 
     @Test
-    void apiVersionIs04() {
-        assertEquals("0.4", LegacyApi.API_VERSION);
+    void apiVersionIsAtLeast04() {
+        String[] v = LegacyApi.API_VERSION.split("\\.");
+        assertTrue(Integer.parseInt(v[0]) > 0 || Integer.parseInt(v[1]) >= 4, LegacyApi.API_VERSION);
     }
 
     @Test
