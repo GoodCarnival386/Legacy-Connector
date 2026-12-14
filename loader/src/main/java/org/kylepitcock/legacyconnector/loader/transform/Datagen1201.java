@@ -183,7 +183,10 @@ final class Datagen1201 {
     /** A provider class turns into a shell: nothing to link, nothing to run. */
     private static void shell(ClassNode n, Set<String> jar) {
         n.signature = null;
-        n.interfaces = new ArrayList<>();
+        // the jar's own interfaces stay (shells too, or plain mod interfaces): a lambda typed with one and returning the shell is linked when its class
+        // initialises, even if only data generation calls it (Registrate's ProviderType: RegistrateItemModelProvider as a RegistrateProvider, or
+        // LambdaConversionException in Create and every Registrate mod); interfaces of the game and of other jars go
+        n.interfaces = n.interfaces == null ? new ArrayList<>() : new ArrayList<>(n.interfaces.stream().filter(jar::contains).toList());
         // static fields stay: a tag provider class doubles as the holder of the mod's TagKey constants
         List<org.objectweb.asm.tree.FieldNode> fields = new ArrayList<>();
         for (org.objectweb.asm.tree.FieldNode f : n.fields) if ((f.access & Opcodes.ACC_STATIC) != 0) fields.add(f);

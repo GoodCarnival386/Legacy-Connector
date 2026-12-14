@@ -56,6 +56,23 @@ class Datagen1201Test implements Opcodes {
         assertEquals(RETURN, provider.methods.get(0).instructions.getLast().getOpcode());
     }
 
+    /** A lambda typed with the jar's provider interface that returns a shell links only if the shell still implements it (Registrate's ProviderType). */
+    @Test
+    void shellKeepsTheJarsOwnInterfacesOnly() {
+        ClassNode api = cls("m/data/ModProvider", "java/lang/Object");
+        api.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        api.interfaces = new ArrayList<>(List.of("net/minecraft/data/DataProvider"));
+        ClassNode provider = cls("m/data/ModItemModels", "net/neoforged/neoforge/client/model/generators/ItemModelProvider");
+        provider.interfaces = new ArrayList<>(List.of("m/data/ModProvider", "net/minecraft/data/DataProvider"));
+        method(provider, ACC_PUBLIC, "<init>", "()V", null, null);
+
+        Datagen1201.apply(List.of(api, provider));
+
+        assertEquals("java/lang/Object", provider.superName);
+        assertEquals(List.of("m/data/ModProvider"), provider.interfaces);
+        assertEquals(List.of(), api.interfaces);
+    }
+
     @Test
     void gatherDataHandlerAndDatagenOnlyHelpersReturnImmediately() {
         ClassNode mod = cls("m/Mod", "java/lang/Object");
