@@ -2130,4 +2130,19 @@ class Mc1201MigrationTest implements Opcodes {
         assertNotNull(find(generated, MIGRATE + "LootCompat", "keyLocation"), "the key becomes the old id");
         assertNotNull(find(generated, events.name, "onLoot"));
     }
+
+    @Test
+    void abstractOnlyInStaysWhenTheSignatureNamesAClientClass() {
+        ClassNode node = new ClassNode();
+        node.name = "mod/Config";
+        MethodNode setup = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "onClientSetup", "(Lnet/neoforged/fml/event/lifecycle/FMLClientSetupEvent;)V", null, null);
+        MethodNode factory = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "getParticleFactory", "()Lnet/minecraft/client/particle/ParticleProvider;", null, null);
+        for (MethodNode m : List.of(setup, factory)) {
+            m.visitAnnotation("Lnet/neoforged/api/distmarker/OnlyIn;", true).visitEnum("value", "Lnet/neoforged/api/distmarker/Dist;", "CLIENT");
+            node.methods.add(m);
+        }
+        Mc1201Migration.keepAbstractOnlyInMethods(node);
+        assertTrue(setup.visibleAnnotations.isEmpty(), "no client class in the signature: the marker goes (a method reference names it on the server)");
+        assertEquals(1, factory.visibleAnnotations.size(), "a client return type: the dist cleaner must still remove the method on a server");
+    }
 }

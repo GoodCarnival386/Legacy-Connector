@@ -607,12 +607,31 @@ public final class ForgeApi1201 {
         busAddGenericListener(bus, filter, priority, receiveCancelled, null, handler);
     }
 
+    /**
+     * The event class a generic listener given without one takes, read from the handler as NeoForge's bus reads it (typetools): a library's own
+     * {@code GenericEvent} subclass (a registry event), or the capability attach event when the handler does not say.
+     */
+    private static Class<?> genericListenerType(Consumer<?> handler) {
+        try {
+            Class<?> resolver = Class.forName("net.jodah.typetools.TypeResolver", false, net.neoforged.bus.api.IEventBus.class.getClassLoader());
+            Object type = resolver.getMethod("resolveRawArgument", Class.class, Class.class).invoke(null, Consumer.class, handler.getClass());
+            if (type instanceof Class<?> c && net.neoforged.bus.api.Event.class.isAssignableFrom(c) && c != net.neoforged.bus.api.Event.class) return c;
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException ignored) {
+            // no resolver or an unresolvable lambda: the attach event, as before
+        }
+        return legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent.class;
+    }
+
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static <T extends net.neoforged.bus.api.Event> void busAddGenericListener(net.neoforged.bus.api.IEventBus bus, Class<?> filter,
             net.neoforged.bus.api.EventPriority priority, boolean receiveCancelled, Class<T> eventClass, Consumer<T> handler) {
-        Class type = eventClass != null ? eventClass : legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent.class;
+        Class type = eventClass != null ? eventClass : genericListenerType(handler);
         bus.addListener(priority, receiveCancelled, type, (Consumer) (Object event) -> {
-            if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent<?> attach && !filter.isInstance(attach.getObject())) return;
+            if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent<?> attach) {
+                if (!filter.isInstance(attach.getObject())) return;
+            } else if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.IGenericEvent<?> generic && generic.getGenericType() != filter) {
+                return;
+            }
             handler.accept((T) event);
         });
     }

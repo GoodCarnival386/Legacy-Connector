@@ -490,13 +490,20 @@ public final class Mc1201Migration {
     /**
      * An abstract method marked {@code @OnlyIn(CLIENT)} (Vanimals' BaseMod.onClientSetup) is removed by the dist cleaner on a dedicated server, but the same class
      * still names it in a method reference ({@code addListener(this::onClientSetup)}), so its constructor died with NoSuchMethodError. An abstract method has no
-     * code to keep off the server, so the marker goes.
+     * code to keep off the server, so the marker goes. Not when the signature names a client class (CyclopsCore's ParticleConfig.getParticleFactory():
+     * ParticleProvider): the method stays and every reflective look at the class (bus.register(this) reads all its public methods) loaded that class on a
+     * dedicated server, which the dist cleaner refuses.
      */
-    private static void keepAbstractOnlyInMethods(ClassNode node) {
+    static void keepAbstractOnlyInMethods(ClassNode node) {
         for (MethodNode m : node.methods) {
-            if ((m.access & Opcodes.ACC_ABSTRACT) == 0 || m.visibleAnnotations == null) continue;
+            if ((m.access & Opcodes.ACC_ABSTRACT) == 0 || m.visibleAnnotations == null || namesClientClass(m.desc)) continue;
             m.visibleAnnotations.removeIf(a -> a.desc.equals("Lnet/neoforged/api/distmarker/OnlyIn;"));
         }
+    }
+
+    /** True when a method descriptor names a class only the client has (Minecraft's and NeoForge's client packages, Blaze3D). */
+    static boolean namesClientClass(String desc) {
+        return desc.contains("Lnet/minecraft/client/") || desc.contains("Lnet/neoforged/neoforge/client/") || desc.contains("Lcom/mojang/blaze3d/");
     }
 
     /** Forge ignored {@code @Mod.EventBusSubscriber} on a class without {@code @SubscribeEvent} methods; NeoForge's automatic subscriber throws, so the annotation goes. */
