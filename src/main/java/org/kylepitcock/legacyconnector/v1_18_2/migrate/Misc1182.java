@@ -60,4 +60,28 @@ public final class Misc1182 {
     public static BusBuilder busBuilder() {
         return BusBuilder.builder();
     }
+
+    private static final java.util.Map<Class<?>, net.minecraft.core.Registry<?>> REGISTRY_OF = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Forge 1.18.2's {@code FriendlyByteBuf.writeRegistryId(entry)}: the entry knew its registry. Writes the registry's name, then the id, the form
+     * {@code readRegistryId()} reads back. The registry is the built-in one that holds the entry (cached per class).
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void writeRegistryId(net.minecraft.network.FriendlyByteBuf buf, Object entry) {
+        net.minecraft.core.Registry registry = REGISTRY_OF.get(entry.getClass());
+        if (registry == null || registry.getKey(entry) == null) {
+            registry = null;
+            for (net.minecraft.core.Registry<?> r : net.minecraft.core.registries.BuiltInRegistries.REGISTRY) {
+                if (((net.minecraft.core.Registry) r).getKey(entry) != null) {
+                    registry = r;
+                    break;
+                }
+            }
+            if (registry == null) throw new io.netty.handler.codec.EncoderException("Not in any registry: " + entry);
+            REGISTRY_OF.put(entry.getClass(), registry);
+        }
+        buf.writeResourceLocation(registry.key().location());
+        buf.writeVarInt(registry.getId(entry));
+    }
 }

@@ -866,7 +866,7 @@ public final class Forge1201Transformer {
             }
             Mc1201Migration.Counts changed = Mc1201Migration.apply(node, hierarchy, tables());
             mc.add(changed);
-            viaCalls += shape.apply(node);
+            viaCalls += shape.apply(node, hierarchy);
             int forgeBusDefaults = ForgeBusDefault1201.apply(node, hierarchy, shim);
             int containedHandlers = ContainHandlers1201.apply(node, hierarchy, shim);
             int vertexBridges = VertexConsumerBridge1201.apply(node);
@@ -1474,6 +1474,7 @@ public final class Forge1201Transformer {
         for (String u : enumExtensions.unresolved) result.notes.add("Enum extensions: not declared, " + u);
         java.util.Set<String> openedMembers = PrivateAccess1201.lines(nodes, hierarchy);
         for (String c : shape.opened) openedMembers.add("public-f " + c);
+        openedMembers.addAll(shape.openedMethods);
         java.util.List<String> keptPrivate = dropGetterRedirected(openedMembers);
         if (!keptPrivate.isEmpty()) {
             result.notes.add("Access transformer: " + keptPrivate.size() + " field(s) the code uses stay private, NeoForge replaces them with getters (reads go to"

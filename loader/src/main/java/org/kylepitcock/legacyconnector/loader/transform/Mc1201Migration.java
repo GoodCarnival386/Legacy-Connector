@@ -1160,8 +1160,27 @@ public final class Mc1201Migration {
             // direct call sites can be adapted safely when the old return value is immediately discarded.
             if (Type.getReturnType(hd.getDesc()).getSort() != Type.VOID && Type.getReturnType(desc).getSort() == Type.VOID) continue;
             d.bsmArgs[i] = new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, rule.helper(), rule.helperName(), desc, false);
+            if (i == 1 && d.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory")) widenCaptured(d, desc);
             c.calls++;
         }
+    }
+
+    /**
+     * A lambda whose implementation became a static helper: the metafactory wants the captured values typed exactly as the helper's leading
+     * parameters, where a virtual implementation took a receiver of any subclass ({@code BooleanValue::get} captures a {@code BooleanValue}, and the
+     * helper of {@code ConfigValue.get} takes a {@code ConfigValue}). The factory's parameters widen to the helper's; the call site's values still fit.
+     */
+    private static void widenCaptured(org.objectweb.asm.tree.InvokeDynamicInsnNode d, String implDesc) {
+        Type[] captured = Type.getArgumentTypes(d.desc);
+        Type[] impl = Type.getArgumentTypes(implDesc);
+        boolean changed = false;
+        for (int k = 0; k < captured.length && k < impl.length; k++) {
+            if (captured[k].getSort() == Type.OBJECT && impl[k].getSort() == Type.OBJECT && !captured[k].equals(impl[k])) {
+                captured[k] = impl[k];
+                changed = true;
+            }
+        }
+        if (changed) d.desc = Type.getMethodDescriptor(Type.getReturnType(d.desc), captured);
     }
 
     /**

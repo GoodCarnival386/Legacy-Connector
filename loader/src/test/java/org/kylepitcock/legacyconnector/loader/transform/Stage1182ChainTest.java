@@ -391,4 +391,45 @@ class Stage1182ChainTest {
         org.junit.jupiter.api.Assertions.assertNotNull(t.calls.get(dh + ".create(Lnet/minecraft/resources/ResourceLocation;Ljava/lang/Class;Ljava/lang/String;)L" + dh + ";"));
         org.junit.jupiter.api.Assertions.assertNotNull(t.calls.get("net/neoforged/bus/EventBus.<init>(Lnet/neoforged/bus/api/BusBuilder;)V"));
     }
+
+    /** {@code value::get} on a BooleanValue: javac names ConfigValue.get, the lambda captures a BooleanValue; the static helper needs the factory widened. */
+    @Test
+    void boundMethodReferenceToAStaticHelperWidensTheCapturedType() {
+        String cfg = "net/neoforged/neoforge/common/ModConfigSpec$";
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "x/Config";
+        node.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "supplier", "(L" + cfg + "BooleanValue;)Ljava/util/function/Supplier;", null, null);
+        org.objectweb.asm.Handle bsm = new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;"
+                        + "Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+        org.objectweb.asm.Handle impl = new org.objectweb.asm.Handle(Opcodes.H_INVOKEVIRTUAL, cfg + "ConfigValue", "get", "()Ljava/lang/Object;", false);
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        org.objectweb.asm.tree.InvokeDynamicInsnNode indy = new org.objectweb.asm.tree.InvokeDynamicInsnNode("get",
+                "(L" + cfg + "BooleanValue;)Ljava/util/function/Supplier;", bsm,
+                org.objectweb.asm.Type.getType("()Ljava/lang/Object;"), impl, org.objectweb.asm.Type.getType("()Ljava/lang/Object;"));
+        m.instructions.add(indy);
+        m.instructions.add(new InsnNode(Opcodes.ARETURN));
+        node.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.18.2"));
+        org.objectweb.asm.Handle now = (org.objectweb.asm.Handle) indy.bsmArgs[1];
+        assertEquals(Opcodes.H_INVOKESTATIC, now.getTag(), now.toString());
+        assertEquals(org.objectweb.asm.Type.getArgumentTypes(now.getDesc())[0], org.objectweb.asm.Type.getArgumentTypes(indy.desc)[0], indy.desc + " vs " + now.getDesc());
+    }
+
+    /** Command argument types (ArgumentTypes and its serializers, gone in 1.19) and FriendlyByteBuf.writeRegistryId(entry) link to the layer. */
+    @Test
+    void argumentTypesAndRegistryIdWritesLink() {
+        Mc1201Tables t = Mc1201Tables.forSource("1.18.2");
+        String m = "org/kylepitcock/legacyconnector/v1_18_2/migrate/";
+        assertEquals(m + "ArgumentSerializer1182", t.classes.get("net/minecraft/commands/synchronization/ArgumentSerializer"));
+        assertEquals(m + "EmptyArgumentSerializer1182", t.classes.get("net/minecraft/commands/synchronization/EmptyArgumentSerializer"));
+        org.junit.jupiter.api.Assertions.assertNotNull(t.calls.get("net/minecraft/commands/synchronization/ArgumentTypes.register(Ljava/lang/String;Ljava/lang/Class;L"
+                + m + "ArgumentSerializer1182;)V"));
+        org.junit.jupiter.api.Assertions.assertNotNull(t.calls.get("net/minecraft/network/FriendlyByteBuf.writeRegistryId(Ljava/lang/Object;)V"));
+    }
 }

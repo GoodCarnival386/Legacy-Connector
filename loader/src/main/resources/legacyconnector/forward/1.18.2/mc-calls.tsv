@@ -80,3 +80,5 @@ net/neoforged/neoforge/registries/DeferredHolder	create	(Lnet/minecraft/resource
 net/neoforged/neoforge/registries/DeferredHolder	createOptional	(Lnet/minecraft/resources/ResourceLocation;Ljava/lang/Class;Ljava/lang/String;)Lnet/neoforged/neoforge/registries/DeferredHolder;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Registries1182	holder	(Lnet/minecraft/resources/ResourceLocation;Ljava/lang/Class;Ljava/lang/String;)Lnet/neoforged/neoforge/registries/DeferredHolder;
 # Forge 40 event bus: new EventBus(builder) (BusBuilder.build() since)
 net/neoforged/bus/EventBus	<init>	(Lnet/neoforged/bus/api/BusBuilder;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	newBus	(Lnet/neoforged/bus/api/BusBuilder;)Lnet/neoforged/bus/EventBus;
+net/minecraft/network/FriendlyByteBuf	writeRegistryId	(Ljava/lang/Object;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	writeRegistryId	-
+net/minecraft/commands/synchronization/ArgumentTypes	register	(Ljava/lang/String;Ljava/lang/Class;Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/ArgumentSerializer1182;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Arguments1182	register	-
