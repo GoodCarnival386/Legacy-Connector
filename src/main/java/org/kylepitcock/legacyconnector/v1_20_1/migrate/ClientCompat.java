@@ -63,6 +63,16 @@ public final class ClientCompat {
         return sprite.getV((float) (v / 16.0));
     }
 
+    /** {@code TextureAtlasSprite.getUOffset(float)}: the counterpart of {@link #getU}; 1.20.1 answered in sprite pixels (0..16), 1.21.1 in 0..1. */
+    public static float getUOffset(net.minecraft.client.renderer.texture.TextureAtlasSprite sprite, float u) {
+        return sprite.getUOffset(u) * 16.0f;
+    }
+
+    /** {@code TextureAtlasSprite.getVOffset(float)}: see {@link #getUOffset}. */
+    public static float getVOffset(net.minecraft.client.renderer.texture.TextureAtlasSprite sprite, float v) {
+        return sprite.getVOffset(v) * 16.0f;
+    }
+
     /** {@code MultiBufferSource.immediate(BufferBuilder)}: the fixed builder is a byte buffer now (the old builder object only supplied memory). */
     public static net.minecraft.client.renderer.MultiBufferSource.BufferSource immediate(CompatBufferBuilder ignored) {
         return net.minecraft.client.renderer.MultiBufferSource.immediate(new com.mojang.blaze3d.vertex.ByteBufferBuilder(256));
