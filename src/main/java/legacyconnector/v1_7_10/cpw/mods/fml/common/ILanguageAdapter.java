@@ -37,7 +37,9 @@ public interface ILanguageAdapter {
         @Override
         public void setProxy(Field target, Class<?> proxyTarget, Object proxy) throws IllegalArgumentException, IllegalAccessException {
             target.setAccessible(true);
-            target.set(Modifier.isStatic(target.getModifiers()) ? null : proxyTarget, proxy);
+            // FML's Java adapter: static fields only (the class object was never an instance of the field's class)
+            if (!Modifier.isStatic(target.getModifiers())) throw new IllegalArgumentException("@SidedProxy field " + target + " is not static");
+            target.set(null, proxy);
         }
 
         @Override
@@ -61,7 +63,14 @@ public interface ILanguageAdapter {
         @Override
         public void setProxy(Field target, Class<?> proxyTarget, Object proxy) throws IllegalArgumentException, IllegalAccessException {
             target.setAccessible(true);
-            target.set(Modifier.isStatic(target.getModifiers()) ? null : proxyTarget, proxy);
+            if (Modifier.isStatic(target.getModifiers())) {
+                target.set(null, proxy);
+                return;
+            }
+            // as FML: the field is on the object's singleton, Foo$.MODULE$ (the proxy may be declared in Foo or in Foo$)
+            Object module = org.kylepitcock.legacyconnector.v1_7_10.Platform1710.scalaModule(proxyTarget);
+            if (module == null) throw new IllegalArgumentException("no Scala object singleton for " + proxyTarget.getName());
+            target.set(module, proxy);
         }
 
         @Override
