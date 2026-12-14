@@ -13,7 +13,7 @@ import net.neoforged.fml.config.ModConfig;
 /**
  * Stand-ins for Forge 1.20.1 members that translated mods look up by REFLECTION ({@code ObfuscationReflectionHelper.findMethod}) and that NeoForge 1.21.1
  * no longer has. The lookup ({@link Round7Compat#findMethod}) hands out one of these static methods; the mod's {@code Method.invoke(receiver, args)} (routed
- * to {@code ForgeApi1201.methodInvoke}) calls it with the receiver as the first argument. Each stand-in takes the old receiver type first.
+ * to {@code Reflect1201.methodInvoke}) calls it with the receiver as the first argument. Each stand-in takes the old receiver type first.
  *
  * <p>Known use: libraries that load their common config during mod construction, before FML 4 loads common configs ({@code ModConfig.setConfigData} and
  * {@code ConfigFileTypeHandler.setupConfigFile}, read reflectively by Zeta and similar config helpers).

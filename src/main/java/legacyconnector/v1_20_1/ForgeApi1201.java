@@ -169,73 +169,27 @@ public final class ForgeApi1201 {
         }
     }
 
-    // ---- reflection on fields whose type changed ----
+    // ---- JDK reflection in mod code: Reflect1201 (no game classes; forge-call-rewrites.tsv names it). Kept for jars translated before. ----
 
-    /**
-     * {@code Field.get} in mod code: the three lists of a {@code LootPool} (entries, conditions, functions) were arrays in 1.20.1 and mods add loot to a
-     * table by reading them reflectively; a list is handed out as the array they cast it to.
-     */
     public static Object fieldGet(java.lang.reflect.Field field, Object target) throws IllegalAccessException {
-        Object value = field.get(target);
-        if (value instanceof java.util.List<?> list && field.getDeclaringClass() == net.minecraft.world.level.storage.loot.LootPool.class) {
-            return switch (field.getName()) {
-                case "entries" -> list.toArray(new net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer[0]);
-                case "conditions" -> list.toArray(new net.minecraft.world.level.storage.loot.predicates.LootItemCondition[0]);
-                case "functions" -> list.toArray(new net.minecraft.world.level.storage.loot.functions.LootItemFunction[0]);
-                default -> value;
-            };
-        }
-        return value;
+        return Reflect1201.fieldGet(field, target);
     }
 
-    /** {@code Field.set} in mod code: the array a mod built for a {@code LootPool} list goes back as a list. */
     public static void fieldSet(java.lang.reflect.Field field, Object target, Object value) throws IllegalAccessException {
-        if (value instanceof Object[] array && field.getType() == java.util.List.class && field.getDeclaringClass() == net.minecraft.world.level.storage.loot.LootPool.class) {
-            value = java.util.List.of(array);
-        }
-        field.set(target, value);
+        Reflect1201.fieldSet(field, target, value);
     }
 
-    /**
-     * {@code Method.invoke} in mod code: a method a reflective lookup answered with a stand-in of
-     * {@link org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveAdapters1201} is static and takes the receiver as its first argument.
-     */
     public static Object methodInvoke(java.lang.reflect.Method method, Object target, Object... args)
             throws IllegalAccessException, java.lang.reflect.InvocationTargetException {
-        if (org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveAdapters1201.isAdapter(method)) {
-            Object[] all = new Object[(args == null ? 0 : args.length) + 1];
-            all[0] = target;
-            if (args != null) System.arraycopy(args, 0, all, 1, args.length);
-            return method.invoke(null, all);
-        }
-        return method.invoke(target, args);
+        return Reflect1201.methodInvoke(method, target, args);
     }
 
-    /**
-     * {@code Class.getConstructor} in mod code: a Minecraft constructor that 1.20.1 had public and 1.21.1 made private ({@code ResourceLocation(String,
-     * String)}, replaced by factories) is still handed out to reflective callers, made accessible, instead of a NoSuchMethodException.
-     */
     public static java.lang.reflect.Constructor<?> classGetConstructor(Class<?> owner, Class<?>... types) throws NoSuchMethodException {
-        try {
-            return owner.getConstructor(types);
-        } catch (NoSuchMethodException e) {
-            if (owner.getName().startsWith("net.minecraft.")) {
-                try {
-                    java.lang.reflect.Constructor<?> declared = owner.getDeclaredConstructor(types);
-                    declared.setAccessible(true);
-                    return declared;
-                } catch (NoSuchMethodException | RuntimeException ignored) {
-                    // the constructor is gone, not hidden: the mod gets the failure for what it asked
-                }
-            }
-            throw e;
-        }
+        return Reflect1201.classGetConstructor(owner, types);
     }
 
-    /** {@code Proxy.newProxyInstance} in mod code: the handler is wrapped (see {@link org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyProxyHandler}). */
     public static Object proxyNewProxyInstance(ClassLoader loader, Class<?>[] interfaces, java.lang.reflect.InvocationHandler handler) {
-        return java.lang.reflect.Proxy.newProxyInstance(loader, interfaces,
-                handler == null ? null : new org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyProxyHandler(handler));
+        return Reflect1201.proxyNewProxyInstance(loader, interfaces, handler);
     }
 
     private static final java.util.Set<String> SKIPPED_REGISTERS =java.util.concurrent.ConcurrentHashMap.newKeySet();
