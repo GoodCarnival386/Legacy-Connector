@@ -35,7 +35,8 @@ public final class LegacyItems {
 
     /**
      * The main-hand stack {@code player} started the block break of this tick with, or empty: when the break used the tool up, the stack in
-     * the hand is already empty while the block's drop code runs, and legacy drop code asked the hand. API 0.5.
+     * the hand is already empty while the block's drop code runs, and legacy drop code asked the hand. Known on the server for every block
+     * (any version, vanilla and modern blocks) and on the client for 1.7.10 blocks. API 0.5.
      */
     public static ItemStack breakingTool(Player player) {
         return org.kylepitcock.legacyconnector.api.internal.Hosting.breakingTool(player);

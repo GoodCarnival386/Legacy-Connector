@@ -29,7 +29,8 @@ public final class LegacyRecipes {
      * components: a legacy subtype that shares its modern item keeps its own ingredient) takes the item tag {@code tag}, which the layer
      * writes with all of {@code items} (and the block tag of the same name with their blocks). Results are never changed. Items that are not
      * registered when the pack is written are left out of the tag. Declaring the same tag again adds items to it; an item that is in two
-     * groups takes the first one declared.
+     * groups takes the first one declared. 1.12.2 recipes whose matching is the mod's own code (shown with the group's tag) accept a group
+     * member by handing the mod's code the member it takes.
      */
     public static void sameThing(ResourceLocation tag, Collection<ResourceLocation> items) {
         RecipeRewrites.sameThing(tag, items);
@@ -38,7 +39,7 @@ public final class LegacyRecipes {
     /**
      * Translated legacy recipes whose result is {@code from} make {@code to} instead (same count; the result's components are dropped, as
      * they belong to the other item). The first declaration for an item wins. Ingredients are not changed: combine with
-     * {@link #sameThing} for that.
+     * {@link #sameThing} for that. Also applies to 1.12.2 recipes whose result is made by the mod's own code.
      */
     public static void resultAs(ResourceLocation from, ResourceLocation to) {
         RecipeRewrites.resultAs(from, to);
