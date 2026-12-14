@@ -291,6 +291,29 @@ chest: legacy code asks `getTileEntity(...) instanceof IInventory`, which needs 
 batteries (only the 6.x `PowerHandler` API), extracting from BuildCraft engines, 1.12.2 fluid textures for the modern fluid types,
 `FIRESTARTER_LIGHT` and attribute modifiers for legacy items. An addon can supply these with `forTile` + `LegacyAccess`.
 
+## Class patches (loader API)
+
+Some changes cannot be made once a legacy mod runs: a fix inside one method of the mod's own class. For those an addon can hand the
+loader a **class patcher**, `org.kylepitcock.legacyconnector.loader.api.LegacyClassPatcher` (loader API 1.0, in the loader jar, not in
+the addon API jar). Use it only for what the addon API above cannot express.
+
+- **How it is found.** Name the implementation in `META-INF/services/org.kylepitcock.legacyconnector.loader.api.LegacyClassPatcher` of a
+  jar directly in the `mods` folder (not a version subfolder). The loader runs before any mod, so it reads that jar on its own: the
+  patcher classes get a class loader whose parent is the loader's and may use only `loader.api`, ASM and the JDK (not Minecraft,
+  NeoForge or the addon's other classes). The jar is still loaded as an ordinary mod afterwards.
+- **What it does.** `targets(minecraftVersion)` names the classes (internal names) it changes in that version's legacy jars;
+  `patch(node, minecraftVersion)` gets each such class as an ASM `ClassNode`, after the jar was remapped to the layer's names (Minecraft and
+  Forge classes are the shim's, `legacyconnector/v1_7_10/net/minecraft/...`, with MCP member names; the mod's own classes keep theirs) and
+  before the layer's own rewrites, which then apply to what the patch inserted as to the rest. It returns one report line per change.
+  A patch must check the whole shape it changes and leave the class untouched when it is not there, so another version of the mod is
+  never half patched; an exception skips that patcher for that class and restores the class.
+- **Calling the addon.** Code a patch inserts may call classes of the patcher's jar: the linker counts them as present, so such calls are
+  not turned into "mod not installed" stubs. They run as the addon's ordinary (game layer) classes.
+- **Cache.** The patcher jar's content is part of the translation cache key of each legacy jar that holds one of its targets; an addon
+  update re-translates only those jars.
+- **Switches** (`config/legacyconnector.properties`): `addons.classPatches=false` turns every patcher off, `addons.classPatches.<id>=false`
+  one patcher (`id()`).
+
 ## Support per legacy version
 
 `LegacyMod.minecraftVersion()` tells the version of every mod. The legacy objects behind the `Object`s of the API depend on it:
