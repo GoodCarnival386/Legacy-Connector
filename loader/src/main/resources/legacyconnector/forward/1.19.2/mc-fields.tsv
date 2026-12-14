@@ -273,9 +273,11 @@ net/minecraft/client/gui/components/Button	NO_TOOLTIP	Lorg/kylepitcock/legacycon
 # stage 4: data and worldgen (smithing, recipes, worldgen rows, datagen stripping, atlas listing)
 # Rows of this stage only go between this marker and the next one (keeps parallel work mergeable).
 # ====================================================================================================
-
-
-
-
+# --- worldgen: the ore targets of 1.19.2's OreFeatures (locals of the data bootstrap since 1.19.3), made again from their tags
+net/minecraft/data/worldgen/features/OreFeatures	NATURAL_STONE	Lnet/minecraft/world/level/levelgen/structure/templatesystem/RuleTest;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Worldgen1192.naturalStone
+net/minecraft/data/worldgen/features/OreFeatures	STONE_ORE_REPLACEABLES	Lnet/minecraft/world/level/levelgen/structure/templatesystem/RuleTest;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Worldgen1192.stoneOreReplaceables
+net/minecraft/data/worldgen/features/OreFeatures	DEEPSLATE_ORE_REPLACEABLES	Lnet/minecraft/world/level/levelgen/structure/templatesystem/RuleTest;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Worldgen1192.deepslateOreReplaceables
+net/minecraft/data/worldgen/features/OreFeatures	NETHERRACK	Lnet/minecraft/world/level/levelgen/structure/templatesystem/RuleTest;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Worldgen1192.netherrack
+net/minecraft/data/worldgen/features/OreFeatures	NETHER_ORE_REPLACEABLES	Lnet/minecraft/world/level/levelgen/structure/templatesystem/RuleTest;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Worldgen1192.netherOreReplaceables
 
 # ==================================================================================================== end

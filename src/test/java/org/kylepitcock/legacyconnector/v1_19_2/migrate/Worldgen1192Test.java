@@ -1,0 +1,122 @@
+package org.kylepitcock.legacyconnector.v1_19_2.migrate;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.minecraft.SharedConstants;
+import net.minecraft.core.Holder;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeGenerationSettings;
+import net.minecraft.world.level.biome.BiomeSpecialEffects;
+import net.minecraft.world.level.biome.MobSpawnSettings;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.GenerationStep;
+import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
+import net.minecraft.world.level.levelgen.placement.CountPlacement;
+import net.minecraft.world.level.levelgen.placement.InSquarePlacement;
+import net.minecraft.world.level.levelgen.placement.PlacedFeature;
+import net.minecraft.world.level.levelgen.placement.PlacementModifier;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.function.Supplier;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Stage 4 world generation helpers of the 1.19.2 forward stage, against the real 1.21.1 classes. */
+class Worldgen1192Test {
+    @BeforeAll
+    static void bootstrap() throws Exception {
+        var dist = net.neoforged.fml.loading.FMLLoader.class.getDeclaredField("dist");
+        dist.setAccessible(true);
+        dist.set(null, net.neoforged.api.distmarker.Dist.CLIENT);
+        net.neoforged.fml.loading.LoadingModList.of(List.of(), List.of(), List.of(), List.of(), Map.of());
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
+    private static JsonObject file(Map<String, Supplier<byte[]>> out, String path) {
+        assertTrue(out.containsKey(path), path + " in " + out.keySet());
+        return JsonParser.parseString(new String(out.get(path).get(), StandardCharsets.UTF_8)).getAsJsonObject();
+    }
+
+    @Test
+    void featuresRegisteredInCodeBecomeDataPackFilesUnderTheirIds() {
+        Holder<ConfiguredFeature<?, ?>> ore = Worldgen1192.registerConfigured("w1192test:tin_ore", Feature.ORE,
+                new OreConfiguration(Worldgen1192.stoneOreReplaceables(), Blocks.IRON_ORE.defaultBlockState(), 9));
+        assertTrue(ore.isBound());
+        Holder<PlacedFeature> placed = Worldgen1192.registerPlaced("w1192test:tin_ore_placed", ore,
+                new PlacementModifier[] {CountPlacement.of(12), InSquarePlacement.spread()});
+        assertSame(ore, placed.value().feature());
+        Map<String, Supplier<byte[]>> out = new TreeMap<>();
+        WorldgenData1192.files(out);
+        JsonObject configured = file(out, "data/w1192test/worldgen/configured_feature/tin_ore.json");
+        assertEquals("minecraft:ore", configured.get("type").getAsString());
+        assertEquals(9, configured.getAsJsonObject("config").get("size").getAsInt());
+        JsonObject target = configured.getAsJsonObject("config").getAsJsonArray("targets").get(0).getAsJsonObject();
+        assertEquals("minecraft:iron_ore", target.getAsJsonObject("state").get("Name").getAsString());
+        assertEquals("minecraft:stone_ore_replaceables", target.getAsJsonObject("target").get("tag").getAsString());
+        JsonObject p = file(out, "data/w1192test/worldgen/placed_feature/tin_ore_placed.json");
+        assertEquals("w1192test:tin_ore", p.get("feature").getAsString(), "the placed feature names the generated configured feature by id");
+        assertEquals("minecraft:count", p.getAsJsonArray("placement").get(0).getAsJsonObject().get("type").getAsString());
+        assertEquals(12, p.getAsJsonArray("placement").get(0).getAsJsonObject().get("count").getAsInt());
+    }
+
+    @Test
+    void aPlacedFeatureOfAnUnregisteredConfiguredFeatureIsWrittenInline() {
+        Holder<ConfiguredFeature<?, ?>> direct = Holder.direct(new ConfiguredFeature<>(Feature.ORE,
+                new OreConfiguration(Worldgen1192.netherOreReplaceables(), Blocks.GOLD_BLOCK.defaultBlockState(), 4)));
+        Worldgen1192.registerPlaced("w1192test:inline", direct, List.of(InSquarePlacement.spread()));
+        Map<String, Supplier<byte[]>> out = new TreeMap<>();
+        WorldgenData1192.files(out);
+        JsonObject p = file(out, "data/w1192test/worldgen/placed_feature/inline.json");
+        assertEquals("minecraft:ore", p.getAsJsonObject("feature").get("type").getAsString());
+    }
+
+    @Test
+    void precipitationMapsToHasPrecipitation() {
+        Biome.BiomeBuilder b = new Biome.BiomeBuilder();
+        assertSame(b, Worldgen1192.precipitation(b, Biome.Precipitation.NONE));
+        Biome dry = Worldgen1192.precipitation(new Biome.BiomeBuilder(), Biome.Precipitation.NONE).temperature(2.0F).downfall(0.0F)
+                .specialEffects(effects()).mobSpawnSettings(MobSpawnSettings.EMPTY).generationSettings(BiomeGenerationSettings.EMPTY).build();
+        Biome snowy = Worldgen1192.precipitation(new Biome.BiomeBuilder(), Biome.Precipitation.SNOW).temperature(-0.5F).downfall(0.4F)
+                .specialEffects(effects()).mobSpawnSettings(MobSpawnSettings.EMPTY).generationSettings(BiomeGenerationSettings.EMPTY).build();
+        Biome rainy = Worldgen1192.precipitation(new Biome.BiomeBuilder(), Biome.Precipitation.RAIN).temperature(0.8F).downfall(0.4F)
+                .specialEffects(effects()).mobSpawnSettings(MobSpawnSettings.EMPTY).generationSettings(BiomeGenerationSettings.EMPTY).build();
+        assertFalse(dry.hasPrecipitation());
+        assertEquals(Biome.Precipitation.NONE, Worldgen1192.getPrecipitation(dry));
+        assertEquals(Biome.Precipitation.SNOW, Worldgen1192.getPrecipitation(snowy));
+        assertEquals(Biome.Precipitation.RAIN, Worldgen1192.getPrecipitation(rainy));
+        assertEquals(0.4F, Worldgen1192.getDownfall(rainy));
+    }
+
+    private static BiomeSpecialEffects effects() {
+        return new BiomeSpecialEffects.Builder().fogColor(0).waterColor(0).waterFogColor(0).skyColor(0).build();
+    }
+
+    @Test
+    void generationBuilderAndTheForwardingBuilderAddToTheBiome() {
+        Holder<PlacedFeature> f = Holder.direct(new PlacedFeature(Holder.direct(new ConfiguredFeature<>(Feature.ORE,
+                new OreConfiguration(Worldgen1192.naturalStone(), Blocks.STONE.defaultBlockState(), 2))), List.of()));
+        BiomeGenerationSettings.Builder b = Worldgen1192.newGenerationBuilder();
+        assertSame(b, Worldgen1192.addFeature(b, GenerationStep.Decoration.UNDERGROUND_ORES, f));
+        BiomeGenerationSettings built = Worldgen1192.build(b);
+        assertEquals(1, built.features().get(GenerationStep.Decoration.UNDERGROUND_ORES.ordinal()).size());
+        // a modifier's plain builder (NeoForge's BiomeGenerationSettingsBuilder): chained additions still land in it
+        BiomeGenerationSettings.PlainBuilder plain = new BiomeGenerationSettings.PlainBuilder();
+        BiomeGenerationSettings.Builder chained = Worldgen1192.addFeature(plain, GenerationStep.Decoration.UNDERGROUND_ORES, f);
+        Worldgen1192.addFeature(chained, GenerationStep.Decoration.VEGETAL_DECORATION, f);
+        BiomeGenerationSettings fromPlain = plain.build();
+        assertEquals(1, fromPlain.features().get(GenerationStep.Decoration.UNDERGROUND_ORES.ordinal()).size());
+        assertEquals(1, fromPlain.features().get(GenerationStep.Decoration.VEGETAL_DECORATION.ordinal()).size());
+    }
+}
