@@ -35,7 +35,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Graphical test ({@code -Dlegacyconnector.screenshotTest=true}): creates a world, flies around, builds showcase platforms of
- * legacy blocks, fills the inventory with legacy items and writes a screenshot after each step, then quits. The
+ * legacy blocks, shows the legacy items in an opened double chest and writes a screenshot after each step, then quits. The
  * screenshots go to {@code legacyconnector.screenshotDir} (default {gameDir}/shots), so what the game really draws can be looked at.
  *
  * <p>Properties: {@code legacyconnector.shotWorldType} (preset id such as biomesoplenty:biomesop, or {@code void}), {@code legacyconnector.shotMods}
@@ -446,7 +446,9 @@ public final class WorldScreenshotTest {
         List<String> mods = new ArrayList<>();
         Map<String, List<ResourceLocation>> blocks = new LinkedHashMap<>();
         for (var e : BuiltInRegistries.BLOCK.entrySet()) {
-            if (!(e.getValue() instanceof LegacyBlockAdapter a0) || a0.isFlattenedMember()) continue;
+            // translated Forge 1.20.1 mods register ordinary blocks (no adapter): they are picked by namespace
+            boolean inPlace = org.kylepitcock.legacyconnector.api.internal.InPlaceMods.isInPlaceNamespace(e.getKey().location().getNamespace());
+            if (!inPlace && (!(e.getValue() instanceof LegacyBlockAdapter a0) || a0.isFlattenedMember())) continue;
             ResourceLocation id = e.getKey().location();
             if (!modsProp.isEmpty() && !java.util.Arrays.asList(modsProp.split(",")).contains(id.getNamespace())) continue;
             if (!onlyBlocks.isEmpty() && !onlyBlocks.contains(id.toString())) continue;
@@ -471,15 +473,22 @@ public final class WorldScreenshotTest {
                 items.computeIfAbsent(id.getNamespace(), k -> new ArrayList<>()).add(id);
             }
         }
+        for (var e : BuiltInRegistries.ITEM.entrySet()) {   // the items of translated Forge 1.20.1 mods, by namespace
+            ResourceLocation id = e.getKey().location();
+            if (!org.kylepitcock.legacyconnector.api.internal.InPlaceMods.isInPlaceNamespace(id.getNamespace())) continue;
+            if (!modsProp.isEmpty() && !java.util.Arrays.asList(modsProp.split(",")).contains(id.getNamespace())) continue;
+            items.computeIfAbsent(id.getNamespace(), k -> new ArrayList<>()).add(id);
+        }
         for (var entry : items.entrySet()) {
             List<ResourceLocation> ids = entry.getValue();
             int cap = Math.min(ids.size(), perModItems);
-            for (int start = 0, part = 0; start < cap; start += 36, part++) {
-                int from = start;
-                int to = Math.min(cap, start + 36);
-                add(command("gamemode survival"), command("clear @s"));
-                for (int i = from; i < to; i++) add(command("give @s " + ids.get(i) + " 1"));
-                add(wait(10), run(mc -> mc.setScreen(new InventoryScreen(mc.player))), wait(10), shot("items_" + entry.getKey() + "_" + part), run(mc -> mc.setScreen(null)));
+            for (int start = 0, part = 0; start < cap; start += CHEST_SLOTS, part++) {
+                List<ResourceLocation> chunk = ids.subList(start, Math.min(cap, start + CHEST_SLOTS));
+                add(command("gamemode creative"), command("clear @s"), command("tp @s " + CHEST_X + ".0 " + CHEST_Y + " " + (CHEST_Z - 2) + ".0 0 30"), wait(20),
+                        run(mc -> fillDoubleChest(mc, chunk)), wait(20), run(WorldScreenshotTest::openDoubleChest), wait(15),
+                        shot("items_" + entry.getKey() + "_" + part), run(mc -> {
+                            if (mc.player != null) mc.player.closeContainer();
+                        }));
             }
         }
         add(run(mc -> {
@@ -857,6 +866,34 @@ public final class WorldScreenshotTest {
     }
 
     /** A stone platform in front of the player with the blocks in rows of six, two blocks apart. */
+    /** Item shots show the items in an opened double chest (54 slots), high above the showcases. */
+    private static final int CHEST_SLOTS = 54, CHEST_X = 0, CHEST_Y = 230, CHEST_Z = 0;
+
+    /**
+     * A double chest facing north at ({@code CHEST_X}, {@code CHEST_Y}, {@code CHEST_Z}) and the block east of it (facing north, the "left" half
+     * connects east), filled with one of each item: the first 27 in the east half (type=right, the upper rows of the chest screen), the rest in the west half.
+     */
+    private static void fillDoubleChest(Minecraft mc, List<ResourceLocation> ids) {
+        var conn = mc.player.connection;
+        int x = CHEST_X, y = CHEST_Y, z = CHEST_Z;
+        conn.sendCommand("fill " + (x - 3) + " " + y + " " + (z - 4) + " " + (x + 4) + " " + (y + 3) + " " + (z + 2) + " minecraft:air");
+        conn.sendCommand("fill " + (x - 3) + " " + (y - 1) + " " + (z - 4) + " " + (x + 4) + " " + (y - 1) + " " + (z + 2) + " minecraft:smooth_stone");
+        conn.sendCommand("setblock " + x + " " + y + " " + z + " minecraft:chest[facing=north,type=left]");
+        conn.sendCommand("setblock " + (x + 1) + " " + y + " " + z + " minecraft:chest[facing=north,type=right]");
+        LOG.info("Chest items: {}", ids);
+        for (int i = 0; i < ids.size(); i++) {
+            conn.sendCommand("item replace block " + (x + 1 - i / 27) + " " + y + " " + z + " container." + (i % 27) + " with " + ids.get(i) + " 1");
+        }
+    }
+
+    /** Opens the double chest of {@link #fillDoubleChest} as a player's right click on its front does. */
+    private static void openDoubleChest(Minecraft mc) {
+        if (mc.player == null || mc.gameMode == null) return;
+        BlockPos pos = new BlockPos(CHEST_X, CHEST_Y, CHEST_Z);
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, 0, -0.5), net.minecraft.core.Direction.NORTH, pos, false);
+        mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+    }
+
     private static void buildShowcase(Minecraft mc, List<ResourceLocation> ids) {
         BlockPos base = mc.player.blockPosition();
         int x0 = base.getX() - 6;

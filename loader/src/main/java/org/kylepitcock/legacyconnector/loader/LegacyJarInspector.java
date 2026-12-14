@@ -640,10 +640,13 @@ public final class LegacyJarInspector {
 
     /**
      * Why this {@code mods.toml} jar is for Minecraft 1.20.1, or null if it is not. In order: the declared {@code minecraft} range; the Forge version it
-     * needs (46 is 1.20, 47 is 1.20.1, 48 and up are later versions); the data pack format (15 is 1.20 and 1.20.1). Many mods declare none of the first two.
+     * needs (46 is 1.20, 47 is 1.20.1, 48 and up are later versions); the data pack format (15 is 1.20 and 1.20.1). Many mods declare none of the first two,
+     * and a range still written as a build placeholder ({@code ${minecraft_version_range}}) counts as none.
      */
     private static String forge1201Evidence(ZipFile zip, String text, String loader) throws IOException {
         String mc = dependencyRange(text, "minecraft");
+        // a range left as the build's placeholder (${minecraft_version_range}: the jar was built without expanding it) declares nothing
+        if (mc != null && mc.contains("${")) mc = null;
         // "*", an empty range, a build placeholder or no Maven range at all ("1.19,1.20.1,"): it names no version, so the Forge range and the jar decide.
         // A mods.toml that depends on neoforge instead (NeoForge 20.2 to 20.4, Minecraft 1.20.2+) is not taken on that basis.
         if (mc != null && namesNoVersion(mc)) {

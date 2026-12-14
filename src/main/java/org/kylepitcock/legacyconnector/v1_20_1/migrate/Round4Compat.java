@@ -227,9 +227,12 @@ public final class Round4Compat {
                 .getOrThrow(IllegalStateException::new);
     }
 
-    /** {@code BuiltInRegistries.BANNER_PATTERN}: a data-driven registry now, looked up in the running game's registries. */
+    /**
+     * {@code BuiltInRegistries.BANNER_PATTERN}: a data-driven registry now, looked up in the running game's registries on each use (a library may read the
+     * field in a static initializer while the client starts, before there is a world).
+     */
     public static net.minecraft.core.Registry<BannerPattern> bannerPatternRegistry() {
-        return MigrateContext.registries().registryOrThrow(net.minecraft.core.registries.Registries.BANNER_PATTERN);
+        return LazyRegistryView1201.of(net.minecraft.core.registries.Registries.BANNER_PATTERN);
     }
 
     /** {@code AbstractArrow.setShotFromCrossbow(flag)}: 1.21.1 derives the flag from the weapon that fired the arrow; there is nothing to set (soft link). */

@@ -153,6 +153,8 @@ net/neoforged/neoforge/event/EventHooks.onBucketUse(Lnet/minecraft/world/entity/
 net/neoforged/neoforge/common/brewing/BrewingRecipeRegistry.addRecipe(Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;)Z	Tail.brewAddRecipe
 net/neoforged/neoforge/common/brewing/BrewingRecipeRegistry.getRecipes()Ljava/util/List;	Tail.brewGetRecipes
 net/neoforged/neoforge/registries/DeferredHolder.createOptional(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/resources/ResourceKey;Ljava/lang/String;)Lnet/neoforged/neoforge/registries/DeferredHolder;	Tail.holderCreateWithNamespace
+net/neoforged/neoforge/registries/DeferredHolder.create(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;)Lnet/neoforged/neoforge/registries/DeferredHolder;	Tail.holderCreateWithRegistryName
+net/neoforged/neoforge/registries/DeferredHolder.createOptional(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;)Lnet/neoforged/neoforge/registries/DeferredHolder;	Tail.holderCreateWithRegistryName
 net/neoforged/bus/api/IEventBus.addListener(Ljava/util/function/Consumer;)V	addListenerSafe
 net/neoforged/bus/api/IEventBus.addListener(Lnet/neoforged/bus/api/EventPriority;Ljava/util/function/Consumer;)V	addListenerSafe
 net/neoforged/bus/api/IEventBus.addListener(Lnet/neoforged/bus/api/EventPriority;ZLjava/util/function/Consumer;)V	addListenerSafe
@@ -202,3 +204,12 @@ net/neoforged/neoforge/event/EventHooks.doPlayerHarvestCheck(Lnet/minecraft/worl
 net/neoforged/neoforge/common/DungeonHooks.addDungeonMob(Lnet/minecraft/world/entity/EntityType;I)F	addDungeonMob
 net/neoforged/fml/loading/LoadingModList.getModFileById(Ljava/lang/String;)Lnet/neoforged/fml/loading/moddiscovery/ModFileInfo;	Tail.loadingFileById
 net/neoforged/fml/loading/moddiscovery/ModFileInfo.versionString()Ljava/lang/String;	Tail.modFileVersionString
+# Forge 1.20.1 loaded every jar from mods/, 1.20.1 jars sit in mods/1.20.1/ here: a listing of the mods folder includes them (mods finding their own jar)
+java/io/File.listFiles()[Ljava/io/File;	Tail.fileListFiles
+java/io/File.listFiles(Ljava/io/FileFilter;)[Ljava/io/File;	Tail.fileListFiles
+java/io/File.listFiles(Ljava/io/FilenameFilter;)[Ljava/io/File;	Tail.fileListFiles
+java/nio/file/Files.list(Ljava/nio/file/Path;)Ljava/util/stream/Stream;	Tail.filesList
+# DataPackRegistryEvent.NewRegistry.dataPackRegistry(key, codec, networkCodec): a 1.21.1 client reads known packs' JSON with the network codec; sync with the full codec
+net/neoforged/neoforge/registries/DataPackRegistryEvent$NewRegistry.dataPackRegistry(Lnet/minecraft/resources/ResourceKey;Lcom/mojang/serialization/Codec;Lcom/mojang/serialization/Codec;)V	Tail.dataPackRegistryFullSync
+# ForgeHooks.loadLootTable(gson, name, json, custom): read through the 1.21.1 loot table codec
+net/neoforged/neoforge/common/CommonHooks.loadLootTable(Lcom/google/gson/Gson;Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonElement;Z)Lnet/minecraft/world/level/storage/loot/LootTable;	Tail.loadLootTable

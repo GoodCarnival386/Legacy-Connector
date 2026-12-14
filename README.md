@@ -207,13 +207,14 @@ No. It is a NeoForge 1.21.1 mod. Fabric mods on NeoForge are what Sinytra Connec
 
 ## Addon API
 
-Other NeoForge 1.21.1 mods can build on the legacy mods through a small public API that ships inside the Legacy Connector jar (API 0.4,
+Other NeoForge 1.21.1 mods can build on the legacy mods through a small public API that ships inside the Legacy Connector jar (API 0.5,
 package `org.kylepitcock.legacyconnector.api`). An addon is an ordinary NeoForge mod; it never touches the internals of the layer. It can:
 
 - react to the legacy load phases, and to a legacy mod failing or missing a dependency;
 - call a legacy mod's own classes by their original names, and convert items, blocks, fluids and tile entities between legacy and modern;
 - expose legacy tile entities and items as NeoForge capabilities (items, fluids, energy) on top of the ones the layer already provides;
-- read the legacy ore dictionary and tool materials, and send inter-mod messages to legacy mods (new in 0.4, in the nightly builds).
+- read the legacy ore dictionary and tool materials, and send inter-mod messages to legacy mods (new in 0.4);
+- change the recipes translated from legacy mods (shared ingredients, another result) and let legacy code read one block as another (new in 0.5, not in a release yet).
 
 The API does not break in patch releases. Guide, support per legacy version and an example addon (modern aspects for Thaumcraft 4):
 [Addon API](docs/wiki/Addon-API.md). [Legacy Connector Extras](https://github.com/KyleBeep/Legacy-Connector-Extras) is an optional addon
