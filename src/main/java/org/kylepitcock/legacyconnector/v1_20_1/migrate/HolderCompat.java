@@ -286,7 +286,18 @@ public final class HolderCompat {
                         };
                     }
                     try {
-                        net.minecraft.core.Registry<Enchantment> real = MigrateContext.registries().registryOrThrow(Registries.ENCHANTMENT);
+                        java.util.Optional<net.minecraft.core.Registry<Enchantment>> found = MigrateContext.registries().registry(Registries.ENCHANTMENT);
+                        if (found.isEmpty()) {
+                            // before a world exists (a mod's constructor or config load): 1.21.1 has no enchantment registry yet, only the legacy
+                            // mods' own enchantments (LegacyEnchantments.REGISTRY) exist; the vanilla ones join once the world's registries load
+                            if (args != null && args.length == 1 && idOf(args[0]) != null && (name.equals("get") || name.equals("getOptional"))) {
+                                LegacyEnchantment own = LegacyEnchantments.REGISTRY.get(idOf(args[0]));
+                                return name.equals("get") ? own : java.util.Optional.ofNullable(own);
+                            }
+                            if (args != null && args.length == 1 && name.equals("getKey") && args[0] instanceof LegacyEnchantment e) return e.wrappedId();
+                            return method.invoke(LegacyEnchantments.REGISTRY, args);
+                        }
+                        net.minecraft.core.Registry<Enchantment> real = found.get();
                         if (args != null && args.length == 1) {
                             ResourceLocation id = idOf(args[0]);
                             if (id != null && name.equals("get")) return LegacyEnchantments.lookupLegacy(id);
