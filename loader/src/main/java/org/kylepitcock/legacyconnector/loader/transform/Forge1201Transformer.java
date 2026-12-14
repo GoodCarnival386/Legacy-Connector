@@ -1248,6 +1248,13 @@ public final class Forge1201Transformer {
         }
         java.util.Set<String> coremodScripts = JsCoremods1201.scripts(other.get("META-INF/coremods.json"));
         int coremodsConverted = 0;
+        java.util.Set<String> languageProviders = new java.util.HashSet<>();
+        for (var e : other.entrySet()) {
+            String name = e.getKey();
+            if ((name.startsWith("META-INF/jarjar/") || name.startsWith("META-INF/jars/")) && name.endsWith(".jar") && forgeLanguageProvider(e.getValue(), 0)) {
+                languageProviders.add(name);
+            }
+        }
         for (var e : other.entrySet()) {
             String name = e.getKey();
             if (LegacyJarTransformer.isSignatureFile(name)) continue;
@@ -1258,11 +1265,16 @@ public final class Forge1201Transformer {
             byte[] data = e.getValue();
             if (name.startsWith("META-INF/jarjar/") || (name.startsWith("META-INF/jars/") && name.endsWith(".jar"))) {   // the metadata may name any path (Artifacts: META-INF/jars/)
                 if (name.endsWith(".jar")) {
+                    if (languageProviders.contains(name)) {
+                        result.notes.add("Dropped nested " + name.substring(name.lastIndexOf('/') + 1) + " (a Forge 1.20.1 language provider, which cannot run on"
+                                + " NeoForge 1.21.1; install its NeoForge 1.21.1 build if the mod needs it)");
+                        continue;
+                    }
                     byte[] nested = nestedJar(name, data, result);
                     if (nested == null) continue;
                     data = nested;
                 } else if (name.equals("META-INF/jarjar/metadata.json")) {
-                    data = jarJarMetadata(new String(data, StandardCharsets.UTF_8)).getBytes(StandardCharsets.UTF_8);
+                    data = jarJarMetadata(new String(data, StandardCharsets.UTF_8), languageProviders).getBytes(StandardCharsets.UTF_8);
                 }
             }
             // a jar that ships both files (Terralith) is converted from mods.toml; a data pack with only neoforge.mods.toml pinning 1.20.x goes the same way
@@ -1780,11 +1792,35 @@ public final class Forge1201Transformer {
     /** Nested jars of the jar being translated that were dropped because their native build is installed (their metadata entries go as well). */
     private final java.util.Set<String> droppedNested = new java.util.HashSet<>();
 
+    /**
+     * A nested jar that is, or nests, a Forge 1.20.1 language provider (a {@code net.minecraftforge.forgespi.language.IModLanguageProvider} service, e.g. a
+     * bundled Kotlin for Forge 4.x): NeoForge 1.21.1 has another language SPI, so when FML selects such a jar it fails on it and stops the whole
+     * launch. It is dropped like a host-provided library; the provider's NeoForge 1.21.1 build serves the mod instead.
+     */
+    static boolean forgeLanguageProvider(byte[] data, int depth) {
+        if (depth > 3) return false;
+        try (java.util.zip.ZipInputStream zin = new java.util.zip.ZipInputStream(new ByteArrayInputStream(data))) {
+            for (ZipEntry e = zin.getNextEntry(); e != null; e = zin.getNextEntry()) {
+                String n = e.getName();
+                if (n.equals(FORGE_LANGUAGE_SERVICE)) return true;
+                if ((n.startsWith("META-INF/jarjar/") || n.startsWith("META-INF/jars/")) && n.endsWith(".jar") && forgeLanguageProvider(zin.readAllBytes(), depth + 1)) {
+                    return true;
+                }
+            }
+        } catch (IOException e) {
+            return false;
+        }
+        return false;
+    }
+
+    static final String FORGE_LANGUAGE_SERVICE = "META-INF/services/net.minecraftforge.forgespi.language.IModLanguageProvider";
+
     /** {@code META-INF/jarjar/metadata.json}: the entries of dropped nested jars go. */
     static String jarJarMetadata(String json) {
         return jarJarMetadata(json, java.util.Set.of());
     }
 
+    /** {@code META-INF/jarjar/metadata.json} without the entries of host-provided jars and of {@code dropped} (paths of other dropped nested jars). */
     static String jarJarMetadata(String json, java.util.Set<String> dropped) {
         try {
             JsonObject root = JsonParser.parseString(json).getAsJsonObject();

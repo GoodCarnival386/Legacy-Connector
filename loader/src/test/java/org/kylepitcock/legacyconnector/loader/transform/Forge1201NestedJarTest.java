@@ -43,6 +43,32 @@ class Forge1201NestedJarTest {
     }
 
     @Test
+    void aForgeLanguageProviderIsFoundAlsoInsideABundle() throws Exception {
+        byte[] lang = jar("META-INF/services/net.minecraftforge.forgespi.language.IModLanguageProvider", "lang.KotlinLanguageProvider", "lang/A.class", "x");
+        assertTrue(Forge1201Transformer.forgeLanguageProvider(lang, 0));
+        byte[] bundle = nested("META-INF/jarjar/lang-4.11.0.jar", lang);
+        assertTrue(Forge1201Transformer.forgeLanguageProvider(bundle, 0), "a library bundle nesting the provider");
+        assertFalse(Forge1201Transformer.forgeLanguageProvider(jar("META-INF/mods.toml", "modLoader", "lib/Mod.class", "x"), 0));
+        assertFalse(Forge1201Transformer.forgeLanguageProvider(jar("META-INF/services/net.neoforged.neoforgespi.language.IModLanguageLoader", "x"), 0),
+                "a NeoForge language loader can run");
+        assertFalse(Forge1201Transformer.forgeLanguageProvider(new byte[] {1, 2, 3}, 0), "an unreadable jar");
+    }
+
+    @Test
+    void jarJarMetadataDropsTheEntriesOfDroppedJars() {
+        String source = """
+                {"jars":[
+                  {"identifier":{"group":"a","artifact":"lang-all"},"version":{"range":"[4.11.0,)","artifactVersion":"4.11.0"},"path":"META-INF/jarjar/lang-all-4.11.0.jar"},
+                  {"identifier":{"group":"b","artifact":"config"},"version":{"range":"[3.6,)","artifactVersion":"3.6"},"path":"META-INF/jarjar/config-3.6.jar"}
+                ]}
+                """;
+        JsonArray jars = JsonParser.parseString(Forge1201Transformer.jarJarMetadata(source, java.util.Set.of("META-INF/jarjar/lang-all-4.11.0.jar")))
+                .getAsJsonObject().getAsJsonArray("jars");
+        assertEquals(1, jars.size());
+        assertTrue(jars.toString().contains("config-3.6.jar"));
+    }
+
+    @Test
     void malformedJarJarMetadataIsPreservedForDiagnostics() {
         String malformed = "{not-json";
         assertEquals(malformed, Forge1201Transformer.jarJarMetadata(malformed));
@@ -125,6 +151,19 @@ class Forge1201NestedJarTest {
         assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing", call.owner);
         assertEquals("addPotionMix", call.name);
         assertFalse(call.itf);
+    }
+
+    private static byte[] nested(String path, byte[] inner) throws java.io.IOException {
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(bytes)) {
+            out.putNextEntry(new java.util.zip.ZipEntry("META-INF/MANIFEST.MF"));
+            out.write("Manifest-Version: 1.0\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            out.closeEntry();
+            out.putNextEntry(new java.util.zip.ZipEntry(path));
+            out.write(inner);
+            out.closeEntry();
+        }
+        return bytes.toByteArray();
     }
 
     private static byte[] jar(String... entries) throws java.io.IOException {
