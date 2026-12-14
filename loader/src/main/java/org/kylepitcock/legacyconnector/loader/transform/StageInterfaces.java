@@ -19,9 +19,13 @@ import org.objectweb.asm.tree.MethodNode;
  * {@code Registry}, {@code WritableRegistry} and {@code DefaultedRegistry} interfaces; a 1.19.2 mod calls their methods with {@code invokevirtual} and a
  * {@code Methodref}, which the JVM rejects against an interface ({@code IncompatibleClassChangeError}). The call keeps its owner, name and descriptor; only
  * the opcode and the "owner is an interface" flag change. Method handles likewise.
+ * <p>
+ * A line may name a second class, the class that took the old one's place ({@code CraftingContainer TransientCraftingContainer}, 1.20): a mod class that
+ * extended the old class extends that one, and its {@code new}/{@code super(...)}/{@code super.m()} calls on the old class go to it (same constructors).
  */
 public final class StageInterfaces {
     private static final Map<String, Set<String>> BY_SOURCE = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<String, Map<String, String>> SUCCESSORS = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Interfaces that a forward stage turned into classes ({@code mc-uninterfaces.txt}): 1.19 made {@code MutableComponent} a class. */
     private static final String UNINTERFACES = "mc-uninterfaces.txt";
@@ -41,24 +45,54 @@ public final class StageInterfaces {
     private static Set<String> read(String source, String file) {
         return BY_SOURCE.computeIfAbsent(source + "|" + file, k -> {
             Set<String> out = new HashSet<>();
-            for (ForwardStage stage : ForwardStage.chainFrom(source)) {
-                try (InputStream in = stage.open(file)) {
-                    if (in == null) continue;
-                    for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
-                        String name = l.strip();
-                        if (!name.isEmpty() && !name.startsWith("#")) out.add(name);
+            if (file.equals("mc-interfaces.txt")) read(source, out, new java.util.HashMap<>());
+            else {
+                for (ForwardStage stage : ForwardStage.chainFrom(source)) {
+                    try (InputStream in = stage.open(file)) {
+                        if (in == null) continue;
+                        for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
+                            String name = l.strip();
+                            if (!name.isEmpty() && !name.startsWith("#")) out.add(name);
+                        }
+                    } catch (IOException e) {
+                        throw new IllegalStateException("Corrupt table " + stage.resource(file), e);
                     }
-                } catch (IOException e) {
-                    throw new IllegalStateException("Corrupt table " + stage.resource(file), e);
                 }
             }
             return Set.copyOf(out);
         });
     }
 
+    /** For the classes that became interfaces on the way from {@code source}: the class that took their place, where the table names one. */
+    static Map<String, String> successors(String source) {
+        return SUCCESSORS.computeIfAbsent(source, v -> {
+            Map<String, String> out = new java.util.HashMap<>();
+            read(v, new HashSet<>(), out);
+            return Map.copyOf(out);
+        });
+    }
+
+    private static void read(String source, Set<String> names, Map<String, String> successors) {
+        for (ForwardStage stage : ForwardStage.chainFrom(source)) {
+            try (InputStream in = stage.open("mc-interfaces.txt")) {
+                if (in == null) continue;
+                for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
+                    String line = l.strip();
+                    if (line.isEmpty() || line.startsWith("#")) continue;
+                    String[] cols = line.split("\\s+");
+                    if (cols.length > 2) throw new IllegalStateException("Corrupt line in " + stage.resource("mc-interfaces.txt") + ": " + line);
+                    names.add(cols[0]);
+                    if (cols.length == 2) successors.put(cols[0], cols[1]);
+                }
+            } catch (IOException e) {
+                throw new IllegalStateException("Corrupt table " + stage.resource("mc-interfaces.txt"), e);
+            }
+        }
+    }
+
     /** Fixes the calls and handles of one class (names already the host's); returns how many changed. */
     static int apply(ClassNode node, String source) {
-        return apply(node, of(source)) + applyClasses(node, classesOf(source));
+        return reparent(node, successors(source)) + apply(node, of(source)) + applyClasses(node, classesOf(source));
     }
 
     /**
@@ -83,6 +117,32 @@ public final class StageInterfaces {
                         indy.bsmArgs[i] = new Handle(tag, h.getOwner(), h.getName(), h.getDesc(), false);
                         n++;
                     }
+                }
+            }
+        }
+        return n;
+    }
+
+    /**
+     * A mod class whose super class became an interface extends the class that took its place; its own {@code new}, {@code super(...)} and
+     * {@code super.m()} on the old class go to that class. Runs before the interface pass, which would otherwise mark those calls as interface calls.
+     */
+    static int reparent(ClassNode node, Map<String, String> successors) {
+        String to = node.superName == null ? null : successors.get(node.superName);
+        if (to == null) return 0;
+        String from = node.superName;
+        node.superName = to;
+        int n = 1;
+        for (MethodNode m : node.methods) {
+            if (m.instructions == null) continue;
+            for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                if (insn instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(from)) {
+                    call.owner = to;
+                    call.itf = false;
+                    n++;
+                } else if (insn instanceof org.objectweb.asm.tree.TypeInsnNode t && t.getOpcode() == Opcodes.NEW && t.desc.equals(from)) {
+                    t.desc = to;
+                    n++;
                 }
             }
         }

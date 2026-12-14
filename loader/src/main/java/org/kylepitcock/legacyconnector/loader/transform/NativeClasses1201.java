@@ -253,13 +253,27 @@ public final class NativeClasses1201 {
         deepIndex();
         if (deepClasses.contains(internalName)) return Boolean.TRUE;
         String pkg = packagePrefix(internalName);
-        if (pkg != null) return deepPackages.contains(pkg) ? Boolean.FALSE : null;
+        if (pkg != null) {
+            if (deepPackages.contains(pkg)) return Boolean.FALSE;
+            // a package the native library dropped under a root it owns (appeng/helpers/iface/PatternProviderLogic: AE2 19 moved it to
+            // appeng/helpers/patternprovider): missing too, as a shallow class of that root is
+            String root = ownRoot(internalName);
+            return root != null && deepRoots.contains(root) ? Boolean.FALSE : null;
+        }
         // a class in a shallow package (appeng/capabilities/Capabilities) is judged by the library root it sits under
         String root = libraryRoot(internalName);
         return root != null && deepRoots.contains(root) ? Boolean.FALSE : null;
     }
 
     private static final Set<String> DOMAIN_ROOTS = Set.of("java", "javax", "jdk", "sun", "kotlin", "scala", "info", "team", "mods", "games");
+
+    /** The first package segment of a class when it can be a library's own root (not a domain such as com, net, org, io, dev), at any depth. */
+    static String ownRoot(String internalName) {
+        int a = internalName.indexOf('/');
+        if (a < 0) return null;
+        String root = internalName.substring(0, a);
+        return root.length() > 3 && !DOMAIN_ROOTS.contains(root) ? root : null;
+    }
 
     /** The first package segment of a class in a package shallower than three segments, when it can be a library's own root (not a domain such as com, net, org, io, dev). */
     static String libraryRoot(String internalName) {

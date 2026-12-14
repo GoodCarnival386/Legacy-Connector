@@ -1580,20 +1580,9 @@ public final class Forge1201Transformer {
     }
 
     private void isolate(ClassNode node) {
-        boolean copy = false;
-        for (String id : ownIds) if (plan.unit(VER, id) != null) copy = true;
         for (MethodNode m : node.methods) {
             if (m.instructions != null) {
                 for (AbstractInsnNode in : m.instructions) {
-                    // the copy's active namespace is the original mod's (its own checks compare it with its MODID constant)
-                    if (copy && in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.getOpcode() == org.objectweb.asm.Opcodes.INVOKEVIRTUAL
-                            && mi.owner.equals("net/neoforged/fml/ModLoadingContext") && mi.name.equals("getActiveNamespace") && mi.desc.equals("()Ljava/lang/String;")) {
-                        mi.setOpcode(org.objectweb.asm.Opcodes.INVOKESTATIC);
-                        mi.owner = "legacyconnector/v1_20_1/ForgeApi1201";
-                        mi.name = "copyActiveNamespace";
-                        mi.desc = "(Lnet/neoforged/fml/ModLoadingContext;)Ljava/lang/String;";
-                        continue;
-                    }
                     if (in instanceof LdcInsnNode l && l.cst instanceof String s) {
                         String moved = plan.mapString(VER, s);
                         if (!moved.equals(s)) {

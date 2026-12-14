@@ -248,9 +248,12 @@ public final class ForgeApiTail1201 {
         return legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(context);
     }
 
-    /** {@code ModLoadingContext.getActiveNamespace()}, with the same fallback. */
+    /**
+     * {@code ModLoadingContext.getActiveNamespace()} in mod code, with the same fallback. In a side-by-side copy it is the original mod id: the copy registers
+     * under that namespace and compares it with its MODID constant (Immersive Engineering's "Restricted fields may only be set by ...").
+     */
     public static String activeNamespace(net.neoforged.fml.ModLoadingContext context) {
-        return legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeNamespace(context);
+        return ForgeApi1201.originalNamespace(legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeNamespace(context));
     }
 
     public static java.util.function.Supplier<net.neoforged.bus.api.IEventBus> busBus(net.neoforged.fml.common.EventBusSubscriber.Bus bus) {

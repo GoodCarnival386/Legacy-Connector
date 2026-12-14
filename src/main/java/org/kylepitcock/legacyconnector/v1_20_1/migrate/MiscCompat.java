@@ -824,18 +824,76 @@ public final class MiscCompat {
         return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, id.withPath("attached_" + id.getPath() + "_stem"));
     }
 
-    /** The seed supplier is not resolvable while blocks register (the item does not exist yet): its item when it is, melon seeds otherwise (only the pick-block result and drops of the vanilla stem class use it). */
+    /**
+     * The seed key a stem is built with. The legacy seed supplier is not asked here: the stem is made while blocks register, and asking it made the seed
+     * item early, before the stem it names existed (CoFH's and Undergarden's seeds failed and became plain stand-ins). A bound holder answers with its key;
+     * anything else gets melon seeds until {@link #stemSeedLater} sets the real key once items are registered.
+     */
     public static net.minecraft.resources.ResourceKey<net.minecraft.world.item.Item> stemSeedKey(java.util.function.Supplier<?> seed) {
-        try {
-            Object item = seed.get();
-            if (item instanceof net.minecraft.world.item.Item i) {
-                net.minecraft.resources.ResourceLocation id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(i);
-                if (!id.equals(net.minecraft.core.registries.BuiltInRegistries.ITEM.getDefaultKey())) return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, id);
-            }
-        } catch (RuntimeException notYet) {
-            // the item is not registered yet
+        if (seed instanceof net.minecraft.core.Holder<?> h && h.isBound() && h.unwrapKey().isPresent()
+                && h.unwrapKey().get().isFor(net.minecraft.core.registries.Registries.ITEM)) {
+            @SuppressWarnings("unchecked")
+            net.minecraft.resources.ResourceKey<net.minecraft.world.item.Item> k = (net.minecraft.resources.ResourceKey<net.minecraft.world.item.Item>) h.unwrapKey().get();
+            return k;
         }
         return net.minecraft.world.item.Items.MELON_SEEDS.builtInRegistryHolder().key();
+    }
+
+    private static final java.util.List<Object[]> STEM_SEEDS = new java.util.ArrayList<>();
+    private static boolean stemSeedsHooked;
+
+    /** After a legacy stem (or attached stem) constructor: the seed supplier is asked once items are registered (the end of the item RegisterEvent), and its key set on the stem. */
+    public static void stemSeedLater(Object stem, Object seed) {
+        if (!(stem instanceof net.minecraft.world.level.block.StemBlock || stem instanceof net.minecraft.world.level.block.AttachedStemBlock)
+                || !(seed instanceof java.util.function.Supplier<?>)) return;
+        synchronized (STEM_SEEDS) {
+            STEM_SEEDS.add(new Object[] {stem, seed});
+            if (stemSeedsHooked) return;
+            stemSeedsHooked = true;
+        }
+        try {
+            net.neoforged.fml.ModList list = net.neoforged.fml.ModList.get();
+            net.neoforged.bus.api.IEventBus bus = list == null ? null
+                    : list.getModContainerById("legacyconnector").map(net.neoforged.fml.ModContainer::getEventBus).orElse(null);
+            if (bus != null) bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, net.neoforged.neoforge.registries.RegisterEvent.class, e -> {
+                if (e.getRegistryKey().equals(net.minecraft.core.registries.Registries.ITEM)) resolveStemSeeds();
+            });
+        } catch (RuntimeException | LinkageError e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector").debug("stem seeds: no mod bus ({})", e.toString());
+        }
+    }
+
+    static void resolveStemSeeds() {
+        java.util.List<Object[]> todo;
+        synchronized (STEM_SEEDS) {
+            todo = new java.util.ArrayList<>(STEM_SEEDS);
+            STEM_SEEDS.clear();
+        }
+        for (Object[] p : todo) {
+            try {
+                Object item = ((java.util.function.Supplier<?>) p[1]).get();
+                if (!(item instanceof net.minecraft.world.item.Item i)) continue;
+                var key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getResourceKey(i);
+                if (key.isEmpty()) continue;
+                java.lang.reflect.Field f = (p[0] instanceof net.minecraft.world.level.block.StemBlock ? net.minecraft.world.level.block.StemBlock.class
+                        : net.minecraft.world.level.block.AttachedStemBlock.class).getDeclaredField("seed");
+                f.setAccessible(true);
+                f.set(p[0], key.get());
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector").warn("Legacy Connector: the seed of stem {} could not be set ({}); melon seeds stand in",
+                        net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey((net.minecraft.world.level.block.Block) p[0]), e.toString());
+            }
+        }
+    }
+
+    /**
+     * {@code BlockEntityType.Builder.build(type)} in a legacy mod: the type before 1.21 had no registry holder, so a mod could build one it never
+     * registered (AE2 add-ons build one per crafting block, only for its factory). The type is noted, so an unregistered one is dropped before the
+     * registry freezes instead of failing it ("Some intrusive holders were not registered").
+     */
+    public static net.minecraft.world.level.block.entity.BlockEntityType<?> buildBlockEntityType(
+            net.minecraft.world.level.block.entity.BlockEntityType.Builder<?> builder, com.mojang.datafixers.types.Type<?> type) {
+        return org.kylepitcock.legacyconnector.core.registry.LegacyRegistrar.legacyBuilt(builder.build(type));
     }
 
     /** {@code SwordItem.getDamage()}: the attack damage the sword was built with, kept as its main hand attack damage modifier in 1.21.1. */
