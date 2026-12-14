@@ -367,22 +367,6 @@ public final class MiscCompat {
         return parts;
     }
 
-    private static net.minecraft.resources.ResourceLocation legacyLocation(String name) {
-        return net.minecraft.resources.ResourceLocation.parse(name);   // no ':' -> minecraft, as both versions did
-    }
-
-    public static net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.placement.PlacedFeature> placedFeatureKey(String name) {
-        return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.PLACED_FEATURE, legacyLocation(name));
-    }
-
-    public static net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>> configuredFeatureKey(String name) {
-        return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.CONFIGURED_FEATURE, legacyLocation(name));
-    }
-
-    public static net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool> templatePoolKey(String name) {
-        return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.TEMPLATE_POOL, legacyLocation(name));
-    }
-
     public static <T extends SavedData> T computeIfAbsent(DimensionDataStorage storage, Function<CompoundTag, T> loader, Supplier<T> factory, String name) {
         return storage.computeIfAbsent(new SavedData.Factory<>(factory, (tag, provider) -> {
             MigrateContext.remember(provider);
@@ -614,11 +598,11 @@ public final class MiscCompat {
 
     /**
      * {@code Registry.register} after the registries froze (a mod adding a custom stat or a similar entry in common setup, which 1.20.1 allowed until the game
-     * started): the registry is opened for this one entry. Mod constructors run in parallel and a registry is not thread safe (several mods registering
-     * triggers at once failed with a ConcurrentModificationException), so these registrations are serialized per registry.
+     * started): the registry is opened for this one entry. Mods are constructed in parallel, so these calls are serialized: two at once wrote the registry's
+     * maps together (ConcurrentModificationException) and one could close the registry while the other was still registering.
      */
     public static <V, T extends V> T registerLate(net.minecraft.core.Registry<V> registry, ResourceLocation id, T value) {
-        synchronized (registry) {
+        synchronized (LATE_REGISTRATION) {
             if (legacyconnector.v1_20_1.ForgeApi1201.copyDuplicate(registry, id)) return value;
             if (registry instanceof net.minecraft.core.MappedRegistry<V> mapped && mapped.frozen) {
                 mapped.frozen = false;
@@ -631,6 +615,8 @@ public final class MiscCompat {
             return net.minecraft.core.Registry.register(registry, id, value);
         }
     }
+
+    private static final Object LATE_REGISTRATION = new Object();
 
     public static <V, T extends V> T registerLate(net.minecraft.core.Registry<V> registry, String name, T value) {
         return registerLate(registry, ResourceLocation.parse(name), value);

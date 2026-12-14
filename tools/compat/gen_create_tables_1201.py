@@ -211,7 +211,9 @@ def process(work):
                 r = find_method(new, classes.get(owner, owner), name,
                                 lambda d, head=head: d.startswith(head) and d[len(head):] in (DEFERRED,) + DEFERRED_SUBTYPES)
                 if r:
-                    calls.append(f"{owner}\t{name}\t{desc}\t=args\t{','.join(str(j) for j in range(len(ps)))}\t{r[1]}")
+                    # the key is matched after the class tables ran: RegistryObject is DeferredHolder by then
+                    key = desc[:-len(REG_OLD)] + DEFERRED
+                    calls.append(f"{owner}\t{name}\t{key}\t=args\t{','.join(str(j) for j in range(len(ps)))}\t{r[1]}")
                     continue
             if hit and TAG in ps:
                 k, nd, decl = hit

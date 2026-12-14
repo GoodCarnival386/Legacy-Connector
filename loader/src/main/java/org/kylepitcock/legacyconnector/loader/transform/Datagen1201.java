@@ -150,9 +150,7 @@ final class Datagen1201 {
         // by name alone only a class that has a super class to be a provider of (a plain builder or record is used at run time too: AE2's EntropyRecipeBuilder)
         if ((n.access & Opcodes.ACC_INTERFACE) == 0 && nameMatches(n.name)
                 && !"java/lang/Object".equals(n.superName) && !"java/lang/Record".equals(n.superName)
-                && !extendsLevelgen(n, byName)
-                // a run-time class kept in a datagen package (a recipe and its serializer extending ShapelessRecipe under datagen/customrecipes) is registered
-                && !runtimeClass(n.superName)) return true;
+                && !extendsLevelgen(n, byName) && !runtimeGameSuper(n.superName)) return true;
         if (datagenSuper(n.superName, known, byName)) return true;
         // a class that extends a runtime game class (a block entity, an entity...) is not a data generator because it implements an interface whose NAME looks like one
         // (Immersive Engineering's IEBlockInterfaces.BlockstateProvider, a block state interface of its block entities)
@@ -162,14 +160,19 @@ final class Datagen1201 {
         int dollar = n.name.lastIndexOf('$');
         // a class nested in a provider is datagen too, unless it extends a run-time game or loader class: a loot modifier kept next to the provider that
         // generates its JSON is registered and run in the game
-        if (dollar > 0 && known.contains(n.name.substring(0, dollar))) return !runtimeClass(n.superName);
+        if (dollar > 0 && known.contains(n.name.substring(0, dollar))) return !runtimeGameSuper(n.superName);
         return false;
     }
 
-    /** A game or loader super class that is not part of data generation (a nested class extending it runs in the game). */
-    private static boolean runtimeClass(String sup) {
-        if (sup == null || !(sup.startsWith("net/minecraft/") || sup.startsWith("net/minecraftforge/") || sup.startsWith("net/neoforged/"))) return false;
-        return !sup.contains("/data/") && !sup.contains("/datagen/") && !datagenName(sup);
+    /**
+     * A super class of the game or the loader that the running game uses (a loot modifier, a block, an entity), not one of the data generation packages: a
+     * class in a package called datagen that extends one is run time code (a global loot modifier kept next to the providers that write its JSON); its
+     * shell returned no codec and the data packs failed to load.
+     */
+    static boolean runtimeGameSuper(String sup) {
+        if (sup == null) return false;
+        boolean game = sup.startsWith("net/minecraft/") || sup.startsWith("net/minecraftforge/") || sup.startsWith("net/neoforged/") || sup.startsWith("legacyconnector/");
+        return game && !sup.contains("/data/") && !sup.contains("/datagen/") && !datagenName(sup);
     }
 
     /** A class whose super chain (through the jar's own classes) reaches a world generation class: a state provider of the mod's trees is not model data generation. */

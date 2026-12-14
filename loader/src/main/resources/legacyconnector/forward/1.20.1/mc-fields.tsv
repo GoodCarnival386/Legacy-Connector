@@ -1,5 +1,5 @@
 # Static fields whose name or type changed (read in the new form, converted back): see Mc1201Migration.
-# owner TAB name TAB old descriptor TAB new name (- = same) TAB new descriptor (- = same, none = no field: a helper without arguments produces the value) TAB post
+# owner TAB name TAB old descriptor TAB new name (- = same, Owner.NAME = a field of another class now) TAB new descriptor (- = same, none = no field: a helper without arguments produces the value) TAB post
 # post: - | value (the new field is a Holder: unwrap it) | location (a ResourceKey: its ResourceLocation) | HelperClass.method (static, takes the new value, returns the old type)
 # Most "value" rows come from tools/dev/gen_mc_fields_1201.py (gap report against the 1.21.1 jar).
 net/minecraft/world/entity/ai/attributes/Attributes	ATTACK_DAMAGE	Lnet/minecraft/world/entity/ai/attributes/Attribute;	-	Lnet/minecraft/core/Holder;	value

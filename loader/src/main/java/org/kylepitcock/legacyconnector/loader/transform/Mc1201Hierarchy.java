@@ -213,6 +213,7 @@ public final class Mc1201Hierarchy {
             Map.entry(MIG + "LegacyProjectileDispenseBehavior", "net/minecraft/core/dispenser/DefaultDispenseItemBehavior"),
             // effect stand-in: a mod subclass calling this.addAttributeModifier(...) in its constructor must reach the rules of MobEffect
             Map.entry(MIG + "LegacyAttackDamageMobEffect", "net/minecraft/world/effect/MobEffect"),
+            Map.entry(MIG + "LegacyHealthBoostMobEffect", "net/minecraft/world/effect/MobEffect"),
             Map.entry(MIG + "LegacyDustParticleOptionsBase", "net/minecraft/core/particles/ScalableParticleOptionsBase"),
             Map.entry(MIG + "LegacyModelResourceLocation", "net/minecraft/resources/ResourceLocation"),
             // widget stand-ins: a mod subclass overriding render(...) (final in 1.21.1 AbstractWidget) must still be recognised as a widget (#335)

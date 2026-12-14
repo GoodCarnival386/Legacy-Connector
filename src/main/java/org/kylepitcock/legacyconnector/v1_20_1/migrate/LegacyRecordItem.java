@@ -21,8 +21,14 @@ public class LegacyRecordItem extends Item {
         this.lengthInTicks = lengthInTicks;
     }
 
-    public LegacyRecordItem(int analogOutput, SoundEvent sound, Item.Properties properties, int lengthInTicks) {
-        this(analogOutput, () -> sound, properties, lengthInTicks);
+    /** The vanilla 1.20.1 constructor: its length is in seconds (the 13 disc passes 178), Forge's {@code Supplier} one takes ticks. */
+    public LegacyRecordItem(int analogOutput, SoundEvent sound, Item.Properties properties, int lengthInSeconds) {
+        this(analogOutput, () -> sound, properties, ticks(lengthInSeconds));
+    }
+
+    /** Seconds of a record to ticks (a library constructor that passed the vanilla length in seconds: {@code lib-calls.tsv}). */
+    public static int ticks(int lengthInSeconds) {
+        return lengthInSeconds * 20;
     }
 
     public int getAnalogOutput() {

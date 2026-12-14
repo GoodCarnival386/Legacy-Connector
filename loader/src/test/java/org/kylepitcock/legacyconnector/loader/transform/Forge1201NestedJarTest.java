@@ -56,6 +56,77 @@ class Forge1201NestedJarTest {
                 "a mod of its own is inspected as one");
     }
 
+    @Test
+    void theClassesOfNestedJarsAreSeenAsPeers() throws Exception {
+        // a mod class extends a class of its own nested library, which extends a Minecraft class: the hierarchy has to see the library class
+        org.objectweb.asm.ClassWriter cw = new org.objectweb.asm.ClassWriter(0);
+        cw.visit(org.objectweb.asm.Opcodes.V17, org.objectweb.asm.Opcodes.ACC_PUBLIC, "lib/effect/TEffect", null, "net/minecraft/world/effect/MobEffect", null);
+        cw.visitEnd();
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(bytes)) {
+            out.putNextEntry(new java.util.zip.ZipEntry("lib/effect/TEffect.class"));
+            out.write(cw.toByteArray());
+            out.closeEntry();
+        }
+        java.util.Map<String, byte[]> other = new java.util.LinkedHashMap<>();
+        other.put("META-INF/jars/lib-1.0.jar", bytes.toByteArray());
+        other.put("assets/lib/other.jar", bytes.toByteArray()); // not a nested jar location
+        Forge1201Transformer transformer = new Forge1201Transformer(new org.kylepitcock.legacyconnector.loader.shim.ShimIndex(new java.util.HashMap<>()));
+        var peers = transformer.nestedPeers(other);
+        assertEquals(1, peers.size());
+        assertEquals("net/minecraft/world/effect/MobEffect", peers.get("lib/effect/TEffect").superName);
+        assertTrue(transformer.nestedPeers(java.util.Map.of("META-INF/jars/broken.jar", new byte[] {1, 2, 3})).isEmpty(), "an unreadable jar is skipped");
+    }
+
+    @Test
+    void callsOfANestedLibrarysStoodInInvokerGoToTheHelper() throws Exception {
+        // the nested library's mixin interface invokes PotionBrewing.addMix, which 1.21.1 lacks (the call table sends it to LegacyBrewing): its own
+        // translation stands the invoker in and drops the interface from its config, so the enclosing mod's call of it must go to the helper as well
+        String potion = "Lnet/minecraft/world/item/alchemy/Potion;";
+        String desc = "(" + potion + "Lnet/minecraft/world/item/Item;" + potion + ")V";
+        org.objectweb.asm.ClassWriter cw = new org.objectweb.asm.ClassWriter(0);
+        cw.visit(org.objectweb.asm.Opcodes.V17, org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_INTERFACE | org.objectweb.asm.Opcodes.ACC_ABSTRACT,
+                "lib/mixin/BrewingInvoker", null, "java/lang/Object", null);
+        var mixin = cw.visitAnnotation("Lorg/spongepowered/asm/mixin/Mixin;", false);
+        var values = mixin.visitArray("value");
+        values.visit(null, org.objectweb.asm.Type.getObjectType("net/minecraft/world/item/alchemy/PotionBrewing"));
+        values.visitEnd();
+        mixin.visitEnd();
+        var mv = cw.visitMethod(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_STATIC, "callAddMix", desc, null, null);
+        mv.visitAnnotation("Lorg/spongepowered/asm/mixin/gen/Invoker;", true).visitEnd();
+        mv.visitCode();
+        mv.visitTypeInsn(org.objectweb.asm.Opcodes.NEW, "java/lang/AssertionError");
+        mv.visitInsn(org.objectweb.asm.Opcodes.DUP);
+        mv.visitMethodInsn(org.objectweb.asm.Opcodes.INVOKESPECIAL, "java/lang/AssertionError", "<init>", "()V", false);
+        mv.visitInsn(org.objectweb.asm.Opcodes.ATHROW);
+        mv.visitMaxs(2, 3);
+        mv.visitEnd();
+        cw.visitEnd();
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(bytes)) {
+            out.putNextEntry(new java.util.zip.ZipEntry("lib/mixin/BrewingInvoker.class"));
+            out.write(cw.toByteArray());
+            out.closeEntry();
+        }
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        new Forge1201Transformer(new org.kylepitcock.legacyconnector.loader.shim.ShimIndex(new java.util.HashMap<>()))
+                .nestedStandIns(java.util.Map.of("META-INF/jarjar/lib-1.0.jar", bytes.toByteArray()), st);
+
+        org.objectweb.asm.tree.ClassNode caller = new org.objectweb.asm.tree.ClassNode();
+        caller.name = "mod/Potions";
+        org.objectweb.asm.tree.MethodNode m = new org.objectweb.asm.tree.MethodNode(org.objectweb.asm.Opcodes.ACC_STATIC, "init", "()V", null, null);
+        for (int i = 0; i < 3; i++) m.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ACONST_NULL));
+        org.objectweb.asm.tree.MethodInsnNode call = new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, "lib/mixin/BrewingInvoker", "callAddMix", desc, true);
+        m.instructions.add(call);
+        m.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.RETURN));
+        caller.methods.add(m);
+        Mixin1201.redirectStandIns(java.util.List.of(caller), st);
+
+        assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing", call.owner);
+        assertEquals("addPotionMix", call.name);
+        assertFalse(call.itf);
+    }
+
     private static byte[] jar(String... entries) throws java.io.IOException {
         java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
         try (java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(bytes)) {

@@ -153,6 +153,8 @@ net/neoforged/neoforge/event/EventHooks.onBucketUse(Lnet/minecraft/world/entity/
 net/neoforged/neoforge/common/brewing/BrewingRecipeRegistry.addRecipe(Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;)Z	Tail.brewAddRecipe
 net/neoforged/neoforge/common/brewing/BrewingRecipeRegistry.getRecipes()Ljava/util/List;	Tail.brewGetRecipes
 net/neoforged/neoforge/registries/DeferredHolder.createOptional(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/resources/ResourceKey;Ljava/lang/String;)Lnet/neoforged/neoforge/registries/DeferredHolder;	Tail.holderCreateWithNamespace
+net/neoforged/neoforge/registries/DeferredHolder.create(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;)Lnet/neoforged/neoforge/registries/DeferredHolder;	Tail.holderCreateWithRegistryName
+net/neoforged/neoforge/registries/DeferredHolder.createOptional(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;)Lnet/neoforged/neoforge/registries/DeferredHolder;	Tail.holderCreateWithRegistryName
 net/neoforged/bus/api/IEventBus.addListener(Ljava/util/function/Consumer;)V	addListenerSafe
 net/neoforged/bus/api/IEventBus.addListener(Lnet/neoforged/bus/api/EventPriority;Ljava/util/function/Consumer;)V	addListenerSafe
 net/neoforged/bus/api/IEventBus.addListener(Lnet/neoforged/bus/api/EventPriority;ZLjava/util/function/Consumer;)V	addListenerSafe
@@ -213,3 +215,8 @@ net/neoforged/neoforge/client/event/EntityRenderersEvent$RegisterRenderers.regis
 net/neoforged/neoforge/client/event/RegisterParticleProvidersEvent.registerSpriteSet(Lnet/minecraft/core/particles/ParticleType;Lnet/minecraft/client/particle/ParticleEngine$SpriteParticleRegistration;)V	TailClient.registerSpriteSet
 net/neoforged/neoforge/client/event/RegisterParticleProvidersEvent.registerSprite(Lnet/minecraft/core/particles/ParticleType;Lnet/minecraft/client/particle/ParticleProvider$Sprite;)V	TailClient.registerSprite
 net/neoforged/neoforge/client/event/RegisterParticleProvidersEvent.registerSpecial(Lnet/minecraft/core/particles/ParticleType;Lnet/minecraft/client/particle/ParticleProvider;)V	TailClient.registerSpecial
+# Forge 1.20.1 loaded every jar from mods/, 1.20.1 jars sit in mods/1.20.1/ here: a listing of the mods folder includes them (mods finding their own jar)
+java/io/File.listFiles()[Ljava/io/File;	Tail.fileListFiles
+java/io/File.listFiles(Ljava/io/FileFilter;)[Ljava/io/File;	Tail.fileListFiles
+java/io/File.listFiles(Ljava/io/FilenameFilter;)[Ljava/io/File;	Tail.fileListFiles
+java/nio/file/Files.list(Ljava/nio/file/Path;)Ljava/util/stream/Stream;	Tail.filesList

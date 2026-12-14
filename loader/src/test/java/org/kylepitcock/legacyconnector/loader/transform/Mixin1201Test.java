@@ -238,4 +238,62 @@ class Mixin1201Test implements Opcodes {
         assertEquals(json, Mixin1201.config(json, Set.of(), null));
         assertTrue(Mixin1201.isMixin(mixin("m/A", "java/lang/Object")));
     }
+    /**
+     * An accessor interface of ArmorItem whose members 1.21.1 removed or retyped (the static UUID map, the instance modifier multimap with getter and setter):
+     * it leaves its config, and the calls go to the helpers (a class of a mixin package that no config lists cannot be loaded).
+     */
+    @Test
+    void armorAccessorOfRemovedMembersBecomesHelperCalls() {
+        ClassNode n = mixin("m/mixin/ArmorAccessor", "net/minecraft/world/item/ArmorItem");
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode uuids = new MethodNode(ACC_PUBLIC | ACC_STATIC, "m$uuids", "()Ljava/util/EnumMap;", null, null);
+        uuids.instructions.add(new org.objectweb.asm.tree.InsnNode(ACONST_NULL));
+        uuids.instructions.add(new org.objectweb.asm.tree.InsnNode(ARETURN));
+        // as compiled: the accessor annotation is visible, a JetBrains @NotNull stays behind (it must not keep the interface in the config)
+        uuids.visibleAnnotations = new ArrayList<>(List.of(accessor("ARMOR_MODIFIER_UUID_PER_TYPE")));
+        uuids.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/jetbrains/annotations/NotNull;")));
+        MethodNode get = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "m$getMods", "()Lcom/google/common/collect/Multimap;", null, null);
+        get.invisibleAnnotations = new ArrayList<>(List.of(accessor("defaultModifiers")));
+        MethodNode set = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "m$setMods", "(Lcom/google/common/collect/Multimap;)V", null, null);
+        set.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Mutable;"), accessor("defaultModifiers")));
+        n.methods.addAll(List.of(uuids, get, set));
+
+        ClassNode user = new ClassNode();
+        user.version = V17;
+        user.name = "m/item/Armor";
+        user.superName = "java/lang/Object";
+        MethodNode use = new MethodNode(ACC_PUBLIC, "use", "(Ljava/lang/Object;)V", null, null);
+        use.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKESTATIC, "m/mixin/ArmorAccessor", "m$uuids", "()Ljava/util/EnumMap;", true));
+        use.instructions.add(new org.objectweb.asm.tree.InsnNode(POP));
+        use.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        use.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, "m/mixin/ArmorAccessor"));
+        use.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKEINTERFACE, "m/mixin/ArmorAccessor", "m$getMods", "()Lcom/google/common/collect/Multimap;", true));
+        use.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ASTORE, 2));
+        use.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        use.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, "m/mixin/ArmorAccessor"));
+        use.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 2));
+        use.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKEINTERFACE, "m/mixin/ArmorAccessor", "m$setMods", "(Lcom/google/common/collect/Multimap;)V", true));
+        use.instructions.add(new org.objectweb.asm.tree.InsnNode(RETURN));
+        user.methods.add(use);
+
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        Mixin1201.redirectStandIns(List.of(n, user), st);
+
+        assertEquals(Set.of("m/mixin/ArmorAccessor"), st.droppedClasses);
+        List<String> calls = new ArrayList<>();
+        for (var in : use.instructions) {
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) calls.add(mi.owner + "." + mi.name + mi.desc);
+            assertFalse(in instanceof org.objectweb.asm.tree.TypeInsnNode, "no cast to the accessor is left");
+        }
+        assertEquals(List.of("org/kylepitcock/legacyconnector/v1_20_1/migrate/Round12Compat.armorModifierUuids()Ljava/util/EnumMap;",
+                "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round6Compat.armorDefaultModifiers(Ljava/lang/Object;)Lcom/google/common/collect/Multimap;",
+                "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round6Compat.setArmorDefaultModifiers(Ljava/lang/Object;Lcom/google/common/collect/Multimap;)V"), calls);
+    }
+
+    private static AnnotationNode accessor(String field) {
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+        a.values = new ArrayList<>(List.of("value", field));
+        return a;
+    }
 }

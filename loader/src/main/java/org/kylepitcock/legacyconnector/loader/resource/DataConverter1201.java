@@ -337,6 +337,7 @@ public final class DataConverter1201 {
             if (np.contains("/palladium/powers/") && root.isJsonObject()) {
                 palladiumPower(root.getAsJsonObject(), c);
             }
+            if (np.contains("/modifiers/advancements/") && root.isJsonObject()) advancementModifierGroup(root.getAsJsonObject(), c);
             if (dir.equals("loot_table") || dir.equals("loot_modifiers") || dir.equals("predicate")) loot(root, c);
             if (dir.equals("dimension_type") && root.isJsonObject()) dimensionType(root.getAsJsonObject(), c);
             if (dir.equals("damage_type") && root.isJsonObject()) damageType(root.getAsJsonObject(), c);
@@ -451,6 +452,7 @@ public final class DataConverter1201 {
                 out.put(name, e.getValue());
             }
         }
+        dropSelfTagReferences(out, stats);
         emptyTagsForUnknownReferences(out, stats);
         bannerPatternsOfMods(out, stats);
         return out;
@@ -630,6 +632,45 @@ public final class DataConverter1201 {
             }
         }
         for (int i = 0; i < added; i++) stats.add("empty_tags");
+    }
+
+    /**
+     * A tag that names itself: the Forge tag {@code forge:claws} becomes {@code c:claws}, so a mod's {@code c:claws} that included {@code #forge:claws} (both
+     * spellings, as 1.20.1 packs commonly wrote them) now includes itself. 1.21.1 sorts tags by their references and recurses without end on such an entry
+     * (a StackOverflowError: the data packs fail and no world opens). The entry adds nothing, so it goes. Runs after tag files of one path were merged.
+     */
+    static void dropSelfTagReferences(Map<String, byte[]> out, Stats stats) {
+        for (Map.Entry<String, byte[]> e : out.entrySet()) {
+            String n = e.getKey();
+            if (!n.startsWith("data/") || !n.endsWith(".json")) continue;
+            int tags = n.indexOf("/tags/");
+            if (tags < 0 || n.indexOf('/', 5) != tags) continue; // data/<ns>/tags/...
+            String ns = n.substring(5, tags);
+            String rest = n.substring(tags + 6, n.length() - 5);
+            int typeEnd = rest.startsWith("worldgen/") ? rest.indexOf('/', 9) : rest.indexOf('/');
+            if (typeEnd < 0) continue;
+            String self = "#" + ns + ":" + rest.substring(typeEnd + 1);
+            String text = new String(e.getValue(), StandardCharsets.UTF_8);
+            if (!text.contains(self)) continue;
+            try {
+                JsonObject root = JsonParser.parseString(text).getAsJsonObject();
+                if (!root.has("values") || !root.get("values").isJsonArray()) continue;
+                JsonArray kept = new JsonArray();
+                boolean dropped = false;
+                for (JsonElement v : root.getAsJsonArray("values")) {
+                    String id = v.isJsonPrimitive() ? v.getAsString()
+                            : v.isJsonObject() && v.getAsJsonObject().has("id") ? v.getAsJsonObject().get("id").getAsString() : null;
+                    if (self.equals(id)) dropped = true;
+                    else kept.add(v);
+                }
+                if (!dropped) continue;
+                root.add("values", kept);
+                e.setValue(bytes(root));
+                stats.add("self_tag_reference");
+            } catch (RuntimeException ignored) {
+                // not a tag object: left as it is
+            }
+        }
     }
 
     /** Two tag files that landed on one path (data/forge/tags/items/glass.json and data/forge/tags/items/glass_blocks.json both become c:glass_blocks): their values add up. */
@@ -1313,6 +1354,32 @@ public final class DataConverter1201 {
             for (JsonElement child : e.getAsJsonArray()) changed |= invalidTextColors(child);
         }
         return changed;
+    }
+
+    /**
+     * An advancement modifier group ({@code data/<ns>/modifiers/advancements/}, a library's own format that its native 1.21.1 build reads): a
+     * {@code criteria} modifier must name {@code should_replace_requirements} in 1.21.1, which 1.20.1 read only next to {@code requirements} and
+     * otherwise took as false; its criteria get the conversions of advancement criteria.
+     */
+    private static void advancementModifierGroup(JsonObject o, Ctx c) {
+        if (!o.has("modifiers") || !o.get("modifiers").isJsonArray()) return;
+        for (JsonElement e : o.getAsJsonArray("modifiers")) {
+            if (!e.isJsonObject()) continue;
+            JsonObject m = e.getAsJsonObject();
+            String type = m.has("type") && m.get("type").isJsonPrimitive() ? m.get("type").getAsString() : "";
+            if (!(type.equals("criteria") || type.endsWith(":criteria")) || !m.has("config") || !m.get("config").isJsonObject()) continue;
+            JsonObject config = m.getAsJsonObject("config");
+            if (!config.has("should_replace_requirements")) {
+                config.addProperty("should_replace_requirements", false);
+                c.hit("adv_modifier_replace_flag");
+            }
+            if (config.has("criteria")) {
+                itemPredicates(config.get("criteria"), c);
+                advancementLocationPredicates(config.get("criteria"), c);
+                criterionConditions(config.get("criteria"), c);
+                statePredicateValues(config.get("criteria"), c);
+            }
+        }
     }
 
     private static void advancementBody(JsonObject o, Ctx c) {

@@ -814,6 +814,21 @@ public final class MiddleCompat {
         return supplier.getBaseValue(HolderCompat.holder(attribute));
     }
 
+    /** {@code AttributeSupplier.getValue(Attribute)}: 1.21.1 takes the attribute's holder. */
+    public static double supplierGetValue(net.minecraft.world.entity.ai.attributes.AttributeSupplier supplier, Attribute attribute) {
+        return supplier.getValue(HolderCompat.holder(attribute));
+    }
+
+    /** {@code AttributeSupplier.getModifierValue(Attribute, UUID)}: the holder, and the modifier's id from its UUID. */
+    public static double supplierGetModifierValue(net.minecraft.world.entity.ai.attributes.AttributeSupplier supplier, Attribute attribute, java.util.UUID id) {
+        return supplier.getModifierValue(HolderCompat.holder(attribute), HolderCompat.modifierId(id));
+    }
+
+    /** {@code AttributeSupplier.hasModifier(Attribute, UUID)}. */
+    public static boolean supplierHasModifier(net.minecraft.world.entity.ai.attributes.AttributeSupplier supplier, Attribute attribute, java.util.UUID id) {
+        return supplier.hasModifier(HolderCompat.holder(attribute), HolderCompat.modifierId(id));
+    }
+
     /** {@code AttributeInstance.removePermanentModifier(UUID)}. */
     public static boolean removePermanentModifier(net.minecraft.world.entity.ai.attributes.AttributeInstance instance, java.util.UUID id) {
         return instance.removeModifier(HolderCompat.modifierId(id));

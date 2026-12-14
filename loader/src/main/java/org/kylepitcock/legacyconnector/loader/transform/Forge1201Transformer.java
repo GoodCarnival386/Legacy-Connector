@@ -366,18 +366,162 @@ public final class Forge1201Transformer {
                 String name = e.getName();
                 if (e.isDirectory() || !name.endsWith(".class") || name.startsWith("META-INF/")) continue;
                 try (InputStream in = zip.getInputStream(e)) {
-                    ClassNode node = new ClassNode();
-                    new ClassReader(in.readAllBytes()).accept(new ClassRemapper(node, mapper), ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-                    var info = new org.kylepitcock.legacyconnector.loader.shim.ClassInfo(node.name, node.superName, List.copyOf(node.interfaces), node.access);
-                    for (MethodNode m : node.methods) if (watched.contains(m.name) || m.name.equals("getCapability")) info.methods.put(m.name + m.desc, m.access);
-                    for (var f : node.fields) if (f.name.equals("entityData")) info.fields.put(f.name + ":" + f.desc, f.access);
-                    out.add(info);
+                    out.add(peerInfo(in.readAllBytes(), mapper, watched));
                 } catch (RuntimeException ex) {
                     // reported when the jar itself is translated
                 }
             }
         }
         return out;
+    }
+
+    /** What {@link #scan} keeps of one class: its supertypes and the methods the migration tables name. */
+    private static org.kylepitcock.legacyconnector.loader.shim.ClassInfo peerInfo(byte[] data, Mapper mapper, Set<String> watched) {
+        ClassNode node = new ClassNode();
+        new ClassReader(data).accept(new ClassRemapper(node, mapper), ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        var info = new org.kylepitcock.legacyconnector.loader.shim.ClassInfo(node.name, node.superName, List.copyOf(node.interfaces), node.access);
+        for (MethodNode m : node.methods) if (watched.contains(m.name) || m.name.equals("getCapability")) info.methods.put(m.name + m.desc, m.access);
+        for (var f : node.fields) if (f.name.equals("entityData")) info.fields.put(f.name + ":" + f.desc, f.access);
+        return info;
+    }
+
+    /**
+     * The classes of the jars nested in the jar being translated ({@code META-INF/jars/}, {@code META-INF/jarjar/}), as {@link #scan} sees a peer jar. A mod
+     * class often extends a class of its own nested library (a {@code MobEffect} subclass of the library): without these the hierarchy ends in "unknown" there
+     * and calls through the library class never reach the rules of Minecraft's classes. A nested jar is translated on its own, like a peer jar.
+     * A nested library whose native 1.21.1 build is installed is left out: FML loads the native build instead of the nested copy, so the mod's calls into it
+     * reach the native API, and the library's call rules ({@code lib-calls.tsv}) must apply to them (as peers, its classes would count as the mod's own).
+     */
+    Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> nestedPeers(Map<String, byte[]> other) {
+        Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> out = new java.util.HashMap<>();
+        Set<String> watched = null;
+        for (Map<String, byte[]> classes : nestedClassBytes(other)) {
+            if (replacedByNative(classes.keySet())) continue;
+            if (watched == null) watched = Mc1201Tables.get().watchedMethodNames();
+            Mapper mapper = new Mapper(classes.keySet());
+            for (byte[] data : classes.values()) {
+                try {
+                    var info = peerInfo(data, mapper, watched);
+                    out.putIfAbsent(info.name, info);
+                } catch (RuntimeException ex) {
+                    // reported when the nested jar is translated
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Whether a nested jar is a library whose native build is installed: most of a fixed sample of its classes (the first ones by name) exist in the native
+     * jars. A sample keeps the answers the translation cache records ({@code NativeClasses1201.presence}) few and the same on every run.
+     */
+    static boolean replacedByNative(java.util.Collection<String> classNames) {
+        List<String> sample = classNames.stream().sorted().limit(8).toList();
+        if (sample.isEmpty()) return false;
+        long present = sample.stream().filter(n -> Boolean.TRUE.equals(NativeClasses1201.presence(n))).count();
+        return present * 2 > sample.size();
+    }
+
+    /** The class files of each jar nested in the jar ({@code META-INF/jars/}, {@code META-INF/jarjar/}), internal name to bytes; unreadable jars are left out. */
+    private static List<Map<String, byte[]>> nestedClassBytes(Map<String, byte[]> other) {
+        List<Map<String, byte[]>> out = new ArrayList<>();
+        for (var e : other.entrySet()) {
+            String path = e.getKey();
+            if (!path.endsWith(".jar") || !(path.startsWith("META-INF/jars/") || path.startsWith("META-INF/jarjar/"))) continue;
+            Map<String, byte[]> classes = new LinkedHashMap<>();
+            try (java.util.zip.ZipInputStream zin = new java.util.zip.ZipInputStream(new ByteArrayInputStream(e.getValue()))) {
+                for (ZipEntry z; (z = zin.getNextEntry()) != null; ) {
+                    String n = z.getName();
+                    if (!z.isDirectory() && n.endsWith(".class") && !n.startsWith("META-INF/")) classes.put(n.substring(0, n.length() - 6), zin.readAllBytes());
+                }
+            } catch (IOException | RuntimeException ex) {
+                continue; // an unreadable nested jar is reported when it is translated
+            }
+            if (!classes.isEmpty()) out.add(classes);
+        }
+        return out;
+    }
+
+    /**
+     * The static mixin invokers of the nested jars that their own translation stands in (Mixin1201.standInRemovedStaticMember): such an interface leaves
+     * its config, and a class of a mixin package that no config lists cannot be loaded, so the jar's own calls of them must go to the helper as well
+     * (a mod calling its nested library's {@code PotionBrewing} invoker). Added to {@code st.standIns}, which {@code redirectStandIns} applies.
+     */
+    void nestedStandIns(Map<String, byte[]> other, Mixin1201.Stats st) {
+        Mc1201Tables tables = null;
+        for (Map<String, byte[]> classes : nestedClassBytes(other)) {
+            Mapper mapper = new Mapper(classes.keySet());
+            for (byte[] data : classes.values()) {
+                try {
+                    ClassReader reader = new ClassReader(data);
+                    if ((reader.getAccess() & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0) continue;
+                    ClassNode node = new ClassNode();
+                    reader.accept(new ClassRemapper(node, mapper), ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+                    if (!Mixin1201.isMixin(node)) continue;
+                    if (tables == null) tables = Mc1201Tables.get();
+                    Mixin1201.Stats scratch = new Mixin1201.Stats();
+                    Mixin1201.foreignStandIns(node, tables, scratch);
+                    st.standIns.putAll(scratch.standIns);
+                } catch (RuntimeException ex) {
+                    // reported when the nested jar is translated
+                }
+            }
+        }
+    }
+
+    /** The peers of the set with the classes of the jar's nested jars in front (those are not asked of the set: the jar's own cache key covers them). */
+    private static final class LayeredPeers extends java.util.AbstractMap<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> {
+        private final Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> nested;
+        private final Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> set;
+
+        LayeredPeers(Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> nested, Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> set) {
+            this.nested = nested;
+            this.set = set == null ? Map.of() : set;
+        }
+
+        @Override
+        public org.kylepitcock.legacyconnector.loader.shim.ClassInfo get(Object key) {
+            var n = nested.get(key);
+            return n != null ? n : set.get(key);
+        }
+
+        @Override
+        public boolean containsKey(Object key) {
+            return nested.containsKey(key) || set.containsKey(key);
+        }
+
+        @Override
+        public org.kylepitcock.legacyconnector.loader.shim.ClassInfo getOrDefault(Object key, org.kylepitcock.legacyconnector.loader.shim.ClassInfo fallback) {
+            var v = get(key);
+            return v != null ? v : fallback;
+        }
+
+        @Override
+        public Set<String> keySet() {
+            return new java.util.AbstractSet<>() {
+                @Override
+                public boolean contains(Object o) {
+                    return containsKey(o);
+                }
+
+                @Override
+                public java.util.Iterator<String> iterator() {
+                    return entrySet().stream().map(Map.Entry::getKey).iterator();
+                }
+
+                @Override
+                public int size() {
+                    return entrySet().size();
+                }
+            };
+        }
+
+        @Override
+        public Set<Map.Entry<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo>> entrySet() {
+            Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> all = new java.util.HashMap<>(set);
+            all.putAll(nested);
+            return all.entrySet();
+        }
     }
 
     /** The names {@link #scan} gives the jar's classes (the Forge renames of their own names), from the file list alone. */
@@ -436,6 +580,11 @@ public final class Forge1201Transformer {
         int classStringsMapped = 0;
         int rewrites = 0;
         List<ClassNode> nodes = new ArrayList<>();
+        Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> nestedClasses = nestedPeers(other);
+        if (!nestedClasses.isEmpty()) {
+            nestedClasses.keySet().removeAll(classes.keySet()); // a class the jar has itself (a shaded copy) is the jar's
+            peers = new LayeredPeers(nestedClasses, peers);
+        }
         Mc1201Hierarchy hierarchy = new Mc1201Hierarchy().peers(peers);
         java.util.Set<String> serializable = SerialUids.serializable(classes);
         int palladiumLegacyCheckboxClassesDropped = 0;
@@ -575,6 +724,8 @@ public final class Forge1201Transformer {
             viaCalls += ForgeApiRewrites1201.apply(node, modEvents, baseIsMinecraft, hierarchy);
             if (modEvents.test(node.name) && ForgeApiRewrites1201.markCancelable(node)) viaCalls++;
             viaCalls += AttachGuards1201.apply(node, jarClasses);
+            viaCalls += GenericEventGuards1201.apply(node);
+            viaCalls += ExtensibleEnumCreate1201.apply(node);
             if (ForgeApiRewrites1201.markProviders(node)) viaCalls++;
             viaCalls += CapabilityProviderValues1201.apply(node, jarClasses);
             viaCalls += PackPaths1201.apply(node);
@@ -900,6 +1051,8 @@ public final class Forge1201Transformer {
         if (legacySerializable > 0) result.notes.add("Subclasses of NeoForge classes that save to NBT: " + legacySerializable + " also implement Forge 1.20.1's INBTSerializable (casts to it and its old methods work)");
         int modConfigSubclasses = ModConfigSubclass1201.apply(nodes);
         if (modConfigSubclasses > 0) result.notes.add("Subclass of ModConfig (final in NeoForge 1.21.1): " + modConfigSubclasses + " class(es) moved to LegacyModConfig; a getHandler override has no effect");
+        int rebased = HostSuperRebase1201.apply(nodes);
+        if (rebased > 0) result.notes.add("Subclass of a NeoForge class whose constructor mods cannot call, used only as a base: " + rebased + " class(es) moved onto its ancestor");
         byte[] forgeToml = other.containsKey("META-INF/mods.toml") ? other.get("META-INF/mods.toml") : other.get("META-INF/neoforge.mods.toml");
         if (forgeToml != null && ClientOnlyMods1201.clientOnly(new String(forgeToml, StandardCharsets.UTF_8))) {
             int limited = ClientOnlyMods1201.apply(nodes);
@@ -916,6 +1069,7 @@ public final class Forge1201Transformer {
         }
         int mixinHelpers = MixinPrivateHelpers1201.apply(nodes);
         if (mixinHelpers > 0) result.notes.add("Mixins: " + mixinHelpers + " private helper method(s) renamed because another mixin of the mod declares the same method non-private (NeoForge's Mixin fails the target class when both merge)");
+        nestedStandIns(other, mixinStats);
         Mixin1201.redirectStandIns(nodes, mixinStats);
         {
             // a mixin that mentions a class which is not there at run time (an API generation of an installed library) makes Mixin throw and the game stop: drop that member
@@ -1170,6 +1324,11 @@ public final class Forge1201Transformer {
         }
         java.util.Set<String> openedMembers = PrivateAccess1201.lines(nodes, hierarchy);
         for (String c : shape.opened) openedMembers.add("public-f " + c);
+        java.util.List<String> keptPrivate = dropGetterRedirected(openedMembers);
+        if (!keptPrivate.isEmpty()) {
+            result.notes.add("Access transformer: " + keptPrivate.size() + " field(s) the code uses stay private, NeoForge replaces them with getters (reads go to"
+                    + " the getter, a direct write fails where it runs): " + String.join(", ", keptPrivate));
+        }
         if (shape.converted > 0) result.notes.add("Class shape: " + shape.converted + " class(es) implementing BlockSource (a record in 1.21.1) now extend it and answer through their own getters");
         for (String u : shape.unconverted) result.notes.add("Class shape: " + u + " implements BlockSource (a record in 1.21.1) and extends another class; it cannot be converted and will not load");
         if (!openedMembers.isEmpty()) {
@@ -1936,6 +2095,21 @@ public final class Forge1201Transformer {
             "net/minecraft/world/level/biome/Biome.specialEffects",
             "net/minecraft/world/level/levelgen/structure/Structure.settings",
             "net/minecraft/world/level/block/FlowerPotBlock.potted");
+
+    /**
+     * Removes the lines that would open one of {@link #GETTER_REDIRECTED_FIELDS} from generated access transformer lines (the private members a jar's code
+     * uses): opening one makes NeoForge refuse the whole class, for every mod. Returns the fields kept private.
+     */
+    static java.util.List<String> dropGetterRedirected(java.util.Set<String> lines) {
+        java.util.List<String> kept = new java.util.ArrayList<>();
+        for (var it = lines.iterator(); it.hasNext(); ) {
+            String field = getterRedirectedField(it.next());
+            if (field == null) continue;
+            it.remove();
+            if (!kept.contains(field)) kept.add(field);
+        }
+        return kept;
+    }
 
     /** "class.field" of an access transformer line naming one of {@link #GETTER_REDIRECTED_FIELDS}, else null. */
     static String getterRedirectedField(String line) {

@@ -219,6 +219,22 @@ public final class Round11Compat {
         return registry.register(key, value, new RegistrationInfo(Optional.empty(), lifecycle));
     }
 
+    /**
+     * {@code WritableRegistry.registerMapping(id, key, value, lifecycle)}: 1.21.1 registries number their entries themselves, in registration order, so the
+     * entry is registered with its lifecycle and gets the next id rather than the one asked for.
+     */
+    public static <T> Holder.Reference<T> registerMapping(WritableRegistry<T> registry, int id, ResourceKey<T> key, T value, Lifecycle lifecycle) {
+        return register(registry, key, value, lifecycle);
+    }
+
+    /**
+     * {@code Registry.lifecycle(value)}: the entry's lifecycle is part of its registration info now. A value the registry does not hold answers stable
+     * (1.20.1 answered null, which the usual next step, registering it elsewhere with that lifecycle, could not take either).
+     */
+    public static <T> Lifecycle lifecycle(Registry<T> registry, T value) {
+        return registry.getResourceKey(value).flatMap(registry::registrationInfo).map(RegistrationInfo::lifecycle).orElse(Lifecycle.stable());
+    }
+
     /** {@code BuiltInRegistries.ROOT_REGISTRY_NAME} (the id of the registry of registries). */
     public static ResourceLocation rootRegistryName() {
         return net.minecraft.core.registries.Registries.ROOT_REGISTRY_NAME;

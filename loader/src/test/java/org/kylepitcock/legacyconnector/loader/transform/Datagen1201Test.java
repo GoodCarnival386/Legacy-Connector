@@ -172,4 +172,16 @@ class Datagen1201Test implements Opcodes {
         assertEquals("(Lm/datagen/HalfGen;Lother/lib/Ctx;Lother/lib/Prov;)V", impl.getDesc());
         assertTrue(blocks.methods.stream().anyMatch(m -> m.name.equals(impl.getName()) && m.desc.equals(impl.getDesc())));
     }
+    /** A global loot modifier kept in a package called datagen extends a run time class: it stays code (its codec is read when the data packs load). */
+    @Test
+    void runtimeClassInADatagenPackageStays() {
+        ClassNode modifier = cls("m/datagen/helpers/MergeTablesModifier", "net/neoforged/neoforge/common/loot/LootModifier");
+        ClassNode provider = cls("m/datagen/ModLootModifiers", "net/neoforged/neoforge/common/data/GlobalLootModifierProvider");
+
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(modifier, provider));
+
+        assertEquals(1, stats.classes);
+        assertEquals("net/neoforged/neoforge/common/loot/LootModifier", modifier.superName);
+        assertEquals("java/lang/Object", provider.superName);
+    }
 }

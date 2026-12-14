@@ -94,6 +94,16 @@ class Forge1201ApiTest {
     }
 
     @Test
+    void modLauncherNamingServiceGoesToTheStandIn() {
+        // modlauncher 11 has neither class; a mixin that names INameMappingService.Domain.FIELD must link to the layer's copy
+        Forge1201Transformer transformer = new Forge1201Transformer(ShimIndex.empty());
+        assertEquals("legacyconnector/v1_20_1/cpw/mods/modlauncher/api/INameMappingService",
+                transformer.mapClass("cpw/mods/modlauncher/api/INameMappingService"));
+        assertEquals("legacyconnector/v1_20_1/cpw/mods/modlauncher/api/INameMappingService$Domain",
+                transformer.mapClass("cpw/mods/modlauncher/api/INameMappingService$Domain"));
+    }
+
+    @Test
     void preservesDynamicConstantsInInvokeDynamicBootstrapArguments(@TempDir Path temp) throws Exception {
         String owner = getClass().getPackageName().replace('.', '/') + "/DynamicConstantFixture";
         var writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
