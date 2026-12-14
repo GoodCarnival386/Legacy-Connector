@@ -54,7 +54,14 @@ public final class LoadGuard1201 {
 
     /** Wraps a listener registered by {@code modId}; the original when the mod is not a translated one. */
     public static <T extends Event> Consumer<T> guard(String modId, Consumer<T> listener) {
-        if (modId == null || !Forge1201Runtime.modIds().contains(modId) || !enabled()) return listener;
+        if (modId == null || !Forge1201Runtime.modIds().contains(modId)) return listener;
+        // translated handlers see blocks registered before mob effects, as on Forge 1.20.1; outside the containment, so a held event that throws
+        // later is still put on this mod
+        return RegisterOrder1201.ordered(contained(modId, listener));
+    }
+
+    private static <T extends Event> Consumer<T> contained(String modId, Consumer<T> listener) {
+        if (!enabled()) return listener;
         return event -> {
             try {
                 listener.accept(event);

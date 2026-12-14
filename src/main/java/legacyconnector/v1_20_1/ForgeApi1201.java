@@ -355,6 +355,17 @@ public final class ForgeApi1201 {
         }
     }
 
+    /** A register event handler goes through the guarded path, which keeps Forge 1.20.1's register event order (RegisterOrder1201). */
+    private static boolean hasRegisterEventSubscriber(Class<?> type) {
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+            for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
+                if (m.getParameterCount() == 1 && m.getParameterTypes()[0] == net.neoforged.neoforge.registries.RegisterEvent.class
+                        && m.isAnnotationPresent(net.neoforged.bus.api.SubscribeEvent.class)) return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean hasSubscriber(Class<?> type) {
         for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
             for (java.lang.reflect.Method m : c.getDeclaredMethods()) if (m.isAnnotationPresent(net.neoforged.bus.api.SubscribeEvent.class)) return true;
@@ -455,7 +466,8 @@ public final class ForgeApi1201 {
         // an object a translated mod puts on its own mod bus goes through the guarded per-method path: a load-phase handler that throws is contained
         String active = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod();
         if (active != null && org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(active) && !(target instanceof Class<?>)
-                && bus == net.neoforged.fml.ModLoadingContext.get().getActiveContainer().getEventBus() && hasSubscriber(target.getClass())) {
+                && (bus == net.neoforged.fml.ModLoadingContext.get().getActiveContainer().getEventBus() || hasRegisterEventSubscriber(target.getClass()))
+                && hasSubscriber(target.getClass())) {
             registerEachMethod(bus, target);
             // the object is on its mod bus now: a game bus registration of it must not route its mod bus handlers there a second time (registerSplit)
             onModBus(bus, target);
@@ -1373,7 +1385,9 @@ public final class ForgeApi1201 {
 
     public static legacyconnector.v1_20_1.net.minecraftforge.common.util.LazyOptional<net.neoforged.neoforge.fluids.capability.IFluidHandlerItem> fluidUtilItem(
             net.minecraft.world.item.ItemStack stack) {
-        return legacyconnector.v1_20_1.net.minecraftforge.common.util.LazyOptional.ofNullable(stack.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.ITEM));
+        // the item's own initCapabilities provider first, as on Forge: NeoForge's item capabilities are not registered yet in common setup (a mod filling its
+        // creative tab entries there asks a stack for its fluid handler), then whatever NeoForge offers
+        return Caps1201.getCapability(stack, legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER_ITEM);
     }
 
     public static boolean canItemStacksStack(net.minecraft.world.item.ItemStack a, net.minecraft.world.item.ItemStack b) {
