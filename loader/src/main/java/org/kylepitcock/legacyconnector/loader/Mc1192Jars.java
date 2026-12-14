@@ -68,8 +68,44 @@ public final class Mc1192Jars {
         if (wide && forgeMajor < 0 && inFolder(path)) return "the file is in mods/" + FOLDER + "/";
         String classes = classEvidence(zip);
         if (classes == null) classes = srgEvidence(zip);
+        if (classes == null && !wide && forgeMajor >= 41 && forgeMajor <= 43) classes = templateEvidence(zip, path, forgeMajor);
         return classes == null ? null : declared + classes;
     }
+
+    /**
+     * A range over both versions with every other sign of 1.19.2: Forge 41 to 43, the 1.19.x data pack format (9 or 10; 1.20.1 is 15), no "1.20" in the
+     * file name and no class that uses API added in 1.19.3 or later (which a 1.19.2 jar cannot reference). Thermal Integration, LibX and many others of
+     * ATM 8 declare {@code minecraft [1.19.2,)}: taken as 1.20.1 jars, their descriptors kept {@code CreativeModeTab} while the 1.19.2 jars calling them
+     * had the stand-in, and neither linked to the other.
+     */
+    static String templateEvidence(ZipFile zip, Path path, int forgeMajor) throws IOException {
+        String name = path == null || path.getFileName() == null ? "" : path.getFileName().toString();
+        if (name.contains("1.20") || name.contains("1.21")) return null;
+        ZipEntry pack = zip.getEntry("pack.mcmeta");
+        if (pack == null) return null;
+        String format;
+        try (InputStream in = zip.getInputStream(pack)) {
+            var f = java.util.regex.Pattern.compile("\"pack_format\"\\s*:\\s*(\\d+)").matcher(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+            if (!f.find() || !(f.group(1).equals("9") || f.group(1).equals("10"))) return null;
+            format = f.group(1);
+        }
+        for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
+            ZipEntry e = en.nextElement();
+            if (e.isDirectory() || !e.getName().endsWith(".class") || e.getName().startsWith("META-INF/")) continue;
+            String bytes;
+            try (InputStream in = zip.getInputStream(e)) {
+                bytes = new String(in.readAllBytes(), StandardCharsets.ISO_8859_1);
+            }
+            for (String marker : ADDED_IN_1193_OR_LATER) if (bytes.contains(marker)) return null;
+        }
+        return "Forge " + forgeMajor + " and pack.mcmeta pack_format " + format + ", no API of 1.19.3 or later in the classes";
+    }
+
+    /** Classes added in 1.19.3 or later: a jar that references one is not a 1.19.2 jar, whatever its metadata says. */
+    private static final String[] ADDED_IN_1193_OR_LATER = {
+            "net/minecraft/core/registries/BuiltInRegistries", "net/minecraft/core/registries/Registries", "net/minecraft/client/gui/GuiGraphics",
+            "net/minecraft/world/item/CreativeModeTabs", "net/minecraft/world/damagesource/DamageTypes",
+            "net/minecraft/world/level/block/state/properties/BlockSetType", "org/joml/Vector3f"};
 
     /** Distinct SRG ids that only 1.19.2 has, referenced by the classes, before a jar counts as compiled against 1.19.2. */
     static final int SRG_EVIDENCE = 2;

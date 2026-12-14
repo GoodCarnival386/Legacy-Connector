@@ -119,6 +119,36 @@ class Mc1192JarsTest {
         assertNull(inspect(jar("s2.jar", toml("[38,)", "*", "[1.19,)"), " x" + only.first() + " y" + only.last() + " ")).sourceVersion);
     }
 
+    private Path withPack(Path jar, int packFormat) throws IOException {
+        Path p = dir.resolve("pack-" + jar.getFileName());
+        try (ZipFile in = new ZipFile(jar.toFile()); ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(p))) {
+            for (var en = in.entries(); en.hasMoreElements(); ) {
+                ZipEntry e = en.nextElement();
+                out.putNextEntry(new ZipEntry(e.getName()));
+                out.write(in.getInputStream(e).readAllBytes());
+                out.closeEntry();
+            }
+            out.putNextEntry(new ZipEntry("pack.mcmeta"));
+            out.write(("{\"pack\": {\"description\": \"x\", \"pack_format\": " + packFormat + "}}").getBytes(StandardCharsets.UTF_8));
+            out.closeEntry();
+        }
+        return Files.move(p, dir.resolve(jar.getFileName().toString().replace(".jar", "-p.jar")));
+    }
+
+    @Test
+    void rangeOverBothVersionsWithThe119PackFormatAndNoNewerApi() throws IOException {
+        // Thermal Integration: minecraft [1.19.2,), Forge [43.1.1,), pack_format 10, nothing of 1.19.3+ in the classes
+        LegacyJar j = inspect(withPack(jar("ti.jar", toml("[43,)", "[43.1.1,)", "[1.19.2,)"), null), 10));
+        assertEquals(LegacyVersion.V1_19_2, j.sourceVersion);
+        assertTrue(j.versionEvidence.contains("pack_format 10"), j.versionEvidence);
+        // the 1.20.1 data pack format, "1.20" in the name or a class that uses 1.19.3+ API keep it a 1.20.1 jar
+        assertNull(inspect(withPack(jar("t15.jar", toml("[43,)", "[43,)", "[1.19.2,)"), null), 15)).sourceVersion);
+        assertNull(inspect(withPack(jar("mod-1.20.1-1.0.jar", toml("[43,)", "[43,)", "[1.19.2,)"), null), 10)).sourceVersion);
+        assertNull(inspect(withPack(jar("tn.jar", toml("[43,)", "[43,)", "[1.19.2,)"), "net/minecraft/core/registries/BuiltInRegistries"), 10)).sourceVersion);
+        // a Forge bound of 1.19.3+ is not a template left-over
+        assertNull(inspect(withPack(jar("t44.jar", toml("[44,)", "[44,)", "[1.19.2,)"), null), 10)).sourceVersion);
+    }
+
     @Test
     void switchOffKeepsTheOldBehaviour() throws IOException {
         System.setProperty(LoaderFlags.MC1192.property(), "false");
