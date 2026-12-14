@@ -42,9 +42,10 @@
 # stage 4: data and worldgen (smithing, recipes, worldgen rows, datagen stripping, atlas listing)
 # Rows of this stage only go between this marker and the next one (keeps parallel work mergeable).
 # ====================================================================================================
-
-
-
-
+# --- recipes: a 1.19.2 recipe class's result and assembly without the registries
+net/minecraft/world/item/crafting/Recipe	getResultItem	()Lnet/minecraft/world/item/ItemStack;	getResultItem	(Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/world/item/ItemStack;	-	-	0
+net/minecraft/world/item/crafting/Recipe	assemble	(Lnet/minecraft/world/Container;)Lnet/minecraft/world/item/ItemStack;	assemble	(Lnet/minecraft/world/item/crafting/RecipeInput;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/world/item/ItemStack;	BridgeHelpers.container@0	-	1
+net/minecraft/world/item/crafting/ShapedRecipe	assemble	(Lnet/minecraft/world/inventory/CraftingContainer;)Lnet/minecraft/world/item/ItemStack;	assemble	(Lnet/minecraft/world/item/crafting/CraftingInput;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/world/item/ItemStack;	RoundCompat.craftingContainer@0	-	1
+net/minecraft/world/item/crafting/ShapelessRecipe	assemble	(Lnet/minecraft/world/inventory/CraftingContainer;)Lnet/minecraft/world/item/ItemStack;	assemble	(Lnet/minecraft/world/item/crafting/CraftingInput;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/world/item/ItemStack;	RoundCompat.craftingContainer@0	-	1
 
 # ==================================================================================================== end
