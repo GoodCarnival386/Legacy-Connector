@@ -107,3 +107,5 @@ net/minecraft/network/chat/TranslatableComponent	org/kylepitcock/legacyconnector
 net/minecraft/network/chat/KeybindComponent	org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyKeybindComponent1182	hand
 # the ChatType enum became registry entries in 1.19 (Chat1182 maps the calls that took one)
 net/minecraft/network/chat/ChatType	org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyChatType1182	hand
+# 1.19 removed biome categories (biome tags say what a biome is)
+net/minecraft/world/level/biome/Biome$BiomeCategory	org/kylepitcock/legacyconnector/v1_18_2/world/BiomeCategory1182	hand

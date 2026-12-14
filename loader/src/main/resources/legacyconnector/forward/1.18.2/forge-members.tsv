@@ -308,3 +308,5 @@ net/minecraftforge/client/model/data/EmptyModelData	getData	get	hand
 net/minecraftforge/client/model/data/EmptyModelData	hasProperty	has	hand
 net/minecraftforge/client/model/data/EmptyModelData	INSTANCE	EMPTY	hand
 net/minecraftforge/client/model/data/ModelDataMap$Builder	withInitial	with	hand
+net/minecraftforge/registries/ForgeRegistries$Keys	LOOT_MODIFIER_SERIALIZERS	GLOBAL_LOOT_MODIFIER_SERIALIZERS	hand
+net/minecraftforge/registries/ForgeRegistries	LOOT_MODIFIER_SERIALIZERS	GLOBAL_LOOT_MODIFIER_SERIALIZERS	hand

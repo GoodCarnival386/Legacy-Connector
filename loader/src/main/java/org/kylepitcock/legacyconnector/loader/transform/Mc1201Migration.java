@@ -1602,7 +1602,7 @@ public final class Mc1201Migration {
      */
     private static void viaInterface(ClassNode node, MethodNode old, Bridge b) {
         String[] parts = b.ret().split(":");
-        String itf = Mc1201Tables.HELPER_PACKAGE + parts[parts.length - 1];
+        String itf = helperClass(parts[parts.length - 1]);
         if (!node.interfaces.contains(itf)) node.interfaces.add(itf);
         old.access = old.access & ~(Opcodes.ACC_PROTECTED | Opcodes.ACC_PRIVATE) | Opcodes.ACC_PUBLIC;
         if (parts[0].equals("mark") || declared(node, b.newName(), b.newDesc()) != null) return;   // the helper asks for every interface of the class
@@ -1618,12 +1618,17 @@ public final class Mc1201Migration {
             slot += a.getSize();
         }
         int dot = parts[1].lastIndexOf('.');
-        out.visitMethodInsn(Opcodes.INVOKESTATIC, Mc1201Tables.HELPER_PACKAGE + parts[1].substring(0, dot), parts[1].substring(dot + 1),
+        out.visitMethodInsn(Opcodes.INVOKESTATIC, helperClass(parts[1].substring(0, dot)), parts[1].substring(dot + 1),
                 desc.append(')').append(Type.getReturnType(b.newDesc()).getDescriptor()).toString(), false);
         out.visitInsn(Type.getReturnType(b.newDesc()).getOpcode(Opcodes.IRETURN));
         out.maxStack = Math.max(slot, 2);
         out.maxLocals = slot;
         node.methods.add(out);
+    }
+
+    /** A helper or interface name of a table: a bare name is in the 1.20.1 helper package, a name with '/' is a full internal name (a later stage's own package). */
+    private static String helperClass(String name) {
+        return name.contains("/") ? name : Mc1201Tables.HELPER_PACKAGE + name;
     }
 
     /** A marked super call passing through this bridge goes on to the superclass instead of back into the old method. */

@@ -52,7 +52,7 @@ class Stage1182ChainTest {
             assertTrue(e.getKey().startsWith("net/minecraftforge/"), e.getKey());
             // or the erased entry interface, or an event the layer posts in place of one Forge 41 removed (v1_18_2/client)
             assertTrue(e.getValue().startsWith("net/minecraftforge/") || e.getValue().equals("java/lang/Object")
-                    || e.getValue().startsWith("org/kylepitcock/legacyconnector/v1_18_2/client/"), e.getValue());
+                    || e.getValue().startsWith("org/kylepitcock/legacyconnector/v1_18_2/"), e.getValue());
             assertTrue(!e.getKey().equals(e.getValue()), e.getKey());
         }
     }
@@ -205,5 +205,51 @@ class Stage1182ChainTest {
             if (insn instanceof MethodInsnNode c && c.name.equals("<init>")) org.junit.jupiter.api.Assertions.fail("constructor call left: " + c.owner);
             assertFalse(insn instanceof org.objectweb.asm.tree.TypeInsnNode t && t.getOpcode() == Opcodes.NEW, "NEW left");
         }
+    }
+    @Test
+    void forge40FluidAttributesBecomeAFluidType() {
+        Assumptions.assumeTrue(McMembers1201.get("net/minecraft/util/Mth") != null, "mc-members.index.gz not on the test classpath");
+        String f = "org/kylepitcock/legacyconnector/v1_18_2/fluids/";
+        Mc1201Tables t = Mc1201Tables.forSource("1.18.2");
+        assertEquals(f + "FluidAttributes1182", Forge1201Transformer.forgeClasses("1.18.2").get("net/minecraftforge/fluids/FluidAttributes"));
+        assertEquals(f + "FluidAttributes1182$Builder", Forge1201Transformer.forgeClasses("1.18.2").get("net/minecraftforge/fluids/FluidAttributes$Builder"));
+        org.junit.jupiter.api.Assertions.assertNotNull(t.calls.get("net/neoforged/neoforge/fluids/BaseFlowingFluid$Properties.<init>(Ljava/util/function/Supplier;Ljava/util/function/Supplier;L"
+                + f + "FluidAttributes1182$Builder;)V"));
+        org.junit.jupiter.api.Assertions.assertNotNull(t.calls.get("net/minecraft/world/level/material/Fluid.getAttributes()L" + f + "FluidAttributes1182;"));
+        // a fluid class overriding createAttributes() reports a type built from them
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "x/OilFluid";
+        node.superName = "net/minecraft/world/level/material/Fluid";
+        MethodNode m = new MethodNode(Opcodes.ACC_PROTECTED, "createAttributes", "()L" + f + "FluidAttributes1182;", null, null);
+        m.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+        m.instructions.add(new InsnNode(Opcodes.ARETURN));
+        node.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, t);
+        assertTrue(node.interfaces.contains(f + "AttributesFluid1182"), node.interfaces.toString());
+        assertTrue((m.access & Opcodes.ACC_PUBLIC) != 0, "the old method is public for the interface");
+        MethodNode type = node.methods.stream().filter(x -> x.name.equals("getFluidType")).findFirst().orElse(null);
+        org.junit.jupiter.api.Assertions.assertNotNull(type, "getFluidType");
+        assertEquals("()Lnet/neoforged/neoforge/fluids/FluidType;", type.desc);
+        boolean helper = false;
+        for (var insn : type.instructions) {
+            if (insn instanceof MethodInsnNode c && c.owner.equals(f + "Fluids1182") && c.name.equals("fluidType")) helper = true;
+        }
+        assertTrue(helper, "getFluidType asks Fluids1182.fluidType");
+    }
+    @Test
+    void forge40BiomeHooksReachTheLayer() {
+        String w = "org/kylepitcock/legacyconnector/v1_18_2/world/";
+        Map<String, String> forge = Forge1201Transformer.forgeClasses("1.18.2");
+        assertEquals(w + "BiomeLoading1182", forge.get("net/minecraftforge/event/world/BiomeLoadingEvent"));
+        assertEquals(w + "BiomeDictionary1182$Type", forge.get("net/minecraftforge/common/BiomeDictionary$Type"));
+        Mc1201Tables t = Mc1201Tables.forSource("1.18.2");
+        assertEquals(w + "BiomeCategory1182", t.classes.get("net/minecraft/world/level/biome/Biome$BiomeCategory"));
+        org.junit.jupiter.api.Assertions.assertNotNull(t.calls.get("net/minecraft/world/level/biome/Biome.getBiomeCategory()L" + w + "BiomeCategory1182;"));
+        // a 1.19.2 jar never sees them
+        assertTrue(Forge1201Transformer.forgeClasses("1.19.2").get("net/minecraftforge/event/world/BiomeLoadingEvent") == null);
     }
 }

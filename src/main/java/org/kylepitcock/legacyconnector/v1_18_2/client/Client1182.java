@@ -61,6 +61,7 @@ public final class Client1182 {
             for (var key : ClientRegistry.drain()) e.register(key);
         });
         layerBus.addListener(Client1182::onTooltipFactories);
+        layerBus.addListener(org.kylepitcock.legacyconnector.v1_18_2.fluids.FluidClient1182::registerExtensions);
         layerBus.addListener((ModelEvent.RegisterAdditional e) ->
                 ForgeModelBakery.during(e, () -> Buses1182.postEach(modIds, ModelRegistry1182::new, "ModelRegistryEvent")));
         NeoForge.EVENT_BUS.addListener(Client1182::onRenderLevelStage);
@@ -91,6 +92,8 @@ public final class Client1182 {
             TextureAtlas texture = atlas(atlas.getKey());
             if (texture == null) continue;
             Set<ResourceLocation> sprites = new LinkedHashSet<>();
+            // Forge 40 stitched every fluid's textures into the block atlas
+            if (atlas.getKey().equals(TextureAtlas.LOCATION_BLOCKS)) org.kylepitcock.legacyconnector.v1_18_2.fluids.FluidClient1182.addTextures(sprites);
             Buses1182.postEach(modIds, () -> new TextureStitchPre1182(texture, sprites), "TextureStitchEvent.Pre");
             if (!sprites.isEmpty()) addSources(out, atlas.getValue(), sprites);
         }

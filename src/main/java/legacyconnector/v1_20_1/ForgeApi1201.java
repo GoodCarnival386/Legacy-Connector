@@ -890,6 +890,8 @@ public final class ForgeApi1201 {
         if (value instanceof String texture && net.minecraft.core.registries.Registries.DECORATED_POT_PATTERN.equals(key)) {
             return new net.minecraft.world.level.block.entity.DecoratedPotPattern(ResourceLocation.parse(texture));
         }
+        // a Forge 1.18.2 loot modifier serializer (JSON read/write) is registered as its map codec
+        if (net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS.equals(key)) value = org.kylepitcock.legacyconnector.v1_18_2.loot.Loot1182.registryValue(value);
         if (!(value instanceof com.mojang.serialization.Codec<?> codec) || !mapCodecRegistry(key)) return value;
         if (codec instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> wrapped) return wrapped.codec();
         // one map codec per legacy codec, so the same codec registered twice is the same entry (see alreadyRegistered)

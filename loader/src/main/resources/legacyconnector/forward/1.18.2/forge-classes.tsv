@@ -147,3 +147,13 @@ net/minecraftforge/client/model/data/EmptyModelData	net/minecraftforge/client/mo
 net/minecraftforge/client/event/TextureStitchEvent$Pre	org/kylepitcock/legacyconnector/v1_18_2/client/TextureStitchPre1182	hand
 net/minecraftforge/client/event/ModelRegistryEvent	org/kylepitcock/legacyconnector/v1_18_2/client/ModelRegistry1182	hand
 net/minecraftforge/client/event/RenderLevelLastEvent	org/kylepitcock/legacyconnector/v1_18_2/client/RenderLevelLast1182	hand
+# Forge 40 fluid attributes (Forge 41 replaced them with FluidType): a layer class with Forge 40's members, answering a registered fluid type (Fluids1182)
+net/minecraftforge/fluids/FluidAttributes	org/kylepitcock/legacyconnector/v1_18_2/fluids/FluidAttributes1182	hand
+net/minecraftforge/fluids/FluidAttributes$Builder	org/kylepitcock/legacyconnector/v1_18_2/fluids/FluidAttributes1182$Builder	hand
+net/minecraftforge/fluids/FluidAttributes$Water	org/kylepitcock/legacyconnector/v1_18_2/fluids/FluidAttributes1182$Water	hand
+# Forge 40 biome hooks (Forge 41 replaced them with biome modifiers and tags): posted from a biome modifier of the layer, answered by biome tags
+net/minecraftforge/event/world/BiomeLoadingEvent	org/kylepitcock/legacyconnector/v1_18_2/world/BiomeLoading1182	hand
+net/minecraftforge/common/BiomeDictionary	org/kylepitcock/legacyconnector/v1_18_2/world/BiomeDictionary1182	hand
+net/minecraftforge/common/BiomeDictionary$Type	org/kylepitcock/legacyconnector/v1_18_2/world/BiomeDictionary1182$Type	hand
+# Forge 40 loot modifier serializers (JSON read/write; Forge 43 made them codecs): registered as the codec of a layer class
+net/minecraftforge/common/loot/GlobalLootModifierSerializer	org/kylepitcock/legacyconnector/v1_18_2/loot/GlobalLootModifierSerializer1182	hand

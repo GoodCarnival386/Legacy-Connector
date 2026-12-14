@@ -47,6 +47,7 @@ public final class Registry1182 {
         TYPES.put(Registries.FOLIAGE_PLACER_TYPE, net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacerType.class);
         TYPES.put(Registries.TREE_DECORATOR_TYPE, net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType.class);
         TYPES.put(Registries.PAINTING_VARIANT, net.minecraft.world.entity.decoration.PaintingVariant.class);
+        TYPES.put(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, org.kylepitcock.legacyconnector.v1_18_2.loot.GlobalLootModifierSerializer1182.class);
         TYPES.put(legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistries.Keys.ENCHANTMENTS,
                 org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantment.class);
     }
@@ -56,6 +57,10 @@ public final class Registry1182 {
     /** Hooks the event into the layer's mod bus; {@code modIds} are the hosted Forge mods (1.18.2 jars among them). */
     public static void install(IEventBus layerBus, Collection<String> modIds) {
         layerBus.addListener((RegisterEvent e) -> post(e, modIds));
+        // Forge 40 fluid attributes become fluid types, registered after the fluids
+        layerBus.addListener(org.kylepitcock.legacyconnector.v1_18_2.fluids.Fluids1182::register);
+        // BiomeLoadingEvent through a biome modifier of the layer
+        org.kylepitcock.legacyconnector.v1_18_2.world.Biomes1182.install(layerBus);
     }
 
     /** The entry class the 1.18.2 event of {@code key} was typed with, or null (no Forge registry in 1.18.2). */
