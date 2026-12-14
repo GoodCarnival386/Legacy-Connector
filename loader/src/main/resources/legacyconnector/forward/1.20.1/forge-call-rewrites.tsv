@@ -206,3 +206,7 @@ net/neoforged/fml/loading/moddiscovery/ModFileInfo.versionString()Ljava/lang/Str
 net/neoforged/neoforge/event/entity/EntityAttributeCreationEvent.put(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/entity/ai/attributes/AttributeSupplier;)V	Tail.attributeCreationPut
 net/neoforged/fml/ModLoadingContext.getActiveContainer()Lnet/neoforged/fml/ModContainer;	Tail.activeContainer
 net/neoforged/fml/ModLoadingContext.getActiveNamespace()Ljava/lang/String;	Tail.activeNamespace
+@event.enqueueWork(Ljava/lang/Runnable;)Ljava/util/concurrent/CompletableFuture;	Tail.enqueueWork
+@event.enqueueWork(Ljava/util/function/Supplier;)Ljava/util/concurrent/CompletableFuture;	Tail.enqueueWork
+net/neoforged/neoforge/client/event/EntityRenderersEvent$RegisterRenderers.registerEntityRenderer(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/client/renderer/entity/EntityRendererProvider;)V	TailClient.registerEntityRenderer
+net/neoforged/neoforge/client/event/EntityRenderersEvent$RegisterRenderers.registerBlockEntityRenderer(Lnet/minecraft/world/level/block/entity/BlockEntityType;Lnet/minecraft/client/renderer/blockentity/BlockEntityRendererProvider;)V	TailClient.registerBlockEntityRenderer

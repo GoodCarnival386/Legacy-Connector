@@ -1409,3 +1409,7 @@ net/minecraft/world/item/alchemy/PotionBrewing	<init>	()V	LegacyBrewing	newBrewi
 net/minecraft/data/worldgen/placement/PlacementUtils	createKey	(Ljava/lang/String;)Lnet/minecraft/resources/ResourceKey;	MiscCompat	placedFeatureKey	-
 net/minecraft/data/worldgen/features/FeatureUtils	createKey	(Ljava/lang/String;)Lnet/minecraft/resources/ResourceKey;	MiscCompat	configuredFeatureKey	-
 net/minecraft/data/worldgen/Pools	createKey	(Ljava/lang/String;)Lnet/minecraft/resources/ResourceKey;	MiscCompat	templatePoolKey	-
+# 1.20.1's protected ResourceLocation.decompose(String, char) (reached through a mod's own id subclass)
+net/minecraft/resources/ResourceLocation	decompose	(Ljava/lang/String;C)[Ljava/lang/String;	MiscCompat	resourceDecompose	-
+# 1.20.1's StrayClothingLayer (1.21.1: SkeletonClothingLayer with the stray's layer and overlay texture)
+net/minecraft/client/renderer/entity/layers/StrayClothingLayer	<init>	(Lnet/minecraft/client/renderer/entity/RenderLayerParent;Lnet/minecraft/client/model/geom/EntityModelSet;)V	Round8ClientCompat	strayClothingLayer	(Lnet/minecraft/client/renderer/entity/RenderLayerParent;Lnet/minecraft/client/model/geom/EntityModelSet;)Lnet/minecraft/client/renderer/entity/layers/RenderLayer;

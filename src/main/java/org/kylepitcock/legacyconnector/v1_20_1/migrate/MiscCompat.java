@@ -353,6 +353,20 @@ public final class MiscCompat {
 
     // ------------------------------------------------------------------ worldgen key helpers (1.20.1 parsed the name: "mymod:feature" kept its namespace)
 
+    /**
+     * 1.20.1's protected {@code ResourceLocation.decompose(String, char)}, gone in 1.21.1 (mods with their own id class reached it through a subclass,
+     * a mod's own location type): splits at the first separator into namespace and path, namespace {@code minecraft} when there is none or it is empty.
+     */
+    public static String[] resourceDecompose(String location, char separator) {
+        String[] parts = {"minecraft", location};
+        int i = location.indexOf(separator);
+        if (i >= 0) {
+            parts[1] = location.substring(i + 1);
+            if (i >= 1) parts[0] = location.substring(0, i);
+        }
+        return parts;
+    }
+
     private static net.minecraft.resources.ResourceLocation legacyLocation(String name) {
         return net.minecraft.resources.ResourceLocation.parse(name);   // no ':' -> minecraft, as both versions did
     }

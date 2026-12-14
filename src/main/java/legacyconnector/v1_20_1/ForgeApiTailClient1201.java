@@ -35,6 +35,40 @@ public final class ForgeApiTailClient1201 {
         return tracker.getGameTimeDeltaPartialTick(false);
     }
 
+    /**
+     * {@code RegisterRenderers.registerEntityRenderer} of 1.20.1 code: Minecraft builds every entity renderer in one resource reload listener, and one
+     * that throws (a renderer needing a 1.20.1 class 1.21.1 lacks) fails the whole reload, which Minecraft then rolls back and repeats. The provider is
+     * guarded: a failure is logged once per entity type and the entity gets an empty renderer.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void registerEntityRenderer(EntityRenderersEvent.RegisterRenderers event, EntityType type,
+            net.minecraft.client.renderer.entity.EntityRendererProvider provider) {
+        event.registerEntityRenderer(type, context -> {
+            try {
+                return provider.create(context);
+            } catch (RuntimeException | LinkageError e) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Render").warn("Renderer of legacy entity {} could not be built, it renders nothing: {}",
+                        EntityType.getKey(type), e.toString());
+                return new net.minecraft.client.renderer.entity.NoopRenderer<>(context);
+            }
+        });
+    }
+
+    /** {@code RegisterRenderers.registerBlockEntityRenderer} of 1.20.1 code, guarded the same way (a failed renderer draws nothing). */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void registerBlockEntityRenderer(EntityRenderersEvent.RegisterRenderers event, net.minecraft.world.level.block.entity.BlockEntityType type,
+            net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider provider) {
+        event.registerBlockEntityRenderer(type, context -> {
+            try {
+                return provider.create(context);
+            } catch (RuntimeException | LinkageError e) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Render").warn("Renderer of legacy block entity {} could not be built, it renders nothing: {}",
+                        net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(type), e.toString());
+                return (be, partialTick, poseStack, buffers, light, overlay) -> { };
+            }
+        });
+    }
+
     public static float guiPartialTick(RenderGuiEvent event) {
         return partial(event.getPartialTick());
     }
