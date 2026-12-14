@@ -113,13 +113,40 @@ public final class WorldgenData1192 {
             if (WARNED.add(id)) LOG.warn("1.19.2 {} {} registered in code has no data form in 1.21.1 and is left out of the world registries", other.registry().location(), id);
             return null;
         }
-        DataResult<JsonElement> result = codec.encodeStart(JsonOps.INSTANCE, other.value());
+        DataResult<JsonElement> result = encode(codec, other.value());
         if (result.error().isPresent()) {
             if (WARNED.add(id)) LOG.warn("1.19.2 {} {} registered in code cannot be written as data and is left out of the world registries: {}",
                     other.registry().location(), id, result.error().get().message());
             return null;
         }
         return result.result().orElse(null);
+    }
+
+    /**
+     * Encodes with ops that write references by id as 1.19.2's data did: first the registries the objects were registered into before a world
+     * (the stand-ins of 1.19.2's built-in registries, {@link BuiltinRegistries1192#dataOps}), then the world's registries (an object built from
+     * them after a world exists), then plain JSON. The first that works.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static DataResult<JsonElement> encode(com.mojang.serialization.Encoder codec, Object value) {
+        java.util.List<com.mojang.serialization.DynamicOps<JsonElement>> chain = new java.util.ArrayList<>();
+        chain.add(BuiltinRegistries1192.dataOps(JsonOps.INSTANCE));
+        net.minecraft.core.RegistryAccess world = BuiltinRegistries1192.worldAccess();
+        if (world != null) chain.add(net.minecraft.resources.RegistryOps.create(JsonOps.INSTANCE, world));
+        chain.add(JsonOps.INSTANCE);
+        DataResult<JsonElement> last = null;
+        for (var ops : chain) {
+            try {
+                DataResult<JsonElement> r = codec.encodeStart(ops, value);
+                if (r.result().isPresent()) return r;
+                last = r;
+            } catch (RuntimeException e) {
+                // an unbound reference written whole (plain JSON) throws instead of failing
+                String message = String.valueOf(e.getMessage());
+                last = DataResult.error(() -> message);
+            }
+        }
+        return last;
     }
 
     private static String path(ResourceLocation id, String folder) {
@@ -132,7 +159,7 @@ public final class WorldgenData1192 {
     }
 
     private static JsonElement encodeConfigured(ResourceLocation id, ConfiguredFeature<?, ?> feature) {
-        var result = ConfiguredFeature.DIRECT_CODEC.encodeStart(JsonOps.INSTANCE, feature);
+        var result = encode(ConfiguredFeature.DIRECT_CODEC, feature);
         if (result.error().isPresent()) {
             if (WARNED.add(id)) LOG.warn("1.19.2 configured feature {} registered in code cannot be written as data and is left out of the world registries: {}", id,
                     result.error().get().message());
@@ -148,7 +175,7 @@ public final class WorldgenData1192 {
             if (key.isPresent()) configuredId = key.get().location();
         }
         if (configuredId == null) {
-            var result = PlacedFeature.DIRECT_CODEC.encodeStart(JsonOps.INSTANCE, feature);
+            var result = encode(PlacedFeature.DIRECT_CODEC, feature);
             if (result.error().isPresent()) {
                 if (WARNED.add(id)) LOG.warn("1.19.2 placed feature {} registered in code cannot be written as data and is left out of the world registries: {}", id,
                         result.error().get().message());
@@ -156,7 +183,7 @@ public final class WorldgenData1192 {
             }
             return result.result().orElse(null);
         }
-        var modifiers = PlacementModifier.CODEC.listOf().encodeStart(JsonOps.INSTANCE, feature.placement());
+        var modifiers = encode(PlacementModifier.CODEC.listOf(), feature.placement());
         if (modifiers.error().isPresent()) {
             if (WARNED.add(id)) LOG.warn("1.19.2 placed feature {} registered in code cannot be written as data and is left out of the world registries: {}", id,
                     modifiers.error().get().message());

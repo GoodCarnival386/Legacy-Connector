@@ -188,14 +188,19 @@ public final class ForgeRegistryWrapper<V> extends ForgeRegistry<V> {
             } catch (IllegalStateException frozen) {
                 // Forge's registries are open while mods construct; NeoForge's are frozen until RegisterEvent: queue the entry for that event
                 if (!String.valueOf(frozen.getMessage()).contains("frozen")) throw frozen;
-                synchronized (DEFERRED) {
-                    DEFERRED.computeIfAbsent(key, x -> new java.util.ArrayList<>()).add(new Object[] {k, value});
-                }
+                defer(key, k, value);
             }
         } else throw new UnsupportedOperationException("The registry " + key.location() + " cannot be written directly");
     }
 
     private static final Map<ResourceKey<?>, java.util.List<Object[]>> DEFERRED = new java.util.HashMap<>();
+
+    /** Queues an entry for the RegisterEvent of its registry (the registry is frozen now; Forge's was open). */
+    public static void defer(ResourceKey<? extends Registry<?>> registry, ResourceLocation id, Object value) {
+        synchronized (DEFERRED) {
+            DEFERRED.computeIfAbsent(registry, x -> new java.util.ArrayList<>()).add(new Object[] {id, value});
+        }
+    }
 
     /** Writes the entries a mod registered directly while its registry was frozen (called from the RegisterEvent of that registry). */
     @SuppressWarnings({"unchecked", "rawtypes"})

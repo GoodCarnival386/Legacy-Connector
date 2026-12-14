@@ -82,6 +82,27 @@ class Worldgen1192Test {
         assertEquals("minecraft:ore", p.getAsJsonObject("feature").get("type").getAsString());
     }
 
+    /**
+     * A biome from 1.19.2's vanilla builders registered before a world exists (the mod's own biome built on {@code OverworldBiomes.jungle()}): its
+     * features are references into the built-in registries, which the biome's data names by id, as 1.19.2's data did.
+     */
+    @Test
+    void aVanillaBuilderBiomeRegisteredBeforeAWorldIsWrittenWithItsFeaturesById() {
+        Biome jungle = Biomes1192.overworldJungle();
+        @SuppressWarnings("unchecked")
+        net.minecraft.core.Registry<Biome> biomes = (net.minecraft.core.Registry<Biome>) BuiltinRegistries1192.registry("BIOME");
+        BuiltinRegistries1192.register(biomes, "w1192test:jungle_copy", jungle);
+        Map<String, Supplier<byte[]>> out = new TreeMap<>();
+        WorldgenData1192.files(out);
+        JsonObject biome = file(out, "data/w1192test/worldgen/biome/jungle_copy.json");
+        var steps = biome.getAsJsonArray("features");
+        assertFalse(steps.isEmpty());
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        for (var step : steps) for (var f : step.getAsJsonArray()) ids.add(f.getAsString());
+        assertTrue(ids.contains("minecraft:trees_jungle"), ids.toString());
+        assertTrue(biome.get("carvers").toString().contains("minecraft:cave"), biome.get("carvers").toString());
+    }
+
     @Test
     void precipitationMapsToHasPrecipitation() {
         Biome.BiomeBuilder b = new Biome.BiomeBuilder();

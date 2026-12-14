@@ -9,6 +9,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
@@ -16,8 +18,10 @@ import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.WritableRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import org.slf4j.Logger;
@@ -100,11 +104,23 @@ public final class BuiltinRegistries1192 {
     }
 
     /** {@code BuiltinRegistries.register(registry, key, value)}. */
-    @SuppressWarnings("unchecked")
+    @SuppressWarnings({"unchecked", "rawtypes"})
     public static <T> Holder<T> register(Registry<T> registry, ResourceKey<T> key, T value) {
-        if (registry instanceof WritableRegistry<T> writable) return writable.register(key, value, RegistrationInfo.BUILT_IN);
-        // a real registry that is not writable here (a frozen built-in one): the object stays the mod's own
-        LOG.warn("1.19.2 registration of {} into {} cannot be done in 1.21.1; the object is kept unregistered", key.location(), registry.key().location());
+        if (registry instanceof WritableRegistry<T> writable) {
+            try {
+                return writable.register(key, value, RegistrationInfo.BUILT_IN);
+            } catch (IllegalStateException e) {
+                if (!String.valueOf(e.getMessage()).contains("frozen")) throw e;
+                // Forge's registries were open while mods constructed; NeoForge's are frozen until their RegisterEvent: the entry goes in there, and the
+                // holder binds when it does
+                legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistryWrapper.defer(registry.key(), key.location(), value);
+                return net.neoforged.neoforge.registries.DeferredHolder.create((ResourceKey) registry.key(), key.location());
+            }
+        }
+        if (KEYS.containsValue(registry.key())) return register((Registry<T>) standIn(registry.key()), key, value);
+        // a registry of the world (data driven in 1.21.1, read only once loaded): the object becomes a file of the layer's data pack, which the
+        // world's registry reads on the next reload, as a 1.21.1 mod ships it
+        WorldgenData1192.other(registry.key(), key.location(), value);
         return Holder.direct(value);
     }
 
@@ -112,6 +128,61 @@ public final class BuiltinRegistries1192 {
     static <T> Registry<T> standIn(ResourceKey<? extends Registry<?>> key) {
         return (Registry<T>) STAND_INS.computeIfAbsent(key, k -> (Registry) Proxy.newProxyInstance(Registry.class.getClassLoader(),
                 new Class<?>[] {WritableRegistry.class}, new StandInHandler((ResourceKey) k)));
+    }
+
+    /** The registry stand-in's own registry of what mods registered into it (the stand-in proxies it). */
+    @SuppressWarnings("unchecked")
+    private static <T> MappedRegistry<T> local(ResourceKey<? extends Registry<?>> key) {
+        return (MappedRegistry<T>) ((StandInHandler) Proxy.getInvocationHandler(standIn(key))).local;
+    }
+
+    /** Whether {@code key} is one of 1.19.2's built-in world generation registries (a stand-in exists for it). */
+    static boolean isStandInKey(ResourceKey<?> key) {
+        return KEYS.containsValue(key);
+    }
+
+    /**
+     * References by key into a stand-in registry before a world exists (1.19.2's vanilla builders read the built-in registries that way): the
+     * holder a mod registered under that key, else a reference of the stand-in's owner that is written by id when the object becomes data, the
+     * way 1.19.2 named it in a data file. Its value stays unknown to code (it is the world's object, not loaded yet).
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static <T> HolderGetter<T> referenceLookup(ResourceKey<? extends Registry<? extends T>> key) {
+        MappedRegistry<T> local = local((ResourceKey) key);
+        return new HolderGetter<>() {
+            @Override
+            public Optional<Holder.Reference<T>> get(ResourceKey<T> id) {
+                synchronized (local) {
+                    Optional<Holder.Reference<T>> registered = local.getHolder(id);
+                    if (registered.isPresent() && registered.get().isBound()) return registered;
+                }
+                return Optional.of(Holder.Reference.createStandAlone(local.holderOwner(), id));
+            }
+
+            @Override
+            public Optional<HolderSet.Named<T>> get(TagKey<T> tag) {
+                return Optional.of(HolderSet.emptyNamed(local.holderOwner(), tag));
+            }
+        };
+    }
+
+    /**
+     * Ops to write what mods registered in code as data: references into the stand-in registries (and the built-in registries) are written by id,
+     * as in 1.19.2's data; direct holders are written whole.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static <J> RegistryOps<J> dataOps(com.mojang.serialization.DynamicOps<J> ops) {
+        return RegistryOps.create(ops, new RegistryOps.RegistryInfoLookup() {
+            @Override
+            public <T> Optional<RegistryOps.RegistryInfo<T>> lookup(ResourceKey<? extends Registry<? extends T>> key) {
+                if (KEYS.containsValue(key)) {
+                    MappedRegistry<T> local = local((ResourceKey) key);
+                    return Optional.of(new RegistryOps.RegistryInfo<>(local.holderOwner(), referenceLookup(key), Lifecycle.stable()));
+                }
+                Registry<T> builtIn = (Registry<T>) BuiltInRegistries.REGISTRY.get((ResourceKey) key);
+                return builtIn == null ? Optional.empty() : Optional.of(RegistryOps.RegistryInfo.fromRegistryLookup(builtIn.asLookup()));
+            }
+        });
     }
 
     /** The registry access of the world being played (the server's; on a client without a server, the connection's), or null. */
@@ -169,7 +240,13 @@ public final class BuiltinRegistries1192 {
             return call(method, target, args);
         }
 
-        private synchronized Holder.Reference<Object> register(ResourceKey<Object> id, Object value) {
+        private Holder.Reference<Object> register(ResourceKey<Object> id, Object value) {
+            synchronized (local) {
+                return registerLocked(id, value);
+            }
+        }
+
+        private Holder.Reference<Object> registerLocked(ResourceKey<Object> id, Object value) {
             if (value instanceof ConfiguredFeature<?, ?> feature && key.equals(Registries.CONFIGURED_FEATURE)) {
                 WorldgenData1192.configured(id.location().toString(), feature);
             } else if (value instanceof PlacedFeature feature && key.equals(Registries.PLACED_FEATURE)) {
@@ -178,7 +255,7 @@ public final class BuiltinRegistries1192 {
                 WorldgenData1192.other(key, id.location(), value);
             }
             var existing = local.getHolder(id);
-            if (existing.isPresent()) {
+            if (existing.isPresent() && existing.get().isBound()) {
                 LOG.warn("1.19.2 {} {} was registered twice; the first registration is kept for the code, the last one for data", key.location(), id.location());
                 return existing.get();
             }

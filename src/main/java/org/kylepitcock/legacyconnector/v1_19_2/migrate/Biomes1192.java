@@ -1,10 +1,7 @@
 package org.kylepitcock.legacyconnector.v1_19_2.migrate;
 
 import java.util.Optional;
-import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
-import net.minecraft.core.HolderOwner;
-import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.biome.EndBiomes;
@@ -13,7 +10,6 @@ import net.minecraft.data.worldgen.biome.OverworldBiomes;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.sounds.Music;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import net.minecraft.world.level.biome.MobSpawnSettings;
@@ -25,13 +21,12 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
  * 1.19.2's vanilla biome builders ({@code OverworldBiomes.jungle()}, {@code NetherBiomes.crimsonForest()}, ...) read the built-in feature registries;
  * 1.19.3 made those registries data and the builders take the placed feature and carver lookups. Mods used them as biome placeholders
  * ({@code BIOMES.register("x", OverworldBiomes::theVoid)}, the real biome coming from their data) or as a base for their own. The lookups are the loaded
- * world's; before a world exists, references by key, which name the feature the way the biome's data names it.
+ * world's; before a world exists, references by key into the stand-in of 1.19.2's built-in registry ({@link BuiltinRegistries1192#referenceLookup}), which
+ * name the feature the way the biome's data names it.
  * Rows: {@code forward/1.19.2/mc-calls.tsv}, generated from both versions' builders.
  */
 public final class Biomes1192 {
     private Biomes1192() {}
-
-    private static final HolderOwner<Object> UNBOUND = new HolderOwner<>() {};
 
     static HolderGetter<PlacedFeature> placed() {
         return lookup(Registries.PLACED_FEATURE);
@@ -48,18 +43,8 @@ public final class Biomes1192 {
             Optional<? extends HolderGetter<T>> world = (Optional) server.registryAccess().lookup((ResourceKey) key);
             if (world.isPresent()) return world.get();
         }
-        HolderOwner<T> owner = (HolderOwner) UNBOUND;
-        return new HolderGetter<>() {
-            @Override
-            public Optional<Holder.Reference<T>> get(ResourceKey<T> id) {
-                return Optional.of(Holder.Reference.createStandAlone(owner, id));
-            }
-
-            @Override
-            public Optional<HolderSet.Named<T>> get(TagKey<T> tag) {
-                return Optional.of(HolderSet.emptyNamed(owner, tag));
-            }
-        };
+        // before a world: references into 1.19.2's built-in registry (its stand-in), written by id when the biome becomes data
+        return BuiltinRegistries1192.referenceLookup(key);
     }
 
     /** {@code OverworldBiomes.meadow()}: 1.20 made it {@code meadowOrCherryGrove(..., false)}. */
