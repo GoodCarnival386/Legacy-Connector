@@ -82,3 +82,17 @@ class DisplacingNativesTest(unittest.TestCase):
             self.assertIn(by["powah"], native_of)               # Cloth Config runs as its native library build: nothing is pushed aside
             self.assertIn(cr.LIBS_KEY, native_of)
             self.assertEqual([by["powah"]], cr.drop_displacing_natives(native_of, pack))   # without the served set it would be dropped
+
+    def test_a_native_whose_mods_toml_requires_a_translated_mod_is_dropped(self):
+        import pathlib
+        with tempfile.TemporaryDirectory() as d:
+            fix = pathlib.Path(d, "attributefix-21.jar")
+            with zipfile.ZipFile(fix, "w") as z:
+                z.writestr("META-INF/neoforge.mods.toml", '[[mods]]\nmodId="attributefix"\n[[dependencies.attributefix]]\nmodId="bookshelf"\ntype="required"\n'
+                           '[[dependencies.attributefix]]\nmodId="jei"\ntype="optional"\n')
+            pack = {pathlib.Path(d, "AttributeFix-1192.jar"): {"ids": {"attributefix"}}, pathlib.Path(d, "Bookshelf-1192.jar"): {"ids": {"bookshelf"}},
+                    pathlib.Path(d, "jei-1192.jar"): {"ids": {"jei"}}}
+            native_of = {pathlib.Path(d, "AttributeFix-1192.jar"): [fix]}
+            self.assertEqual([pathlib.Path(d, "AttributeFix-1192.jar")], cr.drop_displacing_natives(native_of, pack))
+            native_of = {pathlib.Path(d, "AttributeFix-1192.jar"): [fix]}
+            self.assertEqual([], cr.drop_displacing_natives(native_of, pack, frozenset({"bookshelf"})))   # an optional dependency does not count

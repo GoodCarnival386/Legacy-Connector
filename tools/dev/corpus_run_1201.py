@@ -651,17 +651,21 @@ def drop_displacing_natives(native_of, index, lib_served=frozenset()):
         for p, nl in native_of.items():
             if p == LIBS_KEY:
                 continue
-            for j in nl[1:]:
+            # what the build brings (its native dependencies) and what its own mods.toml files require: a required mod that runs translated here
+            # has the 1.19.2 version, which never fits the native's range (Ars Creo 5 requires Ars Nouveau 5, AttributeFix 21 Bookshelf 21)
+            needs = [(j.name, native_ids(j)) for j in nl[1:]]
+            needs += [(j.name, {d for d, required in native_deps(j) if required}) for j in nl]
+            for jname, ids in needs:
                 for q in translated:
-                    hit = index[q]["ids"] & native_ids(j)
+                    hit = index[q]["ids"] & ids
                     if hit and q != p:
-                        drop.setdefault(p, (j.name, q.name, sorted(hit)[0]))
+                        drop.setdefault(p, (jname, q.name, sorted(hit)[0]))
         if not drop:
             return dropped
         for p, (j, q, mid) in drop.items():
             del native_of[p]
             dropped.append(p)
-            print("  native build of %s needs %s (mod %s), which would push the pack's %s aside: runs translated" % (p.name, j, mid, q), flush=True)
+            print("  native build of %s needs (through %s) mod %s, which would push the pack's %s aside: runs translated" % (p.name, j, mid, q), flush=True)
 
 
 def served_libs(libs, no_lib, ndir):
