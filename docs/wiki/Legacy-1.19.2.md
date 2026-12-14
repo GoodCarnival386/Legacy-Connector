@@ -76,10 +76,13 @@ only symbols of other mods or libraries are missing.
 | Before (the 1.20.1 layer as it was) | - | 37 | 6 | **43** (11.3%) | 6,784 / 2,150 |
 | Stage 0 (detection, chain, SRG overlay) | 251 | 38 | 6 | **44** (11.6%) | 5,195 / 2,138 |
 | Stage 1 (tables, SRG-id detection) | 324 | 45 | 11 | **56** (14.8%) | 4,215 / 879 |
+| Stages 1 to 4 merged (stand-ins, client, data and worldgen; 2026-12-14) | 324 | 77 | 56 | **133** (35.1%) | |
 
-What is left is stage 2 to 4 work: `Item.Properties.tab` and `CreativeModeTab(String)` (191 and 144 jars), the `PoseStack` GUI API (`Font.draw`,
-`Screen.render`, `Button(...)`, 60 to 90 jars each), `RenderSystem.enable/disableTexture`, `LootContext.Builder`, recipe constructors and
-`getResultItem`, damage sources, `Material`. The estimate's sample (the most downloaded 1.19.2 mods, not ATM 8) is in
+The most frequent symbols still unresolved after the merge (jars): `ItemRenderer.renderStatic` (55), `TextureAtlasStitchEvent.Pre` (55),
+`CraftingContainer(menu, w, h)` (44), `SoundEvents.UI_BUTTON_CLICK` (41), `BuiltinRegistries` (39), `NbtUtils.readBlockState(CompoundTag)` (31),
+`EntityPredicate.Composite` (31), `MenuType(supplier)` (30, since added), `Font.drawInBatch` (30), the door, fence gate and trapdoor constructors (since
+added), `RegisterShadersEvent.getResourceManager`, `DataResult.error(String)`, `UnbakedModel.bake/resolveParents`, `RenderLevelLastEvent`,
+`LivingSpawnEvent.CheckSpawn`. The estimate's sample (the most downloaded 1.19.2 mods, not ATM 8) is in
 [Legacy-1.19.2-Estimate](Legacy-1.19.2-Estimate.md).
 
 ## Testing
