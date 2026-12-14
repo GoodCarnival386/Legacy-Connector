@@ -291,3 +291,11 @@ net/minecraftforge/event/world/WorldEvent$Unload	getWorld()Lnet/minecraft/world/
 net/minecraftforge/network/NetworkHooks	openGui(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/MenuProvider;)V	openScreen	gen
 net/minecraftforge/network/NetworkHooks	openGui(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/MenuProvider;Ljava/util/function/Consumer;)V	openScreen	gen
 net/minecraftforge/network/NetworkHooks	openGui(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/MenuProvider;Lnet/minecraft/core/BlockPos;)V	openScreen	gen
+# ForgeRegistries fields Forge 41 renamed (checked against the Forge 40 and 47 indexes)
+net/minecraftforge/registries/ForgeRegistries	ENTITIES	ENTITY_TYPES	hand
+net/minecraftforge/registries/ForgeRegistries	BLOCK_ENTITIES	BLOCK_ENTITY_TYPES	hand
+net/minecraftforge/registries/ForgeRegistries	CONTAINERS	MENU_TYPES	hand
+net/minecraftforge/registries/ForgeRegistries	PAINTING_TYPES	PAINTING_VARIANTS	hand
+net/minecraftforge/registries/ForgeRegistries	PROFESSIONS	VILLAGER_PROFESSIONS	hand
+net/minecraftforge/registries/ForgeRegistries$Keys	CONTAINER_TYPES	MENU_TYPES	hand
+net/minecraftforge/registries/ForgeRegistries$Keys	PAINTING_TYPES	PAINTING_VARIANTS	hand

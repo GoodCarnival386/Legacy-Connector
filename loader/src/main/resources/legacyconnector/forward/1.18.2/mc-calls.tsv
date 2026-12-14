@@ -1,0 +1,30 @@
+# 1.18.2 -> 1.19.2 (forward stage B). Same columns as forward/1.20.1/mc-calls.tsv; owners and descriptors in the names after every class rename of the chain
+# (the stand-ins of org/kylepitcock/legacyconnector/v1_18_2/migrate included); helpers live in that package.
+# owner TAB name TAB descriptor TAB helper class TAB helper method [TAB helper descriptor]
+
+# chat: Component.getContents() answered the literal text; sendMessage(Component, UUID) became sendSystemMessage(Component)
+net/minecraft/network/chat/Component	getContents	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Chat1182	contents	(Lnet/minecraft/network/chat/Component;)Ljava/lang/String;
+net/minecraft/commands/CommandSource	sendMessage	(Lnet/minecraft/network/chat/Component;Ljava/util/UUID;)V	=pop	sendSystemMessage	(Lnet/minecraft/network/chat/Component;)V
+net/minecraft/world/entity/Entity	sendMessage	(Lnet/minecraft/network/chat/Component;Ljava/util/UUID;)V	=pop	sendSystemMessage	(Lnet/minecraft/network/chat/Component;)V
+net/minecraft/server/level/ServerPlayer	sendMessage	(Lnet/minecraft/network/chat/Component;Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyChatType1182;Ljava/util/UUID;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Chat1182	sendMessage
+net/minecraft/server/players/PlayerList	broadcastMessage	(Lnet/minecraft/network/chat/Component;Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyChatType1182;Ljava/util/UUID;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Chat1182	broadcastMessage
+
+# registry entries: IForgeRegistryEntry is Object (forge-classes.tsv), so its methods are rows on Object and reach every receiver (Block, Item,
+# RecipeSerializer, a mod's ForgeRegistryEntry subclass) unless the mod's class declares the method itself
+net/minecraft/resources/ResourceKey	getRegistryName	()Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryNames1182	keyRegistryName	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/resources/ResourceLocation;
+java/lang/Object	getRegistryName	()Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryNames1182	getRegistryName	(Ljava/lang/Object;)Lnet/minecraft/resources/ResourceLocation;
+java/lang/Object	setRegistryName	(Lnet/minecraft/resources/ResourceLocation;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryNames1182	setRegistryName	(Ljava/lang/Object;Lnet/minecraft/resources/ResourceLocation;)Ljava/lang/Object;
+java/lang/Object	setRegistryName	(Ljava/lang/String;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryNames1182	setRegistryName	(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;
+java/lang/Object	setRegistryName	(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryNames1182	setRegistryName	(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/Object;
+java/lang/Object	getRegistryType	()Ljava/lang/Class;	org/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryNames1182	getRegistryType	(Ljava/lang/Object;)Ljava/lang/Class;
+# a runtime stand-in the hierarchy cannot walk up to Object (the 1.20.1 layer's enchantment class)
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment	getRegistryName	()Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryNames1182	getRegistryName	(Ljava/lang/Object;)Lnet/minecraft/resources/ResourceLocation;
+
+# resources: 1.19 made Resource a record (nothing to close), listResources a map filtered by location, hasResource an Optional
+net/minecraft/server/packs/resources/Resource	close	()V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Resources1182	close	(Lnet/minecraft/server/packs/resources/Resource;)V
+net/minecraft/server/packs/resources/ResourceManager	listResources	(Ljava/lang/String;Ljava/util/function/Predicate;)Ljava/util/Collection;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Resources1182	listResources	(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/lang/String;Ljava/util/function/Predicate;)Ljava/util/Collection;
+net/minecraft/server/packs/resources/ResourceManager	hasResource	(Lnet/minecraft/resources/ResourceLocation;)Z	org/kylepitcock/legacyconnector/v1_18_2/migrate/Resources1182	hasResource	(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/resources/ResourceLocation;)Z
+
+# drawing: 1.18.2's bufferBuilder.end() closed the buffer and BufferUploader.end(bufferBuilder) drew it (Render1182)
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	end	()V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182	end	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)V
+com/mojang/blaze3d/vertex/BufferUploader	end	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182	upload	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)V

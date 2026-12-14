@@ -39,6 +39,10 @@ final class Forge1201Client {
         NeoForge.EVENT_BUS.addListener(Forge1201Client::onClientTickPost);
         modBus.addListener(Forge1201Client::onRegisterLayers);
         modBus.addListener(Forge1201Client::onClientSetup);
+        // Forge 1.18.2's ClientRegistry.registerKeyBinding before the key mapping event (forward stage B; later ones are appended by the facade)
+        modBus.addListener((net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent e) -> {
+            for (net.minecraft.client.KeyMapping key : legacyconnector.v1_20_1.net.minecraftforge.client.ClientRegistry.drain()) e.register(key);
+        });
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Forge1201Client::onLayerPre);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, Forge1201Client::onLayerPost);
     }

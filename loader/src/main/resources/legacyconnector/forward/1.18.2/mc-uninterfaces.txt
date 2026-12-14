@@ -1,0 +1,2 @@
+# Interfaces of 1.18.2 that are classes from 1.19 on: calls on them get invokevirtual (StageInterfaces.applyClasses). Host names.
+net/minecraft/network/chat/MutableComponent

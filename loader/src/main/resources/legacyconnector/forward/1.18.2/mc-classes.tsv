@@ -100,3 +100,10 @@ net/minecraft/world/level/levelgen/structure/WoodlandMansionPieces$SecondFloorRo
 net/minecraft/world/level/levelgen/structure/WoodlandMansionPieces$SimpleGrid	net/minecraft/world/level/levelgen/structure/structures/WoodlandMansionPieces$SimpleGrid	gen
 net/minecraft/world/level/levelgen/structure/WoodlandMansionPieces$ThirdFloorRoomCollection	net/minecraft/world/level/levelgen/structure/structures/WoodlandMansionPieces$ThirdFloorRoomCollection	gen
 net/minecraft/world/level/levelgen/structure/WoodlandMansionPieces$WoodlandMansionPiece	net/minecraft/world/level/levelgen/structure/structures/WoodlandMansionPieces$WoodlandMansionPiece	gen
+# 1.19 replaced the text component classes with MutableComponent + ComponentContents: stand-ins that are real 1.21.1 components (Legacy*Component1182)
+net/minecraft/network/chat/BaseComponent	org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyBaseComponent1182	hand
+net/minecraft/network/chat/TextComponent	org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyTextComponent1182	hand
+net/minecraft/network/chat/TranslatableComponent	org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyTranslatableComponent1182	hand
+net/minecraft/network/chat/KeybindComponent	org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyKeybindComponent1182	hand
+# the ChatType enum became registry entries in 1.19 (Chat1182 maps the calls that took one)
+net/minecraft/network/chat/ChatType	org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyChatType1182	hand

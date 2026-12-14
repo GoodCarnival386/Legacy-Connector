@@ -855,7 +855,13 @@ public final class Forge1201Transformer {
             int palladiumPlayerSkinChange = PalladiumCorePlayerSkin1201.apply(node);
             palladiumPlayerSkinChanges += palladiumPlayerSkinChange;
             // a jar of an older version: the class-to-interface changes of its stages (Registry became an interface in 1.19.3)
-            if (olderSource()) viaCalls += StageInterfaces.apply(node, source);
+            if (olderSource()) {
+                viaCalls += StageInterfaces.apply(node, source);
+                // an interface a stage erased to Object (Forge 1.18.2's IForgeRegistryEntry): a class cannot implement Object
+                if (node.interfaces.removeIf("java/lang/Object"::equals)) viaCalls++;
+                // 1.18.2: java.util.Random where 1.19 takes RandomSource (calls, fields, overrides)
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += Random1182Pass.apply(node, hierarchy);
+            }
             Mc1201Migration.Counts changed = Mc1201Migration.apply(node, hierarchy, tables());
             mc.add(changed);
             viaCalls += shape.apply(node);

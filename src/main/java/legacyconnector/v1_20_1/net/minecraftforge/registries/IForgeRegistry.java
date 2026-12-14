@@ -74,6 +74,22 @@ public interface IForgeRegistry<V> extends Iterable<V> {
 
     void register(String key, V value);
 
+    /**
+     * Forge 1.18.2's {@code register(entry)}: the entry carried its name ({@code setRegistryName}); since Forge 41 the name is an argument. The 1.18.2
+     * signature ({@code IForgeRegistryEntry} erased to {@code Object} by forward stage B) lands here.
+     */
+    default void register(V value) {
+        ResourceLocation name = org.kylepitcock.legacyconnector.v1_18_2.migrate.RegistryNames1182.getRegistryName(value);
+        if (name == null) throw new IllegalArgumentException("Can't use a null-name for the registry, object " + value);
+        register(name, value);
+    }
+
+    /** Forge 1.18.2's {@code registerAll(entries...)}. */
+    @SuppressWarnings("unchecked")
+    default void registerAll(V... values) {
+        for (V value : values) register(value);
+    }
+
     @FunctionalInterface
     interface AddCallback<V> {
         void onAdd(IForgeRegistryInternal<V> owner, RegistryManager stage, int id, ResourceKey<V> key, V obj, V oldObj);

@@ -136,3 +136,5 @@ net/minecraftforge/event/world/WorldEvent$Save	net/minecraftforge/event/level/Le
 net/minecraftforge/event/world/WorldEvent$Unload	net/minecraftforge/event/level/LevelEvent$Unload	gen
 net/minecraftforge/forge/event/lifecycle/GatherDataEvent	net/minecraftforge/data/event/GatherDataEvent	gen
 net/minecraftforge/forge/event/lifecycle/GatherDataEvent$DataGeneratorConfig	net/minecraftforge/data/event/GatherDataEvent$DataGeneratorConfig	gen
+# Forge 41 removed the registry entry interface; its type argument erased to it in every descriptor: Object (RegistryNames1182 answers the calls)
+net/minecraftforge/registries/IForgeRegistryEntry	java/lang/Object	hand

@@ -15,8 +15,6 @@ net/minecraft/client/multiplayer/ClientPacketListener	handleBlockBreakAck	(Lnet/
 net/minecraft/commands/Commands	performCommand	(Lnet/minecraft/commands/CommandSourceStack;Ljava/lang/String;)I	performPrefixedCommand	gen
 net/minecraft/core/MappedRegistry	getOrCreateHolder	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/core/Holder;	getOrCreateHolderOrThrow	gen
 net/minecraft/core/Registry	getOrCreateHolder	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/core/Holder;	getOrCreateHolderOrThrow	gen
-net/minecraft/network/chat/TranslatableComponent	visitSelf	(Lnet/minecraft/network/chat/FormattedText$ContentConsumer;)Ljava/util/Optional;	visit	gen
-net/minecraft/network/chat/TranslatableComponent	visitSelf	(Lnet/minecraft/network/chat/FormattedText$StyledContentConsumer;Lnet/minecraft/network/chat/Style;)Ljava/util/Optional;	visit	gen
 net/minecraft/network/protocol/game/ClientGamePacketListener	handleBlockBreakAck	(Lnet/minecraft/network/protocol/game/ClientboundBlockBreakAckPacket;)V	handleBlockChangedAck	gen
 net/minecraft/network/protocol/game/ClientboundCommandsPacket	resolveEntries	(Ljava/util/List;)V	validateEntries	gen
 net/minecraft/server/level/ServerLevel	findNearestMapFeature	(Lnet/minecraft/tags/TagKey;Lnet/minecraft/core/BlockPos;IZ)Lnet/minecraft/core/BlockPos;	findNearestMapStructure	gen
@@ -56,3 +54,11 @@ net/minecraft/world/level/levelgen/structure/OceanRuinPieces$1	$SwitchMap$net$mi
 net/minecraft/world/level/levelgen/structure/StrongholdPieces$3	$SwitchMap$net$minecraft$world$level$levelgen$structure$StrongholdPieces$StrongholdPiece$SmallDoorType	:[I	$SwitchMap$net$minecraft$world$level$levelgen$structure$structures$StrongholdPieces$StrongholdPiece$SmallDoorType	gen
 net/minecraft/world/level/levelgen/structure/placement/RandomSpreadStructurePlacement	getPotentialFeatureChunk	(JII)Lnet/minecraft/world/level/ChunkPos;	getPotentialStructureChunk	gen
 net/minecraft/world/level/storage/loot/functions/ExplorationMapFunction	DEFAULT_FEATURE	:Lnet/minecraft/tags/TagKey;	DEFAULT_DESTINATION	gen
+# Forge 41 renamed the container item methods of its Item/ItemStack patches; Block.Properties.noDrops became noLootTable (hand, checked in 1.21.1)
+net/minecraft/world/item/Item	getContainerItem	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;	getCraftingRemainingItem	hand
+net/minecraft/world/item/Item	hasContainerItem	(Lnet/minecraft/world/item/ItemStack;)Z	hasCraftingRemainingItem	hand
+net/minecraft/world/item/ItemStack	getContainerItem	()Lnet/minecraft/world/item/ItemStack;	getCraftingRemainingItem	hand
+net/minecraft/world/item/ItemStack	hasContainerItem	()Z	hasCraftingRemainingItem	hand
+net/minecraft/world/level/block/state/BlockBehaviour$Properties	noDrops	()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	noLootTable	hand
+# 1.19 Resource: open() gives the stream (hand)
+net/minecraft/server/packs/resources/Resource	getInputStream	()Ljava/io/InputStream;	open	hand
