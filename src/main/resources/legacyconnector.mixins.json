@@ -12,6 +12,7 @@
     "EntityTickSoftLinkGuardMixin",
     "ItemStackComponentsReentryMixin",
     "ItemStackLegacyRarityMixin",
+    "ItemTab1192Mixin",
     "SurfaceRuleStateEmulationMixin",
     "NoiseChunkEmulationMixin",
     "OreFeatureEmulationMixin",

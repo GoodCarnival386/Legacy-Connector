@@ -25,3 +25,20 @@ net/minecraft/world/item/crafting/SimpleRecipeSerializer	net/minecraft/world/ite
 net/minecraft/world/level/block/BambooBlock	net/minecraft/world/level/block/BambooStalkBlock	gen
 net/minecraft/world/level/material/MaterialColor$Brightness	net/minecraft/world/level/material/MapColor$Brightness	gen
 net/minecraft/world/level/storage/loot/PredicateManager$CompositePredicate	net/minecraft/world/level/storage/loot/LootDataManager$CompositePredicate	gen
+# stage 2 (stand-ins): com.mojang.math -> JOML, block Material -> a stand-in, MaterialColor -> MapColor, the 1.19.2 creative tab and entity damage sources -> stand-ins
+com/mojang/math/Vector3f	org/joml/Vector3f	hand
+com/mojang/math/Vector4f	org/joml/Vector4f	hand
+com/mojang/math/Quaternion	org/joml/Quaternionf	hand
+com/mojang/math/Matrix4f	org/joml/Matrix4f	hand
+com/mojang/math/Matrix3f	org/joml/Matrix3f	hand
+com/mojang/math/Vector3d	org/joml/Vector3d	hand
+net/minecraft/world/level/material/Material	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192	hand
+net/minecraft/world/level/material/Material$Builder	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192$Builder	hand
+net/minecraft/world/level/material/MaterialColor	net/minecraft/world/level/material/MapColor	hand
+net/minecraft/world/item/CreativeModeTab	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192	hand
+net/minecraft/world/damagesource/EntityDamageSource	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyEntityDamageSource1192	hand
+net/minecraft/world/damagesource/IndirectEntityDamageSource	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyIndirectEntityDamageSource1192	hand
+net/minecraft/world/level/storage/loot/LootContext$Builder	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192	hand
+net/minecraft/world/level/storage/loot/LootTables	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData	hand
+net/minecraft/world/level/storage/loot/predicates/AlternativeLootItemCondition	net/minecraft/world/level/storage/loot/predicates/AnyOfCondition	hand
+net/minecraft/world/level/storage/loot/predicates/AlternativeLootItemCondition$Builder	net/minecraft/world/level/storage/loot/predicates/AnyOfCondition$Builder	hand

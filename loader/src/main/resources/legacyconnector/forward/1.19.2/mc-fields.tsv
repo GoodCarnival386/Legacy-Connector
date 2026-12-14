@@ -18,10 +18,39 @@
 # stage 2: stand-ins (creative tabs, Material, com.mojang.math, damage sources, entities, loot)
 # Rows of this stage only go between this marker and the next one (keeps parallel work mergeable).
 # ====================================================================================================
-
-
-
-
+org/joml/Vector3f	XN	Lorg/joml/Vector3f;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/MathFacade1192.XN
+org/joml/Vector3f	XP	Lorg/joml/Vector3f;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/MathFacade1192.XP
+org/joml/Vector3f	YN	Lorg/joml/Vector3f;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/MathFacade1192.YN
+org/joml/Vector3f	YP	Lorg/joml/Vector3f;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/MathFacade1192.YP
+org/joml/Vector3f	ZN	Lorg/joml/Vector3f;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/MathFacade1192.ZN
+org/joml/Vector3f	ZP	Lorg/joml/Vector3f;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/MathFacade1192.ZP
+org/joml/Vector3f	ZERO	Lorg/joml/Vector3f;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/MathFacade1192.ZERO
+org/joml/Vector3f	CODEC	Lcom/mojang/serialization/Codec;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/MathFacade1192.v3Codec
+org/joml/Quaternionf	ONE	Lorg/joml/Quaternionf;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/MathFacade1192.ONE
+net/minecraft/world/damagesource/DamageSource	IN_FIRE	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.IN_FIRE
+net/minecraft/world/damagesource/DamageSource	LIGHTNING_BOLT	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.LIGHTNING_BOLT
+net/minecraft/world/damagesource/DamageSource	ON_FIRE	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.ON_FIRE
+net/minecraft/world/damagesource/DamageSource	LAVA	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.LAVA
+net/minecraft/world/damagesource/DamageSource	HOT_FLOOR	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.HOT_FLOOR
+net/minecraft/world/damagesource/DamageSource	IN_WALL	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.IN_WALL
+net/minecraft/world/damagesource/DamageSource	CRAMMING	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.CRAMMING
+net/minecraft/world/damagesource/DamageSource	DROWN	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.DROWN
+net/minecraft/world/damagesource/DamageSource	STARVE	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.STARVE
+net/minecraft/world/damagesource/DamageSource	CACTUS	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.CACTUS
+net/minecraft/world/damagesource/DamageSource	FALL	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.FALL
+net/minecraft/world/damagesource/DamageSource	FLY_INTO_WALL	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.FLY_INTO_WALL
+net/minecraft/world/damagesource/DamageSource	OUT_OF_WORLD	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.OUT_OF_WORLD
+net/minecraft/world/damagesource/DamageSource	GENERIC	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.GENERIC
+net/minecraft/world/damagesource/DamageSource	MAGIC	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.MAGIC
+net/minecraft/world/damagesource/DamageSource	WITHER	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.WITHER
+net/minecraft/world/damagesource/DamageSource	ANVIL	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.ANVIL
+net/minecraft/world/damagesource/DamageSource	FALLING_BLOCK	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.FALLING_BLOCK
+net/minecraft/world/damagesource/DamageSource	DRAGON_BREATH	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.DRAGON_BREATH
+net/minecraft/world/damagesource/DamageSource	DRY_OUT	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.DRY_OUT
+net/minecraft/world/damagesource/DamageSource	SWEET_BERRY_BUSH	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.SWEET_BERRY_BUSH
+net/minecraft/world/damagesource/DamageSource	FREEZE	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.FREEZE
+net/minecraft/world/damagesource/DamageSource	FALLING_STALACTITE	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.FALLING_STALACTITE
+net/minecraft/world/damagesource/DamageSource	STALAGMITE	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.STALAGMITE
 
 # ====================================================================================================
 # stage 3: client (GUI, rendering, client other)
