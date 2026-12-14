@@ -1365,6 +1365,9 @@ def main():
                     own_fail = [mid] if mid in lib_nat and mid not in no_lib and any(j.name in tr for j in lib_nat[mid]) else []
                     for d in own_fail + [d for d in blamed_natives(tr, {d: v for d, v in lib_nat.items() if d not in no_lib}) if d not in own_fail]:
                         no_lib.add(d)
+                        # the library's native leaves the library set as well (in --pack every start carries every list of native_of)
+                        if LIBS_KEY in native_of:
+                            native_of[LIBS_KEY] = [j for j in native_of[LIBS_KEY] if d not in native_ids(j)]
                         handled.add(mid)
                         demote.setdefault(by_id[d], "its API differs for translated %s: %s" % (mid, cause))
             for q, cause in demote.items():
