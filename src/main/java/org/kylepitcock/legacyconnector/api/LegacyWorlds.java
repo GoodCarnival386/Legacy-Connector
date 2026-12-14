@@ -1,7 +1,10 @@
 package org.kylepitcock.legacyconnector.api;
 
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import org.kylepitcock.legacyconnector.api.internal.Convert;
+import org.kylepitcock.legacyconnector.api.internal.Hosting;
 
 /** The legacy {@code World} view of a modern level. */
 public final class LegacyWorlds {
@@ -13,5 +16,35 @@ public final class LegacyWorlds {
      */
     public static Object toLegacy(Level level, LegacyVersion version) {
         return Convert.worldToLegacy(level, version);
+    }
+
+    /**
+     * The lowest block y of a legacy world, chunk cache or generation region ({@code IBlockAccess}): 0 in a 0-256 world, the modern
+     * world's bottom where the layer extends legacy worlds below 0. A modern {@code Level} answers its own; anything else 0. API 0.5.
+     */
+    public static int bottomY(Object legacyWorld) {
+        return Hosting.bottomY(legacyWorld);
+    }
+
+    /** One above the highest block y of a legacy world (256 in 1.7.10's range); see {@link #bottomY}. API 0.5. */
+    public static int topY(Object legacyWorld) {
+        return Hosting.topY(legacyWorld);
+    }
+
+    /**
+     * The modern particle for a legacy particle name ({@code World.spawnParticle}'s: {@code "flame"}, {@code "reddust"},
+     * {@code "iconcrack_<id>_<meta>"}, ...) with the legacy velocity arguments (which colour some of them), or {@code null} for an unknown
+     * name. 1.7.10 family; other versions answer {@code null}. API 0.5.
+     */
+    public static ParticleOptions particle(String legacyName, LegacyVersion version, double vx, double vy, double vz) {
+        return Hosting.particle(legacyName, version, vx, vy, vz);
+    }
+
+    /**
+     * Where a point of {@code level} shows: blocks a moving-structure mod stores far away in a plot (ships) show elsewhere. The point
+     * itself when no such mod is loaded or the point is in no structure. API 0.5.
+     */
+    public static Vec3 shownPosition(Level level, Vec3 point) {
+        return Hosting.shownPosition(level, point);
     }
 }

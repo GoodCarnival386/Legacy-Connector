@@ -2,6 +2,7 @@ package org.kylepitcock.legacyconnector.api;
 
 import java.util.Optional;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.kylepitcock.legacyconnector.api.internal.Convert;
@@ -30,6 +31,22 @@ public final class LegacyItems {
     /** The modern stack for a legacy one ({@code null} or an empty legacy stack give {@link ItemStack#EMPTY}). A copy for 1.12.2, the backing stack for 1.7.10 views. */
     public static ItemStack fromLegacy(Object legacyStack) {
         return Convert.itemFromLegacy(legacyStack);
+    }
+
+    /**
+     * The main-hand stack {@code player} started the block break of this tick with, or empty: when the break used the tool up, the stack in
+     * the hand is already empty while the block's drop code runs, and legacy drop code asked the hand. API 0.5.
+     */
+    public static ItemStack breakingTool(Player player) {
+        return org.kylepitcock.legacyconnector.api.internal.Hosting.breakingTool(player);
+    }
+
+    /**
+     * The modern attack speed the layer gives a legacy weapon or tool (attacks per second; 1.7.10 had no cooldown), or NaN when it gives
+     * none: not a legacy item of the 1.7.10 family, or modern combat for legacy items is off ({@code items.modernCombat}). API 0.5.
+     */
+    public static double attackSpeed(Object legacyItem) {
+        return org.kylepitcock.legacyconnector.api.internal.Hosting.attackSpeed(legacyItem);
     }
 
     /**

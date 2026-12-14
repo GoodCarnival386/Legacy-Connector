@@ -291,6 +291,20 @@ chest: legacy code asks `getTileEntity(...) instanceof IInventory`, which needs 
 batteries (only the 6.x `PowerHandler` API), extracting from BuildCraft engines, 1.12.2 fluid textures for the modern fluid types,
 `FIRESTARTER_LIGHT` and attribute modifiers for legacy items. An addon can supply these with `forTile` + `LegacyAccess`.
 
+### Entities, heights, particles, effects (API 0.5)
+
+Helpers for addon code that runs inside legacy mods' code paths (hooks called from a class patch, below) and needs what the layer knows:
+
+- `LegacyEntities.toLegacy(entity, version)` / `existing(entity, version)` / `fromLegacy(legacyEntity)`: the legacy view of a modern entity
+  (the same object while the entity lives; `existing` creates none) and back.
+- `LegacyWorlds.bottomY(legacyWorld)` / `topY(legacyWorld)`: the build range of a legacy world, chunk cache or generation region, which
+  the layer extends below 0 and above 256 where the modern world does.
+- `LegacyWorlds.particle(legacyName, version, vx, vy, vz)`: the modern particle for a legacy `spawnParticle` name.
+- `LegacyWorlds.shownPosition(level, point)`: where a point shows when a moving-structure mod keeps blocks in a far plot.
+- `LegacyEffects.byLegacyId(id, version)`: the modern effect behind a legacy potion id.
+- `LegacyItems.breakingTool(player)`: the tool the current block break started with (the hand is empty when the break used it up).
+- `LegacyItems.attackSpeed(legacyItem)`: the attack speed the layer gives a legacy weapon, NaN for none.
+
 ## Class patches (loader API)
 
 Some changes cannot be made once a legacy mod runs: a fix inside one method of the mod's own class. For those an addon can hand the
@@ -367,6 +381,13 @@ to rewrite this block).
 | `LegacyAddon.onLegacyInterMod` / `LegacyImc` / `LegacyPhase.INTER_MOD` (API 0.4) | yes | yes | yes | yes | yes | n.a. (Beta has no inter-mod messages) | limited (sent through NeoForge `InterModComms`) | yes |
 | `LegacyRecipes.sameThing` / `resultAs` (API 0.5) | yes | yes | yes | yes | yes | yes | n.a. (the mods' own data packs are not rewritten) | yes |
 | `LegacyBlocks.readAs` (API 0.5) | yes (block and metadata) | yes (block and metadata) | yes (block and metadata) | yes (block and metadata) | yes (`IBlockState`) | n.a. (Beta reads the modern state through its numeric ids) | n.a. (the mods read the modern state itself) | yes (block and metadata) |
+| `LegacyEntities.toLegacy` / `existing` / `fromLegacy` (API 0.5) | yes | yes | yes | yes | yes | limited (`existing` answers null) | yes (the entity itself) | yes |
+| `LegacyWorlds.bottomY` / `topY` (API 0.5) | yes | yes | yes | yes | limited (a modern `Level` only) | limited (a modern `Level` only) | yes (the level itself) | yes |
+| `LegacyWorlds.particle` (API 0.5) | yes | yes | yes | yes | no-op (null) | no-op (null) | n.a. (modern particles) | yes |
+| `LegacyWorlds.shownPosition` (API 0.5) | yes | yes | yes | yes | yes | yes | yes | yes |
+| `LegacyEffects.byLegacyId` (API 0.5) | yes | yes | yes | yes | no-op (null) | no-op (null) | n.a. (modern effects) | yes |
+| `LegacyItems.breakingTool` (API 0.5) | yes | yes | yes | yes | yes | yes | yes | yes |
+| `LegacyItems.attackSpeed` (API 0.5) | yes | yes | yes | yes | no-op (NaN) | no-op (NaN) | n.a. (modern items) | yes |
 
 <!-- support-matrix:end -->
 

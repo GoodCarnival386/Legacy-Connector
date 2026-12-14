@@ -66,7 +66,14 @@ public final class LegacySupport {
         TOOL_MATERIALS("`LegacyToolMaterials.of` (API 0.4)"),
         INTER_MOD_MESSAGES("`LegacyAddon.onLegacyInterMod` / `LegacyImc` / `LegacyPhase.INTER_MOD` (API 0.4)"),
         RECIPE_CHANGES("`LegacyRecipes.sameThing` / `resultAs` (API 0.5)"),
-        BLOCK_READ_AS("`LegacyBlocks.readAs` (API 0.5)");
+        BLOCK_READ_AS("`LegacyBlocks.readAs` (API 0.5)"),
+        ENTITY_CONVERSION("`LegacyEntities.toLegacy` / `existing` / `fromLegacy` (API 0.5)"),
+        WORLD_HEIGHT("`LegacyWorlds.bottomY` / `topY` (API 0.5)"),
+        LEGACY_PARTICLES("`LegacyWorlds.particle` (API 0.5)"),
+        SHOWN_POSITION("`LegacyWorlds.shownPosition` (API 0.5)"),
+        EFFECT_IDS("`LegacyEffects.byLegacyId` (API 0.5)"),
+        BREAKING_TOOL("`LegacyItems.breakingTool` (API 0.5)"),
+        ATTACK_SPEED("`LegacyItems.attackSpeed` (API 0.5)");
 
         private final String label;
 
@@ -158,6 +165,13 @@ public final class LegacySupport {
         row(Feature.RECIPE_CHANGES, w(), w(), w(), w(), w(), w(), na("the mods' own data packs are not rewritten"));
         row(Feature.BLOCK_READ_AS, w("block and metadata"), w("block and metadata"), w("block and metadata"), w("block and metadata"), w("`IBlockState`"),
                 na("Beta reads the modern state through its numeric ids"), na("the mods read the modern state itself"));
+        row(Feature.ENTITY_CONVERSION, w(), w(), w(), w(), w(), l("`existing` answers null"), w("the entity itself"));
+        row(Feature.WORLD_HEIGHT, w(), w(), w(), w(), l("a modern `Level` only"), l("a modern `Level` only"), w("the level itself"));
+        row(Feature.LEGACY_PARTICLES, w(), w(), w(), w(), noop("null"), noop("null"), na("modern particles"));
+        all(Feature.SHOWN_POSITION, w());
+        row(Feature.EFFECT_IDS, w(), w(), w(), w(), noop("null"), noop("null"), na("modern effects"));
+        all(Feature.BREAKING_TOOL, w());
+        row(Feature.ATTACK_SPEED, w(), w(), w(), w(), noop("NaN"), noop("NaN"), na("modern items"));
     }
 
     /** The answer for one feature and version. */
