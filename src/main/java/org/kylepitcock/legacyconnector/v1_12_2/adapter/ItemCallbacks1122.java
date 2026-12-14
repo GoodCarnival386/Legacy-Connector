@@ -478,31 +478,41 @@ final class ItemCallbacks1122 {
         }
     }
 
-    /** Forge's {@code Item.shouldCauseReequipAnimation(old, new, slotChanged)}: guns keeping their ammo in NBT answer false, so firing does not bob the hand. */
+    /**
+     * Forge's {@code Item.shouldCauseReequipAnimation(old, new, slotChanged)}: guns keeping their ammo in NBT answer false, so firing does not bob the hand.
+     * The stacks are the views bound to the modern stacks (one per stack), not copies: 1.12 passed the held stack itself, and items that answer
+     * {@code old != new} would otherwise see a new object every frame and keep the hand lowered out of view.
+     */
     boolean reequip(net.minecraft.world.item.ItemStack oldStack, net.minecraft.world.item.ItemStack newStack, boolean slotChanged) {
         try {
-            return legacy.shouldCauseReequipAnimation(Stacks1122.fromModern(oldStack), Stacks1122.fromModern(newStack), slotChanged);
+            return legacy.shouldCauseReequipAnimation(Stacks1122.view(oldStack), Stacks1122.view(newStack), slotChanged);
         } catch (RuntimeException | LinkageError e) {
             failure("shouldCauseReequipAnimation", e);
             return slotChanged || !net.minecraft.world.item.ItemStack.matches(oldStack, newStack);
+        } finally {
+            Stacks1122.flushViews();
         }
     }
 
     boolean breakReset(net.minecraft.world.item.ItemStack oldStack, net.minecraft.world.item.ItemStack newStack) {
         try {
-            return legacy.shouldCauseBlockBreakReset(Stacks1122.fromModern(oldStack), Stacks1122.fromModern(newStack));
+            return legacy.shouldCauseBlockBreakReset(Stacks1122.view(oldStack), Stacks1122.view(newStack));
         } catch (RuntimeException | LinkageError e) {
             failure("shouldCauseBlockBreakReset", e);
             return !net.minecraft.world.item.ItemStack.isSameItemSameComponents(oldStack, newStack);
+        } finally {
+            Stacks1122.flushViews();
         }
     }
 
     boolean continueUsing(net.minecraft.world.item.ItemStack oldStack, net.minecraft.world.item.ItemStack newStack) {
         try {
-            return legacy.canContinueUsing(Stacks1122.fromModern(oldStack), Stacks1122.fromModern(newStack));
+            return legacy.canContinueUsing(Stacks1122.view(oldStack), Stacks1122.view(newStack));
         } catch (RuntimeException | LinkageError e) {
             failure("canContinueUsing", e);
             return net.minecraft.world.item.ItemStack.isSameItem(oldStack, newStack);
+        } finally {
+            Stacks1122.flushViews();
         }
     }
 
