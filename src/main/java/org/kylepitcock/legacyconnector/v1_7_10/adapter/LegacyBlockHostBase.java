@@ -147,8 +147,6 @@ public interface LegacyBlockHostBase {
 
     VoxelShape mcc$super$getCollisionShape(BlockState state, BlockGetter getter, BlockPos pos, CollisionContext context);
 
-    int mcc$super$getExpDrop(BlockState state, LevelAccessor level, BlockPos pos, net.minecraft.world.level.block.entity.BlockEntity blockEntity, net.minecraft.world.entity.Entity breaker, net.minecraft.world.item.ItemStack tool);
-
     void mcc$super$handlePrecipitation(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.biome.Biome.Precipitation precipitation);
 
     float mcc$super$getFriction(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos, net.minecraft.world.entity.Entity entity);
@@ -168,6 +166,14 @@ public interface LegacyBlockHostBase {
     net.neoforged.neoforge.common.util.TriState mcc$super$canSustainPlant(BlockState state, BlockGetter level, BlockPos pos, Direction facing, BlockState plant);
 
     void mcc$super$onBlockExploded(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.Explosion explosion);
+
+    boolean mcc$super$canDropFromExplosion(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion);
+
+    int mcc$super$getExpDrop(BlockState state, LevelAccessor level, BlockPos pos, @javax.annotation.Nullable net.minecraft.world.level.block.entity.BlockEntity blockEntity, @javax.annotation.Nullable Entity breaker, net.minecraft.world.item.ItemStack tool);
+
+    boolean mcc$super$canConnectRedstone(BlockState state, BlockGetter level, BlockPos pos, @javax.annotation.Nullable Direction direction);
+
+    BlockState mcc$super$rotate(BlockState state, LevelAccessor level, BlockPos pos, net.minecraft.world.level.block.Rotation rotation);
 
     float mcc$super$getEnchantPowerBonus(BlockState state, LevelReader level, BlockPos pos);
 
@@ -228,6 +234,10 @@ public interface LegacyBlockHostBase {
 
     default Object legacy() {
         return mcc$core().legacy();
+    }
+
+    default void onFallingBlockLanded(Level level, BlockPos pos, BlockState landed) {
+        mcc$core().onFallingBlockLanded(level, pos, landed);
     }
 
     default LegacyBlockAdapter deepVariant() {

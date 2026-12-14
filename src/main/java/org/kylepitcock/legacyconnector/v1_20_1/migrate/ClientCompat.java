@@ -8,6 +8,17 @@ import org.joml.Matrix4f;
 public final class ClientCompat {
     private ClientCompat() {}
 
+    /** 1.20.1's renderer ignored the alpha of item tints; wrap only handlers registered by translated code. */
+    public static void registerItemColor(net.minecraft.client.color.item.ItemColors colors, net.minecraft.client.color.item.ItemColor handler,
+                                         net.minecraft.world.level.ItemLike... items) {
+        colors.register((stack, tint) -> handler.getColor(stack, tint) | 0xFF000000, items);
+    }
+
+    public static void registerItemColor(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event,
+                                         net.minecraft.client.color.item.ItemColor handler, net.minecraft.world.level.ItemLike... items) {
+        registerItemColor(event.getItemColors(), handler, items);
+    }
+
     /** {@code Minecraft.getFrameTime()}: the partial tick of this frame. */
     public static float getFrameTime(Minecraft mc) {
         return mc.getTimer().getGameTimeDeltaPartialTick(false);
@@ -340,12 +351,17 @@ public final class ClientCompat {
 
     public static void setListY1(net.minecraft.client.gui.components.AbstractSelectionList<?> list, int y1) { list.setHeight(y1 - list.getY()); }
 
-    /** {@code SpriteSources.register(String, Codec)}: 1.21.1 takes the map form of the codec. */
-    @SuppressWarnings({"rawtypes", "unchecked"})
-    public static net.minecraft.client.renderer.texture.atlas.SpriteSourceType registerSpriteSource(
-            String id, com.mojang.serialization.Codec codec) {
-        return net.minecraft.client.renderer.texture.atlas.SpriteSources.register(
-                id, codec instanceof com.mojang.serialization.MapCodec.MapCodecCodec m
-                        ? m.codec() : com.mojang.serialization.MapCodec.assumeMapUnsafe(codec));
+    /** {@code SpriteSources.register(String, Codec)} accepted namespaced IDs in 1.20.1. */
+    public static <S extends net.minecraft.client.renderer.texture.atlas.SpriteSource>
+            net.minecraft.client.renderer.texture.atlas.SpriteSourceType registerSpriteSource(
+                    String id, com.mojang.serialization.Codec<S> codec) {
+        var location = net.minecraft.resources.ResourceLocation.parse(id);
+        // The old dispatch flattened MapCodec wrappers and stored other codecs under "value".
+        var mapCodec = codec instanceof com.mojang.serialization.MapCodec.MapCodecCodec<S> m
+                ? m.codec() : codec.fieldOf("value");
+        // The vanilla String overload forces the minecraft namespace. Use NeoForge's
+        // registration API on the shared map at the original call site, without reposting the event.
+        return new net.neoforged.neoforge.client.event.RegisterSpriteSourceTypesEvent(
+                net.neoforged.neoforge.client.ClientHooks.makeSpriteSourceTypesMap()).register(location, mapCodec);
     }
 }

@@ -309,6 +309,25 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   generate each chunk they touched, with the whole pack's decoration, one at a time on the main thread. The overworld is the fallback when
   the level cannot be made.
 
+### Release pre-flight and startup smoke suites
+
+`tools/dev/release-preflight.sh [--quick] [--no-gate] [--suites "a b"]` runs the gate, then the `smoke-*` suites, then every regression suite
+whose jars are on this machine, and prints one PASS/FAIL table (also `build/devtools/release-preflight.txt`); the exit code is non-zero when the gate or a suite failed.
+A suite with a missing jar is listed as MISSING-JARS (`verify.sh --list <suite>` shows which), not silently skipped. `--quick` is gate plus smoke suites only.
+A stable release needs a passing pre-flight (0.5.7 went out without one and shipped two startup regressions).
+
+The startup smoke suites (`tools/dev/verify/suites/smoke-*.txt`) are small, stable jar sets that must come up cleanly, so a launch the layer itself broke fails loudly:
+`smoke-coremods1710` (coremods that touch global state while jars are translated: INpureCore, CodeChickenCore, CoFHCore, NEI, AE2 rv3),
+`smoke-old` (1.6.4, 1.5.2, 1.4.7 and 1.2.5 together), `smoke-small1710`, `smoke-small1122`, `smoke-small1201`. Two metrics make them strict:
+`launcher_fatal` (lines with `!![Fatal]` or `Exception caught from launcher`; never allowed, with or without a baseline entry) and `server_done` (the server logged
+`Done (...)!`); together with `mods_failed` 0 and the baselined block/item/entity counts they catch a launch that stops or a mod that no longer loads.
+
+On Windows (Git Bash) nothing else is needed: `JAR_ROOT` defaults to the main checkout (the parent of the shared `.git`, also from a worktree), the picker searches
+`test-mods*`, `test-mods-audit/<version>`, `test-mods-1201-corpus`, `run-servertest/mods`, ...; `ATM9_MODS` falls back to the 1.20.1 corpus folder. Each server start takes one of
+the three shared slots `/tmp/legacyconnector-server.lock[.2|.3]` (`VERIFY_SLOTS` overrides, `VERIFY_NOLOCK=1` skips it) and releases it when the suite ends; the server is stopped by
+`kill-server.ps1` (only the java of this checkout). Set `VERIFY_PORT_BASE` per worker. Baseline numbers depend on which jar versions the picker takes: when a jar name matches several files,
+the first in folder order is used (the NOTE column of `--list`); differences of a few percent in one suite can be a different jar, so compare against a run of the previous release (`git worktree add ../x v0.5.6`) with the same jars.
+
 ## Re-rating stale rows (`tools/compat/rerate.py`)
 
 Rows of `docs/data/mods.json` rated "fails" long ago often predate fixes, and probe results never override client or corpus rows. `rerate.py`
@@ -501,6 +520,40 @@ The same test for the 1.12.2 shim: 1.12.2's real `Block*`/`Item*`/`TileEntity*` 
   and 137 are states the test world cannot place. The smaller groups: map colours of shulker boxes and of mushroom-block metadata the
   modern stem folds, boxes that read the world, leaves (opaque and solid on the oracle server, which renders fast graphics),
   and oracle copies that compare `this` with `Blocks.X` (ore drops, the axe on vines).
+
+## Modern vanilla oracle (1.16.5 to 1.21.1)
+
+What vanilla Minecraft itself answers, for every version from 1.16.5 to 1.21.1, so stand-ins of removed classes (enchantment classes, `Material`,
+damage sources, creative tabs) are written from the version they replace instead of from memory, and so the differences between versions can be
+looked up.
+
+- Build: `sh tools/dev/oracle/build_modern_oracle.sh [version ...]` (default 1.16.5 1.18.2 1.19.2 1.20.1 1.21.1).
+  - `fetch_modern.py` downloads Mojang's dedicated server jar and official server mappings of each version, checked against the SHA-1 of
+    Mojang's version manifest, into `build/devtools/mojang/<version>/`. From 1.18 the jar is a bundler: its inner jar and libraries are unpacked.
+  - `RemapMojang.java` remaps the jar to Mojang's names (members looked up along the class hierarchy).
+  - `ModernOracle.java` boots it headless (`Bootstrap.bootStrap()`, no world) and writes `build/devtools/oracle/modern-<version>.tsv`, about
+    10 s and 100,000 to 160,000 answers per version. It uses reflection only, so one source serves every version.
+  - The jars and the answers are Mojang's game and data: they stay in `build/devtools`, are never committed and never shipped.
+- What is asked:
+  - Every public no-argument getter of the registry objects (blocks, block states, items, item stacks, enchantments, mob effects, entity
+    types, attributes, potions, sound events, and the rest of the built-in registries) that returns a value. Getters that take only a level
+    and a position get an empty level and the origin.
+  - Their fields of value types, and one level into value objects (block properties, food, entity dimensions).
+  - Enchantments: costs per level, compatibility, and the items each one can enchant.
+  - The static tables of the classes 1.21.1 dropped or changed: `Material`, `MaterialColor`/`MapColor`, `SoundType`, `DamageSource`, `Foods`,
+    `Tiers`, `ArmorMaterials`, `CreativeModeTab`/`CreativeModeTabs`, `EnchantmentCategory`, `MobType`.
+  - The data files that replaced code (damage types, enchantments, trims, chat types, banner patterns), and the file count per data folder.
+  - A registry object prints as its id and a named constant as `Material:STONE`, so a 1.19.2 block's material reads as one.
+- Read it with `python -I tools/dev/oracle/compare_modern.py`:
+  - `get <kind> <id> [query-regex]` shows one object across the versions (`get enchantment minecraft:looting Cost`,
+    `get block minecraft:oak_planks material|destroyTime`, `get static:DamageSource IN_FIRE`).
+  - `report <out.md>` lists, per neighbouring pair of versions, the objects added and removed, the getters and fields that appeared or went
+    away, and the answers that changed.
+  - `stand-ins <version> <file.tsv>` checks expected answers (same four columns) against one version.
+- First result (2026-12-13): the 22 enchantment stand-ins added for 1.20.1 match vanilla 1.20.1. Three older ones did not and were fixed:
+  knockback's minimum cost (20 per level, not 25), piercing's maximum cost (always 50) and loyalty's minimum cost (5 + 7 per level).
+- Query names are Mojang's names of each version, so a renamed getter shows as one query gone and one new. The oracle is vanilla without
+  Forge's patches, like the 1.7.10 and 1.12.2 oracles.
 
 ## Rendering oracle (GL emulation against a CPU reference)
 

@@ -31,7 +31,7 @@ import org.kylepitcock.legacyconnector.v1_7_10.bridge.SoundBridge;
  * movement/look/jump control, attributes, equipment, combat and despawning; the legacy object's overrides run in
  * their place (tick -> onUpdate, aiStep -> onLivingUpdate, AI step -> updateAITasks / updateEntityActionState, ...).
  */
-public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, IEntityWithComplexSpawn,
+public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, org.kylepitcock.legacyconnector.core.LimbSwing.Touch, IEntityWithComplexSpawn,
         net.minecraft.world.entity.monster.RangedAttackMob {
     static final EntityDataAccessor<CompoundTag> WATCHER = SynchedEntityData.defineId(LegacyMobHost.class, EntityDataSerializers.COMPOUND_TAG);
 
@@ -444,10 +444,25 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, IE
             super.travel(input);
             return;
         }
+        limbTouched = false;
         l.moveEntityWithHeading((float) input.x, (float) input.z);
+        // a client copy whose override neither reached the base nor wrote the limb fields still walks from its position deltas
+        if (!limbTouched && level().isClientSide()) calculateEntityAnimation(false);
     }
 
     private boolean inTravel;
+    private boolean limbTouched;
+
+    @Override
+    public void mcc$limbTouched() {
+        limbTouched = true;
+    }
+
+    @Override
+    public void calculateEntityAnimation(boolean flying) {
+        limbTouched = true;
+        super.calculateEntityAnimation(flying);
+    }
 
     public void mcc$jump() {
         jumpFromGround();
@@ -867,6 +882,11 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, IE
         }
     }
 
+    @Override
+    public boolean shouldBeSaved() {
+        return super.shouldBeSaved() && LegacyHosts.legacyKeeps(this);
+    }
+
     /** The legacy keys of this entity's last successful save (see NbtSaveGuard). */
     private CompoundTag lastGoodNbt;
 
@@ -895,5 +915,108 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, IE
             legacy = read;
             EntityBridge.bind(legacy, this);
         }
+    }
+
+    // ------------------------------------------------------------------ Entity hooks the modern movement, collision and attack code reaches
+
+    /** 1.7.10 {@code canTriggerWalking}: false means no step sounds, no trampling and no step events. */
+    @Override
+    protected net.minecraft.world.entity.Entity.MovementEmission getMovementEmission() {
+        if (legacy != null && LegacyHookState.customWalking(legacy) && !legacy.mcc$canTriggerWalking()) return net.minecraft.world.entity.Entity.MovementEmission.NONE;
+        return super.getMovementEmission();
+    }
+
+    /** 1.7.10 {@code updateFallState}, called by moveEntity on every move. */
+    @Override
+    protected void checkFallDamage(double y, boolean onGround, net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.BlockPos pos) {
+        if (legacy == null || hooks.inFallState || !LegacyHookState.customFallState(legacy)) super.checkFallDamage(y, onGround, state, pos);
+        else hooks.fallState(legacy, y, onGround, state, pos);
+    }
+
+    @Override
+    public void mcc$superFallState(double y, boolean onGround) {
+        hooks.superFallState(y, onGround, (yy, g, s, p) -> super.checkFallDamage(yy, g, s, p), this);
+    }
+
+    /** 1.7.10 {@code getCollisionBorderSize}: the margin added around the box when projectiles and the crosshair test it. */
+    @Override
+    public float getPickRadius() {
+        if (legacy != null && LegacyHookState.customBorder(legacy)) return legacy.getCollisionBorderSize();
+        return super.getPickRadius();
+    }
+
+    /** 1.7.10 {@code canAttackWithItem} and {@code hitByEntity}: a player's melee attack that this entity swallows. */
+    @Override
+    public boolean skipAttackInteraction(net.minecraft.world.entity.Entity attacker) {
+        if (legacy != null && LegacyHookState.skipAttack(legacy, attacker)) return true;
+        return super.skipAttackInteraction(attacker);
+    }
+
+    /** 1.7.10 {@code getBoundingBox}: a box other entities collide with makes this entity solid. */
+    @Override
+    public boolean canBeCollidedWith() {
+        if (legacy != null && LegacyHookState.solid(legacy)) return true;
+        return super.canBeCollidedWith();
+    }
+
+    /** 1.7.10 {@code getCollisionBox(other)}: the box this entity collides with when it touches {@code other}. */
+    @Override
+    public boolean canCollideWith(net.minecraft.world.entity.Entity other) {
+        if (legacy != null && LegacyHookState.collidesWith(legacy, other) && !isPassengerOfSameVehicle(other)) return true;
+        return super.canCollideWith(other);
+    }
+
+    /** 1.7.10 {@code pushOutOfBlocks}, which items, orbs and players called to get out of a block. */
+    @Override
+    protected void moveTowardsClosestSpace(double x, double y, double z) {
+        if (legacy != null && !hooks.inPushOut && LegacyHookState.customPushOut(legacy)) hooks.pushOut(legacy, x, y, z);
+        else super.moveTowardsClosestSpace(x, y, z);
+    }
+
+    @Override
+    public void mcc$superPushOut(double x, double y, double z) {
+        hooks.superPushOut(() -> super.moveTowardsClosestSpace(x, y, z));
+    }
+
+    /** 1.7.10 {@code isOnLadder}. */
+    @Override
+    public boolean onClimbable() {
+        if (legacy != null && !hooks.inLadder && LegacyHookState.customLadder(legacy)) return hooks.ladder(legacy);
+        return super.onClimbable();
+    }
+
+    @Override
+    public boolean mcc$superOnClimbable() {
+        return super.onClimbable();
+    }
+
+    /**
+     * Entity events from World.setEntityState (hearts of breeding, taming smoke, a mod's own animation ids): the legacy object sees them first, then
+     * the modern ones (hurt flash, death) run.
+     */
+    @Override
+    public void handleEntityEvent(byte id) {
+        if (legacy != null && level().isClientSide()) {
+            try {
+                legacy.handleHealthUpdate(id);
+            } catch (RuntimeException | LinkageError ignored) {
+                // an event handler must not break the packet that carried it
+            }
+        }
+        super.handleEntityEvent(id);
+    }
+
+    /** 1.7.10 {@code getMaxSpawnedInChunk}: the biggest spawn pack of this mob. */
+    @Override
+    public int getMaxSpawnClusterSize() {
+        if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving l && LegacyHosts.overrides(legacy.getClass(), "getMaxSpawnedInChunk")) return l.getMaxSpawnedInChunk();
+        return super.getMaxSpawnClusterSize();
+    }
+
+    /** 1.7.10 {@code isMovementBlocked}: the mob stands still (held, frozen) while it says so. */
+    @Override
+    protected boolean isImmobile() {
+        if (legacy instanceof EntityLivingBase l && LegacyHosts.overrides(legacy.getClass(), "isMovementBlocked")) return l.mcc$isMovementBlocked();
+        return super.isImmobile();
     }
 }

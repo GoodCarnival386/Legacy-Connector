@@ -221,6 +221,11 @@ public final class Dimensions1122 {
     }
 
     static JsonObject dimensionType(boolean sky, float ambient) {
+        return dimensionType(sky, ambient, true);
+    }
+
+    /** {@code bedWorks}: the provider's canRespawnHere (a bed where players cannot respawn explodes, as 1.12's did). */
+    static JsonObject dimensionType(boolean sky, float ambient, boolean bedWorks) {
         JsonObject type = new JsonObject();
         type.addProperty("ultrawarm", false);
         type.addProperty("natural", true);
@@ -231,7 +236,7 @@ public final class Dimensions1122 {
         type.addProperty("monster_spawn_light_level", 7);
         type.addProperty("monster_spawn_block_light_limit", 0);
         type.addProperty("piglin_safe", false);
-        type.addProperty("bed_works", true);
+        type.addProperty("bed_works", bedWorks);
         type.addProperty("respawn_anchor_works", false);
         type.addProperty("has_raids", false);
         type.addProperty("logical_height", 256);
@@ -306,16 +311,18 @@ public final class Dimensions1122 {
             int id = e.getKey();
             boolean sky = true;
             float ambient = 0.0F;
+            boolean respawn = true;
             try {
                 var ctor = e.getValue().mcc$providerClass().getDeclaredConstructor();
                 ctor.setAccessible(true);
                 WorldProvider probe = (WorldProvider) ctor.newInstance();
                 sky = probe.hasSkyLight() && !initClearsSkyLight(e.getValue().mcc$providerClass());
                 ambient = probe.mcc$ambientLight();
+                respawn = probe.canRespawnHere();
             } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
                 // keep the overworld-like default
             }
-            JsonObject type = dimensionType(sky, ambient);
+            JsonObject type = dimensionType(sky, ambient, respawn);
             byte[] typeBytes = type.toString().getBytes(StandardCharsets.UTF_8);
             ResourceLocation key = id(id);
             String name = PREFIX + id;

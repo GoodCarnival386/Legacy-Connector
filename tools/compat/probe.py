@@ -2,7 +2,7 @@
 """Link probe: translates a directory of legacy mod jars offline (no game) and adds the result to docs/data/mods.json,
 like the Sinytra Connector compatibility checker does for Fabric.
 
-usage: probe.py <jar-dir> [--mc 1.2.5|1.7.10|1.12.2|1.20.1] [--date YYYY-MM-DD] [--version <layer version>] [--json out.json] [--dry-run] [--no-history] [--fail-on-regression]
+usage: probe.py <jar-dir> [--mc 1.2.5|1.7.2|1.7.10|1.11.2|1.12.2|1.20.1] [--date YYYY-MM-DD] [--version <layer version>] [--json out.json] [--dry-run] [--no-history] [--fail-on-regression]
        probe.py --from-json probe.json [...]     (convert an earlier run without translating again)
 
 The jars are only read (test-mods/ stays gitignored, never commit or redistribute them); only results are written.
@@ -257,6 +257,12 @@ def records_1201(jars, detail, out, keep_detail=None, translated=None):
                 print(f"  soft scan of {j.name} failed: {e}", flush=True)
         else:
             rec["result"] = "links"
+        audit_file = pathlib.Path(translated) / (j.name + ".audit.json") if translated else None
+        if audit_file and audit_file.exists() and rec.get("result") != "obsolete":   # the translation audit gap1201 wrote beside the translated jar (not for jars the layer skips)
+            try:
+                rec["audit"] = json.loads(audit_file.read_text(encoding="utf-8"))
+            except ValueError:
+                pass
         records.append(rec)
     if keep_detail:   # per unresolved reference: the class that holds it and whether that is soft (nothing that runs) or hard
         pathlib.Path(str(keep_detail) + ".soft.tsv").write_text("jar\tkind\tsymbol\tarea\tdependency\tholder class\tverdict\n" + "".join("\t".join(r) + "\n" for r in soft_rows), encoding="utf-8")
@@ -652,6 +658,14 @@ def main():
         for r in records:
             if r.get("mc") == "1.4.7":
                 r["mc"] = "1.2.5"
+    if a.mc == "1.11.2":   # 1.11.2 jars are hosted as 1.12.2 (docs/wiki/Legacy-1.11.2.md): the link check labels them 1.12.2, they are 1.11.2 results
+        for r in records:
+            if r.get("mc") == "1.12.2":
+                r["mc"] = "1.11.2"
+    if a.mc == "1.7.2":   # 1.7.2 jars are hosted on the 1.7.10 shim, so checkLegacyMod labels them 1.7.10: they are 1.7.2 results (docs/wiki/Legacy-1.7.2.md)
+        for r in records:
+            if r.get("mc") == "1.7.10":
+                r["mc"] = "1.7.2"
     annotate_engine(records)
     if any("audit" in r for r in records) and not a.dry_run and not a.source:   # the translation-time audit's ranked worklist (docs/wiki/Diagnostics.md)
         import audit_report

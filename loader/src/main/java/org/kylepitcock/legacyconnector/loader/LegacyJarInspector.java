@@ -254,6 +254,22 @@ public final class LegacyJarInspector {
                 return jar.mods.isEmpty() ? null : jar;
             }
             jar.version = chooseVersion(zip, jar, infoById, refs17, refs112, markers, !modLoaderMods.isEmpty());
+            if (jar.version == LegacyVersion.V1_12_2) {
+                // a Minecraft 1.11.2 jar: hosted as 1.12.2, with the 1.11.2 tables on top (Mc1112Jars)
+                String evidence1112 = Mc1112Jars.evidence(zip, jar, infoById);
+                if (evidence1112 != null) {
+                    jar.sourceVersion = LegacyVersion.V1_11_2;
+                    jar.versionEvidence = "Minecraft 1.11.2, " + evidence1112 + " (hosted as 1.12.2 with the 1.11.2 name and signature tables)";
+                }
+            }
+            if (jar.version == LegacyVersion.V1_7_10 && refs17 > 0) {
+                // Minecraft 1.7.2 is a 1.7.10 jar that says so: same shim, the source version is only recorded (Mc172Jars)
+                String ev172 = Mc172Jars.evidence(jar, infoById, path);
+                if (ev172 != null) {
+                    jar.sourceVersion = LegacyVersion.V1_7_2;
+                    jar.versionEvidence = "Minecraft 1.7.2, " + ev172 + " (hosted as 1.7.10; " + jar.versionEvidence + ")";
+                }
+            }
             return jar.version == null ? null : jar;
         }
     }
@@ -263,7 +279,7 @@ public final class LegacyJarInspector {
      * mods then depend on it with {@code required-after}. Its id is the string stored into {@code ModMetadata.modId} by the container's
      * constructor, and counts as installed since the container lives in this jar.
      */
-    private static void addCoreModContainerIds(ZipFile zip, LegacyJar jar) {
+    static void addCoreModContainerIds(ZipFile zip, LegacyJar jar) {
         try {
             Enumeration<? extends ZipEntry> entries = zip.entries();
             while (entries.hasMoreElements()) {
@@ -279,6 +295,22 @@ public final class LegacyJarInspector {
                 cr.accept(new ClassVisitor(Opcodes.ASM9) {
                     @Override
                     public org.objectweb.asm.MethodVisitor visitMethod(int access, String name, String desc, String sig, String[] ex) {
+                        if (name.equals("getModId") && desc.equals("()Ljava/lang/String;")) {
+                            // an override returning a constant (Thaumic Energistics' ThECore)
+                            return new org.objectweb.asm.MethodVisitor(Opcodes.ASM9) {
+                                String lastString;
+
+                                @Override
+                                public void visitLdcInsn(Object value) {
+                                    lastString = value instanceof String str ? str : null;
+                                }
+
+                                @Override
+                                public void visitInsn(int opcode) {
+                                    if (opcode == Opcodes.ARETURN && lastString != null && !jar.containerModIds.contains(lastString)) jar.containerModIds.add(lastString);
+                                }
+                            };
+                        }
                         if (!name.equals("<init>")) return null;
                         return new org.objectweb.asm.MethodVisitor(Opcodes.ASM9) {
                             String lastString;
@@ -294,6 +326,14 @@ public final class LegacyJarInspector {
                                     jar.containerModIds.add(lastString);
                                 }
                                 lastString = null;
+                            }
+
+                            /** {@code MetadataCollection.from(...).getMetadataForId("<id>", null)}: CodeChickenCore's container takes its id from a ".info" file this way. */
+                            @Override
+                            public void visitMethodInsn(int opcode, String owner, String mname, String mdesc, boolean itf) {
+                                if (mname.equals("getMetadataForId") && lastString != null && !jar.containerModIds.contains(lastString)) {
+                                    jar.containerModIds.add(lastString);
+                                }
                             }
                         };
                     }
@@ -538,6 +578,12 @@ public final class LegacyJarInspector {
     private static final java.util.regex.Pattern RANGE = java.util.regex.Pattern.compile("([\\[(])\\s*([^,\\])\\s]*)\\s*(?:(,)\\s*([^,\\])\\s]*)\\s*)?([\\])])");
 
     /** Maven version range ({@code [1.20,1.21)}, {@code [1.20.1]}, {@code (,1.21)}, several joined by commas) contains {@code version}. */
+    /** A {@code versionRange} that names no version: {@code "*"}, empty, or text that is neither a Maven range nor a bare version. */
+    static boolean namesNoVersion(String spec) {
+        String s = spec.strip();
+        return !RANGE.matcher(s).find() && !s.matches("\\d+(\\.\\d+)*");
+    }
+
     static boolean rangeContains(String spec, int[] version) {
         var m = RANGE.matcher(spec);
         boolean any = false;
@@ -605,6 +651,12 @@ public final class LegacyJarInspector {
         String mc = dependencyRange(text, "minecraft");
         // a range left as the build's placeholder (${minecraft_version_range}: the jar was built without expanding it) declares nothing
         if (mc != null && mc.contains("${")) mc = null;
+        // "*", an empty range, a build placeholder or no Maven range at all ("1.19,1.20.1,"): it names no version, so the Forge range and the jar decide.
+        // A mods.toml that depends on neoforge instead (NeoForge 20.2 to 20.4, Minecraft 1.20.2+) is not taken on that basis.
+        if (mc != null && namesNoVersion(mc)) {
+            if (dependencyRange(text, "neoforge") != null) return null;
+            mc = null;
+        }
         if (mc != null) return rangeContains(mc, new int[] {1, 20, 1}) ? "mods.toml depends on minecraft " + mc : null;
         int forge = lowerBoundMajor(dependencyRange(text, "forge"));
         if (forge < 0) {

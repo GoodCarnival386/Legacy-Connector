@@ -47,7 +47,7 @@ public final class HolderCompat {
 
     /** The holder, or null while the data-driven registry is not there (a tags-updated handler of a mod reads enchantment levels while the data packs load: there is no level to read yet). */
     private static Holder<Enchantment> holderOrNull(LegacyEnchantment e) {
-        if (e == null) return null;   // an object holder of an absent enchantment: Forge 1.20.1's level lookup of null was 0
+        if (e == null) return null;   // an enchantment field of an absent mod: 1.20.1 read level 0 for it
         try {
             return e.holder();
         } catch (IllegalStateException noRegistry) {
@@ -101,11 +101,19 @@ public final class HolderCompat {
 
     /** A 1.20.1 modifier is identified by a UUID and a name; 1.21.1 by a resource location: the UUID keeps it unique. */
     public static ResourceLocation modifierId(UUID uuid) {
+        // the two vanilla base modifiers keep the vanilla ids: the tooltip shows them as the green "+x" lines (and "attack damage" of the weapon)
+        if (uuid.equals(EntityCompat.baseAttackDamageUuid())) return net.minecraft.world.item.Item.BASE_ATTACK_DAMAGE_ID;
+        if (uuid.equals(EntityCompat.baseAttackSpeedUuid())) return net.minecraft.world.item.Item.BASE_ATTACK_SPEED_ID;
         return ResourceLocation.fromNamespaceAndPath("legacyconnector", "modifier/" + uuid);
     }
 
     /** The resource location of a 1.20.1 modifier given as a UUID string (anything that is not a valid path character is replaced). */
     public static ResourceLocation modifierId(String uuid) {
+        try {
+            return modifierId(UUID.fromString(uuid));
+        } catch (IllegalArgumentException notAUuid) {
+            // fall through: the string is used as it is
+        }
         StringBuilder sb = new StringBuilder();
         for (char c : uuid.toLowerCase(java.util.Locale.ROOT).toCharArray()) sb.append(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '_' || c == '-' || c == '.' ? c : '_');
         return ResourceLocation.fromNamespaceAndPath("legacyconnector", "modifier/" + sb);
@@ -331,6 +339,15 @@ public final class HolderCompat {
                                 if (e != null) all.add(e);
                             }
                             return name.equals("iterator") ? all.iterator() : all.stream();
+                        }
+                        if (args == null && name.equals("entrySet")) {
+                            // key-value pairs with the legacy wrappers as values, like the iteration above
+                            java.util.Set<java.util.Map.Entry<net.minecraft.resources.ResourceKey<Enchantment>, Object>> entries = new java.util.LinkedHashSet<>();
+                            for (net.minecraft.resources.ResourceKey<Enchantment> key : real.registryKeySet()) {
+                                LegacyEnchantment e = LegacyEnchantments.lookupLegacy(key.location());
+                                if (e != null) entries.add(java.util.Map.entry(key, e));
+                            }
+                            return java.util.Collections.unmodifiableSet(entries);
                         }
                         return method.invoke(real, args);
                     } catch (java.lang.reflect.InvocationTargetException e) {

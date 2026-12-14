@@ -384,7 +384,16 @@ public final class InjectionRepair {
         }
         List<String> c = new ArrayList<>();
         for (String d : additions(old, decl)) if (callbackFits(voidCb, d)) c.add(d);
-        if (c.size() != 1) return Outcome.dead("signature of " + name + old + " changed in 1.21.1 and is not the old one with parameters added");
+        if (c.size() != 1) {
+            // the same parameters, some of them now a subclass of the old type (FriendlyByteBuf -> RegistryFriendlyByteBuf): the old handler takes the new arguments
+            String narrowed = narrowedOverload(idx, old, decl, voidCb);
+            if (narrowed != null) {
+                List<String> identity = new ArrayList<>();
+                for (int i = 0; i < oldArgs.length; i++) identity.add(Integer.toString(i));
+                return Outcome.remap(prefix + name + narrowed, new TargetRemap.Entry(narrowed, identity, "", List.of("narrowed")));
+            }
+            return Outcome.dead("signature of " + name + old + " changed in 1.21.1 and is not the old one with parameters added");
+        }
         List<ParamAlignment.Insert> needed = leading(ParamAlignment.pureInsertions(old, c.get(0)), captured.size());
         return finish(original, desc != null || decl.size() > 1 ? prefix + name + c.get(0) : original, needed);
     }
@@ -399,6 +408,30 @@ public final class InjectionRepair {
         List<ParamAlignment.Insert> out = new ArrayList<>();
         for (ParamAlignment.Insert i : ins) if (i.index() <= capturedCount) out.add(i);
         return out;
+    }
+
+    /**
+     * The one overload with the old parameter count and return type whose every parameter is the old type or a subclass of it (an object the old handler can
+     * take as it is), at least one of them changed; else null.
+     */
+    static String narrowedOverload(HostIndex idx, String oldDesc, List<String> candidates, boolean voidCb) {
+        Type[] o = Type.getArgumentTypes(oldDesc);
+        String found = null;
+        for (String d : candidates) {
+            if (!callbackFits(voidCb, d) || !Type.getReturnType(d).equals(Type.getReturnType(oldDesc))) continue;
+            Type[] n = Type.getArgumentTypes(d);
+            if (n.length != o.length) continue;
+            boolean ok = true, changed = false;
+            for (int i = 0; i < n.length && ok; i++) {
+                if (n[i].equals(o[i])) continue;
+                changed = true;
+                ok = n[i].getSort() == Type.OBJECT && o[i].getSort() == Type.OBJECT && idx.allSupers(n[i].getInternalName()).contains(o[i].getInternalName());
+            }
+            if (!ok || !changed) continue;
+            if (found != null) return null;
+            found = d;
+        }
+        return found;
     }
 
     private static List<String> additions(String oldDesc, List<String> candidates) {

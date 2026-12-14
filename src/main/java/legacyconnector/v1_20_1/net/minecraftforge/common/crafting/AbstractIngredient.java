@@ -37,24 +37,23 @@ public abstract class AbstractIngredient extends Ingredient {
     /** The serializer of this ingredient type (1.20.1 had it on {@code Ingredient}). */
     public abstract IIngredientSerializer<? extends Ingredient> getSerializer();
 
-    /** Forge cleared the cached stack list of the ingredient; the stack list is rebuilt on each call here, so there is nothing to drop. */
+    public final boolean checkInvalidation() {
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.MiddleCompat.checkInvalidation(this);
+    }
+
+    protected final void markValid() {
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.MiddleCompat.markValid(this);
+    }
+
+    /** Dispatch the old invalidation hook, including overrides on legacy ingredients. */
+    public final void mcc$invalidate() {
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.MiddleCompat.invalidate(this);
+        invalidate();
+    }
+
     protected void invalidate() {
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.MiddleCompat.invalidate(this);
     }
-
-    /**
-     * Forge's cache check for subclasses that keep their own stack list ({@code if (checkInvalidation()) { rebuild; markValid(); }}): true until
-     * {@link #markValid()} ran once, so such a list is built on first use and kept.
-     */
-    protected boolean checkInvalidation() {
-        return !legacyValid;
-    }
-
-    /** Forge's counterpart of {@link #checkInvalidation()}. */
-    protected void markValid() {
-        legacyValid = true;
-    }
-
-    private volatile boolean legacyValid;
 
     /** The 1.20.1 JSON form; subclasses override it. */
     public JsonElement toJson() {

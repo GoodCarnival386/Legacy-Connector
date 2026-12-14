@@ -268,6 +268,13 @@ public final class DataConverter1201 {
                 return shader;
             }
         }
+        if (namespaceEnd > "assets/".length() && path.startsWith("/shaders/post/", namespaceEnd) && path.endsWith(".json")) {
+            List<Out> post = LegacyShaderConverter.restoreRemovedPostPrograms(path.substring("assets/".length(), namespaceEnd), np, data);
+            if (post != null) {
+                stats.add("shader_removed_post_program");
+                return post;
+            }
+        }
         if (path.startsWith("assets/") && path.endsWith(".json") && path.contains("/animations/")) {
             byte[] fixed = GeckoAnimations1201.fix(data);
             if (fixed != null) stats.add("geckolib_easing_vector");
@@ -432,6 +439,12 @@ public final class DataConverter1201 {
             if (name.equals("pack.mcmeta")) {
                 byte[] converted = packMcmeta(new String(e.getValue(), StandardCharsets.UTF_8), hasAssets, hasData);
                 if (!java.util.Arrays.equals(converted, e.getValue())) stats.add("pack_format");
+                out.put(name, converted);
+                continue;
+            }
+            if (name.endsWith("/pack.mcmeta")) {   // a pack inside the jar (a built-in resource or data pack the mod adds through a pack finder)
+                byte[] converted = packDescription(e.getValue());
+                if (converted != e.getValue()) stats.add("pack_description");
                 out.put(name, converted);
                 continue;
             }
@@ -702,6 +715,7 @@ public final class DataConverter1201 {
             range.add(0);
             range.add(Integer.MAX_VALUE);
             pack.add("supported_formats", range);
+            if (pack.has("description")) pack.add("description", lenientColors(pack.get("description")));
             pack.remove("forge:resource_pack_format");
             pack.remove("forge:data_pack_format");
             o.remove("forge:resource_pack_format");
@@ -712,6 +726,46 @@ public final class DataConverter1201 {
             // lenient JSON with comments: a plain replacement of the number
             return json.replaceAll("(\"pack_format\"\\s*:\\s*)\\d+", "$1" + (hasData ? 48 : 34)).getBytes(StandardCharsets.UTF_8);
         }
+    }
+
+    /** The 16 named text colours; 1.20.1 also took {@code #RRGGBB}. */
+    private static final Set<String> COLOR_NAMES = Set.of("black", "dark_blue", "dark_green", "dark_aqua", "dark_red", "dark_purple", "gold", "gray",
+            "dark_gray", "blue", "green", "aqua", "red", "light_purple", "yellow", "white");
+
+    /**
+     * The description of a pack inside the jar, read leniently as 1.20.1 did: an unknown colour name ({@code "grey"}) left the text uncoloured there, while
+     * 1.21.1 rejects the whole pack metadata (the pack is missing, and a pack finder that hands the repository its null pack stops the game). The same
+     * bytes come back when nothing changes.
+     */
+    static byte[] packDescription(byte[] data) {
+        try {
+            JsonElement root = JsonParser.parseString(new String(data, StandardCharsets.UTF_8));
+            if (!root.isJsonObject() || !root.getAsJsonObject().has("pack") || !root.getAsJsonObject().get("pack").isJsonObject()) return data;
+            JsonObject pack = root.getAsJsonObject().getAsJsonObject("pack");
+            if (!pack.has("description")) return data;
+            JsonElement before = pack.get("description").deepCopy();
+            JsonElement after = lenientColors(pack.get("description"));
+            if (after.equals(before)) return data;
+            pack.add("description", after);
+            return GSON.toJson(root).getBytes(StandardCharsets.UTF_8);
+        } catch (RuntimeException e) {
+            return data;
+        }
+    }
+
+    /** A text component without the {@code color} values 1.20.1 ignored (neither a named colour nor {@code #RRGGBB}); changes objects in place. */
+    static JsonElement lenientColors(JsonElement text) {
+        if (text.isJsonArray()) {
+            for (JsonElement part : text.getAsJsonArray()) lenientColors(part);
+        } else if (text.isJsonObject()) {
+            JsonObject o = text.getAsJsonObject();
+            if (o.has("color") && o.get("color").isJsonPrimitive()) {
+                String color = o.get("color").getAsString();
+                if (!COLOR_NAMES.contains(color) && !color.matches("#[0-9a-fA-F]{6}")) o.remove("color");
+            }
+            for (String key : new String[] {"extra", "with"}) if (o.has(key)) lenientColors(o.get(key));
+        }
+        return text;
     }
 
     // ---- the file-level state ---------------------------------------------------------------------------------------------------
@@ -1218,22 +1272,67 @@ public final class DataConverter1201 {
                 if (converted != original) array.set(i, converted);
             }
         } else if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isString()) {
-            String stack = value.getAsString();
-            int tagStart = stack.indexOf('{');
-            if (tagStart < 0 || !stack.endsWith("}")) return value;
-            String item = stack.substring(0, tagStart);
-            switch (item) {
-                case "minecraft:potion", "minecraft:splash_potion", "minecraft:lingering_potion", "minecraft:tipped_arrow" -> { }
-                default -> { return value; }
+            // one stack, or Patchouli's comma-separated list of stacks (a spotlight page cycling through several)
+            String text = value.getAsString();
+            List<String> stacks = topLevelCommaSplit(text);
+            // a list only when every part is an item stack (prose with a comma stays as it is)
+            if (stacks.size() > 1 && !stacks.stream().allMatch(s -> STACK_STRING.matcher(s).matches())) return value;
+            StringBuilder out = new StringBuilder();
+            boolean changed = false;
+            for (String stack : stacks) {
+                String converted = patchouliPotionStack(stack);
+                changed |= converted != null;
+                if (out.length() > 0) out.append(',');
+                out.append(converted != null ? converted : stack);
             }
-            JsonObject tag = legacyTagObject(new JsonPrimitive(stack.substring(tagStart)));
-            if (tag == null || tag.size() != 1) return value;
-            JsonElement potion = tag.get("Potion");
-            if (potion == null || !potion.isJsonPrimitive() || !potion.getAsJsonPrimitive().isString()) return value;
+            if (!changed) return value;
             c.hit("patchouli_potion_stack");
-            return new JsonPrimitive(item + "[minecraft:potion_contents={potion:" + GSON.toJson(potion) + "}]");
+            return new JsonPrimitive(out.toString());
         }
         return value;
+    }
+
+    /** A legacy potion stack string ({@code minecraft:potion{Potion:"id"}}) as its 1.21.1 component form, or null when it is not one. */
+    private static String patchouliPotionStack(String stack) {
+        int tagStart = stack.indexOf('{');
+        if (tagStart < 0 || !stack.endsWith("}")) return null;
+        String item = stack.substring(0, tagStart);
+        switch (item) {
+            case "minecraft:potion", "minecraft:splash_potion", "minecraft:lingering_potion", "minecraft:tipped_arrow" -> { }
+            default -> { return null; }
+        }
+        JsonObject tag = legacyTagObject(new JsonPrimitive(stack.substring(tagStart)));
+        if (tag == null || tag.size() != 1) return null;
+        JsonElement potion = tag.get("Potion");
+        if (potion == null || !potion.isJsonPrimitive() || !potion.getAsJsonPrimitive().isString()) return null;
+        return item + "[minecraft:potion_contents={potion:" + GSON.toJson(potion) + "}]";
+    }
+
+    private static final Pattern STACK_STRING = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+([{\\[].*)?", Pattern.DOTALL);
+
+    /** Splits at commas outside braces, brackets and quotes (the separators of a stack list, not those inside a stack's tag). */
+    static List<String> topLevelCommaSplit(String text) {
+        List<String> parts = new ArrayList<>();
+        int depth = 0, start = 0;
+        char quote = 0;
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            if (quote != 0) {
+                if (ch == '\\') i++;
+                else if (ch == quote) quote = 0;
+            } else if (ch == '"' || ch == '\'') {
+                quote = ch;
+            } else if (ch == '{' || ch == '[') {
+                depth++;
+            } else if (ch == '}' || ch == ']') {
+                depth--;
+            } else if (ch == ',' && depth == 0) {
+                parts.add(text.substring(start, i));
+                start = i + 1;
+            }
+        }
+        parts.add(text.substring(start));
+        return parts;
     }
 
     static JsonElement ingredient(JsonElement e, Ctx c) {
@@ -1465,6 +1564,14 @@ public final class DataConverter1201 {
                         && location.get("structure").getAsJsonPrimitive().isString()) {
                     location.add("structures", location.remove("structure"));
                     c.hit("advancement_location_structures");
+                }
+                // the same for the biome: 1.20.1 wrote "biome": "mod:name", 1.21.1 reads "biomes" and ignores the old key, so the criterion matched everywhere
+                // (Prehistoric Fauna's "Intrepid Interloper" was granted at world creation)
+                if (location.has("biome") && !location.has("biomes")
+                        && location.get("biome").isJsonPrimitive()
+                        && location.get("biome").getAsJsonPrimitive().isString()) {
+                    location.add("biomes", location.remove("biome"));
+                    c.hit("advancement_location_biomes");
                 }
             }
             advancementLocationPredicates(value, c);

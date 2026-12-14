@@ -179,6 +179,42 @@ public final class LegacyApiDonors {
         return target;
     }
 
+    /**
+     * Library mode (every version but 1.12.2): the listed classes of {@code translated} as a jar of their own in {@code cacheDir}, a game library
+     * (a module the legacy mods and the provider both read), and the provider jar stays as it is. Added to a native provider's module, the
+     * classes were invisible to the 1.7.10 add-ons ({@code NoClassDefFoundError: thaumcraft.api.aspects.AspectList}); legacy mods see game
+     * libraries, as they see the synthesized API jar.
+     */
+    public static Path library(Donor donor, Path translated, Path cacheDir) throws IOException {
+        MessageDigest md = SplitPackageResolver.sha256();
+        md.update(Files.readAllBytes(donor.provider()));
+        md.update(translated.getFileName().toString().getBytes(StandardCharsets.UTF_8));
+        md.update(Long.toString(Files.size(translated)).getBytes(StandardCharsets.UTF_8));
+        String id = donor.legacyId().toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]", "");
+        Path target = cacheDir.resolve("apilib-" + id + "-" + HexFormat.of().formatHex(md.digest()).substring(0, 16) + ".jar");
+        if (Files.exists(target)) return target;
+        Path tmp = Files.createTempFile(cacheDir, "apilib-", ".tmp");
+        int added = 0;
+        try {
+            java.util.jar.Manifest m = new java.util.jar.Manifest();
+            m.getMainAttributes().put(java.util.jar.Attributes.Name.MANIFEST_VERSION, "1.0");
+            m.getMainAttributes().putValue("FMLModType", "GAMELIBRARY");
+            m.getMainAttributes().putValue("Automatic-Module-Name", "legacyconnector.api." + id);
+            try (ZipFile from = new ZipFile(translated.toFile()); java.util.jar.JarOutputStream out = new java.util.jar.JarOutputStream(Files.newOutputStream(tmp), m)) {
+                for (ZipEntry e : from.stream().toList()) {
+                    if (e.isDirectory() || e.getName().startsWith("META-INF/") || !matches(donor.patterns(), e.getName())) continue;
+                    copy(from, e, out);
+                    added++;
+                }
+            }
+            Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } finally {
+            Files.deleteIfExists(tmp);
+        }
+        LOG.info("Legacy Connector: {} classes of your {} ({}) are a library for the add-ons of {}", added, donor.source().fileName(), donor.legacyId(), donor.provider().getFileName());
+        return target;
+    }
+
     private static void copy(ZipFile zip, ZipEntry e, ZipOutputStream out) throws IOException {
         ZipEntry n = new ZipEntry(e.getName());
         n.setTime(0L);

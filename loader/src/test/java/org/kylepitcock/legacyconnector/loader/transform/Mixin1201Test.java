@@ -164,6 +164,81 @@ class Mixin1201Test implements Opcodes {
     }
 
     @Test
+    void invokerOfAMethodThe121ShapeLacksCallsTheTableHelper() {
+        String mgr = "net/minecraft/world/item/crafting/RecipeManager";
+        String type = "Lnet/minecraft/world/item/crafting/RecipeType;";
+        ClassNode n = mixin("m/RecipeManagerAccessor", mgr);
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode invoker = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "botania_getAll", "(" + type + ")Ljava/util/Map;", null, null);
+        AnnotationNode inv = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Invoker;");
+        inv.values = new ArrayList<>(List.of("value", "byType"));
+        invoker.invisibleAnnotations = new ArrayList<>(List.of(inv));
+        n.methods.add(invoker);
+        ClassNode caller = new ClassNode();
+        caller.version = V17; caller.access = ACC_PUBLIC; caller.name = "m/Caller"; caller.superName = "java/lang/Object";
+        MethodNode use = new MethodNode(ACC_PUBLIC | ACC_STATIC, "use", "(L" + mgr + ";" + type + ")Ljava/util/Map;", null, null);
+        use.visitVarInsn(ALOAD, 0);
+        use.visitTypeInsn(CHECKCAST, "m/RecipeManagerAccessor");
+        use.visitVarInsn(ALOAD, 1);
+        use.visitMethodInsn(INVOKEINTERFACE, "m/RecipeManagerAccessor", "botania_getAll", "(" + type + ")Ljava/util/Map;", true);
+        use.visitInsn(ARETURN);
+        use.visitMaxs(2, 2);
+        caller.methods.add(use);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        Mixin1201.redirectStandIns(List.of(n, caller), st);
+
+        assertTrue(st.droppedClasses.contains("m/RecipeManagerAccessor"), "the interface keeps no annotation: out of the config");
+        boolean helper = false;
+        for (var in : use.instructions) {
+            assertFalse(in instanceof org.objectweb.asm.tree.TypeInsnNode, "the cast to the stood-in interface goes");
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.getOpcode() == INVOKESTATIC && mi.name.equals("byType")
+                    && mi.desc.equals("(L" + mgr + ";" + type + ")Ljava/util/Map;")) helper = true;
+        }
+        assertTrue(helper, "the call site calls the call table's helper with the receiver first");
+    }
+
+    /** An instance {@code @Invoker} of a method that was static in 1.20.1 (an {@code @static} row): the call drops the receiver and calls the helper. */
+    @Test
+    void instanceInvokerOfAStaticMethodCallsTheHelperWithoutTheReceiver() {
+        String brewing = "net/minecraft/world/item/alchemy/PotionBrewing";
+        String potion = "Lnet/minecraft/world/item/alchemy/Potion;";
+        String desc = "(" + potion + "Lnet/minecraft/world/item/Item;" + potion + ")V";
+        ClassNode n = mixin("m/BrewingAccessor", brewing);
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode invoker = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "callAddMix", desc, null, null);
+        invoker.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Invoker;")));
+        n.methods.add(invoker);
+        ClassNode caller = new ClassNode();
+        caller.version = V17; caller.access = ACC_PUBLIC; caller.name = "m/Brewer"; caller.superName = "java/lang/Object";
+        MethodNode use = new MethodNode(ACC_PUBLIC | ACC_STATIC, "use", "(L" + brewing + ";" + potion + "Lnet/minecraft/world/item/Item;" + potion + ")V", null, null);
+        use.visitVarInsn(ALOAD, 0);
+        use.visitTypeInsn(CHECKCAST, "m/BrewingAccessor");
+        use.visitVarInsn(ALOAD, 1);
+        use.visitVarInsn(ALOAD, 2);
+        use.visitVarInsn(ALOAD, 3);
+        use.visitMethodInsn(INVOKEINTERFACE, "m/BrewingAccessor", "callAddMix", desc, true);
+        use.visitInsn(RETURN);
+        use.visitMaxs(4, 4);
+        caller.methods.add(use);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        Mixin1201.redirectStandIns(List.of(n, caller), st);
+
+        assertTrue(st.staticInvokers.containsKey("m/BrewingAccessor.callAddMix" + desc), "taken as an invoker of a static method");
+        assertFalse(st.instanceStandIns.containsKey("m/BrewingAccessor.callAddMix" + desc), "not as an instance invoker (no receiver-first helper exists)");
+        MethodNode bridge = caller.methods.stream().filter(m -> m.name.equals("lc$staticInvoker$callAddMix")).findFirst().orElseThrow();
+        assertEquals("(Ljava/lang/Object;" + desc.substring(1), bridge.desc);
+        boolean helper = false;
+        for (var in : bridge.instructions) {
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.getOpcode() == INVOKESTATIC && mi.name.equals("addPotionMix") && mi.desc.equals(desc)) helper = true;
+        }
+        assertTrue(helper, "the bridge calls the helper with the invoker's own arguments");
+    }
+
+    @Test
     void invokerAndAccessorSelectorsAreRemappedInsideMethodAnnotations() {
         ClassNode n = mixin("m/InvokerMixin", "net/minecraft/world/entity/Entity");
         MethodNode invoker = new MethodNode(ACC_PUBLIC, "invokeTick", "()V", null, null);
@@ -230,6 +305,50 @@ class Mixin1201Test implements Opcodes {
         var call = (org.objectweb.asm.tree.MethodInsnNode) adapter.instructions.getLast().getPrevious();
         assertEquals(old.name, call.name);
         assertEquals(old.desc, call.desc);
+    }
+
+    @Test
+    void accessorsOfARetypedFieldGoToItsHelpersAndTheInterfaceLeavesItsConfig() {
+        // LootPool.entries: LootPoolEntryContainer[] in 1.20.1, a List in 1.21.1; mc-calls.tsv has its $get$ / $set$ rows (Round6Compat)
+        String pool = "net/minecraft/world/level/storage/loot/LootPool";
+        String array = "[Lnet/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer;";
+        ClassNode accessor = mixin("m/LootPoolAccessor", pool);
+        accessor.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode get = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "getEntries", "()" + array, null, null);
+        AnnotationNode getAcc = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+        getAcc.values = new ArrayList<>(List.of("value", "entries"));
+        get.invisibleAnnotations = new ArrayList<>(List.of(getAcc));
+        MethodNode set = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "setEntries", "(" + array + ")V", null, null);
+        set.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;"), new AnnotationNode("Lorg/spongepowered/asm/mixin/Mutable;")));
+        accessor.methods.add(get);
+        accessor.methods.add(set);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(accessor, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        assertEquals(Set.of("m/LootPoolAccessor"), st.droppedClasses, "an interface with no accessor left is out of its config");
+        assertTrue(accessor.methods.isEmpty());
+        assertTrue(accessor.invisibleAnnotations.stream().noneMatch(a -> a.desc.equals("Lorg/spongepowered/asm/mixin/Mixin;")));
+
+        // caller: ((LootPoolAccessor) pool).setEntries(((LootPoolAccessor) pool).getEntries())
+        ClassNode caller = new ClassNode();
+        caller.name = "m/Events";
+        MethodNode m = new MethodNode(ACC_STATIC, "onLoad", "(Ljava/lang/Object;)V", null, null);
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, "m/LootPoolAccessor"));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, "m/LootPoolAccessor"));
+        m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKEINTERFACE, "m/LootPoolAccessor", "getEntries", "()" + array, true));
+        m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKEINTERFACE, "m/LootPoolAccessor", "setEntries", "(" + array + ")V", true));
+        m.instructions.add(new org.objectweb.asm.tree.InsnNode(RETURN));
+        caller.methods.add(m);
+        assertTrue(Mixin1201.redirectStandIns(List.of(caller), st) >= 2);
+        List<String> code = new ArrayList<>();
+        for (var in : m.instructions) {
+            if (in instanceof org.objectweb.asm.tree.TypeInsnNode t) code.add("cast " + t.desc);
+            else if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) code.add((mi.getOpcode() == INVOKESTATIC ? "static " : "call ") + mi.owner.substring(mi.owner.lastIndexOf('/') + 1) + "." + mi.name);
+        }
+        assertTrue(code.stream().noneMatch(c -> c.contains("LootPoolAccessor")), "nothing may load the interface: " + code);
+        // LootPool.entries is also a REMOVED_INSTANCE_FIELDS entry, whose helpers take the instance as Object (no cast) and run first
+        assertEquals(List.of("static Round6Compat.lootPoolEntries", "static Round6Compat.setLootPoolEntries"), code);
     }
 
     @Test

@@ -245,7 +245,7 @@ public final class LegacyCoreModTransformers {
             Class<?> lclClass = apiLoader.loadClass("net.minecraft.launchwrapper.LaunchClassLoader");
             LegacyVersion renameVersion = api == LegacyVersion.V1_6_4 ? coremods.get(0).version : null;
             lclClass.getField("mcc$definer").set(null, (UnaryOperator<byte[]>) b -> {
-                byte[] transformed = CoremodPresenceProbe.rewrite(forwardRenames(modernizeApi(b), renameVersion));
+                byte[] transformed = CoremodPresenceProbe.rewrite(forwardRenames(modernizeApi(DependencyLoaderStubs.applyToBytes(b)), renameVersion));
                 return captureMixinRequests && captureClass.test(new ClassReader(transformed).getClassName())
                         ? StagedMixinRegistrations.redirect(transformed) : transformed;
             });
@@ -288,7 +288,8 @@ public final class LegacyCoreModTransformers {
             Method bootstrapCancel = lclClass.getMethod("mcc$cancelBootstrap", java.util.concurrent.atomic.AtomicBoolean.class);
             Method bootstrapBusy = lclClass.getMethod("mcc$busyBootstrapTransformers");
 
-            List<String> coremodNames = coremods.stream().map(j -> j.coreModClass.trim()).toList();
+            // FML handed an ArrayList (MysteriumLib casts "coremodList" to ArrayList)
+            ArrayList<String> coremodNames = new ArrayList<>(coremods.stream().map(j -> j.coreModClass.trim()).toList());
             Class<?> transformerType = apiLoader.loadClass("net.minecraft.launchwrapper.IClassTransformer");
             Method transform = transformerType.getMethod("transform", String.class, String.class, byte[].class);
             // As FML: every plugin is constructed first (in discovery order); then, by sorting index, each one's
@@ -443,6 +444,7 @@ public final class LegacyCoreModTransformers {
             } catch (Throwable e) {
                 LOG.warn("Legacy Connector: transformers registered by mod classes could not be collected: {}", rootChain(e));
             }
+            LegacyLogParts.sweep(); // plugins attach 1.7.10-era log filters; they would stop the launch
             if (!out.isEmpty()) LOG.info("Legacy Connector: applying {} legacy coremod class transformer(s): {}", out.size(), owners);
             LegacyCoreModTransformers result = new LegacyCoreModTransformers(out, exclusions, transform);
             result.mixinRequests = List.copyOf(requests);
@@ -592,6 +594,7 @@ public final class LegacyCoreModTransformers {
         t.setContextClassLoader(context);
         t.start();
         t.join(30_000);
+        LegacyLogParts.sweep();
         if (t.isAlive()) LOG.warn("Legacy Connector: coremod plugin {} of {} did not finish in 30 s; its transformers are not applied", plugin, jar.fileName());
         else if (error.get() instanceof ClassNotFoundException && plugin.replace('.', '/').endsWith("codechicken/core/launch/DepLoader")) {
             // a jar naming CodeChickenCore's dependency downloader as its plugin, where the installed CodeChickenCore no longer has it
@@ -1316,6 +1319,7 @@ public final class LegacyCoreModTransformers {
 
     /** Classes of coremods compiled against ASM 5 use names ASM 9 replaced, and JDK classes removed since Java 8 (see {@link LegacyRemapper#JDK_RELOCATIONS}). */
     private static byte[] modernizeApi(byte[] bytes) {
+        bytes = mixinRelocatedAsm(bytes);
         bytes = CoremodPatches.apply(bytes);
         bytes = LegacyAsmVisitorApi.upgrade(bytes);
         bytes = guavaCalls(bytes);
@@ -1339,6 +1343,27 @@ public final class LegacyCoreModTransformers {
             @Override
             public String map(String internalName) {
                 return renames.getOrDefault(internalName, internalName);
+            }
+        }), 0);
+        return writer.toByteArray();
+    }
+
+    private static final String MIXIN_ASM = "org/spongepowered/asm/lib/";
+
+    /**
+     * SpongePowered Mixin before 0.8 shipped ASM relocated to {@code org.spongepowered.asm.lib}, and 1.7.10 coremods written against it
+     * (GTNH's) build their class writers from that package. The mixin loaders that provided it are not loaded here, so a coremod class outside
+     * Mixin itself is pointed at the real ASM, which those classes were a verbatim copy of.
+     */
+    static byte[] mixinRelocatedAsm(byte[] bytes) {
+        if (!new String(bytes, java.nio.charset.StandardCharsets.ISO_8859_1).contains(MIXIN_ASM)) return bytes;
+        ClassReader reader = new ClassReader(bytes);
+        if (reader.getClassName().startsWith("org/spongepowered/")) return bytes;
+        ClassWriter writer = new ClassWriter(0);
+        reader.accept(new ClassRemapper(writer, new Remapper() {
+            @Override
+            public String map(String internalName) {
+                return internalName.startsWith(MIXIN_ASM) ? "org/objectweb/asm/" + internalName.substring(MIXIN_ASM.length()) : internalName;
             }
         }), 0);
         return writer.toByteArray();

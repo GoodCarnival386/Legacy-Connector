@@ -66,6 +66,11 @@ public final class EntityCompat {
 
     /** {@code Entity.getPassengersRidingOffset()}: where a rider sat (the passenger attachment point replaced it). */
     public static double passengersRidingOffset(Entity entity) {
+        return entity instanceof LegacyPassengerOffsetSource source ? source.getPassengersRidingOffset() : superPassengersRidingOffset(entity);
+    }
+
+    /** {@code super.getPassengersRidingOffset()} in a mod override: the 1.20.1 default (the override itself must not run again). */
+    public static double superPassengersRidingOffset(Entity entity) {
         return entity.getBbHeight() * 0.75D;
     }
 
@@ -151,9 +156,18 @@ public final class EntityCompat {
     /** {@code Item.getDefaultAttributeModifiers(slot)}: the attribute modifiers the item carries in its components for that slot. */
     public static Multimap<Attribute, AttributeModifier> defaultAttributeModifiers(Item item, EquipmentSlot slot) {
         ImmutableMultimap.Builder<Attribute, AttributeModifier> out = ImmutableMultimap.builder();
-        for (var entry : item.components().getOrDefault(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS,
-                net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY).modifiers()) {
+        var fromComponent = item.components().getOrDefault(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS,
+                net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY);
+        for (var entry : fromComponent.modifiers()) {
             if (entry.slot().test(slot)) out.put(entry.attribute().value(), entry.modifier());
+        }
+        // An armor item keeps its defense in the item's own default modifiers (ArmorItem.defaultModifiers), not in the prototype components; a mod's
+        // super.getDefaultAttributeModifiers(slot) call must see them (Saint's Dragons reads the armor modifier's id from it).
+        var own = item.getDefaultAttributeModifiers();
+        if (own != fromComponent) {
+            for (var entry : own.modifiers()) {
+                if (entry.slot().test(slot)) out.put(entry.attribute().value(), entry.modifier());
+            }
         }
         return out.build();
     }

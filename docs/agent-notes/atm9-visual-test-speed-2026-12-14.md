@@ -78,3 +78,6 @@ below). Cold first run of the pack mode (new game folder, empty shared cache, th
   fixed waits and were not timed.
 - The Dank Storage / LaserIO / Corail Woodcutter recipes now parse and sync; using them in game (crafting the Dank upgrade, the woodcutter)
   was not tried.
+- After the merge of upstream master (d21bc79bf): item shots use upstream's double chest (54 slots, fixed waits of about 55 ticks per page)
+  instead of the survival inventory with the "inventory holds the given items" ready wait, which was removed. The block showcases keep the ready
+  waits, the id order, `shotSkip` and the per-mod spread. The chest pages were not timed or looked at.

@@ -104,8 +104,13 @@ public final class MiscCompat {
         entity.igniteForSeconds(seconds);
     }
 
+    /**
+     * 1.20.1's {@code Item.getMaxDamage()}: the durability the item was built with, read from its own default components. Not through an
+     * {@code ItemStack}: mods that hook {@code ItemStack.getMaxDamage} and call this from the hook (per-stack durability built on the item's) would loop.
+     */
     public static int getMaxDamage(Item item) {
-        return item.getDefaultInstance().getMaxDamage();
+        // The old no-arg getter read the item field without invoking stack-level overrides.
+        return item.components().getOrDefault(net.minecraft.core.component.DataComponents.MAX_DAMAGE, 0);
     }
 
     public static net.minecraft.world.phys.AABB newAabb(BlockPos a, BlockPos b) {
@@ -353,20 +358,6 @@ public final class MiscCompat {
 
     // ------------------------------------------------------------------ worldgen key helpers (1.20.1 parsed the name: "mymod:feature" kept its namespace)
 
-    /**
-     * 1.20.1's protected {@code ResourceLocation.decompose(String, char)}, gone in 1.21.1 (mods with their own id class reached it through a subclass,
-     * a mod's own location type): splits at the first separator into namespace and path, namespace {@code minecraft} when there is none or it is empty.
-     */
-    public static String[] resourceDecompose(String location, char separator) {
-        String[] parts = {"minecraft", location};
-        int i = location.indexOf(separator);
-        if (i >= 0) {
-            parts[1] = location.substring(i + 1);
-            if (i >= 1) parts[0] = location.substring(0, i);
-        }
-        return parts;
-    }
-
     public static <T extends SavedData> T computeIfAbsent(DimensionDataStorage storage, Function<CompoundTag, T> loader, Supplier<T> factory, String name) {
         return storage.computeIfAbsent(new SavedData.Factory<>(factory, (tag, provider) -> {
             MigrateContext.remember(provider);
@@ -549,6 +540,16 @@ public final class MiscCompat {
         VertexCompat.unsetDefaultColor(consumer);
     }
 
+    private static final net.minecraft.commands.CacheableFunction NO_FUNCTION = new net.minecraft.commands.CacheableFunction(null);
+
+    /**
+     * {@code CommandFunction.CacheableFunction.NONE} (1.20.1) is gone in 1.21.1: it was a function without an id. A mod's own recipe
+     * serializers use it as the "no function" value and call {@code get} on it later, so reading it must not give null.
+     */
+    public static net.minecraft.commands.CacheableFunction noCacheableFunction() {
+        return NO_FUNCTION;
+    }
+
     // SpawnPlacements.Type became SpawnPlacementType with its constants in SpawnPlacementTypes
     public static net.minecraft.world.entity.SpawnPlacementType spawnOnGround() {
         return net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND;
@@ -581,8 +582,17 @@ public final class MiscCompat {
         return net.minecraft.world.entity.SpawnPlacementTypes.NO_RESTRICTIONS;
     }
 
-    /** {@code LivingEntity.getMobType()}, answered from the entity type tags that replaced {@code MobType}. */
+    /** {@code LivingEntity.getMobType()}: a mod entity's own override, else the entity type tags that replaced {@code MobType}. */
     public static LegacyMobType getMobType(LivingEntity entity) {
+        if (entity instanceof LegacyMobTypeSource source) {
+            LegacyMobType own = source.getMobType();
+            if (own != null) return own;
+        }
+        return superMobType(entity);
+    }
+
+    /** {@code super.getMobType()} in a mod override: the tags only (the override itself must not run again). */
+    public static LegacyMobType superMobType(LivingEntity entity) {
         net.minecraft.world.entity.EntityType<?> type = entity.getType();
         if (type.is(net.minecraft.tags.EntityTypeTags.UNDEAD)) return LegacyMobType.UNDEAD;
         if (type.is(net.minecraft.tags.EntityTypeTags.ARTHROPOD)) return LegacyMobType.ARTHROPOD;
@@ -1064,7 +1074,8 @@ public final class MiscCompat {
 
     /** {@code MobEffectInstance.save(CompoundTag)}: writes the effect into the tag and returns it (1.21.1 encodes with a codec). */
     public static CompoundTag saveEffect(net.minecraft.world.effect.MobEffectInstance effect, CompoundTag tag) {
-        Tag saved = effect.save();
+        // the base class's own save(): its codec (a call to effect.save() would reach a subclass bridge for the mod's save(CompoundTag), which calls super.save)
+        Tag saved = net.minecraft.world.effect.MobEffectInstance.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, effect).getOrThrow();
         if (saved instanceof CompoundTag c) tag.merge(c);
         return tag;
     }
@@ -1103,8 +1114,13 @@ public final class MiscCompat {
         return entity.canChangeDimensions(entity.level(), entity.level());
     }
 
-    /** {@code Entity.getMyRidingOffset()}: replaced by the vehicle's attachment points; no offset here. */
+    /** {@code Entity.getMyRidingOffset()}: a mod entity's override (it feeds the vehicle attachment point), else none (the attachment points replaced it). */
     public static double myRidingOffset(Entity entity) {
+        return entity instanceof LegacyMyRidingOffsetSource source ? source.getMyRidingOffset() : 0.0D;
+    }
+
+    /** {@code super.getMyRidingOffset()} in a mod override. */
+    public static double superMyRidingOffset(Entity entity) {
         return 0.0D;
     }
 
@@ -1130,5 +1146,9 @@ public final class MiscCompat {
     public static net.minecraft.nbt.CompoundTag serializeCapsHandle(java.lang.invoke.MethodHandle handle, Object provider) throws Throwable {
         if (provider instanceof legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.CapabilityProvider<?> cp) return (net.minecraft.nbt.CompoundTag) handle.invoke(cp);
         return null;
+    }
+    /** A library mixin accessor {@code getEntityRenderDispatcher()} that is applied to Minecraft: the Minecraft member itself. */
+    public static net.minecraft.client.renderer.entity.EntityRenderDispatcher minecraftEntityRenderDispatcher(Object minecraft) {
+        return net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher();
     }
 }

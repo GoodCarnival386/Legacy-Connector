@@ -157,6 +157,19 @@ class DataConverter1201Test {
     }
 
     @Test
+    void patchouliPotionStackListsConvertEachStack() {
+        String path = "assets/m/patchouli_books/guide/en_us/entries/potions.json";
+        same("""
+                {"pages":[{"type":"patchouli:spotlight",
+                           "item":"minecraft:potion[minecraft:potion_contents={potion:\\"m:a\\"}],minecraft:apple,minecraft:potion[minecraft:potion_contents={potion:\\"m:b\\"}]",
+                           "text":"Brew it, minecraft:potion{Potion:'m:a'}"}]}""",
+                one(path, """
+                        {"pages":[{"type":"patchouli:spotlight",
+                                   "item":"minecraft:potion{Potion:\\"m:a\\"},minecraft:apple,minecraft:potion{Potion:\\"m:b\\"}",
+                                   "text":"Brew it, minecraft:potion{Potion:'m:a'}"}]}""", path));
+    }
+
+    @Test
     void modRecipeTypesKeepTheirFormat() {
         same("{\"type\":\"othermod:milling\",\"ingredients\":[{\"item\":\"a:b\"}],\"results\":[{\"item\":\"c:d\"}],\"neoforge:conditions\":[{\"type\":\"neoforge:mod_loaded\",\"modid\":\"x\"}]}",
                 one("data/m/recipes/s.json", "{\"type\":\"othermod:milling\",\"ingredients\":[{\"item\":\"a:b\"}],\"results\":[{\"item\":\"c:d\"}],\"conditions\":[{\"type\":\"forge:mod_loaded\",\"modid\":\"x\"}]}", "data/m/recipe/s.json"));
@@ -214,6 +227,20 @@ class DataConverter1201Test {
                 {"display":{"icon":{"id":"m:x","components":{"minecraft:custom_data":"{Foo:1}"}},"title":"t"},
                  "criteria":{"c":{"trigger":"minecraft:inventory_changed","conditions":{"items":[{"items":"#c:ingots/iron"},{"items":["m:x"],"predicates":{"minecraft:custom_data":"{A:1}"}}]}}},
                  "neoforge:conditions":[{"type":"neoforge:mod_loaded","modid":"x"}]}""", r);
+    }
+
+    @Test
+    void advancementLocationBiomePredicateIsPluralizedFor1211() {
+        String source = """
+                {"criteria":{"a":{"trigger":"minecraft:location","conditions":{"player":[{"condition":"minecraft:entity_properties",
+                  "entity":"this","predicate":{"location":{"biome":"prehistoricfauna:chinle_flats"}}}]}}},
+                 "requirements":[["a"]]}
+                """;
+        JsonElement converted = one("data/prehistoricfauna/advancements/x.json", source, "data/prehistoricfauna/advancement/x.json");
+        JsonObject location = converted.getAsJsonObject().getAsJsonObject("criteria").getAsJsonObject("a").getAsJsonObject("conditions")
+                .getAsJsonArray("player").get(0).getAsJsonObject().getAsJsonObject("predicate").getAsJsonObject("location");
+        assertEquals("prehistoricfauna:chinle_flats", location.get("biomes").getAsString());
+        assertTrue(!location.has("biome"), converted.toString());
     }
 
     @Test
@@ -835,5 +862,24 @@ class DataConverter1201Test {
         assertTrue(text.contains("m:claw") && text.contains("m:big_claw"), text);
         String hot = new String(out.get("data/m/tags/worldgen/biome/hot.json"), StandardCharsets.UTF_8);
         assertTrue(!hot.contains("#m:hot") && hot.contains("minecraft:desert"), hot);
+    }
+
+    @Test
+    void aPackInsideTheJarLosesTheColourNames1201Ignored() {
+        String mcmeta = "{\"pack\":{\"pack_format\":15,\"description\":[{\"text\":\"Tweaks\",\"color\":\"grey\"},"
+                + "{\"text\":\" ok\",\"color\":\"gold\",\"extra\":[{\"text\":\"!\",\"color\":\"#12AB34\"}]}]}}";
+        java.util.Map<String, byte[]> in = new java.util.LinkedHashMap<>();
+        in.put("resourcepacks/tweaks/pack.mcmeta", mcmeta.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        java.util.Map<String, byte[]> out = DataConverter1201.convertAll(in, new DataConverter1201.Stats());
+        com.google.gson.JsonObject pack = com.google.gson.JsonParser.parseString(new String(out.get("resourcepacks/tweaks/pack.mcmeta"),
+                java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonObject("pack");
+        com.google.gson.JsonArray description = pack.getAsJsonArray("description");
+        org.junit.jupiter.api.Assertions.assertFalse(description.get(0).getAsJsonObject().has("color"), "an unknown colour name goes");
+        org.junit.jupiter.api.Assertions.assertEquals("gold", description.get(1).getAsJsonObject().get("color").getAsString());
+        org.junit.jupiter.api.Assertions.assertEquals("#12AB34",
+                description.get(1).getAsJsonObject().getAsJsonArray("extra").get(0).getAsJsonObject().get("color").getAsString());
+
+        byte[] clean = "{\"pack\":{\"pack_format\":15,\"description\":\"plain\"}}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        org.junit.jupiter.api.Assertions.assertSame(clean, DataConverter1201.packDescription(clean), "an unchanged pack keeps its bytes");
     }
 }

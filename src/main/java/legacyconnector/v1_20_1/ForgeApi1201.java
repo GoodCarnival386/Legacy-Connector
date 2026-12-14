@@ -191,6 +191,43 @@ public final class ForgeApi1201 {
         }
     }
 
+    /** Explicit event type recovered by the loader from a lambda's instantiated method type. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void addListenerSafeTyped(net.neoforged.bus.api.IEventBus bus, java.util.function.Consumer<?> listener,
+            Class<?> type) {
+        addListenerSafeTyped(bus, net.neoforged.bus.api.EventPriority.NORMAL, false, listener, type);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void addListenerSafeTyped(net.neoforged.bus.api.IEventBus bus, net.neoforged.bus.api.EventPriority priority,
+            java.util.function.Consumer<?> listener, Class<?> type) {
+        addListenerSafeTyped(bus, priority, false, listener, type);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void addListenerSafeTyped(net.neoforged.bus.api.IEventBus bus, net.neoforged.bus.api.EventPriority priority, boolean receiveCanceled,
+            java.util.function.Consumer<?> listener, Class<?> type) {
+        if (type == null || !net.neoforged.bus.api.Event.class.isAssignableFrom(type)) {
+            addListenerSafe(bus, priority, receiveCanceled, (java.util.function.Consumer) listener);
+            return;
+        }
+        try {
+            if (java.lang.reflect.Modifier.isAbstract(type.getModifiers())) {
+                for (Class<? extends net.neoforged.bus.api.Event> concrete : concreteEvents(type.asSubclass(net.neoforged.bus.api.Event.class))) {
+                    bus.addListener(priority, receiveCanceled, (Class) concrete,
+                            (java.util.function.Consumer) org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(
+                                    org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), (java.util.function.Consumer) listener));
+                }
+            } else {
+                bus.addListener(priority, receiveCanceled, (Class) type, (java.util.function.Consumer) org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(
+                        org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), (java.util.function.Consumer) listener));
+            }
+        } catch (IllegalArgumentException e) {
+            if (!wrongBus(e)) throw e;
+            ignoredWrongBus(e);
+        }
+    }
+
     public static <T extends net.neoforged.bus.api.Event> void addListenerSafe(net.neoforged.bus.api.IEventBus bus, net.neoforged.bus.api.EventPriority priority,
             java.util.function.Consumer<T> listener) {
         try {
@@ -531,7 +568,9 @@ public final class ForgeApi1201 {
             if (copyOnGameBus(target, type)) return;
             registerEachMethod(target, type);
         } catch (ClassNotFoundException | LinkageError e) {
-            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Subscribers").warn("Subscriber class {} could not be loaded: {}", className, e.toString());
+            // a failed static initializer: its own exception is the one that says why (the class's later uses only say "Could not initialize class")
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Subscribers").warn("Subscriber class {} could not be loaded: {}", className, e.toString(),
+                    e instanceof ExceptionInInitializerError ? e : null);
         }
     }
 
@@ -1421,7 +1460,31 @@ public final class ForgeApi1201 {
 
     /** Forge's {@code RecipeBookType.create(name)} (a mod adds its own recipe book tab). */
     public static net.minecraft.world.inventory.RecipeBookType recipeBookTypeCreate(String name) {
-        return org.kylepitcock.legacyconnector.core.LegacyEnums.add(net.minecraft.world.inventory.RecipeBookType.class, name, new Class<?>[0], new Object[0]);
+        net.minecraft.world.inventory.RecipeBookType type = org.kylepitcock.legacyconnector.core.LegacyEnums.add(net.minecraft.world.inventory.RecipeBookType.class, name,
+                new Class<?>[0], new Object[0]);
+        refreshClientRecipeBookTypes();
+        return type;
+    }
+
+    /**
+     * NeoForge's client keeps a copy of {@code RecipeBookType.values()} taken while the client starts, before mods' setup adds types; the client reads the
+     * recipe book settings of a packet with that copy, while the server writes them for every type. A type added later made the client read too few
+     * ("found 2 bytes extra" in the recipe packet, a disconnect): the copy is refreshed after each added type.
+     */
+    private static void refreshClientRecipeBookTypes() {
+        if (!net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return;
+        try {
+            Class<?> hooks = Class.forName("net.neoforged.neoforge.client.ClientHooks");
+            java.lang.reflect.Field types = hooks.getDeclaredField("RECIPE_BOOK_TYPES");
+            types.setAccessible(true);
+            if (types.get(null) == null) return; // not taken yet: the copy will include the new type
+            org.kylepitcock.legacyconnector.core.LegacyEnums.setFailsafeFieldValue(types, null, net.minecraft.world.inventory.RecipeBookType.values());
+            java.lang.reflect.Field cached = hooks.getDeclaredField("cachedFilteredTypes");
+            cached.setAccessible(true);
+            cached.set(null, null);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn("Could not refresh the client's recipe book types: {}", e.toString());
+        }
     }
 
     /** Forge's {@code RecipeBookCategories.create(name, icons...)} (client). */

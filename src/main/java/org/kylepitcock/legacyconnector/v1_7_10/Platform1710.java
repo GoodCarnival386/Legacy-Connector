@@ -267,7 +267,31 @@ public final class Platform1710 implements LegacyPlatform {
                 continue;
             }
             f.setAccessible(true);
-            f.set(Modifier.isStatic(f.getModifiers()) ? null : mod.instance, proxy);
+            if (Modifier.isStatic(f.getModifiers())) {
+                f.set(null, proxy);
+                continue;
+            }
+            // FML saw every @SidedProxy of the mod's jar: a jar of two Scala `object` mods has each object's proxy field on its own
+            // singleton (FML's Scala adapter set it through Foo$.MODULE$), never on the other mod's instance
+            Object receiver = owner.isInstance(mod.instance) ? mod.instance : scalaModule(owner);
+            if (receiver == null) {
+                LOG.warn("{}: @SidedProxy field {}.{} is an instance field of a class that is not the mod's; left unset", mod.legacyId, owner.getName(), f.getName());
+                continue;
+            }
+            f.set(receiver, proxy);
+        }
+    }
+
+    /** The Scala singleton ({@code MODULE$}) of {@code owner} ({@code Foo$} itself or the companion of {@code Foo}), or null. */
+    public static Object scalaModule(Class<?> owner) {
+        try {
+            Class<?> module = owner.getName().endsWith("$") ? owner : Class.forName(owner.getName() + "$", true, owner.getClassLoader());
+            Field instance = module.getField("MODULE$");
+            if (!Modifier.isStatic(instance.getModifiers())) return null;
+            Object value = instance.get(null);
+            return owner.isInstance(value) ? value : null;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            return null;
         }
     }
 
@@ -405,6 +429,7 @@ public final class Platform1710 implements LegacyPlatform {
     public void afterPostInit() {
         org.kylepitcock.legacyconnector.v1_7_10.bridge.PotionBridge.flush();
         BlockBridge.registerImplicit();
+        BlockBridge.registerNamedTwins(); // the generators have said what their ores replace
         org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge.registerImplicit();
         injectObjectHolders();
         org.kylepitcock.legacyconnector.v1_7_10.bridge.Brewing1710.ensureListener();
@@ -421,7 +446,7 @@ public final class Platform1710 implements LegacyPlatform {
         TileEntityBridge.registerType(adapters);
         org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts.registerMapped();
         CreativeTabBridge.registerTabs();
-        if (net.neoforged.fml.ModList.get().isLoaded("curios")) org.kylepitcock.legacyconnector.compat.curios.CuriosBaubles.registerItems();
+        if (org.kylepitcock.legacyconnector.core.NativeMods.isLoaded("curios")) org.kylepitcock.legacyconnector.compat.curios.CuriosBaubles.registerItems();
         org.kylepitcock.legacyconnector.compat.waila.WailaBridge.processRegistrations();
         // Mods (Biomes O' Plenty) replace the vanilla biome statics by reflection and can leave them null: put the vanilla ones back,
         // and initialise the class on this thread so no generation worker is the first to touch it.

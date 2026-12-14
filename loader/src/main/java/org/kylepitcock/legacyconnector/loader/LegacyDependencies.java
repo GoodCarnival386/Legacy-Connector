@@ -146,6 +146,9 @@ public final class LegacyDependencies {
      * shown as is, with the arguments filled in. No apostrophes or braces other than the placeholders.
      */
     public static String issueKey(Problem p) {
+        if (p.modernMod() == null && nativeLibrary(p) != null) {
+            return "{0} ({1}) requires {2}{3}, which is not installed: install the NeoForge 1.21.1 build of {4}. {0} may fail to load or miss features without it.";
+        }
         return p.modernMod() == null
                 ? "{0} ({1}) requires {2}{3}, which is not installed. Put its jar for Minecraft {1} into mods/{1}/. {0} may fail to load or miss features without it."
                 : "{0} ({1}) requires {2}{3} (provided on 1.21.1 by {4}): install {4}. {0} may fail to load or miss features without it.";
@@ -153,8 +156,14 @@ public final class LegacyDependencies {
 
     /** Arguments of {@link #issueKey}: mod name, Minecraft version, dependency, " <version range>" or empty, modern mod. */
     public static Object[] issueArgs(Problem p, String minecraftVersion) {
+        NativeLibraries1201.Library lib = p.modernMod() == null ? nativeLibrary(p) : null;
         return new Object[] {displayName(p.mod()), minecraftVersion, p.dep().id(), p.dep().range().isEmpty() ? "" : " " + p.dep().range(),
-                p.modernMod() == null ? "" : p.modernMod()};
+                p.modernMod() != null ? p.modernMod() : lib != null ? lib.name() : ""};
+    }
+
+    /** The 1.20.1 library (with a NeoForge 1.21.1 build) a missing dependency is, or null. */
+    static NativeLibraries1201.Library nativeLibrary(Problem p) {
+        return NativeLibraries1201.table().get(p.dep().id().toLowerCase(Locale.ROOT));
     }
 
     private static String displayName(LegacyModDecl mod) {

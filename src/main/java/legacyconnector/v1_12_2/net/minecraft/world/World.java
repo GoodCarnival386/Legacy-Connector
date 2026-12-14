@@ -356,7 +356,18 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     // Per-tick snapshots of the entity, tile entity and player lists. Mods read these fields on every step of a loop or for every mob
     // (Scape and Run Parasites scan loadedEntityList in each mob's AI), so building them per read cost entities squared per tick.
     // A snapshot is a plain list, so a mob spawned while iterating cannot throw ConcurrentModificationException.
-    private List<Entity> mcc$entityList;
+    private volatile List<Entity> mcc$entityList;
+    /** Entities generators spawned into generation regions that the live level does not hold yet (see mcc$get$loadedEntityList). */
+    private final java.util.concurrent.ConcurrentLinkedQueue<Entity> mcc$generated = new java.util.concurrent.ConcurrentLinkedQueue<>();
+
+    /** Server thread: forgets generator-spawned entities that joined the level (they are in the list now) or were removed. */
+    private void mcc$pruneGenerated() {
+        if (mcc$generated.isEmpty()) return;
+        mcc$generated.removeIf(e -> {
+            var m = e.mcc$modern();
+            return m == null || m.isRemoved() || m.isAddedToLevel();
+        });
+    }
     private long mcc$entityListKey = Long.MIN_VALUE;
     private List<TileEntity> mcc$tileList;
     private long mcc$tileListKey = Long.MIN_VALUE;
@@ -409,8 +420,19 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public static List<Entity> mcc$get$loadedEntityList(World w) {
         Level live = w.mcc$liveLevel();
+        if (live == null && w.level instanceof ServerLevel) {
+            // a generator thread (the world is a generation region here, which must not reach the live level's entity sections): 1.12 generated
+            // and decorated on the server thread with the live list in hand, and mods cap what they spawn while generating by its size (The
+            // Betweenlands' chunk-time mob spawning stops at its hard entity limit). The list the server thread built last stands for it.
+            // plus what generators spawned since: those sit in proto chunks the live level does not hold yet (1.12 listed them at once)
+            List<Entity> published = w.mcc$entityList;
+            List<Entity> out = published != null ? new ArrayList<>(published) : new ArrayList<>();
+            out.addAll(w.mcc$generated);
+            return out;
+        }
         long key = mcc$tickKey(live);
         if (key != Long.MIN_VALUE && w.mcc$entityList != null && w.mcc$entityListKey == key) return w.mcc$entityList;
+        w.mcc$pruneGenerated();
         List<Entity> out = new ArrayList<>();
         if (live instanceof ServerLevel s) {
             // only the server thread may walk the entity storage (a mod's worker or a generation thread on the live view raced its adds and removes)
@@ -1311,6 +1333,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public void notifyLightSet(BlockPos pos) {
+        for (IWorldEventListener l : mcc$listeners()) l.notifyLightSet(pos);
     }
 
     public boolean checkLight(BlockPos pos) {
@@ -1380,6 +1403,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /** Client: the sections in the range are rebuilt. The server has nothing to redraw. */
     public void markBlockRangeForRenderUpdate(int x1, int y1, int z1, int x2, int y2, int z2) {
+        for (IWorldEventListener l : mcc$listeners()) l.markBlockRangeForRenderUpdate(x1, y1, z1, x2, y2, z2);
         if (!isRemote || level == null) return;
         org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldClient1122.markRenderRange( x1, y1, z1, x2, y2, z2);
     }
@@ -1479,6 +1503,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public void sendBlockBreakProgress(int breakerId, BlockPos pos, int progress) {
+        for (IWorldEventListener l : mcc$listeners()) l.sendBlockBreakProgress(breakerId, pos, progress);
         Level live = mcc$liveLevel();
         if (live != null) live.destroyBlockProgress(breakerId, modern(pos), progress);
     }
@@ -1705,7 +1730,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         }
         boolean added = acc().addFreshEntity(modern);
         org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(added ? org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_SPAWNED : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_REJECTED);
-        if (added && acc() instanceof net.minecraft.server.level.WorldGenRegion) rememberGenerated(modern);
+        if (added && acc() instanceof net.minecraft.server.level.WorldGenRegion) {
+            rememberGenerated(modern);
+            if (mcc$generated.size() < LOADED_ENTITY_CAPACITY_LIMIT) mcc$generated.add(entity);
+        }
         return added;
     }
 
@@ -2070,6 +2098,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public void playSound(EntityPlayer player, double x, double y, double z, SoundEvent sound, SoundCategory category, float volume, float pitch) {
+        for (IWorldEventListener l : mcc$listeners()) l.playSoundToAllNearExcept(player, sound, category, x, y, z, volume, pitch);
         Level live = mcc$liveLevel();
         var s = modernSound(sound);
         if (live == null || s == null) return;
@@ -2086,6 +2115,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public void playRecord(BlockPos pos, SoundEvent sound) {
+        for (IWorldEventListener l : mcc$listeners()) l.playRecord(sound, pos);
     }
 
     /** Level event ids are the same as 1.12's; the block-break event's data is a block state id, translated. */
@@ -2147,6 +2177,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public void playBroadcastSound(int id, BlockPos pos, int data) {
+        for (IWorldEventListener l : mcc$listeners()) l.broadcastSound(id, pos, data);
         Level live = mcc$liveLevel();
         if (live != null) live.globalLevelEvent(id, modern(pos), data);
     }

@@ -75,7 +75,7 @@ public final class RoundCompat {
 
     /** {@code BuiltInRegistries.PAINTING_VARIANT}: a data registry in 1.21.1 (no static field); read before a world exists, the view asks the registry on each call. */
     public static net.minecraft.core.DefaultedRegistry<?> paintingVariants() {
-        return defaultedView(() -> MigrateContext.registries().registryOrThrow(net.minecraft.core.registries.Registries.PAINTING_VARIANT),
+        return defaultedView(() -> MigrateContext.registryOrVanilla(net.minecraft.core.registries.Registries.PAINTING_VARIANT),
                 net.minecraft.core.registries.Registries.PAINTING_VARIANT, "kebab");
     }
 
@@ -94,8 +94,13 @@ public final class RoundCompat {
                             default -> "registry view " + key.location();
                         };
                     }
+                    net.minecraft.core.Registry<?> real = registry.get();
                     try {
-                        return method.invoke(registry.get(), args);
+                        if (method.getDeclaringClass().isInstance(real)) return method.invoke(real, args);
+                        // a plain registry (the vanilla entries before a world exists): the same method of Registry, with the default entry for an unknown id
+                        Object value = net.minecraft.core.Registry.class.getMethod(method.getName(), method.getParameterTypes()).invoke(real, args);
+                        if (value == null && method.getName().equals("get") && method.getReturnType() == Object.class) return real.get(def);
+                        return value;
                     } catch (java.lang.reflect.InvocationTargetException e) {
                         throw e.getCause();
                     }
@@ -214,32 +219,6 @@ public final class RoundCompat {
             out.put(h.id(), h.value());
         }
         return out;
-    }
-
-    /**
-     * {@code byType(type)} reached without its receiver: a mod's {@code @Invoker} of the private instance method {@code byType} (gone in 1.21.1) is
-     * turned into a static stand-in whose bridge drops the receiver (a recipe-manager accessor). The running game has one recipe
-     * manager per side: the server's when one runs, else the client level's (empty when neither exists).
-     */
-    @SuppressWarnings("rawtypes")
-    public static Map<ResourceLocation, net.minecraft.world.item.crafting.Recipe> byType(net.minecraft.world.item.crafting.RecipeType type) {
-        net.minecraft.world.item.crafting.RecipeManager manager = currentRecipeManager();
-        return manager == null ? new LinkedHashMap<>() : byType(manager, type);
-    }
-
-    private static net.minecraft.world.item.crafting.RecipeManager currentRecipeManager() {
-        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        if (server != null) return server.getRecipeManager();
-        if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) return ClientRecipes.manager();
-        return null;
-    }
-
-    /** The client level's recipe manager (separate class: a dedicated server never loads client classes). */
-    private static final class ClientRecipes {
-        static net.minecraft.world.item.crafting.RecipeManager manager() {
-            net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
-            return level == null ? null : level.getRecipeManager();
-        }
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -999,5 +978,96 @@ public final class RoundCompat {
             if (holder.isPresent()) out.put(LegacyEnchantments.legacy(holder.get()), (int) c.getShort("lvl"));
         }
         return out;
+    }
+
+    /** 1.20.1 {@code GravelBlock(Properties)}: 1.21.1 builds gravel as a {@code ColoredFallingBlock} with the dust colour 0xFF807C7B (arg: the properties, unused). */
+    public static net.minecraft.util.ColorRGBA gravelDust(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties) {
+        return new net.minecraft.util.ColorRGBA(-8356741);
+    }
+
+    /**
+     * 1.20.1 {@code WorldDimensions.dimensions()} returned the {@code Registry<LevelStem>}; 1.21.1 returns a {@code Map}. A frozen registry view of the map
+     * (get, getOptional, keySet, entrySet, size, containsKey, stream/iteration work as before; it is a copy, so changes to it do not reach the dimensions).
+     */
+    public static net.minecraft.core.Registry<net.minecraft.world.level.dimension.LevelStem> worldDimensions(net.minecraft.world.level.levelgen.WorldDimensions dimensions) {
+        net.minecraft.core.MappedRegistry<net.minecraft.world.level.dimension.LevelStem> view = new net.minecraft.core.MappedRegistry<>(
+                net.minecraft.core.registries.Registries.LEVEL_STEM, com.mojang.serialization.Lifecycle.stable());
+        for (Map.Entry<ResourceKey<net.minecraft.world.level.dimension.LevelStem>, net.minecraft.world.level.dimension.LevelStem> e : dimensions.dimensions().entrySet()) {
+            view.register(e.getKey(), e.getValue(), net.minecraft.core.RegistrationInfo.BUILT_IN);
+        }
+        view.freeze();
+        return view;
+    }
+
+    /** 1.20.1 {@code ForgeEventFactory.canEntityDespawn(Mob, ServerLevelAccessor)} returned the event's result; 1.21.1 posts a {@code MobDespawnEvent} inside {@code checkMobDespawn}. */
+    public static legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result canEntityDespawn(net.minecraft.world.entity.Mob mob, net.minecraft.world.level.ServerLevelAccessor level) {
+        net.neoforged.neoforge.event.entity.living.MobDespawnEvent event = new net.neoforged.neoforge.event.entity.living.MobDespawnEvent(mob, level);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
+        return switch (event.getResult()) {
+            case ALLOW -> legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result.ALLOW;
+            case DENY -> legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result.DENY;
+            default -> legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result.DEFAULT;
+        };
+    }
+
+    /** The executor argument 1.20.1 passed to {@code ChunkGenerator.fillFromNoise}, which 1.21.1 dropped: the game's background executor (arg: the generator, unused). */
+    public static java.util.concurrent.Executor backgroundExecutor(Object generator) {
+        return net.minecraft.Util.backgroundExecutor();
+    }
+
+    /** 1.20.1 {@code AdvancementTab.getAdvancement()}: the tab's root advancement; 1.21.1 keeps the root as an {@code AdvancementNode}. */
+    public static net.minecraft.advancements.AdvancementHolder tabAdvancement(net.minecraft.client.gui.screens.advancements.AdvancementTab tab) {
+        return tab.getRootNode().holder();
+    }
+
+    private static volatile java.lang.reflect.Field widgetNode;
+
+    /** 1.20.1 field {@code AdvancementWidget.advancement}: 1.21.1 keeps the advancement node in the private field {@code advancementNode}. */
+    public static net.minecraft.advancements.AdvancementHolder widgetAdvancement(net.minecraft.client.gui.screens.advancements.AdvancementWidget widget) {
+        try {
+            java.lang.reflect.Field f = widgetNode;
+            if (f == null) {
+                f = net.minecraft.client.gui.screens.advancements.AdvancementWidget.class.getDeclaredField("advancementNode");
+                f.setAccessible(true);
+                widgetNode = f;
+            }
+            return ((net.minecraft.advancements.AdvancementNode) f.get(widget)).holder();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("AdvancementWidget has no advancement node field", e);
+        }
+    }
+
+    private static volatile java.lang.reflect.Field bucketType;
+
+    /** Forge 1.20.1 {@code MobBucketItem.getFishType()} (protected hook); 1.21.1 keeps the entity type in the private field {@code type}. */
+    public static net.minecraft.world.entity.EntityType<?> fishType(net.minecraft.world.item.MobBucketItem item) {
+        if (item instanceof LegacyMobBucketItem legacy) return legacy.getFishType();
+        try {
+            java.lang.reflect.Field f = bucketType;
+            if (f == null) {
+                f = net.minecraft.world.item.MobBucketItem.class.getDeclaredField("type");
+                f.setAccessible(true);
+                bucketType = f;
+            }
+            return (net.minecraft.world.entity.EntityType<?>) f.get(item);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("MobBucketItem has no entity type field", e);
+        }
+    }
+
+    /** A legacy {@code String} resource id ({@code mod:folder/}) as the {@code ResourceLocation} 1.21.1 libraries ask for (Citadel's book text folder). */
+    public static net.minecraft.resources.ResourceLocation locationOf(String id) {
+        return net.minecraft.resources.ResourceLocation.parse(id);
+    }
+
+    /** {@code new DragonFireball(level, owner, ax, ay, az)}: 1.21.1 takes the movement as one vector. */
+    public static net.minecraft.world.entity.projectile.DragonFireball newDragonFireball(net.minecraft.world.level.Level level, net.minecraft.world.entity.LivingEntity owner,
+            double x, double y, double z) {
+        return new net.minecraft.world.entity.projectile.DragonFireball(level, owner, new net.minecraft.world.phys.Vec3(x, y, z));
+    }
+
+    /** The empty tag a bridged {@code save(CompoundTag)} override fills (see mc-bridges.tsv, MobEffectInstance.save). */
+    public static net.minecraft.nbt.CompoundTag emptyTag(Object ignored) {
+        return new net.minecraft.nbt.CompoundTag();
     }
 }

@@ -49,4 +49,12 @@ class StandInsTest {
                 """;
         assertEquals(List.of("thaumaturge", "neoforge"), StandIns.dependencyIds(toml));
     }
+
+    @Test
+    void tableHeadersWithATrailingCommentCount() {
+        // the template mods.toml (Citadel 2.7.1 ships it as is): "[[mods]] #mandatory"
+        String toml = "[[mods]] #mandatory\nmodId = \"citadel\" #mandatory\n[[dependencies.citadel]] #optional\nmodId = \"neoforge\"\n";
+        assertEquals(List.of("citadel"), StandIns.declaredModIds(toml));
+        assertEquals(List.of("neoforge"), StandIns.dependencyIds(toml));
+    }
 }

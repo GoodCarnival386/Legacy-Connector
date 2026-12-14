@@ -60,16 +60,6 @@ public final class CitadelCompat {
         }
     }
 
-    /** {@code PacketBufferUtils.writeItemStack(buf, stack)} (gone in 2.7): the item stack as 1.20.1's {@code FriendlyByteBuf.writeItem} wrote it. */
-    public static void writeItemStack(ByteBuf buf, ItemStack stack) {
-        MiscCompat.writeItem(buf instanceof FriendlyByteBuf f ? f : new FriendlyByteBuf(buf), stack);
-    }
-
-    /** {@code PacketBufferUtils.readItemStack(buf)} (gone in 2.7). */
-    public static ItemStack readItemStack(ByteBuf buf) {
-        return MiscCompat.readItem(buf instanceof FriendlyByteBuf f ? f : new FriendlyByteBuf(buf));
-    }
-
     /**
      * Citadel 1.20.1's {@code CustomArmorMaterial} (gone in 2.7): an armour material from its numbers, the base class of mods' own materials (1.21.1
      * builds the registered material from it, {@link ArmorCompat}). Durability is the same for every piece, protection is indexed by the piece, and a
@@ -138,5 +128,31 @@ public final class CitadelCompat {
         public float getKnockbackResistance() {
             return knockbackResistance;
         }
+    }
+    // ------------------------------------------------------------------ Citadel.sendMSGToAll / sendMSGToServer, PacketBufferUtils item stacks
+
+    /** {@code Citadel.sendMSGToAll(msg)} of Citadel 2.6: 2.7 messages are payloads, sent to every player. */
+    public static void sendMSGToAll(Object message) {
+        if (message instanceof net.minecraft.network.protocol.common.custom.CustomPacketPayload payload) net.neoforged.neoforge.network.PacketDistributor.sendToAllPlayers(payload);
+    }
+
+    /** {@code Citadel.sendMSGToServer(msg)} of Citadel 2.6 (client to server). */
+    public static void sendMSGToServer(Object message) {
+        if (message instanceof net.minecraft.network.protocol.common.custom.CustomPacketPayload payload) net.neoforged.neoforge.network.PacketDistributor.sendToServer(payload);
+    }
+
+    /** {@code PacketBufferUtils.readItemStack(ByteBuf)}: the optional stack codec, over a registry-aware view of the buffer. */
+    public static net.minecraft.world.item.ItemStack readItemStack(io.netty.buffer.ByteBuf buf) {
+        return net.minecraft.world.item.ItemStack.OPTIONAL_STREAM_CODEC.decode(registryBuf(buf));
+    }
+
+    /** {@code PacketBufferUtils.writeItemStack(ByteBuf, ItemStack)}. */
+    public static void writeItemStack(io.netty.buffer.ByteBuf buf, net.minecraft.world.item.ItemStack stack) {
+        net.minecraft.world.item.ItemStack.OPTIONAL_STREAM_CODEC.encode(registryBuf(buf), stack);
+    }
+
+    private static net.minecraft.network.RegistryFriendlyByteBuf registryBuf(io.netty.buffer.ByteBuf buf) {
+        if (buf instanceof net.minecraft.network.RegistryFriendlyByteBuf r) return r;
+        return new net.minecraft.network.RegistryFriendlyByteBuf(buf, MigrateContext.registries());
     }
 }

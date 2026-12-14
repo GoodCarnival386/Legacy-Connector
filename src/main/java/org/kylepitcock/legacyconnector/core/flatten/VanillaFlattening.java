@@ -402,6 +402,37 @@ public final class VanillaFlattening {
         }
     }
 
+    /** Number of times the data fixers ran for an item (tests: 40000 damage values of one item must not run them 40000 times). */
+    static int fixerRuns;
+
+    /** Per item name: 0 = damage never changes the upgraded item, 1 = the flattening table lists damages, 2 = spawn egg (damage is the entity id). */
+    private static final Map<String, Integer> DAMAGE_KIND = new HashMap<>();
+
+    /**
+     * The damage value that stands for {@code meta} when the 1.7.10 item is upgraded. The upgrade chain (from data version 1343) reads Damage in
+     * exactly these places that can change the item: {@code ItemStackTheFlatteningFix.updateItem} (ids in its table, damages 0..15 in 1.21.1; an
+     * unlisted damage answers like damage 0 there), {@code BedItemColorFix} (bed, damage 0), {@code ItemPotionFix} (only changes the id of a potion that already
+     * has a tag, which a bare 1.7.10 stack lacks) and {@code ItemSpawnEggFix} (spawn egg: the damage is the entity). Every other id ignores the damage, so a mod that builds
+     * a stack for every damage 0..32766 (Caveworld's SubItemHelper, per item without creative subtypes) costs one lookup per id, not one
+     * fixer run per value.
+     */
+    static synchronized int canonicalDamage(String name, int meta) {
+        if (meta <= 0) return 0;
+        int kind = DAMAGE_KIND.computeIfAbsent(name, n -> {
+            if (n.equals("minecraft:spawn_egg")) return 2;
+            for (int d = 0; d < 2; d++) if (net.minecraft.util.datafix.fixes.ItemStackTheFlatteningFix.updateItem(n, d) != null) return 1;
+            return 0;
+        });
+        return switch (kind) {
+            case 0 -> 0;
+            case 1 -> Math.min(meta, FLATTENING_DAMAGES); // damages above the table's largest (15) all answer like an unlisted one
+            default -> meta & 255; // the spawn egg: ItemSpawnEggFix reads damage & 255 as the entity id
+        };
+    }
+
+    /** One above the largest damage of the game's flattening table; checked against the table by the unit test. */
+    static final int FLATTENING_DAMAGES = 64;
+
     /** Modern item for a legacy vanilla item (or block-item) name and metadata/damage. */
     public static synchronized Item item(String legacyName, int meta) {
         String name = modernised(legacyName);
@@ -418,6 +449,7 @@ public final class VanillaFlattening {
                 stack.putString("id", name);
                 stack.putByte("Count", (byte) 1);
                 stack.putShort("Damage", (short) meta);
+                fixerRuns++;
                 Dynamic<Tag> out = DataFixers.getDataFixer().update(References.ITEM_STACK, new Dynamic<>(NbtOps.INSTANCE, stack), LEGACY_ITEM_VERSION, dataVersion());
                 id = out.get("id").asString("minecraft:air");
                 FIXED_IDS.put(fixedKey, id);
@@ -435,21 +467,6 @@ public final class VanillaFlattening {
         }
         ITEMS.put(fixedKey, result);
         return result;
-    }
-
-    /**
-     * The damage value that names the same modern item as {@code meta}: {@code meta} itself when the 1.13 flattening table has an entry of
-     * its own for it ({@code wool} 3 is {@code light_blue_wool}), else 0. From the 1.12.2 data version on, the flattening is the only fix
-     * whose item id depends on the damage (the later ones move it into the stack's data), so every other damage gives the item of damage 0.
-     * Without this each damage value of a vanilla item was its own trip through the data fixers (about a millisecond): a mod that lists an
-     * item's subtypes by trying every damage value (Caveworld's {@code SubItemHelper} on a dedicated server, 32767 per item) held the
-     * server's start for hours, and the per-damage cache grew without bound.
-     */
-    static int canonicalDamage(String name, int meta) {
-        if (meta == 0) return 0;
-        String flattened = net.minecraft.util.datafix.fixes.ItemStackTheFlatteningFix.updateItem(name, meta);
-        if (flattened == null) return 0; // not a flattened id: the damage stays damage
-        return flattened.equals(net.minecraft.util.datafix.fixes.ItemStackTheFlatteningFix.updateItem(name, 0)) ? 0 : meta;
     }
 
     /**

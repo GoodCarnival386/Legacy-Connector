@@ -204,6 +204,13 @@ public final class CraftingHelper {
         return conditionCodec(s);
     }
 
+    /** {@code getItem(name, disallowsAirInRecipe)}: the item of a recipe's item name; an unknown name (or air, when not allowed) is a syntax error. */
+    public static Item getItem(String itemName, boolean disallowsAirInRecipe) {
+        Item item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(itemName)).orElseThrow(() -> new JsonSyntaxException("Unknown item '" + itemName + "'"));
+        if (disallowsAirInRecipe && item == Items.AIR) throw new JsonSyntaxException("Invalid item: " + itemName);
+        return item;
+    }
+
     /** A 1.20.1 item stack object: {@code {"item": "ns:id", "count": 2, "nbt": {..} or "{snbt}"}}. */
     public static ItemStack getItemStack(JsonObject json, boolean readNBT) {
         return getItemStack(json, readNBT, false);

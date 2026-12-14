@@ -40,6 +40,7 @@ public final class Mc1201Migration {
     private static final String CONTEXT = Mc1201Tables.HELPER_PACKAGE + "MigrateContext";
     private static final String PROVIDER = "net/minecraft/core/HolderLookup$Provider";
     private static final String HOLDER = "net/minecraft/core/Holder";
+    private static final String RECIPE = "net/minecraft/world/item/crafting/Recipe";
     private static final String ABSTRACT_WIDGET = "net/minecraft/client/gui/components/AbstractWidget";
     private static final String LEGACY_WIDGET_NARRATION = "updateNarration";
     private static final String MODERN_WIDGET_NARRATION = "updateWidgetNarration";
@@ -123,19 +124,16 @@ public final class Mc1201Migration {
         // calls to methods 1.21.1 made protected, on objects that are not the caller's own class
         c.calls += ProtectedCalls1201.apply(node, h);
         c.current = null;
+        addBridges(node, h, t, c);
         if ((node.access & Opcodes.ACC_INTERFACE) == 0) {
-            addBridges(node, h, t, c);
             addPackLocation(node, h, c);
             addScreenBackgroundGate(node, c);
             addRecipeSerializerCodecs(node, c);
             addTriggerCodec(node, c);
             addInstanceValidate(node, c);
+            addContainerItems(node, c);
             addConditionCodec(node, c);
             addSerializerCodec(node, c);
-        } else {
-            // a mod interface that extends a vanilla type and gives the old method a default body (a recipe interface's getResultItem(RegistryAccess) answering
-            // EMPTY) gets the 1.21.1-shaped default too: classes that only inherit the default declare neither, and 1.21.1 callers hit AbstractMethodError
-            addInterfaceBridges(node, h, t, c);
         }
         return c;
     }
@@ -249,6 +247,37 @@ public final class Mc1201Migration {
         m.maxLocals = 1;
         node.methods.add(m);
         c.bridges++;
+    }
+
+    /**
+     * 1.21.1's {@code BaseContainerBlockEntity} has two abstract methods 1.20.1's lacked, {@code getItems()} and {@code setItems(NonNullList)} (the base class now
+     * reads and writes the stack list for item components). A block entity that extends it directly and implements {@code Container} itself gets both, answered
+     * by {@code ContainerItemsCompat} through the mod's own {@code getContainerSize/getItem/setItem}.
+     */
+    private static void addContainerItems(ClassNode node, Counts c) {
+        if (!"net/minecraft/world/level/block/entity/BaseContainerBlockEntity".equals(node.superName)) return;
+        String helper = Mc1201Tables.HELPER_PACKAGE + "ContainerItemsCompat";
+        if (declared(node, "getItems", "()Lnet/minecraft/core/NonNullList;") == null) {
+            MethodNode m = new MethodNode(Opcodes.ACC_PROTECTED, "getItems", "()Lnet/minecraft/core/NonNullList;", null, null);
+            m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, helper, "items", "(Ljava/lang/Object;)Lnet/minecraft/core/NonNullList;", false));
+            m.instructions.add(new InsnNode(Opcodes.ARETURN));
+            m.maxStack = 1;
+            m.maxLocals = 1;
+            node.methods.add(m);
+            c.bridges++;
+        }
+        if (declared(node, "setItems", "(Lnet/minecraft/core/NonNullList;)V") == null) {
+            MethodNode m = new MethodNode(Opcodes.ACC_PROTECTED, "setItems", "(Lnet/minecraft/core/NonNullList;)V", null, null);
+            m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, helper, "setItems", "(Ljava/lang/Object;Lnet/minecraft/core/NonNullList;)V", false));
+            m.instructions.add(new InsnNode(Opcodes.RETURN));
+            m.maxStack = 2;
+            m.maxLocals = 2;
+            node.methods.add(m);
+            c.bridges++;
+        }
     }
 
     /** A class that implements {@code CriterionTriggerInstance} itself (not through {@code AbstractCriterionTriggerInstance}) lacks 1.21.1's abstract {@code validate(CriterionValidator)}: nothing to validate. */
@@ -629,6 +658,8 @@ public final class Mc1201Migration {
         while (declared(node, draw, hook.desc) != null) draw += "$";
         render.name = originalHook;
         hook.name = draw;
+        // The old render() was final (Patchouli's GuiButtonBook); it is the renderWidget hook now and its subclasses override that (GuiButtonBookEye).
+        render.access &= ~Opcodes.ACC_FINAL;
         for (MethodNode method : node.methods) {
             if (method.instructions == null) continue;
             for (AbstractInsnNode in : method.instructions) {
@@ -673,18 +704,40 @@ public final class Mc1201Migration {
         return true;
     }
 
-    /** {@code INVOKESTATIC E.values()} followed by {@code ARRAYLENGTH, NEWARRAY int}: the size of a compiler-made switch map ($SwitchMap$ / $SWITCH_TABLE$). */
-    static boolean switchMapSize(MethodInsnNode call) {
-        if (call.getOpcode() != Opcodes.INVOKESTATIC || !call.name.equals("values") || !call.desc.equals("()[L" + call.owner + ";")) return false;
-        AbstractInsnNode length = real(call.getNext());
-        if (length == null || length.getOpcode() != Opcodes.ARRAYLENGTH) return false;
-        AbstractInsnNode array = real(length.getNext());
-        return array instanceof org.objectweb.asm.tree.IntInsnNode n && n.getOpcode() == Opcodes.NEWARRAY && n.operand == Opcodes.T_INT;
+    private static AbstractInsnNode nextOpcode(AbstractInsnNode instruction) {
+        AbstractInsnNode next = instruction.getNext();
+        while (next != null && next.getOpcode() < 0) next = next.getNext();
+        return next;
     }
 
-    private static AbstractInsnNode real(AbstractInsnNode in) {
-        while (in != null && in.getOpcode() < 0) in = in.getNext();   // labels, line numbers, frames
-        return in;
+    private static boolean sizesEquipmentSlotSwitchTable(MethodNode method, MethodInsnNode call) {
+        if (call.getOpcode() != Opcodes.INVOKESTATIC || !call.owner.equals("net/minecraft/world/entity/EquipmentSlot")
+                || !call.name.equals("values") || !call.desc.equals("()[Lnet/minecraft/world/entity/EquipmentSlot;")) return false;
+        AbstractInsnNode length = nextOpcode(call);
+        if (length == null || length.getOpcode() != Opcodes.ARRAYLENGTH) return false;
+        if (!(nextOpcode(length) instanceof org.objectweb.asm.tree.IntInsnNode allocation)
+                || allocation.getOpcode() != Opcodes.NEWARRAY || allocation.operand != Opcodes.T_INT) return false;
+        // Switch tables are indexed by the runtime ordinal, including slots added since 1.20.1.
+        return method.name.startsWith("$SWITCH_TABLE$") // ECJ initializes its table lazily.
+                || (method.name.equals("<clinit>") && nextOpcode(allocation) instanceof FieldInsnNode field
+                        && field.getOpcode() == Opcodes.PUTSTATIC && field.name.startsWith("$SwitchMap$") && field.desc.equals("[I"));
+    }
+
+    /**
+     * {@code INVOKESTATIC E.values()} followed by {@code ARRAYLENGTH, NEWARRAY int} in a compiler-made switch map ({@code <clinit>} storing a
+     * {@code $SwitchMap$} field, ECJ's {@code $SWITCH_TABLE$} method), for any enum: the values() rows that narrow other enums to their 1.20.1 constants
+     * (ArmorItem.Type) must not shrink a table indexed by the runtime ordinal ({@link #sizesEquipmentSlotSwitchTable} does the same for EquipmentSlot).
+     * A mod's own per-constant table outside a switch map keeps the legacy size.
+     */
+    static boolean switchMapSize(MethodNode method, MethodInsnNode call) {
+        if (call.getOpcode() != Opcodes.INVOKESTATIC || !call.name.equals("values") || !call.desc.equals("()[L" + call.owner + ";")) return false;
+        AbstractInsnNode length = nextOpcode(call);
+        if (length == null || length.getOpcode() != Opcodes.ARRAYLENGTH) return false;
+        if (!(nextOpcode(length) instanceof org.objectweb.asm.tree.IntInsnNode allocation)
+                || allocation.getOpcode() != Opcodes.NEWARRAY || allocation.operand != Opcodes.T_INT) return false;
+        return method.name.startsWith("$SWITCH_TABLE$")
+                || (method.name.equals("<clinit>") && nextOpcode(allocation) instanceof FieldInsnNode field
+                        && field.getOpcode() == Opcodes.PUTSTATIC && field.name.startsWith("$SwitchMap$") && field.desc.equals("[I"));
     }
 
     private static void rewriteBody(MethodNode m, Mc1201Hierarchy h, Mc1201Tables t, Counts c) {
@@ -695,6 +748,7 @@ public final class Mc1201Migration {
             if (in instanceof TypeInsnNode ti && ti.getOpcode() == Opcodes.NEW) {
                 news.push(ti);
             } else if (in instanceof MethodInsnNode call) {
+                if (sizesEquipmentSlotSwitchTable(m, call)) continue;
                 if (rewriteSelectionListPosition(call, h)) {
                     c.selectionListPositionCalls++;
                 }
@@ -738,9 +792,9 @@ public final class Mc1201Migration {
                     }
                 } else if (call.owner.startsWith("[")) {
                     // array clone and friends
-                } else if (switchMapSize(call)) {
+                } else if (switchMapSize(m, call)) {
                     // an enum switch's ordinal table (new int[E.values().length]) must cover every constant of the running game, so a values() row that
-                    // narrows the constants to the legacy set (EquipmentSlot) is not applied here
+                    // narrows the constants to the legacy set (ArmorItem.Type) is not applied here
                 } else if (redirectMarked(m, call, h, t, c.current)) {
                     c.calls++;
                 } else if (addProvider(m, call, h, t)) {
@@ -820,7 +874,9 @@ public final class Mc1201Migration {
     /** Classes of 1.20.1 that are interfaces in 1.21.1 (DataResult: Datafixer Upper 6 to 8): static calls need an interface method reference. */
     static final java.util.Set<String> CLASSES_THAT_BECAME_INTERFACES = java.util.Set.of("com/mojang/serialization/DataResult", "net/minecraft/client/renderer/texture/atlas/SpriteResourceLoader");
 
-    private static final java.util.Set<String> CLASSES_THAT_WERE_INTERFACES = java.util.Set.of("software/bernie/geckolib/cache/object/GeoBone");
+    private static final java.util.Set<String> CLASSES_THAT_WERE_INTERFACES = java.util.Set.of("software/bernie/geckolib/cache/object/GeoBone", "software/bernie/geckolib/core/animatable/model/CoreGeoBone",
+            "software/bernie/geckolib/model/GeoModel", "software/bernie/geckolib/core/animatable/model/CoreGeoModel",
+            "software/bernie/geckolib/cache/object/BakedGeoModel", "software/bernie/geckolib/core/animatable/model/CoreBakedGeoModel");
 
     /**
      * A lambda or method reference for a library functional interface whose method changed its parameters (Architectury's {@code ClientGuiEvent.RenderHud}:
@@ -984,6 +1040,12 @@ public final class Mc1201Migration {
             int tag = hd.getTag();
             // H_INVOKEINTERFACE (9) counts too: Recipe::getId, ItemStack-like interface references are handles of an interface method
             if (tag < Opcodes.H_INVOKEVIRTUAL || tag > Opcodes.H_INVOKEINTERFACE || hd.getOwner().startsWith("[")) continue;
+            if (tag == Opcodes.H_INVOKEINTERFACE && CLASSES_THAT_WERE_INTERFACES.contains(hd.getOwner())) {
+                // CoreGeoBone::resetStateChanges: the method reference of an interface that is a class now (a REF_invokeInterface handle on a class fails with "should be CONSTANT_MethodRef")
+                d.bsmArgs[i] = hd = new org.objectweb.asm.Handle(Opcodes.H_INVOKEVIRTUAL, hd.getOwner(), hd.getName(), hd.getDesc(), false);
+                c.calls++;
+                tag = hd.getTag();
+            }
             if (CLASSES_THAT_BECAME_INTERFACES.contains(hd.getOwner()) && !hd.isInterface()) {
                 // DataResult::success: a static method reference to a class that is an interface now
                 d.bsmArgs[i] = hd = new org.objectweb.asm.Handle(tag == Opcodes.H_INVOKEVIRTUAL ? Opcodes.H_INVOKEINTERFACE : tag, hd.getOwner(), hd.getName(), hd.getDesc(), true);
@@ -1010,10 +1072,11 @@ public final class Mc1201Migration {
                         && h.declaredIn(hd.getOwner(), hd.getName(), hd.getDesc()) != Origin.MOD) {
                     d.bsmArgs[i] = new org.objectweb.asm.Handle(tag, hd.getOwner(), rule.helperName(), hd.getDesc(), hd.isInterface());
                     c.calls++;
-                } else if (rule.helperDesc() != null && !rule.helperName().equals("-") && c.current != null && !special
-                        && !(tag != Opcodes.H_INVOKESTATIC && !ctor && h.declaredIn(hd.getOwner(), hd.getName(), hd.getDesc()) == Origin.MOD)) {
-                    // an in-place row that changes the descriptor (FriendlyByteBuf::writeNbt takes a Tag now): the handle cannot carry the new
-                    // descriptor (the lambda's shape is the old one), so it goes to a generated method whose call the row then rewrites
+                } else if (rule.helperDesc() != null && c.current != null && !ctor && !special
+                        && Type.getReturnType(rule.helperDesc()).equals(Type.getReturnType(hd.getDesc())) && !(tag != Opcodes.H_INVOKESTATIC
+                        && h.declaredIn(hd.getOwner(), hd.getName(), hd.getDesc()) == Origin.MOD)) {
+                    // the renamed method also changed its descriptor (FriendlyByteBuf::writeNbt takes a Tag now): the reference goes through a generated method
+                    // with the old shape, whose call the rule rewrites like a direct call (not for super::m: a static method cannot make that super call)
                     d.bsmArgs[i] = trampoline(c, hd, tag);
                     c.calls++;
                 }
@@ -1149,14 +1212,27 @@ public final class Mc1201Migration {
         if (call.getOpcode() != Opcodes.INVOKESTATIC && !special && call.owner.startsWith("net/minecraft/client/") && hd.startsWith("(L" + rule.owner() + ";")) {
             castClientReceiver(m, call, rule.owner());
         }
-        MethodInsnNode helperCall = new MethodInsnNode(Opcodes.INVOKESTATIC, rule.helper(), rule.helperName(), hd, false);
-        m.instructions.set(call, helperCall);
-        if (helperReturn.getSort() == Type.OBJECT && helperReturn.getInternalName().equals("java/lang/Object") && oldReturn.getSort() == Type.OBJECT
-                && !oldReturn.getInternalName().equals("java/lang/Object")) {
-            // a helper that cannot name a library type (the layer does not compile against the library) answers Object: the caller keeps the old type
-            m.instructions.insert(helperCall, new TypeInsnNode(Opcodes.CHECKCAST, oldReturn.getInternalName()));
+        if (call.getOpcode() != Opcodes.INVOKESTATIC && hd.startsWith("(Ljava/lang/Object;") && call.desc.startsWith("()")) dropReceiverCast(m, call);
+        MethodInsnNode replaced = new MethodInsnNode(Opcodes.INVOKESTATIC, rule.helper(), rule.helperName(), hd, false);
+        m.instructions.set(call, replaced);
+        // a helper that cannot name the library type it returns (the layer does not compile against it) answers Object: the caller gets its own type back
+        if (helperReturn.getSort() == Type.OBJECT && helperReturn.getInternalName().equals("java/lang/Object")
+                && oldReturn.getSort() == Type.OBJECT && !oldReturn.getInternalName().equals("java/lang/Object")) {
+            m.instructions.insert(replaced, new TypeInsnNode(Opcodes.CHECKCAST, oldReturn.getInternalName()));
         }
         return true;
+    }
+
+    /**
+     * A helper that takes the receiver as Object makes the receiver's own type unnecessary: {@code ((SomeAccessor) Minecraft.getInstance()).getX()}
+     * with a row for {@code SomeAccessor.getX} keeps its {@code CHECKCAST SomeAccessor} otherwise, and the JVM links that class when the cast runs
+     * (NoClassDefFoundError when the library class is absent, as Better Combat's mixin accessor is: a mixin interface is never loadable). The cast in
+     * front of a call without arguments (the receiver is the top of the stack) is dropped.
+     */
+    private static void dropReceiverCast(MethodNode m, MethodInsnNode call) {
+        AbstractInsnNode prev = call.getPrevious();
+        while (prev != null && prev.getOpcode() < 0) prev = prev.getPrevious();
+        if (prev instanceof TypeInsnNode cast && cast.getOpcode() == Opcodes.CHECKCAST && cast.desc.equals(call.owner)) m.instructions.remove(cast);
     }
 
     /**
@@ -1414,7 +1490,11 @@ public final class Mc1201Migration {
     // ------------------------------------------------------------------ bridge methods
 
     private static void addBridges(ClassNode node, Mc1201Hierarchy h, Mc1201Tables t, Counts c) {
+        boolean isInterface = (node.access & Opcodes.ACC_INTERFACE) != 0;
         for (Bridge b : t.bridges) {
+            // A legacy recipe interface can supply the implementation to recipes in other jars.
+            // Bridge the default on its declaring interface so those recipes inherit it normally.
+            if (isInterface && !b.owner().equals(RECIPE)) continue;
             if (isMobFinalizeSpawnBridge(b)
                     && (h.isSubclassOf(node.name, b.owner()) || h.reachesUnknown(node.name))
                     && h.hasNonSyntheticModDeclaration(node.name, b.newName(), b.newDesc())) {
@@ -1427,6 +1507,7 @@ public final class Mc1201Migration {
             }
             MethodNode old = declared(node, b.oldName(), b.oldDesc());
             if (old == null || (old.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT)) != 0) continue;
+            if (isInterface && ((old.access & Opcodes.ACC_PUBLIC) == 0 || !h.isSubclassOf(node.name, RECIPE))) continue;
             if (b.ret() != null && (b.ret().startsWith("mark:") || b.ret().startsWith("self:"))) {
                 if (!h.isSubclassOf(node.name, b.owner()) && !h.reachesUnknown(node.name)) continue;
                 viaInterface(node, old, b);
@@ -1438,27 +1519,15 @@ public final class Mc1201Migration {
             // a row of a nearer owner for the same old method wins (Mob.getLootTable is final in 1.21.1: a Mob subclass bridges getDefaultLootTable instead)
             if (moreSpecificBridge(node, h, t, b)) continue;
             // a mod ancestor that already declares the 1.21.1-shaped method (same signature in both versions: inventoryTick) keeps running: the bridge calls it first
-            boolean callSuper = h.declaredIn(node.superName, b.newName(), b.newDesc()) == Origin.MOD;
+            // Not when an ancestor declares the old method too: its 1.21.1-shaped method is then the bridge generated for it, which dispatches
+            // back into this class's old override (the override's own super call already runs the ancestor's code), so every line a
+            // tooltip or similar collector method adds came out twice.
+            boolean callSuper = !isInterface && h.declaredInLegacyJars(node.superName, b.newName(), b.newDesc()) == Origin.MOD
+                    && h.declaredIn(node.superName, b.oldName(), b.oldDesc()) != Origin.MOD;
             MethodNode bridge = bridge(node, old, b, callSuper);
             if (bridge == null) continue;
-            if (t.superCallNeedsMark(b.oldName(), b.oldDesc())
-                    && !node.superName.startsWith("java/")) forwardMarkedSuper(node, bridge, b);   // Object, Enum, Record (tool tier enums, recipe records) never declare it
-            node.methods.add(bridge);
-            c.bridges++;
-        }
-    }
-
-    /** The plain bridge rows for an interface's default methods (see {@link #addBridges}; no mark/self rows, no super forwarding). */
-    private static void addInterfaceBridges(ClassNode node, Mc1201Hierarchy h, Mc1201Tables t, Counts c) {
-        for (Bridge b : t.bridges) {
-            if (b.ret() != null && (b.ret().startsWith("mark:") || b.ret().startsWith("self:"))) continue;
-            MethodNode old = declared(node, b.oldName(), b.oldDesc());
-            if (old == null || (old.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT | Opcodes.ACC_PRIVATE)) != 0) continue;
-            if (declared(node, b.newName(), b.newDesc()) != null) continue;
-            if (!h.isSubclassOf(node.name, b.owner())) continue;
-            if (moreSpecificBridge(node, h, t, b)) continue;
-            MethodNode bridge = bridge(node, old, b, false);
-            if (bridge == null) continue;
+            // Object, Enum, Record (tool tier enums, recipe records) never declare it
+            if (!isInterface && t.superCallNeedsMark(b.oldName(), b.oldDesc()) && !node.superName.startsWith("java/")) forwardMarkedSuper(node, bridge, b);
             node.methods.add(bridge);
             c.bridges++;
         }
@@ -1660,8 +1729,9 @@ public final class Mc1201Migration {
             stack += Math.max(newArgs[i].getSize(), oldArgs[p].getSize());
         }
         boolean priv = (old.access & Opcodes.ACC_PRIVATE) != 0;
-        boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
-        il.add(new MethodInsnNode(priv ? Opcodes.INVOKESPECIAL : itf ? Opcodes.INVOKEINTERFACE : Opcodes.INVOKEVIRTUAL, node.name, b.oldName(), b.oldDesc(), itf));
+        boolean isInterface = (node.access & Opcodes.ACC_INTERFACE) != 0;
+        int invoke = priv ? Opcodes.INVOKESPECIAL : (isInterface ? Opcodes.INVOKEINTERFACE : Opcodes.INVOKEVIRTUAL);
+        il.add(new MethodInsnNode(invoke, node.name, b.oldName(), b.oldDesc(), isInterface));
         Type oldRet = Type.getReturnType(b.oldDesc());
         Type newRet = Type.getReturnType(b.newDesc());
         if (b.ret() != null && b.ret().startsWith("arg:")) {

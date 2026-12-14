@@ -29,7 +29,7 @@ installed (the same idea as Connector Extras bridging Trinkets to Curios):
 | Hardcore Questing Mode quests (1.7.10) | **FTB Quests** | Automatic with FTB Quests installed: the legacy jar is not loaded and `config/hqm/quests.hqm` is converted at server start ([details](#hardcore-questing-mode-automatic-conversion)) |
 | Avaritiaddons extreme crafting (1.12.2) | **Re:Avaritia** | Extreme crafting recipes and content map to the native mod's |
 | MineTweaker 3 API (1.7.10, `minetweaker.*`) | **CraftTweaker** (native) | The MineTweaker 3 jar is not loaded while CraftTweaker is installed; add-ons' actions run through native CraftTweaker, ingredients and stacks convert, add-on commands appear under `/ct`. ZenScript is not run: native scripts use CraftTweaker's own language |
-| Thaumcraft 4 API (1.7.10, `thaumcraft.api`) | **Thaumaturge** | Optional provider mod built from your own Thaumcraft 4 jar (`examples/thaumaturge-tc4-api`): aspect queries and warp map to Thaumaturge, wand vis and the rest are logged as unmapped |
+| Thaumcraft 4 API (1.7.10, `thaumcraft.api`) | **Thaumaturge** | Optional provider mod (`examples/thaumaturge-tc4-api`) that takes the API and Thaumcraft 4's own classes from your Thaumcraft 4 jar in `mods/1.7.10/api/` (library mode: none of its content runs): add-on arcane, crucible and infusion recipes and item aspects become Thaumaturge recipes and aspect data, TC4 essentia tiles connect to Thaumaturge's essentia transport, wand vis maps to Thaumaturge wands, `ConfigItems`/`ConfigBlocks` stacks stand for Thaumaturge items from a role table; infusion enchantment recipes are not bridged (Thaumaturge has no counterpart). Server-tested only, not in a client |
 | Tinkers' Construct 1.7.10 add-on registrations (materials, smeltery, casting, alloys, fuels, part items) | **Modern Foundry** or **Neo Tinkers'** | The old mod is not run; what its add-ons register is written as data for the installed mod (details in the 1.7.10 table below) |
 
 | IC2 EU, BuildCraft MJ, Forge fluids, `IInventory` | NeoForge Energy / Fluid / Item capabilities (built in) | Always on: legacy tiles and items are capabilities by default (EU at `energy.fePerEu` = 4 FE, MJ at `energy.fePerMj` = 10 FE; `.in`/`.out` suffixes set each direction, 0 turns it off, see [Configuration](Configuration.md)). Details in [Addon-API](Addon-API.md#capabilities). |
@@ -51,7 +51,7 @@ links with 0 unresolved references and no synthesized classes.
 | Legacy mod | Native mod | What is bridged | Not bridged / unverified |
 |---|---|---|---|
 | MineTweaker 3 (`minetweaker.*`, mod id `MineTweaker3`) | CraftTweaker | `MineTweakerAPI.apply(IUndoableAction)` goes through CraftTweaker's action pipeline (outside a script run it applies directly, as the 1.12.2 bridge does); `IIngredient`, `IItemStack`, `IOreDictEntry`, `ILiquidStack`, `IngredientAny/Or/Stack`, `WeightedItemStack`, `MineTweakerMC` conversions in both directions; `MineTweakerAPI.server.addCommand/addMineTweakerCommand` and `MineTweakerImplementationAPI.addMineTweakerCommand` attach add-on commands as children of `/ct` (never replacing a native child); `registerClass`, `registerBracketHandler` and `registerRemover` are accepted and logged. The MineTweaker3 jar is skipped while CraftTweaker is installed. Toggle `bridges.minetweaker1710.enabled`. Code: shim `legacyconnector/v1_7_10/minetweaker`, runtime `compat/minetweaker/MineTweakerHost1710`, loader entries in `CompatLibraryBridges`. | ZenScript is not executed: MineTweaker 3 scripts (`recipes.addShaped`, `mods.*` bindings of ModTweaker2) are not translated to CraftTweaker 21's language, so those add-ons' script bindings do nothing; NBT `IData` accessors, `IBlock`, world and recipe-manager APIs are absent. Not run in a game. |
-| Thaumcraft 4 (`thaumcraft.api`) | Thaumaturge | Provider mod `examples/thaumaturge-tc4-api` (standalone build, API classes taken from your own TC4 jar): `getObjectAspects`/`generateTags` read Thaumaturge's item aspect index, warp calls map to `WarpHelper`, research keys resolve through `Tc4ResearchKeys` (unit tested). It stands down when a real Thaumcraft 4 provides the API. Toggle `bridges.thaumcraft1710.enabled`. | Wand vis, `generateVisEffect`, the crafting grid helper and discovered-aspect lists are logged as unmapped; addon recipes and research registered in TC4's own lists are not given to Thaumaturge. Not compiled (no Thaumaturge jar was available) and not run. |
+| Thaumcraft 4 (`thaumcraft.api`) | Thaumaturge | Provider mod `examples/thaumaturge-tc4-api` (standalone build; no Thaumcraft class is in its jar: `META-INF/legacyconnector/legacy-classes.txt` lists `thaumcraft/api/**`, `common/**`, `client/**`, `codechicken/**` and the loader takes them from your own Thaumcraft 4 jar in `mods/1.7.10/api/`, `LegacyApiDonors`; the classes load as code, Thaumcraft's own mod never runs). `getObjectAspects`/`generateTags` answer what add-ons registered with `registerObjectTag` first, then Thaumaturge's item aspect index (an add-on that reads its own registrations back, as Thaumic Energistics does for AE2 items, would otherwise search for minutes: its postInit went from 297 s to 0.15 s); warp maps to `WarpHelper`; research keys resolve through `Tc4ResearchKeys` and the six TC4 categories exist (`Tc4Research`), research an add-on registered itself counts as known; wand vis is taken from Thaumaturge wands (`WandAccess`); `hasDiscoveredAspect` is always true. `ConfigItems`/`ConfigBlocks` are filled with unregistered stand-ins (the original class of that name where it builds without arguments, so add-ons' casts such as `ItemWandCasting` or `ItemJarNode` work); `thaumcraft4-roles.tsv` lets 49 of them stand for Thaumaturge items per damage value (`LegacyItems.legacyItemOf`/`setBlockItem`), and recipes that use the ones that keep their own class (`itemResource`) are translated through the same table. Data pack content written from what add-ons registered: arcane workbench (shaped, shapeless), crucible and infusion altar recipes in Thaumaturge's recipe types (research gating is not written; arcane vis is the sum of the primal costs, no crystals), and item aspects into the `base_aspects` data map. TC4 aspects map by tag to Thaumaturge's (`compat/thaumcraft/Tc4Aspects`). Tiles implementing `IEssentiaTransport` get Thaumaturge's essentia transport capability. It stands down when a real Thaumcraft 4 is in the pack. Toggle `bridges.thaumcraft1710.enabled`. | Server-tested only (headless server, no client): Automagy, Forbidden Magic, Thaumic Exploration, Thaumic Horizons, Thaumic Tinkerer and Thaumic Energistics (with Applied Energistics 2) load and reach postInit with the bridge; add-on recipes: arcane 155/23, infusion 107/31, crucible 96/0 (written/skipped). Not bridged: infusion enchantment recipes (Thaumaturge has no infusion enchantments), `registerEntityTag`, infusion recipes with an NBT output, research gating of recipes and add-on book entries, wand caps, rods and foci of add-ons (Thaumaturge's foci are components of one focus item), golem cores and upgrades, wisp essence, crystal cluster blocks, `generateVisEffect`, the crafting-grid helper. Recipes whose inputs have no Thaumaturge item are skipped and listed by field name in the log (`Thaumcraft 4 skipped recipe input`). No client run. |
 | Tinkers' Construct 1.7.10 | [Modern Foundry](https://www.curseforge.com/minecraft/mc-mods/modern-foundry) or [Neo Tinkers'](https://www.curseforge.com/minecraft/mc-mods/neotinkers) | The old mod is not run: no blocks, items or recipes of its own. Its classes stay available to add-ons, and the materials, melting, casting, alloys, fuels and material items that add-ons register through them are written as data for the installed mod. Content holders add-ons read (`TinkerSmeltery.moltenIronFluid`, `TinkerTools.toolRod`, the smeltery controller, the crafting stations, ...) hold the installed mod's objects before the add-ons' preInit (`compat/tinkers/TinkersStatics1710`, generic filler `LibraryStatics1710`); a molten fluid the installed mod lacks (tin, ardite, aluminum brass, ...) is the 1.7.10 fluid of that name, registered as the original did, and the smeltery's named fluid types (`FluidType.getFluidType("Iron")`) are registered for them. Holders with no single counterpart (`searedBlock`, `metalPattern` part casts, the `ToolCore` tools) stay null, so add-on code that needs them still fails (Mariculture's Titanium tool parts stop its Tinkers plugin in postInit). `bridges.tconstruct1710.enabled=false` turns the data export off. |
 
 ### Optional Tinkers stand-ins (trait and modifier code)
@@ -177,7 +177,7 @@ version's copy. For every version the layer decides, in this order:
    Rhino package moves); false positives were the absent-copy notes of 4 mods (their own or an add-on's classes in the author's namespace) and the code-only verdict
    of two mixin libraries whose configs are named `*.mixin.json` (Konkrete, FerriteCore), both fixed.
 2. **Side by side** (`experimental.sideBySideLibraries`, default on): when the native API cannot be bridged (rows marked `sideBySide` in `libraries.tsv`,
-   Citadel is the first) or another legacy version holds the same mod id (CodeChickenLib for 1.7.10 and 1.12.2), the legacy copy runs as an isolated unit next to
+   no table library carries the marker since 2026-12-13: Citadel did, but has mixins and entity data and is bridged to the native build now) or another legacy version holds the same mod id (CodeChickenLib for 1.7.10 and 1.12.2), the legacy copy runs as an isolated unit next to
    the other one. Report: `side-by-side: citadel loads as citadel_l1201 next to its other copy ..., packages [...] relocated under ...`.
 3. **Skipped** with a report line (switch off, `exclude`, no packages to isolate, or the older rule "another file holds the same mod in a newer version" within one version).
 
@@ -362,6 +362,24 @@ above); *engine bridges* map a legacy system onto the 1.21 one it corresponds to
 | Mods built for a different version of another mod | only return-type drift is relinked (Binnie's mods against Forestry 4.2.16 still fail) |
 | 1.12.2 | alpha: most of the API mods use is implemented on both sides; see the status table and issue #64 |
 | 1.20.1, 1.16.5, 1.2.5 bridges | planned, in that order |
+
+## The One Probe 1.12 → Jade
+
+The 1.12.2 TOP API (`mcjty.theoneprobe.api`, plus the `apiimpl`, `config` and `TheOneProbe` classes mods reach into) is re-implemented in the shim
+(`legacyconnector/v1_12_2/mcjty/theoneprobe`); a TOP 1.12.2 jar is not loaded when Jade is installed (`bridges.theoneprobe1122.enabled`). A modern
+TOP is left alone (the legacy providers reach Jade only; feeding a native TOP the same way is a possible follow-up).
+
+- **Collection** (`compat/top/TopBridge1122`): the `getTheOneProbe` IMC callback (a `Function<ITheOneProbe, Void>`) is run after every legacy mod's postInit; direct
+  `TheOneProbe.theOneProbeImp.registerProvider(...)` calls work at any time. Block, entity, config providers and display overrides are kept with the
+  registering mod. The log prints "Ran N The One Probe callback(s): ... per mod (block+entity): ...".
+- **Running** (`TopServer1122`): Jade asks the server for data when the player looks at a legacy block with a tile entity or a hosted entity; the server wraps
+  player, world and state as legacy objects and runs, in TOP's order, the config providers, the display overrides, the block's own
+  `IProbeInfoAccessor`/`IProbeInfoEntityAccessor`, then the providers. Sneaking gives `ProbeMode.EXTENDED`. A provider that throws is skipped and named once in the log.
+- **Wire format** (`TopNode`): the tree (text, item, item label, progress bar, entity name, vertical/horizontal layouts) is saved into Jade's server data
+  (capped at 96 nodes). The client (`compat/jade/LegacyJadeTop1122`) flattens layouts into lines (a horizontal layout is one line), resolves `{=x=}` style
+  classes and `{*key*}` translations and draws text, small item icons and Jade progress bars.
+- **Not drawn**: icons (`icon(...)`), custom `IElement`s and entity portraits (the name is shown); blocks without a tile entity get no data (Jade only asks
+  tile entities). `DefaultProbeInfoProvider` is a no-op (Jade shows names, harvest info and tanks itself).
 
 ## Forestry 4 → Forestry CE
 
@@ -606,6 +624,16 @@ classes, read by reflection, inert without the mod): BuildCraft 1.4.7-1.6.4 Asse
 Crusher and Rolling Machine, Forestry 1.4.7-1.5.2 Carpenter, Squeezer, Centrifuge, Fermenter, Still, Bottler, Moistener and
 Thermionic Fabricator.
 
+Vanilla recipes while mods load: 1.7.10's `CraftingManager.getRecipeList()` held the vanilla recipes from the start and mods derive from
+them in their load phases (Thermal Expansion's sawmill tries a crafting grid on every `logWood` stack for its planks). Before a server's
+recipe manager exists the list serves the vanilla pack's shaped and shapeless recipes, read from the game's own data pack with tag
+ingredients expanded from the pack's tag files (`core/ModernCrafting`, `VanillaRecipes1710`); smelting is seeded the same way
+(`core/ModernSmelting`). Once a server runs the recipe manager answers (modern mods' and data packs' recipes too).
+
+Fluid gauges in legacy GUIs: JEI looks up uses and recipes of what is under the mouse. For a legacy container screen the layer answers with
+the fluid of a CoFH GUI gauge (`compat/cofh/CofhGuiTanks`, read by reflection) and with the stack an NEI object handler names for the spot
+(`compat/jei/LegacyGuiIngredients`); slots stay JEI's own.
+
 Crafting stations: a legacy block whose tile entity looks recipes up in the crafting manager (`CraftingManager.findMatchingRecipe`,
 or `getRecipeList()` plus `IRecipe.matches`, in the tile class, its superclasses or nested classes) is a catalyst of JEI's crafting
 category, so its "uses" list every crafting recipe (BuildCraft's Autocrafting Table and Advanced Crafting Table). Found from the
@@ -847,6 +875,44 @@ a mod's track through its own hooks. Views of game carts keep the modern cart's 
 - A mod fluid block has no modern fluid state. A bucket's `FillBucketEvent` is asked with 1.7.10's trace (`World.rayTraceBlocks`,
   which stops on a legacy source block), and an empty bucket that no handler took fills from `FluidContainerRegistry` (the
   filled container the fluid's mod registered for the bucket), draining the block through `IFluidBlock` when it is one.
+
+## Common tags for legacy content (1.7.10, 1.12.2 and the versions on the 1.7.10 shim)
+
+Besides the ore dictionary tags (`c:ingots/...`, `c:ores/...`) and the tool/enchantable tags of "Mining tags", the generated data pack lists legacy content in the
+tags other mods read (`tags.common.enabled`, default on; names checked against NeoForge 21.1.268 `Tags` and vanilla 1.21.1). Only facts the legacy objects carry are used; no mod names.
+
+| Tag | Registry | Legacy fact |
+|---|---|---|
+| `c:bosses`, `c:capturing_not_supported`, `c:teleporting_not_supported` | entity type | 1.7.10 `IBossDisplayData`; 1.12.2 `isNonBoss() == false` (mob catchers and teleport items refuse them) |
+| `minecraft:undead` / `arthropod` / `illager` | entity type | `getCreatureAttribute()` of a class that declares it (asked on an allocated instance, no constructor run). The vanilla tags that include them (`sensitive_to_smite`, `inverted_healing_and_harm`, `ignores_poison_and_regen`, `can_breathe_under_water`, `sensitive_to_bane_of_arthropods`) follow by NeoForge's own tag nesting |
+| `minecraft:aquatic`, `minecraft:can_breathe_under_water` | entity type | `EntityWaterMob` subclass; `canBreatheUnderwater()` for the second |
+| `c:foods` | item | every `ItemFood` (and the foods of the ore dictionary lists below) |
+| `c:foods/fruit`, `vegetable`, `berry`, `raw_meat`, `cooked_meat`, `raw_fish`, `cooked_fish`, `bread`, `cookie`, `dough`, `soup`, `candy`, `pie` | item | ore dictionary names `listAllfruit`, `listAllveggie`, `listAllmeatraw`, `listAllporkcooked`, `listAllfishraw`, `foodBread`, ... (added next to the private tag recipes keep using, so no recipe starts to accept vanilla items); wolf-favourite meat that a smelting recipe turns into another food is raw and cooked meat |
+| `c:tools/shear`, `bow`, `ranged_weapon`, `fishing_rod`, `igniter`, `melee_weapon`, `mining_tool`, `shield` | item | `ItemShears`, `ItemBow`, `ItemFishingRod`, `ItemFlintAndSteel`, `ItemSword`/`ItemAxe`, `ItemPickaxe`, `ItemShield` (1.12.2) (`c:tools` and `c:armors` include the vanilla `minecraft:swords`... and `*_armor` tags the layer already fills) |
+| `c:buckets`, `c:buckets/milk` | item | `ItemBucket`, the universal bucket (1.12.2), `FluidContainerRegistry` buckets (1.7.10) |
+| `c:gaseous`, `c:milk`, `c:honey`, `c:experience` | fluid | `Fluid.isGaseous()`; the conventional names `milk`, `honey`, `xpjuice`/`experience` |
+
+Mod fluids are never put in `minecraft:water`/`lava` by this (1.12.2 does that for fluids of the water/lava material, see "1.12.2 fluids"). Tag files from
+several writers are merged (`core/tags/TagFiles`). Dump the membership on a headless server with `tools/dev/server-scripts/common-tags-dump.js`.
+
+## Legacy commands and permission nodes as NeoForge permissions
+
+Each legacy command (1.7.10 `ICommand`, 1.12.2 `ICommand`) and each 1.12.2 `PermissionAPI.registerNode` node is also a NeoForge `PermissionNode<Boolean>`
+(`permissions.native.enabled`, default on): `<modid>.command.<name>` for commands, the 1.12.2 node string for nodes (`ftbutilities.claims.modify` is mod
+`ftbutilities`). A permission mod (LuckPerms, FTB Ranks) can then grant or deny them. The node's default is the legacy answer (the command's own
+`canCommandSenderUseCommand` / `checkPermission`, the `DefaultPermissionLevel` of a node), so with NeoForge's default handler the result is what it was. Only real
+players are asked: the console, command blocks and fake players keep the legacy check.
+
+Timing: NeoForge gathers nodes in `handleServerStarting`, before the legacy mods' `serverStarting` handlers register their commands. A node cannot be added later,
+so a command registered after the gathering keeps the legacy check in that run and is remembered in `.legacyconnector/permission-nodes.txt`; the next start gathers it as a
+node. Nodes registered in mod init (all 1.12.2 `registerNode` calls, commands registered at init) are native from the first start. A 1.12.2 mod that installs its own
+`IPermissionHandler` keeps it (its nodes stay its own). `-Dlegacyconnector.permissionSelfTest=1` logs a self test (operator and player against a level-2 and a level-0 node).
+
+## Better Combat weapon data
+
+`compat.betterCombatWeapons` (default on): one `data/<namespace>/weapon_attributes/<item>.json` per legacy weapon item, `{"parent": "bettercombat:sword"}` (or `axe`,
+`pickaxe`) by legacy class (`ItemSword`, `ItemAxe`, `ItemPickaxe`; subclasses inherit; an item that is a sword only by enchantability is not a weapon). Format, path and
+preset names are those of Better Combat's 1.21.1 branch (README "Weapon Attributes"; presets in `data/bettercombat/weapon_attributes`: no preset exists for hoes and shovels, so they get none). Reach comes from the preset. The files do nothing without Better Combat.
 
 ## Mining tags
 

@@ -15,6 +15,17 @@ public final class GeckoCompat {
     private GeckoCompat() {
     }
 
+    /** {@code MolangParser.getVariable(name)} of 4.8: GeckoLib 4.9 keeps the variables in {@code MathParser} (reflection: no compile dependency on GeckoLib). */
+    public static Object molangVariable(Object parser, String name) {
+        try {
+            return Class.forName("software.bernie.geckolib.loading.math.MathParser").getMethod("getVariableFor", String.class).invoke(null, name);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            throw e.getCause() instanceof RuntimeException r ? r : new IllegalStateException(e.getCause());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("GeckoLib without MathParser.getVariableFor", e);
+        }
+    }
+
     /** {@code (r, g, b, a)} floats of 0 to 1 as an ARGB int. */
     public static int pack(float r, float g, float b, float a) {
         return (to8(a) << 24) | (to8(r) << 16) | (to8(g) << 8) | to8(b);

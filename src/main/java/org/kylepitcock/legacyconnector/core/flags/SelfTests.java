@@ -12,7 +12,7 @@ public final class SelfTests {
     private SelfTests() {}
 
     /** The part names the switch knows. */
-    public static final Set<String> PARTS = Set.of("blocks", "entities", "dimensions", "worldgen", "villages", "terrain", "placement");
+    public static final Set<String> PARTS = Set.of("blocks", "entities", "dimensions", "worldgen", "villages", "terrain", "placement", "probe");
 
     /** Whether the self test runs and includes {@code part}. */
     public static boolean on(String part) {

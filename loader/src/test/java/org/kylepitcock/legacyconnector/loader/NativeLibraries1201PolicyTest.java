@@ -20,7 +20,7 @@ class NativeLibraries1201PolicyTest {
 
     @Test
     void tableCarriesTheFlags() {
-        assertTrue(NativeLibraries1201.table().get("citadel").preferSideBySide());
+        assertFalse(NativeLibraries1201.table().get("citadel").preferSideBySide(), "Citadel has mixins and entity data: a second copy would define them twice (#519)");
         NativeLibraries1201.Library pehkui = NativeLibraries1201.table().get("pehkui");
         assertNotNull(pehkui);
         assertTrue(pehkui.nativeOnly(), "the translated Pehkui cannot start (mixin plugin loads game classes early)");
