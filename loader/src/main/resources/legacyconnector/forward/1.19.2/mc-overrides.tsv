@@ -1,0 +1,7 @@
+# 1.19.2 -> 1.20.1 (forward stage C). Same columns as forward/1.20.1/mc-overrides.tsv:
+# overrides of methods that are final in 1.21.1 (Mc1201Migration.renameOverrides): owner TAB name TAB descriptor TAB new override point (- = disable the override)
+
+# stage 3 (client): AbstractWidget.render(PoseStack, ...) of 1.19.2 called renderButton; 1.21.1's render(GuiGraphics, ...) is final and calls renderWidget.
+# A widget's own render becomes its renderButton (bridged to renderWidget in mc-bridges.tsv); a widget declaring both keeps its renderButton body as
+# the drawing its render body calls (Mc1201Migration.migrateWidgetRenderPair).
+net/minecraft/client/gui/components/AbstractWidget	render	(Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V	renderButton

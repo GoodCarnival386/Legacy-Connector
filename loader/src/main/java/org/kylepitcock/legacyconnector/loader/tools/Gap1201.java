@@ -122,7 +122,9 @@ public final class Gap1201 {
                 for (Path f : files.filter(x -> x.toString().endsWith(".class")).toList()) {
                     String rel = jar.relativize(f).toString().replace((char) 92, '/');
                     // the facades, and the migrate helpers the translated jars call (org/kylepitcock/legacyconnector/v1_20_1/migrate: they exist at run time)
-                    if (!rel.startsWith("legacyconnector/v1_20_1/") && !rel.startsWith("org/kylepitcock/legacyconnector/v1_20_1/")) continue;
+                    // (and the 1.19.2 forward stage's helpers, org/kylepitcock/legacyconnector/v1_19_2/migrate: its rows name them)
+                    if (!rel.startsWith("legacyconnector/v1_20_1/") && !rel.startsWith("org/kylepitcock/legacyconnector/v1_20_1/")
+                            && !rel.startsWith("org/kylepitcock/legacyconnector/v1_19_2/")) continue;
                     ClassNode n = new ClassNode();
                     new ClassReader(Files.readAllBytes(f)).accept(n, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
                     Cls c = new Cls();

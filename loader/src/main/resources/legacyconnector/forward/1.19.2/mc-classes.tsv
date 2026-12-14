@@ -25,3 +25,11 @@ net/minecraft/world/item/crafting/SimpleRecipeSerializer	net/minecraft/world/ite
 net/minecraft/world/level/block/BambooBlock	net/minecraft/world/level/block/BambooStalkBlock	gen
 net/minecraft/world/level/material/MaterialColor$Brightness	net/minecraft/world/level/material/MapColor$Brightness	gen
 net/minecraft/world/level/storage/loot/PredicateManager$CompositePredicate	net/minecraft/world/level/storage/loot/LootDataManager$CompositePredicate	gen
+# stage 3 (client) hand rows
+# GuiComponent (removed in 1.19.4/1.20): a stand-in with the same members, drawing through GuiGraphics (Gui1192); classes that extended it through a
+# surviving subclass (Screen, AbstractWidget, Gui...) are covered by the mc-calls.tsv fan-out rows
+net/minecraft/client/gui/GuiComponent	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyGuiComponent	hand
+net/minecraft/client/gui/components/Widget	net/minecraft/client/gui/components/Renderable	hand
+# the same nine constants in the same order (firstPerson() added)
+net/minecraft/client/renderer/block/model/ItemTransforms$TransformType	net/minecraft/world/item/ItemDisplayContext	hand
+net/minecraft/client/gui/components/Button$OnTooltip	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyButtonOnTooltip	hand

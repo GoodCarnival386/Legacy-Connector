@@ -1192,8 +1192,10 @@ public final class Mc1201Migration {
      * the result of a method that used to return void.
      */
     private static void inPlace(MethodNode m, MethodInsnNode call, Call rule) {
-        if (rule.helper().equals("=args")) {
+        if (rule.helper().equals("=args") || rule.helper().startsWith("=args:")) {
             rewriteArgs(m, call, rule);
+            // "=args:newName" also renames the call (1.19.2 super.renderButton(poseStack, ...) is super.renderWidget(graphics, ...) in 1.20.1)
+            if (rule.helper().startsWith("=args:")) call.name = rule.helper().substring("=args:".length());
             return;
         }
         if (rule.helper().equals("=swap")) m.instructions.insertBefore(call, new InsnNode(Opcodes.SWAP));
