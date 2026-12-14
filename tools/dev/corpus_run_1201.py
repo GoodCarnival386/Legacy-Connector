@@ -361,9 +361,61 @@ signal.signal(signal.SIGTERM, release_lock)
 signal.signal(signal.SIGINT, release_lock)
 
 
+def _process_started(pid):
+    """Start time (seconds since the epoch) of a running process, None when no such process runs (Windows: through the Win32 API, never os.kill, which
+    terminates the process there)."""
+    if WINDOWS:
+        import ctypes
+        from ctypes import wintypes
+        k = ctypes.windll.kernel32
+        h = k.OpenProcess(0x1000, False, pid)   # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return None
+        try:
+            code = wintypes.DWORD()
+            if not k.GetExitCodeProcess(h, ctypes.byref(code)) or code.value != 259:   # STILL_ACTIVE
+                return None
+            t = [wintypes.FILETIME() for _ in range(4)]
+            if not k.GetProcessTimes(h, *[ctypes.byref(x) for x in t]):
+                return 0.0
+            ft = (t[0].dwHighDateTime << 32) | t[0].dwLowDateTime
+            return ft / 1e7 - 11644473600
+        finally:
+            k.CloseHandle(h)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return None
+    except OSError:
+        pass
+    return 0.0
+
+
+def stale_lock(slot):
+    """A slot whose owner is gone: its process does not run, or the pid now belongs to a process started after the slot was taken (a stopped run that
+    could not release it: a killed process runs no signal handler)."""
+    try:
+        text = pathlib.Path(slot, "owner").read_text()
+        taken = os.path.getmtime(os.path.join(slot, "owner"))
+    except OSError:
+        return False   # being written right now, or not ours to judge
+    m = re.match(r"corpus_run_1201 pid (\d+)", text)
+    if not m:
+        return False
+    started = _process_started(int(m.group(1)))
+    return started is None or started > taken + 5
+
+
 def take_lock():
     while True:
         for s in LOCKS:
+            if os.path.isdir(s) and stale_lock(s):
+                print("  lock %s: its runner is gone, taken over" % s, flush=True)
+                try:
+                    os.remove(os.path.join(s, "owner"))
+                    os.rmdir(s)
+                except OSError:
+                    pass
             try:
                 os.mkdir(s)
                 HELD.append(s)
