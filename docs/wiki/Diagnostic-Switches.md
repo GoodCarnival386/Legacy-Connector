@@ -13,7 +13,7 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-169 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+170 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
 ### Debug (29)
 
@@ -49,7 +49,7 @@ How they behave:
 | `legacyconnector.traceHandlers` | string | `unset` | runtime | Part of a legacy event handler name: logs the first 60 runs of matching handlers. |
 | `legacyconnector.traceMessages` | flag | `false` | runtime | Logs the first 400 legacy network messages as they arrive. |
 
-### Test (67)
+### Test (68)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -108,6 +108,7 @@ How they behave:
 | `legacyconnector.shotScenario` | string | `unset` | runtime | Screenshot scenario name (control, title...); setting it also turns the memory log on. |
 | `legacyconnector.shotSeed` | long | `20241022` | runtime | World seed of the screenshot test. |
 | `legacyconnector.shotServer` | string | empty | runtime | host:port of a remote server the screenshot test joins. |
+| `legacyconnector.shotSkip` | string | empty | runtime | Comma list of mod ids or block/item ids the screenshot test leaves out. |
 | `legacyconnector.shotTour` | int | `6` | runtime | Number of stops of the terrain tour. |
 | `legacyconnector.shotWorldType` | string | empty | runtime | World type of the screenshot test world (empty = default). |
 | `legacyconnector.splashShots` | path | `unset` | loader | Directory the legacy-style early loading screen saves its frames to (screenshots of the splash). |

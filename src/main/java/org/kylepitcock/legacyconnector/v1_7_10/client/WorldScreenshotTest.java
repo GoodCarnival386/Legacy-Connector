@@ -452,6 +452,23 @@ public final class WorldScreenshotTest {
             if (!onlyBlocks.isEmpty() && !onlyBlocks.contains(id.toString())) continue;
             blocks.computeIfAbsent(id.getNamespace(), k -> new ArrayList<>()).add(id);
         }
+        // Forge 1.20.1 mods register ordinary blocks under their own namespace (no adapter): spread over each mod's registry
+        java.util.Set<String> mods1201 = org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds();
+        java.util.Set<String> skip = new java.util.HashSet<>(java.util.Arrays.asList(Flags.SHOT_SKIP.get("").split(",")));
+        skip.remove("");
+        if (!mods1201.isEmpty()) {
+            Map<String, List<ResourceLocation>> all = new LinkedHashMap<>();
+            for (var e : BuiltInRegistries.BLOCK.entrySet()) {
+                ResourceLocation id = e.getKey().location();
+                if (!mods1201.contains(id.getNamespace()) || e.getValue().defaultBlockState().isAir()) continue;
+                if (skip.contains(id.getNamespace()) || skip.contains(id.toString())) continue;
+                if (!modsProp.isEmpty() && !java.util.Arrays.asList(modsProp.split(",")).contains(id.getNamespace())) continue;
+                if (!onlyBlocks.isEmpty() && !onlyBlocks.contains(id.toString())) continue;
+                all.computeIfAbsent(id.getNamespace(), k -> new ArrayList<>()).add(id);
+            }
+            all.forEach((ns, ids) -> blocks.put(ns, spread(ids, perModBlocks)));
+            LOG.info("Forge 1.20.1 mods with blocks to show: {} of {}", all.size(), mods1201.size());
+        }
         add(command("gamemode creative"), command("tp @s 0 200 0"), wait(60), look(0f, 20f), wait(10), shot("hud_creative"));
         for (var entry : blocks.entrySet()) {
             List<ResourceLocation> ids = entry.getValue();
@@ -471,6 +488,17 @@ public final class WorldScreenshotTest {
                 items.computeIfAbsent(id.getNamespace(), k -> new ArrayList<>()).add(id);
             }
         }
+        if (!mods1201.isEmpty()) {
+            Map<String, List<ResourceLocation>> all = new LinkedHashMap<>();
+            for (var e : BuiltInRegistries.ITEM.entrySet()) {
+                ResourceLocation id = e.getKey().location();
+                if (!mods1201.contains(id.getNamespace()) || skip.contains(id.getNamespace()) || skip.contains(id.toString())) continue;
+                if (!modsProp.isEmpty() && !java.util.Arrays.asList(modsProp.split(",")).contains(id.getNamespace())) continue;
+                all.computeIfAbsent(id.getNamespace(), k -> new ArrayList<>()).add(id);
+            }
+            all.forEach((ns, ids) -> items.put(ns, spread(ids, perModItems)));
+            LOG.info("Forge 1.20.1 mods with items to show: {} of {}", all.size(), mods1201.size());
+        }
         for (var entry : items.entrySet()) {
             List<ResourceLocation> ids = entry.getValue();
             int cap = Math.min(ids.size(), perModItems);
@@ -486,6 +514,14 @@ public final class WorldScreenshotTest {
             LOG.info("Screenshot test finished");
             mc.stop();
         }));
+    }
+
+    /** Up to {@code n} entries spread evenly over {@code ids} (all of them when there are no more than {@code n}). */
+    static <T> List<T> spread(List<T> ids, int n) {
+        if (ids.size() <= n || n <= 0) return ids.size() <= n ? ids : List.of();
+        List<T> out = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) out.add(ids.get((int) ((long) i * ids.size() / n)));
+        return out;
     }
 
     /** Reflective probe of Twilight Forest's portal conditions on the server thread (development diagnostics). */
