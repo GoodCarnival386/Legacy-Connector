@@ -97,6 +97,28 @@ class Round543Test implements Opcodes {
         assertEquals("java/lang/Exception", h.commonSuperClass("lib/PartStateException", "lib/EvaluationException", () -> "java/lang/Object"));
     }
 
+    /** A class of a native 1.21.1 library (not a peer) merged with its Minecraft superclass is that class, not Object (Tetra's DisabledSlot and Slot). */
+    @Test
+    void mergeOfNativeLibraryClassAndItsMinecraftSuperclassIsTheMinecraftClass(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        java.nio.file.Path jar = dir.resolve("native-lib.jar");
+        org.objectweb.asm.ClassWriter w = new org.objectweb.asm.ClassWriter(0);
+        w.visit(org.objectweb.asm.Opcodes.V21, org.objectweb.asm.Opcodes.ACC_PUBLIC, "nlib/gui/DisabledSlot", null, "net/minecraft/world/inventory/Slot", null);
+        w.visitEnd();
+        try (var out = new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(jar))) {
+            out.putNextEntry(new java.util.zip.ZipEntry("nlib/gui/DisabledSlot.class"));
+            out.write(w.toByteArray());
+            out.closeEntry();
+        }
+        NativeClasses1201.setJars(java.util.List.of(jar));
+        try {
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            assertEquals("net/minecraft/world/inventory/Slot", h.commonSuperClass("nlib/gui/DisabledSlot", "net/minecraft/world/inventory/Slot", () -> "java/lang/Object"));
+            assertEquals("net/minecraft/world/inventory/Slot", h.commonSuperClass("net/minecraft/world/inventory/Slot", "nlib/gui/DisabledSlot", () -> "java/lang/Object"));
+        } finally {
+            NativeClasses1201.setJars(java.util.List.of());
+        }
+    }
+
     /** #543: a ternary of a mod subclass and its library superclass (not in the set) merges to the library class, not Object (VerifyError "Bad return type"). */
     @Test
     void mergeOfModClassAndItsUnknownLibrarySuperclassIsTheLibraryClass() {

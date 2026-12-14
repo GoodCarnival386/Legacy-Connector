@@ -320,6 +320,16 @@ public final class Mc1201Hierarchy {
         };
     }
 
+    /**
+     * The superclass of a class of a native 1.21.1 library of the set ({@link NativeClasses1201}), or null when no native jar holds it. Its classes are not
+     * peers (those are the translated jars), but a mod merges them with game classes all the same: Tetra's {@code DisabledSlot} (native mutil) and a plain
+     * {@code Slot} at one branch target got a frame typed Object (VerifyError at {@code addSlot}).
+     */
+    private static String nativeSuper(String name) {
+        var info = NativeClasses1201.info(name);
+        return info == null || info.supers().isEmpty() ? null : info.supers().get(0);
+    }
+
     /** The superclass chain of a class, from the maps of this index or (JDK classes) by reflection; null when a link of the chain is unknown. */
     private List<String> chain(String name) {
         List<String> out = new ArrayList<>();
@@ -332,6 +342,7 @@ public final class Mc1201Hierarchy {
             if (n != null) sup = n.superName;
             else if (mc().containsKey(c)) sup = mc().get(c).superName();
             else if (peers.containsKey(c)) sup = peers.get(c).superName;
+            else if (nativeSuper(c) != null) sup = nativeSuper(c);
             else {
                 try {
                     Class<?> k = Class.forName(c.replace('/', '.'), false, ClassLoader.getPlatformClassLoader());
@@ -356,6 +367,7 @@ public final class Mc1201Hierarchy {
             if (n != null) c = n.superName;
             else if (mc().containsKey(c)) c = mc().get(c).superName();
             else if (peers.containsKey(c)) c = peers.get(c).superName;
+            else if (nativeSuper(c) != null) c = nativeSuper(c);
             else return false;
         }
         return false;
