@@ -176,8 +176,15 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
     /** Entries registered directly while their registry was frozen, per registry; {@link ForgeRegistryWrapper#flushDeferred} writes them. */
     static final Map<ResourceKey<?>, java.util.List<Object[]>> DEFERRED = new java.util.HashMap<>();
 
+    /** Forge's {@code GameData.checkPrefix}: a name without a namespace is the ACTIVE mod's entry ({@code register("arcane_core", block)} in Ars Nouveau's RegisterEvent handler is {@code ars_nouveau:arcane_core}). */
     public void register(String k, V value) {
-        register(ResourceLocation.parse(k.contains(":") ? k : "minecraft:" + k), value);
+        register(checkPrefix(k), value);
+    }
+
+    static ResourceLocation checkPrefix(String name) {
+        if (name.indexOf(':') >= 0) return ResourceLocation.parse(name);
+        String ns = net.neoforged.fml.ModLoadingContext.get().getActiveNamespace();
+        return ResourceLocation.fromNamespaceAndPath(ns == null || ns.isEmpty() ? "minecraft" : ns, name);
     }
 
     public boolean isLocked() {

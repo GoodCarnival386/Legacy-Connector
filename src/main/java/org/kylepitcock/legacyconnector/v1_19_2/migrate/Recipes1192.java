@@ -85,4 +85,9 @@ public final class Recipes1192 {
     }
 
     private static final ResourceLocation UNKNOWN = ResourceLocation.fromNamespaceAndPath("legacyconnector", "unknown");
+
+    /** {@code new CraftingContainer(menu, width, height)}: 1.20 made CraftingContainer an interface; the 1.19.2 class is TransientCraftingContainer. */
+    public static net.minecraft.world.inventory.CraftingContainer craftingContainer(net.minecraft.world.inventory.AbstractContainerMenu menu, int width, int height) {
+        return new net.minecraft.world.inventory.TransientCraftingContainer(menu, width, height);
+    }
 }

@@ -42,4 +42,27 @@ class BalmConfigAnnotation1201Test {
         assertEquals(0, BalmConfigAnnotation1201.apply(n));
         assertEquals(1, n.visibleAnnotations.size());
     }
+
+    /** An untyped list of a category class the config holds (CraftingTweaksConfigData$Common.compressBlacklist) gets @ExpectedType from its signature. */
+    @Test
+    void listFieldsOfConfigCategoriesGetTheirElementType() {
+        ClassNode root = config("craftingtweaks");
+        root.fields.add(new org.objectweb.asm.tree.FieldNode(Opcodes.ACC_PUBLIC, "common", "Lm/config/ModConfigData$Common;", null, null));
+        ClassNode common = new ClassNode();
+        common.name = "m/config/ModConfigData$Common";
+        common.superName = "java/lang/Object";
+        common.fields.add(new org.objectweb.asm.tree.FieldNode(Opcodes.ACC_PUBLIC, "compressBlacklist", "Ljava/util/List;", "Ljava/util/List<Ljava/lang/String;>;", null));
+        common.fields.add(new org.objectweb.asm.tree.FieldNode(Opcodes.ACC_PUBLIC, "wild", "Ljava/util/List;", "Ljava/util/List<*>;", null));
+        ClassNode unrelated = new ClassNode();
+        unrelated.name = "m/Other";
+        unrelated.superName = "java/lang/Object";
+        unrelated.fields.add(new org.objectweb.asm.tree.FieldNode(Opcodes.ACC_PUBLIC, "names", "Ljava/util/List;", "Ljava/util/List<Ljava/lang/String;>;", null));
+
+        assertEquals(1, BalmConfigAnnotation1201.annotateListFields(List.of(root, common, unrelated)));
+        AnnotationNode a = common.fields.get(0).visibleAnnotations.get(0);
+        assertEquals(BalmConfigAnnotation1201.EXPECTED, a.desc);
+        assertEquals(List.of("value", org.objectweb.asm.Type.getType(String.class)), a.values);
+        assertEquals(null, common.fields.get(1).visibleAnnotations, "no element class to name");
+        assertEquals(null, unrelated.fields.get(0).visibleAnnotations, "not a config class");
+    }
 }
