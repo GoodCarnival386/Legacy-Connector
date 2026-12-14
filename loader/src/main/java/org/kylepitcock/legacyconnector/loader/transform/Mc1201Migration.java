@@ -1010,6 +1010,12 @@ public final class Mc1201Migration {
                         && h.declaredIn(hd.getOwner(), hd.getName(), hd.getDesc()) != Origin.MOD) {
                     d.bsmArgs[i] = new org.objectweb.asm.Handle(tag, hd.getOwner(), rule.helperName(), hd.getDesc(), hd.isInterface());
                     c.calls++;
+                } else if (rule.helperDesc() != null && !rule.helperName().equals("-") && c.current != null && !special
+                        && !(tag != Opcodes.H_INVOKESTATIC && !ctor && h.declaredIn(hd.getOwner(), hd.getName(), hd.getDesc()) == Origin.MOD)) {
+                    // an in-place row that changes the descriptor (FriendlyByteBuf::writeNbt takes a Tag now): the handle cannot carry the new
+                    // descriptor (the lambda's shape is the old one), so it goes to a generated method whose call the row then rewrites
+                    d.bsmArgs[i] = trampoline(c, hd, tag);
+                    c.calls++;
                 }
                 continue;
             }

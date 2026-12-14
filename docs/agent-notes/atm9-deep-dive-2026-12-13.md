@@ -365,6 +365,23 @@ against a baseline of 0, not a regression: the picker took a different IC2 jar h
 items against the baseline's 78 / 295) and the two lines are that build's `ic2:te`. The only change outside 1.20.1 is a log-only mixin.
 botania1122, tc4 and the other ATM 9 part suites have no jars on this machine.
 
+- **R47 method references of in-place rows that change the descriptor** (Mc1201Migration). `FriendlyByteBuf::writeNbt` (1.21.1 takes a `Tag`)
+  stayed a handle to the old descriptor (`=` rows only followed renames); L2 Serial's handler table failed with NoSuchMethodError. Such a handle now goes
+  through a generated static method whose call the row rewrites (as `=args` rows already did). Generic, unit test.
+- **R48 Balm 7 API on Balm 21** (`BalmCompat`, lib tables): `BalmItems.registerCreativeModeTab(id, icon)`, `SyncConfigMessage.register(id, ...)` and its
+  `(data)` constructor (payload type from the data class), Balm 7's Forge-side `ForgeBalmProviders.register(Class, CapabilityToken)` (block and entity
+  capabilities on Balm 21's NeoForge providers); and Forge's `DeferredRegister.createOptional(ResourceLocation, String)`. Server: Cooking for Blockheads,
+  Farming for Blockheads, Crafting Tweaks, Waystones load (were 4 of the 33). Not tested in a client: config sync, kitchen providers, creative tabs.
+  Client-side Balm gaps left: `BalmModels.loadDynamicModel/retexture(ResourceLocation, ...)` (Balm 21 wants the full model set up front),
+  Crafting Tweaks' use of Balm's `ImageButtonAccessor.getResourceLocation`.
+- **R49 event listeners with methods typed with classes of the other side** (ForgeApi1201.busRegister, SubscriberScan1201). Listing a listener's
+  methods resolves every signature; a 1.20.1 config object with a client-only return type (`ParticleEngine$SpriteParticleRegistration`) failed its
+  registration on a dedicated server, which took out Cyclops Core and its 6 dependents. Its `@SubscribeEvent` methods are now read from the class
+  file and bound with method handles. Server: Integrated Dynamics, Tunnels, Terminals, Crafting load. Generic, unit test.
+- Tried and reverted: Forge 1.20.1's register event order for translated handlers (EvilCraft's Cyclops config queues every registry at the block event
+  and refuses mob effects, whose NeoForge event comes first). Integrated Dynamics needs the opposite (its fluid blocks need the fluid at construction now),
+  so a reordering breaks one or the other. EvilCraft stays open.
+
 ## 5. Open
 
 Native 1.21.1 mods that fail in the pack, all left out by the runner from then on:

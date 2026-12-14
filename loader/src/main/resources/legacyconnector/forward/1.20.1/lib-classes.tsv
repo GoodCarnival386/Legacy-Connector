@@ -1,6 +1,8 @@
 # Library bridges: class renames (old TAB new), applied like mc-classes.tsv.
 # Architectury 13 on NeoForge has no EventBuses (the mod container owns the bus)
 dev/architectury/platform/forge/EventBuses	org/kylepitcock/legacyconnector/v1_20_1/migrate/ArchitecturyEventBuses
+# Balm 7's Forge-side provider registry is the NeoForge one in Balm 21 (its Forge capability register call: lib-calls.tsv, BalmCompat)
+net/blay09/mods/balm/forge/provider/ForgeBalmProviders	net/blay09/mods/balm/neoforge/provider/NeoForgeBalmProviders
 # Farmer's Delight 1.20.1 classes its 1.21.1 build dropped
 vectorwing/farmersdelight/common/item/KelpRollItem	org/kylepitcock/legacyconnector/v1_20_1/migrate/FarmersDelightCompat$KelpRollItem
 # Architectury 9's record item (a vanilla RecordItem taking a RegistrySupplier) is gone in 13: music discs are a data component now

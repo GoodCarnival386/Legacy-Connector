@@ -364,6 +364,84 @@ public final class ForgeApi1201 {
 
     /** Forge accepted {@code bus.register(obj)} for an object without subscriber methods (a mod registering its main class "just in case"); NeoForge throws. */
     public static void busRegister(net.neoforged.bus.api.IEventBus bus, Object target) {
+        try {
+            busRegister0(bus, target);
+        } catch (RuntimeException | LinkageError e) {
+            // listing the listener's methods resolves every signature: a method typed with a class of the other dist (a client-only particle factory
+            // getter on a dedicated server) fails the whole registration. Its handlers are found in the class file and bound one by one instead.
+            if (!otherDist(e)) throw e;
+            try {
+                bus.unregister(target);
+            } catch (RuntimeException | LinkageError notRegistered) {
+                // nothing was attached
+            }
+            registerFromClassFile(bus, target);
+            onModBus(bus, target);
+        }
+    }
+
+    /** A class of the other physical side: missing ({@code NoClassDefFoundError}) or refused by the dist cleaner. */
+    static boolean otherDist(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause() == t ? null : t.getCause()) {
+            if (t instanceof NoClassDefFoundError) return true;
+            if (t.getMessage() != null && t.getMessage().contains("for invalid dist")) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Registers the {@code @SubscribeEvent} methods of {@code target} (an object: its instance methods; a Class: its static ones) without listing the class's
+     * methods: they are read from the class file and bound with method handles, which resolve only the handler's own signature. A handler whose event class
+     * belongs to the other dist is left out (Forge stripped such {@code @OnlyIn} handlers too).
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static void registerFromClassFile(net.neoforged.bus.api.IEventBus bus, Object target) {
+        boolean isClass = target instanceof Class<?>;
+        Class<?> type = isClass ? (Class<?>) target : target.getClass();
+        org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201");
+        int bound = 0;
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+            for (String[] h : SubscriberScan1201.subscriberMethods(c)) {
+                boolean isStatic = h[2] != null;
+                if (isStatic != isClass) continue;
+                try {
+                    Class<?> eventType = Class.forName(org.objectweb.asm.Type.getArgumentTypes(h[1])[0].getClassName(), false, c.getClassLoader());
+                    if (!net.neoforged.bus.api.Event.class.isAssignableFrom(eventType)) continue;
+                    java.lang.invoke.MethodType mt = java.lang.invoke.MethodType.fromMethodDescriptorString(h[1], c.getClassLoader());
+                    java.lang.invoke.MethodHandles.Lookup lookup = java.lang.invoke.MethodHandles.privateLookupIn(c, java.lang.invoke.MethodHandles.lookup());
+                    java.lang.invoke.MethodHandle mh = isStatic ? lookup.findStatic(c, h[0], mt) : lookup.findVirtual(c, h[0], mt).bindTo(target);
+                    net.neoforged.bus.api.EventPriority priority = h[3] == null ? net.neoforged.bus.api.EventPriority.NORMAL : net.neoforged.bus.api.EventPriority.valueOf(h[3]);
+                    boolean receiveCanceled = "true".equals(h[4]);
+                    java.util.List<Class<? extends net.neoforged.bus.api.Event>> types = java.lang.reflect.Modifier.isAbstract(eventType.getModifiers())
+                            ? concreteEvents((Class<? extends net.neoforged.bus.api.Event>) eventType) : java.util.List.of((Class<? extends net.neoforged.bus.api.Event>) eventType);
+                    for (Class<? extends net.neoforged.bus.api.Event> t : types) {
+                        try {
+                            bus.addListener(priority, receiveCanceled, (Class) t, (java.util.function.Consumer) org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(
+                                    org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), (java.util.function.Consumer) event -> {
+                                try {
+                                    mh.invoke(event);
+                                } catch (RuntimeException | Error ex) {
+                                    throw ex;
+                                } catch (Throwable ex) {
+                                    throw new RuntimeException(ex);
+                                }
+                            }));
+                            bound++;
+                        } catch (IllegalArgumentException ignored) {
+                            // an event of the other bus: Forge never delivered it here either
+                        }
+                    }
+                } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                    if (!otherDist(e) && !(e instanceof ClassNotFoundException)) {
+                        log.warn("Cannot bind event handler {}.{}{}: {}", c.getName(), h[0], h[1], e.toString());
+                    }
+                }
+            }
+        }
+        log.info("Event listener {} has methods typed with classes of the other side; bound {} handler(s) from its class file", type.getName(), bound);
+    }
+
+    private static void busRegister0(net.neoforged.bus.api.IEventBus bus, Object target) {
         if (copyOnGameBus(bus, target)) return;
         // a config event handler goes through the per-method wrapper (it tolerates the config read at the unload, see registerEachMethod)
         for (java.lang.reflect.Method m : target.getClass().getMethods()) {
@@ -954,6 +1032,12 @@ public final class ForgeApi1201 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static DeferredRegister createDeferredOptional(net.minecraft.resources.ResourceKey key, String modid) {
         return DeferredRegister.create(key, modid);
+    }
+
+    /** {@code DeferredRegister.createOptional(registryName, modid)}: the registry named by its id. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static DeferredRegister createDeferredOptional(ResourceLocation registryName, String modid) {
+        return DeferredRegister.create(net.minecraft.resources.ResourceKey.createRegistryKey(registryName), modid);
     }
 
     /** {@code RegistryObject.create(name, registry)}. */

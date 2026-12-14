@@ -182,6 +182,7 @@ net/neoforged/fml/ModList.getModFileById(Ljava/lang/String;)Lnet/neoforged/neofo
 net/neoforged/fml/ModList.getModContainerByObject(Ljava/lang/Object;)Ljava/util/Optional;	Tail.modContainerByObject
 net/neoforged/fml/loading/FMLLoader.getLaunchHandler()Lnet/neoforged/fml/loading/targets/CommonLaunchHandler;	Early.launchHandler
 net/neoforged/neoforge/registries/DeferredRegister.createOptional(Lnet/minecraft/resources/ResourceKey;Ljava/lang/String;)Lnet/neoforged/neoforge/registries/DeferredRegister;	createDeferredOptional
+net/neoforged/neoforge/registries/DeferredRegister.createOptional(Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;)Lnet/neoforged/neoforge/registries/DeferredRegister;	createDeferredOptional
 net/neoforged/neoforge/registries/DeferredHolder.lazyMap(Ljava/util/function/Function;)Ljava/util/function/Supplier;	holderLazyMap
 net/neoforged/fml/loading/LoadingModList.getErrors()Ljava/util/List;	Early.loadingErrors
 net/neoforged/neoforge/registries/DeferredHolder.filter(Ljava/util/function/Predicate;)Lnet/neoforged/neoforge/registries/DeferredHolder;	holderFilterSelf

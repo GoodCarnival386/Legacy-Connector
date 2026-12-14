@@ -918,6 +918,34 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     @Test
+    void methodReferenceOfAnInPlaceRowWithANewDescriptorGoesThroughAGeneratedMethod() {
+        // FriendlyByteBuf::writeNbt as a BiConsumer: 1.21.1's writeNbt takes a Tag, and the handle cannot carry that descriptor
+        String buf = "net/minecraft/network/FriendlyByteBuf";
+        String oldDesc = "(Lnet/minecraft/nbt/CompoundTag;)L" + buf + ";";
+        ClassNode caller = cls("test/WriteNbtReference", "java/lang/Object");
+        MethodNode method = method(caller, ACC_PUBLIC | ACC_STATIC, "make", "()Ljava/lang/Object;");
+        Handle bootstrap = new Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+        InvokeDynamicInsnNode indy = new InvokeDynamicInsnNode("accept", "()Ljava/util/function/BiConsumer;", bootstrap,
+                Type.getMethodType("(Ljava/lang/Object;Ljava/lang/Object;)V"),
+                new Handle(H_INVOKEVIRTUAL, buf, "writeNbt", oldDesc, false),
+                Type.getMethodType("(L" + buf + ";Lnet/minecraft/nbt/CompoundTag;)V"));
+        method.instructions.add(indy);
+        method.instructions.add(new InsnNode(ARETURN));
+
+        assertTrue(apply(caller).calls >= 2);
+        Handle migrated = (Handle) indy.bsmArgs[1];
+        assertEquals(H_INVOKESTATIC, migrated.getTag());
+        assertEquals(caller.name, migrated.getOwner());
+        assertEquals("(L" + buf + ";Lnet/minecraft/nbt/CompoundTag;)L" + buf + ";", migrated.getDesc());
+        MethodNode tramp = caller.methods.stream().filter(m -> m.name.equals(migrated.getName())).findFirst().orElseThrow();
+        MethodInsnNode call = find(tramp, buf, "writeNbt");
+        assertNotNull(call);
+        assertEquals("(Lnet/minecraft/nbt/Tag;)L" + buf + ";", call.desc);
+        verify(caller);
+    }
+
+    @Test
     void superMobFinalizeSpawnKeepsInvokespecialAndDropsOnlyTheRemovedTag() {
         String mob = "net/minecraft/world/entity/Mob";
         String level = "net/minecraft/world/level/ServerLevelAccessor";
