@@ -353,10 +353,15 @@ def kill_servers_in(run_dir):
             subprocess.run(["kill", "-9", pid], stderr=subprocess.DEVNULL)
 
 
+# extra Gradle arguments of every Gradle run (--gradle-arg), e.g. -PembeddedLibs: the legacy libraries (Scala 2.11, ...) leave the class path and reach
+# the game the way the release jar hands them over (only for a legacy mod that needs them, and only when the pack does not bring its own copy)
+GRADLE_ARGS = []
+
+
 def gradle_cmd(run_dir, autostop):
     """runServerSubTest at low priority (the daemon and the server it forks run below normal: other work on the machine goes first) and two workers."""
     return ([str(ROOT / "gradlew.bat")] if WINDOWS else ["./gradlew"]) + [
-        "runServerSubTest", "-q", "--priority", "low", "--max-workers=2", "-PsubTestDir=" + str(run_dir), "-PautostopTicks=%d" % autostop]
+        "runServerSubTest", "-q", "--priority", "low", "--max-workers=2", "-PsubTestDir=" + str(run_dir), "-PautostopTicks=%d" % autostop] + GRADLE_ARGS
 
 
 # One Gradle run per runner (writeServerSubTestLaunch builds the game and writes the server's java command, as tools/dev/verify.sh does);
@@ -369,7 +374,7 @@ def prepare_direct(autostop, env):
     log = ROOT / "build/devtools/corpus-launch-gradle.log"
     log.parent.mkdir(parents=True, exist_ok=True)
     cmd = ([str(ROOT / "gradlew.bat")] if WINDOWS else ["./gradlew"]) + [
-        "writeServerSubTestLaunch", "-q", "--priority", "low", "--max-workers=2", "-PautostopTicks=%d" % autostop]
+        "writeServerSubTestLaunch", "-q", "--priority", "low", "--max-workers=2", "-PautostopTicks=%d" % autostop] + GRADLE_ARGS
     with open(log, "w") as out:
         rc = subprocess.run(cmd, cwd=ROOT, env=env, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL).returncode
     if rc != 0 or not launch.exists() or launch.stat().st_size == 0:
@@ -512,7 +517,8 @@ def failed_mods(text):
                 continue
             msg = hit.group(1)
             ident = re.search(r"\(([\w.\-]+)\) has failed to load correctly", msg) or re.search(r"\(([\w.\-]+)\) encountered an error", msg)
-            req = re.match(r"Mod (\S+) requires", msg)
+            # "Mod X requires Y", "Mod X only supports Y 1.2 or above", "Mod X is incompatible with Y": X is the mod that cannot start
+            req = re.match(r"Mod (\S+) (?:requires|only supports|is incompatible with) ", msg)
             # "File <absolute path>.jar is for Minecraft Forge ...": FML refused a jar the layer did not take; key it by the jar's file name
             # (no local path in keys or causes), the caller maps it back to the jar
             refused = re.match(r"File (.+?\.jar) (.*)$", msg)
@@ -701,6 +707,7 @@ def main():
     ap.add_argument("--write-baseline", action="store_true")
     ap.add_argument("--include-native", action="store_true", help="also run mods that have a NeoForge 1.21.1 build (default: they are recorded as status native and left out: the maintainer scope is mods without one; Modrinth lookup cached in tools/compat/native-modrinth.tsv)")
     ap.add_argument("--native-builds", action="store_true", help="a mod of the set with an official NeoForge 1.21.1 build (by jar sha1, as for --include-native) runs as that build, downloaded from Modrinth into --native-dir with its required dependencies (logged in <native-dir>/downloads.tsv), where another mod depends on it")
+    ap.add_argument("--gradle-arg", action="append", default=[], help="extra argument of every Gradle run (repeatable), e.g. -PembeddedLibs (release-like legacy libraries: a pack that brings Scala 2.13 then starts)")
     ap.add_argument("--pack", action="store_true", help="whole-pack mode (implies --native-builds): every start also carries the native builds of all native mods of the set; with a large --batch this is one start of the whole pack, failed mods dropped per iteration")
     ap.add_argument("--shard", default="", help="i/n: measure only every n-th seed starting at i (0-based), so n runners in n worktrees share one corpus")
     ap.add_argument("--skip-done", action="store_true", help="skip seed mods already in <out>/results.json")
@@ -711,6 +718,7 @@ def main():
     ap.add_argument("--gradle-per-start", action="store_true", help="start each server through Gradle (runServerSubTest) instead of one writeServerSubTestLaunch per runner")
     ap.add_argument("--min-free-gb", type=float, default=float(os.environ.get("CORPUS_MIN_FREE_GB", "0")), help="wait before each start until this much physical memory is free (shared machines)")
     a = ap.parse_args()
+    GRADLE_ARGS[:] = a.gradle_arg
     PORT[0] = a.port or (int(os.environ["VERIFY_PORT_BASE"]) + 1 if os.environ.get("VERIFY_PORT_BASE") else 0)
     MIN_FREE_GB[0] = a.min_free_gb
     SHARED_CACHE[0] = "" if a.shared_cache == "off" else str(pathlib.Path(a.shared_cache).resolve())
@@ -800,7 +808,12 @@ def main():
             row = nlook(p, sorted(index[p]["ids"])[0])
             if row and row.get("native") and native_lookup.sha1(p) in nlook.rows:
                 nl = native_closure(row["slug"], ndir)
-                if nl:
+                if nl and not (index[p]["ids"] & native_ids(nl[0])):
+                    # the same Modrinth project under other mod ids is another generation of its API (GeckoLib 3 'geckolib3' -> GeckoLib 4 'geckolib'):
+                    # the pack's mods that need the old ids keep the pack's jar, translated
+                    print("  native build of %s (%s) has other mod ids (%s, not %s): runs translated" % (p.name, row["slug"], ",".join(sorted(native_ids(nl[0]))),
+                                                                                                         ",".join(sorted(index[p]["ids"]))), flush=True)
+                elif nl:
                     native_of[p] = nl
                 else:
                     print("  no startable native build of %s (%s): runs translated" % (p.name, row["slug"]), flush=True)
@@ -904,9 +917,29 @@ def main():
                 live = []
                 break
             ph = phase_of(text)
+            # a native build that this pack cannot start (it needs a newer version of a mod that runs translated here, or a dependency Modrinth does not
+            # list): its pack jar runs translated from now on, as a seed of its own (a player keeps the pack's jar when the 1.21.1 build does not fit)
+            demote, handled = {}, set()
+            for mid, cause in failed.items():
+                if mid.startswith("jar:"):
+                    continue
+                hit = [q for q, nl in native_of.items() if mid in native_ids(nl[0])] or [q for q, nl in native_of.items() if any(mid in native_ids(j) for j in nl)]
+                for q in hit:
+                    demote[q] = cause
+                    handled.add(mid)
+            for q, cause in demote.items():
+                del native_of[q]
+                pending_notes[q.name] = "native 1.21.1 build does not start in this pack (%s): runs translated" % " ".join(cause.split())[:200]
+                print("    native build of %s rejected (%s): runs translated" % (q.name, " ".join(cause.split())[:100]), flush=True)
+            if demote:
+                live = live + [q for q in demote if q not in live]
+                for s2 in live:
+                    info[s2] = closure(s2)
             newdrop = set()
             by_name = {p.name: p for p in by_id.values()}
             for mid, cause in failed.items():
+                if mid in handled:   # the native build failed, not the seeds that use it: they start again with the translated jar
+                    continue
                 jp = by_name.get(mid[4:]) if mid.startswith("jar:") else by_id.get(mid)
                 if jp is None:
                     continue
@@ -918,6 +951,8 @@ def main():
                     rec[s] = {"status": "fails", "phase": ph, "cause": ("dependency %s: " % mid if via else "") + cause,
                               "trace": trace_for(text, mid), "iteration": it + 1, "mod": mid}
                     newdrop.add(s)
+            if not newdrop and demote:
+                continue
             if not newdrop:
                 if len(live) > 1:
                     h = len(live) // 2
