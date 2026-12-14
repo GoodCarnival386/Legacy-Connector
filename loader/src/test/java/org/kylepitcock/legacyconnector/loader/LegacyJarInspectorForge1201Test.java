@@ -192,4 +192,66 @@ class LegacyJarInspectorForge1201Test {
         Path p = jar(dir, NEO_UNPINNED, modClass("multi/Entry", "Ljava/lang/Deprecated;", "java/lang/Object"));
         assertEquals(null, LegacyJarInspector.inspect(p));
     }
+
+    // --- minecraft ranges that name no version ("*", or no Maven range at all) ---
+
+    private static Path tomlJar(Path dir, String toml) throws Exception {
+        Path p = dir.resolve("ranges.jar");
+        try (ZipOutputStream o = new ZipOutputStream(Files.newOutputStream(p))) {
+            o.putNextEntry(new ZipEntry("META-INF/mods.toml"));
+            o.write(toml.getBytes(StandardCharsets.UTF_8));
+            o.closeEntry();
+            o.putNextEntry(new ZipEntry("ranges/Entry.class"));
+            o.write(modClass("ranges/Entry", "Lnet/minecraftforge/fml/common/Mod;", "net/minecraftforge/fml/ModList"));
+            o.closeEntry();
+        }
+        return p;
+    }
+
+    private static String toml(String loaderVersion, String platformId, String platformRange, String minecraftRange) {
+        return "modLoader=\"javafml\"\nloaderVersion=\"" + loaderVersion + "\"\n[[mods]] #mandatory\nmodId=\"ranges\" #mandatory\nversion=\"1\"\n"
+                + "[[dependencies.ranges]]\nmodId=\"" + platformId + "\"\nmandatory=true\nversionRange=\"" + platformRange + "\"\nordering=\"NONE\"\nside=\"BOTH\"\n"
+                + "[[dependencies.ranges]]\nmodId=\"minecraft\"\nmandatory=true\nversionRange=\"" + minecraftRange + "\"\nordering=\"NONE\"\nside=\"BOTH\"\n";
+    }
+
+    private static LegacyJar inspectToml(Path dir, String toml) throws Exception {
+        Path p = tomlJar(dir, toml);
+        try (ZipFile zip = new ZipFile(p.toFile())) {
+            return LegacyJarInspector.inspectForge1201(zip, p);
+        }
+    }
+
+    @Test
+    void anyMinecraftVersionLeavesTheDecisionToTheForgeRange(@TempDir Path dir) throws Exception {
+        LegacyJar j = inspectToml(dir, toml("[38,)", "forge", "*", "*"));
+        assertNotNull(j);
+        assertEquals(LegacyVersion.V1_20_1, j.version);
+    }
+
+    @Test
+    void malformedMinecraftRangeLeavesTheDecisionToTheForgeRange(@TempDir Path dir) throws Exception {
+        LegacyJar j = inspectToml(dir, toml("[45, 48,)", "forge", "[45, 48,)", "1.19,1.20.1,"));
+        assertNotNull(j);
+        assertEquals(LegacyVersion.V1_20_1, j.version);
+    }
+
+    @Test
+    void neoForge20ModsTomlWithAnyMinecraftVersionIsNotTaken(@TempDir Path dir) throws Exception {
+        assertEquals(null, inspectToml(dir, toml("[2,)", "neoforge", "[20.4,)", "*")));
+    }
+
+    @Test
+    void declaredOtherMinecraftVersionStillRefuses(@TempDir Path dir) throws Exception {
+        assertEquals(null, inspectToml(dir, toml("[40,)", "forge", "[40,)", "[1.18.2,1.19)")));
+    }
+
+    @Test
+    void namesNoVersionRecognisesWildcardsAndMalformedRanges() {
+        assertTrue(LegacyJarInspector.namesNoVersion("*"));
+        assertTrue(LegacyJarInspector.namesNoVersion(""));
+        assertTrue(LegacyJarInspector.namesNoVersion("1.19,1.20.1,"));
+        assertTrue(LegacyJarInspector.namesNoVersion("${minecraft_version_range}"));
+        assertEquals(false, LegacyJarInspector.namesNoVersion("[1.20.1,1.21)"));
+        assertEquals(false, LegacyJarInspector.namesNoVersion("1.20.1"));
+    }
 }
