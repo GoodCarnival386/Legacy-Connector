@@ -639,6 +639,20 @@ public final class Mc1201Migration {
         return true;
     }
 
+    /** {@code INVOKESTATIC E.values()} followed by {@code ARRAYLENGTH, NEWARRAY int}: the size of a compiler-made switch map ($SwitchMap$ / $SWITCH_TABLE$). */
+    static boolean switchMapSize(MethodInsnNode call) {
+        if (call.getOpcode() != Opcodes.INVOKESTATIC || !call.name.equals("values") || !call.desc.equals("()[L" + call.owner + ";")) return false;
+        AbstractInsnNode length = real(call.getNext());
+        if (length == null || length.getOpcode() != Opcodes.ARRAYLENGTH) return false;
+        AbstractInsnNode array = real(length.getNext());
+        return array instanceof org.objectweb.asm.tree.IntInsnNode n && n.getOpcode() == Opcodes.NEWARRAY && n.operand == Opcodes.T_INT;
+    }
+
+    private static AbstractInsnNode real(AbstractInsnNode in) {
+        while (in != null && in.getOpcode() < 0) in = in.getNext();   // labels, line numbers, frames
+        return in;
+    }
+
     private static void rewriteBody(MethodNode m, Mc1201Hierarchy h, Mc1201Tables t, Counts c) {
         Deque<TypeInsnNode> news = new ArrayDeque<>();
         AbstractInsnNode next;
@@ -690,6 +704,9 @@ public final class Mc1201Migration {
                     }
                 } else if (call.owner.startsWith("[")) {
                     // array clone and friends
+                } else if (switchMapSize(call)) {
+                    // an enum switch's ordinal table (new int[E.values().length]) must cover every constant of the running game, so a values() row that
+                    // narrows the constants to the legacy set (EquipmentSlot) is not applied here
                 } else if (redirectMarked(m, call, h, t, c.current)) {
                     c.calls++;
                 } else if (addProvider(m, call, h, t)) {

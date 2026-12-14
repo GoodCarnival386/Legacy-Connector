@@ -514,6 +514,7 @@ net/minecraft/world/item/crafting/Ingredient	fromJson	(Lcom/google/gson/JsonElem
 net/minecraft/world/item/crafting/Ingredient	isVanilla	()Z	MiddleCompat	isVanilla
 net/minecraft/world/item/crafting/Ingredient	checkInvalidation	()Z	MiddleCompat	checkInvalidation
 net/minecraft/world/item/crafting/Ingredient	invalidate	()V	MiddleCompat	invalidate
+net/minecraft/world/item/crafting/Ingredient	markValid	()V	MiddleCompat	invalidate
 net/minecraft/world/item/crafting/Ingredient	invalidateAll	()V	MiddleCompat	invalidateAll
 net/minecraft/world/item/crafting/Ingredient	merge	(Ljava/util/Collection;)Lnet/minecraft/world/item/crafting/Ingredient;	MiddleCompat	merge
 net/minecraft/network/FriendlyByteBuf	readWithCodec	(Lcom/mojang/serialization/DynamicOps;Lcom/mojang/serialization/Codec;)Ljava/lang/Object;	MiddleCompat	readWithCodec
@@ -1413,3 +1414,10 @@ net/minecraft/data/worldgen/Pools	createKey	(Ljava/lang/String;)Lnet/minecraft/r
 net/minecraft/resources/ResourceLocation	decompose	(Ljava/lang/String;C)[Ljava/lang/String;	MiscCompat	resourceDecompose	-
 # 1.20.1's StrayClothingLayer (1.21.1: SkeletonClothingLayer with the stray's layer and overlay texture)
 net/minecraft/client/renderer/entity/layers/StrayClothingLayer	<init>	(Lnet/minecraft/client/renderer/entity/RenderLayerParent;Lnet/minecraft/client/model/geom/EntityModelSet;)V	Round8ClientCompat	strayClothingLayer	(Lnet/minecraft/client/renderer/entity/RenderLayerParent;Lnet/minecraft/client/model/geom/EntityModelSet;)Lnet/minecraft/client/renderer/entity/layers/RenderLayer;
+# Player.awardRecipes/resetRecipes(Collection<Recipe>) of 1.20.1: 1.21.1 takes RecipeHolders (same erased descriptor)
+net/minecraft/world/entity/player/Player	awardRecipes	(Ljava/util/Collection;)I	RecipeCompat	awardRecipes	-
+net/minecraft/world/entity/player/Player	resetRecipes	(Ljava/util/Collection;)I	RecipeCompat	resetRecipes	-
+net/minecraft/server/level/ServerPlayer	awardRecipes	(Ljava/util/Collection;)I	RecipeCompat	awardRecipes	-
+net/minecraft/server/level/ServerPlayer	resetRecipes	(Ljava/util/Collection;)I	RecipeCompat	resetRecipes	-
+# EquipmentSlot.values() of 1.20.1 code: its six slots, without 1.21.1 BODY (per-slot arrays are sized 6 at compile time)
+net/minecraft/world/entity/EquipmentSlot	values	()[Lnet/minecraft/world/entity/EquipmentSlot;	Round6Compat	legacySlots	-

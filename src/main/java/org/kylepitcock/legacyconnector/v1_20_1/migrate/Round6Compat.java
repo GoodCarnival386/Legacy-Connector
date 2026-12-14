@@ -371,6 +371,18 @@ public final class Round6Compat {
         throw new IllegalArgumentException("Invalid slot type " + type + " with index " + index);
     }
 
+    private static final net.minecraft.world.entity.EquipmentSlot[] LEGACY_SLOTS = java.util.Arrays.stream(net.minecraft.world.entity.EquipmentSlot.values())
+            .filter(s -> s != net.minecraft.world.entity.EquipmentSlot.BODY).toArray(net.minecraft.world.entity.EquipmentSlot[]::new);
+
+    /**
+     * {@code EquipmentSlot.values()} of 1.20.1 code: the six slots it knew. 1.21.1 adds {@code BODY} (horse and wolf armor) as a seventh constant, and
+     * 1.20.1 code sizes its per-slot arrays at compile time (a per-slot table of 6), so the extra slot overruns them. The order
+     * is unchanged; a fresh copy each call, as {@code values()} gives.
+     */
+    public static net.minecraft.world.entity.EquipmentSlot[] legacySlots() {
+        return LEGACY_SLOTS.clone();
+    }
+
     /** {@code Util.isBlank(string)}: gone (use the JDK). */
     public static boolean isBlank(String string) {
         return string == null || string.isBlank();

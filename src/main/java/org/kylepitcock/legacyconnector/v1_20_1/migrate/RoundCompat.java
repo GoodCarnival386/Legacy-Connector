@@ -216,6 +216,32 @@ public final class RoundCompat {
         return out;
     }
 
+    /**
+     * {@code byType(type)} reached without its receiver: a mod's {@code @Invoker} of the private instance method {@code byType} (gone in 1.21.1) is
+     * turned into a static stand-in whose bridge drops the receiver (a recipe-manager accessor). The running game has one recipe
+     * manager per side: the server's when one runs, else the client level's (empty when neither exists).
+     */
+    @SuppressWarnings("rawtypes")
+    public static Map<ResourceLocation, net.minecraft.world.item.crafting.Recipe> byType(net.minecraft.world.item.crafting.RecipeType type) {
+        net.minecraft.world.item.crafting.RecipeManager manager = currentRecipeManager();
+        return manager == null ? new LinkedHashMap<>() : byType(manager, type);
+    }
+
+    private static net.minecraft.world.item.crafting.RecipeManager currentRecipeManager() {
+        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server != null) return server.getRecipeManager();
+        if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) return ClientRecipes.manager();
+        return null;
+    }
+
+    /** The client level's recipe manager (separate class: a dedicated server never loads client classes). */
+    private static final class ClientRecipes {
+        static net.minecraft.world.item.crafting.RecipeManager manager() {
+            net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
+            return level == null ? null : level.getRecipeManager();
+        }
+    }
+
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static java.util.Optional cachedGetRecipeFor(net.minecraft.world.item.crafting.RecipeManager.CachedCheck check, net.minecraft.world.Container container,
             net.minecraft.world.level.Level level) {

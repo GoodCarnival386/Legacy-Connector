@@ -57,7 +57,76 @@ fails 33. Not yet tested in a game client.
 
 ## 3. Client
 
-(pending)
+Hidden, muted dev client (`runScreenshotTest`, `-PshotDir` = a game folder built from the last server start's mod set, 6 blocks + 6 items per mod,
+flat world, render distance 4). The client set differs from the server pass as follows; each entry says why:
+
+- Renderer: the pack's own Embeddium. The perf-mod Sodium 0.8.14 and Iris 1.8.14 nest Fabric API modules that require NeoForge 21.1.262, this build
+  is on 21.1.258, so Sodium, Sodium Extra, Iris and the jars that require Iris (Colorwheel native and its 1.20.1 copy, Iris Flywheel Compat) are out.
+  Badoptimizations, Clumps, ImmediatelyFast and MoreCulling from `run-perfmods/` are in. Standalone YACL 3.8.2 (Modrinth, ledger row) for s_lib.
+- Crash Assistant is out: on a crash it opens its own desktop window, which a hidden test must never do; it adds no game content.
+- Aether (native, with Accessories nested), Aeroblender and Lost Aether Content are out: a dev-environment artifact. The dev game is recompiled
+  Minecraft, whose lambdas are numbered differently from the release jar; Accessories aims a mixin at the release
+  `EntityRenderers.lambda$createEntityRenderers$26` (here `$2`), which fails to apply. A real client has the release names. No Mixin option is changed.
+- Left out with an open cause: DefaultSettings (needs JCPlugin, a ModLauncher transformation-service jar that 1.21.1 does not load from the mods
+  folder), Polymorph Engineering (1.20.1 Polymorph client API: library bridge), More Red (its `@Invoker` on `ElementsModel.addQuads` finds no 1.21.1
+  candidate, so model baking fails: mixin-target area), PonderJS (its `@Accessor` on native Ponder's `PonderIndex` finds no candidate; it also needs
+  the 1.20.1 KubeJS API).
+- Item Filters, Better P2P and FindMe are out (every jar that uses Architectury's deprecated `NetworkChannel`). Native Architectury 13's
+  `NetworkChannel.register` registers each message once per side under one payload id; on a client NeoForge 21.1 refuses the second
+  ("Cannot register payload ... already registered") and the network registry lock fails the load. Needs the Architectury library bridge (waiting).
+- Memory Settings is out: its mixin sets a boolean return value on `ClientModLoader.completeModLoading` (boolean in Forge 1.20.1, `Runnable` in
+  NeoForge 1.21.1), so NeoForge casts a `Boolean` to `Runnable` after the first reload. Mixin-target area, deferred.
+- The FTB family (Library, Teams, Chunks, Quests, Essentials, Ultimine, and Ranks and XMod Compat, which require them) is out: their
+  messages extend Architectury's `simple.BaseS2CMessage` and implement 1.20.1's `write(FriendlyByteBuf)`; native Architectury 13 calls
+  `write(RegistryFriendlyByteBuf)`, an `AbstractMethodError` that crashes the integrated server on joining. Architectury library bridge (waiting).
+- Dev-client-only noise, not counted: Jade asserts a translation for every config key in a dev environment (the layer's 1.12.2 Waila keys were
+  missing and are now in `en_us.json`; Pipez's own key still trips it, so the first reload rolls back once); native Moonlight's `exportInDev`
+  config-language export races during parallel mod construction (one launch failed with a `ConcurrentModificationException`, the next passed).
+
+Client-only root causes fixed (each one broke loading; a failed first resource reload makes Minecraft roll back and reload, which runs every mod's
+setup a second time, so one fault shows up as dozens of "already registered / initialised more than once" errors):
+
+- **R29 `UnsafeHacks`** (Voidscape's shader wrapper): Forge 1.20.1's `net.minecraftforge.fml.unsafe.UnsafeHacks` is gone in NeoForge; facade with
+  `newInstance` (allocate without a constructor), field get/set (statics through their base), `copyFields`, `cleanDirectBuffer`. No enum-cache code.
+  Test `UnsafeHacks1201Test`.
+- **R30 `ResourceLocation.decompose(String, char)`** (Tinkers' `ResourceId`, a subclass): removed in 1.21.1; mc-calls row to
+  `MiscCompat.resourceDecompose` with 1.20.1's split rule. Its `NoSuchMethodError` in Tinkers' icon reload listener caused the double setup.
+- **R31 deferred setup of side-by-side copies**: a copy beside its native build registers none of its content, so its `enqueueWork` tasks (screens,
+  item properties) meet unbound holders (Refined Storage copy: `refinedstorage:filter` menu). `ParallelDispatchEvent.enqueueWork` of 1.20.1 code goes
+  through `ForgeApiTail1201.enqueueWork`: a copy's failing task is logged ("Deferred setup task of ... skipped") and skipped; other mods unchanged.
+  The rewrite key matches every NeoForge-side `enqueueWork`, so receivers that are not lifecycle events (the 1.20.1 `NetworkEvent.Context`
+  facade, `IPayloadContext`) go to their own method unchanged; the first version cast them and broke Tinkers' packets on joining
+  (test `EnqueueWork1201Test`).
+- **R32 renderers of 1.20.1 code**: Minecraft builds all entity renderers in one reload listener, so one renderer that throws fails the whole reload
+  (Corail Tombstone's grave guardian needs 1.20.1's `StrayClothingLayer`). `RegisterRenderers.registerEntityRenderer`/`registerBlockEntityRenderer`
+  of 1.20.1 code go through `ForgeApiTailClient1201`: a provider that throws is logged once ("Renderer of legacy entity ... could not be built") and
+  that entity draws nothing (`NoopRenderer`, or an empty block entity renderer). Plus an mc-calls row: `new StrayClothingLayer(parent, models)` ->
+  1.21.1 `SkeletonClothingLayer` with the stray's outer layer and overlay texture (`Round8ClientCompat.strayClothingLayer`).
+- **R33 joining** (both stopped the player from entering the world; the first runs had no way to see them, the server pass never joins):
+  - `Player.awardRecipes`/`resetRecipes(Collection)` of 1.20.1 code (Simply Light's login recipe unlock) pass `Recipe`s, 1.21.1 takes `RecipeHolder`s under the
+    same erased descriptor, so the recipe book's cast failed and the player was not placed. mc-calls rows (Player, ServerPlayer) to
+    `RecipeCompat.awardRecipes`/`resetRecipes`: recipes become their holders through the server's recipe manager, holders pass unchanged.
+  - Forge's `Ingredient.markValid()` (Tinkers' `BlockTagIngredient`, called from `getItems` while the recipe packet is encoded): the call's owner is
+    the mod's own subclass of the `AbstractIngredient` facade, so an mc-calls row on `Ingredient` does not reach it. The facade now declares Forge's
+    `checkInvalidation()`/`markValid()` pair (true until marked once: the subclass builds its stack list on first use and keeps it); the
+    `markValid` row is kept for direct `Ingredient` calls.
+  - Recipe packet layout (Corail Tombstone: its shaped serializer writes 1.20.1's shaped layout by hand and reads by delegating to vanilla
+    `SHAPED_RECIPE.fromNetwork`, which was 1.21.1's stream codec; the client read past the recipe and failed with "Empty ItemStack not allowed").
+    `RecipeCompat.fromNetwork`/`toNetwork` (1.20.1 code calling a serializer without legacy methods) now use 1.20.1's vanilla network layout
+    for the shaped, shapeless and four cooking serializers (`RecipeCompat.VanillaWire`), so hand-written and delegated sides agree and fully
+    delegating mods stay symmetric; other vanilla serializers keep the stream codec.
+  - `EquipmentSlot.values()` of 1.20.1 code returns 1.20.1's six slots (no `BODY`): Tinkers' equipment watcher sizes its per-slot arrays 6 at
+    compile time and overran on the seventh (`Round6Compat.legacySlots`). Compiler-made enum switch maps (`new int[E.values().length]`) are
+    left on the full set, so a 1.20.1 switch handed `BODY` still falls to its default (`Mc1201Migration.switchMapSize`, test
+    `SwitchMapValues1201Test`).
+- **R34 receiver-less `byType`** (Botania's Patchouli processors crashed the client right after joining): `Mixin1201.standInInstanceInvokerOfStatic`
+  is written for invokers of STATIC methods, but also catches an instance `@Invoker` whose instance target 1.21.1 lacks and the call table
+  redirects (Botania's `RecipeManagerAccessor.botania_getAll` -> private `RecipeManager.byType`). Its bridge drops the receiver and calls the helper
+  with the invoker's own descriptor, `RoundCompat.byType(RecipeType)`, which did not exist. Added that overload (the running side's recipe manager:
+  the server's, else the client level's). Not changed (mixin handling, left to its owner): the stand-in should only take invokers whose 1.20.1
+  target was static; any other instance invoker of a removed, redirected instance method gets the same receiver-less call and needs either a
+  receiver-less helper overload or that check.
+
 
 ## 4. Root causes and fixes
 
