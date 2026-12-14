@@ -25,6 +25,10 @@ import java.util.regex.Pattern;
  * </ul>
  */
 final class JsCoremods1201 {
+    /** A Minecraft class inside a descriptor ({@code (Lnet/minecraft/world/item/enchantment/Enchantment;)I}). */
+    /** The value of a target's {@code methodDesc} ({@code 'methodDesc': '(I)V'}). */
+    private static final Pattern TARGET_DESC = Pattern.compile("methodDesc['\"]?\\s*:\\s*['\"]([^'\"]*)");
+    private static final Pattern MC_DESC = Pattern.compile("L(net/minecraft/[A-Za-z0-9_$/]+);");
     private static final Pattern FORGE_CLASS = Pattern.compile("net([./])minecraftforge\\1[A-Za-z0-9_$./]*[A-Za-z0-9_$]");
     private static final Pattern SRG = Pattern.compile("\\b(?:m_\\d+_|f_\\d+_|func_\\d+_[A-Za-z]+_?|field_\\d+_[A-Za-z]+_?)\\b");
     // the whole qualifier: TypeScript-compiled scripts call coremods_1.ASMAPI.mapMethod(...), and replacing only ASMAPI.mapMethod left
@@ -47,6 +51,7 @@ final class JsCoremods1201 {
               if (typeof initializeCoreMod !== 'function') return;
               var lcOriginal = initializeCoreMod;
               var lcMethodNode = Java.type('org.objectweb.asm.tree.MethodNode');
+              var lcClassNode = Java.type('org.objectweb.asm.tree.ClassNode');
               var lcType = Java.type('org.objectweb.asm.Type');
               var lcIdentity = Java.type('java.util.IdentityHashMap');
               function lcLog(text) {
@@ -87,6 +92,42 @@ final class JsCoremods1201 {
                 }
                 return null;
               }
+              // a call the patch added that takes or returns one of the layer's own types: vanilla code never holds them, so on a Minecraft class
+              // the patch (a legacy hook whose signature names a type the layer migrates, matched by method name alone) cannot be right
+              function lcLayerCall(m, before) {
+                var insns = m.instructions.toArray();
+                for (var i = 0; i < insns.length; i++) {
+                  var n = insns[i];
+                  if (before.containsKey(n) || !lcIsCall(n.getOpcode())) continue;
+                  if (String(n.desc).indexOf('Lorg/kylepitcock/legacyconnector/') >= 0) return n.owner + '.' + n.name + n.desc;
+                }
+                return null;
+              }
+              function lcClassGuard(key, target, transformer) {
+                return function (classNode) {
+                  try {
+                    var copy = new lcClassNode();
+                    classNode.accept(copy);
+                    var before = new lcIdentity();
+                    for (var k = 0; k < copy.methods.size(); k++) {
+                      var list = copy.methods.get(k).instructions.toArray();
+                      for (var i = 0; i < list.length; i++) before.put(list[i], true);
+                    }
+                    transformer(copy);
+                    for (var k = 0; k < copy.methods.size(); k++) {
+                      var why = lcLayerCall(copy.methods.get(k), before);
+                      if (why !== null) {
+                        lcLog('Legacy Connector: skipped the legacy coremod patch ' + key + ' of ' + classNode.name + ': it adds a call to ' + why
+                            + ', which this vanilla class cannot pass (its signature names a type the layer migrates in mod code)');
+                        return classNode;
+                      }
+                    }
+                  } catch (e) {
+                    // the check could not run: the transformer runs as it is
+                  }
+                  return transformer(classNode);
+                };
+              }
               function lcGuard(key, target, transformer) {
                 return function (method) {
                   try {
@@ -97,6 +138,7 @@ final class JsCoremods1201 {
                     for (var i = 0; i < list.length; i++) before.put(list[i], true);
                     transformer(copy);
                     var why = lcMismatch(copy, before);
+                    if (why === null) { var call = lcLayerCall(copy, before); if (call !== null) why = 'it adds a call to ' + call + ', a type vanilla code does not hold'; }
                     if (why !== null) {
                       lcLog('Legacy Connector: skipped the legacy coremod patch ' + key + ' of ' + target['class'] + '.' + method.name
                           + ': it was written for older vanilla bytecode (' + why + ')');
@@ -115,6 +157,12 @@ final class JsCoremods1201 {
                   if (e && e.target && e.target.type === 'METHOD' && typeof e.transformer === 'function'
                       && String(e.target['class']).indexOf('net.minecraft.') === 0) {
                     e.transformer = lcGuard(key, e.target, e.transformer);
+                  } else if (e && e.target && e.target.type === 'CLASS' && typeof e.transformer === 'function') {
+                    // a class transformer may list mod and vanilla classes at once: only the vanilla ones are checked
+                    e.transformer = (function (k, t, tf) {
+                      var guarded = lcClassGuard(k, t, tf);
+                      return function (classNode) { return String(classNode.name).indexOf('net/minecraft/') === 0 ? guarded(classNode) : tf(classNode); };
+                    })(key, e.target, e.transformer);
                   }
                 }
                 return map;
@@ -155,6 +203,15 @@ final class JsCoremods1201 {
      * @param srg     SRG id to Mojang name
      */
     static String convert(String script, UnaryOperator<String> classes, Map<String, String> srg) {
+        return convert(script, classes, srg, Map.of());
+    }
+
+    /**
+     * As {@link #convert(String, UnaryOperator, Map)}, and a Minecraft class the translator migrates in mod code ({@code mcClasses}, the jar's
+     * {@code mc-classes} chain: {@code Enchantment} to {@code LegacyEnchantment}) is renamed inside descriptor strings, where the script names the
+     * signature of a hook in the mod's own (translated) classes. Bare class names are left: they name vanilla targets and owners, which keep their names.
+     */
+    static String convert(String script, UnaryOperator<String> classes, Map<String, String> srg, Map<String, String> mcClasses) {
         String s = script.replace("net.minecraftforge.coremod.api.ASMAPI", "net.neoforged.coremod.api.ASMAPI")
                 .replace("net/minecraftforge/coremod/api/ASMAPI", "net/neoforged/coremod/api/ASMAPI");
         Matcher m = FORGE_CLASS.matcher(s);
@@ -176,6 +233,22 @@ final class JsCoremods1201 {
         }
         m.appendTail(out);
         s = out.toString();
+        if (!mcClasses.isEmpty()) {
+            // a target's methodDesc names the vanilla method itself: it keeps the vanilla classes
+            java.util.List<int[]> targets = new java.util.ArrayList<>();
+            Matcher t = TARGET_DESC.matcher(s);
+            while (t.find()) targets.add(new int[] {t.start(1), t.end(1)});
+            m = MC_DESC.matcher(s);
+            out = new StringBuilder();
+            while (m.find()) {
+                int at = m.start();
+                boolean inTarget = targets.stream().anyMatch(r -> at >= r[0] && at < r[1]);
+                String mapped = inTarget ? null : mcClasses.get(m.group(1));
+                m.appendReplacement(out, Matcher.quoteReplacement(mapped != null ? "L" + mapped + ";" : m.group()));
+            }
+            m.appendTail(out);
+            s = out.toString();
+        }
         return MAP_CALL.matcher(s).replaceAll(Matcher.quoteReplacement("(function (n) { return n; })("));
     }
 }

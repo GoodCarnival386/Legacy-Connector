@@ -1193,7 +1193,7 @@ public final class Forge1201Transformer {
                 name = cfgRename.getOrDefault(name, name);
             } else if (coremodScripts.contains(name)) {
                 String script = new String(data, StandardCharsets.UTF_8);
-                String converted = JsCoremods1201.convert(script, this::mapScriptClass, srg);
+                String converted = JsCoremods1201.convert(script, this::mapScriptClass, srg, tables().classes);
                 if (!converted.equals(script)) coremodsConverted++;
                 data = JsCoremods1201.guarded(converted).getBytes(StandardCharsets.UTF_8);
             }
