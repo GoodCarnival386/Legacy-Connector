@@ -160,9 +160,26 @@ public final class SrgMojangTable {
         return map;
     }
 
+    private static final Map<String, java.util.Set<String>> ONLY_IN = new HashMap<>();
+
+    /**
+     * The SRG ids of an older version's table that 1.20.1's table does not have (members the game removed or replaced since): a jar that references one
+     * was compiled against that older game. Empty when either table is missing from the build.
+     */
+    public static synchronized java.util.Set<String> onlyIn(String version) {
+        return ONLY_IN.computeIfAbsent(version, v -> {
+            Map<String, String> newer = load();
+            if (newer.isEmpty()) return java.util.Set.of();
+            java.util.Set<String> out = new java.util.HashSet<>();
+            for (String id : loadVersion(v).keySet()) if (!newer.containsKey(id)) out.add(id);
+            return java.util.Collections.unmodifiableSet(out);
+        });
+    }
+
     public static synchronized void releaseCaches() {
         table = null;
         CHAINS.clear();
+        ONLY_IN.clear();
     }
 
     /** Build step: {@code <joined.tsrg> <client.txt> <out.tsv> [coverage.properties]}. */

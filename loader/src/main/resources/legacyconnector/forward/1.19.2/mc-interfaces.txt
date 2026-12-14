@@ -1,0 +1,5 @@
+# Classes that were classes in 1.19.2 and are interfaces in 1.20.1 (1.19.3 registry rework); calls on them get invokeinterface (StageInterfaces).
+# Names are the host's (after all class renames). Stage 1 (tables).
+net/minecraft/core/Registry
+net/minecraft/core/WritableRegistry
+net/minecraft/core/DefaultedRegistry

@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
@@ -27,8 +28,31 @@ public final class ForgeApiRewrites1201 {
 
     static synchronized Map<String, String> table() {
         if (table != null) return table;
+        return table = rowsOf(ForwardStage.D_1201);
+    }
+
+    private static final Map<String, Map<String, String>> CHAINS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * The rules for a jar of {@code source}: the {@code forge-call-rewrites.tsv} rows of every stage of its chain. A row of an earlier stage wins over a
+     * later stage's row for the same call (it rewrites the call before the later stage would see it). The keys are names after all class renames.
+     * A helper value with a slash ({@code org/x/Helpers.name}) names its class; without one the class is {@link #HELPERS} as for stage D.
+     */
+    static Map<String, String> table(String source) {
+        List<ForwardStage> chain = ForwardStage.chainFrom(source);
+        if (chain.size() <= 1) return table();
+        return CHAINS.computeIfAbsent(source, v -> {
+            Map<String, String> map = new HashMap<>();
+            for (ForwardStage stage : chain) {
+                for (Map.Entry<String, String> e : (stage == ForwardStage.D_1201 ? table() : rowsOf(stage)).entrySet()) map.putIfAbsent(e.getKey(), e.getValue());
+            }
+            return Map.copyOf(map);
+        });
+    }
+
+    private static Map<String, String> rowsOf(ForwardStage stage) {
         Map<String, String> map = new HashMap<>();
-        try (InputStream in = ForgeApiRewrites1201.class.getClassLoader().getResourceAsStream(RESOURCE)) {
+        try (InputStream in = stage.open("forge-call-rewrites.tsv")) {
             if (in != null) {
                 for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
                     if (l.isBlank() || l.startsWith("#")) continue;
@@ -39,7 +63,7 @@ public final class ForgeApiRewrites1201 {
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }
-        return table = map;
+        return map;
     }
 
     /** Rewrites the calls of one class; returns how many. */
@@ -117,6 +141,7 @@ public final class ForgeApiRewrites1201 {
                         if (hr == null || hr.startsWith("TailClient.") || hr.startsWith("@")) continue;
                         String hOwner = hr.startsWith("Tail.") ? TAIL : helperClass(hr);
                         if (hr.startsWith("Tail.")) hr = hr.substring(5);
+                        if (hr.indexOf('/') >= 0) hr = hr.substring(hr.lastIndexOf('.') + 1);
                         String hDesc = hd.getTag() == Opcodes.H_INVOKESTATIC ? hd.getDesc() : "(L" + hd.getOwner() + ";" + hd.getDesc().substring(1);
                         indy.bsmArgs[i] = new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, hOwner, hr, hDesc, false);
                         n++;
@@ -170,6 +195,9 @@ public final class ForgeApiRewrites1201 {
                 } else if (helper.startsWith("Tail.")) {   // forge-call-rewrites.tsv value "Tail.name": the helper is in ForgeApiTail1201 (the long tail of small event/hook adapters)
                     helperOwner = TAIL;
                     helper = helper.substring(5);
+                } else if (helper.indexOf('/') >= 0) {   // "org/x/Helpers.name": a helper of another stage's package
+                    helperOwner = helper.substring(0, helper.lastIndexOf('.'));
+                    helper = helper.substring(helper.lastIndexOf('.') + 1);
                 }
                 if (call.getOpcode() == Opcodes.INVOKESPECIAL) {
                     // super.getCapability(...) of a legacy class whose parent is a Minecraft class has no method to call any more: the base behaviour is the helper's
@@ -272,6 +300,7 @@ public final class ForgeApiRewrites1201 {
 
     /** Capability helpers live in their own class. */
     private static String helperClass(String helper) {
+        if (helper.indexOf('/') >= 0) return helper.substring(0, helper.lastIndexOf('.'));
         return helper.toLowerCase().contains("getcapability") ? CAPS : HELPERS;
     }
 

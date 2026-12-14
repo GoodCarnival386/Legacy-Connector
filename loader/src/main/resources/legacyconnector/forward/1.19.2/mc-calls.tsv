@@ -13,9 +13,49 @@
 # stage 1: tables (registry statics, constructor-to-factory rows, level/world/block/commands/network/chat rows, class moves)
 # Rows of this stage only go between this marker and the next one (keeps parallel work mergeable).
 # ====================================================================================================
-
-
-
+# Constructors that became factories (1.19.3 dropped the floating-point BlockPos/Vec3i constructors; 1.19.3 SoundEvent has factories for its range)
+net/minecraft/core/BlockPos	<init>	(DDD)V	net/minecraft/core/BlockPos	containing	-
+net/minecraft/core/BlockPos	<init>	(Lnet/minecraft/world/phys/Vec3;)V	net/minecraft/core/BlockPos	containing	(Lnet/minecraft/core/Position;)Lnet/minecraft/core/BlockPos;
+net/minecraft/core/BlockPos	<init>	(Lnet/minecraft/core/Position;)V	net/minecraft/core/BlockPos	containing	-
+net/minecraft/core/Vec3i	<init>	(DDD)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level	newVec3i	-
+net/minecraft/sounds/SoundEvent	<init>	(Lnet/minecraft/resources/ResourceLocation;)V	net/minecraft/sounds/SoundEvent	createVariableRangeEvent	-
+net/minecraft/sounds/SoundEvent	<init>	(Lnet/minecraft/resources/ResourceLocation;F)V	net/minecraft/sounds/SoundEvent	createFixedRangeEvent	-
+net/minecraft/core/BlockPos	offset	(DDD)Lnet/minecraft/core/BlockPos;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level	offset	-
+# Level and entities. ServerPlayer.getLevel() arrives as level() (1.20.1 gave its SRG id to Entity.level()); Entity.level and onGround are private since 1.20
+net/minecraft/server/level/ServerPlayer	level	()Lnet/minecraft/server/level/ServerLevel;	=	serverLevel	-
+net/minecraft/server/level/ServerPlayer	setLevel	(Lnet/minecraft/server/level/ServerLevel;)V	=	setServerLevel	-
+net/minecraft/world/entity/Entity	$get$level	()Lnet/minecraft/world/level/Level;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level	level	-
+net/minecraft/world/entity/Entity	$get$onGround	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level	onGround	-
+net/minecraft/world/entity/Entity	$set$onGround	(Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level	setOnGround	-
+net/minecraft/world/level/Level	explode	(Lnet/minecraft/world/entity/Entity;DDDFLnet/minecraft/world/level/Explosion$BlockInteraction;)Lnet/minecraft/world/level/Explosion;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level	explode	-
+net/minecraft/world/level/Level	explode	(Lnet/minecraft/world/entity/Entity;DDDFZLnet/minecraft/world/level/Explosion$BlockInteraction;)Lnet/minecraft/world/level/Explosion;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level	explode	-
+net/minecraft/world/level/Level	explode	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;Lnet/minecraft/world/level/ExplosionDamageCalculator;DDDFZLnet/minecraft/world/level/Explosion$BlockInteraction;)Lnet/minecraft/world/level/Explosion;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Level	explode	-
+net/minecraft/world/level/Explosion	getSourceMob	()Lnet/minecraft/world/entity/LivingEntity;	=	getIndirectSourceEntity	-
+net/minecraft/world/entity/player/Player	getReachDistance	()D	=	blockInteractionRange	-
+net/minecraft/world/entity/player/Player	canHit	(Lnet/minecraft/world/entity/Entity;D)Z	=	canInteractWithEntity	-
+# Registries: getHolderOrThrow answers a Holder.Reference now; getOrCreateHolderOrThrow is gone
+net/minecraft/core/Registry	getHolderOrThrow	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/core/Holder;	=	-	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/core/Holder$Reference;
+net/minecraft/core/Registry	getOrCreateHolderOrThrow	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/core/Holder;	=	getHolderOrThrow	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/core/Holder$Reference;
+# Item stacks (1.20 renamed the comparisons; the instance sameItem arrives as isSameItem, an id 1.20.1 reused)
+net/minecraft/world/item/ItemStack	isSameItem	(Lnet/minecraft/world/item/ItemStack;)Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Items	sameItem	-
+net/minecraft/world/item/ItemStack	sameItem	(Lnet/minecraft/world/item/ItemStack;)Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Items	sameItem	-
+net/minecraft/world/item/ItemStack	sameItemStackIgnoreDurability	(Lnet/minecraft/world/item/ItemStack;)Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Items	sameItem	-
+net/minecraft/world/item/ItemStack	isSame	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Items	isSame	-
+net/minecraft/world/item/ItemStack	isSameIgnoreDurability	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Items	isSame	-
+net/minecraft/world/item/ItemStack	tagMatches	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Items	tagMatches	-
+# Blocks: signs have two sides since 1.20 (a 1.19.2 sign is the front side); jukebox items
+net/minecraft/world/level/block/entity/SignBlockEntity	setMessage	(ILnet/minecraft/network/chat/Component;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Blocks	setMessage	-
+net/minecraft/world/level/block/entity/SignBlockEntity	getMessage	(IZ)Lnet/minecraft/network/chat/Component;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Blocks	getMessage	-
+net/minecraft/world/level/block/entity/SignBlockEntity	setColor	(Lnet/minecraft/world/item/DyeColor;)Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Blocks	setColor	-
+net/minecraft/world/level/block/entity/SignBlockEntity	getColor	()Lnet/minecraft/world/item/DyeColor;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Blocks	getColor	-
+net/minecraft/world/level/block/entity/SignBlockEntity	hasGlowingText	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Blocks	hasGlowingText	-
+net/minecraft/world/level/block/entity/SignBlockEntity	setHasGlowingText	(Z)Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Blocks	setHasGlowingText	-
+net/minecraft/world/level/block/entity/JukeboxBlockEntity	getRecord	()Lnet/minecraft/world/item/ItemStack;	=	getTheItem	-
+net/minecraft/world/level/block/entity/JukeboxBlockEntity	setRecordWithoutPlaying	(Lnet/minecraft/world/item/ItemStack;)V	=	setSongItemWithoutPlaying	-
+# Commands, network and chat
+net/minecraft/commands/CommandSourceStack	sendSuccess	(Lnet/minecraft/network/chat/Component;Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Commands	sendSuccess	-
+net/minecraft/server/network/ServerGamePacketListenerImpl	isAcceptingMessages	()Lnet/minecraft/network/Connection;	=	getConnection	-
+net/minecraft/server/network/ServerGamePacketListenerImpl	$get$connection	()Lnet/minecraft/network/Connection;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Commands	connection	-
 
 
 # ====================================================================================================

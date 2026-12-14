@@ -1,0 +1,145 @@
+package org.kylepitcock.legacyconnector.loader;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+import java.util.zip.ZipOutputStream;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** Recognition of Forge 1.19.2 jars ({@link Mc1192Jars}): source version 1.19.2, hosted as 1.20.1. */
+class Mc1192JarsTest {
+    @TempDir
+    Path dir;
+
+    @AfterEach
+    void clearSwitch() {
+        System.clearProperty(LoaderFlags.MC1192.property());
+    }
+
+    private static String toml(String loaderVersion, String forgeRange, String mcRange) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("modLoader=\"javafml\"\n");
+        if (loaderVersion != null) sb.append("loaderVersion=\"").append(loaderVersion).append("\"\n");
+        sb.append("license=\"MIT\"\n[[mods]]\nmodId=\"examplemod\"\nversion=\"1.0\"\ndisplayName=\"Example\"\n");
+        if (forgeRange != null) sb.append("[[dependencies.examplemod]]\nmodId=\"forge\"\nmandatory=true\nversionRange=\"").append(forgeRange).append("\"\n");
+        if (mcRange != null) sb.append("[[dependencies.examplemod]]\nmodId=\"minecraft\"\nmandatory=true\nversionRange=\"").append(mcRange).append("\"\n");
+        return sb.toString();
+    }
+
+    private Path jar(String name, String toml, String classRef) throws IOException {
+        Path p = dir.resolve(name);
+        Files.createDirectories(p.getParent());
+        try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(p))) {
+            out.putNextEntry(new ZipEntry("META-INF/mods.toml"));
+            out.write(toml.getBytes(StandardCharsets.UTF_8));
+            out.closeEntry();
+            out.putNextEntry(new ZipEntry("example/Example.class"));
+            // not a real class: the inspector only looks for names in the bytes (constant pool)
+            out.write(("Êþº¾ " + (classRef == null ? "net/minecraft/world/item/Item" : classRef)).getBytes(StandardCharsets.ISO_8859_1));
+            out.closeEntry();
+        }
+        return p;
+    }
+
+    private static LegacyJar inspect(Path p) throws IOException {
+        try (ZipFile zip = new ZipFile(p.toFile())) {
+            return LegacyJarInspector.inspectForge1201(zip, p);
+        }
+    }
+
+    @Test
+    void minecraftRangeOf1192IsA1192Jar() throws IOException {
+        LegacyJar j = inspect(jar("a.jar", toml("[43,)", "[43,)", "[1.19.2,1.20)"), null));
+        assertNotNull(j);
+        assertEquals(LegacyVersion.V1_20_1, j.version);
+        assertEquals(LegacyVersion.V1_19_2, j.sourceVersion);
+        assertTrue(j.versionEvidence.startsWith("Minecraft 1.19.2, mods.toml depends on minecraft [1.19.2,1.20)"), j.versionEvidence);
+    }
+
+    @Test
+    void exactPinAnd119RangeCount() throws IOException {
+        assertEquals(LegacyVersion.V1_19_2, inspect(jar("b.jar", toml("[43,)", null, "[1.19.2]"), null)).sourceVersion);
+        assertEquals(LegacyVersion.V1_19_2, inspect(jar("c.jar", toml("[41,)", null, "[1.19,1.20)"), null)).sourceVersion);
+    }
+
+    @Test
+    void forge43WithoutMinecraftRangeIsA1192Jar() throws IOException {
+        LegacyJar j = inspect(jar("d.jar", toml("[43,)", null, null), null));
+        assertEquals(LegacyVersion.V1_19_2, j.sourceVersion);
+        assertTrue(j.versionEvidence.contains("Forge 43"), j.versionEvidence);
+        // the Forge dependency range speaks too when loaderVersion is a placeholder
+        assertEquals(LegacyVersion.V1_19_2, inspect(jar("e.jar", toml("[1,)", "[43.1.7,)", null), null)).sourceVersion);
+    }
+
+    @Test
+    void the120JarsStay120Jars() throws IOException {
+        LegacyJar j = inspect(jar("f.jar", toml("[47,)", "[47,)", "[1.20.1,1.21)"), null));
+        assertEquals(LegacyVersion.V1_20_1, j.version);
+        assertNull(j.sourceVersion);
+        assertNull(inspect(jar("g.jar", toml("[46,)", null, null), null)).sourceVersion);
+        // 1.19.3 and 1.19.4 (Forge 44, 45) are closer to 1.20.1: not stage C's
+        assertNull(inspect(jar("h.jar", toml("[45,)", null, null), null)).sourceVersion);
+    }
+
+    @Test
+    void rangeOverBothVersionsNeedsClassEvidence() throws IOException {
+        // [1.19.2,) also names 1.20.1: by itself the jar is taken as 1.20.1 (AlienEvo's case, see LegacyJarInspectorForge1201Test)
+        assertNull(inspect(jar("i.jar", toml("[43,)", null, "[1.19.2,)"), null)).sourceVersion);
+        // its classes use com.mojang.math (JOML since 1.19.3): built against 1.19.2
+        LegacyJar j = inspect(jar("j.jar", toml("[43,)", null, "[1.19.2,)"), "com/mojang/math/Vector3f"));
+        assertEquals(LegacyVersion.V1_19_2, j.sourceVersion);
+        assertTrue(j.versionEvidence.contains("com.mojang.math.Vector3f"), j.versionEvidence);
+        // the Forge bound does not settle a range over both versions (a template left-over in 1.20.1 jars)
+        assertNull(inspect(jar("i2.jar", toml("[41,)", "[41,)", "[1.19,)"), null)).sourceVersion);
+        // "*" is no range at all: the Forge bound speaks
+        assertEquals(LegacyVersion.V1_19_2, inspect(jar("i3.jar", toml("[43,)", "*", "*"), null)).sourceVersion);
+    }
+
+    @Test
+    void srgIdsOnlyOlderGameHasCount() throws IOException {
+        var only = new java.util.TreeSet<>(org.kylepitcock.legacyconnector.loader.mapping.SrgMojangTable.onlyIn("1.19.2"));
+        org.junit.jupiter.api.Assumptions.assumeTrue(only.size() >= 2, "1.19.2 and 1.20.1 SRG tables not on the test classpath");
+        var it = only.iterator();
+        String ids = " " + it.next() + " " + it.next() + " ";
+        LegacyJar j = inspect(jar("s.jar", toml("[38,)", "*", "*"), ids));
+        assertEquals(LegacyVersion.V1_19_2, j.sourceVersion);
+        assertTrue(j.versionEvidence.contains("SRG ids only 1.19.2 has"), j.versionEvidence);
+        // one id is not enough, and ids inside longer names do not count
+        assertNull(inspect(jar("s1.jar", toml("[38,)", "*", "[1.19,)"), " " + only.first() + " ")).sourceVersion);
+        assertNull(inspect(jar("s2.jar", toml("[38,)", "*", "[1.19,)"), " x" + only.first() + " y" + only.last() + " ")).sourceVersion);
+    }
+
+    @Test
+    void switchOffKeepsTheOldBehaviour() throws IOException {
+        System.setProperty(LoaderFlags.MC1192.property(), "false");
+        LegacyJar j = inspect(jar("k.jar", toml("[43,)", "[43,)", null), null));
+        assertNotNull(j);
+        assertNull(j.sourceVersion);
+        assertEquals(LegacyVersion.V1_20_1, j.version);
+        // with a 1.19.2-only range and the switch off the jar is not taken by the 1.20.1 detector either, as before
+        assertNull(inspect(jar("l.jar", toml("[43,)", "[43,)", "[1.19.2,1.20)"), null)));
+    }
+
+    @Test
+    void folderSpeaksWhenNothingIsDeclared() throws IOException {
+        String bare = "modLoader=\"javafml\"\nlicense=\"MIT\"\n[[mods]]\nmodId=\"examplemod\"\nversion=\"1.0\"\n";
+        assertEquals(LegacyVersion.V1_19_2, inspect(jar("1.19.2/m.jar", bare, null)).sourceVersion);
+    }
+
+    @Test
+    void versionIsASourceVersionHostedBy1201() {
+        assertEquals(LegacyVersion.V1_20_1, LegacyVersion.V1_19_2.forward());
+        assertEquals(LegacyVersion.V1_20_1, LegacyVersion.V1_19_2.family());
+        assertEquals("legacyconnector/v1_20_1/", LegacyVersion.V1_19_2.linkPrefix());
+    }
+}

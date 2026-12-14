@@ -1292,6 +1292,11 @@ public final class Mc1201Migration {
 
     private static void rewriteField(MethodNode m, FieldInsnNode f, Field rule) {
         String newName = rule.newName().equals("-") ? f.name : rule.newName();
+        String newOwner = f.owner;
+        if (newName.indexOf('/') >= 0) {   // "owner/Class.NAME": the field lives in another class now (Registry.ITEM is BuiltInRegistries.ITEM)
+            newOwner = newName.substring(0, newName.lastIndexOf('.'));
+            newName = newName.substring(newName.lastIndexOf('.') + 1);
+        }
         String newDesc = rule.newDesc().equals("-") ? f.desc : rule.newDesc();
         InsnList after = new InsnList();
         String post = rule.post();
@@ -1327,6 +1332,7 @@ public final class Mc1201Migration {
             if (!cls.contains("/")) cls = Mc1201Tables.HELPER_PACKAGE + cls;
             after.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, post.substring(dot + 1), "(" + newDesc + ")" + f.desc, false));
         }
+        f.owner = newOwner;
         f.name = newName;
         f.desc = newDesc;
         if (after.size() > 0) m.instructions.insert(f, after);

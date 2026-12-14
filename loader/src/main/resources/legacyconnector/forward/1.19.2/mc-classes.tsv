@@ -11,6 +11,9 @@ net/minecraft/server/level/ChunkHolder$FullChunkStatus	net/minecraft/server/leve
 net/minecraft/commands/arguments/ResourceOrTagLocationArgument$Result	net/minecraft/commands/arguments/ResourceOrTagKeyArgument$Result	hand
 net/minecraft/core/RegistryAccess$RegistryData	net/minecraft/resources/RegistryDataLoader$RegistryData	hand
 net/minecraft/world/level/biome/MultiNoiseBiomeSource$Preset	net/minecraft/world/level/biome/MultiNoiseBiomeSourceParameterList$Preset	hand
+net/neoforged/neoforge/items/CapabilityItemHandler	legacyconnector/v1_20_1/net/minecraftforge/common/capabilities/ForgeCapabilities	hand
+net/neoforged/neoforge/fluids/capability/CapabilityFluidHandler	legacyconnector/v1_20_1/net/minecraftforge/common/capabilities/ForgeCapabilities	hand
+net/neoforged/neoforge/energy/CapabilityEnergy	legacyconnector/v1_20_1/net/minecraftforge/common/capabilities/ForgeCapabilities	hand
 net/minecraft/client/ClientTelemetryManager	net/minecraft/client/telemetry/ClientTelemetryManager	gen
 net/minecraft/client/gui/font/providers/GlyphProviderBuilderType	net/minecraft/client/gui/font/providers/GlyphProviderType	gen
 net/minecraft/client/gui/screens/worldselection/WorldCreationContext$SimpleUpdater	net/minecraft/client/gui/screens/worldselection/WorldCreationContext$DimensionsUpdater	gen

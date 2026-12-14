@@ -505,7 +505,10 @@ public final class LegacyJarInspector {
         // Some released mods (including AlienEvo) use a placeholder owner such as "examplemod" for a single-mod jar.
         readForge1201Dependencies(text, mods);
         if (loader == null || !java.util.Set.of("javafml", "lowcodefml", "kotlinforforge").contains(loader) || mods.isEmpty() || mods.stream().anyMatch(d -> d.legacyId == null)) return null;
-        String evidence = forge1201Evidence(zip, text, loader);
+        // Minecraft 1.19.2 (Forge 43): hosted by the same in-place chain, with forward stage C (1.19.2 to 1.20.1) in front (Mc1192Jars)
+        String evidence1192 = Mc1192Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
+        String evidence = evidence1192 != null ? "Minecraft 1.19.2, " + evidence1192 + " (hosted through the 1.20.1 chain after forward stage C)"
+                : forge1201Evidence(zip, text, loader);
         if (evidence == null) evidence = fallbackEvidence;
         if (evidence == null) return null;
         LegacyJar jar = new LegacyJar(path);
@@ -518,6 +521,7 @@ public final class LegacyJarInspector {
             jar.mods.add(d);
         }
         jar.version = LegacyVersion.V1_20_1;
+        if (evidence1192 != null) jar.sourceVersion = LegacyVersion.V1_19_2;
         jar.versionEvidence = evidence;
         return jar;
     }
@@ -625,6 +629,14 @@ public final class LegacyJarInspector {
             return r.find() ? r.group(1) : "";
         }
         return null;
+    }
+
+    /** The lower bound of the {@code forge} dependency range, else of {@code loaderVersion}; -1 when neither names one. */
+    private static int forgeMajor(String text) {
+        int forge = lowerBoundMajor(dependencyRange(text, "forge"));
+        if (forge >= 0) return forge;
+        var l = java.util.regex.Pattern.compile("(?m)^\\s*loaderVersion\\s*=\\s*[\"']([^\"']*)[\"']").matcher(text);
+        return l.find() ? lowerBoundMajor(l.group(1)) : -1;
     }
 
     private static int lowerBoundMajor(String range) {
