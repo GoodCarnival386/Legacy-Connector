@@ -79,9 +79,9 @@ net/minecraftforge/event/entity/living/PotionEvent$PotionApplicableEvent	net/min
 net/minecraftforge/event/entity/living/PotionEvent$PotionExpiryEvent	net/minecraftforge/event/entity/living/MobEffectEvent$Expired	hand
 net/minecraftforge/event/entity/living/PotionEvent$PotionRemoveEvent	net/minecraftforge/event/entity/living/MobEffectEvent$Remove	hand
 net/minecraftforge/event/world/BlockEvent$BlockToolInteractEvent	net/minecraftforge/event/level/BlockEvent$BlockToolModificationEvent	hand
-net/minecraftforge/event/RegistryEvent$MissingMappings	net/minecraftforge/registries/MissingMappingsEvent	hand
-net/minecraftforge/event/RegistryEvent$MissingMappings$Mapping	net/minecraftforge/registries/MissingMappingsEvent$Mapping	hand
-net/minecraftforge/event/RegistryEvent$MissingMappings$Action	net/minecraftforge/registries/MissingMappingsEvent$Action	hand
+net/minecraftforge/event/RegistryEvent$MissingMappings	org/kylepitcock/legacyconnector/v1_18_2/migrate/MissingMappings1182	hand
+net/minecraftforge/event/RegistryEvent$MissingMappings$Mapping	org/kylepitcock/legacyconnector/v1_18_2/migrate/MissingMappings1182$Mapping	hand
+net/minecraftforge/event/RegistryEvent$MissingMappings$Action	org/kylepitcock/legacyconnector/v1_18_2/migrate/MissingMappings1182$Action	hand
 net/minecraftforge/common/crafting/NBTIngredient	net/minecraftforge/common/crafting/StrictNBTIngredient	hand
 net/minecraftforge/client/gui/ScrollPanel	net/minecraftforge/client/gui/widget/ScrollPanel	gen
 net/minecraftforge/client/model/ModelDataManager	net/minecraftforge/client/model/data/ModelDataManager	gen
@@ -138,6 +138,9 @@ net/minecraftforge/forge/event/lifecycle/GatherDataEvent	net/minecraftforge/data
 net/minecraftforge/forge/event/lifecycle/GatherDataEvent$DataGeneratorConfig	net/minecraftforge/data/event/GatherDataEvent$DataGeneratorConfig	gen
 # Forge 41 removed the registry entry interface; its type argument erased to it in every descriptor: Object (RegistryNames1182 answers the calls)
 net/minecraftforge/registries/IForgeRegistryEntry	java/lang/Object	hand
+# Forge 40's Item, Block, ... extended ForgeRegistryEntry; a parameter typed with it takes them, so it is Object too (a mod's subclass extends Object;
+# names and delegates are rows on Object)
+net/minecraftforge/registries/ForgeRegistryEntry	java/lang/Object	hand
 # Forge 41 merged the model data types into one immutable ModelData (ModelData1182 keeps the old mutable setData)
 net/minecraftforge/client/model/data/IModelData	net/minecraftforge/client/model/data/ModelData	hand
 net/minecraftforge/client/model/data/ModelDataMap	net/minecraftforge/client/model/data/ModelData	hand

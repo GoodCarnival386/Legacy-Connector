@@ -145,6 +145,7 @@ class Stage1182ChainTest {
         assertEquals("BLOCK_ENTITY_TYPES", chain.get("net/minecraftforge/registries/ForgeRegistries.BLOCK_ENTITIES"));
         assertEquals("MENU_TYPES", chain.get("net/minecraftforge/registries/ForgeRegistries$Keys.CONTAINER_TYPES"));
         assertEquals("java/lang/Object", Forge1201Transformer.forgeClasses("1.18.2").get("net/minecraftforge/registries/IForgeRegistryEntry"));
+        assertEquals("java/lang/Object", Forge1201Transformer.forgeClasses("1.18.2").get("net/minecraftforge/registries/ForgeRegistryEntry"));
     }
 
     @Test
@@ -332,5 +333,19 @@ class Stage1182ChainTest {
             if (insn instanceof MethodInsnNode c && c.owner.equals(mp + "Geometry1182") && c.name.equals("getModel")) getModel = true;
         }
         assertTrue(getModel, "bakery.getModel asks the baker of the bake in progress");
+    }
+
+    /** Run 4 of the ATM7 server: frames merging two component stand-ins said Object, and Forge 40's class-keyed registry calls had no rows. */
+    @Test
+    void componentStandInsChainAndClassKeyedRegistriesLink() {
+        String mig = "org/kylepitcock/legacyconnector/v1_18_2/migrate/";
+        Map<String, String> supers = Mc1201Hierarchy.standInSupers();
+        assertEquals(mig + "LegacyBaseComponent1182", supers.get(mig + "LegacyTextComponent1182"));
+        assertEquals("net/minecraft/network/chat/MutableComponent", supers.get(mig + "LegacyBaseComponent1182"));
+        Mc1201Tables t = Mc1201Tables.forSource("1.18.2");
+        String dr = "net/neoforged/neoforge/registries/DeferredRegister";
+        org.junit.jupiter.api.Assertions.assertNotNull(t.calls.get(dr + ".create(Ljava/lang/Class;Ljava/lang/String;)L" + dr + ";"));
+        org.junit.jupiter.api.Assertions.assertNotNull(t.calls.get(dr + ".makeRegistry(Ljava/lang/Class;Ljava/util/function/Supplier;)Ljava/util/function/Supplier;"));
+        org.junit.jupiter.api.Assertions.assertNotNull(t.calls.get("com/mojang/serialization/DataResult.error(Ljava/lang/String;)Lcom/mojang/serialization/DataResult;"));
     }
 }

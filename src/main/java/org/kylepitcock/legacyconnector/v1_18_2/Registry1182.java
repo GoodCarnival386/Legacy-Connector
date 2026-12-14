@@ -64,8 +64,16 @@ public final class Registry1182 {
     }
 
     /** The entry class the 1.18.2 event of {@code key} was typed with, or null (no Forge registry in 1.18.2). */
-    static Class<?> typeOf(ResourceKey<?> key) {
+    public static Class<?> typeOf(ResourceKey<?> key) {
         return TYPES.get(key);
+    }
+
+    /** The registry whose 1.18.2 entry class is exactly {@code type}, or null. */
+    public static ResourceKey<? extends Registry<?>> keyOf(Class<?> type) {
+        for (Map.Entry<ResourceKey<?>, Class<?>> e : TYPES.entrySet()) {
+            if (e.getValue() == type) return (ResourceKey) e.getKey();
+        }
+        return null;
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

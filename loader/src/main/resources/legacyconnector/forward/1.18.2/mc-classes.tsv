@@ -109,3 +109,8 @@ net/minecraft/network/chat/KeybindComponent	org/kylepitcock/legacyconnector/v1_1
 net/minecraft/network/chat/ChatType	org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyChatType1182	hand
 # 1.19 removed biome categories (biome tags say what a biome is)
 net/minecraft/world/level/biome/Biome$BiomeCategory	org/kylepitcock/legacyconnector/v1_18_2/world/BiomeCategory1182	hand
+# 1.19 renamed the painting motive to painting variant (stage D takes it from there: the (II) constructor, the registry), and dropped OreBlock for
+# DropExperienceBlock (same constructors; the UniformInt one is a row of mc-calls)
+net/minecraft/world/entity/decoration/Motive	net/minecraft/world/entity/decoration/PaintingVariant	hand
+net/minecraft/world/level/block/OreBlock	net/minecraft/world/level/block/DropExperienceBlock	hand
+net/minecraft/world/item/WaterLilyBlockItem	net/minecraft/world/item/PlaceOnWaterBlockItem	hand

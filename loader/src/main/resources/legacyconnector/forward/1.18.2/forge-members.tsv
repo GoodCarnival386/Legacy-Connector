@@ -312,3 +312,7 @@ net/minecraftforge/registries/ForgeRegistries$Keys	LOOT_MODIFIER_SERIALIZERS	GLO
 net/minecraftforge/registries/ForgeRegistries	LOOT_MODIFIER_SERIALIZERS	GLOBAL_LOOT_MODIFIER_SERIALIZERS	hand
 net/minecraftforge/client/gui/ForgeIngameGui	left_height	leftHeight	hand
 net/minecraftforge/client/gui/ForgeIngameGui	right_height	rightHeight	hand
+net/minecraftforge/registries/ForgeRegistries	DATA_SERIALIZERS	ENTITY_DATA_SERIALIZERS	hand
+net/minecraftforge/registries/ForgeRegistries$Keys	DATA_SERIALIZERS	ENTITY_DATA_SERIALIZERS	hand
+# Forge 40 ran a message consumer on the network thread (mods call enqueueWork themselves); Forge 41 named that consumerNetworkThread
+net/minecraftforge/network/simple/SimpleChannel$MessageBuilder	consumer	consumerNetworkThread	hand

@@ -27,6 +27,11 @@ public class RegistryEvent<T> extends GenericEvent<T> implements net.neoforged.f
             this.registry = registry;
         }
 
+        /** Forge 1.18.2's {@code new Register(name, registry)}: the entry type is the registry's. */
+        public Register(ResourceLocation name, IForgeRegistry<T> registry) {
+            this(name, registry.getRegistrySuperType(), registry);
+        }
+
         public IForgeRegistry<T> getRegistry() {
             return registry;
         }

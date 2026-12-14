@@ -250,12 +250,20 @@ class Mc1201TablesAuditTest {
      */
     @Test
     void standInSupersMatchTheSources() throws java.io.IOException {
-        String mig = "org/kylepitcock/legacyconnector/v1_20_1/migrate/";
-        Path tables = Path.of("src", "main", "resources", "legacyconnector", "forward", "1.20.1");
+        List<String> bad = standInRowsWrong("1.20.1", List.of("mc-classes.tsv"), "org/kylepitcock/legacyconnector/v1_20_1/migrate/");
+        // forward stage B (1.18.2): stand-ins of its own package, named by its Minecraft and Forge class tables
+        bad.addAll(standInRowsWrong("1.18.2", List.of("mc-classes.tsv", "forge-classes.tsv"), "org/kylepitcock/legacyconnector/v1_18_2/"));
+        assertTrue(bad.isEmpty(), "stand-in-supers.tsv rows missing or wrong (expected rows):\n" + String.join("\n", bad));
+    }
+
+    private static List<String> standInRowsWrong(String dir, List<String> files, String mig) throws java.io.IOException {
+        Path tables = Path.of("src", "main", "resources", "legacyconnector", "forward", dir);
         java.util.Set<String> targets = new java.util.TreeSet<>();
-        for (String l : java.nio.file.Files.readAllLines(tables.resolve("mc-classes.tsv"))) {
-            String[] p = l.split("\t");
-            if (!l.startsWith("#") && p.length >= 2 && p[1].startsWith(mig) && !p[1].contains("$")) targets.add(p[1]);
+        for (String f : files) {
+            for (String l : java.nio.file.Files.readAllLines(tables.resolve(f))) {
+                String[] p = l.split("\t");
+                if (!l.startsWith("#") && p.length >= 2 && p[1].startsWith(mig) && !p[1].contains("$")) targets.add(p[1]);
+            }
         }
         java.util.Map<String, String> table = Mc1201Hierarchy.standInSupers();
         java.util.regex.Pattern decl = java.util.regex.Pattern.compile(
@@ -286,7 +294,7 @@ class Mc1201TablesAuditTest {
             };
             if (!expected.equals(table.get(t))) bad.add(t + "\t" + expected + "   (table: " + table.get(t) + ")");
         }
-        assertTrue(bad.isEmpty(), "stand-in-supers.tsv rows missing or wrong (expected rows):\n" + String.join("\n", bad));
+        return bad;
     }
 
     /** Compiled classes of the runtime (the root project's javac output); the descriptor check below is skipped when they were not built. */
