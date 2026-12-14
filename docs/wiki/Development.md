@@ -169,8 +169,8 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
   - A test run marks Jade's development-only translation check as done (`compat/jade/JadeDevCheck`): in a development game a missing plugin
     config translation throws an `AssertionError` when the first screen opens, Minecraft rolls the resource packs back and loads every resource a
     second time (about 80 s in ATM 9). A production game never runs that check.
-  - A legacy mod that fails to construct is left out on the next launch (`.legacyconnector/quarantine.tsv`), as in a player's game; delete the file
-    to try it again.
+  - Every run tests the whole mod set: the script deletes `.legacyconnector/quarantine.tsv` before each launch, so a mod that failed in the previous
+    run (which a player's game would leave out at the next launch) is loaded and reported again.
   - ATM 9 (1.20.1, 436 jars, 6 + 6 per mod, about 142 shots): 845 s before, 338 s after on the same desktop; the table is in
     `docs/agent-notes/atm9-visual-test-speed-2026-12-14.md`.
 - `tools/dev/perf/shot_timeline.py <latest.log>` reads any graphical test log: time to mod construction, title screen, data packs, spawn, first and

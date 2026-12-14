@@ -69,6 +69,9 @@ for kv in onboardAccessibility:false pauseOnLostFocus:false narrator:0 soundCate
   k="${kv%%:*}"; sed -i "/^$k:/d" "$opts"; echo "$kv" >> "$opts"
 done
 
+# ---- every run tests the whole set: a crash of the previous run quarantined the mods that failed in it (left out silently at the next launch)
+rm -f "$GAME/.legacyconnector/quarantine.tsv"
+
 # ---- the kept world
 world="pack-$set_hash"
 if [ -n "${FRESH_WORLD:-}" ] && [ -d "$GAME/saves/$world" ]; then rm -rf "$GAME/saves/$world"; fi
