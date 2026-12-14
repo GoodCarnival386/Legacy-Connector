@@ -127,6 +127,8 @@ public final class LegacyBlockCore {
     private final boolean dynamicLight;
     /** The block answers its light opacity by position ({@code getLightOpacity(IBlockAccess, x, y, z)}, by metadata mostly). */
     private final boolean dynamicOpacity;
+    /** The legacy block (including its vanilla shim superclass) supplies its own random-display effects. */
+    private final boolean displayTick;
     /** A block of the water material that is no fluid block (underwater plants, corals): see {@link #getFluidState}. */
     private final boolean underwater;
     /** Whether the block collides at all ({@code BlockBehaviour.hasCollision}: off for materials that do not block movement, see properties). */
@@ -212,6 +214,7 @@ public final class LegacyBlockCore {
         this.enchantBonus = overrides(legacy, "getEnchantPowerBonus", World.class, int.class, int.class, int.class);
         this.dynamicLight = overrides(legacy, "getLightValue", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
         this.dynamicOpacity = overrides(legacy, "getLightOpacity", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
+        this.displayTick = LegacyBlockCore.overrides(legacy, "randomDisplayTick", World.class, int.class, int.class, int.class, Random.class);
         this.underwater = isWaterPlant(legacy);
         this.customLocalizedName = overrides(legacy, "getLocalizedName");
         Material material = legacy.getMaterial();
@@ -929,6 +932,7 @@ public final class LegacyBlockCore {
 
     @HostOverride
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+        if (!displayTick) return;
         World w = world(level);
         try {
             legacy.randomDisplayTick(w, pos.getX(), pos.getY(), pos.getZ(), new Random(random.nextLong()));
