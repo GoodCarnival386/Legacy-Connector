@@ -156,7 +156,7 @@ final class Datagen1201 {
         // (Immersive Engineering's IEBlockInterfaces.BlockstateProvider, a block state interface of its block entities)
         boolean runtimeSuper = n.superName != null && (n.superName.startsWith("net/minecraft/") || n.superName.startsWith("net/minecraftforge/"))
                 && !n.superName.startsWith("net/minecraft/data/") && !n.superName.contains("/data/") && !n.superName.contains("/datagen/");
-        if (!runtimeSuper && n.interfaces != null) for (String i : n.interfaces) if (datagenSuper(i, known, byName)) return true;
+        if (!runtimeSuper && n.interfaces != null) for (String i : n.interfaces) if (datagenInterface(i, known, byName)) return true;
         int dollar = n.name.lastIndexOf('$');
         if (dollar > 0 && known.contains(n.name.substring(0, dollar))) return true;
         return false;
@@ -189,6 +189,20 @@ final class Datagen1201 {
         // a super class of the jar is decided by its own (earlier) verdict; only classes of other jars and of the game are judged by name
         if (name != null && byName.containsKey(name)) return known.contains(name);
         return name != null && (known.contains(name) || datagenName(name));
+    }
+
+    /**
+     * An interface that makes its implementors data generators: the jar's own by its verdict, the game's and the loader's data interfaces
+     * ({@code DataProvider}, the data packages), or one in a package called datagen. Another jar's interface is NOT judged by its name: a library's
+     * mixin interface for game objects can be called like a provider (Titanium's {@code IRecipeProvider}, implemented by Industrial Foregoing's
+     * blocks and conveyor upgrades, which exist at run time), and its own jar does not count it as data generation either.
+     */
+    private static boolean datagenInterface(String name, Set<String> known, Map<String, ClassNode> byName) {
+        if (name == null) return false;
+        if (byName.containsKey(name) || known.contains(name)) return known.contains(name);
+        if (DATAGEN_CLASSES.contains(name)) return true;
+        for (String p : DATAGEN_PREFIXES) if (name.startsWith(p)) return true;
+        return name.contains("/datagen/") || name.contains("/datagens/");
     }
 
     /** A provider class turns into a shell: nothing to link, nothing to run. */
@@ -256,7 +270,10 @@ final class Datagen1201 {
                 if (!(insn instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode d) || !d.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory")
                         || d.bsmArgs.length < 3 || !(d.bsmArgs[1] instanceof org.objectweb.asm.Handle impl) || !(d.bsmArgs[2] instanceof Type instantiated)) continue;
                 int tag = impl.getTag();
-                if (tag == Opcodes.H_INVOKESTATIC || tag == Opcodes.H_NEWINVOKESPECIAL) continue;
+                if (tag == Opcodes.H_INVOKESTATIC) continue;
+                // a constructor reference to a shell constructor the shell dropped (its parameters are data generation types: Rechiseled's
+                // addProvider(RechiseledTextureProvider::new), linked when the mod's constructor runs) gets the stub too; a kept constructor still links
+                if (tag == Opcodes.H_NEWINVOKESPECIAL && !(datagen.contains(impl.getOwner()) && descriptorUsesDatagen(impl.getDesc()))) continue;
                 // the method may be the shell's own or one it inherited from a library class (Registrate's SpecialBlockStateGen.generate): the bound receiver
                 // (the first captured value) is a shell either way, and no longer a subtype of the library class
                 Type[] captured = Type.getArgumentTypes(d.desc);

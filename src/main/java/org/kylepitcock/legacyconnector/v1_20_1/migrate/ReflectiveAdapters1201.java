@@ -30,10 +30,39 @@ public final class ReflectiveAdapters1201 {
                     && params[0] == ModConfig.class && params[1] == Path.class && params[2] == ConfigFormat.class)
                 return ReflectiveAdapters1201.class.getMethod("setupConfigFile", legacyconnector.v1_20_1.net.minecraftforge.fml.config.ConfigFileTypeHandler.class,
                         ModConfig.class, Path.class, ConfigFormat.class);
+            // Forge's RegistryObject is NeoForge's DeferredHolder: its private empty() and updateReference(registry | event) (Registrate reads all three in
+            // RegistryEntry's static initializer; one missing lookup fails every Registrate mod)
+            if (owner == net.neoforged.neoforge.registries.DeferredHolder.class && "empty".equals(name) && params.length == 0)
+                return ReflectiveAdapters1201.class.getMethod("emptyHolder", Object.class);
+            if (owner == net.neoforged.neoforge.registries.DeferredHolder.class && "updateReference".equals(name) && params.length == 1)
+                return ReflectiveAdapters1201.class.getMethod("updateReference", net.neoforged.neoforge.registries.DeferredHolder.class, Object.class);
         } catch (NoSuchMethodException e) {
             throw new IllegalStateException(e);
         }
         return null;
+    }
+
+    /** Made on first use: a holder tries to bind when it is built, which reads the registries (this class also serves the early config lookups). */
+    private static final class EmptyHolder {
+        static final net.neoforged.neoforge.registries.DeferredHolder<Object, Object> INSTANCE = net.neoforged.neoforge.registries.DeferredHolder.create(
+                net.minecraft.resources.ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "empty")),
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "empty"));
+    }
+
+    /**
+     * {@code RegistryObject.empty()} (Forge 1.20.1, static): the one holder of nothing. It never binds (its registry does not exist), so as on Forge
+     * {@code isPresent()} is false and {@code get()} throws. The receiver argument is the {@code null} of the static call.
+     */
+    public static net.neoforged.neoforge.registries.DeferredHolder<Object, Object> emptyHolder(Object staticReceiver) {
+        return EmptyHolder.INSTANCE;
+    }
+
+    /**
+     * {@code RegistryObject.updateReference(IForgeRegistry | RegisterEvent)} (Forge 1.20.1, package-private): Forge pushed the registered value into the
+     * object. A {@code DeferredHolder} looks its value up itself when first read, so there is nothing to push.
+     */
+    public static void updateReference(net.neoforged.neoforge.registries.DeferredHolder<?, ?> holder, Object registryOrEvent) {
+        // bound on access
     }
 
     /** Whether a method came from {@link #find}: it is called with the receiver as its first argument. */

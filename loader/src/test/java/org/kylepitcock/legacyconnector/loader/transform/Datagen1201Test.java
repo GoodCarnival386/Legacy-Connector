@@ -164,6 +164,57 @@ class Datagen1201Test implements Opcodes {
         assertEquals("(Lm/datagen/HalfGen;Lother/lib/Ctx;Lother/lib/Prov;)V", impl.getDesc());
         assertTrue(blocks.methods.stream().anyMatch(m -> m.name.equals(impl.getName()) && m.desc.equals(impl.getDesc())));
     }
+    /** {@code handler.addProvider(Provider::new)} with a constructor of data generation types, which the shell drops: the reference points to a stub. */
+    @Test
+    void constructorReferenceToADroppedShellConstructorGetsAStub() {
+        ClassNode gen = cls("m/data/TextureProvider", "net/minecraft/data/models/ModelProvider");
+        method(gen, ACC_PUBLIC, "<init>", "(Lnet/minecraft/data/DataGenerator;)V", null, null);
+        ClassNode main = cls("m/Main", "java/lang/Object");
+        MethodNode init = new MethodNode(ACC_STATIC, "registerGenerators", "()V", null, null);
+        org.objectweb.asm.Handle bootstrap = new org.objectweb.asm.Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+        org.objectweb.asm.tree.InvokeDynamicInsnNode indy = new org.objectweb.asm.tree.InvokeDynamicInsnNode("apply", "()Ljava/util/function/Function;", bootstrap,
+                org.objectweb.asm.Type.getMethodType("(Ljava/lang/Object;)Ljava/lang/Object;"),
+                new org.objectweb.asm.Handle(H_NEWINVOKESPECIAL, "m/data/TextureProvider", "<init>", "(Lnet/minecraft/data/DataGenerator;)V", false),
+                org.objectweb.asm.Type.getMethodType("(Lnet/minecraft/data/DataGenerator;)Lm/data/TextureProvider;"));
+        init.instructions.add(indy);
+        init.instructions.add(new InsnNode(POP));
+        init.instructions.add(new InsnNode(RETURN));
+        main.methods.add(init);
+
+        Datagen1201.apply(List.of(gen, main));
+
+        assertTrue(gen.methods.isEmpty(), "the constructor of data generation types is dropped");
+        org.objectweb.asm.Handle impl = (org.objectweb.asm.Handle) indy.bsmArgs[1];
+        assertEquals(H_INVOKESTATIC, impl.getTag());
+        assertEquals("m/Main", impl.getOwner());
+        assertEquals("(Lnet/minecraft/data/DataGenerator;)Lm/data/TextureProvider;", impl.getDesc());
+        assertTrue(main.methods.stream().anyMatch(m -> m.name.equals(impl.getName()) && m.desc.equals(impl.getDesc())));
+    }
+
+    /**
+     * A library's interface named like a provider (Titanium's IRecipeProvider) does not make the game classes implementing it data generators; the
+     * game's DataProvider and an interface in a datagen package still do.
+     */
+    @Test
+    void anotherJarsInterfaceNamedLikeAProviderKeepsItsImplementors() {
+        ClassNode factory = cls("m/conveyor/UpgradeFactory", "java/lang/Object");
+        factory.interfaces = new java.util.ArrayList<>(List.of("lib/api/IRecipeProvider"));
+        ClassNode upgrade = cls("m/conveyor/Upgrade$Factory", "m/conveyor/UpgradeFactory");
+        ClassNode provider = cls("m/gen/Things", "java/lang/Object");
+        provider.interfaces = new java.util.ArrayList<>(List.of("net/minecraft/data/DataProvider"));
+        ClassNode libDatagen = cls("m/gen/More", "java/lang/Object");
+        libDatagen.interfaces = new java.util.ArrayList<>(List.of("lib/datagen/IGenerator"));
+
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(factory, upgrade, provider, libDatagen));
+
+        assertEquals(2, stats.classes);
+        assertEquals(List.of("lib/api/IRecipeProvider"), factory.interfaces);
+        assertEquals("m/conveyor/UpgradeFactory", upgrade.superName);
+        assertTrue(provider.interfaces.isEmpty());
+        assertTrue(libDatagen.interfaces.isEmpty());
+    }
+
     /** A global loot modifier kept in a package called datagen extends a run time class: it stays code (its codec is read when the data packs load). */
     @Test
     void runtimeClassInADatagenPackageStays() {

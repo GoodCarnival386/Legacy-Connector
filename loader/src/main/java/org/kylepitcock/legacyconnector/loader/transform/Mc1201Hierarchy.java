@@ -190,6 +190,28 @@ public final class Mc1201Hierarchy {
             Map.entry("org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyGuiComponent", "java/lang/Object"),
             Map.entry("org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyButtonOnTooltip", "java/lang/Object"));
 
+    private static volatile Map<String, String> standInSupers;
+
+    /** {@code stand-in-supers.tsv}: the super class of each stand-in class of the migrate package, as its source declares it. */
+    static Map<String, String> standInSupers() {
+        Map<String, String> m = standInSupers;
+        if (m != null) return m;
+        Map<String, String> map = new HashMap<>();
+        try (InputStream in = ForwardStage.D_1201.open("stand-in-supers.tsv")) {
+            if (in != null) {
+                for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
+                    if (l.isBlank() || l.startsWith("#")) continue;
+                    String[] p = l.split("\t");
+                    if (p.length >= 2) map.put(p[0], p[1]);
+                }
+            }
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+        standInSupers = m = java.util.Collections.unmodifiableMap(map);
+        return m;
+    }
+
     /** True for a class of the jar being translated, of another translated jar of the set, or of Minecraft/NeoForge. */
     public boolean knows(String name) {
         return mod.containsKey(name) || mc().containsKey(name) || peers.containsKey(name);
@@ -347,6 +369,9 @@ public final class Mc1201Hierarchy {
             if (n != null) sup = n.superName;
             else if (mc().containsKey(c)) sup = mc().get(c).superName();
             else if (peers.containsKey(c)) sup = peers.get(c).superName;
+            // a stand-in class of the layer (LegacyMegaTreeGrower extends LegacyTreeGrower): Productive Trees picks one of two anonymous tree growers, one of
+            // each, and without the stand-ins' chain the merged frame said Object, which the JVM rejected at the next use as a tree grower (VerifyError)
+            else if (standInSupers().containsKey(c)) sup = standInSupers().get(c);
             else if (NativeClasses1201.info(c) != null) {
                 // a class of a native 1.21.1 library jar (a translated mod's menu merging the library's Slot subclass with Minecraft's Slot at a branch target:
                 // without its chain the frame said Object and the JVM rejected the next addSlot call, VerifyError)

@@ -192,6 +192,14 @@ final class Mixin1201 {
         }
         // an @Accessor / @Invoker whose target member 1.21.1 lacks (renamed, retyped or reshaped) fails the WHOLE mixin at apply time ("No candidates were found")
         List<String> unresolvable = removeUnresolvableAccessors(node, targets, h);
+        if (unresolvable.contains(STATIC_INIT_CALLS_REMOVED)) {
+            // its static initializer (merged into the target's) would throw and fail the target class: the mixin goes, the target keeps working
+            st.dropped.add(node.name + " (its static initializer calls " + String.join(", ", unresolvable.subList(0, unresolvable.indexOf(STATIC_INIT_CALLS_REMOVED)))
+                    + ", which has no target in 1.21.1)");
+            st.droppedClasses.add(node.name);
+            stripMixinMarker(node);
+            return 0;
+        }
         if (!unresolvable.isEmpty()) {
             st.repair.notes.add("Mixin " + node.name + ": accessor/invoker " + String.join(", ", unresolvable) + " has no target in 1.21.1 and was removed (a caller gets NoSuchMethodError, the rest of the mixin applies)");
             // The interface stays a mixin of its (existing) target with the unresolvable methods removed: a class of the mod's mixin package that is in no
@@ -318,7 +326,7 @@ final class Mixin1201 {
         if (name == null) { // @Accessor without a value names the field after the method: getBlend / isBlend -> blend
             String n = m.name.startsWith("get") && m.name.length() > 3 ? m.name.substring(3) : m.name.startsWith("is") && m.name.length() > 2 ? m.name.substring(2)
                     : m.name.startsWith("set") && m.name.length() > 3 ? m.name.substring(3) : null;
-            if (n != null) name = Character.toLowerCase(n.charAt(0)) + n.substring(1);
+            if (n != null) name = inflect(n);
         }
         if (name == null) return false;
         String helper = (setter ? REMOVED_INSTANCE_FIELD_SETTERS : REMOVED_INSTANCE_FIELDS).get(target + "." + name);
@@ -540,7 +548,7 @@ final class Mixin1201 {
             if (field == null) { // @Accessor without a value: getEntries / setEntries / isX name the field
                 String n = m.name;
                 n = n.startsWith("get") || n.startsWith("set") ? n.substring(3) : n.startsWith("is") ? n.substring(2) : "";
-                if (!n.isEmpty()) field = Character.toLowerCase(n.charAt(0)) + n.substring(1);
+                if (!n.isEmpty()) field = inflect(n);
             }
             if (field == null) continue;
             Type[] args = Type.getArgumentTypes(m.desc);
@@ -610,7 +618,13 @@ final class Mixin1201 {
             if (name == null && acc != null && inv == null) { // @Accessor without a value: getEffect / setEffect / isX name the field
                 String n = m.name;
                 n = n.startsWith("get") || n.startsWith("set") ? n.substring(3) : n.startsWith("is") ? n.substring(2) : "";
-                if (!n.isEmpty()) name = Character.toLowerCase(n.charAt(0)) + n.substring(1);
+                if (!n.isEmpty()) name = inflect(n);
+            }
+            if (inv != null && "<init>".equals(name)) {
+                // a constructor invoker (static, returns the target): constructors are not inherited, so only the target's own count
+                String ctor = "<init>" + Type.getMethodDescriptor(Type.VOID_TYPE, Type.getArgumentTypes(m.desc));
+                if (!McMembers1201.get(target).methods().contains(ctor) && !enumConstructorInvokerRewritten(m, a, target)) gone.add(m);
+                continue;
             }
             if (name == null || name.startsWith("<") || name.matches("[fm]_\\d+_.*")) continue; // an SRG name not mapped here: unknown, not absent
             Boolean found;
@@ -627,7 +641,109 @@ final class Mixin1201 {
         }
         for (MethodNode m : gone) out.add(m.name + m.desc);
         node.methods.removeAll(gone);
+        if (!gone.isEmpty()) {
+            // an injector handler of this mixin that calls a removed member would throw NoSuchMethodError where it is injected (in a static initializer
+            // that fails the whole class): the handler goes too, so its injection does not happen
+            Set<String> removed = new java.util.HashSet<>(out);
+            List<MethodNode> handlers = new ArrayList<>();
+            for (MethodNode m : node.methods) {
+                boolean clinit = m.name.equals("<clinit>");
+                if (!clinit && !isInjectorHandler(m)) continue;
+                for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+                    if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals(node.name) && removed.contains(mi.name + mi.desc)) {
+                        handlers.add(m);
+                        break;
+                    }
+                }
+            }
+            // the mixin's static initializer (merged into the target's) cannot go alone: it may set up what the rest uses. The caller drops the mixin
+            for (MethodNode m : handlers) if (m.name.equals("<clinit>")) out.add(STATIC_INIT_CALLS_REMOVED);
+            handlers.removeIf(m -> m.name.equals("<clinit>"));
+            node.methods.removeAll(handlers);
+            for (MethodNode m : handlers) out.add(m.name + m.desc + " (an injector calling it)");
+        }
         return out;
+    }
+
+    /**
+     * A static constructor {@code @Invoker} of a Minecraft enum (the idiom that adds an enum constant, {@code create(name, ordinal, ...)}) whose 1.20.1
+     * constructor 1.21.1 changed: the invoker becomes a private static method that calls the 1.21.1 constructor (merged into the enum, so the private
+     * constructor is reachable). Name and ordinal pass through; the other parameters of the new constructor are matched from the end by type with the
+     * old ones (the trailing ones, such as width and height, kept their place), and a new parameter with no match gets null or zero. Only when the
+     * enum has exactly one such constructor. Other code finds the constant by name ({@code valueOf}), so removing the invoker failed the whole enum.
+     */
+    static boolean enumConstructorInvokerRewritten(MethodNode m, AnnotationNode invoker, String target) {
+        if ((m.access & org.objectweb.asm.Opcodes.ACC_STATIC) == 0) return false;
+        McMembers1201.Members mm = McMembers1201.get(target);
+        if (mm == null || !mm.methods().contains("values()[L" + target + ";")) return false;
+        Type[] old = Type.getArgumentTypes(m.desc);
+        if (old.length < 2 || !old[0].getDescriptor().equals("Ljava/lang/String;") || old[1].getSort() != Type.INT
+                || !Type.getReturnType(m.desc).getInternalName().equals(target)) return false;
+        String ctor = null;
+        for (String md : mm.methods()) {
+            if (!md.startsWith("<init>(Ljava/lang/String;I")) continue;
+            if (ctor != null) return false;
+            ctor = md.substring("<init>".length());
+        }
+        if (ctor == null) return false;
+        Type[] now = Type.getArgumentTypes(ctor);
+        // the slot of each old parameter, and which new parameter takes which old one (matched from the end, same type)
+        int[] slot = new int[old.length];
+        for (int i = 0, s = 0; i < old.length; s += old[i].getSize(), i++) slot[i] = s;
+        int[] from = new int[now.length];
+        from[0] = 0; from[1] = 1;
+        int o = old.length - 1;
+        for (int n = now.length - 1; n >= 2; n--) {
+            from[n] = -1;
+            if (o >= 2 && old[o].equals(now[n])) from[n] = o--;
+        }
+        org.objectweb.asm.tree.InsnList body = new org.objectweb.asm.tree.InsnList();
+        body.add(new org.objectweb.asm.tree.TypeInsnNode(org.objectweb.asm.Opcodes.NEW, target));
+        body.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.DUP));
+        for (int n = 0; n < now.length; n++) {
+            if (from[n] >= 0) body.add(new org.objectweb.asm.tree.VarInsnNode(old[from[n]].getOpcode(org.objectweb.asm.Opcodes.ILOAD), slot[from[n]]));
+            else switch (now[n].getSort()) {
+                case Type.OBJECT, Type.ARRAY -> body.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ACONST_NULL));
+                case Type.LONG -> body.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.LCONST_0));
+                case Type.FLOAT -> body.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.FCONST_0));
+                case Type.DOUBLE -> body.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.DCONST_0));
+                default -> body.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ICONST_0));
+            }
+        }
+        body.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESPECIAL, target, "<init>", ctor, false));
+        body.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ARETURN));
+        if (m.invisibleAnnotations != null) m.invisibleAnnotations.remove(invoker);
+        if (m.visibleAnnotations != null) m.visibleAnnotations.remove(invoker);
+        m.access = (m.access & ~(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_PROTECTED | org.objectweb.asm.Opcodes.ACC_ABSTRACT))
+                | org.objectweb.asm.Opcodes.ACC_PRIVATE;
+        m.instructions = body;
+        m.tryCatchBlocks = new ArrayList<>();
+        m.localVariables = null;
+        m.maxStack = 0; m.maxLocals = 0; // recomputed when the class is written (COMPUTE_MAXS / COMPUTE_FRAMES)
+        return true;
+    }
+
+    /**
+     * The member name Mixin infers from an accessor or invoker name after its prefix ({@code getEntries} -> {@code entries}): an entirely uppercase
+     * rest ({@code getCACHED_PARAMETERS}, a constant) stays as it is, as Mixin's own inflection does. Lowercasing it made existing members look absent.
+     */
+    static String inflect(String rest) {
+        return rest.equals(rest.toUpperCase(java.util.Locale.ROOT)) ? rest : Character.toLowerCase(rest.charAt(0)) + rest.substring(1);
+    }
+
+    /** In the list of {@link #removeUnresolvableAccessors}: the mixin's static initializer calls a removed member, so the whole mixin is dropped. */
+    static final String STATIC_INIT_CALLS_REMOVED = "<clinit> (the mixin's static initializer calls it)";
+
+    /** A method carrying a Mixin or MixinExtras injector annotation (@Inject, @Redirect, @ModifyVariable, @WrapOperation, ...). */
+    private static boolean isInjectorHandler(MethodNode m) {
+        for (List<AnnotationNode> list : java.util.Arrays.asList(m.invisibleAnnotations, m.visibleAnnotations)) {
+            if (list == null) continue;
+            for (AnnotationNode a : list) {
+                if (a.desc.startsWith("Lorg/spongepowered/asm/mixin/injection/") && !a.desc.contains("/injection/At") && !a.desc.contains("/injection/Slice")
+                        || a.desc.startsWith("Lcom/llamalad7/mixinextras/injector/")) return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -657,7 +773,7 @@ final class Mixin1201 {
                 else if (n.startsWith("is")) n = n.substring(2);
                 else continue;
                 if (n.isEmpty()) continue;
-                field = Character.toLowerCase(n.charAt(0)) + n.substring(1);
+                field = inflect(n);
             }
             Type[] args = Type.getArgumentTypes(m.desc);
             String desc = args.length == 1 && Type.getReturnType(m.desc).getSort() == Type.VOID ? args[0].getDescriptor()
@@ -1155,7 +1271,7 @@ final class Mixin1201 {
         for (String p : prefixes) {
             if (method.startsWith(p) && method.length() > p.length() && Character.isUpperCase(method.charAt(p.length()))) {
                 String rest = method.substring(p.length());
-                return Character.toLowerCase(rest.charAt(0)) + rest.substring(1);
+                return inflect(rest);
             }
         }
         return null;

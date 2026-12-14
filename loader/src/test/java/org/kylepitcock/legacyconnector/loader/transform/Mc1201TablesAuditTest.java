@@ -218,4 +218,49 @@ class Mc1201TablesAuditTest {
         }
         assertTrue(bad.isEmpty(), "mc-calls.tsv rows whose target does not exist:\n" + String.join("\n", bad));
     }
+
+    /**
+     * stand-in-supers.tsv names every top-level stand-in class mc-classes.tsv renames a 1.20.1 class to, with the super class its source declares
+     * (frame merges of two mod classes extending different stand-ins need the stand-ins' own chain).
+     */
+    @Test
+    void standInSupersMatchTheSources() throws java.io.IOException {
+        String mig = "org/kylepitcock/legacyconnector/v1_20_1/migrate/";
+        Path tables = Path.of("src", "main", "resources", "legacyconnector", "forward", "1.20.1");
+        java.util.Set<String> targets = new java.util.TreeSet<>();
+        for (String l : java.nio.file.Files.readAllLines(tables.resolve("mc-classes.tsv"))) {
+            String[] p = l.split("\t");
+            if (!l.startsWith("#") && p.length >= 2 && p[1].startsWith(mig) && !p[1].contains("$")) targets.add(p[1]);
+        }
+        java.util.Map<String, String> table = Mc1201Hierarchy.standInSupers();
+        java.util.regex.Pattern decl = java.util.regex.Pattern.compile(
+                "(?m)^public\\s+(?:abstract\\s+|final\\s+|sealed\\s+)*(class|enum|interface|record)\\s+(\\w+)(?:<[^>{]*>)?(?:\\([^)]*\\))?\\s*(?:extends\\s+([\\w.$]+)(?:<[^{]*?>)?)?");
+        java.util.List<String> bad = new java.util.ArrayList<>();
+        for (String t : targets) {
+            Path src = SRC.resolve(t + ".java");
+            if (!java.nio.file.Files.exists(src)) continue;
+            String text = java.nio.file.Files.readString(src);
+            var m = decl.matcher(text);
+            if (!m.find()) {
+                bad.add(t + ": no class declaration found");
+                continue;
+            }
+            String expected = switch (m.group(1)) {
+                case "enum" -> "java/lang/Enum";
+                case "record" -> "java/lang/Record";
+                case "interface" -> "java/lang/Object";
+                default -> {
+                    String name = m.group(3);
+                    if (name == null) yield "java/lang/Object";
+                    if (name.contains(".")) yield name.replace('.', '/');
+                    var imp = java.util.regex.Pattern.compile("(?m)^import\\s+([\\w.]+\\." + java.util.regex.Pattern.quote(name) + ");").matcher(text);
+                    if (imp.find()) yield imp.group(1).replace('.', '/');
+                    String pkg = t.substring(0, t.lastIndexOf('/') + 1);
+                    yield java.nio.file.Files.exists(SRC.resolve(pkg + name + ".java")) ? pkg + name : "java/lang/" + name;
+                }
+            };
+            if (!expected.equals(table.get(t))) bad.add(t + "\t" + expected + "   (table: " + table.get(t) + ")");
+        }
+        assertTrue(bad.isEmpty(), "stand-in-supers.tsv rows missing or wrong (expected rows):\n" + String.join("\n", bad));
+    }
 }
