@@ -166,6 +166,9 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
     shots of both paces). The watchdog counts 25 minutes from the last screenshot, not from the start, so a long pack run is not cut off.
   - The shot list is the same in every run of a mod set: each mod's blocks and items are taken in registry id order (a registry's `entrySet()`
     follows identity hash codes, so the sample used to change from launch to launch), which makes screenshots of two runs comparable.
+  - A test run marks Jade's development-only translation check as done (`compat/jade/JadeDevCheck`): in a development game a missing plugin
+    config translation throws an `AssertionError` when the first screen opens, Minecraft rolls the resource packs back and loads every resource a
+    second time (about 80 s in ATM 9). A production game never runs that check.
   - A legacy mod that fails to construct is left out on the next launch (`.legacyconnector/quarantine.tsv`), as in a player's game; delete the file
     to try it again.
   - ATM 9 (1.20.1, 436 jars, 6 + 6 per mod, about 142 shots): 845 s before, 338 s after on the same desktop; the table is in

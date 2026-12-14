@@ -83,7 +83,15 @@ public final class WorldScreenshotTest {
             }
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn e) -> mute());
+        boolean[] jadeChecked = {false};
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Opening e) -> {
+            // a development game runs Jade's dev-only translation check when the first screen after loading is set up (the title screen or a
+            // mod's notice screen); its AssertionError makes Minecraft roll back and repeat the whole first resource reload. Opening is posted
+            // before that screen's init, where Jade checks.
+            if (!jadeChecked[0]) {
+                jadeChecked[0] = true;
+                org.kylepitcock.legacyconnector.compat.jade.JadeDevCheck.skipInTestRun();
+            }
             if (e.getNewScreen() instanceof TitleScreen) mute();
             // A fresh game directory opens the narrator/accessibility onboarding first and waits for a click: skip it.
             // So do the loading warnings (a legacy mod's missing dependency): the test goes on to the title screen.
