@@ -171,7 +171,7 @@ public final class Forge1201Transformer {
     }
 
     /** Selects the tables of the jar's chain; every entry point that reads a jar calls it first (one transformer translates jars of several versions). */
-    private void useSourceOf(LegacyJar jar) {
+    void useSourceOf(LegacyJar jar) {
         String s = sourceOf(jar);
         if (s.equals(source)) return;
         source = s;
@@ -242,7 +242,8 @@ public final class Forge1201Transformer {
                 for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
                     if (l.startsWith("#") || l.isBlank()) continue;
                     String[] a = l.strip().split("\t");
-                    if (a.length == 3) map.put(a[0] + "." + a[1], a[2]);
+                    // a fourth column is the row's provenance (gen / hand, forward/1.18.2)
+                    if (a.length == 3 || a.length == 4) map.put(a[0] + "." + a[1], a[2]);
                 }
             }
         } catch (IOException e) {
@@ -255,7 +256,12 @@ public final class Forge1201Transformer {
     private String forgeMember(String owner, String name, String descriptor) {
         Map<String, String> members = forgeMembers(source);
         String r = descriptor != null ? members.get(owner + "." + name + descriptor) : null;
-        return r != null ? r : members.get(owner + "." + name);
+        if (r == null) r = members.get(owner + "." + name);
+        if (r != null) return r;
+        // an older Forge's class (1.18.2 event.world.BlockEvent): the rows of the later stages name its Forge 1.20.1 class (event.level.BlockEvent)
+        String renamed = olderForgeClass(owner);
+        if (renamed.equals(owner)) return null;
+        return forgeMember(renamed, name, descriptor);
     }
 
     /** {@code experimental.forge1201.softlink} (default on; the loader sets the system property from the config). */
@@ -265,8 +271,53 @@ public final class Forge1201Transformer {
 
     // ---- names ----------------------------------------------------------------------------------------------------------------
 
+    private static final Map<String, Map<String, String>> forgeClassesCache = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * forge-classes.tsv of the stages a jar of {@code source} goes through, composed ({@link ForwardStage#composeRenames}): an older Forge's class names
+     * to the Forge 1.20.1 names (1.18.2: {@code event.world.BlockEvent} to {@code event.level.BlockEvent}), which the 1.20.1 rules then map as usual.
+     * Columns: old TAB new [TAB provenance]. Empty for 1.20.1 jars.
+     */
+    static Map<String, String> forgeClasses(String source) {
+        return forgeClassesCache.computeIfAbsent(source, v -> {
+            List<Map<String, String>> perStage = new ArrayList<>();
+            for (ForwardStage stage : ForwardStage.chainFrom(v)) {
+                Map<String, String> map = new HashMap<>();
+                try (InputStream in = stage.open("forge-classes.tsv")) {
+                    if (in != null) {
+                        for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
+                            if (l.startsWith("#") || l.isBlank()) continue;
+                            String[] a = l.strip().split("\t");
+                            if (a.length < 2) throw new IllegalStateException("Corrupt row in " + stage.resource("forge-classes.tsv") + ": " + l);
+                            map.put(a[0], a[1]);
+                        }
+                    }
+                } catch (IOException e) {
+                    throw new IllegalStateException(e);
+                }
+                perStage.add(map);
+            }
+            return Map.copyOf(ForwardStage.composeRenames(perStage));
+        });
+    }
+
+    /** An older Forge class name of the jar being translated as Forge 1.20.1 names it (forge-classes.tsv of its chain), else the name itself. */
+    String olderForgeClass(String name) {
+        Map<String, String> older = forgeClasses(source);
+        if (older.isEmpty()) return name;
+        String r = older.get(name);
+        if (r != null) return r;
+        int dollar = name.indexOf('$');
+        if (dollar > 0) {
+            String outer = older.get(name.substring(0, dollar));
+            if (outer != null) return outer + name.substring(dollar);
+        }
+        return name;
+    }
+
     /** Maps one class name; names outside Forge are returned unchanged (Minecraft's own class names are the same in both runtimes). */
     String mapClass(String name) {
+        name = olderForgeClass(name);
         // Also remap inner classes such as ConsoleJS$VarFunc, without moving
         // the rest of KubeJS's util package.
         if (name.equals(KUBEJS6_CONSOLE) || name.startsWith(KUBEJS6_CONSOLE + "$")) {
@@ -301,6 +352,7 @@ public final class Forge1201Transformer {
 
     /** A Forge class named in a JavaScript coremod: its NeoForge 1.21.1 class (the coremod patches the real class, never a shim facade). */
     String mapScriptClass(String name) {
+        name = olderForgeClass(name);
         if (!name.startsWith("net/minecraftforge/")) return name;
         String direct = classRenames.get(name);
         if (direct != null) return direct;

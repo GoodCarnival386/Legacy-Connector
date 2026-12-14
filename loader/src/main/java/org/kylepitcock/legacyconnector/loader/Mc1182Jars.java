@@ -66,7 +66,15 @@ public final class Mc1182Jars {
         if (forgeMajor >= 41) return null;
         if (newer && !has118) return null;
         if (forgeMajor >= 38) {
-            if (newerApi(zip) != null) return null;
+            // a template left-over bound (loaderVersion [38,) in a 1.19.2 jar): 1.19 API or SRG ids only 1.19.2 has outweigh it
+            if (newerApi(zip) != null || srgIds(zip, Mc1192Jars.FOLDER, FOLDER) != null) return null;
+            // SRG ids that 1.20.1 dropped and both 1.18.2 and 1.19.2 have, with no range: the bound alone does not choose between the two (Mc1192Jars
+            // takes such a jar as 1.19.2), so 1.18 needs its own evidence
+            if (wide && Mc1192Jars.srgEvidence(zip) != null) {
+                String own = classEvidence(zip);
+                if (own == null) own = srgEvidence(zip);
+                return own == null ? null : "needs Forge " + forgeMajor + " and " + own;
+            }
             return (wide ? "" : "mods.toml depends on minecraft " + mc.strip() + " and ") + "needs Forge " + forgeMajor + " (Minecraft 1.18 to 1.18.2)";
         }
         if (wide && forgeMajor < 0 && inFolder(path)) return "the file is in mods/" + FOLDER + "/";
@@ -158,7 +166,15 @@ public final class Mc1182Jars {
      * at least {@link #SRG_EVIDENCE} distinct ones occur in the class files, else null (also when the tables are not built in).
      */
     static String srgEvidence(ZipFile zip) throws IOException {
-        Set<String> only = org.kylepitcock.legacyconnector.loader.mapping.SrgMojangTable.onlyIn(FOLDER, Mc1192Jars.FOLDER);
+        return srgIds(zip, FOLDER, Mc1192Jars.FOLDER);
+    }
+
+    /**
+     * Report text when the classes reference at least {@link #SRG_EVIDENCE} distinct SRG ids that {@code version}'s table has and neither 1.20.1's nor
+     * {@code absentFrom}'s does, else null.
+     */
+    static String srgIds(ZipFile zip, String version, String absentFrom) throws IOException {
+        Set<String> only = org.kylepitcock.legacyconnector.loader.mapping.SrgMojangTable.onlyIn(version, absentFrom);
         if (only.isEmpty()) return null;
         Set<String> found = new TreeSet<>();
         java.util.regex.Pattern id = java.util.regex.Pattern.compile("(?<![A-Za-z0-9_$])[mf]_\\d+_(?![A-Za-z0-9_$])");
@@ -166,7 +182,7 @@ public final class Mc1182Jars {
             String bytes = classBytes(zip, en.nextElement());
             if (bytes == null) continue;
             for (var m = id.matcher(bytes); m.find(); ) if (only.contains(m.group())) found.add(m.group());
-            if (found.size() >= SRG_EVIDENCE) return "classes use SRG ids only 1.18.2 has (" + String.join(", ", found) + ")";
+            if (found.size() >= SRG_EVIDENCE) return "classes use SRG ids only " + version + " has (" + String.join(", ", found) + ")";
         }
         return null;
     }

@@ -210,15 +210,22 @@ public final class SrgMojangTable {
      */
     public static synchronized java.util.Set<String> onlyIn(String version, String... alsoAbsentFrom) {
         if (alsoAbsentFrom.length == 0) return onlyIn(version);
-        return ONLY_IN.computeIfAbsent(version + "|" + String.join(",", alsoAbsentFrom), k -> {
-            java.util.Set<String> out = new java.util.HashSet<>(onlyIn(version));
-            for (String v : alsoAbsentFrom) {
-                Map<String, String> other = loadVersion(v);
-                if (other.isEmpty()) return java.util.Set.of();
-                out.removeAll(other.keySet());
+        String key = version + "|" + String.join(",", alsoAbsentFrom);
+        java.util.Set<String> cached = ONLY_IN.get(key);
+        if (cached != null) return cached;
+        // computed outside computeIfAbsent: onlyIn(version) fills the same map
+        java.util.Set<String> out = new java.util.HashSet<>(onlyIn(version));
+        for (String v : alsoAbsentFrom) {
+            Map<String, String> other = loadVersion(v);
+            if (other.isEmpty()) {
+                out.clear();
+                break;
             }
-            return java.util.Collections.unmodifiableSet(out);
-        });
+            out.removeAll(other.keySet());
+        }
+        java.util.Set<String> result = out.isEmpty() ? java.util.Set.of() : java.util.Collections.unmodifiableSet(out);
+        ONLY_IN.put(key, result);
+        return result;
     }
 
     public static synchronized void releaseCaches() {
