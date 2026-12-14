@@ -638,14 +638,15 @@ def blamed_natives(trace, native_of):
     return out
 
 
-def drop_displacing_natives(native_of, index):
+def drop_displacing_natives(native_of, index, lib_served=frozenset()):
     """A native build whose required native dependencies declare a mod id of a pack jar that runs translated would push that jar aside (Ars Creo's 1.21.1
     build pulls Ars Nouveau 5, the pack's Ars Nouveau 3 then ran as a side-by-side copy beside it and its 1.19.2 add-ons broke); a player keeps the pack's
     jars, so such a build is not used and its own jar runs translated. Repeated: a jar that runs translated because of this can push out another build.
+    lib_served: the mod ids whose pack jar runs as the library's native build (libraries.tsv), never a translated jar here.
     Returns the jars whose native build was dropped."""
     dropped = []
     while True:
-        translated = [q for q in index if q not in native_of]
+        translated = [q for q in index if q not in native_of and not (index[q]["ids"] & lib_served)]
         drop = {}
         for p, nl in native_of.items():
             if p == LIBS_KEY:
@@ -661,6 +662,11 @@ def drop_displacing_natives(native_of, index):
             del native_of[p]
             dropped.append(p)
             print("  native build of %s needs %s (mod %s), which would push the pack's %s aside: runs translated" % (p.name, j, mid, q), flush=True)
+
+
+def served_libs(libs, no_lib, ndir):
+    """The libraries.tsv (and language) mod ids whose pack jar runs as the library's native build: it exists and did not fall back."""
+    return frozenset(d for d in set(libs) | set(LANG_NATIVES) if d not in no_lib and native_jar(libs.get(d) or LANG_NATIVES[d], ndir))
 
 
 def native_ids(j):
@@ -1184,7 +1190,7 @@ def main():
         lib_natives = [j for j in (native_jar(sl, ndir) for sl in set(libs.values())) if j]
         native_of[LIBS_KEY] = list(lib_natives)
         resolve_native_deps(native_of, [], index, ndir)
-        drop_displacing_natives(native_of, index)
+        drop_displacing_natives(native_of, index, served_libs(libs, set(), ndir))
         print("native builds used: %d jars" % (len(native_of) - 1), flush=True)
     if not a.include_native:
         import sys
@@ -1363,7 +1369,7 @@ def main():
                 print("    native build of %s rejected (%s): runs translated" % (q.name, " ".join(cause.split())[:100]), flush=True)
             if demote:
                 # a demoted jar now runs translated: a native build that needs that mod's native would push it aside
-                for q in drop_displacing_natives(native_of, index):
+                for q in drop_displacing_natives(native_of, index, served_libs(libs, no_lib, ndir)):
                     demote.setdefault(q, "needs a native build of a mod the pack runs translated")
                 live = live + [q for q in demote if q not in live]
                 for s2 in live:

@@ -65,3 +65,20 @@ class PackLibraryTest(unittest.TestCase):
         self.assertEqual({"gecko"}, cr.implicit_deps(user, {"user"}, pk, {}))
         # a library nobody declares is not one (no package scan), and libraries.tsv ids are left to lib_packages
         self.assertEqual({}, cr.pack_library_packages(index, {"gecko": "x"}))
+
+
+class DisplacingNativesTest(unittest.TestCase):
+    def test_a_native_needing_a_translated_mods_native_is_dropped_but_not_for_a_served_library(self):
+        import pathlib
+        with tempfile.TemporaryDirectory() as d:
+            j = lambda n, i: pathlib.Path(jar(d, n, i, []))
+            creo, an5, cloth_nat, power = j("creo.jar", "ars_creo"), j("an5.jar", "ars_nouveau"), j("cloth.jar", "cloth_config"), j("powah.jar", "powah")
+            pack = {pathlib.Path(d, n): {"ids": {i}} for n, i in
+                    [("ArsCreo-1192.jar", "ars_creo"), ("ArsNouveau-1192.jar", "ars_nouveau"), ("cloth-1192.jar", "cloth_config"), ("Powah-1192.jar", "powah")]}
+            by = {next(iter(v["ids"])): k for k, v in pack.items()}
+            native_of = {by["ars_creo"]: [creo, an5], by["powah"]: [power, cloth_nat], cr.LIBS_KEY: [cloth_nat]}
+            dropped = cr.drop_displacing_natives(native_of, pack, frozenset({"cloth_config"}))
+            self.assertEqual([by["ars_creo"]], dropped)        # Ars Nouveau 3 runs translated: Ars Creo's native would push it aside
+            self.assertIn(by["powah"], native_of)               # Cloth Config runs as its native library build: nothing is pushed aside
+            self.assertIn(cr.LIBS_KEY, native_of)
+            self.assertEqual([by["powah"]], cr.drop_displacing_natives(native_of, pack))   # without the served set it would be dropped
