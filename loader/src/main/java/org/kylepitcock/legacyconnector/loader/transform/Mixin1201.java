@@ -1408,6 +1408,13 @@ final class Mixin1201 {
         return false;
     }
 
+    /** Targets of a mixin class (internal names), empty when it is none. */
+    static List<String> targetsOf(ClassNode node) {
+        AnnotationNode mixin = find(node.invisibleAnnotations, MIXIN);
+        if (mixin == null) mixin = find(node.visibleAnnotations, MIXIN);
+        return mixin == null ? List.of() : targets(mixin);
+    }
+
     /** Targets of a {@code @Mixin}: class values and string targets (internal names). */
     private static List<String> targets(AnnotationNode mixin) {
         List<String> out = new ArrayList<>();
