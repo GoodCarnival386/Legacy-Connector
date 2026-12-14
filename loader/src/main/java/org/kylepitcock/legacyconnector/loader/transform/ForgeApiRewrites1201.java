@@ -138,11 +138,20 @@ public final class ForgeApiRewrites1201 {
                         if (!(indy.bsmArgs[i] instanceof org.objectweb.asm.Handle hd)) continue;
                         if (hd.getTag() != Opcodes.H_INVOKEVIRTUAL && hd.getTag() != Opcodes.H_INVOKEINTERFACE && hd.getTag() != Opcodes.H_INVOKESTATIC) continue;
                         String hr = rules.get(hd.getOwner() + "." + hd.getName() + hd.getDesc());
+                        boolean anyHandleReceiver = false;
+                        // an any-receiver rule (FriendlyByteBuf::readRegistryId) applies to references to game, NeoForge and facade methods; a mod's
+                        // own method of that name is left alone
+                        if (hr == null && hd.getTag() != Opcodes.H_INVOKESTATIC && (hd.getOwner().startsWith("net/minecraft/")
+                                || hd.getOwner().startsWith("net/neoforged/") || hd.getOwner().startsWith("legacyconnector/"))) {
+                            hr = rules.get("*." + hd.getName() + hd.getDesc());
+                            anyHandleReceiver = hr != null;
+                        }
                         if (hr == null || hr.startsWith("TailClient.") || hr.startsWith("@")) continue;
                         String hOwner = hr.startsWith("Tail.") ? TAIL : helperClass(hr);
                         if (hr.startsWith("Tail.")) hr = hr.substring(5);
                         if (hr.indexOf('/') >= 0) hr = hr.substring(hr.lastIndexOf('.') + 1);
-                        String hDesc = hd.getTag() == Opcodes.H_INVOKESTATIC ? hd.getDesc() : "(L" + hd.getOwner() + ";" + hd.getDesc().substring(1);
+                        String hDesc = hd.getTag() == Opcodes.H_INVOKESTATIC ? hd.getDesc()
+                                : "(L" + (anyHandleReceiver ? "java/lang/Object" : hd.getOwner()) + ";" + hd.getDesc().substring(1);
                         indy.bsmArgs[i] = new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, hOwner, hr, hDesc, false);
                         n++;
                     }
