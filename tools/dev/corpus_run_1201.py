@@ -1011,7 +1011,7 @@ def main():
             ph = phase_of(text)
             # a native build that this pack cannot start (it needs a newer version of a mod that runs translated here, or a dependency Modrinth does not
             # list): its pack jar runs translated from now on, as a seed of its own (a player keeps the pack's jar when the 1.21.1 build does not fit)
-            demote, handled = {}, set()
+            demote, handled, lib_nat = {}, set(), None
             for mid, cause in failed.items():
                 if mid.startswith("jar:"):
                     continue
@@ -1026,9 +1026,15 @@ def main():
                         demote[q] = "its API differs for translated %s: %s" % (mid, cause)
                         handled.add(mid)
                     # the same for a libraries.tsv library the set carries as a jar of its own (Balm, Architectury of a 1.19.2 pack)
-                    lib_nat = {d: native_closure(libs.get(d) or LANG_NATIVES[d], ndir) or [] for d in set(libs) | set(LANG_NATIVES)
-                               if d in by_id and d not in no_lib}
-                    for d in blamed_natives(tr, lib_nat):
+                    if lib_nat is None:
+                        # only the library builds this set already uses (on disk): blaming never downloads anything
+                        lib_nat = {}
+                        for d in set(libs) | set(LANG_NATIVES):
+                            if d in by_id and d not in no_lib:
+                                own = sorted(ndir.glob((libs.get(d) or LANG_NATIVES[d]) + "__*.jar"))
+                                if own:
+                                    lib_nat[d] = own[-1:]
+                    for d in blamed_natives(tr, {d: v for d, v in lib_nat.items() if d not in no_lib}):
                         no_lib.add(d)
                         handled.add(mid)
                         demote.setdefault(by_id[d], "its API differs for translated %s: %s" % (mid, cause))
