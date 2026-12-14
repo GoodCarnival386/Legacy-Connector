@@ -992,7 +992,8 @@ public final class MiscCompat {
         }
         net.minecraft.core.Registry registry = BuiltInRegistries.TRIGGER_TYPES;
         // a side-by-side library copy: the native build registers the same ids (maybe later, from its deferred register); the copy keeps its trigger unregistered
-        net.neoforged.fml.ModContainer active = net.neoforged.fml.ModLoadingContext.get().getActiveContainer();
+        // ModList does not exist yet when a mod registers from Minecraft's bootstrap (a mixin into Bootstrap.bootStrap): no active mod then
+        net.neoforged.fml.ModContainer active = net.neoforged.fml.ModList.get() == null ? null : net.neoforged.fml.ModLoadingContext.get().getActiveContainer();
         if (active != null && legacyconnector.v1_20_1.ForgeApi1201.isolated(active)) return trigger;   // its own class: the native one may be another type
         return (net.minecraft.advancements.CriterionTrigger) registerLate(registry, ResourceLocation.parse(name), trigger);
     }
