@@ -164,6 +164,26 @@ net/minecraft/world/level/Explosion$BlockInteraction	BREAK	Lnet/minecraft/world/
 net/minecraft/world/level/Explosion$BlockInteraction	DESTROY	Lnet/minecraft/world/level/Explosion$BlockInteraction;	DESTROY_WITH_DECAY	-	-
 
 
+# 1.19.2 BuiltinRegistries (worldgen registries built in code; data only since 1.19.3): stand-in registries under the same keys that answer from the
+# loaded world and turn registrations into data pack files (BuiltinRegistries1192); ACCESS is the loaded world's registry access
+net/minecraft/data/BuiltinRegistries	REGISTRY	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	DIMENSION_TYPE	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	CONFIGURED_CARVER	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	CONFIGURED_FEATURE	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	PLACED_FEATURE	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	STRUCTURES	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	STRUCTURE_SETS	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	PROCESSOR_LIST	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	TEMPLATE_POOL	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	BIOME	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	NOISE	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	DENSITY_FUNCTION	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	NOISE_GENERATOR_SETTINGS	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	WORLD_PRESET	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	FLAT_LEVEL_GENERATOR_PRESET	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	CHAT_TYPE	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	ACCESS	Lnet/minecraft/core/RegistryAccess;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.access
+
 # ====================================================================================================
 # stage 2: stand-ins (creative tabs, Material, com.mojang.math, damage sources, entities, loot)
 # Rows of this stage only go between this marker and the next one (keeps parallel work mergeable).

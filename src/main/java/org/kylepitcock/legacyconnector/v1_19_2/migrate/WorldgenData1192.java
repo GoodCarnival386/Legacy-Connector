@@ -1,5 +1,11 @@
 package org.kylepitcock.legacyconnector.v1_19_2.migrate;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.RegistryDataLoader;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
@@ -57,6 +63,18 @@ public final class WorldgenData1192 {
         return Holder.direct(feature);
     }
 
+    /** Any other world generation object (biomes, structures, template pools, noise settings...): its registry key and the object. */
+    private record Other(ResourceKey<? extends Registry<?>> registry, Object value) {
+    }
+
+    private static final Map<ResourceLocation, Map<ResourceLocation, Other>> OTHER = new LinkedHashMap<>();
+
+    /** An object of a data driven registry other than features ({@link BuiltinRegistries1192}): a file of that registry's folder under {@code id}. */
+    static synchronized void other(ResourceKey<? extends Registry<?>> registry, ResourceLocation id, Object value) {
+        OTHER.computeIfAbsent(registry.location(), r -> new LinkedHashMap<>()).put(id, new Other(registry, value));
+        contribute();
+    }
+
     private static void contribute() {
         if (contributing) return;
         contributing = true;
@@ -75,6 +93,33 @@ public final class WorldgenData1192 {
             JsonElement json = encodePlaced(e.getKey(), e.getValue());
             if (json != null) put(out, path(e.getKey(), "placed_feature"), json);
         }
+        for (var registry : OTHER.values()) {
+            for (var e : registry.entrySet()) {
+                JsonElement json = encodeOther(e.getKey(), e.getValue());
+                if (json != null) {
+                    String folder = Registries.elementsDirPath(e.getValue().registry());
+                    put(out, "data/" + e.getKey().getNamespace() + "/" + folder + "/" + e.getKey().getPath() + ".json", json);
+                }
+            }
+        }
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static JsonElement encodeOther(ResourceLocation id, Other other) {
+        Codec codec = null;
+        for (var data : RegistryDataLoader.WORLDGEN_REGISTRIES) if (data.key().equals(other.registry())) codec = data.elementCodec();
+        for (var data : RegistryDataLoader.DIMENSION_REGISTRIES) if (data.key().equals(other.registry())) codec = data.elementCodec();
+        if (codec == null) {
+            if (WARNED.add(id)) LOG.warn("1.19.2 {} {} registered in code has no data form in 1.21.1 and is left out of the world registries", other.registry().location(), id);
+            return null;
+        }
+        DataResult<JsonElement> result = codec.encodeStart(JsonOps.INSTANCE, other.value());
+        if (result.error().isPresent()) {
+            if (WARNED.add(id)) LOG.warn("1.19.2 {} {} registered in code cannot be written as data and is left out of the world registries: {}",
+                    other.registry().location(), id, result.error().get().message());
+            return null;
+        }
+        return result.result().orElse(null);
     }
 
     private static String path(ResourceLocation id, String folder) {

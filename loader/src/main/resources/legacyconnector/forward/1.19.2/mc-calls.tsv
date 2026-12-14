@@ -78,6 +78,12 @@ net/neoforged/neoforge/event/entity/living/MobSpawnEvent$PositionCheck	<init>	(L
 # menus: 1.19.3 gave MenuType a FeatureFlagSet (a 1.19.2 menu type was always enabled)
 net/minecraft/world/inventory/MenuType	<init>	(Lnet/minecraft/world/inventory/MenuType$MenuSupplier;)V	=args	0,org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Items.menuFlags@0	(Lnet/minecraft/world/inventory/MenuType$MenuSupplier;Lnet/minecraft/world/flag/FeatureFlagSet;)V
 
+# 1.19.2 BuiltinRegistries.register/registerExact: into the stand-in registries (BuiltinRegistries1192)
+net/minecraft/data/BuiltinRegistries	register	(Lnet/minecraft/core/Registry;Ljava/lang/String;Ljava/lang/Object;)Lnet/minecraft/core/Holder;	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192	register	-
+net/minecraft/data/BuiltinRegistries	registerExact	(Lnet/minecraft/core/Registry;Ljava/lang/String;Ljava/lang/Object;)Lnet/minecraft/core/Holder;	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192	register	-
+net/minecraft/data/BuiltinRegistries	register	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;)Lnet/minecraft/core/Holder;	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192	register	-
+net/minecraft/data/BuiltinRegistries	register	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;Ljava/lang/Object;)Lnet/minecraft/core/Holder;	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192	register	-
+
 # ====================================================================================================
 # stage 2: stand-ins (creative tabs, Material, com.mojang.math, damage sources, entities, loot)
 # Rows of this stage only go between this marker and the next one (keeps parallel work mergeable).
