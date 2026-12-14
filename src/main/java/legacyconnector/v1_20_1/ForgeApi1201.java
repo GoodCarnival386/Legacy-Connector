@@ -40,7 +40,7 @@ public final class ForgeApi1201 {
      * ({@code ars_nouveau/glyph_projectile.toml}), which NeoForge refuses. The isolated copy gets its own: the base id in the name becomes the copy's id, or the
      * copy's id is put in front when the name does not contain it. Other mods keep their name.
      */
-    static String isolatedConfigName(String modId, String fileName) {
+    public static String isolatedConfigName(String modId, String fileName) {
         if (modId == null || fileName == null) return fileName;
         var m = java.util.regex.Pattern.compile("(.+)_l\\d{3,4}").matcher(modId);
         if (!m.matches()) return fileName;
@@ -176,12 +176,8 @@ public final class ForgeApi1201 {
 
     public static <T extends net.neoforged.bus.api.Event> void addListenerSafe(net.neoforged.bus.api.IEventBus bus, net.neoforged.bus.api.EventPriority priority,
             boolean receiveCanceled, Class<T> type, java.util.function.Consumer<T> listener) {
-        try {
-            bus.addListener(priority, receiveCanceled, type, org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), listener));
-        } catch (IllegalArgumentException e) {
-            if (!wrongBus(e)) throw e;
-            ignoredWrongBus(e);
-        }
+        // an abstract event class (rsgauges: PlayerInteractEvent) is spread over its concrete subclasses there, as for the other overloads
+        addListenerSafeTyped(bus, priority, receiveCanceled, listener, type);
     }
 
     // ---- JDK reflection in mod code: Reflect1201 (no game classes; forge-call-rewrites.tsv names it). Kept for jars translated before. ----

@@ -86,7 +86,7 @@ public class FMLJavaModLoadingContext extends FMLJavaModLoadingContextBase {
     }
 
     public void registerConfig(net.neoforged.fml.config.ModConfig.Type type, net.neoforged.fml.config.IConfigSpec spec, String fileName) {
-        getContainer().registerConfig(type, spec, fileName);
+        getContainer().registerConfig(type, spec, legacyconnector.v1_20_1.ForgeApi1201.isolatedConfigName(getContainer().getModId(), fileName));
     }
 
     @Override
