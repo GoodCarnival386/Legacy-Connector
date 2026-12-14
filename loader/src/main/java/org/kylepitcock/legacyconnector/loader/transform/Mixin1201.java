@@ -602,6 +602,12 @@ final class Mixin1201 {
                 n = n.startsWith("get") || n.startsWith("set") ? n.substring(3) : n.startsWith("is") ? n.substring(2) : "";
                 if (!n.isEmpty()) name = Character.toLowerCase(n.charAt(0)) + n.substring(1);
             }
+            if (inv != null && "<init>".equals(name)) {
+                // a constructor invoker (static, returns the target): constructors are not inherited, so only the target's own count
+                String ctor = "<init>" + Type.getMethodDescriptor(Type.VOID_TYPE, Type.getArgumentTypes(m.desc));
+                if (!McMembers1201.get(target).methods().contains(ctor)) gone.add(m);
+                continue;
+            }
             if (name == null || name.startsWith("<") || name.matches("[fm]_\\d+_.*")) continue; // an SRG name not mapped here: unknown, not absent
             Boolean found;
             if (inv != null) {
@@ -617,7 +623,36 @@ final class Mixin1201 {
         }
         for (MethodNode m : gone) out.add(m.name + m.desc);
         node.methods.removeAll(gone);
+        if (!gone.isEmpty()) {
+            // an injector handler of this mixin that calls a removed member would throw NoSuchMethodError where it is injected (in a static initializer
+            // that fails the whole class): the handler goes too, so its injection does not happen
+            Set<String> removed = new java.util.HashSet<>(out);
+            List<MethodNode> handlers = new ArrayList<>();
+            for (MethodNode m : node.methods) {
+                if (!isInjectorHandler(m)) continue;
+                for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+                    if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals(node.name) && removed.contains(mi.name + mi.desc)) {
+                        handlers.add(m);
+                        break;
+                    }
+                }
+            }
+            node.methods.removeAll(handlers);
+            for (MethodNode m : handlers) out.add(m.name + m.desc + " (an injector calling it)");
+        }
         return out;
+    }
+
+    /** A method carrying a Mixin or MixinExtras injector annotation (@Inject, @Redirect, @ModifyVariable, @WrapOperation, ...). */
+    private static boolean isInjectorHandler(MethodNode m) {
+        for (List<AnnotationNode> list : java.util.Arrays.asList(m.invisibleAnnotations, m.visibleAnnotations)) {
+            if (list == null) continue;
+            for (AnnotationNode a : list) {
+                if (a.desc.startsWith("Lorg/spongepowered/asm/mixin/injection/") && !a.desc.contains("/injection/At") && !a.desc.contains("/injection/Slice")
+                        || a.desc.startsWith("Lcom/llamalad7/mixinextras/injector/")) return true;
+            }
+        }
+        return false;
     }
 
     /**
