@@ -1387,6 +1387,17 @@ public final class Mc1201Migration {
         // a post hook gets the constructed object: the receiver (on top once the arguments are stored) is duplicated; an uninitialized reference may be,
         // and the constructor initializes both copies
         if (post != null) il.add(new InsnNode(Opcodes.DUP));
+        // a receiver helper for a later parameter ("Class.method@this+1" as the third new parameter) reads the receiver from a local: it is buried under
+        // the new parameters already pushed by then (not for a constructor: its receiver is uninitialized)
+        int receiver = -1;
+        for (int j = 1; j < tokens.length; j++) {
+            if (tokens[j].contains("@this") && !call.name.equals("<init>")) {
+                receiver = next++;
+                il.add(new InsnNode(Opcodes.DUP));
+                il.add(new VarInsnNode(Opcodes.ASTORE, receiver));
+                break;
+            }
+        }
         for (int j = 0; j < now.length; j++) {
             String tok = tokens[j].strip();
             if (tok.equals("true") || tok.equals("false")) {
@@ -1421,13 +1432,23 @@ public final class Mc1201Migration {
             }
             String helper = tok.substring(0, at);
             if (tok.substring(at + 1).startsWith("this")) {
-                // the receiver (below the spilled arguments) goes to the helper first: "Class.method@this:the/helper/ParameterType" (only as the first new parameter)
-                String type = tok.contains(":") ? tok.substring(tok.indexOf(':') + 1) : call.owner;
-                il.add(new InsnNode(Opcodes.DUP));
+                // the receiver goes to the helper first: "Class.method@this[:the/helper/ParameterType][+a+b]", then old arguments a and b. As the first new
+                // parameter it is the value below the spilled arguments; later, the local saved above
+                String[] parts = tok.substring(at + 1).split("\\+");
+                String type = parts[0].contains(":") ? parts[0].substring(parts[0].indexOf(':') + 1) : call.owner;
+                if (receiver >= 0) il.add(new VarInsnNode(Opcodes.ALOAD, receiver));
+                else if (j == 0) il.add(new InsnNode(Opcodes.DUP));
+                else throw new IllegalStateException("=args receiver helper of a constructor must be the first new parameter: " + call.owner + "." + call.name + call.desc);
+                StringBuilder desc = new StringBuilder("(L" + type + ";");
+                for (int k = 1; k < parts.length; k++) {
+                    int i = Integer.parseInt(parts[k].strip());
+                    il.add(new VarInsnNode(old[i].getOpcode(Opcodes.ILOAD), slot[i]));
+                    desc.append(old[i].getDescriptor());
+                }
                 int dot = helper.lastIndexOf('.');
                 String cls = helper.substring(0, dot);
                 if (!cls.contains("/")) cls = Mc1201Tables.HELPER_PACKAGE + cls;
-                il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), "(L" + type + ";)" + now[j].getDescriptor(), false));
+                il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), desc.append(')').append(now[j].getDescriptor()).toString(), false));
                 continue;
             }
             StringBuilder desc = new StringBuilder("(");
