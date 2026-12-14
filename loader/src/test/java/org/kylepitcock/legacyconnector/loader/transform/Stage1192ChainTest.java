@@ -135,6 +135,35 @@ class Stage1192ChainTest {
     }
 
     @Test
+    void aClassExtendingCraftingContainerExtendsTransientCraftingContainer() {
+        String old = "net/minecraft/world/inventory/CraftingContainer";
+        String now = "net/minecraft/world/inventory/TransientCraftingContainer";
+        assertTrue(StageInterfaces.of("1.19.2").contains(old));
+        assertEquals(now, StageInterfaces.successors("1.19.2").get(old));
+        ClassNode node = new ClassNode();
+        node.name = "x/MyGrid";
+        node.superName = old;
+        MethodNode init = new MethodNode(0, "<init>", "(Lnet/minecraft/world/inventory/AbstractContainerMenu;II)V", null, null);
+        MethodInsnNode superInit = new MethodInsnNode(Opcodes.INVOKESPECIAL, old, "<init>", "(Lnet/minecraft/world/inventory/AbstractContainerMenu;II)V", false);
+        MethodInsnNode superGet = new MethodInsnNode(Opcodes.INVOKESPECIAL, old, "getItem", "(I)Lnet/minecraft/world/item/ItemStack;", false);
+        MethodInsnNode get = new MethodInsnNode(Opcodes.INVOKEVIRTUAL, old, "getContainerSize", "()I", false);
+        init.instructions.add(superInit);
+        init.instructions.add(superGet);
+        init.instructions.add(get);
+        init.instructions.add(new InsnNode(Opcodes.RETURN));
+        node.methods.add(init);
+        StageInterfaces.apply(node, "1.19.2");
+        assertEquals(now, node.superName);
+        assertEquals(now, superInit.owner);
+        assertFalse(superInit.itf);
+        assertEquals(now, superGet.owner);
+        assertFalse(superGet.itf);
+        assertEquals(Opcodes.INVOKEINTERFACE, get.getOpcode());   // a call on the old type itself is an interface call
+        assertTrue(get.itf);
+        assertEquals(0, StageInterfaces.apply(node, "1.19.2"));   // idempotent
+    }
+
+    @Test
     void forgeMembersComposeAndTakeDescriptors() {
         Map<String, String> chain = Forge1201Transformer.forgeMembers("1.19.2");
         Map<String, String> d = Forge1201Transformer.forgeMembers("1.20.1");
