@@ -292,16 +292,63 @@ signal.signal(signal.SIGTERM, release_lock)
 signal.signal(signal.SIGINT, release_lock)
 
 
+OWNER = re.compile(r"corpus_run_1201 pid (\d+) ")
+
+
+def pid_alive(pid):
+    """True while a process with this id runs (also when it cannot be inspected). Never os.kill(pid, 0) on Windows: there it terminates the process."""
+    if WINDOWS:
+        import ctypes
+        k = ctypes.WinDLL("kernel32", use_last_error=True)
+        k.OpenProcess.restype = ctypes.c_void_p
+        h = k.OpenProcess(0x1000, False, pid)   # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return ctypes.get_last_error() != 87   # ERROR_INVALID_PARAMETER: no such process; anything else (access denied) counts as alive
+        try:
+            code = ctypes.c_ulong()
+            return not k.GetExitCodeProcess(ctypes.c_void_p(h), ctypes.byref(code)) or code.value == 259   # STILL_ACTIVE
+        finally:
+            k.CloseHandle(ctypes.c_void_p(h))
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except OSError:
+        return True
+    return True
+
+
+def reclaim_dead(slot):
+    """Frees a slot whose owner file names a corpus_run_1201 process that no longer exists (a runner killed before it could release it). A slot without
+    an owner file, or taken by another tool (verify.sh writes none), is never touched."""
+    owner = pathlib.Path(slot, "owner")
+    try:
+        m = OWNER.match(owner.read_text(encoding="utf-8", errors="replace"))
+    except OSError:
+        return False
+    if not m or pid_alive(int(m.group(1))):
+        return False
+    try:
+        owner.unlink()
+        os.rmdir(slot)
+    except OSError:
+        return False
+    print("  server lock %s: its owner (corpus_run_1201 pid %s) is gone, slot reclaimed" % (slot, m.group(1)), flush=True)
+    return True
+
+
 def take_lock():
     while True:
         for s in LOCKS:
-            try:
-                os.mkdir(s)
-                HELD.append(s)
-                pathlib.Path(s, "owner").write_text("corpus_run_1201 pid %d in %s\n" % (os.getpid(), ROOT))
-                return s
-            except FileExistsError:
-                continue
+            for attempt in (0, 1):
+                try:
+                    os.mkdir(s)
+                    HELD.append(s)
+                    pathlib.Path(s, "owner").write_text("corpus_run_1201 pid %d in %s\n" % (os.getpid(), ROOT))
+                    return s
+                except FileExistsError:
+                    if attempt or not reclaim_dead(s):
+                        break
         time.sleep(30)
 
 
