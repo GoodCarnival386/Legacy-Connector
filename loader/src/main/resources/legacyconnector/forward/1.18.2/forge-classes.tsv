@@ -157,3 +157,19 @@ net/minecraftforge/common/BiomeDictionary	org/kylepitcock/legacyconnector/v1_18_
 net/minecraftforge/common/BiomeDictionary$Type	org/kylepitcock/legacyconnector/v1_18_2/world/BiomeDictionary1182$Type	hand
 # Forge 40 loot modifier serializers (JSON read/write; Forge 43 made them codecs): registered as the codec of a layer class
 net/minecraftforge/common/loot/GlobalLootModifierSerializer	org/kylepitcock/legacyconnector/v1_18_2/loot/GlobalLootModifierSerializer1182	hand
+# Forge 40 HUD overlays and overlay events (Forge 43 replaced them): layer classes drawn in slot layers next to NeoForge's vanilla GUI layers
+net/minecraftforge/client/gui/IIngameOverlay	org/kylepitcock/legacyconnector/v1_18_2/client/gui/IIngameOverlay1182	hand
+net/minecraftforge/client/gui/ForgeIngameGui	org/kylepitcock/legacyconnector/v1_18_2/client/gui/ForgeIngameGui1182	hand
+net/minecraftforge/client/gui/OverlayRegistry	org/kylepitcock/legacyconnector/v1_18_2/client/gui/OverlayRegistry1182	hand
+net/minecraftforge/client/gui/OverlayRegistry$OverlayEntry	org/kylepitcock/legacyconnector/v1_18_2/client/gui/OverlayRegistry1182$OverlayEntry	hand
+net/minecraftforge/client/event/RenderGameOverlayEvent	org/kylepitcock/legacyconnector/v1_18_2/client/gui/RenderGameOverlay1182	hand
+net/minecraftforge/client/event/RenderGameOverlayEvent$Pre	org/kylepitcock/legacyconnector/v1_18_2/client/gui/RenderGameOverlay1182$Pre	hand
+net/minecraftforge/client/event/RenderGameOverlayEvent$Post	org/kylepitcock/legacyconnector/v1_18_2/client/gui/RenderGameOverlay1182$Post	hand
+net/minecraftforge/client/event/RenderGameOverlayEvent$PreLayer	org/kylepitcock/legacyconnector/v1_18_2/client/gui/RenderGameOverlay1182$PreLayer	hand
+net/minecraftforge/client/event/RenderGameOverlayEvent$PostLayer	org/kylepitcock/legacyconnector/v1_18_2/client/gui/RenderGameOverlay1182$PostLayer	hand
+net/minecraftforge/client/event/RenderGameOverlayEvent$Text	org/kylepitcock/legacyconnector/v1_18_2/client/gui/RenderGameOverlay1182$Text	hand
+net/minecraftforge/client/event/RenderGameOverlayEvent$Chat	org/kylepitcock/legacyconnector/v1_18_2/client/gui/RenderGameOverlay1182$Chat	hand
+net/minecraftforge/client/event/RenderGameOverlayEvent$BossInfo	org/kylepitcock/legacyconnector/v1_18_2/client/gui/RenderGameOverlay1182$BossInfo	hand
+net/minecraftforge/client/event/RenderGameOverlayEvent$ElementType	org/kylepitcock/legacyconnector/v1_18_2/client/gui/RenderGameOverlay1182$ElementType	hand
+# Forge 40 registry delegates (entry.delegate): one delegate per entry
+net/minecraftforge/registries/IRegistryDelegate	org/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryDelegate1182	hand

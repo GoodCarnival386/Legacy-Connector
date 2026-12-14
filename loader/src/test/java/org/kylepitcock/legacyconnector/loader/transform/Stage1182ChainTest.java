@@ -252,4 +252,35 @@ class Stage1182ChainTest {
         // a 1.19.2 jar never sees them
         assertTrue(Forge1201Transformer.forgeClasses("1.19.2").get("net/minecraftforge/event/world/BiomeLoadingEvent") == null);
     }
+    @Test
+    void entryDelegateFieldAndIngameGuiCastReachTheLayer() {
+        Assumptions.assumeTrue(McMembers1201.get("net/minecraft/util/Mth") != null, "mc-members.index.gz not on the test classpath");
+        String delegate = "Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryDelegate1182;";
+        String gui = "org/kylepitcock/legacyconnector/v1_18_2/client/gui/ForgeIngameGui1182";
+        assertEquals(gui, Forge1201Transformer.forgeClasses("1.18.2").get("net/minecraftforge/client/gui/ForgeIngameGui"));
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "x/Hud";
+        node.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "f", "(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/client/Minecraft;)Ljava/lang/Object;", null, null);
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, "net/minecraft/world/level/block/Block", "delegate", delegate));
+        m.instructions.add(new InsnNode(Opcodes.POP));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 1));
+        m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, "net/minecraft/client/Minecraft", "gui", "Lnet/minecraft/client/gui/Gui;"));
+        m.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, gui));
+        m.instructions.add(new InsnNode(Opcodes.ARETURN));
+        node.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.18.2"));
+        List<String> calls = new java.util.ArrayList<>();
+        for (var insn : m.instructions) {
+            if (insn instanceof MethodInsnNode c) calls.add(c.owner.substring(c.owner.lastIndexOf('/') + 1) + "." + c.name);
+            assertFalse(insn instanceof org.objectweb.asm.tree.FieldInsnNode, "a field read is left");
+        }
+        assertTrue(calls.contains("RegistryNames1182.delegate"), calls.toString());
+        assertTrue(calls.contains("ForgeIngameGui1182.instance"), calls.toString());
+    }
 }

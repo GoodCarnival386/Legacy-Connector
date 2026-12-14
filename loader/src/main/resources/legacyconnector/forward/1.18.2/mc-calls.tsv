@@ -58,3 +58,5 @@ net/minecraft/world/level/material/Fluid	getAttributes	()Lorg/kylepitcock/legacy
 net/minecraft/world/level/biome/Biome	getBiomeCategory	()Lorg/kylepitcock/legacyconnector/v1_18_2/world/BiomeCategory1182;	org/kylepitcock/legacyconnector/v1_18_2/world/BiomeCategory1182	of	-
 net/minecraft/world/level/biome/Biome	getBiomeCategory	(Lnet/minecraft/core/Holder;)Lorg/kylepitcock/legacyconnector/v1_18_2/world/BiomeCategory1182;	org/kylepitcock/legacyconnector/v1_18_2/world/BiomeCategory1182	of	-
 net/minecraft/world/level/biome/Biome$BiomeBuilder	biomeCategory	(Lorg/kylepitcock/legacyconnector/v1_18_2/world/BiomeCategory1182;)Lnet/minecraft/world/level/biome/Biome$BiomeBuilder;	org/kylepitcock/legacyconnector/v1_18_2/world/Biomes1182	biomeCategory	-
+# Forge 40's delegate field of every registry entry (ForgeRegistryEntry is Object here)
+java/lang/Object	$get$delegate	()Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryDelegate1182;	org/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryNames1182	delegate	-

@@ -62,6 +62,8 @@ public final class Client1182 {
         });
         layerBus.addListener(Client1182::onTooltipFactories);
         layerBus.addListener(org.kylepitcock.legacyconnector.v1_18_2.fluids.FluidClient1182::registerExtensions);
+        // HUD overlays and RenderGameOverlayEvent
+        org.kylepitcock.legacyconnector.v1_18_2.client.gui.GuiEvents1182.install(layerBus);
         layerBus.addListener((ModelEvent.RegisterAdditional e) ->
                 ForgeModelBakery.during(e, () -> Buses1182.postEach(modIds, ModelRegistry1182::new, "ModelRegistryEvent")));
         NeoForge.EVENT_BUS.addListener(Client1182::onRenderLevelStage);

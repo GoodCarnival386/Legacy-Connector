@@ -47,6 +47,11 @@ public final class RegistryNames1182 {
 
     private RegistryNames1182() {}
 
+    /** {@code entry.delegate} (Forge 40's field of every registry entry): the entry's one delegate. */
+    public static RegistryDelegate1182<?> delegate(Object entry) {
+        return RegistryDelegate1182.Holder.of(entry);
+    }
+
     /** {@code entry.getRegistryName()}. */
     public static ResourceLocation getRegistryName(Object entry) {
         if (entry == null) throw new NullPointerException("getRegistryName() on null");
