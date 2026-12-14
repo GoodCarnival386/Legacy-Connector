@@ -183,6 +183,7 @@ public final class ForgeRegistryWrapper<V> extends ForgeRegistry<V> {
         if (mcc$registry() instanceof WritableRegistry<V> w) {
             // Forge's registry ignores the same object registered twice under one name (AE2 registers the menu types its addons build, the addon registers them too)
             if (w.containsKey(k) && w.get(k) == value) return;
+            if (legacyconnector.v1_20_1.ForgeApi1201.copyDuplicate(w, k)) return;
             try {
                 Registry.register(w, k, value);
             } catch (IllegalStateException frozen) {

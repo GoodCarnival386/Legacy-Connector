@@ -171,6 +171,17 @@ setup a second time, so one fault shows up as dozens of "already registered / in
   the `BlockEntity` constructor and asks the block entity's own `isValidBlockState`. SFM's override names another type (a bug 1.20.1 never
   reached: it did not check there). `BlockEntityNullStateMixin` already accepted a 1.20.1 block that the type did not list; it now skips the
   check for every block of an in-place 1.20.1 mod, override included.
+- **R44 side-by-side copies registering ids directly** (every run logged "Adding duplicate key" for the Ars Nouveau and Refined Storage copies;
+  their RegisterEvent handler stopped there, and the next launch quarantined both copies, taking their addons with them): a copy beside its
+  native build that registers an id the native build already holds, directly (`Registry.register`, the Forge registry handle) and not through a
+  deferred register, now keeps the native entry (`ForgeApi1201.copyDuplicate`, used by `ForgeRegistryWrapper.register` and
+  `MiscCompat.registerLate`, logged once per copy).
+- **R45 Jade providers for blocks and entities** (the client crashed on a Mekanism block: Jade passed a block accessor and the bridge cast it to
+  an entity accessor): `JadeProviderCompat1201` bridged only one overload; a class that is both providers now dispatches by accessor type.
+  TRANSFORMER_VERSION 309.
+- **R46 enchantment object holders** (the client crashed drawing an Exchangers item: its `@ObjectHolder("cofh_core:holding")` enchantment
+  was null): enchantments are data on 1.21.1, so the holder found no built-in registry. Enchantment holders are filled from the legacy
+  enchantment registry (mods' enchantments), vanilla ids get the id stand-in, and a null enchantment's level is 0, as in Forge.
 
 
 ### Client shots (capped: 6 blocks + 6 items per 1.20.1 mod, flat world)

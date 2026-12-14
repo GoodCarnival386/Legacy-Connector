@@ -47,6 +47,7 @@ public final class HolderCompat {
 
     /** The holder, or null while the data-driven registry is not there (a tags-updated handler of a mod reads enchantment levels while the data packs load: there is no level to read yet). */
     private static Holder<Enchantment> holderOrNull(LegacyEnchantment e) {
+        if (e == null) return null;   // an object holder of an absent enchantment: Forge 1.20.1's level lookup of null was 0
         try {
             return e.holder();
         } catch (IllegalStateException noRegistry) {

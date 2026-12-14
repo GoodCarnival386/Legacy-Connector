@@ -619,6 +619,7 @@ public final class MiscCompat {
      */
     public static <V, T extends V> T registerLate(net.minecraft.core.Registry<V> registry, ResourceLocation id, T value) {
         synchronized (registry) {
+            if (legacyconnector.v1_20_1.ForgeApi1201.copyDuplicate(registry, id)) return value;
             if (registry instanceof net.minecraft.core.MappedRegistry<V> mapped && mapped.frozen) {
                 mapped.frozen = false;
                 try {

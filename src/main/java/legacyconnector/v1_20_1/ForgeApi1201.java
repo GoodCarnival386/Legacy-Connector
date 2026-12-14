@@ -61,6 +61,26 @@ public final class ForgeApi1201 {
         return true;
     }
 
+    private static final java.util.Set<String> COPY_DUPLICATES_LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * The active mod is a side-by-side copy whose native build is installed, and it registers an id directly ({@code Registry.register}, the Forge
+     * registry handle) that is in the registry already: the native build's entry. 1.21.1 refuses the second key ("Adding duplicate key") and the copy's
+     * whole RegisterEvent handler failed; the copy's holders resolve to the native entries anyway, so the native entry stays and the call is skipped.
+     */
+    public static boolean copyDuplicate(net.minecraft.core.Registry<?> registry, ResourceLocation id) {
+        if (registry == null || id == null || !registry.containsKey(id)) return false;
+        var active = net.neoforged.fml.ModLoadingContext.get().getActiveContainer();
+        if (!isolated(active)) return false;
+        String unit = active.getModId();
+        String base = unit.substring(0, unit.length() - ISOLATED_SUFFIX.length());
+        if (net.neoforged.fml.ModList.get() == null || !net.neoforged.fml.ModList.get().isLoaded(base)) return false;
+        if (COPY_DUPLICATES_LOGGED.add(unit))
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/SideBySide").info("{} registers ids its native build holds already (first: {} {}): the native entries stay",
+                    unit, registry.key().location(), id);
+        return true;
+    }
+
     /** The unit id ({@code <id>_l1201}) when {@code c} is a class of a side-by-side copy whose native build is installed, else null. */
     public static String copyBesideNative(Class<?> c) {
         if (c == null || !c.getName().startsWith("legacyconnector_relocated.")) return null;
