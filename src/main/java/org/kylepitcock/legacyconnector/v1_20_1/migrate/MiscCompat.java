@@ -777,6 +777,20 @@ public final class MiscCompat {
         return builder.build().fixer();
     }
 
+    /** Minecraft 1.20.1's data version. */
+    static final int DATA_VERSION_1201 = 3465;
+
+    /**
+     * {@code fixer.getSchema(version)}. A version beyond the running game's (the usual {@code Integer.MAX_VALUE - 1}) asks for the newest schema: for a
+     * 1.20.1 mod that is 1.20.1's (a mod comparing it with the data versions it knows refused to start on any newer game). Every real version, the
+     * current one included, is answered by the game's fixer as is, so data is still upgraded to 1.21.1.
+     */
+    public static com.mojang.datafixers.schemas.Schema dataFixerSchema(com.mojang.datafixers.DataFixer fixer, int versionKey) {
+        int current = net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion();
+        if (versionKey >= com.mojang.datafixers.DataFixUtils.makeKey(current + 1)) versionKey = com.mojang.datafixers.DataFixUtils.makeKey(DATA_VERSION_1201);
+        return fixer.getSchema(versionKey);
+    }
+
     /** {@code new ShapedRecipe(id, group, category, width, height, ingredients, result)}: the shape is a pattern object now. */
     public static net.minecraft.world.item.crafting.ShapedRecipePattern pattern(int width, int height, NonNullList<Ingredient> ingredients) {
         return new net.minecraft.world.item.crafting.ShapedRecipePattern(width, height, ingredients, java.util.Optional.empty());

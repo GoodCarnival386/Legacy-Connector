@@ -886,6 +886,8 @@ net/minecraft/world/level/storage/loot/functions/SetPotionFunction	setPotion	(Ln
 net/minecraft/world/entity/SpawnPlacementType	valueOf	(Ljava/lang/String;)Lnet/minecraft/world/entity/SpawnPlacementType;	MiscCompat	spawnPlacementValueOf	-
 net/minecraft/world/level/levelgen/structure/StructureType	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/world/level/levelgen/structure/StructureType;	MiscCompat	registerStructureType	-
 com/mojang/datafixers/DataFixerBuilder	buildUnoptimized	()Lcom/mojang/datafixers/DataFixer;	MiscCompat	buildUnoptimized	-
+# getSchema(Integer.MAX_VALUE - 1) and the like ask for the newest schema; a 1.20.1 mod can know 1.20.1's at most (a guard refusing newer games)
+com/mojang/datafixers/DataFixer	getSchema	(I)Lcom/mojang/datafixers/schemas/Schema;	MiscCompat	dataFixerSchema	(Lcom/mojang/datafixers/DataFixer;I)Lcom/mojang/datafixers/schemas/Schema;
 net/minecraft/world/level/storage/DimensionDataStorage	<init>	(Ljava/io/File;Lcom/mojang/datafixers/DataFixer;)V	MiscCompat	dimensionDataStorage	-
 net/minecraft/world/item/Item	getRenderPropertiesInternal	()Ljava/lang/Object;	ApiCompatClient	itemRenderProperties	-
 net/minecraft/world/level/block/Block	getRenderPropertiesInternal	()Ljava/lang/Object;	ApiCompatClient	blockRenderProperties	-
