@@ -113,4 +113,3 @@ net/minecraft/world/level/biome/Biome$BiomeCategory	org/kylepitcock/legacyconnec
 # DropExperienceBlock (same constructors; the UniformInt one is a row of mc-calls)
 net/minecraft/world/entity/decoration/Motive	net/minecraft/world/entity/decoration/PaintingVariant	hand
 net/minecraft/world/level/block/OreBlock	net/minecraft/world/level/block/DropExperienceBlock	hand
-net/minecraft/world/item/WaterLilyBlockItem	net/minecraft/world/item/PlaceOnWaterBlockItem	hand

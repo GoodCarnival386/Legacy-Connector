@@ -1015,6 +1015,8 @@ public final class ForgeApi1201 {
             net.neoforged.bus.api.EventPriority priority, boolean receiveCancelled, Class<T> eventClass, Consumer<T> handler) {
         if (copyOnGameBus(bus, handler)) return;
         Class type = eventClass != null ? eventClass : genericListenerType(handler);
+        // an event the game never posts (Forge 40's missing mappings, listened to on either bus): nothing to listen to
+        if (org.kylepitcock.legacyconnector.v1_18_2.migrate.NeverPosted1182.class.isAssignableFrom(type)) return;
         bus.addListener(priority, receiveCancelled, type, (Consumer) (Object event) -> {
             if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent<?> attach && !filter.isInstance(attach.getObject())) return;
             if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.IGenericEvent<?> generic && generic.getGenericType() != filter) return;

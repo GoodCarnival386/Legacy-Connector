@@ -378,4 +378,17 @@ class Stage1182ChainTest {
                     + "Lnet/minecraft/client/renderer/block/model/ItemOverrides;)Lnet/minecraft/client/resources/model/BakedModel;")), source + ": 1.21.1 bake");
         }
     }
+
+    /** Run 5 of the ATM7 server: config method references, RegistryObject.of by entry class, new EventBus(builder). */
+    @Test
+    void configValuesRegistryObjectsAndEventBusLink() {
+        Mc1201Tables t = Mc1201Tables.forSource("1.18.2");
+        String cfg = "net/neoforged/neoforge/common/ModConfigSpec$";
+        for (String v : new String[] {"ConfigValue", "BooleanValue", "IntValue", "LongValue", "DoubleValue", "EnumValue"}) {
+            org.junit.jupiter.api.Assertions.assertNotNull(t.calls.get(cfg + v + ".get()Ljava/lang/Object;@virtual"), v + ": a method reference captures the typed value");
+        }
+        String dh = "net/neoforged/neoforge/registries/DeferredHolder";
+        org.junit.jupiter.api.Assertions.assertNotNull(t.calls.get(dh + ".create(Lnet/minecraft/resources/ResourceLocation;Ljava/lang/Class;Ljava/lang/String;)L" + dh + ";"));
+        org.junit.jupiter.api.Assertions.assertNotNull(t.calls.get("net/neoforged/bus/EventBus.<init>(Lnet/neoforged/bus/api/BusBuilder;)V"));
+    }
 }

@@ -15,6 +15,15 @@ public final class Random1182 {
     private Random1182() {}
 
     /** A mod's {@code Random} as the {@code RandomSource} a Minecraft method takes. */
+    /**
+     * The loader's conversion of a value 1.18.2 code typed as a {@code Random}: a Minecraft class that extended {@code Random} in 1.18.2
+     * ({@code WorldgenRandom}) is a {@code RandomSource} on 1.21.1 already.
+     */
+    public static RandomSource source(Object random) {
+        if (random instanceof RandomSource source) return source;
+        return source((Random) random);
+    }
+
     public static RandomSource source(Random random) {
         if (random == null) return null;
         if (random instanceof AsRandom view) return view.source;

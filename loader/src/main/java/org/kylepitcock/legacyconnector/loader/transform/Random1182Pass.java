@@ -32,7 +32,8 @@ final class Random1182Pass {
     static final String RANDOM = "Ljava/util/Random;";
     static final String SOURCE = "Lnet/minecraft/util/RandomSource;";
     static final String HELPER = "org/kylepitcock/legacyconnector/v1_18_2/migrate/Random1182";
-    private static final String TO_SOURCE = "(" + RANDOM + ")" + SOURCE;
+    // Object: a value 1.18.2 typed as a Random may be a Minecraft class that is a RandomSource on 1.21.1 (WorldgenRandom extended Random in 1.18.2)
+    private static final String TO_SOURCE = "(Ljava/lang/Object;)" + SOURCE;
     private static final String TO_RANDOM = "(" + SOURCE + ")" + RANDOM;
 
     private Random1182Pass() {}

@@ -8,9 +8,9 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * Forge 1.18.2's {@code RegistryEvent.MissingMappings<T>}: "registry entries from an old save are gone". It was a mod-bus event (Forge 41 moved it to the
  * game bus as {@code MissingMappingsEvent}), so mods add their listener on the mod bus, which NeoForge accepts only for {@code IModBusEvent} types.
- * NeoForge 1.21.1 has no such step: the event links and is never posted.
+ * NeoForge 1.21.1 has no such step: the event links and is never posted; listeners added on the game bus are dropped ({@link NeverPosted1182}).
  */
-public class MissingMappings1182<T> extends GenericEvent<T> implements net.neoforged.fml.event.IModBusEvent {
+public class MissingMappings1182<T> extends GenericEvent<T> implements net.neoforged.fml.event.IModBusEvent, NeverPosted1182 {
     public MissingMappings1182() {
     }
 

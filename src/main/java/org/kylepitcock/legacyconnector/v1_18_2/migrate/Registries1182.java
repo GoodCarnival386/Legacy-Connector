@@ -36,6 +36,14 @@ public final class Registries1182 {
         return DeferredRegister.create(key, modid);
     }
 
+    /** {@code RegistryObject.of(name, type, modid)} (also {@code ofOptional}): the holder of {@code name} in the registry of entries {@code type}. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.neoforged.neoforge.registries.DeferredHolder holder(net.minecraft.resources.ResourceLocation name, Class<?> type, String modid) {
+        ResourceKey key = keyOf(type);
+        if (key == null) throw new IllegalStateException("Legacy Connector: no registry for entries of " + type.getName() + " (RegistryObject.of of Forge 1.18.2)");
+        return net.neoforged.neoforge.registries.DeferredHolder.create(key, name);
+    }
+
     /** The registry whose entries are {@code type}: exactly that class first, then the closest registered super class. */
     static ResourceKey<? extends Registry<?>> keyOf(Class<?> type) {
         ResourceKey<? extends Registry<?>> made = MADE.get(type);

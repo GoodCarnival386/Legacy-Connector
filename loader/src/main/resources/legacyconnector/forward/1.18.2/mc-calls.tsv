@@ -65,11 +65,18 @@ net/minecraft/world/level/block/DropExperienceBlock	<init>	(Lnet/minecraft/world
 # Forge 40 found registries by entry class (DeferredRegister.create(Block.class, modid), makeRegistry(Thing.class, builder))
 net/neoforged/neoforge/registries/DeferredRegister	create	(Ljava/lang/Class;Ljava/lang/String;)Lnet/neoforged/neoforge/registries/DeferredRegister;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Registries1182	create	-
 net/neoforged/neoforge/registries/DeferredRegister	makeRegistry	(Ljava/lang/Class;Ljava/util/function/Supplier;)Ljava/util/function/Supplier;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Registries1182	makeRegistry	-
-# DataFixerUpper 4: error(String) (6 takes a supplier of the message)
-com/mojang/serialization/DataResult	error	(Ljava/lang/String;)Lcom/mojang/serialization/DataResult;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	dataError	(Ljava/lang/String;)Lcom/mojang/serialization/DataResult;
-com/mojang/serialization/DataResult	error	(Ljava/lang/String;Ljava/lang/Object;)Lcom/mojang/serialization/DataResult;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	dataError	(Ljava/lang/String;Ljava/lang/Object;)Lcom/mojang/serialization/DataResult;
+# 1.19: fromEnum finds constants by their serialized name itself
 net/minecraft/util/StringRepresentable	fromEnum	(Ljava/util/function/Supplier;Ljava/util/function/Function;)Lcom/mojang/serialization/Codec;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	fromEnum	(Ljava/util/function/Supplier;Ljava/util/function/Function;)Lcom/mojang/serialization/Codec;
 # Forge 40 event bus: new BusBuilder() (an interface with a factory since)
 net/neoforged/bus/api/BusBuilder	<init>	()V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	busBuilder	()Lnet/neoforged/bus/api/BusBuilder;
 # Forge 40 config values read before the file loaded gave the default (Forge 41 throws); the typed values inherit the row
 net/neoforged/neoforge/common/ModConfigSpec$ConfigValue	get	()Ljava/lang/Object;@virtual	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	configGet	-
+net/neoforged/neoforge/common/ModConfigSpec$BooleanValue	get	()Ljava/lang/Object;@virtual	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	configGet	-
+net/neoforged/neoforge/common/ModConfigSpec$IntValue	get	()Ljava/lang/Object;@virtual	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	configGet	-
+net/neoforged/neoforge/common/ModConfigSpec$LongValue	get	()Ljava/lang/Object;@virtual	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	configGet	-
+net/neoforged/neoforge/common/ModConfigSpec$DoubleValue	get	()Ljava/lang/Object;@virtual	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	configGet	-
+net/neoforged/neoforge/common/ModConfigSpec$EnumValue	get	()Ljava/lang/Object;@virtual	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	configGet	-
+net/neoforged/neoforge/registries/DeferredHolder	create	(Lnet/minecraft/resources/ResourceLocation;Ljava/lang/Class;Ljava/lang/String;)Lnet/neoforged/neoforge/registries/DeferredHolder;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Registries1182	holder	(Lnet/minecraft/resources/ResourceLocation;Ljava/lang/Class;Ljava/lang/String;)Lnet/neoforged/neoforge/registries/DeferredHolder;
+net/neoforged/neoforge/registries/DeferredHolder	createOptional	(Lnet/minecraft/resources/ResourceLocation;Ljava/lang/Class;Ljava/lang/String;)Lnet/neoforged/neoforge/registries/DeferredHolder;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Registries1182	holder	(Lnet/minecraft/resources/ResourceLocation;Ljava/lang/Class;Ljava/lang/String;)Lnet/neoforged/neoforge/registries/DeferredHolder;
+# Forge 40 event bus: new EventBus(builder) (BusBuilder.build() since)
+net/neoforged/bus/EventBus	<init>	(Lnet/neoforged/bus/api/BusBuilder;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	newBus	(Lnet/neoforged/bus/api/BusBuilder;)Lnet/neoforged/bus/EventBus;

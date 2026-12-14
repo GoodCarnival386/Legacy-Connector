@@ -1,7 +1,6 @@
 package org.kylepitcock.legacyconnector.v1_18_2.migrate;
 
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.DataResult;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.util.StringRepresentable;
@@ -10,17 +9,6 @@ import net.neoforged.bus.api.BusBuilder;
 /** Small Forge 1.18.2 / Minecraft 1.18.2 members whose shape changed by 1.21.1 (forward stage B call rows). */
 public final class Misc1182 {
     private Misc1182() {}
-
-    /** DataFixerUpper 4's {@code DataResult.error(String)} (DFU 6 takes a supplier of the message). */
-    public static DataResult<?> dataError(String message) {
-        return DataResult.error(() -> message);
-    }
-
-    /** {@code DataResult.error(String, partialResult)}. */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public static DataResult<?> dataError(String message, Object partial) {
-        return DataResult.error(() -> message, partial);
-    }
 
     /** 1.18.2's {@code StringRepresentable.fromEnum(values, byName)}: 1.19 finds the constant by its serialized name itself. */
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -39,6 +27,33 @@ public final class Misc1182 {
         } catch (IllegalStateException notLoaded) {
             return value.getDefault();
         }
+    }
+
+    /** {@link #configGet} typed as the call's owner (a method reference {@code value::get} captures that type). */
+    public static Object configGet(net.neoforged.neoforge.common.ModConfigSpec.BooleanValue value) {
+        return configGet((net.neoforged.neoforge.common.ModConfigSpec.ConfigValue) value);
+    }
+
+    public static Object configGet(net.neoforged.neoforge.common.ModConfigSpec.IntValue value) {
+        return configGet((net.neoforged.neoforge.common.ModConfigSpec.ConfigValue) value);
+    }
+
+    public static Object configGet(net.neoforged.neoforge.common.ModConfigSpec.LongValue value) {
+        return configGet((net.neoforged.neoforge.common.ModConfigSpec.ConfigValue) value);
+    }
+
+    public static Object configGet(net.neoforged.neoforge.common.ModConfigSpec.DoubleValue value) {
+        return configGet((net.neoforged.neoforge.common.ModConfigSpec.ConfigValue) value);
+    }
+
+    @SuppressWarnings({"rawtypes"})
+    public static Object configGet(net.neoforged.neoforge.common.ModConfigSpec.EnumValue value) {
+        return configGet((net.neoforged.neoforge.common.ModConfigSpec.ConfigValue) value);
+    }
+
+    /** Forge 1.18.2's {@code new EventBus(builder)}. */
+    public static net.neoforged.bus.EventBus newBus(BusBuilder builder) {
+        return (net.neoforged.bus.EventBus) builder.build();
     }
 
     /** Forge 1.18.2's {@code new BusBuilder()} (an interface with a factory since). */
