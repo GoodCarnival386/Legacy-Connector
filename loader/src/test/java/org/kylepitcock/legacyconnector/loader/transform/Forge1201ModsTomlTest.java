@@ -30,6 +30,36 @@ class Forge1201ModsTomlTest {
         assertTrue(migrated.contains("modId=\"palladium\""), migrated);
     }
 
+    /** "[0,)" rejected a library at 0.0.0-beta.1.4 (a Maven pre-release sorts below 0) and stopped the whole pack in FML's dependency check. */
+    @Test
+    void opensOtherModsRangesToEveryVersionIncludingPreReleases() throws Exception {
+        String input = """
+                modLoader="javafml"
+                loaderVersion="[40,)"
+                [[mods]]
+                modId="reactor"
+                version="1.0"
+                [[dependencies.reactor]]
+                modId="library"
+                mandatory=true
+                versionRange="[0,)"
+                """;
+        String migrated = Forge1201Transformer.modsToml(input);
+        assertTrue(migrated.contains("versionRange=\"*\""), migrated);
+        assertFalse(migrated.contains("[0,)"), migrated);
+        Class<?> range;
+        try {
+            range = Class.forName("org.apache.maven.artifact.versioning.VersionRange");
+        } catch (ClassNotFoundException e) {
+            return;   // FML's Maven classes are not on this test classpath: the text check above stands
+        }
+        Class<?> version = Class.forName("org.apache.maven.artifact.versioning.DefaultArtifactVersion");
+        Class<?> artifactVersion = Class.forName("org.apache.maven.artifact.versioning.ArtifactVersion");
+        Object any = range.getMethod("createFromVersionSpec", String.class).invoke(null, "*");
+        Object beta = version.getConstructor(String.class).newInstance("0.0.0-beta.1.4");
+        assertTrue((Boolean) range.getMethod("containsVersion", artifactVersion).invoke(any, beta));
+    }
+
     @Test
     void retargetsTheInlineDependencyForm() {
         String input = """
