@@ -118,6 +118,54 @@ class Hooks1201BridgeTest implements Opcodes {
     }
 
     @Test
+    void stackAttributeOverrideStaysCallableAndItsSuperCallDoesNotReenterIt() {
+        String desc = "(Lnet/minecraft/world/entity/EquipmentSlot;L" + STACK + ";)Lcom/google/common/collect/Multimap;";
+        ClassNode node = cls("test/StackAttributes", "net/minecraft/world/item/Item");
+        MethodNode old = method(node, ACC_PUBLIC, "getAttributeModifiers", desc);
+        old.instructions.add(new VarInsnNode(ALOAD, 0));
+        old.instructions.add(new VarInsnNode(ALOAD, 1));
+        old.instructions.add(new VarInsnNode(ALOAD, 2));
+        old.instructions.add(new MethodInsnNode(INVOKESPECIAL, node.superName, old.name, desc, false));
+        old.instructions.add(new InsnNode(ARETURN));
+        MethodNode query = method(node, ACC_PUBLIC | ACC_STATIC, "query", "(L" + node.name + ";" + desc.substring(1));
+        query.instructions.add(new VarInsnNode(ALOAD, 0));
+        query.instructions.add(new VarInsnNode(ALOAD, 1));
+        query.instructions.add(new VarInsnNode(ALOAD, 2));
+        query.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, node.name, old.name, desc, false));
+        query.instructions.add(new InsnNode(ARETURN));
+
+        apply(node);
+
+        assertTrue(node.interfaces.contains(MIGRATE + "LegacyStackAttributeSource"));
+        assertNotNull(declared(node, "getAttributeModifiers", desc));
+        assertNotNull(call(old, MIGRATE + "MiddleCompat", "superAttributeModifiers"));
+        assertNull(call(old, MIGRATE + "MiddleCompat", "getAttributeModifiers"));
+        assertNotNull(call(query, node.name, "getAttributeModifiers"));
+    }
+
+    @Test
+    void legacyItemColorRegistrationsUseTheOpaqueHandlerAdapter() {
+        String desc = "(Lnet/minecraft/client/color/item/ItemColor;[Lnet/minecraft/world/level/ItemLike;)V";
+        for (String owner : new String[]{"net/minecraft/client/color/item/ItemColors",
+                "net/neoforged/neoforge/client/event/RegisterColorHandlersEvent$Item"}) {
+            ClassNode node = cls("test/Colors", "java/lang/Object");
+            MethodNode register = method(node, ACC_PUBLIC | ACC_STATIC, "register", "(L" + owner + ";" + desc.substring(1));
+            register.instructions.add(new VarInsnNode(ALOAD, 0));
+            register.instructions.add(new VarInsnNode(ALOAD, 1));
+            register.instructions.add(new VarInsnNode(ALOAD, 2));
+            register.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, owner, "register", desc, false));
+            register.instructions.add(new InsnNode(RETURN));
+
+            apply(node);
+
+            MethodInsnNode adapter = call(register, MIGRATE + "ClientCompat", "registerItemColor");
+            assertNotNull(adapter);
+            assertEquals(INVOKESTATIC, adapter.getOpcode());
+            assertEquals("(L" + owner + ";" + desc.substring(1), adapter.desc);
+        }
+    }
+
+    @Test
     void mobTypeFeedsHealAndHarmInversionAndStaysReachable() {
         ClassNode node = overriding(LIVING, "getMobType", "()" + MOB_TYPE, ARETURN);
         apply(node);
