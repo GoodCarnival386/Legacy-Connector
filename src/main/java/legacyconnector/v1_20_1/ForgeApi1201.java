@@ -211,6 +211,16 @@ public final class ForgeApi1201 {
         return false;
     }
 
+    /** {@code BusBuilder.setTrackPhases(boolean)}: NeoForge's bus always tracks phases; the builder is unchanged. */
+    public static net.neoforged.bus.api.BusBuilder busBuilderTrackPhases(net.neoforged.bus.api.BusBuilder builder, boolean track) {
+        return builder;
+    }
+
+    /** {@code BusBuilder.useModLauncher()}: NeoForge's bus has no separate mod-launcher mode; the builder is unchanged. */
+    public static net.neoforged.bus.api.BusBuilder busBuilderUseModLauncher(net.neoforged.bus.api.BusBuilder builder) {
+        return builder;
+    }
+
     /** Forge accepted {@code bus.register(obj)} for an object without subscriber methods (a mod registering its main class "just in case"); NeoForge throws. */
     public static void busRegister(net.neoforged.bus.api.IEventBus bus, Object target) {
         // a config event handler goes through the per-method wrapper (it tolerates the config read at the unload, see registerEachMethod)

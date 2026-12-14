@@ -34,6 +34,11 @@ public class SimpleChannel {
     private final Map<Integer, IndexedMessageCodec.MessageHandler<?>> byIndex = new ConcurrentHashMap<>();
     private final Map<Class<?>, IndexedMessageCodec.MessageHandler<?>> byClass = new ConcurrentHashMap<>();
 
+    /** Forge's constructor from a network instance ({@code Optional.map(SimpleChannel::new)} after {@code NetworkRegistry.findTarget}). */
+    public SimpleChannel(legacyconnector.v1_20_1.net.minecraftforge.network.NetworkInstance instance) {
+        this(instance.getChannelName(), instance.networkProtocolVersion(), instance.clientAcceptedVersions(), instance.serverAcceptedVersions());
+    }
+
     public SimpleChannel(ResourceLocation name, Supplier<String> version, Predicate<String> clientAccepts, Predicate<String> serverAccepts) {
         this.name = name;
         this.version = version.get();

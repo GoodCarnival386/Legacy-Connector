@@ -203,3 +203,6 @@ net/neoforged/neoforge/event/EventHooks.doPlayerHarvestCheck(Lnet/minecraft/worl
 net/neoforged/neoforge/common/DungeonHooks.addDungeonMob(Lnet/minecraft/world/entity/EntityType;I)F	addDungeonMob
 net/neoforged/fml/loading/LoadingModList.getModFileById(Ljava/lang/String;)Lnet/neoforged/fml/loading/moddiscovery/ModFileInfo;	Tail.loadingFileById
 net/neoforged/fml/loading/moddiscovery/ModFileInfo.versionString()Ljava/lang/String;	Tail.modFileVersionString
+# event bus builder: Forge's phase tracking switch and mod-launcher class loading are gone from NeoForge's bus (phases are always tracked)
+net/neoforged/bus/api/BusBuilder.setTrackPhases(Z)Lnet/neoforged/bus/api/BusBuilder;	busBuilderTrackPhases
+net/neoforged/bus/api/BusBuilder.useModLauncher()Lnet/neoforged/bus/api/BusBuilder;	busBuilderUseModLauncher
