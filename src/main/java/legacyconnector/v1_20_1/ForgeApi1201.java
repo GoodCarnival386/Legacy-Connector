@@ -31,7 +31,22 @@ public final class ForgeApi1201 {
     }
 
     public static void registerConfig(net.neoforged.fml.ModLoadingContext ctx, net.neoforged.fml.config.ModConfig.Type type, net.neoforged.fml.config.IConfigSpec spec, String fileName) {
-        ctx.getActiveContainer().registerConfig(type, spec, fileName);
+        var container = ctx.getActiveContainer();
+        container.registerConfig(type, spec, isolatedConfigName(container.getModId(), fileName));
+    }
+
+    /**
+     * The config file name of a mod that runs side-by-side next to its native build ({@code ars_nouveau_l1201}): both copies would claim the same explicit file
+     * ({@code ars_nouveau/glyph_projectile.toml}), which NeoForge refuses. The isolated copy gets its own: the base id in the name becomes the copy's id, or the
+     * copy's id is put in front when the name does not contain it. Other mods keep their name.
+     */
+    static String isolatedConfigName(String modId, String fileName) {
+        if (modId == null || fileName == null) return fileName;
+        var m = java.util.regex.Pattern.compile("(.+)_l\\d{3,4}").matcher(modId);
+        if (!m.matches()) return fileName;
+        String base = m.group(1);
+        var seg = java.util.regex.Pattern.compile("(?<![A-Za-z0-9_])" + java.util.regex.Pattern.quote(base) + "(?![A-Za-z0-9_])").matcher(fileName);
+        return seg.find() ? seg.replaceFirst(java.util.regex.Matcher.quoteReplacement(modId)) : modId + "-" + fileName;
     }
 
     // ---- entities ------------------------------------------------------------------------------------------------------------
