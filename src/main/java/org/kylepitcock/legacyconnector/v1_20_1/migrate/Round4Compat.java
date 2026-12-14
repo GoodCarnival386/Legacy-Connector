@@ -98,6 +98,11 @@ public final class Round4Compat {
         return stack.isPrimaryItemFor(HolderCompat.holder(enchantment));
     }
 
+    /** The same through the stack extension interface (a call whose owner is that interface: the row gives no helper descriptor). */
+    public static boolean stackCanApplyAtEnchantingTable(net.neoforged.neoforge.common.extensions.IItemStackExtension stack, LegacyEnchantment enchantment) {
+        return stackCanApplyAtEnchantingTable((ItemStack) stack, enchantment);
+    }
+
     /** {@code LevelChunk.getBlockEntityNbtForSaving(pos)}: 1.21.1 also takes the registry provider (the chunk's level has it). */
     public static net.minecraft.nbt.CompoundTag blockEntityNbtForSaving(LevelChunk chunk, BlockPos pos) {
         return chunk.getBlockEntityNbtForSaving(pos, chunk.getLevel().registryAccess());
@@ -311,5 +316,15 @@ public final class Round4Compat {
         var stack = net.neoforged.neoforge.fluids.FluidStack.OPTIONAL_STREAM_CODEC.decode(reg);
         if (reg != buf) buf.readerIndex(buf.readerIndex() + (reg.readerIndex() - before));
         return stack;
+    }
+
+    /** The same through the buffer extension interface (a call or method reference whose owner is that interface: its rows give no helper descriptor). */
+    public static void writeFluidStack(net.neoforged.neoforge.common.extensions.IFriendlyByteBufExtension buf, net.neoforged.neoforge.fluids.FluidStack stack) {
+        writeFluidStack((net.minecraft.network.FriendlyByteBuf) buf, stack);
+    }
+
+    /** {@code buf.readFluidStack()} through the buffer extension interface. */
+    public static net.neoforged.neoforge.fluids.FluidStack readFluidStack(net.neoforged.neoforge.common.extensions.IFriendlyByteBufExtension buf) {
+        return readFluidStack((net.minecraft.network.FriendlyByteBuf) buf);
     }
 }

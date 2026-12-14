@@ -119,6 +119,97 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void aConstructorInvokerThatNoLongerMatchesGoesWithTheInjectorCallingIt() {
+        // Item has no Item(int) constructor in 1.21.1 (and is no enum, so nothing rewrites the invoker)
+        String icon = "net/minecraft/world/item/Item";
+        ClassNode n = mixin("m/IconMixin", icon);
+        MethodNode create = new MethodNode(ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_STATIC, "create", "(I)L" + icon + ";", null, null);
+        AnnotationNode invoker = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Invoker;");
+        invoker.values = new ArrayList<>(List.of("value", "<init>"));
+        create.invisibleAnnotations = new ArrayList<>(List.of(invoker));
+        n.methods.add(create);
+        MethodNode clinit = new MethodNode(ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_STATIC, "addIcon", "(" + CI + ")V", null, null);
+        clinit.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;")));
+        clinit.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, n.name, "create", create.desc, false));
+        clinit.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.RETURN));
+        n.methods.add(clinit);
+        MethodNode other = new MethodNode(ACC_PRIVATE, "other", "()V", null, null);
+        n.methods.add(other);
+        List<String> removed = Mixin1201.removeUnresolvableAccessors(n, List.of(icon), new Mc1201Hierarchy());
+        assertEquals(2, removed.size(), removed.toString());
+        assertEquals(List.of("other"), n.methods.stream().map(m -> m.name).toList());
+    }
+
+    @Test
+    void aMixinWhoseStaticInitializerCallsAGoneConstructorInvokerIsDropped() {
+        // the mixin's static initializer (merged into the target's) would throw there and fail the whole target class
+        String icon = "net/minecraft/world/item/Item";
+        ClassNode n = mixin("m/IconMixin", icon);
+        MethodNode create = new MethodNode(ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_STATIC, "create", "(I)L" + icon + ";", null, null);
+        AnnotationNode invoker = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Invoker;");
+        invoker.values = new ArrayList<>(List.of("value", "<init>"));
+        create.invisibleAnnotations = new ArrayList<>(List.of(invoker));
+        n.methods.add(create);
+        MethodNode clinit = new MethodNode(org.objectweb.asm.Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
+        clinit.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, n.name, "create", create.desc, false));
+        clinit.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.POP));
+        clinit.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.RETURN));
+        n.methods.add(clinit);
+        Mixin1201.Stats st = run(n);
+        assertTrue(st.droppedClasses.contains("m/IconMixin"), st.dropped.toString());
+    }
+
+    @Test
+    void anEnumConstantInvokerIsRewrittenOntoTheNewConstructor() {
+        // 1.20.1 GuiMessageTag.Icon(String, int, int u, int v, int width, int height); 1.21.1: (String, int, ResourceLocation sprite, int width, int height)
+        String icon = "net/minecraft/client/GuiMessageTag$Icon";
+        ClassNode n = mixin("m/IconMixin", icon);
+        MethodNode create = new MethodNode(ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_STATIC, "create", "(Ljava/lang/String;IIIII)L" + icon + ";", null, null);
+        AnnotationNode invoker = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Invoker;");
+        invoker.values = new ArrayList<>(List.of("value", "<init>"));
+        create.invisibleAnnotations = new ArrayList<>(List.of(invoker));
+        n.methods.add(create);
+        assertEquals(List.of(), Mixin1201.removeUnresolvableAccessors(n, List.of(icon), new Mc1201Hierarchy()));
+        assertTrue(create.invisibleAnnotations.isEmpty());
+        List<String> code = new ArrayList<>();
+        for (var in : create.instructions) {
+            if (in instanceof org.objectweb.asm.tree.VarInsnNode v) code.add("load " + v.var);
+            else if (in.getOpcode() == org.objectweb.asm.Opcodes.ACONST_NULL) code.add("null");
+            else if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) code.add(mi.name + mi.desc);
+        }
+        // name, ordinal, no sprite, width (slot 4), height (slot 5)
+        assertEquals(List.of("load 0", "load 1", "null", "load 4", "load 5", "<init>(Ljava/lang/String;ILnet/minecraft/resources/ResourceLocation;II)V"), code);
+    }
+
+    @Test
+    void anUppercaseAccessorNameIsTheFieldItself() {
+        // Mixin keeps an all-uppercase rest as is: setCACHED_PARAMETERS is the field CACHED_PARAMETERS, not cACHED_PARAMETERS
+        String tabs = "net/minecraft/world/item/CreativeModeTabs";
+        ClassNode n = mixin("m/TabsAccessor", tabs);
+        MethodNode set = new MethodNode(ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_STATIC, "setCACHED_PARAMETERS",
+                "(Lnet/minecraft/world/item/CreativeModeTab$ItemDisplayParameters;)V", null, null);
+        set.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;")));
+        n.methods.add(set);
+        assertEquals(List.of(), Mixin1201.removeUnresolvableAccessors(n, List.of(tabs), new Mc1201Hierarchy()));
+        assertEquals("CACHED_PARAMETERS", Mixin1201.inflect("CACHED_PARAMETERS"));
+        assertEquals("entries", Mixin1201.inflect("Entries"));
+    }
+
+    @Test
+    void aConstructorInvokerThatStillMatchesStays() {
+        String icon = "net/minecraft/client/GuiMessageTag$Icon";
+        ClassNode n = mixin("m/IconMixin", icon);
+        MethodNode create = new MethodNode(ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_STATIC, "create",
+                "(Ljava/lang/String;ILnet/minecraft/resources/ResourceLocation;II)L" + icon + ";", null, null);
+        AnnotationNode invoker = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Invoker;");
+        invoker.values = new ArrayList<>(List.of("value", "<init>"));
+        create.invisibleAnnotations = new ArrayList<>(List.of(invoker));
+        n.methods.add(create);
+        assertEquals(List.of(), Mixin1201.removeUnresolvableAccessors(n, List.of(icon), new Mc1201Hierarchy()));
+        assertEquals(1, n.methods.size());
+    }
+
+    @Test
     void anUnlimitedAllowIsRemovedToo() {
         ClassNode n = mixin("m/AllowMixin", ITEM_STACK);
         MethodNode h = handler(n, "onEmpty", "(" + CIR + ")V");

@@ -13,7 +13,7 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-173 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+177 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
 ### Debug (30)
 
@@ -50,7 +50,7 @@ How they behave:
 | `legacyconnector.traceHandlers` | string | `unset` | runtime | Part of a legacy event handler name: logs the first 60 runs of matching handlers. |
 | `legacyconnector.traceMessages` | flag | `false` | runtime | Logs the first 400 legacy network messages as they arrive. |
 
-### Test (68)
+### Test (71)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -103,13 +103,16 @@ How they behave:
 | `legacyconnector.shotEntities` | string | `unset` | runtime | Comma list of entity ids to show. |
 | `legacyconnector.shotItems` | string | `unset` | runtime | Comma list of item ids to show. |
 | `legacyconnector.shotItemsPerMod` | int | `36` | runtime | Cap of items shown per mod. |
-| `legacyconnector.shotLoadWorld` | string | empty | runtime | Existing world folder the screenshot test loads instead of creating one. |
+| `legacyconnector.shotLoadWorld` | string | empty | runtime | World folder the screenshot test opens instead of creating a new world; created under that name when it does not exist yet (pack runs keep their world). |
 | `legacyconnector.shotMetas` | string | `0` | runtime | Block metadata values the block survey shows. |
 | `legacyconnector.shotMods` | string | `unset` | runtime | Comma list of mod ids whose blocks and items the screenshot test shows. |
+| `legacyconnector.shotPace` | string | `ready` | runtime | How the screenshot test waits before a shot: ready = until the chunks around the camera are loaded and drawn (tick-driven); fixed = the old fixed tick counts. |
 | `legacyconnector.shotRenderDistance` | int | `16` | runtime | Render distance in chunks of the screenshot test. |
 | `legacyconnector.shotScenario` | string | `unset` | runtime | Screenshot scenario name (control, title...); setting it also turns the memory log on. |
 | `legacyconnector.shotSeed` | long | `20241022` | runtime | World seed of the screenshot test. |
 | `legacyconnector.shotServer` | string | empty | runtime | host:port of a remote server the screenshot test joins. |
+| `legacyconnector.shotSkip` | string | empty | runtime | Comma list of mod ids or block/item ids the screenshot test leaves out. |
+| `legacyconnector.shotSound` | flag | `false` | runtime | Test clients (screenshot test) are muted from launch (every sound category at zero, for the session only); true keeps the game's sound settings. |
 | `legacyconnector.shotTour` | int | `6` | runtime | Number of stops of the terrain tour. |
 | `legacyconnector.shotWorldType` | string | empty | runtime | World type of the screenshot test world (empty = default). |
 | `legacyconnector.splashShots` | path | `unset` | loader | Directory the legacy-style early loading screen saves its frames to (screenshots of the splash). |
@@ -137,7 +140,7 @@ How they behave:
 | `legacyconnector.translationThreads` | int | `0` | loader | Threads translating jars at once (0 = automatic: the cores but two, one per 768 MB of heap, at most 10; the largest jars start first). |
 | `legacyconnector.worldgen.lanes1122` | int | `0` | runtime | Instances of a 1.12.2 mod dimension's chunk generator that build terrain (generateChunk) in parallel: 0 = half the cores (at most 8), 1 = one instance for everything, as before. A dimension uses them only when its first generation's check builds 64 test chunks the same on one instance and on several at once (a generator that keeps chunk state on shared objects, such as biomes, stays on one). Population stays on the dimension's first instance, in order. |
 
-### Compat (19)
+### Compat (20)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -152,6 +155,7 @@ How they behave:
 | `legacyconnector.locatable.buildMin` | int | `24` | runtime | Blocks a legacy generator run must build to be recorded as a locatable structure. |
 | `legacyconnector.locatable.madeMin` | int | `8` | runtime | Non-natural blocks a legacy generator run must place to be recorded as a locatable structure. |
 | `legacyconnector.mc1112` | string | `unset` | loader | true or false: 1.11.2 source-version handling on or off (off: such jars are translated as plain 1.12.2), wins over the config key. |
+| `legacyconnector.mc1192` | string | `unset` | loader | true or false: 1.19.2 source-version handling on or off (off: such jars are translated as if they were 1.20.1 jars), wins over the config key. |
 | `legacyconnector.mc125` | string | `unset` | loader | true or false: 1.2.5 hosting on or off, wins over the config key. |
 | `legacyconnector.mc172` | string | `unset` | loader | true or false: 1.7.2 hosting on or off, wins over the config key. |
 | `legacyconnector.modernStructures` | toggle | `true` | runtime | false: legacy structure generators keep their 1.7.10 placement instead of becoming modern structure types. |

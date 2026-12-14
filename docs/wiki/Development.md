@@ -140,6 +140,42 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
   after the translation. The directory only grows: delete it to reset. To measure the gain: run one suite in worktree A, then the same suite in worktree B (both with the variable set); B logs hits instead of `translated ...` lines.
 - On a Windows desktop (no Docker) `tools/dev/quick-shots.sh` runs the graphical test directly in about a minute (superflat world, short render
   distance, a dozen blocks and items per mod); mods go in `run-screenshots/mods`.
+- **Pack mode (a whole modpack, one command).** `PACK=<mods folder or instance folder> tools/dev/pack-shots.sh` (Windows desktop, no Docker)
+  runs the graphical test on every mod of a pack: a hidden, muted client, a superflat world, 6 blocks and 6 items per mod spread over each mod's
+  registry, then `tools/dev/perf/shot_timeline.py` prints where the time went. Details:
+  - The pack is only read. `tools/dev/pack_sync.py` mirrors its jars (sub folders kept, so `mods/1.20.1/` stays) into `run-pack-<name>/mods`, copying
+    only changed jars (hard links on the same volume), and copies the files of its `config/`, `defaultconfigs/` and `kubejs/` that the game folder lacks.
+    `MC=1.20.1` puts top-level jars that are not NeoForge mods into `mods/1.20.1/` (a plain Forge pack folder). The performance mods of `run-perfmods/`
+    are added unless the pack already has them or a mod they cannot run beside (Embeddium keeps Sodium out; `perfmods_filter.py --skip-present`).
+  - One Gradle run (`writeScreenshotTestLaunch`) writes the client's java command to `build/moddev/screenshotTestLaunch.txt`; every run after that
+    starts java directly with its own heap and `legacyconnector.shot*` properties (`BUILD=1` writes the command again after code changes). It is
+    written with `-PembeddedLibs`: the legacy-era libraries (Scala 2.11...) are read from `build/legacy-libs` as in the release jar, because on the
+    class path they clash with a pack's own copies (`Modules kotori_scala and scala.library export package scala.runtime`).
+  - The world is kept: the first run of a mod set creates `saves/pack-<hash of the mod set>`, later runs open it (`legacyconnector.shotLoadWorld`
+    creates the named world when it does not exist yet). `FRESH_WORLD=1` makes a new one.
+  - The translation cache of the game folder is reused, and the shared cache (`LEGACYCONNECTOR_SHARED_CACHE`, default `~/.cache/legacyconnector/translations`)
+    fills a new game folder or worktree.
+  - Settings: `BLOCKS`/`ITEMS` per mod, `MODS` (only these mod ids), `SKIP` (`shotSkip`), `TOUR`, `RD`, `WORLD`, `SEED`, `SCENARIO`, `WIDTH`/`HEIGHT`, `HEAP`
+    (default 10G; the run does not start unless the heap plus 2 GB is free), `NOPERF=1`, `JVM_EXTRA` (for example a JFR recording), `PACE=fixed`.
+    The client runs below normal priority and without a sound device (`ALSOFT_DRIVERS=null`; the test also sets every volume to zero for the session);
+    it is stopped (by its logged process id only) on a failure marker, after `STALL` seconds without log output or after `MAXRUN` seconds.
+  - **Tick-driven waits** (`legacyconnector.shotPace=ready`, the default for every screenshot test): a step waits until the client has every chunk within
+    the render distance around the camera and every visible section is compiled (three ticks in a row), a showcase until the client has the placed
+    blocks and the camera arrived, an item page until the inventory holds exactly the given items; each with a cap that is logged
+    (`Screenshot wait: ...`). Screenshots are encoded and written off the render thread. `shotPace=fixed` restores the old fixed tick counts (to compare
+    shots of both paces). The watchdog counts 25 minutes from the last screenshot, not from the start, so a long pack run is not cut off.
+  - The shot list is the same in every run of a mod set: each mod's blocks and items are taken in registry id order (a registry's `entrySet()`
+    follows identity hash codes, so the sample used to change from launch to launch), which makes screenshots of two runs comparable.
+  - A test run marks Jade's development-only translation check as done (`compat/jade/JadeDevCheck`): in a development game a missing plugin
+    config translation throws an `AssertionError` when the first screen opens, Minecraft rolls the resource packs back and loads every resource a
+    second time (about 80 s in ATM 9). A production game never runs that check.
+  - Every run tests the whole mod set: the script deletes `.legacyconnector/quarantine.tsv` before each launch, so a mod that failed in the previous
+    run (which a player's game would leave out at the next launch) is loaded and reported again.
+  - ATM 9 (1.20.1, 436 jars, 6 + 6 per mod, about 142 shots): 845 s before, 338 s after on the same desktop; the table is in
+    `docs/agent-notes/atm9-visual-test-speed-2026-12-14.md`.
+- `tools/dev/perf/shot_timeline.py <latest.log>` reads any graphical test log: time to mod construction, title screen, data packs, spawn, first and
+  last shot, the time per shot kind, a resource reload rolled back after an error, recipe parse errors (and the time `StackOverflowError` ones
+  took) and translation cache hits/misses.
 - Headless server probing (no window): `./gradlew runServerSubTest -PautostopTicks=0 -PserverScript=probe -PserverScriptMod=<legacy mod id>` runs a long-lived server that executes
   the `*.js` files dropped into `run-subtest/probe` on the server thread (Nashorn, `core/ServerScript.java`); `tools/dev/server-script.sh -f file.js` submits one and prints the answer
   (globals persist; a function `onTick(n)` runs every tick). `tools/dev/fisk/lib.js` is a library for it: it joins fake clients (a captured connection that answers keep-alives and

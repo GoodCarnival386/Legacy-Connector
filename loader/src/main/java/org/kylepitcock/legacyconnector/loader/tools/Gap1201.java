@@ -121,8 +121,10 @@ public final class Gap1201 {
             try (Stream<Path> files = Files.walk(jar)) {
                 for (Path f : files.filter(x -> x.toString().endsWith(".class")).toList()) {
                     String rel = jar.relativize(f).toString().replace((char) 92, '/');
-                    // the facades, and the migrate helpers the translated jars call (org/kylepitcock/legacyconnector/v1_20_1/migrate: they exist at run time)
-                    if (!rel.startsWith("legacyconnector/v1_20_1/") && !rel.startsWith("org/kylepitcock/legacyconnector/v1_20_1/")) continue;
+                    // the facades, and the migrate helpers the translated jars call (org/kylepitcock/legacyconnector/v1_20_1/migrate, and v1_19_2/migrate
+                    // of forward stage C: they exist at run time)
+                    if (!rel.startsWith("legacyconnector/v1_20_1/") && !rel.startsWith("org/kylepitcock/legacyconnector/v1_20_1/")
+                            && !rel.startsWith("org/kylepitcock/legacyconnector/v1_19_2/")) continue;
                     ClassNode n = new ClassNode();
                     new ClassReader(Files.readAllBytes(f)).accept(n, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
                     Cls c = new Cls();
@@ -463,6 +465,24 @@ public final class Gap1201 {
      * -Dgap.translate=true: the jars go through the real Forge1201Transformer first (names, Minecraft migration), so the report shows what is left
      * after the layer. The facade classes of the Forge API (legacyconnector/v1_20_1) are not indexed here and count as present.
      */
+    private static final Map<Path, org.kylepitcock.legacyconnector.loader.LegacyVersion> SOURCES = new java.util.HashMap<>();
+
+    /**
+     * The source version the game would give the jar (the inspector's {@code sourceVersion}: 1.19.2 for a Forge 43 jar), so a mixed set is translated as in
+     * the game; null for a 1.20.1 jar. An explicit {@code -Dgap.source} wins (every jar is then translated from that version).
+     */
+    private static org.kylepitcock.legacyconnector.loader.LegacyVersion detectedSource(Path m) {
+        if (System.getProperty(LoaderFlags.GAP_SOURCE.property()) != null) return null;
+        return SOURCES.computeIfAbsent(m, p -> {
+            try {
+                var j = org.kylepitcock.legacyconnector.loader.LegacyJarInspector.inspect(p);
+                return j != null && j.version == org.kylepitcock.legacyconnector.loader.LegacyVersion.V1_20_1 ? j.sourceVersion : null;
+            } catch (IOException | RuntimeException e) {
+                return null;
+            }
+        });
+    }
+
     private static List<Path> translated(List<Path> mods) throws IOException {
         String keep = LoaderFlags.GAP_TRANSLATED_DIR.get();
         Path dir = keep != null ? Files.createDirectories(Path.of(keep)) : Files.createTempDirectory("gap1201-");
@@ -475,17 +495,22 @@ public final class Gap1201 {
             try {
                 var lj = new org.kylepitcock.legacyconnector.loader.LegacyJar(m);
                 lj.version = org.kylepitcock.legacyconnector.loader.LegacyVersion.V1_20_1;
+                lj.sourceVersion = detectedSource(m);
                 peerSet.add(transformer.scan(lj));
             } catch (RuntimeException | IOException e) {
                 System.out.println("scan failed for " + m.getFileName() + ": " + e);
             }
         }
         var peers = peerSet.classes();
+        long older = SOURCES.values().stream().filter(java.util.Objects::nonNull).count();
+        if (older > 0) System.out.println("source versions: " + older + " of " + mods.size() + " jar(s) run an older stage chain (" + new TreeSet<>(SOURCES.values().stream()
+                .filter(java.util.Objects::nonNull).map(Object::toString).toList()) + ")");
         for (Path m : mods) {
             Path t = dir.resolve(m.getFileName());
             try {
                 var lj = new org.kylepitcock.legacyconnector.loader.LegacyJar(m);
                 lj.version = org.kylepitcock.legacyconnector.loader.LegacyVersion.V1_20_1;
+                lj.sourceVersion = detectedSource(m);
                 var res = transformer.transform(lj, t, peers);
                 if (res.softLinked > 0) SOFT.computeIfAbsent(m.getFileName().toString(), k -> new TreeSet<>()).addAll(res.softSymbols);
                 if (!res.softMixinSymbols.isEmpty()) SOFT_MIXIN.computeIfAbsent(m.getFileName().toString(), k -> new TreeSet<>()).addAll(res.softMixinSymbols);
@@ -493,7 +518,7 @@ public final class Gap1201 {
                 if (res.softLinked > 0 && LoaderFlags.GAP_SOFTLIST.on()) res.notes.stream().filter(n -> n.startsWith("Soft link: ") && n.length() > 40).forEach(n -> System.out.println("  " + m.getFileName() + " " + n));
                 out.add(t);
                 try {   // the translation audit (docs/wiki/Diagnostics.md): next to the translated jar, read by tools/compat/probe.py
-                    var r = org.kylepitcock.legacyconnector.loader.transform.Audit1201.run(m, t, auditLiveness(), AUDIT_ALLOWLIST);
+                    var r = org.kylepitcock.legacyconnector.loader.transform.Audit1201.run(m, t, auditLiveness(), AUDIT_ALLOWLIST, org.kylepitcock.legacyconnector.loader.transform.Audit1201.sourceOf(lj));
                     Files.writeString(dir.resolve(m.getFileName() + ".audit.json"), r.json().toString(), java.nio.charset.StandardCharsets.UTF_8);
                 } catch (RuntimeException | IOException | LinkageError e) {
                     System.out.println("audit failed for " + m.getFileName() + ": " + e);

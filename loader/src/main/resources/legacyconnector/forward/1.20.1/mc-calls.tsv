@@ -78,6 +78,8 @@ net/minecraft/network/chat/Component$Serializer	fromJson	(Ljava/lang/String;)Lne
 net/minecraft/network/chat/Component$Serializer	fromJson	(Lcom/google/gson/JsonElement;)Lnet/minecraft/network/chat/MutableComponent;	MiscCompat	fromJson	-
 net/minecraft/network/FriendlyByteBuf	readItem	()Lnet/minecraft/world/item/ItemStack;	MiscCompat	readItem	-
 net/minecraft/network/FriendlyByteBuf	writeItem	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/network/FriendlyByteBuf;	MiscCompat	writeItem	-
+net/minecraft/network/FriendlyByteBuf	writeGameProfile	(Lcom/mojang/authlib/GameProfile;)V	Round10Compat	writeGameProfile	-
+net/minecraft/network/FriendlyByteBuf	readGameProfile	()Lcom/mojang/authlib/GameProfile;	Round10Compat	readGameProfile	-
 net/minecraft/network/FriendlyByteBuf	writeNbt	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/network/FriendlyByteBuf;	=	writeNbt	(Lnet/minecraft/nbt/Tag;)Lnet/minecraft/network/FriendlyByteBuf;
 net/minecraft/world/item/crafting/Ingredient	fromJson	(Lcom/google/gson/JsonElement;)Lnet/minecraft/world/item/crafting/Ingredient;	MiscCompat	ingredientFromJson	-
 net/minecraft/world/item/crafting/Ingredient	toJson	()Lcom/google/gson/JsonElement;	MiscCompat	ingredientToJson	-
@@ -591,6 +593,8 @@ net/minecraft/network/chat/Component$Serializer	toStableJson	(Lnet/minecraft/net
 net/minecraft/network/chat/Component$Serializer	toJsonTree	(Lnet/minecraft/network/chat/Component;)Lcom/google/gson/JsonElement;	RoundCompat	toJsonTree	-
 net/minecraft/world/food/FoodProperties	isMeat	()Z	RoundCompat	isMeat	-
 net/minecraft/world/item/alchemy/PotionBrewing	addMix	(Lnet/minecraft/world/item/alchemy/Potion;Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/alchemy/Potion;)V	LegacyBrewing	addPotionMix	-
+# @static: the 1.20.1 method was static (Mixin1201: an instance @Invoker of it calls the helper without its receiver)
+net/minecraft/world/item/alchemy/PotionBrewing	addMix	(Lnet/minecraft/world/item/alchemy/Potion;Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/alchemy/Potion;)V@static	LegacyBrewing	addPotionMix	-
 net/minecraft/world/item/alchemy/PotionBrewing	addContainerRecipe	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/Item;)V	LegacyBrewing	addContainerMix	-
 net/minecraft/world/item/alchemy/PotionBrewing	addContainer	(Lnet/minecraft/world/item/Item;)V	LegacyBrewing	addContainer	-
 net/minecraft/advancements/critereon/EnchantmentPredicate	<init>	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment;Lnet/minecraft/advancements/critereon/MinMaxBounds$Ints;)V	RoundCompat	newEnchantmentPredicate	-
@@ -627,6 +631,7 @@ net/minecraft/world/entity/MobCategory	create	(Ljava/lang/String;Ljava/lang/Stri
 net/minecraft/world/entity/SpawnPlacementType	create	(Ljava/lang/String;Lnet/neoforged/neoforge/common/util/TriPredicate;)Lnet/minecraft/world/entity/SpawnPlacementType;	RoundCompat	createSpawnPlacementType	-
 net/minecraft/world/entity/raid/Raid$RaiderType	create	(Ljava/lang/String;Lnet/minecraft/world/entity/EntityType;[I)Lnet/minecraft/world/entity/raid/Raid$RaiderType;	RoundCompat	createRaiderType	-
 net/minecraft/world/level/pathfinder/PathType	create	(Ljava/lang/String;F)Lnet/minecraft/world/level/pathfinder/PathType;	RoundCompat	createPathType	-
+net/minecraft/world/level/biome/BiomeSpecialEffects$GrassColorModifier	create	(Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/world/level/biome/BiomeSpecialEffects$GrassColorModifier$ColorModifier;)Lnet/minecraft/world/level/biome/BiomeSpecialEffects$GrassColorModifier;	RoundCompat	createGrassColorModifier	-
 net/minecraft/world/item/ItemDisplayContext	create	(Ljava/lang/String;Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/world/item/ItemDisplayContext;)Lnet/minecraft/world/item/ItemDisplayContext;	RoundCompat	createDisplayContext	-
 net/minecraft/world/item/SmithingTemplateItem	createArmorTrimTemplate	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/item/SmithingTemplateItem;	=args	0,RoundCompat.noFlags@0	(Lnet/minecraft/resources/ResourceLocation;[Lnet/minecraft/world/flag/FeatureFlag;)Lnet/minecraft/world/item/SmithingTemplateItem;
 net/minecraft/world/item/crafting/SimpleCookingSerializer	<init>	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyCookieBaker;I)V	=args	Round6Compat.cookingFactory@0,1	(Lnet/minecraft/world/item/crafting/AbstractCookingRecipe$Factory;I)V
@@ -639,6 +644,7 @@ net/minecraft/core/particles/ItemParticleOption	codec	(Lnet/minecraft/core/parti
 net/minecraft/world/entity/animal/frog/Frog	getVariant	()Lnet/minecraft/world/entity/animal/FrogVariant;	RoundCompat	frogVariant	-
 net/minecraft/world/entity/AreaEffectCloud	setFixedColor	(I)V	RoundCompat	setFixedColor	-
 net/minecraft/world/item/crafting/SimpleCraftingRecipeSerializer	<init>	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyCraftingFactory;)V	RoundCompat	newCraftingSerializer	-
+net/minecraft/world/level/storage/loot/predicates/LootItemConditions	register	(Ljava/lang/String;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootSerializer;)Lnet/minecraft/world/level/storage/loot/predicates/LootItemConditionType;	LootCompat	registerCondition	-
 net/minecraft/world/level/storage/loot/predicates/LootItemConditions	orConditions	([Ljava/util/function/Predicate;)Ljava/util/function/Predicate;	RoundCompat	orConditions	-
 net/minecraft/world/level/storage/loot/predicates/LootItemConditions	andConditions	([Ljava/util/function/Predicate;)Ljava/util/function/Predicate;	RoundCompat	andConditions	-
 net/neoforged/neoforge/fluids/capability/templates/FluidHandlerItemStack	<init>	(Lnet/minecraft/world/item/ItemStack;I)V	=args	LegacyComponents.fluidContent@0,0,1	(Ljava/util/function/Supplier;Lnet/minecraft/world/item/ItemStack;I)V
@@ -894,6 +900,8 @@ net/minecraft/world/level/storage/loot/functions/SetPotionFunction	setPotion	(Ln
 net/minecraft/world/entity/SpawnPlacementType	valueOf	(Ljava/lang/String;)Lnet/minecraft/world/entity/SpawnPlacementType;	MiscCompat	spawnPlacementValueOf	-
 net/minecraft/world/level/levelgen/structure/StructureType	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/world/level/levelgen/structure/StructureType;	MiscCompat	registerStructureType	-
 com/mojang/datafixers/DataFixerBuilder	buildUnoptimized	()Lcom/mojang/datafixers/DataFixer;	MiscCompat	buildUnoptimized	-
+# getSchema(Integer.MAX_VALUE - 1) and the like ask for the newest schema; a 1.20.1 mod can know 1.20.1's at most (a guard refusing newer games)
+com/mojang/datafixers/DataFixer	getSchema	(I)Lcom/mojang/datafixers/schemas/Schema;	MiscCompat	dataFixerSchema	(Lcom/mojang/datafixers/DataFixer;I)Lcom/mojang/datafixers/schemas/Schema;
 net/minecraft/world/level/storage/DimensionDataStorage	<init>	(Ljava/io/File;Lcom/mojang/datafixers/DataFixer;)V	MiscCompat	dimensionDataStorage	-
 net/minecraft/world/item/Item	getRenderPropertiesInternal	()Ljava/lang/Object;	ApiCompatClient	itemRenderProperties	-
 net/minecraft/world/level/block/Block	getRenderPropertiesInternal	()Ljava/lang/Object;	ApiCompatClient	blockRenderProperties	-
@@ -932,9 +940,9 @@ net/minecraft/advancements/DisplayInfo	getBackground	()Lnet/minecraft/resources/
 net/minecraft/world/item/ShieldItem	getColor	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/DyeColor;	Round7Compat	shieldColor
 # --- round 7, batch 2: armor textures, camera, book model
 net/neoforged/neoforge/client/ClientHooks	getArmorTexture	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;Ljava/lang/String;Lnet/minecraft/world/entity/EquipmentSlot;Ljava/lang/String;)Ljava/lang/String;	Round7ClientCompat	clientHooksArmorTexture
-net/minecraft/world/item/ArmorItem	getArmorTexture	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EquipmentSlot;Ljava/lang/String;)Ljava/lang/String;@special	Round7ClientCompat	itemArmorTextureSuper
+net/minecraft/world/item/ArmorItem	getArmorTexture	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EquipmentSlot;Ljava/lang/String;)Ljava/lang/String;@special	Round7ClientCompat	itemArmorTextureSuper	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EquipmentSlot;Ljava/lang/String;)Ljava/lang/String;
 net/minecraft/world/item/Item	getArmorTexture	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EquipmentSlot;Ljava/lang/String;)Ljava/lang/String;@special	Round7ClientCompat	itemArmorTextureSuper
-net/minecraft/world/item/ArmorItem	getArmorTexture	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EquipmentSlot;Ljava/lang/String;)Ljava/lang/String;	Round7ClientCompat	itemArmorTexture
+net/minecraft/world/item/ArmorItem	getArmorTexture	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EquipmentSlot;Ljava/lang/String;)Ljava/lang/String;	Round7ClientCompat	itemArmorTexture	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EquipmentSlot;Ljava/lang/String;)Ljava/lang/String;
 net/minecraft/world/item/Item	getArmorTexture	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EquipmentSlot;Ljava/lang/String;)Ljava/lang/String;	Round7ClientCompat	itemArmorTexture
 net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer	getArmorResource	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/EquipmentSlot;Ljava/lang/String;)Lnet/minecraft/resources/ResourceLocation;	Round7ClientCompat	armorResource	(Ljava/lang/Object;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/EquipmentSlot;Ljava/lang/String;)Lnet/minecraft/resources/ResourceLocation;
 net/minecraft/client/Camera	move	(DDD)V	Round7ClientCompat	cameraMove
@@ -1011,6 +1019,7 @@ net/minecraft/world/entity/projectile/AbstractHurtingProjectile	$set$zPower	(D)V
 net/minecraft/world/level/pathfinder/PathType	getDanger	()Lnet/minecraft/world/level/pathfinder/PathType;	Round10Compat	pathDanger
 net/minecraft/world/item/SmithingTemplateItem	createArmorTrimTemplate	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/world/item/SmithingTemplateItem;	Round10Compat	armorTrimTemplate
 net/minecraft/commands/arguments/selector/EntitySelectorParser	<init>	(Lcom/mojang/brigadier/StringReader;)V	Round10Compat	newSelectorParser
+net/minecraft/commands/arguments/selector/EntitySelector	<init>	(IZZLjava/util/function/Predicate;Lnet/minecraft/advancements/critereon/MinMaxBounds$Doubles;Ljava/util/function/Function;Lnet/minecraft/world/phys/AABB;Ljava/util/function/BiConsumer;ZLjava/lang/String;Ljava/util/UUID;Lnet/minecraft/world/entity/EntityType;Z)V	Round10Compat	newEntitySelector
 net/minecraft/server/packs/FilePackResources	<init>	(Ljava/lang/String;Ljava/io/File;Z)V	Round10Compat	newFilePack
 net/minecraft/client/gui/screens/inventory/BookViewScreen$BookAccess	<init>	(Lnet/minecraft/world/item/ItemStack;)V	Round10ClientCompat	bookAccess
 net/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen	setToolTip	(Ljava/util/List;)V	Round10ClientCompat	setToolTip
@@ -1466,6 +1475,20 @@ net/minecraft/world/entity/projectile/SpectralArrow	<init>	(Lnet/minecraft/world
 net/minecraft/world/entity/projectile/SpectralArrow	<init>	(Lnet/minecraft/world/level/Level;DDD)V	=args	0,1,2,3,Round19Compat.spectralArrowStack@0,MiddleCompat.noWeapon@0	(Lnet/minecraft/world/level/Level;DDDLnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V
 net/minecraft/advancements/critereon/KilledTrigger	<init>	(Lnet/minecraft/resources/ResourceLocation;)V	Round19Compat	newKilledTrigger
 net/minecraft/advancements/critereon/ItemUsedOnLocationTrigger	<init>	(Lnet/minecraft/resources/ResourceLocation;)V	Round19Compat	newItemUsedOnLocationTrigger
+# ATM 9 deep dive: AbstractWidget.renderTexture is gone in 1.21.1 (Forge sliders and mod widgets call it)
+net/minecraft/client/gui/components/AbstractWidget	renderTexture	(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/resources/ResourceLocation;IIIIIIIII)V	Round7ClientCompat	widgetRenderTexture
+net/minecraft/world/item/alchemy/PotionBrewing	<init>	()V	LegacyBrewing	newBrewing	-
+# 1.20.1's StrayClothingLayer (1.21.1: SkeletonClothingLayer with the stray's layer and overlay texture)
+net/minecraft/client/renderer/entity/layers/StrayClothingLayer	<init>	(Lnet/minecraft/client/renderer/entity/RenderLayerParent;Lnet/minecraft/client/model/geom/EntityModelSet;)V	Round8ClientCompat	strayClothingLayer	(Lnet/minecraft/client/renderer/entity/RenderLayerParent;Lnet/minecraft/client/model/geom/EntityModelSet;)Lnet/minecraft/client/renderer/entity/layers/RenderLayer;
+# Player.awardRecipes/resetRecipes(Collection<Recipe>) of 1.20.1: 1.21.1 takes RecipeHolders (same erased descriptor)
+net/minecraft/world/entity/player/Player	awardRecipes	(Ljava/util/Collection;)I	RecipeCompat	awardRecipes	-
+net/minecraft/world/entity/player/Player	resetRecipes	(Ljava/util/Collection;)I	RecipeCompat	resetRecipes	-
+net/minecraft/server/level/ServerPlayer	awardRecipes	(Ljava/util/Collection;)I	RecipeCompat	awardRecipes	(Lnet/minecraft/world/entity/player/Player;Ljava/util/Collection;)I
+net/minecraft/server/level/ServerPlayer	resetRecipes	(Ljava/util/Collection;)I	RecipeCompat	resetRecipes	(Lnet/minecraft/world/entity/player/Player;Ljava/util/Collection;)I
+# ParticleEngine.register of a side-by-side copy beside its native build would replace the native build's provider (ClientCompat.registerParticle)
+net/minecraft/client/particle/ParticleEngine	register	(Lnet/minecraft/core/particles/ParticleType;Lnet/minecraft/client/particle/ParticleProvider;)V	ClientCompat	registerParticle	-
+net/minecraft/client/particle/ParticleEngine	register	(Lnet/minecraft/core/particles/ParticleType;Lnet/minecraft/client/particle/ParticleProvider$Sprite;)V	ClientCompat	registerParticle	-
+net/minecraft/client/particle/ParticleEngine	register	(Lnet/minecraft/core/particles/ParticleType;Lnet/minecraft/client/particle/ParticleEngine$SpriteParticleRegistration;)V	ClientCompat	registerParticle	-
 # --- audit package 'item and entity hooks': super calls of the bridged hooks must not dispatch back into the override
 net/minecraft/world/entity/LivingEntity	getMobType	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobType;@special	MiscCompat	superMobType	-
 net/minecraft/world/entity/Entity	getMyRidingOffset	()D@special	MiscCompat	superMyRidingOffset	-
@@ -1487,3 +1510,8 @@ net/neoforged/neoforge/event/entity/ProjectileImpactEvent	setImpactResult	(Lorg/
 net/neoforged/neoforge/event/entity/ProjectileImpactEvent	getImpactResult	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyImpactResult;	ImpactCompat	getImpactResult	-
 net/minecraft/client/gui/screens/advancements/AdvancementWidget	$get$advancement	()Lnet/minecraft/advancements/AdvancementHolder;	RoundCompat	widgetAdvancement	-
 net/minecraft/world/entity/ai/attributes/AttributeModifier	<init>	(Ljava/util/UUID;Ljava/util/function/Supplier;DLnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation;)V	HolderCompat	newModifier2
+# the running game is the mod's own version for its data version checks; its DataFixer upgrades on to the real version (LegacyDataVersion)
+net/minecraft/WorldVersion	getDataVersion	()Lnet/minecraft/world/level/storage/DataVersion;	LegacyDataVersion	dataVersion	-
+net/minecraft/util/datafix/DataFixers	getDataFixer	()Lcom/mojang/datafixers/DataFixer;	LegacyDataVersion	dataFixer	-
+net/minecraft/network/chat/Component$Serializer	<init>	()V	LegacyComponentSerializer	create	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyComponentSerializer;
+net/minecraft/network/chat/Style$Serializer	<init>	()V	LegacyComponentSerializer	createStyle	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyComponentSerializer$StyleAdapter;

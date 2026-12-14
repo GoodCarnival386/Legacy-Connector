@@ -305,6 +305,14 @@ public final class LegacyBrewing {
 
     // ---- writes -----------------------------------------------------------------------------------------------------------------------------
 
+    /**
+     * {@code new PotionBrewing()}: 1.20.1's brewing class had a public no-argument constructor that mods used only to reach its static methods through an
+     * accessor interface ({@code ((Accessor) new PotionBrewing()).callAddMix(...)}). 1.21.1 builds it from a builder; the empty instance stands in.
+     */
+    public static PotionBrewing newBrewing() {
+        return PotionBrewing.EMPTY;
+    }
+
     /** {@code PotionBrewing.addMix(from, ingredient, to)}. */
     public static void addPotionMix(Potion from, Item ingredient, Potion to) {
         SIMPLE_MIXES.add(new Object[] {from, ingredient, to});
