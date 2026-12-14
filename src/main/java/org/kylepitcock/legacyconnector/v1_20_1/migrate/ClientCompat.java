@@ -222,8 +222,16 @@ public final class ClientCompat {
     }
 
     /** {@code HumanoidModel.ArmPose.create(name, twoHanded, transformer)}: the enum cannot be extended at run time, the closest pose stands in. */
+    /** {@code ArmPose.create(name, twoHanded, transformer)}: the declared arm pose with the mod's transformer (see {@link EnumBind}). */
     public static net.minecraft.client.model.HumanoidModel.ArmPose createArmPose(String name, boolean twoHanded, net.neoforged.neoforge.client.IArmPoseTransformer transformer) {
-        return twoHanded ? net.minecraft.client.model.HumanoidModel.ArmPose.CROSSBOW_HOLD : net.minecraft.client.model.HumanoidModel.ArmPose.ITEM;
+        net.minecraft.client.model.HumanoidModel.ArmPose declared = EnumBind.declared(net.minecraft.client.model.HumanoidModel.ArmPose.class, name);
+        if (declared != null) {
+            EnumBind.set(declared, "twoHanded", twoHanded);
+            EnumBind.set(declared, "forgeArmPose", transformer);
+            return declared;
+        }
+        return EnumBind.undeclared(net.minecraft.client.model.HumanoidModel.ArmPose.class, name,
+                twoHanded ? net.minecraft.client.model.HumanoidModel.ArmPose.CROSSBOW_HOLD : net.minecraft.client.model.HumanoidModel.ArmPose.ITEM);
     }
 
     public static com.mojang.blaze3d.platform.Window guiEventWindow(net.neoforged.neoforge.client.event.RenderGuiEvent.Pre event) {

@@ -77,8 +77,11 @@ Not covered by stage 1: writes to `Entity.level` (no public setter in 1.21.1), t
 
 - Structurize compares the DataFixer's newest data version with its own list and refuses to start on 1.21.1; faking the version would change how
   every world is upgraded, so it stays out.
-- A custom `BiomeSpecialEffects.GrassColorModifier` (`GrassColorModifier.create`, an enum extension) stands in as `NONE`: the biome's grass keeps the
-  plain color, and biome JSON that names the custom modifier does not decode.
+- Forge's run-time enum constants (`GrassColorModifier.create`, `Rarity.create`, `MobCategory.create`, `Raid.RaiderType.create`,
+  `BlockPathTypes.create`, `ItemDisplayContext.create`, `HumanoidModel.ArmPose.create`) are declared to NeoForge's enum extension (wiki
+  [Legacy 1.20.1 Estimate](Legacy-1.20.1-Estimate.md), "Run-time enum constants"): the mod gets its own constant with its own grass color, style,
+  mob cap, raid waves, path malus or arm pose. Only a `create` whose constant name is computed at run time cannot be declared; it gets the nearest
+  vanilla constant and an error in the log.
 - A client-only mod whose config loads client classes on the server (as on Forge) fails on a dedicated server; that is not a translation defect.
 - `ChunkGenerator.commonCodec` (structure sets in the generator codec, gone in 1.19.3) has no stand-in yet: mod chunk generators built on it fail.
 - `@OnlyIn(CLIENT)` that 1.19.2 vanilla put on server-safe methods (`ArmorMaterial.getName`) and mods copied is dropped in classes that implement a
