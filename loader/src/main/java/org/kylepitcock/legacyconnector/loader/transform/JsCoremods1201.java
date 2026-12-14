@@ -51,7 +51,7 @@ final class JsCoremods1201 {
               if (typeof initializeCoreMod !== 'function') return;
               var lcOriginal = initializeCoreMod;
               var lcMethodNode = Java.type('org.objectweb.asm.tree.MethodNode');
-              var lcClassNode = Java.type('org.objectweb.asm.tree.ClassNode');
+              var lcArrayList = Java.type('java.util.ArrayList');
               var lcType = Java.type('org.objectweb.asm.Type');
               var lcIdentity = Java.type('java.util.IdentityHashMap');
               function lcLog(text) {
@@ -92,40 +92,84 @@ final class JsCoremods1201 {
                 }
                 return null;
               }
-              // a call the patch added that takes or returns one of the layer's own types: vanilla code never holds them, so on a Minecraft class
-              // the patch (a legacy hook whose signature names a type the layer migrates, matched by method name alone) cannot be right
+              // the layer types a hook may name that have a conversion from the vanilla value (CoremodHookBridges1201.CONVERSIONS): a static hook
+              // call with only these gets the vanilla-typed overload the loader added to the hook class
+              var lcLayerTypes = [['Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment;', 'Lnet/minecraft/world/item/enchantment/Enchantment;']];
+              function lcVanillaDesc(desc) {
+                var d = String(desc);
+                for (var i = 0; i < lcLayerTypes.length; i++) {
+                  if (d.indexOf('[' + lcLayerTypes[i][0]) >= 0) return null;
+                  d = d.split(lcLayerTypes[i][0]).join(lcLayerTypes[i][1]);
+                }
+                return d.indexOf('Lorg/kylepitcock/legacyconnector/') >= 0 ? null : d;
+              }
+              function lcRedirectable(n) {
+                return n.getOpcode() === 184 && String(n.owner).indexOf('org/kylepitcock/legacyconnector/') !== 0 && lcVanillaDesc(n.desc) !== null;
+              }
+              // a call the patch added that takes or returns one of the layer's own types and cannot be pointed at a vanilla-typed overload: vanilla
+              // code never holds those types, so on a Minecraft class the patch cannot be right
               function lcLayerCall(m, before) {
                 var insns = m.instructions.toArray();
                 for (var i = 0; i < insns.length; i++) {
                   var n = insns[i];
                   if (before.containsKey(n) || !lcIsCall(n.getOpcode())) continue;
-                  if (String(n.desc).indexOf('Lorg/kylepitcock/legacyconnector/') >= 0) return n.owner + '.' + n.name + n.desc;
+                  if (String(n.desc).indexOf('Lorg/kylepitcock/legacyconnector/') >= 0 && !lcRedirectable(n)) return n.owner + '.' + n.name + n.desc;
                 }
                 return null;
               }
+              // the static hook calls the patch added: to the hook's vanilla-typed overload (it converts to the layer types and calls the hook)
+              function lcRedirect(m, before) {
+                var insns = m.instructions.toArray();
+                for (var i = 0; i < insns.length; i++) {
+                  var n = insns[i];
+                  if (before.containsKey(n) || !lcIsCall(n.getOpcode())) continue;
+                  if (String(n.desc).indexOf('Lorg/kylepitcock/legacyconnector/') >= 0 && lcRedirectable(n)) n.desc = lcVanillaDesc(n.desc);
+                }
+              }
+              function lcMark(methods) {
+                var before = new lcIdentity();
+                for (var k = 0; k < methods.size(); k++) {
+                  var list = methods.get(k).instructions.toArray();
+                  for (var i = 0; i < list.length; i++) before.put(list[i], true);
+                }
+                return before;
+              }
+              // NeoForge's coremod sandbox has no ClassNode: the class guard keeps a snapshot of what a class transformer may change (method copies,
+              // the field and interface lists, the access flags), runs the transformer on the class itself and puts the snapshot back when the patch
+              // added a call vanilla code cannot make
               function lcClassGuard(key, target, transformer) {
                 return function (classNode) {
+                  var saved;
                   try {
-                    var copy = new lcClassNode();
-                    classNode.accept(copy);
-                    var before = new lcIdentity();
-                    for (var k = 0; k < copy.methods.size(); k++) {
-                      var list = copy.methods.get(k).instructions.toArray();
-                      for (var i = 0; i < list.length; i++) before.put(list[i], true);
-                    }
-                    transformer(copy);
-                    for (var k = 0; k < copy.methods.size(); k++) {
-                      var why = lcLayerCall(copy.methods.get(k), before);
-                      if (why !== null) {
-                        lcLog('Legacy Connector: skipped the legacy coremod patch ' + key + ' of ' + classNode.name + ': it adds a call to ' + why
-                            + ', which this vanilla class cannot pass (its signature names a type the layer migrates in mod code)');
-                        return classNode;
-                      }
+                    saved = {access: classNode.access, interfaces: new lcArrayList(classNode.interfaces), fields: new lcArrayList(classNode.fields),
+                             methods: new lcArrayList()};
+                    for (var k = 0; k < classNode.methods.size(); k++) {
+                      var m = classNode.methods.get(k);
+                      var copy = new lcMethodNode(m.access, m.name, m.desc, m.signature, null);
+                      m.accept(copy);
+                      saved.methods.add(copy);
                     }
                   } catch (e) {
-                    // the check could not run: the transformer runs as it is
+                    // the snapshot could not be taken: the transformer runs as it is
+                    return transformer(classNode);
                   }
-                  return transformer(classNode);
+                  var before = lcMark(classNode.methods);
+                  var out = transformer(classNode);
+                  var done = out ? out : classNode;
+                  for (var k = 0; k < done.methods.size(); k++) {
+                    var why = lcLayerCall(done.methods.get(k), before);
+                    if (why !== null) {
+                      lcLog('Legacy Connector: skipped the legacy coremod patch ' + key + ' of ' + classNode.name + ': it adds a call to ' + why
+                          + ', which this vanilla class cannot pass (its signature names a type the layer migrates in mod code)');
+                      classNode.access = saved.access;
+                      classNode.interfaces.clear(); classNode.interfaces.addAll(saved.interfaces);
+                      classNode.fields.clear(); classNode.fields.addAll(saved.fields);
+                      classNode.methods.clear(); classNode.methods.addAll(saved.methods);
+                      return classNode;
+                    }
+                  }
+                  for (var k = 0; k < done.methods.size(); k++) lcRedirect(done.methods.get(k), before);
+                  return out;
                 };
               }
               function lcGuard(key, target, transformer) {
@@ -146,8 +190,14 @@ final class JsCoremods1201 {
                     }
                   } catch (e) {
                     // the check could not run: the transformer runs as it is
+                    return transformer(method);
                   }
-                  return transformer(method);
+                  var realBefore = new lcIdentity();
+                  var real = method.instructions.toArray();
+                  for (var i = 0; i < real.length; i++) realBefore.put(real[i], true);
+                  var out = transformer(method);
+                  lcRedirect(out ? out : method, realBefore);
+                  return out;
                 };
               }
               initializeCoreMod = function () {

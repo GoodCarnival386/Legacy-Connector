@@ -43,4 +43,33 @@ class JsCoremods1201Test {
         assertTrue(out.contains("'getMaxLevel', '(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment;)I'"), out);
         assertTrue(out.contains("'class': 'net.minecraft.world.item.enchantment.Enchantment'"), out);
     }
+
+    /**
+     * NeoForge's coremod engine (coremods 7) lets scripts load only these classes ({@code CoreModScriptingEngine.ALLOWED_PACKAGES/ALLOWED_CLASSES}); a
+     * {@code Java.type} of any other class throws while the script loads and the game stops (ClassNode did, in a 1.19.2 pack run).
+     */
+    @Test
+    void theGuardLoadsOnlyClassesTheCoremodSandboxAllows() {
+        java.util.Set<String> packages = java.util.Set.of("java.util", "java.util.function", "org.objectweb.asm.util");
+        java.util.Set<String> classes = java.util.Set.of("org.objectweb.asm.Attribute", "org.objectweb.asm.Handle", "org.objectweb.asm.Label",
+                "org.objectweb.asm.Opcodes", "org.objectweb.asm.Type", "org.objectweb.asm.TypePath", "org.objectweb.asm.TypeReference",
+                "org.objectweb.asm.tree.AbstractInsnNode", "org.objectweb.asm.tree.FieldInsnNode", "org.objectweb.asm.tree.FieldNode",
+                "org.objectweb.asm.tree.FrameNode", "org.objectweb.asm.tree.IincInsnNode", "org.objectweb.asm.tree.InsnList",
+                "org.objectweb.asm.tree.InsnNode", "org.objectweb.asm.tree.IntInsnNode", "org.objectweb.asm.tree.InvokeDynamicInsnNode",
+                "org.objectweb.asm.tree.JumpInsnNode", "org.objectweb.asm.tree.LabelNode", "org.objectweb.asm.tree.LdcInsnNode",
+                "org.objectweb.asm.tree.LineNumberNode", "org.objectweb.asm.tree.LocalVariableAnnotationNode", "org.objectweb.asm.tree.LocalVariableNode",
+                "org.objectweb.asm.tree.LookupSwitchInsnNode", "org.objectweb.asm.tree.MethodInsnNode", "org.objectweb.asm.tree.MethodNode",
+                "org.objectweb.asm.tree.MultiANewArrayInsnNode", "org.objectweb.asm.tree.ParameterNode", "org.objectweb.asm.tree.TableSwitchInsnNode",
+                "org.objectweb.asm.tree.TryCatchBlockNode", "org.objectweb.asm.tree.TypeAnnotationNode", "org.objectweb.asm.tree.TypeInsnNode",
+                "org.objectweb.asm.tree.VarInsnNode", "net.neoforged.coremod.api.ASMAPI");
+        var m = java.util.regex.Pattern.compile("Java\\.type\\('([^']+)'\\)").matcher(JsCoremods1201.GUARD);
+        int found = 0;
+        while (m.find()) {
+            String name = m.group(1);
+            String pkg = name.substring(0, name.lastIndexOf('.'));
+            assertTrue(classes.contains(name) || packages.contains(pkg), name + " is not loadable from a coremod script");
+            found++;
+        }
+        assertTrue(found > 0);
+    }
 }

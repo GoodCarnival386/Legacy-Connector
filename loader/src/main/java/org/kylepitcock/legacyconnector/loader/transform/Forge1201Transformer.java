@@ -1144,6 +1144,7 @@ public final class Forge1201Transformer {
         }
         java.util.Set<String> coremodScripts = JsCoremods1201.scripts(other.get("META-INF/coremods.json"));
         int coremodsConverted = 0;
+        List<String> coremodTexts = new ArrayList<>();
         for (var e : other.entrySet()) {
             String name = e.getKey();
             if (LegacyJarTransformer.isSignatureFile(name)) continue;
@@ -1195,6 +1196,7 @@ public final class Forge1201Transformer {
                 String script = new String(data, StandardCharsets.UTF_8);
                 String converted = JsCoremods1201.convert(script, this::mapScriptClass, srg, tables().classes);
                 if (!converted.equals(script)) coremodsConverted++;
+                coremodTexts.add(converted);
                 data = JsCoremods1201.guarded(converted).getBytes(StandardCharsets.UTF_8);
             }
             outResources.put(name, data);
@@ -1206,6 +1208,9 @@ public final class Forge1201Transformer {
             if (ownUnit) result.notes.add("Side-by-side library: mod id(s) " + ownIds + " load as separate unit(s), packages relocated under " + SideBySide.prefix(VER));
             else result.notes.add("Side-by-side: references to isolated libraries " + plan.units().stream().filter(u -> u.version() == VER).map(SideBySide.Unit::modId).toList() + " link to their relocated copies");
         }
+        // hooks the coremods insert into vanilla classes: vanilla-typed overloads of the mod's hooks (the guard points those calls at them)
+        int hookOverloads = CoremodHookBridges1201.apply(outClasses, coremodTexts);
+        if (hookOverloads > 0) result.notes.add("JavaScript coremods: " + hookOverloads + " hook overload(s) taking vanilla types added for calls the scripts insert into vanilla classes");
         // Forge's run-time enum constants (Rarity.create, MobCategory.create, GrassColorModifier.create, ...) declared for NeoForge's enum extender
         EnumExtensions1201.Result enumExtensions = EnumExtensions1201.apply(outClasses, outResources);
         if (!enumExtensions.entries.isEmpty()) result.notes.add("Enum extensions: " + enumExtensions.entries.size()
