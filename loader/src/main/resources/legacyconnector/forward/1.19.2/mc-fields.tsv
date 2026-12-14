@@ -1,0 +1,44 @@
+# 1.19.2 -> 1.20.1 (forward stage C). Same columns as forward/1.20.1/mc-fields.tsv; helpers live in org/kylepitcock/legacyconnector/v1_19_2/migrate.
+# Columns as in the 1.20.1 file (its header, kept for reference):
+# Static fields whose name or type changed (read in the new form, converted back): see Mc1201Migration.
+# owner TAB name TAB old descriptor TAB new name (- = same) TAB new descriptor (- = same, none = no field: a helper without arguments produces the value) TAB post
+# post: - | value (the new field is a Holder: unwrap it) | location (a ResourceKey: its ResourceLocation) | HelperClass.method (static, takes the new value, returns the old type)
+# Most "value" rows come from tools/dev/gen_mc_fields_1201.py (gap report against the 1.21.1 jar).
+
+# ====================================================================================================
+# stage 1: tables (registry statics, constructor-to-factory rows, level/world/block/commands/network/chat rows, class moves)
+# Rows of this stage only go between this marker and the next one (keeps parallel work mergeable).
+# ====================================================================================================
+
+
+
+
+
+# ====================================================================================================
+# stage 2: stand-ins (creative tabs, Material, com.mojang.math, damage sources, entities, loot)
+# Rows of this stage only go between this marker and the next one (keeps parallel work mergeable).
+# ====================================================================================================
+
+
+
+
+
+# ====================================================================================================
+# stage 3: client (GUI, rendering, client other)
+# Rows of this stage only go between this marker and the next one (keeps parallel work mergeable).
+# ====================================================================================================
+
+
+
+
+
+# ====================================================================================================
+# stage 4: data and worldgen (smithing, recipes, worldgen rows, datagen stripping, atlas listing)
+# Rows of this stage only go between this marker and the next one (keeps parallel work mergeable).
+# ====================================================================================================
+
+
+
+
+
+# ==================================================================================================== end

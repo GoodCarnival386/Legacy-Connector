@@ -1,0 +1,50 @@
+# 1.19.2 -> 1.20.1 (forward stage C). Same columns as forward/1.20.1/mc-bridges.tsv; helpers live in org/kylepitcock/legacyconnector/v1_19_2/migrate.
+# Columns as in the 1.20.1 file (its header, kept for reference):
+# Methods a mod overrides with the 1.20.1 signature that 1.21.1 never calls (see Mc1201Migration): the class gets the 1.21.1-shaped method, which calls the mod's.
+# owner TAB old name TAB old descriptor TAB new name TAB new descriptor TAB argument map TAB result adapter TAB remember
+# owner: the Minecraft class that declares the new method (the mod class must inherit from it, or from a class we cannot see).
+# argument map: - (the old parameters are the first new ones) or one entry per old parameter: an index into the new parameters, "this", "null", or
+#   Class.method@index (static helper taking that new parameter), or Class.method@this (static helper taking the bridge receiver as Object).
+# result adapter: - (same type, or discarded for a void new method), Class.method (static, old result to new result), or arg:N (return new parameter N).
+#   mark:Interface - no method: the class implements the interface of the migrate package, through which the layer calls the old method.
+#   self:Class.method:Interface - the same, and the new method is the static helper (the bridge receiver as Object, then every new parameter).
+# remember: index of the new parameter handed to MigrateContext.remember first (the registry provider, the entity data builder), or -.
+# A call of the old method that resolves to Minecraft's own implementation (super.load(tag)) gets the missing provider/builder argument from MigrateContext.
+
+# ====================================================================================================
+# stage 1: tables (registry statics, constructor-to-factory rows, level/world/block/commands/network/chat rows, class moves)
+# Rows of this stage only go between this marker and the next one (keeps parallel work mergeable).
+# ====================================================================================================
+
+
+
+
+
+# ====================================================================================================
+# stage 2: stand-ins (creative tabs, Material, com.mojang.math, damage sources, entities, loot)
+# Rows of this stage only go between this marker and the next one (keeps parallel work mergeable).
+# ====================================================================================================
+
+
+
+
+
+# ====================================================================================================
+# stage 3: client (GUI, rendering, client other)
+# Rows of this stage only go between this marker and the next one (keeps parallel work mergeable).
+# ====================================================================================================
+
+
+
+
+
+# ====================================================================================================
+# stage 4: data and worldgen (smithing, recipes, worldgen rows, datagen stripping, atlas listing)
+# Rows of this stage only go between this marker and the next one (keeps parallel work mergeable).
+# ====================================================================================================
+
+
+
+
+
+# ==================================================================================================== end
