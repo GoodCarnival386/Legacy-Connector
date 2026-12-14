@@ -223,11 +223,11 @@ public final class CustomModels1122 {
             IModel model = load(e.getKey());
             if (model == null) continue;
             try {
-                BakedModel modern = bakeItem(model);
+                BakedModel modern = bakeItem(model, variantState(e.getKey()));
                 if (modern == null) continue;
                 modern = LoaderChildModel1122.wrap(modern, childOf(e.getKey()), key -> {
                     IModel other = load(key);
-                    BakedModel overridden = other == null ? null : bakeItem(other);
+                    BakedModel overridden = other == null ? null : bakeItem(other, variantState(key));
                     return overridden == null ? null : LoaderChildModel1122.wrap(overridden, childOf(key), none -> null);
                 });
                 for (var location : e.getValue()) models.put(location, modern);
@@ -237,9 +237,20 @@ public final class CustomModels1122 {
         }
     }
 
-    private static BakedModel bakeItem(IModel model) {
-        IBakedModel baked = model.bake(model.getDefaultState(), DefaultVertexFormats.ITEM, ModelLoader.defaultTextureGetter());
+    private static BakedModel bakeItem(IModel model, legacyconnector.v1_12_2.net.minecraftforge.common.model.IModelState variantState) {
+        IBakedModel baked = model.bake(variantState != null ? variantState : model.getDefaultState(), DefaultVertexFormats.ITEM, ModelLoader.defaultTextureGetter());
         return baked == null ? null : Models1122.modern(baked);
+    }
+
+    /**
+     * The state of an item's blockstate variant ({@code "transform"}: its hand, GUI and ground transforms), which Forge's variant loader baked the
+     * variant's model with; null when the location is no such variant or it has none (the model's own default state then). An OBJ item made
+     * in large units and scaled down there was drawn at full size, filling the screen.
+     */
+    private static legacyconnector.v1_12_2.net.minecraftforge.common.model.IModelState variantState(String key) {
+        ItemVariant variant = itemVariant(key);
+        if (variant == null || variant.transform() == null) return null;
+        return legacyconnector.v1_12_2.net.minecraftforge.client.model.ForgeBlockStateV1.mcc$variantState(variant.transform()).orElse(null);
     }
 
     /** The item json of a legacy location whose parent a loader makes (the loader model was taken for it), or null. */
@@ -290,7 +301,7 @@ public final class CustomModels1122 {
      */
     /** The blockstate variant an item is registered at: its loader model, with the textures and custom data of the defaults and the variant. */
     private record ItemVariant(ResourceLocation model, com.google.common.collect.ImmutableMap<String, String> textures,
-            com.google.common.collect.ImmutableMap<String, String> custom) {
+            com.google.common.collect.ImmutableMap<String, String> custom, com.google.gson.JsonElement transform) {
         /** The model set up as Forge's variant loader did: retextured, then given the custom data (Techguns' OBJ guns need their flip-v). */
         IModel apply(IModel loaded) {
             IModel out = loaded;
@@ -325,9 +336,11 @@ public final class CustomModels1122 {
             // the defaults' textures and custom data, then the variant's own on top (Forge's ForgeBlockStateV1 merge)
             java.util.Map<String, String> textures = new java.util.LinkedHashMap<>();
             java.util.Map<String, String> custom = new java.util.LinkedHashMap<>();
+            com.google.gson.JsonElement transform = null;
             for (var part : new com.google.gson.JsonElement[] {json.get("defaults"), inv}) {
                 if (part == null || !part.isJsonObject()) continue;
                 var o = part.getAsJsonObject();
+                if (o.has("transform")) transform = o.get("transform");
                 if (o.has("textures") && o.get("textures").isJsonObject()) {
                     for (var t : o.getAsJsonObject("textures").entrySet()) if (t.getValue().isJsonPrimitive()) textures.put(t.getKey(), t.getValue().getAsString());
                 }
@@ -335,7 +348,7 @@ public final class CustomModels1122 {
                     for (var c : o.getAsJsonObject("custom").entrySet()) custom.put(c.getKey(), c.getValue().toString());
                 }
             }
-            return new ItemVariant(actual, com.google.common.collect.ImmutableMap.copyOf(textures), com.google.common.collect.ImmutableMap.copyOf(custom));
+            return new ItemVariant(actual, com.google.common.collect.ImmutableMap.copyOf(textures), com.google.common.collect.ImmutableMap.copyOf(custom), transform);
         } catch (RuntimeException | LinkageError e) {
             return null;
         }
