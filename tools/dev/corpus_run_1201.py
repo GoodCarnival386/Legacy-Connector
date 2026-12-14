@@ -533,6 +533,9 @@ def native_packages(j):
     return NATIVE_PKGS[j]
 
 
+VANILLA_PREFIXES = ("net/minecraft/", "com/mojang/", "net/neoforged/", "java/", "javax/", "jdk/", "sun/", "org/kylepitcock/", "legacyconnector/")
+
+
 def blamed_natives(trace, native_of):
     """Pack jars whose native build a translated mod's failure points at: the error names a class of the native jar (a method or class of the
     library's 1.21.1 API that differs from the 1.19.2 one the mod was written for), or the innermost exception was thrown inside the native mod
@@ -544,11 +547,12 @@ def blamed_natives(trace, native_of):
     head = parts[last]
     frames = [t for t in parts[last + 1:last + 4] if t.startswith("at ")]
     names = {m.replace(".", "/") for m in re.findall(r"\b((?:[a-z_][\w]*[./]){2,}[A-Z][\w$]*)", head)}
-    pkgs = {n.rsplit("/", 1)[0] for n in names}
+    pkgs = {n.rsplit("/", 1)[0] for n in names if not n.startswith(VANILLA_PREFIXES)}
     mods = set(re.findall(r"TRANSFORMER/([a-z0-9_]+)@", " ".join(frames)))
     out = []
     for q, nl in native_of.items():
-        if any(pkgs & native_packages(j) for j in nl) or any(mods & native_ids(j) for j in nl):
+        own = nl[:1]   # the library's own build, not the dependencies it brings (a library that needs Architectury is not to blame for it)
+        if any(pkgs & native_packages(j) for j in own) or any(mods & native_ids(j) for j in own):
             out.append(q)
     return out
 
@@ -846,6 +850,8 @@ def main():
     resfile = out / "results.json"
     results = json.loads(resfile.read_text()) if resfile.exists() else {}
 
+    no_lib = set()   # libraries.tsv ids whose native build broke a translated dependent: the set's own jar runs translated
+
     def closure(seed):
         jars, natives, missing, todo = {}, {}, [], [seed]
         while todo:
@@ -855,7 +861,7 @@ def main():
             jars[p] = 1
             for d in index[p]["deps"]:
                 # a libraries.tsv library runs as its native build plus that build's required Modrinth dependencies (JEI 19.x needs MezzConfig)
-                nj = native_closure(libs.get(d) or LANG_NATIVES[d], ndir) if (d in libs or d in LANG_NATIVES) else None
+                nj = native_closure(libs.get(d) or LANG_NATIVES[d], ndir) if (d in libs or d in LANG_NATIVES) and d not in no_lib else None
                 if nj:
                     natives.update(dict.fromkeys(nj))
                 elif d in by_id and by_id[d] in native_of:   # --native-builds: a mod of the set with an official 1.21.1 build runs as that build
@@ -1015,11 +1021,19 @@ def main():
                     handled.add(mid)
                 if not hit:
                     # a translated mod that broke on a native library's newer API: the library runs translated, the mod starts again
-                    for q in blamed_natives(trace_for(text, mid), native_of):
+                    tr = trace_for(text, mid)
+                    for q in blamed_natives(tr, native_of):
                         demote[q] = "its API differs for translated %s: %s" % (mid, cause)
                         handled.add(mid)
+                    # the same for a libraries.tsv library the set carries as a jar of its own (Balm, Architectury of a 1.19.2 pack)
+                    lib_nat = {d: native_closure(libs.get(d) or LANG_NATIVES[d], ndir) or [] for d in set(libs) | set(LANG_NATIVES)
+                               if d in by_id and d not in no_lib}
+                    for d in blamed_natives(tr, lib_nat):
+                        no_lib.add(d)
+                        handled.add(mid)
+                        demote.setdefault(by_id[d], "its API differs for translated %s: %s" % (mid, cause))
             for q, cause in demote.items():
-                del native_of[q]
+                native_of.pop(q, None)
                 pending_notes[q.name] = "native 1.21.1 build does not start in this pack (%s): runs translated" % " ".join(cause.split())[:200]
                 print("    native build of %s rejected (%s): runs translated" % (q.name, " ".join(cause.split())[:100]), flush=True)
             if demote:
