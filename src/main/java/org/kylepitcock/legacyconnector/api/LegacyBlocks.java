@@ -84,4 +84,30 @@ public final class LegacyBlocks {
             LegacyVersion version) {
         org.kylepitcock.legacyconnector.api.internal.BlockReadAs.put(from, to, version);
     }
+
+    /** What 1.7.10 code places instead of a block ({@link #onLegacyPlace}). */
+    @FunctionalInterface
+    public interface Placement {
+        /** The state to place at {@code pos} instead of {@code state}; {@code null} places nothing (the handler did what the block stood for). */
+        BlockState place(net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockState state);
+    }
+
+    /**
+     * Replaces what legacy code places when it sets {@code block} (the modern block of a legacy block, see {@link #fromLegacy(Object, int)})
+     * through the legacy {@code World.setBlock}: a mechanic another mod or version now carries (one mod's gas becoming another's aura value).
+     * Only that call is affected; modern code and the world's own placement are not. 1.7.10 family (1.2.5 to 1.7.10); returns false (and
+     * registers nothing) for other versions. A placement that throws places the block as it was. API 0.5.
+     */
+    public static boolean onLegacyPlace(net.minecraft.world.level.block.Block block, LegacyVersion version, Placement placement) {
+        if (block == null || placement == null) return false;
+        switch (version) {
+            case V1_7_10, V1_6_4, V1_5_2, V1_4_7, V1_2_5 -> {
+                org.kylepitcock.legacyconnector.api.internal.LegacyPlacements.register(block, placement);
+                return true;
+            }
+            default -> {
+                return false;
+            }
+        }
+    }
 }

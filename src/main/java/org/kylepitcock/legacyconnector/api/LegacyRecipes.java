@@ -43,4 +43,14 @@ public final class LegacyRecipes {
     public static void resultAs(ResourceLocation from, ResourceLocation to) {
         RecipeRewrites.resultAs(from, to);
     }
+
+    /**
+     * Code run around the layer's one-time listing of legacy recipe handlers (NEI handlers shown in JEI/EMI while the game loads): {@code scope}
+     * is called before each handler is listed and the returned {@code AutoCloseable} (null: nothing to undo) closed right after. For handlers
+     * that show a recipe only when the player has unlocked it, which NEI asked on every lookup and the listing asks once, before anything is
+     * unlocked. Lookups made while playing are not affected. API 0.5.
+     */
+    public static void whileListingHandlers(java.util.function.Supplier<AutoCloseable> scope) {
+        if (scope != null) org.kylepitcock.legacyconnector.compat.nei.NeiBridge.addListingScope(scope);
+    }
 }
