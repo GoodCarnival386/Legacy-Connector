@@ -103,6 +103,20 @@ public final class Round10Compat {
         return new net.minecraft.commands.arguments.selector.EntitySelectorParser(reader, true);
     }
 
+    /**
+     * {@code new EntitySelector(...)} of 1.20.1 (KubeJS builds a fixed "all entities" selector in a static initializer): 1.21.1 takes the context-free
+     * predicates as a list where 1.20.1 took one combined predicate; the other parameters are the same.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.minecraft.commands.arguments.selector.EntitySelector newEntitySelector(int maxResults, boolean includesEntities, boolean worldLimited,
+            java.util.function.Predicate predicate, net.minecraft.advancements.critereon.MinMaxBounds.Doubles range, java.util.function.Function position,
+            net.minecraft.world.phys.AABB aabb, java.util.function.BiConsumer order, boolean currentEntity, String playerName, java.util.UUID entityUUID,
+            net.minecraft.world.entity.EntityType type, boolean usesSelector) {
+        java.util.List predicates = predicate == null ? java.util.List.of() : java.util.List.of(predicate);
+        return new net.minecraft.commands.arguments.selector.EntitySelector(maxResults, includesEntities, worldLimited, predicates, range, position, aabb, order,
+                currentEntity, playerName, entityUUID, type, usesSelector);
+    }
+
     /** {@code new FilePackResources(id, file, isBuiltin)}: 1.21.1 describes the pack with a {@code PackLocationInfo} and reads the zip through a shared access. */
     public static net.minecraft.server.packs.FilePackResources newFilePack(String id, java.io.File file, boolean builtin) {
         net.minecraft.server.packs.PackLocationInfo info = new net.minecraft.server.packs.PackLocationInfo(id, net.minecraft.network.chat.Component.literal(id),
