@@ -860,7 +860,7 @@ public final class Forge1201Transformer {
                 // an interface a stage erased to Object (Forge 1.18.2's IForgeRegistryEntry): a class cannot implement Object
                 if (node.interfaces.removeIf("java/lang/Object"::equals)) viaCalls++;
                 // 1.18.2: java.util.Random where 1.19 takes RandomSource (calls, fields, overrides)
-                if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += Random1182Pass.apply(node, hierarchy);
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += Random1182Pass.apply(node, hierarchy, Mc1201Tables.forSource(source).calls.keySet());
             }
             Mc1201Migration.Counts changed = Mc1201Migration.apply(node, hierarchy, tables());
             mc.add(changed);

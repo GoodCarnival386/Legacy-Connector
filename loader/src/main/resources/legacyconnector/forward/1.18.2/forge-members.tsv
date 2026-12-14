@@ -299,3 +299,12 @@ net/minecraftforge/registries/ForgeRegistries	PAINTING_TYPES	PAINTING_VARIANTS	h
 net/minecraftforge/registries/ForgeRegistries	PROFESSIONS	VILLAGER_PROFESSIONS	hand
 net/minecraftforge/registries/ForgeRegistries$Keys	CONTAINER_TYPES	MENU_TYPES	hand
 net/minecraftforge/registries/ForgeRegistries$Keys	PAINTING_TYPES	PAINTING_VARIANTS	hand
+# model data (Forge 41): getData -> get, hasProperty -> has, EmptyModelData.INSTANCE -> ModelData.EMPTY, Builder.withInitial -> with
+net/minecraftforge/client/model/data/IModelData	getData	get	hand
+net/minecraftforge/client/model/data/IModelData	hasProperty	has	hand
+net/minecraftforge/client/model/data/ModelDataMap	getData	get	hand
+net/minecraftforge/client/model/data/ModelDataMap	hasProperty	has	hand
+net/minecraftforge/client/model/data/EmptyModelData	getData	get	hand
+net/minecraftforge/client/model/data/EmptyModelData	hasProperty	has	hand
+net/minecraftforge/client/model/data/EmptyModelData	INSTANCE	EMPTY	hand
+net/minecraftforge/client/model/data/ModelDataMap$Builder	withInitial	with	hand

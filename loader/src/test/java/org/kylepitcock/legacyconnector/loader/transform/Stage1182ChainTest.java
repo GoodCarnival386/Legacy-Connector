@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.kylepitcock.legacyconnector.loader.LegacyJar;
 import org.kylepitcock.legacyconnector.loader.LegacyVersion;
@@ -46,10 +47,12 @@ class Stage1182ChainTest {
         Map<String, String> b = Forge1201Transformer.forgeClasses("1.18.2");
         assertEquals("net/minecraftforge/event/level/BlockEvent", b.get("net/minecraftforge/event/world/BlockEvent"));
         assertEquals("net/minecraftforge/event/TickEvent$LevelTickEvent", b.get("net/minecraftforge/event/TickEvent$WorldTickEvent"));
-        // every row names a Forge class on both sides, and no row maps a class onto itself (composeRenames drops those)
+        // every row names a Forge class on the left, and no row maps a class onto itself (composeRenames drops those)
         for (var e : b.entrySet()) {
             assertTrue(e.getKey().startsWith("net/minecraftforge/"), e.getKey());
-            assertTrue(e.getValue().startsWith("net/minecraftforge/") || e.getValue().equals("java/lang/Object"), e.getValue());
+            // or the erased entry interface, or an event the layer posts in place of one Forge 41 removed (v1_18_2/client)
+            assertTrue(e.getValue().startsWith("net/minecraftforge/") || e.getValue().equals("java/lang/Object")
+                    || e.getValue().startsWith("org/kylepitcock/legacyconnector/v1_18_2/client/"), e.getValue());
             assertTrue(!e.getKey().equals(e.getValue()), e.getKey());
         }
     }
@@ -142,5 +145,65 @@ class Stage1182ChainTest {
         assertEquals("BLOCK_ENTITY_TYPES", chain.get("net/minecraftforge/registries/ForgeRegistries.BLOCK_ENTITIES"));
         assertEquals("MENU_TYPES", chain.get("net/minecraftforge/registries/ForgeRegistries$Keys.CONTAINER_TYPES"));
         assertEquals("java/lang/Object", Forge1201Transformer.forgeClasses("1.18.2").get("net/minecraftforge/registries/IForgeRegistryEntry"));
+    }
+
+    @Test
+    void oldModelDataGetQuadsGetsTheLayeredOverride() {
+        Assumptions.assumeTrue(McMembers1201.get("net/minecraft/util/Mth") != null, "mc-members.index.gz not on the test classpath");
+        String md = "Lnet/neoforged/neoforge/client/model/data/ModelData;";
+        String old = "(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;Ljava/util/Random;" + md + ")Ljava/util/List;";
+        String now = "(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;Lnet/minecraft/util/RandomSource;" + md
+                + "Lnet/minecraft/client/renderer/RenderType;)Ljava/util/List;";
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "x/Model";
+        node.superName = "java/lang/Object";
+        node.interfaces.add("net/minecraft/client/resources/model/BakedModel");
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "getQuads", old, null, null);
+        m.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+        m.instructions.add(new InsnNode(Opcodes.ARETURN));
+        node.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.18.2"));
+        MethodNode bridge = node.methods.stream().filter(x -> x.name.equals("getQuads") && x.desc.equals(now)).findFirst().orElse(null);
+        org.junit.jupiter.api.Assertions.assertNotNull(bridge, "the 1.21.1-shaped getQuads");
+        List<String> calls = new java.util.ArrayList<>();
+        for (var insn : bridge.instructions) if (insn instanceof MethodInsnNode c) calls.add(c.owner.substring(c.owner.lastIndexOf('/') + 1) + "." + c.name);
+        assertTrue(calls.contains("Random1182.random"), calls.toString());
+        assertTrue(calls.contains("Render1182.layer"), calls.toString());
+        assertTrue(calls.contains("Model.getQuads"), calls.toString());
+    }
+
+    @Test
+    void craftingContainerIsAnInterfaceAndNewIsTheFactory() {
+        String cc = "net/minecraft/world/inventory/CraftingContainer";
+        MethodInsnNode width = new MethodInsnNode(Opcodes.INVOKEVIRTUAL, cc, "getWidth", "()I", false);
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "x/Crafting";
+        node.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "f", "(Lnet/minecraft/world/inventory/AbstractContainerMenu;)I", null, null);
+        m.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.NEW, cc));
+        m.instructions.add(new InsnNode(Opcodes.DUP));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new InsnNode(Opcodes.ICONST_3));
+        m.instructions.add(new InsnNode(Opcodes.ICONST_3));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, cc, "<init>", "(Lnet/minecraft/world/inventory/AbstractContainerMenu;II)V", false));
+        m.instructions.add(width);
+        m.instructions.add(new InsnNode(Opcodes.IRETURN));
+        node.methods.add(m);
+        StageInterfaces.apply(node, "1.18.2");
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.18.2"));
+        assertEquals(Opcodes.INVOKEINTERFACE, width.getOpcode());
+        assertTrue(width.itf);
+        for (var insn : m.instructions) {
+            if (insn instanceof MethodInsnNode c && c.name.equals("<init>")) org.junit.jupiter.api.Assertions.fail("constructor call left: " + c.owner);
+            assertFalse(insn instanceof org.objectweb.asm.tree.TypeInsnNode t && t.getOpcode() == Opcodes.NEW, "NEW left");
+        }
     }
 }

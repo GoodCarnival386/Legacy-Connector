@@ -39,13 +39,21 @@ final class Random1182Pass {
 
     /** Converts one class; returns the number of calls, field accesses and bridges changed or added. */
     static int apply(ClassNode node, Mc1201Hierarchy h) {
+        return apply(node, h, java.util.Set.of());
+    }
+
+    /**
+     * {@code rewritten}: call keys ({@code owner.name+desc}, host names) that a stage's call table rewrites (a RandomSource method 1.21.1 changed
+     * again, {@code ItemStack.hurt}): a call converted to that form reaches the row as if the host declared it.
+     */
+    static int apply(ClassNode node, Mc1201Hierarchy h, java.util.Set<String> rewritten) {
         int n = 0;
         for (MethodNode m : node.methods) {
             if (m.instructions == null || m.instructions.size() == 0) continue;
             for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; ) {
                 AbstractInsnNode next = insn.getNext();
                 if (insn instanceof MethodInsnNode call && call.desc.contains(RANDOM)) {
-                    if (convertCall(m, call, h)) n++;
+                    if (convertCall(m, call, h, rewritten)) n++;
                 } else if (insn instanceof FieldInsnNode f && f.desc.equals(RANDOM)) {
                     if (convertField(m, f, h)) n++;
                 }
@@ -65,11 +73,11 @@ final class Random1182Pass {
         return null;
     }
 
-    private static boolean convertCall(MethodNode m, MethodInsnNode call, Mc1201Hierarchy h) {
+    private static boolean convertCall(MethodNode m, MethodInsnNode call, Mc1201Hierarchy h, java.util.Set<String> rewritten) {
         if (call.owner.startsWith("[") || call.owner.equals("java/util/Random")) return false;
         String newDesc = call.desc.replace(RANDOM, SOURCE);
         if (h.declaredIn(call.owner, call.name, call.desc) == Mc1201Hierarchy.Origin.MOD) return false;
-        if (hostDeclaring(call.owner, call.name + newDesc, false, h) == null) return false;
+        if (hostDeclaring(call.owner, call.name + newDesc, false, h) == null && !rewrittenOnTheWayUp(call.owner, call.name + newDesc, h, rewritten)) return false;
         Type[] args = Type.getArgumentTypes(call.desc);
         int randoms = 0;
         for (Type t : args) if (t.getDescriptor().equals(RANDOM)) randoms++;
@@ -99,6 +107,12 @@ final class Random1182Pass {
         call.desc = newDesc;
         m.maxStack += 2;
         return true;
+    }
+
+    private static boolean rewrittenOnTheWayUp(String owner, String nameAndDesc, Mc1201Hierarchy h, java.util.Set<String> rewritten) {
+        if (rewritten.isEmpty()) return false;
+        for (String a : h.minecraftAncestors(owner)) if (rewritten.contains(a + "." + nameAndDesc)) return true;
+        return false;
     }
 
     private static boolean convertField(MethodNode m, FieldInsnNode f, Mc1201Hierarchy h) {

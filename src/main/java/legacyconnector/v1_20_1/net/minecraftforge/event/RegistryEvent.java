@@ -10,7 +10,8 @@ import net.minecraft.resources.ResourceLocation;
  * ({@code org.kylepitcock.legacyconnector.v1_18_2.Registry1182}); a handler declared for {@code RegistryEvent.Register<Block>} only gets the block one
  * (the generic guard of the 1.20.1 layer).
  */
-public class RegistryEvent<T> extends GenericEvent<T> {
+// a mod-bus event, as Forge's was: NeoForge's mod buses take listeners only for IModBusEvent types
+public class RegistryEvent<T> extends GenericEvent<T> implements net.neoforged.fml.event.IModBusEvent {
     RegistryEvent(Class<T> type) {
         super(type);
     }

@@ -28,4 +28,33 @@ public final class Render1182 {
         MeshData mesh = ENDED.remove(builder);
         if (mesh != null) com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(mesh);
     }
+
+    // ---- render layers: Forge 40 told a block model which chunk layer it was meshing through a thread-local (MinecraftForgeClient.getRenderType);
+    // 1.21.1 passes it to getQuads. The bridge of the old getQuads (mc-bridges.tsv) records it here before it calls the mod's model.
+    private static final ThreadLocal<net.minecraft.client.renderer.RenderType> LAYER = new ThreadLocal<>();
+
+    /** Bridge argument of {@code getQuads(state, side, rand, data, renderType)}: records the layer, answers the model data. */
+    public static net.neoforged.neoforge.client.model.data.ModelData layer(net.neoforged.neoforge.client.model.data.ModelData data,
+            net.minecraft.client.renderer.RenderType layer) {
+        LAYER.set(layer);
+        return data;
+    }
+
+    /** {@code MinecraftForgeClient.getRenderType()}: the layer being meshed on this thread, or null (items, entities: every layer). */
+    public static net.minecraft.client.renderer.RenderType currentLayer() {
+        return LAYER.get();
+    }
+
+    /** {@code ForgeHooksClient.setRenderType(layer)}: mods that mesh blocks themselves set it around their calls. */
+    public static void setLayer(net.minecraft.client.renderer.RenderType layer) {
+        LAYER.set(layer);
+    }
+
+    /** A call of the old {@code model.getQuads(state, side, rand, data)}: the layer is the current one, as in Forge 40. */
+    public static java.util.List<net.minecraft.client.renderer.block.model.BakedQuad> getQuads(net.minecraft.client.resources.model.BakedModel model,
+            net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.Direction side, java.util.Random random,
+            net.neoforged.neoforge.client.model.data.ModelData data) {
+        return model.getQuads(state, side, Random1182.source(random), data == null ? net.neoforged.neoforge.client.model.data.ModelData.EMPTY : data,
+                LAYER.get());
+    }
 }

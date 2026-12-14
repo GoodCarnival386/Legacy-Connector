@@ -9,12 +9,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.ModList;
-import net.neoforged.fml.ModLoadingContext;
 import net.neoforged.neoforge.registries.RegisterEvent;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /**
  * Forge 1.18.2's {@code RegistryEvent.Register<T>} for the hosted mods: during NeoForge's {@code RegisterEvent} of a registry the event is posted on
@@ -23,7 +18,6 @@ import org.slf4j.LoggerFactory;
  * data driven ones) get no event, as on Forge.
  */
 public final class Registry1182 {
-    private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Registry1182");
     private static final Map<ResourceKey<?>, Class<?>> TYPES = new HashMap<>();
 
     static {
@@ -75,21 +69,6 @@ public final class Registry1182 {
         if (type == null) return;
         ResourceKey<? extends Registry<?>> key = e.getRegistryKey();
         ForgeRegistryWrapper registry = new ForgeRegistryWrapper(key);
-        ModLoadingContext context = ModLoadingContext.get();
-        ModContainer before = context.getActiveContainer();
-        try {
-            for (String id : modIds) {
-                ModContainer c = ModList.get().getModContainerById(id).orElse(null);
-                if (c == null || c.getEventBus() == null) continue;
-                try {
-                    context.setActiveContainer(c);
-                    c.getEventBus().post(new RegistryEvent.Register(key.location(), type, registry));
-                } catch (RuntimeException ex) {
-                    LOG.warn("{} failed in its RegistryEvent.Register<{}> handler: {}", id, type.getSimpleName(), ex.toString());
-                }
-            }
-        } finally {
-            context.setActiveContainer(before);
-        }
+        Buses1182.postEach(modIds, () -> new RegistryEvent.Register(key.location(), type, registry), "RegistryEvent.Register<" + type.getSimpleName() + ">");
     }
 }

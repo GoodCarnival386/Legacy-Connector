@@ -138,3 +138,12 @@ net/minecraftforge/forge/event/lifecycle/GatherDataEvent	net/minecraftforge/data
 net/minecraftforge/forge/event/lifecycle/GatherDataEvent$DataGeneratorConfig	net/minecraftforge/data/event/GatherDataEvent$DataGeneratorConfig	gen
 # Forge 41 removed the registry entry interface; its type argument erased to it in every descriptor: Object (RegistryNames1182 answers the calls)
 net/minecraftforge/registries/IForgeRegistryEntry	java/lang/Object	hand
+# Forge 41 merged the model data types into one immutable ModelData (ModelData1182 keeps the old mutable setData)
+net/minecraftforge/client/model/data/IModelData	net/minecraftforge/client/model/data/ModelData	hand
+net/minecraftforge/client/model/data/ModelDataMap	net/minecraftforge/client/model/data/ModelData	hand
+net/minecraftforge/client/model/data/ModelDataMap$Builder	net/minecraftforge/client/model/data/ModelData$Builder	hand
+net/minecraftforge/client/model/data/EmptyModelData	net/minecraftforge/client/model/data/ModelData	hand
+# events Forge 41 removed: runtime events the layer posts in their place (v1_18_2/client/Client1182)
+net/minecraftforge/client/event/TextureStitchEvent$Pre	org/kylepitcock/legacyconnector/v1_18_2/client/TextureStitchPre1182	hand
+net/minecraftforge/client/event/ModelRegistryEvent	org/kylepitcock/legacyconnector/v1_18_2/client/ModelRegistry1182	hand
+net/minecraftforge/client/event/RenderLevelLastEvent	org/kylepitcock/legacyconnector/v1_18_2/client/RenderLevelLast1182	hand

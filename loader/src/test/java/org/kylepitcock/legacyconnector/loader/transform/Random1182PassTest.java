@@ -139,4 +139,35 @@ class Random1182PassTest {
         assertEquals(0, apply(n));
         assertEquals("(" + R + ")V", call.desc);
     }
+
+    @Test
+    void aFormOnlyACallTableRewritesIsReachedToo() {
+        needIndex();
+        // ItemStack.hurt(int, RandomSource, ServerPlayer) is gone from 1.21.1, but stage D's call table rewrites it: the 1.18.2 call is converted to
+        // that form so the row applies; without the row it stays
+        String old = "(I" + R + "Lnet/minecraft/server/level/ServerPlayer;)Z";
+        java.util.function.Supplier<ClassNode> make = () -> {
+            ClassNode n = cls("x/C", "java/lang/Object");
+            MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "f", "(Lnet/minecraft/world/item/ItemStack;" + R + ")Z", null, null);
+            m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            m.instructions.add(new InsnNode(Opcodes.ICONST_1));
+            m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+            m.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "net/minecraft/world/item/ItemStack", "hurt", old, false));
+            m.instructions.add(new InsnNode(Opcodes.IRETURN));
+            n.methods.add(m);
+            return n;
+        };
+        ClassNode plain = make.get();
+        assertEquals(0, apply(plain));
+        ClassNode viaTable = make.get();
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(viaTable);
+        String converted = old.replace(R, S);
+        assertEquals(1, Random1182Pass.apply(viaTable, h, java.util.Set.of("net/minecraft/world/item/ItemStack.hurt" + converted)));
+        MethodInsnNode call = null;
+        for (AbstractInsnNode i : code(viaTable.methods.get(0))) if (i instanceof MethodInsnNode c && c.name.equals("hurt")) call = c;
+        assertNotNull(call);
+        assertEquals(converted, call.desc);
+    }
 }
