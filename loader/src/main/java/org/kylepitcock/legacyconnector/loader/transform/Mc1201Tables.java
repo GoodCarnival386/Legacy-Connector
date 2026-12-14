@@ -241,7 +241,7 @@ public final class Mc1201Tables {
             java.util.Set<String> redirected = new java.util.HashSet<>();
             for (var e : calls.entrySet()) {
                 Call r = e.getValue();
-                if (!e.getKey().endsWith("@special") && !r.helper().startsWith("=")) redirected.add(r.name() + r.desc().replace("@virtual", ""));
+                if (!e.getKey().endsWith("@special") && !r.helper().startsWith("=")) redirected.add(r.name() + r.desc().replace("@virtual", "").replace("@native", ""));
             }
             java.util.Set<String> out = new java.util.HashSet<>();
             for (Bridge b : bridges) if (redirected.contains(b.oldName() + b.oldDesc())) out.add(b.oldName() + b.oldDesc());

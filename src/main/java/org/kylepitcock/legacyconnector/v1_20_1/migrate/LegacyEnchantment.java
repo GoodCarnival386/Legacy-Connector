@@ -258,8 +258,24 @@ public class LegacyEnchantment {
     /** The holder of this enchantment in the running game's data-driven registry. */
     public Holder<Enchantment> holder() {
         if (vanilla != null) return vanilla;
-        ResourceLocation id = LegacyEnchantments.idOf(this);
+        // a stand-in known by id only (a vanilla enchantment named before any registry existed) answers through that id
+        ResourceLocation wrapped = wrappedId();
+        ResourceLocation id = wrapped != null ? wrapped : LegacyEnchantments.idOf(this);
         if (id == null) throw new IllegalStateException("enchantment " + getClass().getName() + " is not registered");
-        return MigrateContext.registries().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(ResourceKey.create(Registries.ENCHANTMENT, id));
+        ResourceKey<Enchantment> key = ResourceKey.create(Registries.ENCHANTMENT, id);
+        var live = MigrateContext.registries().registry(Registries.ENCHANTMENT);
+        if (live.isPresent()) return live.get().getHolderOrThrow(key);
+        // no world yet (a mod building an enchanted display stack while it loads): a vanilla id resolves against the built-in vanilla entries. APPROXIMATION:
+        // that holder belongs to a registry of its own, so a world compares it by key only (codecs and tooltips work, an identity lookup does not)
+        if (wrapped != null) {
+            var builtIn = BuiltInEnchantments.LOOKUP.lookupOrThrow(Registries.ENCHANTMENT).get(key);
+            if (builtIn.isPresent()) return builtIn.get();
+        }
+        throw new IllegalStateException("enchantment " + id + " has no registry yet (no world is loaded)");
+    }
+
+    /** Vanilla's own enchantment entries, built once on first need when a holder is asked for before any world exists. */
+    private static final class BuiltInEnchantments {
+        static final net.minecraft.core.HolderLookup.Provider LOOKUP = net.minecraft.data.registries.VanillaRegistries.createLookup();
     }
 }

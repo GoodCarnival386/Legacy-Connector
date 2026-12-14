@@ -15,3 +15,4 @@ net/minecraft/world/entity/Entity	onRemovedFromWorld	()V	onRemovedFromLevel
 net/minecraft/world/level/block/ChangeOverTimeBlock	onRandomTick	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V	changeOverTime
 net/minecraft/client/gui/components/AbstractSelectionList	renderList	(Lnet/minecraft/client/gui/GuiGraphics;IIF)V	renderListItems
 net/minecraft/world/level/pathfinder/NodeEvaluator	getGoal	(DDD)Lnet/minecraft/world/level/pathfinder/Target;	getTarget
+net/minecraft/world/entity/animal/horse/AbstractHorse	getInventorySize	()I	-

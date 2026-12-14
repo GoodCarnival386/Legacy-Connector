@@ -250,6 +250,7 @@ public final class ForgeApi1201 {
             if (m.getParameterCount() == 1 && m.getAnnotation(net.neoforged.bus.api.SubscribeEvent.class) != null
                     && m.getParameterTypes()[0] == net.neoforged.fml.event.config.ModConfigEvent.class) {
                 registerEachMethod(bus, target);
+                onModBus(bus, target);
                 return;
             }
         }
@@ -258,6 +259,8 @@ public final class ForgeApi1201 {
         if (active != null && org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(active) && !(target instanceof Class<?>)
                 && bus == net.neoforged.fml.ModLoadingContext.get().getActiveContainer().getEventBus() && hasSubscriber(target.getClass())) {
             registerEachMethod(bus, target);
+            // the object is on its mod bus now: a game bus registration of it must not route its mod bus handlers there a second time (registerSplit)
+            onModBus(bus, target);
             return;
         }
         try {
@@ -265,8 +268,14 @@ public final class ForgeApi1201 {
             onModBus(bus, target);
         } catch (IllegalArgumentException e) {
             String message = e.getCause() != null && e.getCause().getMessage() != null ? e.getCause().getMessage() : e.getMessage();
+            // register may have attached the methods it checked before the one it refused; every fallback below registers the methods again, and a handler
+            // left attached twice ran twice per event (a loot table handler added its pool twice: "Attempted to add a duplicate pool", no world loads)
+            try {
+                bus.unregister(target);
+            } catch (RuntimeException notRegistered) {
+                // nothing was attached
+            }
             if (message != null && message.contains("IModBusEvent events are not allowed")) {
-                bus.unregister(target); // register may have attached earlier methods before it reached the mod bus event
                 registerSplit(bus, target);
                 return;
             }
@@ -311,17 +320,30 @@ public final class ForgeApi1201 {
             net.neoforged.bus.api.IEventBus target = bus.equals("MOD") ? net.neoforged.fml.ModLoadingContext.get().getActiveContainer().getEventBus() : net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
             registerEachMethod(target, type);
         } catch (ClassNotFoundException | LinkageError e) {
-            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Subscribers").warn("Subscriber class {} could not be loaded: {}", className, e.toString());
+            // a failed static initializer: its own exception is the one that says why (the class's later uses only say "Could not initialize class")
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Subscribers").warn("Subscriber class {} could not be loaded: {}", className, e.toString(),
+                    e instanceof ExceptionInInitializerError ? e : null);
         }
+    }
+
+    /**
+     * The methods Forge's {@code EventBus.register} looked at. For a {@code Class} (static handlers) Forge took {@code getMethods()}: the public ones only, so a
+     * private method of a common subscriber class may name a client class (a lambda of client-only item properties taking {@code ClientLevel}) and the class
+     * still registered on a dedicated server; {@code getDeclaredMethods()} would load that client class and fail. For an object Forge read the declared methods
+     * of the class and its supertypes.
+     */
+    static java.util.List<java.lang.reflect.Method> listenerCandidates(Class<?> type, boolean isClass) {
+        if (isClass) return java.util.Arrays.asList(type.getMethods());
+        java.util.List<java.lang.reflect.Method> all = new java.util.ArrayList<>();
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) all.addAll(java.util.Arrays.asList(c.getDeclaredMethods()));
+        return all;
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void registerEachMethod(net.neoforged.bus.api.IEventBus bus, Object target) {
         boolean isClass = target instanceof Class<?>;
         Class<?> type = isClass ? (Class<?>) target : target.getClass();
-        java.util.List<java.lang.reflect.Method> all = new java.util.ArrayList<>();
-        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) all.addAll(java.util.Arrays.asList(c.getDeclaredMethods()));
-        for (java.lang.reflect.Method m : all) {
+        for (java.lang.reflect.Method m : listenerCandidates(type, isClass)) {
             net.neoforged.bus.api.SubscribeEvent sub = m.getAnnotation(net.neoforged.bus.api.SubscribeEvent.class);
             if (sub == null || m.getParameterCount() != 1) continue;
             // Forge's EventBus.register(Object) takes the instance methods of an object and the static ones of a Class, never the other kind (a mod that registers its
@@ -445,11 +467,13 @@ public final class ForgeApi1201 {
         net.neoforged.bus.api.IEventBus modBus = net.neoforged.fml.ModLoadingContext.get().getActiveContainer().getEventBus();
         boolean isClass = target instanceof Class<?>;
         Class<?> type = isClass ? (Class<?>) target : target.getClass();
-        for (java.lang.reflect.Method method : type.getDeclaredMethods()) {
+        for (java.lang.reflect.Method method : isClass ? type.getMethods() : type.getDeclaredMethods()) { // a Class: public only, as Forge (listenerCandidates)
             net.neoforged.bus.api.SubscribeEvent sub = method.getAnnotation(net.neoforged.bus.api.SubscribeEvent.class);
             if (sub == null || method.getParameterCount() != 1 || !net.neoforged.bus.api.Event.class.isAssignableFrom(method.getParameterTypes()[0])) continue;
             boolean isStatic = java.lang.reflect.Modifier.isStatic(method.getModifiers());
-            if (!isStatic && isClass) continue;
+            // Forge's register(Object) took the instance methods only and register(Class) the static ones: a static handler of an object registered as an
+            // instance (the main class, also an @EventBusSubscriber) ran once, through the class ("Duplicate DefaultAttributes entry" when it ran twice)
+            if (isStatic != isClass) continue;
             Class<? extends net.neoforged.bus.api.Event> eventType = (Class<? extends net.neoforged.bus.api.Event>) method.getParameterTypes()[0];
             // Forge posted the overlay registration on the mod bus only, so a handler of it on a game bus object never ran; mods that also
             // register the same object on the mod bus would get their overlays twice (Paojiao134, paojiao-connector).
@@ -577,33 +601,73 @@ public final class ForgeApi1201 {
             return new net.minecraft.world.level.block.entity.DecoratedPotPattern(ResourceLocation.parse(texture));
         }
         if (!(value instanceof com.mojang.serialization.Codec<?> codec) || !mapCodecRegistry(key)) return value;
-        return codec instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> wrapped
-                ? wrapped.codec() : com.mojang.serialization.MapCodec.assumeMapUnsafe(codec);
+        if (codec instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> wrapped) return wrapped.codec();
+        // one map codec per legacy codec, so the same codec registered twice is the same entry (see alreadyRegistered)
+        synchronized (MAP_CODECS) {
+            return MAP_CODECS.computeIfAbsent(codec, c -> com.mojang.serialization.MapCodec.assumeMapUnsafe((com.mojang.serialization.Codec<?>) c));
+        }
+    }
+
+    private static final java.util.Map<Object, Object> MAP_CODECS = new java.util.IdentityHashMap<>();
+
+    /**
+     * Forge's registries only warned when a mod registered the same object twice under one name (a {@code DeferredRegister} entry and a
+     * {@code RegisterEvent} handler of the same mod both registering its loot modifier codec); NeoForge's throw "Adding duplicate key". The second
+     * registration of the same object is dropped, as Forge did; a different object under a taken name still fails.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static boolean alreadyRegistered(RegisterEvent event, net.minecraft.resources.ResourceKey key, ResourceLocation id, Object value) {
+        net.minecraft.core.Registry registry = event.getRegistry(key);
+        if (registry == null || !registry.containsKey(id)) return false;
+        if (registry.get(id) != value) return vanillaOverride(registry, id, value);
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn("The object {} has been registered twice for the same name {} ({}); the second registration is ignored, as Forge did",
+                value, id, key.location());
+        return true;
+    }
+
+    /**
+     * A Forge 1.20.1 registry override: a mod registering its own object under a vanilla name replaced the vanilla entry there. NeoForge 1.21.1 has no
+     * overrides ("Adding duplicate key"), so the vanilla entry stays and the mod's object is left out, with a warning; the holder its construction made
+     * is dropped, or the registry refuses to freeze ("Some intrusive holders were not registered"). Only names of the {@code minecraft} namespace count:
+     * a different object under a mod's name still fails, as a conflict between mods.
+     */
+    @SuppressWarnings({"rawtypes"})
+    public static boolean vanillaOverride(net.minecraft.core.Registry registry, ResourceLocation id, Object value) {
+        if (!"minecraft".equals(id.getNamespace()) || !registry.containsKey(id) || registry.get(id) == value) return false;
+        if (registry instanceof net.minecraft.core.MappedRegistry mapped && mapped.unregisteredIntrusiveHolders != null) {
+            mapped.unregisteredIntrusiveHolders.remove(value);
+        }
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn("A mod overrides the vanilla entry {} of {} with {}; NeoForge has no registry overrides, the vanilla entry stays",
+                id, registry.key().location(), value.getClass().getName());
+        return true;
     }
 
     /** RegisterEvent also accepts legacy codecs for host registries whose entries became map codecs. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void registerEventValue(RegisterEvent event, net.minecraft.resources.ResourceKey key, ResourceLocation id, Supplier supplier) {
-        event.register(key, id, () -> {
-            Object value;
-            try {
-                value = supplier.get();
-            } catch (RuntimeException | LinkageError ex) {
-                return standIn(key, String.valueOf(id), ex);
-            }
-            return legacyCodecValue(key, value);
-        });
+        if (!event.getRegistryKey().equals(key)) return; // NeoForge's register does nothing for the other registries either (the supplier is not called)
+        Object value;
+        try {
+            value = legacyCodecValue(key, supplier.get());
+        } catch (RuntimeException | LinkageError ex) {
+            value = standIn(key, String.valueOf(id), ex);
+        }
+        if (alreadyRegistered(event, key, id, value)) return;
+        Object registered = value;
+        event.register(key, id, () -> registered);
     }
 
-    /** {@code RegisterEvent.register(key, helper -> helper.register(id, CODEC))}: the same conversion for values registered through the helper. */
+    /**
+     * {@code RegisterEvent.register(key, helper -> helper.register(id, CODEC))}: the same conversion for values registered through the helper, and Forge's
+     * tolerance of the same object registered twice under one name ({@link #alreadyRegistered}).
+     */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void registerEventHelper(RegisterEvent event, net.minecraft.resources.ResourceKey key, java.util.function.Consumer consumer) {
-        if (!mapCodecRegistry(key)) {
-            event.register(key, consumer);
-            return;
-        }
         java.util.function.Consumer<RegisterEvent.RegisterHelper> wrapped = helper -> {
-            RegisterEvent.RegisterHelper converting = (id, value) -> helper.register((ResourceLocation) id, legacyCodecValue(key, value));
+            RegisterEvent.RegisterHelper converting = (id, value) -> {
+                Object converted = legacyCodecValue(key, value);
+                if (!alreadyRegistered(event, key, (ResourceLocation) id, converted)) helper.register((ResourceLocation) id, converted);
+            };
             consumer.accept(converting);
         };
         event.register(key, (java.util.function.Consumer) wrapped);
@@ -659,13 +723,20 @@ public final class ForgeApi1201 {
             net.neoforged.bus.api.EventPriority priority, boolean receiveCancelled, Class<T> eventClass, Consumer<T> handler) {
         Class type = eventClass != null ? eventClass : genericListenerType(handler);
         bus.addListener(priority, receiveCancelled, type, (Consumer) (Object event) -> {
-            if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent<?> attach) {
-                if (!filter.isInstance(attach.getObject())) return;
-            } else if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.IGenericEvent<?> generic && generic.getGenericType() != filter) {
-                return;
-            }
+            if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent<?> attach && !filter.isInstance(attach.getObject())) return;
+            if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.IGenericEvent<?> generic && generic.getGenericType() != filter) return;
             handler.accept((T) event);
         });
+    }
+
+    /**
+     * Whether {@code event} is a Forge generic event of another type than the class named {@code typeName}: the guard the loader puts at the head of an
+     * annotated handler declared for {@code SomeEvent<typeName>} (Forge delivered a generic event only to handlers of its type). By name, so the handler's
+     * type argument is never loaded; any other event (and a generic event without a type, which Forge gave to no filtered handler) is decided as on Forge.
+     */
+    public static boolean genericMismatch(Object event, String typeName) {
+        if (!(event instanceof legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.IGenericEvent<?> generic)) return false;
+        return !(generic.getGenericType() instanceof Class<?> c && c.getName().equals(typeName));
     }
 
     // ---- items --------------------------------------------------------------------------------------------------------------
@@ -1161,7 +1232,31 @@ public final class ForgeApi1201 {
 
     /** Forge's {@code RecipeBookType.create(name)} (a mod adds its own recipe book tab). */
     public static net.minecraft.world.inventory.RecipeBookType recipeBookTypeCreate(String name) {
-        return org.kylepitcock.legacyconnector.core.LegacyEnums.add(net.minecraft.world.inventory.RecipeBookType.class, name, new Class<?>[0], new Object[0]);
+        net.minecraft.world.inventory.RecipeBookType type = org.kylepitcock.legacyconnector.core.LegacyEnums.add(net.minecraft.world.inventory.RecipeBookType.class, name,
+                new Class<?>[0], new Object[0]);
+        refreshClientRecipeBookTypes();
+        return type;
+    }
+
+    /**
+     * NeoForge's client keeps a copy of {@code RecipeBookType.values()} taken while the client starts, before mods' setup adds types; the client reads the
+     * recipe book settings of a packet with that copy, while the server writes them for every type. A type added later made the client read too few
+     * ("found 2 bytes extra" in the recipe packet, a disconnect): the copy is refreshed after each added type.
+     */
+    private static void refreshClientRecipeBookTypes() {
+        if (!net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return;
+        try {
+            Class<?> hooks = Class.forName("net.neoforged.neoforge.client.ClientHooks");
+            java.lang.reflect.Field types = hooks.getDeclaredField("RECIPE_BOOK_TYPES");
+            types.setAccessible(true);
+            if (types.get(null) == null) return; // not taken yet: the copy will include the new type
+            org.kylepitcock.legacyconnector.core.LegacyEnums.setFailsafeFieldValue(types, null, net.minecraft.world.inventory.RecipeBookType.values());
+            java.lang.reflect.Field cached = hooks.getDeclaredField("cachedFilteredTypes");
+            cached.setAccessible(true);
+            cached.set(null, null);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn("Could not refresh the client's recipe book types: {}", e.toString());
+        }
     }
 
     /** Forge's {@code RecipeBookCategories.create(name, icons...)} (client). */

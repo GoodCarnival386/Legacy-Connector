@@ -177,6 +177,11 @@ public final class Mc1201Hierarchy {
             Map.entry(MIG + "LegacyMelonBlock", "net/minecraft/world/level/block/Block"),
             Map.entry(MIG + "LegacySimpleFoiledItem", "net/minecraft/world/item/Item"),
             Map.entry(MIG + "LegacyProjectileDispenseBehavior", "net/minecraft/core/dispenser/DefaultDispenseItemBehavior"),
+            // effect stand-in: a mod subclass calling this.addAttributeModifier(...) in its constructor must reach the rules of MobEffect
+            Map.entry(MIG + "LegacyAttackDamageMobEffect", "net/minecraft/world/effect/MobEffect"),
+            Map.entry(MIG + "LegacyHealthBoostMobEffect", "net/minecraft/world/effect/MobEffect"),
+            Map.entry(MIG + "LegacyDustParticleOptionsBase", "net/minecraft/core/particles/ScalableParticleOptionsBase"),
+            Map.entry(MIG + "LegacyModelResourceLocation", "net/minecraft/resources/ResourceLocation"),
             // widget stand-ins: a mod subclass overriding render(...) (final in 1.21.1 AbstractWidget) must still be recognised as a widget (#335)
             Map.entry(MIG + "LegacyImageButton", "net/minecraft/client/gui/components/ImageButton"),
             Map.entry(MIG + "LegacyTextAndImageButton", "net/minecraft/client/gui/components/Button"),
@@ -342,8 +347,12 @@ public final class Mc1201Hierarchy {
             if (n != null) sup = n.superName;
             else if (mc().containsKey(c)) sup = mc().get(c).superName();
             else if (peers.containsKey(c)) sup = peers.get(c).superName;
-            else if (nativeSuper(c) != null) sup = nativeSuper(c);
-            else {
+            else if (NativeClasses1201.info(c) != null) {
+                // a class of a native 1.21.1 library jar (a translated mod's menu merging the library's Slot subclass with Minecraft's Slot at a branch target:
+                // without its chain the frame said Object and the JVM rejected the next addSlot call, VerifyError)
+                List<String> s = NativeClasses1201.info(c).supers();
+                sup = s.isEmpty() ? null : s.get(0);
+            } else {
                 try {
                     Class<?> k = Class.forName(c.replace('/', '.'), false, ClassLoader.getPlatformClassLoader());
                     if (k.isInterface()) return null;

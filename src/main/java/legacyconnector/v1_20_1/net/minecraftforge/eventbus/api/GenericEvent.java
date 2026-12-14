@@ -1,13 +1,14 @@
 package legacyconnector.v1_20_1.net.minecraftforge.eventbus.api;
 
 import java.lang.reflect.Type;
+import net.neoforged.bus.api.Event;
 
 /**
- * Forge's {@code GenericEvent}, gone from NeoForge's bus. Libraries built their own registry or attach events on it (a mod's {@code RegistryEvent<T>
- * extends GenericEvent<T>}); generic listeners added through {@code addGenericListener} filter by {@link #getGenericType()}
- * ({@code ForgeApi1201.busAddGenericListener}).
+ * Forge 1.20.1's event with a type argument (NeoForge 1.21.1's bus has none). Mods extend it for their own events ({@code SomeEvent<T> extends
+ * GenericEvent<T>}) and post them on NeoForge's bus. Forge delivered such an event only to handlers declared for its generic type; the layer keeps that
+ * with a guard at the head of annotated handlers and in {@code addGenericListener} ({@code ForgeApi1201.genericMismatch}).
  */
-public class GenericEvent<T> extends net.neoforged.bus.api.Event implements IGenericEvent<T> {
+public class GenericEvent<T> extends Event implements IGenericEvent<T> {
     private Class<T> type;
 
     public GenericEvent() {

@@ -2,7 +2,7 @@ package legacyconnector.v1_20_1.net.minecraftforge.eventbus.api;
 
 import java.lang.reflect.Type;
 
-/** Forge's {@code IGenericEvent}, gone from NeoForge's bus: an event that carries the type its generic listeners filter by. */
+/** Forge 1.20.1's interface of events with a type argument (see {@link GenericEvent}). */
 public interface IGenericEvent<T> {
     Type getGenericType();
 }

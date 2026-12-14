@@ -38,6 +38,11 @@ public final class GeckoMolangParser {
         }
     }
 
+    /** {@code register(Variable)}: the variable is read live from then on (the mod sets it as its model animates). */
+    public void register(GeckoMolangVariable variable) {
+        setValue(variable.getName(), variable);
+    }
+
     /** The value is asked for once and kept until it is set again (next frame). */
     public void setMemoizedValue(String name, DoubleSupplier value) {
         setValue(name, new Memoized(value));

@@ -21,8 +21,8 @@ import org.junit.jupiter.api.Test;
 
 /** Forge 1.20.1 login messages of a SimpleChannel (sent in the configuration phase here) and the channel's wire format for hand-built packets. */
 class SimpleChannelLoginTest {
-    /** A login message the way mods write them: an index field the channel sets, one int of content. */
-    public static final class Sync {
+    /** A login message the way mods write them: an index field the channel sets (given back as Forge's IntSupplier), one int of content. */
+    public static final class Sync implements java.util.function.IntSupplier {
         int loginIndex = -1;
         int value;
 
@@ -32,6 +32,11 @@ class SimpleChannelLoginTest {
 
         Sync(int value) {
             this.value = value;
+        }
+
+        @Override
+        public int getAsInt() {
+            return loginIndex;
         }
     }
 

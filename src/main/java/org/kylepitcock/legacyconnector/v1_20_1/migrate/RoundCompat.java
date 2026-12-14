@@ -75,7 +75,7 @@ public final class RoundCompat {
 
     /** {@code BuiltInRegistries.PAINTING_VARIANT}: a data registry in 1.21.1 (no static field); read before a world exists, the view asks the registry on each call. */
     public static net.minecraft.core.DefaultedRegistry<?> paintingVariants() {
-        return defaultedView(() -> MigrateContext.registries().registryOrThrow(net.minecraft.core.registries.Registries.PAINTING_VARIANT),
+        return defaultedView(() -> MigrateContext.registryOrVanilla(net.minecraft.core.registries.Registries.PAINTING_VARIANT),
                 net.minecraft.core.registries.Registries.PAINTING_VARIANT, "kebab");
     }
 
@@ -94,8 +94,13 @@ public final class RoundCompat {
                             default -> "registry view " + key.location();
                         };
                     }
+                    net.minecraft.core.Registry<?> real = registry.get();
                     try {
-                        return method.invoke(registry.get(), args);
+                        if (method.getDeclaringClass().isInstance(real)) return method.invoke(real, args);
+                        // a plain registry (the vanilla entries before a world exists): the same method of Registry, with the default entry for an unknown id
+                        Object value = net.minecraft.core.Registry.class.getMethod(method.getName(), method.getParameterTypes()).invoke(real, args);
+                        if (value == null && method.getName().equals("get") && method.getReturnType() == Object.class) return real.get(def);
+                        return value;
                     } catch (java.lang.reflect.InvocationTargetException e) {
                         throw e.getCause();
                     }
@@ -333,13 +338,24 @@ public final class RoundCompat {
     /** {@code Codec.dispatch*}'s subtype codec function: 1.20.1 returned a {@code Codec}, 1.21.1 wants the {@code MapCodec} (same erased descriptor). */
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static java.util.function.Function mapCodecs(java.util.function.Function codecs) {
+        return k -> toMapCodec(codecs.apply(k));
+    }
+
+    /** {@code Codec.partialDispatch}'s subtype function: a {@code DataResult} of the subtype's codec, a {@code MapCodec} in 1.21.1 (same erased descriptor). */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static java.util.function.Function mapCodecResults(java.util.function.Function codecs) {
         return k -> {
-            Object c = codecs.apply(k);
-            if (c instanceof com.mojang.serialization.MapCodec) return c;
-            if (c instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> m) return m.codec();
-            if (c instanceof com.mojang.serialization.Codec cc) return com.mojang.serialization.MapCodec.assumeMapUnsafe(cc);
-            return c;
+            Object r = codecs.apply(k);
+            return r instanceof com.mojang.serialization.DataResult d ? d.map(RoundCompat::toMapCodec) : r;
         };
+    }
+
+    @SuppressWarnings({"rawtypes"})
+    private static Object toMapCodec(Object c) {
+        if (c instanceof com.mojang.serialization.MapCodec) return c;
+        if (c instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> m) return m.codec();
+        if (c instanceof com.mojang.serialization.Codec cc) return com.mojang.serialization.MapCodec.assumeMapUnsafe(cc);
+        return c;
     }
 
     /** {@code new SmithingTemplateItem(5 components, 2 icon lists)}: 1.21.1 only adds the (empty) feature flag varargs. */

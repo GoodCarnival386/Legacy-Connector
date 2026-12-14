@@ -36,9 +36,32 @@ public final class ArmorCompat {
         defense.put(ArmorItem.Type.BODY, m.getDefenseForType(ArmorItem.Type.CHESTPLATE));
         SoundEvent sound = m.getEquipSound();
         ArmorMaterial built = new ArmorMaterial(defense, m.getEnchantmentValue(), BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound), m::getRepairIngredient,
-                List.of(new ArmorMaterial.Layer(ResourceLocation.parse(m.getName()))), m.getToughness(), m.getKnockbackResistance());
+                List.of(new ArmorMaterial.Layer(layerId(m.getName()))), m.getToughness(), m.getKnockbackResistance());
         BACK.put(built, m);
         return Holder.direct(built);
+    }
+
+    /**
+     * The armour layer id of a 1.20.1 material name. 1.20.1 used the name only to build the default texture path when the armour was drawn (a mod that
+     * gives its own texture never reaches it), so a name an id cannot hold ({@code "yellow seathworm"}) was harmless there; 1.21.1 needs the id when the
+     * material is made. A valid name keeps its id; any other is split at its first {@code ':'} as the 1.20.1 renderer did, lower case, with every
+     * character an id cannot hold made {@code _}.
+     */
+    static ResourceLocation layerId(String name) {
+        ResourceLocation id = ResourceLocation.tryParse(name);
+        if (id != null) return id;
+        int colon = name.indexOf(':');
+        String namespace = colon < 0 ? "" : clean(name.substring(0, colon), true);
+        String path = clean(colon < 0 ? name : name.substring(colon + 1), false);
+        return ResourceLocation.fromNamespaceAndPath(namespace.isEmpty() ? "minecraft" : namespace, path.isEmpty() ? "unnamed" : path);
+    }
+
+    private static String clean(String s, boolean namespace) {
+        StringBuilder b = new StringBuilder(s.length());
+        for (char c : s.toLowerCase(java.util.Locale.ROOT).toCharArray()) {
+            b.append(namespace ? (ResourceLocation.validNamespaceChar(c) ? c : '_') : (ResourceLocation.validPathChar(c) ? c : '_'));
+        }
+        return b.toString();
     }
 
     /** The item properties of an armor piece: 1.20.1 derived the durability from the material and type. */

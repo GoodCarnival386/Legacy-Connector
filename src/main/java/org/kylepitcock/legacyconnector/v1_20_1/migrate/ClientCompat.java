@@ -8,6 +8,17 @@ import org.joml.Matrix4f;
 public final class ClientCompat {
     private ClientCompat() {}
 
+    /** 1.20.1's renderer ignored the alpha of item tints; wrap only handlers registered by translated code. */
+    public static void registerItemColor(net.minecraft.client.color.item.ItemColors colors, net.minecraft.client.color.item.ItemColor handler,
+                                         net.minecraft.world.level.ItemLike... items) {
+        colors.register((stack, tint) -> handler.getColor(stack, tint) | 0xFF000000, items);
+    }
+
+    public static void registerItemColor(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event,
+                                         net.minecraft.client.color.item.ItemColor handler, net.minecraft.world.level.ItemLike... items) {
+        registerItemColor(event.getItemColors(), handler, items);
+    }
+
     /** {@code Minecraft.getFrameTime()}: the partial tick of this frame. */
     public static float getFrameTime(Minecraft mc) {
         return mc.getTimer().getGameTimeDeltaPartialTick(false);

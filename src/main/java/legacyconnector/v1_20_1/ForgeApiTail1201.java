@@ -200,6 +200,42 @@ public final class ForgeApiTail1201 {
         return net.neoforged.neoforge.registries.DeferredHolder.create(registry, name);
     }
 
+    /**
+     * {@code RegistryObject.create(name, registryName, modid)} (also {@code createOptional}): the registry given by its name. Forge's own registries
+     * ({@code forge:fluid_type}...) are NeoForge's ({@code neoforge:}) when one of that name exists.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.neoforged.neoforge.registries.DeferredHolder holderCreateWithRegistryName(net.minecraft.resources.ResourceLocation name,
+            net.minecraft.resources.ResourceLocation registryName, String modid) {
+        return net.neoforged.neoforge.registries.DeferredHolder.create((net.minecraft.resources.ResourceKey) net.minecraft.resources.ResourceKey.createRegistryKey(
+                hostRegistryName(registryName)), name);
+    }
+
+    static net.minecraft.resources.ResourceLocation hostRegistryName(net.minecraft.resources.ResourceLocation registryName) {
+        if (registryName.getNamespace().equals("forge")) {
+            net.minecraft.resources.ResourceLocation neo = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("neoforge", registryName.getPath());
+            if (neoForgeRegistryNames().contains(neo)) return neo;
+        }
+        return registryName;
+    }
+
+    private static volatile java.util.Set<net.minecraft.resources.ResourceLocation> neoForgeRegistryNames;
+
+    /** The names in {@code NeoForgeRegistries.Keys} (static: a holder is made while mods are constructed, before NeoForge adds its registries). */
+    private static java.util.Set<net.minecraft.resources.ResourceLocation> neoForgeRegistryNames() {
+        java.util.Set<net.minecraft.resources.ResourceLocation> names = neoForgeRegistryNames;
+        if (names != null) return names;
+        names = new java.util.HashSet<>();
+        for (java.lang.reflect.Field f : net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.class.getFields()) {
+            if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType() != net.minecraft.resources.ResourceKey.class) continue;
+            try {
+                names.add(((net.minecraft.resources.ResourceKey<?>) f.get(null)).location());
+            } catch (ReflectiveOperationException ignored) {
+            }
+        }
+        return neoForgeRegistryNames = java.util.Set.copyOf(names);
+    }
+
     /** {@code NewRegistryEvent.create(builder, onCreate)}: the callback gets the registry as soon as it exists (registries are bound at once here). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static java.util.function.Supplier newRegistryCreateCallback(net.neoforged.neoforge.registries.NewRegistryEvent event,
@@ -377,5 +413,89 @@ public final class ForgeApiTail1201 {
             }
         }
         return java.util.Optional.empty();
+    }
+
+    // ---- the mods folder
+
+    /**
+     * Forge 1.20.1 loaded every mod from {@code mods/}; Legacy Connector takes 1.20.1 jars from {@code mods/1.20.1/}. A mod that finds its own jar (or
+     * its add-ons' jars) by listing the mods folder ({@code new File("./mods").listFiles()}, {@code Files.list}) sees the jars of that subfolder too,
+     * after the folder's own entries, as it did on Forge. Any other folder lists as before.
+     */
+    public static java.io.File[] fileListFiles(java.io.File dir) {
+        return withLegacyJars(dir, dir.listFiles(), f -> true, modsDir());
+    }
+
+    public static java.io.File[] fileListFiles(java.io.File dir, java.io.FileFilter filter) {
+        return withLegacyJars(dir, dir.listFiles(filter), f -> filter == null || filter.accept(f), modsDir());
+    }
+
+    public static java.io.File[] fileListFiles(java.io.File dir, java.io.FilenameFilter filter) {
+        return withLegacyJars(dir, dir.listFiles(filter), f -> filter == null || filter.accept(f.getParentFile(), f.getName()), modsDir());
+    }
+
+    public static java.util.stream.Stream<java.nio.file.Path> filesList(java.nio.file.Path dir) throws java.io.IOException {
+        java.util.stream.Stream<java.nio.file.Path> own = java.nio.file.Files.list(dir);
+        java.nio.file.Path mods = modsDir();
+        if (mods == null || !sameDir(dir.toFile(), mods)) return own;
+        java.nio.file.Path legacy = mods.resolve(LEGACY_FOLDER);
+        if (!java.nio.file.Files.isDirectory(legacy)) return own;
+        // the subfolder's paths under the caller's own spelling of the mods folder (a relative "./mods" stays relative)
+        java.util.List<java.nio.file.Path> extra = new java.util.ArrayList<>();
+        try (java.util.stream.Stream<java.nio.file.Path> s = java.nio.file.Files.list(legacy)) {
+            s.filter(java.nio.file.Files::isRegularFile).forEach(f -> extra.add(dir.resolve(LEGACY_FOLDER).resolve(f.getFileName().toString())));
+        }
+        return java.util.stream.Stream.concat(own, extra.stream()).onClose(own::close);
+    }
+
+    static final String LEGACY_FOLDER = "1.20.1";
+
+    static java.io.File[] withLegacyJars(java.io.File dir, java.io.File[] listed, java.util.function.Predicate<java.io.File> accept, java.nio.file.Path mods) {
+        if (listed == null || mods == null || !sameDir(dir, mods)) return listed;
+        java.io.File[] legacy = new java.io.File(dir, LEGACY_FOLDER).listFiles(java.io.File::isFile);
+        if (legacy == null || legacy.length == 0) return listed;
+        java.util.List<java.io.File> all = new java.util.ArrayList<>(java.util.Arrays.asList(listed));
+        for (java.io.File f : legacy) if (accept.test(f)) all.add(f);
+        return all.toArray(new java.io.File[0]);
+    }
+
+    private static boolean sameDir(java.io.File dir, java.nio.file.Path mods) {
+        try {
+            return dir.toPath().toAbsolutePath().normalize().equals(mods);
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    private static java.nio.file.Path modsDir() {
+        try {
+            return net.neoforged.fml.loading.FMLPaths.MODSDIR.get().toAbsolutePath().normalize();
+        } catch (RuntimeException | LinkageError e) {
+            return null;   // FML paths not set up (a test, a tool run outside the game): nothing to add
+        }
+    }
+
+    /**
+     * {@code DataPackRegistryEvent.NewRegistry.dataPackRegistry(key, codec, networkCodec)}: in 1.20.1 the network codec only ever read what the server wrote
+     * with it. On 1.21.1 a client that has the same data pack as the server (always so in singleplayer, and on a server with the same mods) reads the
+     * pack's own JSON files with it ("known packs"), so a network codec that leaves out the optional fields of the full codec fails on them ("Failed to
+     * parse local data"). The registry is synced with the full codec instead: it reads both the JSON files and what the server sends.
+     */
+    public static <T> void dataPackRegistryFullSync(net.neoforged.neoforge.registries.DataPackRegistryEvent.NewRegistry event,
+            net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<T>> key, com.mojang.serialization.Codec<T> codec,
+            com.mojang.serialization.Codec<T> networkCodec) {
+        event.dataPackRegistry(key, codec, networkCodec == null ? null : codec);
+    }
+
+    /**
+     * {@code ForgeHooks.loadLootTable(gson, name, data, custom)}: a loot table read from JSON a mod loads itself (loot injections, its own data folders), with
+     * its id set as Forge did. The mod's Gson is not used: the 1.21.1 table is read by its codec, over the running game's registries.
+     */
+    public static net.minecraft.world.level.storage.loot.LootTable loadLootTable(com.google.gson.Gson gson, net.minecraft.resources.ResourceLocation name,
+            com.google.gson.JsonElement data, boolean custom) {
+        net.minecraft.world.level.storage.loot.LootTable table = org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyLootDeserializers.createLootTableSerializer()
+                .create().fromJson(data, net.minecraft.world.level.storage.loot.LootTable.class);
+        if (table != null && name != null && table.getLootTableId() == null) table.setLootTableId(name);
+        return table;
     }
 }

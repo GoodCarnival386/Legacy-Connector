@@ -44,9 +44,13 @@ public final class OverrideHooks1201 {
     }
 
     static ItemAttributeModifiers convert(LegacyAttributeSource source) {
+        return convertSlots(source::getDefaultAttributeModifiers);
+    }
+
+    private static ItemAttributeModifiers convertSlots(java.util.function.Function<EquipmentSlot, Multimap<Attribute, AttributeModifier>> source) {
         Map<List<Object>, EnumSet<EquipmentSlot>> slots = new LinkedHashMap<>();
         for (EquipmentSlot slot : SLOTS) {
-            Multimap<Attribute, AttributeModifier> map = source.getDefaultAttributeModifiers(slot);
+            Multimap<Attribute, AttributeModifier> map = source.apply(slot);
             if (map == null) continue;
             for (Map.Entry<Attribute, AttributeModifier> e : map.entries()) {
                 if (e.getKey() == null || e.getValue() == null) continue;
@@ -66,19 +70,36 @@ public final class OverrideHooks1201 {
         return out.build();
     }
 
+    private static final java.util.Set<Class<?>> FAILED_ATTRIBUTES = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     /**
      * An item whose prototype already has an attribute component (a sword or tool built with the old constructors) is never asked for
      * {@code getDefaultAttributeModifiers(ItemStack)}: 1.21.1 only asks when the component is empty. The mod's override answered for every stack of the item
-     * in 1.20.1, so it replaces the prototype's modifiers (its own {@code super} call already contributed them). A component the stack itself carries wins.
+     * in 1.20.1, so it replaces the prototype's modifiers (its own {@code super} call already contributed them). A stack-sensitive override takes precedence
+     * over the slot-only override, even if the prototype has no modifiers. A component the stack itself carries wins.
      */
     public static void onItemAttributes(ItemAttributeModifierEvent event) {
         ItemStack stack = event.getItemStack();
-        if (!(stack.getItem() instanceof LegacyAttributeSource source)) return;
+        var item = stack.getItem();
+        if (!(item instanceof LegacyStackAttributeSource) && !(item instanceof LegacyAttributeSource)) return;
         if (stack.getComponentsPatch().get(DataComponents.ATTRIBUTE_MODIFIERS) != null) return;
-        if (stack.getItem().components().getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).modifiers().isEmpty()) return;
-        List<ItemAttributeModifiers.Entry> entries = new ArrayList<>(convert(source).modifiers());
-        event.clearModifiers();
-        for (ItemAttributeModifiers.Entry entry : entries) event.addModifier(entry.attribute(), entry.modifier(), entry.slot());
+        if (FAILED_ATTRIBUTES.contains(item.getClass())) return;
+        try {
+            ItemAttributeModifiers modifiers;
+            if (item instanceof LegacyStackAttributeSource source) {
+                modifiers = convertSlots(slot -> source.getAttributeModifiers(slot, stack));
+            } else {
+                if (item.components().getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).modifiers().isEmpty()) return;
+                modifiers = convert((LegacyAttributeSource) item);
+            }
+            List<ItemAttributeModifiers.Entry> entries = new ArrayList<>(modifiers.modifiers());
+            event.clearModifiers();
+            for (ItemAttributeModifiers.Entry entry : entries) event.addModifier(entry.attribute(), entry.modifier(), entry.slot());
+        } catch (Throwable failure) {
+            if (FAILED_ATTRIBUTES.add(item.getClass())) {
+                com.mojang.logging.LogUtils.getLogger().warn("Skipping failed legacy item attribute hook for {}", item.getClass().getName(), failure);
+            }
+        }
     }
 
     // ------------------------------------------------------------------ Item.getRarity(ItemStack)

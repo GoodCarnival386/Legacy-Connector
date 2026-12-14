@@ -1,0 +1,234 @@
+package org.kylepitcock.legacyconnector.loader;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.jar.Manifest;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+import java.util.zip.ZipInputStream;
+
+/**
+ * Forge 1.20.1 jars that NeoForge would refuse in a way that stops the whole launch: a mod written for a language loader the pack does not have in
+ * its NeoForge 1.21.1 build ("Missing language kotlinforforge"), or a mod whose mandatory dependency will not be there (a mod that is not installed,
+ * or an engine mod this layer does not load on 1.21.1). They are left out with the reason, so the rest of the pack starts; the report names them.
+ */
+final class Forge1201Holdbacks {
+    private Forge1201Holdbacks() {}
+
+    /** Languages every NeoForge 1.21.1 game has. */
+    private static final Set<String> BUILTIN_LANGUAGES = Set.of("javafml", "lowcodefml");
+    /** Dependency ids the game itself provides. */
+    private static final Set<String> BUILTIN_IDS = Set.of("forge", "minecraft", "neoforge", "fml", "java");
+    static final String LANGUAGE_SERVICE = "META-INF/services/net.neoforged.neoforgespi.language.IModLanguageLoader";
+    private static final Pattern MOD_LOADER = Pattern.compile("(?m)^\\s*modLoader\\s*=\\s*[\"']([^\"']+)[\"']");
+
+    /**
+     * The 1.20.1 jars whose {@code modLoader} is a language no installed NeoForge 1.21.1 jar provides. A provider is recognised by its
+     * {@code IModLanguageLoader} service (in the jar or nested under {@code META-INF/jarjar/}): the language name appears in its module name or in the
+     * name of its loader class (Kotlin for Forge: {@code thedarkcolour.kotlinforforge...}; Scalable Cats Force: module {@code kotori_scala}).
+     */
+    static Map<LegacyJar, String> missingLanguage(List<LegacyJar> jars, List<Path> nativeJars) {
+        Map<LegacyJar, String> out = new IdentityHashMap<>();
+        Set<String> tokens = null;
+        for (LegacyJar j : jars) {
+            if (j.version != LegacyVersion.V1_20_1 || j.mods.isEmpty()) continue;
+            String language = language(j);
+            if (language == null || BUILTIN_LANGUAGES.contains(language.toLowerCase(Locale.ROOT))) continue;
+            if (tokens == null) tokens = languageTokens(nativeJars);
+            if (provided(language, tokens)) continue;
+            NativeLibraries1201.Library lib = NativeLibraries1201.table().get(language.toLowerCase(Locale.ROOT));
+            out.put(j, "not loaded: it is written for the language loader '" + language + "', which is not installed; install its NeoForge 1.21.1 build"
+                    + (lib != null ? " (" + lib.name() + ", " + lib.url() + ")" : "") + ". The Forge 1.20.1 build of a language loader cannot run on NeoForge 1.21.1");
+        }
+        return out;
+    }
+
+    /** Whether one of the provider tokens names {@code language} (case, dots, dashes and underscores ignored). */
+    static boolean provided(String language, Set<String> tokens) {
+        String want = normal(language);
+        if (want.isEmpty()) return true;
+        for (String t : tokens) if (t.contains(want)) return true;
+        return false;
+    }
+
+    private static String normal(String s) {
+        return s.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+    }
+
+    /** The {@code modLoader} of a jar's mods.toml, or null. */
+    private static String language(LegacyJar jar) {
+        try (ZipFile zip = new ZipFile(jar.existing().toFile())) {
+            ZipEntry e = zip.getEntry("META-INF/mods.toml");
+            if (e == null) return null;
+            try (InputStream in = zip.getInputStream(e)) {
+                Matcher m = MOD_LOADER.matcher(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+                return m.find() ? m.group(1).strip() : null;
+            }
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** Normalised module names and loader class names of every NeoForge language provider among {@code nativeJars}. */
+    static Set<String> languageTokens(List<Path> nativeJars) {
+        Set<String> out = new HashSet<>();
+        for (Path p : nativeJars) {
+            try (ZipFile zip = new ZipFile(p.toFile())) {
+                Map<String, byte[]> entries = new LinkedHashMap<>();
+                for (String name : List.of(LANGUAGE_SERVICE, "META-INF/MANIFEST.MF")) {
+                    ZipEntry e = zip.getEntry(name);
+                    if (e != null) try (InputStream in = zip.getInputStream(e)) {
+                        entries.put(name, in.readAllBytes());
+                    }
+                }
+                collect(entries, out);
+                for (var en = zip.entries(); en.hasMoreElements(); ) {
+                    ZipEntry e = en.nextElement();
+                    if (e.getName().startsWith("META-INF/jarjar/") && e.getName().endsWith(".jar")) {
+                        try (InputStream in = zip.getInputStream(e)) {
+                            nested(in.readAllBytes(), out, 1);
+                        }
+                    }
+                }
+            } catch (IOException | RuntimeException ignored) {
+                // not a readable jar: FML reports it
+            }
+        }
+        return out;
+    }
+
+    private static void nested(byte[] data, Set<String> out, int depth) throws IOException {
+        if (depth > 3) return;
+        Map<String, byte[]> entries = new LinkedHashMap<>();
+        List<byte[]> inner = new ArrayList<>();
+        try (ZipInputStream zin = new ZipInputStream(new ByteArrayInputStream(data))) {
+            for (ZipEntry e = zin.getNextEntry(); e != null; e = zin.getNextEntry()) {
+                String n = e.getName();
+                if (n.equals(LANGUAGE_SERVICE) || n.equals("META-INF/MANIFEST.MF")) entries.put(n, zin.readAllBytes());
+                else if (n.startsWith("META-INF/jarjar/") && n.endsWith(".jar")) inner.add(zin.readAllBytes());
+            }
+        }
+        collect(entries, out);
+        for (byte[] b : inner) nested(b, out, depth + 1);
+    }
+
+    /** Adds the tokens of one jar when it declares a NeoForge language loader. */
+    private static void collect(Map<String, byte[]> entries, Set<String> out) throws IOException {
+        byte[] service = entries.get(LANGUAGE_SERVICE);
+        if (service == null) return;
+        for (String line : new String(service, StandardCharsets.UTF_8).split("\\R")) {
+            String cls = line.replaceAll("#.*", "").strip();
+            if (!cls.isEmpty()) out.add(normal(cls));
+        }
+        byte[] manifest = entries.get("META-INF/MANIFEST.MF");
+        if (manifest != null) {
+            String module = new Manifest(new ByteArrayInputStream(manifest)).getMainAttributes().getValue("Automatic-Module-Name");
+            if (module != null && !module.isBlank()) out.add(normal(module));
+        }
+    }
+
+    /**
+     * The 1.20.1 jars with a mandatory dependency (for this side) that will not be there: not among the native mods, the legacy mods that load, the
+     * mods those carry in Jar-in-Jar archives or the bridged libraries. Repeated until nothing changes, so a mod that needs a left-out mod is left
+     * out too. An engine mod (Oculus, Embeddium, ...) is never loaded here, so a mod that requires one is left out with what to install instead.
+     *
+     * @param loading whether a jar is loaded at all (not skipped for another reason)
+     * @param present lower-case ids that are there whatever the legacy set does (native mods, bridged libraries)
+     * @param nested  the mod ids a jar carries in its Jar-in-Jar archives
+     * @param client  true on the client (dependencies marked SERVER do not count), false on a dedicated server (CLIENT ones do not)
+     */
+    static Map<LegacyJar, String> unmetRequired(List<LegacyJar> jars, Predicate<LegacyJar> loading, Set<String> present,
+            Function<LegacyJar, Set<String>> nested, boolean client) {
+        Map<LegacyJar, String> out = new IdentityHashMap<>();
+        Map<String, String> standIns = StandIns.providedIds();
+        Map<LegacyJar, Set<String>> nestedIds = new IdentityHashMap<>();
+        Map<LegacyJar, List<String>> required = new IdentityHashMap<>();
+        for (LegacyJar j : jars) if (j.version == LegacyVersion.V1_20_1 && !j.mods.isEmpty()) required.put(j, requiredIds(j, client));
+        boolean changed = true;
+        while (changed) {
+            changed = false;
+            Set<String> have = new HashSet<>(present);
+            for (LegacyJar j : jars) {
+                if (out.containsKey(j) || !loading.test(j)) continue;
+                for (LegacyModDecl m : j.mods) {
+                    have.add(m.legacyId.toLowerCase(Locale.ROOT));
+                    have.add(m.fmlId().toLowerCase(Locale.ROOT));
+                }
+                if (j.version == LegacyVersion.V1_20_1) {
+                    for (String id : nestedIds.computeIfAbsent(j, nested)) have.add(id.toLowerCase(Locale.ROOT));
+                }
+            }
+            for (Map.Entry<LegacyJar, List<String>> e : required.entrySet()) {
+                LegacyJar j = e.getKey();
+                if (out.containsKey(j) || !loading.test(j)) continue;
+                for (String id : e.getValue()) {
+                    if (BUILTIN_IDS.contains(id) || have.contains(id) || have.contains(LibraryBridges.alias(id).toLowerCase(Locale.ROOT))) continue;
+                    // a stand-in (a modern id on top of a hosted legacy mod) can provide it while that legacy mod loads
+                    String standInBase = standIns.get(id);
+                    if (standInBase != null && have.contains(standInBase)) continue;
+                    out.put(j, reason(j, id));
+                    changed = true;
+                    break;
+                }
+            }
+        }
+        return out;
+    }
+
+    private static String reason(LegacyJar jar, String id) {
+        LibraryBridges.EngineMod engine = LibraryBridges.engineMod(id, jar);
+        if (engine != null) {
+            return "not loaded: it requires " + engine.names().get(0) + " (" + id + "), an engine mod that is not loaded on 1.21.1"
+                    + (engine.replacement() == null || engine.replacement().isBlank() ? "" : " (its 1.21.1 counterpart is " + engine.replacement() + ")")
+                    + "; NeoForge would stop the whole game on the missing dependency";
+        }
+        NativeLibraries1201.Library lib = NativeLibraries1201.table().get(id);
+        if (lib != null) {
+            return "not loaded: it requires " + lib.name() + ", which is not installed; install its NeoForge 1.21.1 build (" + lib.url()
+                    + "). NeoForge would stop the whole game on the missing dependency";
+        }
+        return "not loaded: it requires the mod '" + id + "', which is not installed (or is not loaded); NeoForge would stop the whole game on the missing dependency";
+    }
+
+    /** The mandatory dependency ids (lower case) of a jar's mods.toml that count on this side. */
+    static List<String> requiredIds(LegacyJar jar, boolean client) {
+        try (ZipFile zip = new ZipFile(jar.existing().toFile())) {
+            ZipEntry e = zip.getEntry("META-INF/mods.toml");
+            if (e == null) return List.of();
+            try (InputStream in = zip.getInputStream(e)) {
+                return requiredIds(new String(in.readAllBytes(), StandardCharsets.UTF_8), client);
+            }
+        } catch (IOException | RuntimeException e) {
+            return List.of();
+        }
+    }
+
+    static List<String> requiredIds(String toml, boolean client) {
+        List<String> out = new ArrayList<>();
+        for (ModsToml.Table t : ModsToml.parseTolerant(toml)) {
+            if (!t.name().startsWith("dependencies") || !t.values().containsKey("modId")) continue;
+            boolean mandatory = "true".equalsIgnoreCase(t.values().get("mandatory")) || "required".equalsIgnoreCase(t.values().get("type"));
+            if (!mandatory) continue;
+            String side = t.values().getOrDefault("side", "BOTH").toUpperCase(Locale.ROOT);
+            if (side.equals("CLIENT") && !client || side.equals("SERVER") && client) continue;
+            String id = t.values().get("modId").toLowerCase(Locale.ROOT);
+            if (!BUILTIN_IDS.contains(id) && !out.contains(id)) out.add(id);
+        }
+        return out;
+    }
+}

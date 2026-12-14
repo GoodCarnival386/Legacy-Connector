@@ -376,12 +376,17 @@ public class SimpleChannel {
         /** Forge's boolean-returning handler form: the result says whether the packet was handled (it always is here). */
         @FunctionalInterface
         public interface ToBooleanBiFunction<A, B> {
-            boolean apply(A a, B b);
+            boolean applyAsBool(A a, B b);
+
+            /** Retain the older facade entry point while Forge's lambda SAM remains applyAsBool. */
+            default boolean apply(A a, B b) {
+                return applyAsBool(a, b);
+            }
         }
 
         public MessageBuilder<MSG> consumerNetworkThread(ToBooleanBiFunction<MSG, Supplier<NetworkEvent.Context>> handler) {
             this.consumer = (msg, ctx) -> {
-                if (handler.apply(msg, ctx)) ctx.get().setPacketHandled(true);
+                if (handler.applyAsBool(msg, ctx)) ctx.get().setPacketHandled(true);
             };
             return this;
         }

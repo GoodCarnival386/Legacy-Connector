@@ -47,6 +47,7 @@ public final class HolderCompat {
 
     /** The holder, or null while the data-driven registry is not there (a tags-updated handler of a mod reads enchantment levels while the data packs load: there is no level to read yet). */
     private static Holder<Enchantment> holderOrNull(LegacyEnchantment e) {
+        if (e == null) return null;   // an enchantment field of an absent mod: 1.20.1 read level 0 for it
         try {
             return e.holder();
         } catch (IllegalStateException noRegistry) {
@@ -312,6 +313,15 @@ public final class HolderCompat {
                                 if (e != null) all.add(e);
                             }
                             return name.equals("iterator") ? all.iterator() : all.stream();
+                        }
+                        if (args == null && name.equals("entrySet")) {
+                            // key-value pairs with the legacy wrappers as values, like the iteration above
+                            java.util.Set<java.util.Map.Entry<net.minecraft.resources.ResourceKey<Enchantment>, Object>> entries = new java.util.LinkedHashSet<>();
+                            for (net.minecraft.resources.ResourceKey<Enchantment> key : real.registryKeySet()) {
+                                LegacyEnchantment e = LegacyEnchantments.lookupLegacy(key.location());
+                                if (e != null) entries.add(java.util.Map.entry(key, e));
+                            }
+                            return java.util.Collections.unmodifiableSet(entries);
                         }
                         return method.invoke(real, args);
                     } catch (java.lang.reflect.InvocationTargetException e) {

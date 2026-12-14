@@ -2202,4 +2202,266 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals(1, render.visibleAnnotations.size(), "code that names a client class stays client-only");
         assertEquals(1, plainName.visibleAnnotations.size(), "a class outside the layer's stand-ins keeps its markers");
     }
+
+    /** A mod effect extending a stand-in (AttackDamageMobEffect) calls the 1.20.1 MobEffect.addAttributeModifier on itself: the MobEffect rule still applies. */
+    @Test
+    void callOnASubclassOfAnEffectStandInReachesTheMobEffectRule() {
+        String desc = "(Lnet/minecraft/world/entity/ai/attributes/Attribute;Ljava/lang/String;DLnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation;)Lnet/minecraft/world/effect/MobEffect;";
+        ClassNode effect = cls("test/StrengthEffect", MIGRATE + "LegacyAttackDamageMobEffect");
+        MethodNode m = method(effect, ACC_PUBLIC, "setUp", "()V");
+        MethodInsnNode call = new MethodInsnNode(INVOKEVIRTUAL, "test/StrengthEffect", "addAttributeModifier", desc, false);
+        m.instructions.add(call);
+        m.instructions.add(new InsnNode(RETURN));
+
+        apply(effect);
+
+        assertNotNull(find(m, MIGRATE + "HolderCompat", "addEffectModifier"), "rewritten to the helper of MobEffect.addAttributeModifier");
+    }
+    /**
+     * Library calls whose 1.21.1 builds changed: Architectury's enchantment registrations get the legacy registry key, mUtil's ranged send takes a level,
+     * Create's Flywheel 0.6 instance factory is dropped, and Resourceful Lib's codec packet handler takes the codec as an Object (lib-calls.tsv).
+     */
+    @Test
+    void libraryCallsOfChangedBuildsAreRewritten() {
+        String dr = "dev/architectury/registry/registries/DeferredRegister";
+        String key = "net/minecraft/resources/ResourceKey";
+        String create = "com/simibubi/create/foundation/data/CreateBlockEntityBuilder";
+        String rl = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyRlNetwork$LegacyRlCodecPacketHandler";
+        ClassNode user = cls("test/Registrations", "java/lang/Object");
+        MethodNode m = method(user, ACC_PUBLIC | ACC_STATIC, "run", "(Ljava/lang/String;L" + key + ";L" + create + ";Ljava/lang/Object;)V");
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new VarInsnNode(ALOAD, 1));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, dr, "create", "(Ljava/lang/String;L" + key + ";)L" + dr + ";", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new VarInsnNode(ALOAD, 2));
+        m.instructions.add(new VarInsnNode(ALOAD, 3));
+        m.instructions.add(new InsnNode(ICONST_0));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, create, "instance", "(Lcom/tterrag/registrate/util/nullness/NonNullSupplier;Z)L" + create + ";", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxStack = 4;
+        m.maxLocals = 4;
+        ClassNode handler = cls("test/Handler", rl);
+        MethodNode init = method(handler, ACC_PUBLIC, "<init>", "(Ljava/lang/Object;)V");
+        init.instructions.add(new VarInsnNode(ALOAD, 0));
+        init.instructions.add(new VarInsnNode(ALOAD, 1));
+        init.instructions.add(new MethodInsnNode(INVOKESPECIAL, rl, "<init>", "(Lcom/teamresourceful/bytecodecs/base/ByteCodec;)V", false));
+        init.instructions.add(new InsnNode(RETURN));
+        init.maxStack = 2;
+        init.maxLocals = 2;
+
+        apply(user, handler);
+
+        boolean keyed = false;
+        for (AbstractInsnNode in : m.instructions) {
+            if (in instanceof MethodInsnNode c && c.name.equals("registryKey")) keyed = c.owner.endsWith("/ArchitecturyRegistryCompat");
+        }
+        assertTrue(keyed, "the registry key goes through the helper");
+        assertNotNull(find(m, dr, "create"));
+        MethodInsnNode dropped = find(m, "org/kylepitcock/legacyconnector/v1_20_1/migrate/CreateBuilderCompat", "instance");
+        assertNotNull(dropped);
+        assertEquals("(L" + create + ";Ljava/lang/Object;Z)L" + create + ";", dropped.desc);
+        assertEquals("(Ljava/lang/Object;)V", find(init, rl, "<init>").desc);
+    }
+
+    /** Architectury 9's sends to clients go to the helper that falls back to the layer's carrier when the server never declared the id. */
+    @Test
+    void architecturySendsToClientsGoThroughTheHelper() {
+        String nm = "dev/architectury/networking/NetworkManager";
+        String buf = "Lnet/minecraft/network/FriendlyByteBuf;";
+        String rl = "Lnet/minecraft/resources/ResourceLocation;";
+        ClassNode user = cls("test/Sender", "java/lang/Object");
+        MethodNode m = method(user, ACC_PUBLIC | ACC_STATIC, "send", "(Lnet/minecraft/server/level/ServerPlayer;Ljava/lang/Iterable;" + rl + buf + ")V");
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new VarInsnNode(ALOAD, 2));
+        m.instructions.add(new VarInsnNode(ALOAD, 3));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, nm, "sendToPlayer", "(Lnet/minecraft/server/level/ServerPlayer;" + rl + buf + ")V", false));
+        m.instructions.add(new VarInsnNode(ALOAD, 1));
+        m.instructions.add(new VarInsnNode(ALOAD, 2));
+        m.instructions.add(new VarInsnNode(ALOAD, 3));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, nm, "sendToPlayers", "(Ljava/lang/Iterable;" + rl + buf + ")V", false));
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxStack = 3;
+        m.maxLocals = 4;
+
+        apply(user);
+
+        String helper = "org/kylepitcock/legacyconnector/v1_20_1/migrate/ArchitecturyNetCompat";
+        assertEquals("(Lnet/minecraft/server/level/ServerPlayer;" + rl + buf + ")V", find(m, helper, "sendToPlayer").desc);
+        assertEquals("(Ljava/lang/Iterable;" + rl + buf + ")V", find(m, helper, "sendToPlayers").desc);
+    }
+
+    @Test
+    void aReturnTypeNarrowedByARowIsCastBackToTheOldType() {
+        // TerrainParticle.updateSprite answered Particle in 1.20.1 and TerrainParticle in 1.21.1: code compiled against the old type passes the value on
+        // as a Particle; without the cast the verifier loads the client classes to check that (a common class linked on a dedicated server fails)
+        String tp = "net/minecraft/client/particle/TerrainParticle";
+        String bs = "Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;";
+        ClassNode user = cls("test/Cluster", "java/lang/Object");
+        MethodNode m = method(user, ACC_PRIVATE | ACC_STATIC, "spawn", "(L" + tp + ";)V");
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, tp, "updateSprite", "(" + bs + ")Lnet/minecraft/client/particle/Particle;", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxStack = 3;
+        m.maxLocals = 1;
+
+        apply(user);
+
+        MethodInsnNode call = find(m, tp, "updateSprite");
+        assertEquals("(" + bs + ")L" + tp + ";", call.desc);
+        assertTrue(call.getNext() instanceof TypeInsnNode cast && cast.getOpcode() == CHECKCAST && cast.desc.equals("net/minecraft/client/particle/Particle"));
+    }
+
+    @Test
+    void blueprintRegistryCallsMatchInTheirRenamedForm() {
+        // the class tables run first: a 1.20.1 RegistryObject return is a DeferredHolder by the time the call rows are matched
+        String reg = "com/teamabnormals/blueprint/core/util/registry/";
+        String dh = "Lnet/neoforged/neoforge/registries/DeferredHolder;";
+        String props = "Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;";
+        String ent = "Lnet/minecraft/world/entity/EntityType$EntityFactory;Lnet/minecraft/world/entity/MobCategory;";
+        ClassNode user = cls("test/Blocks", "java/lang/Object");
+        MethodNode m = method(user, ACC_PUBLIC | ACC_STATIC, "register", "(L" + reg + "BlockSubRegistryHelper;L" + reg + "EntitySubRegistryHelper;)V");
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, reg + "BlockSubRegistryHelper", "createBlock", "(Ljava/lang/String;Ljava/util/function/Supplier;)" + dh, false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, reg + "BlockSubRegistryHelper", "createTrappedChestBlock", "(Ljava/lang/String;" + props + ")" + dh, false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new VarInsnNode(ALOAD, 1));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(FCONST_1));
+        m.instructions.add(new InsnNode(FCONST_1));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, reg + "EntitySubRegistryHelper", "createLivingEntity", "(Ljava/lang/String;" + ent + "FF)" + dh, false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxStack = 6;
+        m.maxLocals = 2;
+
+        apply(user);
+
+        assertEquals("(Ljava/lang/String;Ljava/util/function/Supplier;)Lnet/neoforged/neoforge/registries/DeferredBlock;",
+                find(m, reg + "BlockSubRegistryHelper", "createBlock").desc);
+        // 1.20.1's two-argument trapped chest is named <name>_trapped_chest: the three-argument form keeps that name
+        MethodInsnNode chest = find(m, reg + "BlockSubRegistryHelper", "createTrappedChestBlock");
+        assertEquals("(Ljava/lang/String;Ljava/lang/String;" + props + ")Lnet/neoforged/neoforge/registries/DeferredBlock;", chest.desc);
+        assertNotNull(find(m, "org/kylepitcock/legacyconnector/v1_20_1/migrate/BlueprintCompat", "trappedChestName"));
+        assertNull(find(m, reg + "EntitySubRegistryHelper", "createLivingEntity"));
+        assertEquals("(Ljava/lang/String;" + ent + "FF)" + dh, find(m, reg + "EntitySubRegistryHelper", "createEntity").desc);
+    }
+
+    private static int stackAt(ClassNode owner, MethodNode m, int opcode) throws Exception {
+        org.objectweb.asm.tree.analysis.Frame<org.objectweb.asm.tree.analysis.BasicValue>[] frames =
+                new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier()).analyze(owner.name, m);
+        for (int i = 0; i < m.instructions.size(); i++) {
+            if (m.instructions.get(i).getOpcode() == opcode) return frames[i].getStackSize();
+        }
+        throw new AssertionError("no opcode " + opcode);
+    }
+
+    @Test
+    void anObjectAnsweringHelperIsCastBackToTheOldReturnType() throws Exception {
+        // Moonlight 1.20.1 ConfigBuilder.setSynced() answered the builder; the layer's helper cannot name the library type and answers Object
+        String cb = "net/mehvahdjukaar/moonlight/api/platform/configs/ConfigBuilder";
+        String holder = "net/mehvahdjukaar/moonlight/api/platform/configs/ModConfigHolder";
+        ClassNode user = cls("test/Configs", "java/lang/Object");
+        MethodNode m = method(user, ACC_PUBLIC | ACC_STATIC, "build", "(L" + cb + ";)L" + holder + ";");
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, cb, "setSynced", "()L" + cb + ";", false));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, cb, "buildAndRegister", "()L" + holder + ";", false));
+        m.instructions.add(new InsnNode(ARETURN));
+        m.maxStack = 1;
+        m.maxLocals = 1;
+
+        apply(user);
+
+        MethodInsnNode helper = find(m, MIGRATE + "MoonlightCompat", "setSynced");
+        assertNotNull(helper);
+        assertEquals(INVOKESTATIC, helper.getOpcode());
+        assertEquals("(Ljava/lang/Object;)Ljava/lang/Object;", helper.desc);
+        assertTrue(helper.getNext() instanceof TypeInsnNode cast && cast.getOpcode() == CHECKCAST && cast.desc.equals(cb));
+        assertNull(find(m, cb, "buildAndRegister"));
+        assertEquals("()L" + holder + ";", find(m, cb, "build").desc);
+        assertEquals(1, stackAt(user, m, ARETURN));
+    }
+
+    @Test
+    void aConstructorArgumentThe121BuildLostGoesToAPostHook() throws Exception {
+        // Moonlight 1.20.1 new WoodBasedItem(properties, woodType, burnTime): 1.21.1 has no burn time; the hook gets the new item and the old arguments
+        String item = "net/mehvahdjukaar/moonlight/api/item/WoodBasedItem";
+        String props = "Lnet/minecraft/world/item/Item$Properties;";
+        String wood = "Lnet/mehvahdjukaar/moonlight/api/set/wood/WoodType;";
+        ClassNode user = cls("test/Items", "java/lang/Object");
+        MethodNode m = method(user, ACC_PUBLIC | ACC_STATIC, "bark", "(" + props + wood + ")L" + item + ";");
+        m.instructions.add(new TypeInsnNode(NEW, item));
+        m.instructions.add(new InsnNode(DUP));
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new VarInsnNode(ALOAD, 1));
+        m.instructions.add(new org.objectweb.asm.tree.IntInsnNode(SIPUSH, 200));
+        m.instructions.add(new MethodInsnNode(INVOKESPECIAL, item, "<init>", "(" + props + wood + "I)V", false));
+        m.instructions.add(new InsnNode(ARETURN));
+        m.maxStack = 5;
+        m.maxLocals = 2;
+        // a subclass passing the burn time to its super constructor
+        ClassNode sub = cls("test/PlankItem", item);
+        MethodNode init = method(sub, ACC_PUBLIC, "<init>", "(" + props + wood + ")V");
+        init.instructions.add(new VarInsnNode(ALOAD, 0));
+        init.instructions.add(new VarInsnNode(ALOAD, 1));
+        init.instructions.add(new VarInsnNode(ALOAD, 2));
+        init.instructions.add(new org.objectweb.asm.tree.IntInsnNode(SIPUSH, 300));
+        init.instructions.add(new MethodInsnNode(INVOKESPECIAL, item, "<init>", "(" + props + wood + "I)V", false));
+        init.instructions.add(new InsnNode(RETURN));
+        init.maxStack = 4;
+        init.maxLocals = 3;
+
+        apply(user, sub);
+
+        for (MethodNode method : new MethodNode[] {m, init}) {
+            MethodInsnNode ctor = find(method, item, "<init>");
+            assertEquals("(" + props + wood + ")V", ctor.desc);
+            MethodInsnNode hook = find(method, MIGRATE + "MoonlightCompat", "woodItemBurnTime");
+            assertNotNull(hook);
+            assertEquals("(Ljava/lang/Object;Ljava/lang/Object;I)V", hook.desc);
+            assertTrue(method.instructions.indexOf(hook) > method.instructions.indexOf(ctor), "the hook runs after the constructor");
+        }
+        assertEquals(1, stackAt(user, m, ARETURN), "the new item, once");
+        assertEquals(0, stackAt(sub, init, RETURN));
+    }
+
+    @Test
+    void aReferenceToAMethodRenamedWithANewDescriptorGoesThroughAGeneratedMethod() {
+        // FriendlyByteBuf::writeNbt took a CompoundTag in 1.20.1 and takes a Tag in 1.21.1 (an in-place rule with a new descriptor)
+        String buf = "net/minecraft/network/FriendlyByteBuf";
+        String oldDesc = "(L" + CT + ";)L" + buf + ";";
+        ClassNode caller = cls("test/WriteNbtReference", "java/lang/Object");
+        MethodNode method = method(caller, ACC_PUBLIC | ACC_STATIC, "make", "()Ljava/util/function/BiFunction;");
+        Handle bootstrap = new Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;"
+                        + "Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+        InvokeDynamicInsnNode indy = new InvokeDynamicInsnNode("apply", "()Ljava/util/function/BiFunction;", bootstrap,
+                Type.getMethodType("(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"), new Handle(H_INVOKEVIRTUAL, buf, "writeNbt", oldDesc, false),
+                Type.getMethodType("(L" + buf + ";L" + CT + ";)L" + buf + ";"));
+        method.instructions.add(indy);
+        method.instructions.add(new InsnNode(ARETURN));
+
+        assertTrue(apply(caller).calls >= 1);
+        Handle migrated = (Handle) indy.bsmArgs[1];
+        assertEquals(H_INVOKESTATIC, migrated.getTag());
+        assertEquals(caller.name, migrated.getOwner());
+        MethodNode generated = findDeclared(caller, migrated.getName(), migrated.getDesc());
+        assertNotNull(generated, "the generated method is in the class");
+        assertEquals("(L" + buf + ";L" + CT + ";)L" + buf + ";", generated.desc);
+        MethodInsnNode call = find(generated, buf, "writeNbt");
+        assertNotNull(call);
+        assertEquals("(Lnet/minecraft/nbt/Tag;)L" + buf + ";", call.desc);
+        verify(caller);
+    }
 }

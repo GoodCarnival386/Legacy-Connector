@@ -159,7 +159,7 @@ final class Mixin1201 {
             boolean stoodIn = false;
             for (MethodNode m : node.methods) stoodIn |= standInRemovedStaticMember(m, targets.get(0), node.name, st, t);
             // nothing left for Mixin to do in an interface that only held such accessors: leave it a plain interface (static helpers), out of the config
-            if (stoodIn && node.methods.stream().allMatch(m -> (m.access & (org.objectweb.asm.Opcodes.ACC_ABSTRACT)) == 0 && (m.invisibleAnnotations == null || m.invisibleAnnotations.isEmpty()) && (m.visibleAnnotations == null || m.visibleAnnotations.isEmpty()))) {
+            if (stoodIn && node.methods.stream().allMatch(m -> (m.access & (org.objectweb.asm.Opcodes.ACC_ABSTRACT)) == 0 && !hasMixinAnnotation(m))) {
                 st.droppedClasses.add(node.name);
                 // a plain interface from here on: Mixin refuses a class that still carries @Mixin but is in no config ("is invalid")
                 if (node.invisibleAnnotations != null) node.invisibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
@@ -175,7 +175,7 @@ final class Mixin1201 {
             // the stood-in method must leave the interface: an abstract method without @Accessor makes Mixin treat the rest as a plain interface mixin, which cannot target a class
             if (instanceStoodIn) node.methods.removeAll(stoodIn);
             // an accessor interface left without annotations has nothing to apply: a plain interface out of the config (the call sites go to the helper)
-            if (instanceStoodIn && node.methods.stream().allMatch(m -> (m.invisibleAnnotations == null || m.invisibleAnnotations.isEmpty()) && (m.visibleAnnotations == null || m.visibleAnnotations.isEmpty()))) {
+            if (instanceStoodIn && node.methods.stream().allMatch(m -> !hasMixinAnnotation(m))) {
                 st.droppedClasses.add(node.name);
                 if (node.invisibleAnnotations != null) node.invisibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
                 if (node.visibleAnnotations != null) node.visibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
@@ -278,24 +278,28 @@ final class Mixin1201 {
     private static final Map<String, String> REMOVED_STATIC_MEMBERS = Map.of(
             "net/minecraft/advancements/CriteriaTriggers.CRITERIA", "criteriaTriggerMap",
             "net/minecraft/advancements/CriteriaTriggers.register", "registerTrigger",
-            "net/minecraft/world/level/levelgen/structure/pools/JigsawPlacement.addPieces", "jigsawAddPieces");
+            "net/minecraft/world/level/levelgen/structure/pools/JigsawPlacement.addPieces", "jigsawAddPieces",
+            // a value with '#' names its own helper class
+            "net/minecraft/world/item/ArmorItem.ARMOR_MODIFIER_UUID_PER_TYPE", "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round12Compat#armorModifierUuids");
 
     /** Instance fields of Minecraft 1.20.1 that 1.21.1 removed, read by a mixin accessor interface: "owner.field" to the {@code Round6Compat} helper (takes the instance). */
-    private static final Map<String, String> REMOVED_INSTANCE_FIELDS = Map.of(
-            "net/minecraft/server/level/WorldGenRegion.structureManager", "worldGenRegionStructureManager",
-            "net/minecraft/server/level/WorldGenRegion.cache", "worldGenRegionCache",
-            "net/minecraft/client/renderer/ShaderInstance.blend", "shaderInstanceBlend",
-            "com/mojang/blaze3d/vertex/VertexFormat.offsets", "vertexFormatOffsets",
-            "net/minecraft/world/entity/AreaEffectCloud.effects", "areaEffectCloudEffects",
-            "net/minecraft/network/syncher/SynchedEntityData.itemsById", "synchedEntityDataItemsById",
-            "net/minecraft/network/syncher/SynchedEntityData.lock", "synchedEntityDataLock",
-            "net/minecraft/world/level/storage/loot/LootPool.entries", "lootPoolEntries",
-            "net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity.lootTable", "containerLootTableOf");
+    private static final Map<String, String> REMOVED_INSTANCE_FIELDS = Map.ofEntries(
+            Map.entry("net/minecraft/server/level/WorldGenRegion.structureManager", "worldGenRegionStructureManager"),
+            Map.entry("net/minecraft/server/level/WorldGenRegion.cache", "worldGenRegionCache"),
+            Map.entry("net/minecraft/client/renderer/ShaderInstance.blend", "shaderInstanceBlend"),
+            Map.entry("com/mojang/blaze3d/vertex/VertexFormat.offsets", "vertexFormatOffsets"),
+            Map.entry("net/minecraft/world/entity/AreaEffectCloud.effects", "areaEffectCloudEffects"),
+            Map.entry("net/minecraft/network/syncher/SynchedEntityData.itemsById", "synchedEntityDataItemsById"),
+            Map.entry("net/minecraft/network/syncher/SynchedEntityData.lock", "synchedEntityDataLock"),
+            Map.entry("net/minecraft/world/level/storage/loot/LootPool.entries", "lootPoolEntries"),
+            Map.entry("net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity.lootTable", "containerLootTableOf"),
+            Map.entry("net/minecraft/world/item/ArmorItem.defaultModifiers", "armorDefaultModifiers"));
 
     /** The setters of {@link #REMOVED_INSTANCE_FIELDS} fields whose type 1.21.1 changed: "owner.field" to the {@code Round6Compat} helper (takes the instance, then the value). */
     private static final Map<String, String> REMOVED_INSTANCE_FIELD_SETTERS = Map.of(
             "net/minecraft/world/level/storage/loot/LootPool.entries", "setLootPoolEntries",
-            "net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity.lootTable", "setContainerLootTableOf");
+            "net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity.lootTable", "setContainerLootTableOf",
+            "net/minecraft/world/item/ArmorItem.defaultModifiers", "setArmorDefaultModifiers");
 
     /**
      * An abstract {@code @Accessor getX()} of a field in {@link #REMOVED_INSTANCE_FIELDS} cannot apply (Mixin fails with "No candidates", or the class is dropped and
@@ -402,6 +406,10 @@ final class Mixin1201 {
             helper = rule.helperName();
         }
         if (helper == null) return false;
+        if (helper.contains("#")) {
+            helperOwner = helper.substring(0, helper.indexOf('#'));
+            helper = helper.substring(helper.indexOf('#') + 1);
+        }
         owner.remove(a);
         st.standIns.put(mixinClass + "." + m.name + m.desc, helperOwner + "#" + helper);
         m.instructions.clear();
@@ -420,6 +428,21 @@ final class Mixin1201 {
         return true;
     }
 
+    /**
+     * The static invokers that {@link #standInRemovedStaticMember} stands in in a mixin interface of ANOTHER jar (a library nested in the jar being
+     * translated, translated on its own): the jar's calls of them go to the helper too ({@link #redirectStandIns}), since that interface leaves its config.
+     * {@code node} is a scratch copy (its methods are rewritten); only {@code st.standIns} is filled.
+     */
+    static void foreignStandIns(ClassNode node, Mc1201Tables t, Stats st) {
+        if ((node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0) return;
+        AnnotationNode mixin = find(node.invisibleAnnotations, MIXIN);
+        if (mixin == null) mixin = find(node.visibleAnnotations, MIXIN);
+        if (mixin == null) return;
+        List<String> targets = targets(mixin);
+        if (targets.size() != 1) return;
+        for (MethodNode m : node.methods) standInRemovedStaticMember(m, targets.get(0), node.name, st, t);
+    }
+
     /** Mixin's default target of an {@code @Invoker} without a value: {@code invokeFoo}/{@code callFoo} invokes {@code foo}. */
     private static String invokerTargetName(String method) {
         for (String prefix : new String[] {"invoke", "call"}) {
@@ -428,6 +451,17 @@ final class Mixin1201 {
             }
         }
         return null;
+    }
+
+    /**
+     * Whether a method still carries an annotation Mixin acts on (its own or MixinExtras'). Others (JetBrains {@code @NotNull} on a stood-in accessor) do not keep
+     * an interface in the config: it counted as a plain interface mixin, which cannot target a class ("is not an interface").
+     */
+    static boolean hasMixinAnnotation(MethodNode m) {
+        for (List<AnnotationNode> l : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+            if (l != null) for (AnnotationNode a : l) if (a.desc.startsWith("Lorg/spongepowered/asm/mixin/") || a.desc.startsWith("Lcom/llamalad7/mixinextras/")) return true;
+        }
+        return false;
     }
 
     /**
@@ -1198,10 +1232,16 @@ final class Mixin1201 {
                     a.values.set(i + 1, 0);
                     ctx.st.requireRemoved++;
                 }
-                // allow = N (at most N injection points) throws when 1.21.1 offers more of the same shape: unlimited
-                if ("allow".equals(a.values.get(i)) && a.values.get(i + 1) instanceof Integer n && n >= 0) {
-                    a.values.set(i + 1, -1);
+            }
+            // allow = N (at most N injection points) throws when 1.21.1 offers more of the same shape. The value is removed, not set to -1: Mixin reads
+            // a present allow as max(max(require, 1), allow), so -1 means one; only an absent allow is unlimited
+            for (int i = 0; i + 1 < a.values.size(); ) {
+                if ("allow".equals(a.values.get(i)) && a.values.get(i + 1) instanceof Integer) {
+                    a.values.remove(i + 1);
+                    a.values.remove(i);
                     ctx.st.requireRemoved++;
+                } else {
+                    i += 2;
                 }
             }
         }

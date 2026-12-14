@@ -627,7 +627,9 @@ public class World implements IBlockAccess {
     // ------------------------------------------------------------------ virtual fields
 
     public static EnumDifficulty mcc$get$difficultySetting(World w) {
-        return EnumDifficulty.mcc$of(w.lvl().getDifficulty());
+        // a World without a level (mods build entities during init to read their settings): 1.7.10's default difficulty
+        LevelAccessor level = w.lvl();
+        return level == null ? EnumDifficulty.NORMAL : EnumDifficulty.mcc$of(level.getDifficulty());
     }
 
     public static void mcc$set$difficultySetting(World w, EnumDifficulty d) {
@@ -636,6 +638,7 @@ public class World implements IBlockAccess {
 
     public static List mcc$get$playerEntities(World w) {
         List<EntityPlayer> out = new ArrayList<>();
+        if (w.lvl() == null) return out;
         for (var p : w.lvl().players()) out.add((EntityPlayer) EntityBridge.wrap(p));
         // the server self tests act through a fake player that is not in the level's player list: legacy code that looks the acting player up in
         // playerEntities (GUI opening, per-player state) needs it there while the test runs
@@ -1006,8 +1009,13 @@ public class World implements IBlockAccess {
     }
 
     public boolean setBlock(int x, int y, int z, Block block, int meta, int flags) {
-        BlockState state = BlockBridge.toModern(block, meta);
+        BlockState asked = BlockBridge.toModern(block, meta);
         BlockPos p = pos(x, y, z);
+        // an addon's replacement of this block's placement (LegacyBlocks.onLegacyPlace); null placed nothing
+        BlockState state = org.kylepitcock.legacyconnector.api.internal.LegacyPlacements.placed(lvl(), p, asked);
+        if (state == null) return false;
+        // the block whose generation callback runs below: the replacement's when the addon placed another block
+        Block placedBlock = state.getBlock() == asked.getBlock() ? block : BlockBridge.rawLegacyBlock(state);
         if (outsideRegion(p)) {
             // the deep pass drops what lies above its band (the normal pass built it); a generator asking for the tile entity of
             // the block it just placed there gets a stand-in, as for the deep pass's other refused writes
@@ -1058,7 +1066,7 @@ public class World implements IBlockAccess {
             ensureGeneratedBlockEntity(region, p, state);
             org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.updateRedstoneWhenLoaded(region.getLevel(), p, state);
             // an unchanged block is no placement (1.7.10 returned false), and a callback writing itself again would not end
-            if (before != state) mcc$generatedBlockAdded(block, x, y, z);
+            if (before != state && placedBlock != null) mcc$generatedBlockAdded(placedBlock, x, y, z);
         }
         org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(placed ? (state.isAir() ? org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.APPLIED_AIR : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.APPLIED) : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_UNCHANGED);
         return placed;
@@ -2775,6 +2783,8 @@ public class World implements IBlockAccess {
      * by the difficulty setting.
      */
     public float func_147473_B(int x, int y, int z) {
+        // a World without a level (entities built during init to read their settings): no chunk, no time spent in it
+        if (lvl() == null) return 0.0F;
         var difficulty = lvl().getDifficulty();
         boolean hard = difficulty == net.minecraft.world.Difficulty.HARD;
         float f = 0.0F;
