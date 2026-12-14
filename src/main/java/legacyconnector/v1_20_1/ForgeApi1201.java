@@ -1093,7 +1093,7 @@ public final class ForgeApi1201 {
     public static net.minecraft.core.HolderLookup.Provider registries() {
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server != null) return server.registryAccess();
-        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+        if (net.neoforged.fml.loading.FMLEnvironment.dist != null && net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
             net.minecraft.core.HolderLookup.Provider client = ForgeApiClient1201.registries();
             if (client != null) return client;
         }

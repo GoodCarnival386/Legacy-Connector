@@ -894,6 +894,10 @@ public final class Forge1201Transformer {
                 }
             }
         }
+        int attachedAtConstruction = attachCapabilitiesAtConstruction(nodes, hierarchy);
+        if (attachedAtConstruction > 0) result.notes.add("Block entities: " + attachedAtConstruction + " constructor(s) attach Forge capabilities right after the superclass constructor, as Forge's BlockEntity constructor did");
+        int legacySerializable = addLegacySerializable(nodes, hierarchy);
+        if (legacySerializable > 0) result.notes.add("Subclasses of NeoForge classes that save to NBT: " + legacySerializable + " also implement Forge 1.20.1's INBTSerializable (casts to it and its old methods work)");
         int modConfigSubclasses = ModConfigSubclass1201.apply(nodes);
         if (modConfigSubclasses > 0) result.notes.add("Subclass of ModConfig (final in NeoForge 1.21.1): " + modConfigSubclasses + " class(es) moved to LegacyModConfig; a getHandler override has no effect");
         byte[] forgeToml = other.containsKey("META-INF/mods.toml") ? other.get("META-INF/mods.toml") : other.get("META-INF/neoforge.mods.toml");
@@ -1356,7 +1360,8 @@ public final class Forge1201Transformer {
     /**
      * A side-by-side copy runs next to the native build of the same mod only to give translated addons the 1.20.1 classes. Its {@code data/<id>/} and
      * {@code assets/<id>/} files would shadow the native build's files of the same path (1.20.1 recipes naming ids the native build renamed: its recipe decoder
-     * fails the whole datapack load), so the namespaces an installed native build owns are left to it.
+     * fails the whole datapack load), so the namespaces an installed native build owns are left to it; of the assets, only the paths the native jar also has
+     * are dropped (a 1.20.1 model an addon's model uses as its parent stays).
      */
     /**
      * A side-by-side copy whose native build is installed: its {@code @EventBusSubscriber} classes for the game bus (Forge's default bus) lose the
@@ -1385,6 +1390,68 @@ public final class Forge1201Transformer {
         return dropped;
     }
 
+    private static final String BLOCK_ENTITY = "net/minecraft/world/level/block/entity/BlockEntity";
+
+    /**
+     * Forge 1.20.1's {@code BlockEntity} constructor ended with {@code gatherCapabilities()}, which fired {@code AttachCapabilitiesEvent}; the layer attaches
+     * lazily, on the first capability query. Mods relied on the early event: a handler that asks the new block entity for its storage makes the block entity
+     * create it, and the subclass constructor then reads it (Botarium energy blocks: the field was null, the server crashed placing the block). A mod block
+     * entity class whose superclass is not a class of the jar gets {@code Caps1201.attach(this)} right after its superclass constructor call, where Forge's ran.
+     */
+    static int attachCapabilitiesAtConstruction(List<ClassNode> nodes, Mc1201Hierarchy hierarchy) {
+        int changed = 0;
+        for (ClassNode node : nodes) {
+            if ((node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 || node.superName == null || hierarchy.isMod(node.superName)) continue;
+            if (!hierarchy.isSubclassOf(node.superName, BLOCK_ENTITY)) continue;
+            for (org.objectweb.asm.tree.MethodNode m : node.methods) {
+                if (!m.name.equals("<init>") || m.instructions == null) continue;
+                int pendingNew = 0;
+                for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+                    if (in instanceof org.objectweb.asm.tree.TypeInsnNode t && t.getOpcode() == org.objectweb.asm.Opcodes.NEW && t.desc.equals(node.superName)) {
+                        pendingNew++;
+                    } else if (in instanceof org.objectweb.asm.tree.MethodInsnNode call && call.getOpcode() == org.objectweb.asm.Opcodes.INVOKESPECIAL
+                            && call.name.equals("<init>")) {
+                        if (call.owner.equals(node.name)) break;                       // this(...): the other constructor attaches
+                        if (!call.owner.equals(node.superName)) continue;
+                        if (pendingNew > 0) {
+                            pendingNew--;                                              // a new instance of the superclass, not the super call
+                            continue;
+                        }
+                        org.objectweb.asm.tree.InsnList attach = new org.objectweb.asm.tree.InsnList();
+                        attach.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ALOAD, 0));
+                        attach.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, "legacyconnector/v1_20_1/Caps1201", "attach",
+                                "(Ljava/lang/Object;)V", false));
+                        m.instructions.insert(call, attach);
+                        m.maxStack += 1;
+                        changed++;
+                        break;
+                    }
+                }
+            }
+        }
+        return changed;
+    }
+
+    private static final String NEO_SERIALIZABLE = "net/neoforged/neoforge/common/util/INBTSerializable";
+    private static final String LEGACY_SERIALIZABLE = "legacyconnector/v1_20_1/net/minecraftforge/common/util/INBTSerializable";
+
+    /**
+     * A mod class whose superclass is a Minecraft/NeoForge class implementing NeoForge's {@code INBTSerializable} ({@code ItemStackHandler},
+     * {@code EnergyStorage}, ...) also implements Forge 1.20.1's: on Forge the superclass implemented that one, so the mod casts to it and calls its
+     * no-argument methods (an anonymous handler saved through {@code ((INBTSerializable<CompoundTag>) handler).serializeNBT()}). The facade's old
+     * methods default to the inherited new ones.
+     */
+    static int addLegacySerializable(List<ClassNode> nodes, Mc1201Hierarchy hierarchy) {
+        int added = 0;
+        for (ClassNode node : nodes) {
+            if ((node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 || node.superName == null || !hierarchy.isMinecraft(node.superName)) continue;
+            if (node.interfaces.contains(LEGACY_SERIALIZABLE) || !hierarchy.isSubclassOf(node.superName, NEO_SERIALIZABLE)) continue;
+            node.interfaces.add(LEGACY_SERIALIZABLE);
+            added++;
+        }
+        return added;
+    }
+
     /** The {@code bus} of an {@code @EventBusSubscriber} ({@code GAME} when absent: Forge's default was its game bus, NeoForge's is too). */
     private static String subscriberBus(org.objectweb.asm.tree.AnnotationNode a) {
         if (a.values != null) for (int i = 0; i + 1 < a.values.size(); i += 2) {
@@ -1400,7 +1467,12 @@ public final class Forge1201Transformer {
             boolean nativeBuild = installed.contains(id);
             if (TranslationDeps.active()) TranslationDeps.record("native-modid", id, () -> String.valueOf(nativeBuild));
             if (!nativeBuild) continue;
-            resources.keySet().removeIf(n -> n.startsWith("data/" + id + "/") || n.startsWith("assets/" + id + "/"));
+            // assets: the native build wins where both have a file; the copy keeps the files only it has (1.20.1 models that translated addons'
+            // models name as parents). Unknown native jar (a nested mod): every asset of the namespace goes, as for data.
+            Set<String> nativeAssets = org.kylepitcock.legacyconnector.loader.LibraryBridges.nativeAssetPaths(id);
+            if (TranslationDeps.active()) TranslationDeps.record("native-assets", id, () -> org.kylepitcock.legacyconnector.loader.LibraryBridges.nativeAssetsAnswer(id));
+            resources.keySet().removeIf(n -> n.startsWith("data/" + id + "/")
+                    || n.startsWith("assets/" + id + "/") && (nativeAssets == null || nativeAssets.contains(n)));
         }
         return before - resources.size();
     }

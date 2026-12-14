@@ -230,11 +230,33 @@ public final class ClientCompat {
         return Minecraft.getInstance().getWindow();
     }
 
+    /** {@code ParticleEngine.register(type, provider)}: left out for a side-by-side copy beside its native build ({@code ForgeApiTailClient1201.copyFactory}). */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void registerParticle(net.minecraft.client.particle.ParticleEngine engine, net.minecraft.core.particles.ParticleType type,
+            net.minecraft.client.particle.ParticleProvider provider) {
+        if (!legacyconnector.v1_20_1.ForgeApiTailClient1201.copyFactory(provider, "particle provider")) engine.register(type, provider);
+    }
+
+    /** {@code ParticleEngine.register(type, sprite)}, as above. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void registerParticle(net.minecraft.client.particle.ParticleEngine engine, net.minecraft.core.particles.ParticleType type,
+            net.minecraft.client.particle.ParticleProvider.Sprite sprite) {
+        if (!legacyconnector.v1_20_1.ForgeApiTailClient1201.copyFactory(sprite, "particle provider")) engine.register(type, sprite);
+    }
+
+    /** {@code ParticleEngine.register(type, registration)}, as above. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void registerParticle(net.minecraft.client.particle.ParticleEngine engine, net.minecraft.core.particles.ParticleType type,
+            net.minecraft.client.particle.ParticleEngine.SpriteParticleRegistration registration) {
+        if (!legacyconnector.v1_20_1.ForgeApiTailClient1201.copyFactory(registration, "particle provider")) engine.register(type, registration);
+    }
+
     private static java.lang.reflect.Method menuRegister;
 
     /** {@code MenuScreens.register(type, constructor)}: private in 1.21.1 (NeoForge's {@code RegisterMenuScreensEvent} is the public way); called through reflection. */
     @SuppressWarnings("rawtypes")
     public static void registerMenuScreen(net.minecraft.world.inventory.MenuType type, net.minecraft.client.gui.screens.MenuScreens.ScreenConstructor constructor) {
+        if (legacyconnector.v1_20_1.ForgeApiTailClient1201.copyFactory(constructor, "menu screen")) return;   // the native build's screen stays
         try {
             if (menuRegister == null) {
                 menuRegister = net.minecraft.client.gui.screens.MenuScreens.class.getDeclaredMethod("register", net.minecraft.world.inventory.MenuType.class,

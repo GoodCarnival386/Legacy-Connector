@@ -217,4 +217,55 @@ class Mc1201TablesAuditTest {
         }
         assertTrue(bad.isEmpty(), "mc-calls.tsv rows whose target does not exist:\n" + String.join("\n", bad));
     }
+
+    /** Compiled classes of the runtime (the root project's javac output); the descriptor check below is skipped when they were not built. */
+    private static final Path CLASSES = Path.of("..", "build", "classes", "java", "main");
+
+    /**
+     * A helper row's method must exist with the descriptor the rewrite calls: the row's own, else the call's descriptor with the receiver first
+     * (an instance call) or unchanged (a static call). A name match alone let a row whose owner is an interface call a helper overload that only
+     * took the class (a missing member at run time).
+     */
+    @Test
+    void helperRowsPointAtHelperMethodsWithTheirDescriptor() throws IOException {
+        if (!Files.isDirectory(CLASSES)) return;
+        Map<String, String> cm = classMap();
+        Map<String, Set<String>> methods = new HashMap<>();
+        List<String> bad = new ArrayList<>();
+        for (String[] r : rows("mc-calls.tsv")) {
+            String helper = r[3];
+            if (helper.startsWith("=") || helper.equals("-") || r[1].equals("<init>")) continue;
+            String cls = helper.contains("/") ? helper : "org/kylepitcock/legacyconnector/v1_20_1/migrate/" + helper;
+            Set<String> declared = methods.computeIfAbsent(cls, c -> {
+                Path f = CLASSES.resolve(c + ".class");
+                if (!Files.exists(f)) return null;
+                Set<String> out = new HashSet<>();
+                try {
+                    new org.objectweb.asm.ClassReader(Files.readAllBytes(f)).accept(new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                        @Override
+                        public org.objectweb.asm.MethodVisitor visitMethod(int access, String name, String desc, String sig, String[] ex) {
+                            if ((access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0) out.add(name + desc);
+                            return null;
+                        }
+                    }, org.objectweb.asm.ClassReader.SKIP_CODE);
+                } catch (IOException e) {
+                    return null;
+                }
+                return out;
+            });
+            if (declared == null) continue;
+            String method = r[4].equals("-") ? r[1] : r[4];
+            String key = r[1] + r[2];
+            if (r.length > 5 && r[5].startsWith("(")) {
+                if (!declared.contains(method + r[5])) bad.add(key + " -> " + helper + "." + method + r[5]);
+                continue;
+            }
+            String owner = cm.getOrDefault(r[0], r[0]);
+            String desc = mapDesc(r[2].replace("@special", "").replace("@virtual", ""), cm);
+            if (!declared.contains(method + "(L" + owner + ";" + desc.substring(1)) && !declared.contains(method + desc)) {
+                bad.add(key + " -> " + helper + "." + method + " (neither (L" + owner + ";" + desc.substring(1) + " nor " + desc + ")");
+            }
+        }
+        assertTrue(bad.isEmpty(), "mc-calls.tsv helper rows without a helper method of the descriptor the rewrite calls:\n" + String.join("\n", bad));
+    }
 }

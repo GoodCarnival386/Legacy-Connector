@@ -675,14 +675,16 @@ public final class MiscCompat {
     private static volatile java.lang.reflect.Field propertiesMapColor;
 
     /**
-     * {@code BlockBehaviour.Properties.copy(block)} (1.21.1 {@code ofFullCopy}): the copy also takes the source's map color function, and in 1.21.1 some
+     * {@code BlockBehaviour.Properties.copy(block)}: 1.21.1's {@code ofLegacyCopy}, which copies what 1.20.1's copy did. {@code ofFullCopy} also takes the
+     * source's state predicates (view blocking, suffocating, spawning, redstone conductor), jump factor and loot table: a slab copying snow then has snow's
+     * view-blocking test, which reads {@code layers} and fails on every state of the slab while chunks mesh. The copy takes the source's map color function, and in 1.21.1 some
      * vanilla blocks that had a plain color in 1.20.1 read their own {@code waterlogged} state for it (the barrier became waterloggable). On a mod block
      * without that property every state then fails to build ("Cannot get property ... waterlogged"). The copied function is kept; a state it cannot read gets
      * the color of the source's default state, which is what the 1.20.1 copy gave.
      */
     @SuppressWarnings("unchecked")
     public static net.minecraft.world.level.block.state.BlockBehaviour.Properties copyProperties(net.minecraft.world.level.block.state.BlockBehaviour source) {
-        net.minecraft.world.level.block.state.BlockBehaviour.Properties props = net.minecraft.world.level.block.state.BlockBehaviour.Properties.ofFullCopy(source);
+        net.minecraft.world.level.block.state.BlockBehaviour.Properties props = net.minecraft.world.level.block.state.BlockBehaviour.Properties.ofLegacyCopy(source);
         java.util.function.Function<net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.material.MapColor> copied;
         try {
             java.lang.reflect.Field field = propertiesMapColor;

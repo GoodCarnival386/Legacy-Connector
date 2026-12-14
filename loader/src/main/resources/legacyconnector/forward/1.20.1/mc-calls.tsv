@@ -1417,7 +1417,11 @@ net/minecraft/client/renderer/entity/layers/StrayClothingLayer	<init>	(Lnet/mine
 # Player.awardRecipes/resetRecipes(Collection<Recipe>) of 1.20.1: 1.21.1 takes RecipeHolders (same erased descriptor)
 net/minecraft/world/entity/player/Player	awardRecipes	(Ljava/util/Collection;)I	RecipeCompat	awardRecipes	-
 net/minecraft/world/entity/player/Player	resetRecipes	(Ljava/util/Collection;)I	RecipeCompat	resetRecipes	-
-net/minecraft/server/level/ServerPlayer	awardRecipes	(Ljava/util/Collection;)I	RecipeCompat	awardRecipes	-
-net/minecraft/server/level/ServerPlayer	resetRecipes	(Ljava/util/Collection;)I	RecipeCompat	resetRecipes	-
+net/minecraft/server/level/ServerPlayer	awardRecipes	(Ljava/util/Collection;)I	RecipeCompat	awardRecipes	(Lnet/minecraft/world/entity/player/Player;Ljava/util/Collection;)I
+net/minecraft/server/level/ServerPlayer	resetRecipes	(Ljava/util/Collection;)I	RecipeCompat	resetRecipes	(Lnet/minecraft/world/entity/player/Player;Ljava/util/Collection;)I
 # EquipmentSlot.values() of 1.20.1 code: its six slots, without 1.21.1 BODY (per-slot arrays are sized 6 at compile time)
 net/minecraft/world/entity/EquipmentSlot	values	()[Lnet/minecraft/world/entity/EquipmentSlot;	Round6Compat	legacySlots	-
+# ParticleEngine.register of a side-by-side copy beside its native build would replace the native build's provider (ClientCompat.registerParticle)
+net/minecraft/client/particle/ParticleEngine	register	(Lnet/minecraft/core/particles/ParticleType;Lnet/minecraft/client/particle/ParticleProvider;)V	ClientCompat	registerParticle	-
+net/minecraft/client/particle/ParticleEngine	register	(Lnet/minecraft/core/particles/ParticleType;Lnet/minecraft/client/particle/ParticleProvider$Sprite;)V	ClientCompat	registerParticle	-
+net/minecraft/client/particle/ParticleEngine	register	(Lnet/minecraft/core/particles/ParticleType;Lnet/minecraft/client/particle/ParticleEngine$SpriteParticleRegistration;)V	ClientCompat	registerParticle	-

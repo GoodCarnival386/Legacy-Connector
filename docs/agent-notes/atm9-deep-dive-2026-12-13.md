@@ -126,7 +126,77 @@ setup a second time, so one fault shows up as dozens of "already registered / in
   the server's, else the client level's). Not changed (mixin handling, left to its owner): the stand-in should only take invokers whose 1.20.1
   target was static; any other instance invoker of a removed, redirected instance method gets the same receiver-less call and needs either a
   receiver-less helper overload or that check.
+- **R35 side-by-side copy assets**: a copy beside its native build kept no `assets/<id>/` file, so an addon's model whose parent is a 1.20.1 model of
+  that mod (RS Requestify's emitter: `refinedstorage:block/detector`) drew as a missing-model cube. The copy now keeps the asset paths the native jar
+  lacks (native wins on overlap); translation dependency `native-assets` (digest of the native jar's asset list for that id). TRANSFORMER_VERSION 306.
+- **R36 `INBTSerializable` old methods inherited** (the integrated server crashed saving a chunk with a Tinkers cast chest): a mod class that extends
+  NeoForge's `ItemStackHandler` and implements a mod interface extending Forge's `INBTSerializable<CompoundTag>` gets only the new
+  `serializeNBT(Provider)` from NeoForge, so the interface's old `serializeNBT()` was abstract (AbstractMethodError). The facade's old methods now
+  default to the new ones with the running side's registries (test `InbtSerializable1201Test`).
+- **R37 `Properties.copy` is `ofLegacyCopy`** (chunk meshing crashed on a snowy slab that copies snow): the layer mapped 1.20.1's `copy` to
+  1.21.1's `ofFullCopy`, which also copies the source's state predicates (view blocking, suffocating, spawn, redstone conductor), jump factor and
+  loot table. Snow's view-blocking test reads `layers`, which the slab does not have. `ofLegacyCopy` copies the same fields as 1.20.1's `copy`
+  (checked in the 1.21.1 bytecode). Side effect, also a fix: with `ofFullCopy` such a block took the source block's loot table (`drops`), so
+  it dropped the source's loot instead of its own; it now uses its own table again, as on 1.20.1. Not yet checked in game by breaking blocks.
+- **R38 helper rows whose descriptor did not exist** (the server crashed building an RFTools Control block entity: mcjtylib's fluid serializer
+  called `Round4Compat.readFluidStack(IFriendlyByteBufExtension)`): a row with no helper descriptor calls the helper with the call's own receiver
+  type first. Rows whose owner is an interface (`IFriendlyByteBufExtension`, `IItemStackExtension`) or a subclass (`ServerPlayer`) named helpers
+  that only took the class or the superclass, and the JVM resolves the exact descriptor. Added the interface overloads and explicit descriptors.
+  New audit `Mc1201TablesAuditTest.helperRowsPointAtHelperMethodsWithTheirDescriptor` reads the compiled helpers and checks every helper row's
+  exact descriptor (the old check matched the name only); it found these four rows. My own `ServerPlayer.awardRecipes/resetRecipes` rows (R33)
+  were among them: they would have failed on the first call through a `ServerPlayer`-typed receiver.
+- **R39 recipe inputs by recipe type** (Blue Skies' forge crashed the server through FastSuite: a vanilla smelting recipe got the layer's
+  `ContainerInput` and cast it to `SingleRecipeInput`; Caupona's cooking recipes failed the same way in the data load): calls that pass a 1.20.1
+  `Container` now build the input class the 1.21.1 recipe type takes: `SingleRecipeInput` (slot 0) for smelting, blasting, smoking, campfire and
+  stonecutting, `SmithingRecipeInput` (slots 0-2) for smithing, as before for the rest (`BridgeHelpers.input(type|recipe, container)`; a cached
+  check's type is read from the check object).
+- **R40 mod subclasses of NeoForge storage classes implement Forge's `INBTSerializable`** (Mining Gadgets' modification table crashed the server:
+  its anonymous `ItemStackHandler` was cast to Forge's `INBTSerializable`): on Forge the superclass implemented that interface. A mod class
+  whose superclass is a Minecraft/NeoForge class implementing NeoForge's `INBTSerializable` now also implements the facade (loader,
+  `Forge1201Transformer.addLegacySerializable`, test `LegacySerializable1201Test`); its old methods default to the inherited new ones (R36).
+  TRANSFORMER_VERSION 307.
+- **R41 client factories of side-by-side copies** (the client crashed on an Ars Elemental turret: a native Ars Nouveau projectile's particle went
+  to the provider the copy `ars_nouveau_l1201` had registered, which cast the native options to the copy's relocated class): a copy's registry
+  holders resolve to the native entries, so every client factory it registers replaced the native build's for the same type. Particle
+  providers (`registerSpriteSet/registerSprite/registerSpecial`), entity and block entity renderers and menu screens registered by a copy beside
+  its native build are now left out (`ForgeApiTailClient1201.copyFactory`, logged once per copy and kind). The copy registered its particles
+  through `ParticleEngine.register` directly, so those three overloads go through `ClientCompat.registerParticle` too.
+- **R42 capabilities attached at construction** (the server crashed placing a Create: New Age energiser: `this.mut` was null in its
+  constructor): Forge 1.20.1's `BlockEntity` constructor ended with `gatherCapabilities()`, so `AttachCapabilitiesEvent` ran before the
+  subclass constructor body; Botarium's handler asked the block entity for its energy storage, which created the field the constructor then
+  used. The layer attached lazily, on the first query. A mod block entity class whose superclass is not a class of its jar now calls
+  `Caps1201.attach(this)` right after the superclass constructor (loader, `Forge1201Transformer.attachCapabilitiesAtConstruction`, test
+  `AttachAtConstruction1201Test`). TRANSFORMER_VERSION 308.
+- **R43 no state check in 1.20.1 block entity constructors** (the client disconnected on SFM's test barrel tank): 1.21 validates the state in
+  the `BlockEntity` constructor and asks the block entity's own `isValidBlockState`. SFM's override names another type (a bug 1.20.1 never
+  reached: it did not check there). `BlockEntityNullStateMixin` already accepted a 1.20.1 block that the type did not list; it now skips the
+  check for every block of an in-place 1.20.1 mod, override included.
 
+
+### Client shots (capped: 6 blocks + 6 items per 1.20.1 mod, flat world)
+
+The screenshot test listed only 1.7.10-style content (adapter blocks, bridged items), so a 1.20.1 pack produced just the HUD shot. It now also
+shows the blocks and items of the Forge 1.20.1 mods (`Forge1201Runtime.modIds()`), spread evenly over each mod's registry; `shotSkip` leaves
+out namespaces or ids that cannot be shown outside their normal placement. Of 135 hosted 1.20.1 mods, 65 have blocks and 80 have items.
+
+First pass (run 25, 28 block showcases before a disconnect): every showcase draws with its textures and models, except
+- Delightful: two pie blocks are missing-model cubes. Their models parent Farmer's Delight 1.20.1's `farmersdelight:block/pie_slice1..3`,
+  which native Farmer's Delight 1.21.1 no longer ships (with its missing `WildCropBlock`/`KnifeItem` constructors: Farmer's Delight bridge).
+- RS Requestify: `crafting_emitter` is a missing-model cube; its model parents `refinedstorage:block/detector` from Refined Storage 1.20.1.
+  The side-by-side copy `refinedstorage_l1201` has that file, but a copy's `assets/<id>/` is dropped while the native build is installed
+  (`Forge1201Transformer.dropNativeOwnedData`, so 1.20.1 files never shadow native ones). Fixed generically: a copy now keeps the asset
+  files of paths the native jar does not have (native wins on overlap; data files still all go), recorded as a `native-assets` translation
+  dependency on the native jar's asset list. A mod nested in another jar's `jarjar/` has no known jar, so its copy drops every asset as before.
+  This does not cover the Delightful pies: Farmer's Delight runs only as its native build, with no 1.20.1 copy beside it.
+- Mahou Tsukai's magic circle block entity reads `caster_uuid` without a check; a showcase places it without a caster, the client's
+  block entity data packet throws and the client disconnects. Not a layer fault (1.20.1 threw the same way; the block only exists after a
+  cast); the run passes `-PshotSkip=mahoutsukai`.
+- Mining Gadgets' `renderblock` (the block its laser leaves while mining) saves a null upgrade list when placed on its own; the integrated
+  server crashed saving it. Showcase artifact, skipped with `shotSkip`.
+- SFM's `cable_facade` and `fancy_cable_facade` draw the missing model on purpose when no block to mimic is set (its model wrapper returns
+  `ModelManager.getMissingModel()`); facades only exist with a mimic. Not a fault.
+- Runs 26-28 also found three generic faults that crashed the client during the showcases (R36, R37 below) and checked R35.
+- Review note: the client does not clear `run-screenshots-atm9/shots/` between runs; only shots newer than the launch belong to a run.
 
 ## 4. Root causes and fixes
 

@@ -210,3 +210,6 @@ net/neoforged/fml/ModLoadingContext.getActiveNamespace()Ljava/lang/String;	Tail.
 @event.enqueueWork(Ljava/util/function/Supplier;)Ljava/util/concurrent/CompletableFuture;	Tail.enqueueWork
 net/neoforged/neoforge/client/event/EntityRenderersEvent$RegisterRenderers.registerEntityRenderer(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/client/renderer/entity/EntityRendererProvider;)V	TailClient.registerEntityRenderer
 net/neoforged/neoforge/client/event/EntityRenderersEvent$RegisterRenderers.registerBlockEntityRenderer(Lnet/minecraft/world/level/block/entity/BlockEntityType;Lnet/minecraft/client/renderer/blockentity/BlockEntityRendererProvider;)V	TailClient.registerBlockEntityRenderer
+net/neoforged/neoforge/client/event/RegisterParticleProvidersEvent.registerSpriteSet(Lnet/minecraft/core/particles/ParticleType;Lnet/minecraft/client/particle/ParticleEngine$SpriteParticleRegistration;)V	TailClient.registerSpriteSet
+net/neoforged/neoforge/client/event/RegisterParticleProvidersEvent.registerSprite(Lnet/minecraft/core/particles/ParticleType;Lnet/minecraft/client/particle/ParticleProvider$Sprite;)V	TailClient.registerSprite
+net/neoforged/neoforge/client/event/RegisterParticleProvidersEvent.registerSpecial(Lnet/minecraft/core/particles/ParticleType;Lnet/minecraft/client/particle/ParticleProvider;)V	TailClient.registerSpecial

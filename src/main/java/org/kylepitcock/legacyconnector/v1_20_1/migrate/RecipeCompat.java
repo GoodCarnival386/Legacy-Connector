@@ -21,12 +21,12 @@ public final class RecipeCompat {
     private RecipeCompat() {}
 
     public static boolean matches(Recipe recipe, Container container, Level level) {
-        return recipe.matches(BridgeHelpers.input(container), level);
+        return recipe.matches(BridgeHelpers.input(recipe, container), level);
     }
 
     public static ItemStack assemble(Recipe recipe, Container container, RegistryAccess access) {
         MigrateContext.remember(access);
-        return recipe.assemble(BridgeHelpers.input(container), access);
+        return recipe.assemble(BridgeHelpers.input(recipe, container), access);
     }
 
     public static ItemStack getResultItem(Recipe recipe, RegistryAccess access) {
@@ -35,16 +35,16 @@ public final class RecipeCompat {
     }
 
     public static net.minecraft.core.NonNullList<ItemStack> getRemainingItems(Recipe recipe, Container container) {
-        return recipe.getRemainingItems(BridgeHelpers.input(container));
+        return recipe.getRemainingItems(BridgeHelpers.input(recipe, container));
     }
 
     public static Optional getRecipeFor(RecipeManager manager, RecipeType type, Container container, Level level) {
-        Optional<RecipeHolder> found = manager.getRecipeFor(type, BridgeHelpers.input(container), level);
+        Optional<RecipeHolder> found = manager.getRecipeFor(type, BridgeHelpers.input(type, container), level);
         return found.map(RecipeHolder::value);
     }
 
     public static List getRecipesFor(RecipeManager manager, RecipeType type, Container container, Level level) {
-        List<RecipeHolder> found = manager.getRecipesFor(type, BridgeHelpers.input(container), level);
+        List<RecipeHolder> found = manager.getRecipesFor(type, BridgeHelpers.input(type, container), level);
         return found.stream().map(RecipeHolder::value).toList();
     }
 
