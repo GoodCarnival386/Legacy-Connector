@@ -71,4 +71,17 @@ public final class LegacyBlocks {
     public static Optional<LegacyVersion> tileVersion(BlockEntity blockEntity) {
         return Convert.tileVersion(blockEntity);
     }
+
+    /**
+     * Legacy code of {@code version}'s platform reads the world's {@code from} state as {@code to} (added in API 0.5): its block and metadata
+     * (1.2.5 to 1.7.10) or its {@code IBlockState} (1.12.2) are those of {@code to}. Writes are not changed, and modern code sees the
+     * real state. Use it when two blocks are one thing for legacy code, for example the same mod's block in two legacy versions: the other
+     * version's block then counts as the mod's own in its multiblock and placement checks. The first pairing of a state wins; a state is
+     * never mapped twice (no chains). Beta 1.7.3 and Forge 1.20.1 read the modern state directly: the call does nothing for them. Call it
+     * before the world loads (from {@link LegacyPhase#REGISTERED} on); it is read on every legacy block read, on any thread.
+     */
+    public static void readAs(net.minecraft.world.level.block.state.BlockState from, net.minecraft.world.level.block.state.BlockState to,
+            LegacyVersion version) {
+        org.kylepitcock.legacyconnector.api.internal.BlockReadAs.put(from, to, version);
+    }
 }

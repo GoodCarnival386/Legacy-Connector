@@ -29,7 +29,8 @@ jar. Addons are ordinary NeoForge mods that compile against the API and the NeoF
   `LegacyCapabilities.INVENTORY_ITEMS_B173`, Beta support in the conversions and numeric id lookups). API 0.4 adds the read-only ore dictionary view
   (`LegacyOreDictionary`), the tool material data (`LegacyToolMaterials`) and inter-mod messages (`LegacyAddon.onLegacyInterMod`, `LegacyImc`,
   `LegacyInterModEvent`, the new phase `LegacyPhase.INTER_MOD`, which sits between `DISCOVERED` and `REGISTERED`: an addon that switches over all phases
-  must handle it).
+  must handle it). API 0.5 adds changes to the translated legacy recipes (`LegacyRecipes.sameThing`, `resultAs`) and block states that legacy code
+  reads as another state (`LegacyBlocks.readAs`).
 
 ## Getting the API
 
@@ -124,7 +125,7 @@ Use REGISTERED only when the legacy mod must see your data before its own loadCo
 
 | Class | Purpose |
 | --- | --- |
-| `LegacyApi` | `mods()`, `mods(version)`, `failedMods()`, `mod(id)`, `isLoaded(id)`, `hasLegacyMods()`, `phase()`, `runWhen(phase, action)`, `classOf(modId, className)`, `versionOf(object)`, `versionOfNamespace(ns)`, `API_VERSION` ("0.4") |
+| `LegacyApi` | `mods()`, `mods(version)`, `failedMods()`, `mod(id)`, `isLoaded(id)`, `hasLegacyMods()`, `phase()`, `runWhen(phase, action)`, `classOf(modId, className)`, `versionOf(object)`, `versionOfNamespace(ns)`, `API_VERSION` ("0.5") |
 | `LegacyMod` | `id()`, `legacyId()`, `name()`, `version()`, `minecraftVersion()`, `failed()`, `failureMessage()`, `classLoader()`, `classOf(name)`, `instance()`, `file()`, `missingDependencies()`, `failedPhase()` |
 | `LegacyVersion` | `V1_4_7`, `V1_5_2`, `V1_6_4`, `V1_7_10`, `V1_12_2`, `VB1_7_3` (id `b1.7.3`), `V1_20_1`, `V1_2_5` (alpha, on by default; declared last); `id()`, `family()` (1.2.5 and 1.4.7 to 1.6.4 share the 1.7.10 shim), `usesNumericIds()`, `isInPlace()` (1.20.1), `isBeta()` |
 | `LegacyPhase` | `NOT_STARTED`, `DISCOVERED`, `INTER_MOD` (0.4), `REGISTERED`, `LOAD_COMPLETE` |
@@ -140,6 +141,7 @@ Use REGISTERED only when the legacy mod must see your data before its own loadCo
 | `LegacyOreDictionary` | read-only ore dictionary view (0.4): `names(version)`, `stacks(oreName, version)`, `namesOf(ItemStack)`, `iconOf(ItemStack)` |
 | `LegacyToolMaterials` | `of(version)` -> `Material(name, harvestLevel, uses, efficiency, damage, enchantability, repairItem)` (0.4) |
 | `LegacyImc` | `send(targetLegacyModId, key, String | CompoundTag | ItemStack)` -> boolean (0.4); handed to `onLegacyInterMod` |
+| `LegacyRecipes` | `sameThing(tag, items)`, `resultAs(from, to)`: changes to the translated legacy recipes of the generated data pack (0.5) |
 | `LegacySupport` | the support matrix as data: `of(Feature, LegacyVersion)` -> `Support(level, note)` with `Level` `WORKS` / `LIMITED` / `NO_OP` / `NOT_APPLICABLE` (added in 0.3) |
 | `event.*` | `LegacyModsDiscoveredEvent`, `LegacyRegistrationFinishedEvent`, `LegacyLoadCompleteEvent`, `LegacyModFailedEvent` (mod, phase, message, missing dependencies), `LegacyInterModEvent` (0.4, `imc()`) |
 
@@ -217,6 +219,22 @@ for (LegacyToolMaterials.Material m : LegacyToolMaterials.of(LegacyVersion.V1_7_
   is `"legacyconnector"`. Targets are legacy mod ids as declared or their NeoForge ids; a Forge 1.20.1 mod gets a NeoForge `InterModComms` message. `send` answers false for
   an unknown or failed target, for Beta (no IMC), and after the phase ended; `LegacyImc` is only valid during the phase. Without legacy mods the phase
   is not entered (like the others).
+
+### Translated recipes and block read-as (API 0.5)
+
+```java
+// items that stand for one another in translated legacy recipes: an ingredient naming one of them by item takes the tag (written with all of them)
+LegacyRecipes.sameThing(ResourceLocation.parse("myaddon:same/sapling/rubber"), List.of(legacySapling, otherModSapling));
+// translated legacy recipes that make `from` make `to` instead (count kept, components dropped)
+LegacyRecipes.resultAs(olderItem, newerItem);
+// legacy code of the 1.7.10 platform reads the world's `from` state as `to` (writes and modern code are unchanged)
+LegacyBlocks.readAs(otherVersionBlock.defaultBlockState(), ownBlock.defaultBlockState(), LegacyVersion.V1_7_10);
+```
+
+The recipe changes apply only to the recipes the layer translated from legacy mods (its bottom data pack), never to modern mods', vanilla's or the
+legacy mods' own machine recipes. Declare them up to `LOAD_COMPLETE`; they are applied each time the pack is written (world load, `/reload`).
+`readAs` is read on every legacy block read: pair states before the world loads. It covers the 1.7.10 platform (1.2.5 to 1.7.10, as block and
+metadata) and the 1.12.2 platform (as `IBlockState`); Beta 1.7.3 and Forge 1.20.1 read the modern state directly.
 
 ### Capabilities
 
@@ -324,6 +342,8 @@ to rewrite this block).
 | `LegacyOreDictionary.iconOf` (API 0.4) | yes (`setTextureName`) | yes (`setTextureName`) | yes (`setTextureName`) | yes (`setTextureName`) | no-op (textures are named in model files) | n.a. (Beta has no ore dictionary) | n.a. (item tags, no ore dictionary) | yes (`setTextureName`) |
 | `LegacyToolMaterials.of` (API 0.4) | yes (the 1.7.10 enum) | yes (the 1.7.10 enum) | yes (the 1.7.10 enum) | yes (incl. `EnumHelper` additions) | yes (incl. additions) | n.a. (a fixed vanilla enum) | n.a. (native `Tier`) | yes (the 1.7.10 enum) |
 | `LegacyAddon.onLegacyInterMod` / `LegacyImc` / `LegacyPhase.INTER_MOD` (API 0.4) | yes | yes | yes | yes | yes | n.a. (Beta has no inter-mod messages) | limited (sent through NeoForge `InterModComms`) | yes |
+| `LegacyRecipes.sameThing` / `resultAs` (API 0.5) | yes | yes | yes | yes | yes | yes | n.a. (the mods' own data packs are not rewritten) | yes |
+| `LegacyBlocks.readAs` (API 0.5) | yes (block and metadata) | yes (block and metadata) | yes (block and metadata) | yes (block and metadata) | yes (`IBlockState`) | n.a. (Beta reads the modern state through its numeric ids) | n.a. (the mods read the modern state itself) | yes (block and metadata) |
 
 <!-- support-matrix:end -->
 

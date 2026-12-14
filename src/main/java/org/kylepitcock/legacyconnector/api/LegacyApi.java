@@ -16,7 +16,7 @@ import org.kylepitcock.legacyconnector.api.internal.VersionLookup;
  */
 public final class LegacyApi {
     /** Version of this API ({@code major.minor}); incremented in the minor part for additions, the major part for breaking changes. */
-    public static final String API_VERSION = "0.4";
+    public static final String API_VERSION = "0.5";
 
     private LegacyApi() {}
 

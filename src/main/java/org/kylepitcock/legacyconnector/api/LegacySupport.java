@@ -64,7 +64,9 @@ public final class LegacySupport {
         ORE_DICTIONARY_VIEW("`LegacyOreDictionary.names` / `stacks` / `namesOf` (API 0.4)"),
         ORE_ICON("`LegacyOreDictionary.iconOf` (API 0.4)"),
         TOOL_MATERIALS("`LegacyToolMaterials.of` (API 0.4)"),
-        INTER_MOD_MESSAGES("`LegacyAddon.onLegacyInterMod` / `LegacyImc` / `LegacyPhase.INTER_MOD` (API 0.4)");
+        INTER_MOD_MESSAGES("`LegacyAddon.onLegacyInterMod` / `LegacyImc` / `LegacyPhase.INTER_MOD` (API 0.4)"),
+        RECIPE_CHANGES("`LegacyRecipes.sameThing` / `resultAs` (API 0.5)"),
+        BLOCK_READ_AS("`LegacyBlocks.readAs` (API 0.5)");
 
         private final String label;
 
@@ -153,6 +155,9 @@ public final class LegacySupport {
         row(Feature.TOOL_MATERIALS, w("the 1.7.10 enum"), w("the 1.7.10 enum"), w("the 1.7.10 enum"), w("incl. `EnumHelper` additions"), w("incl. additions"),
                 na("a fixed vanilla enum"), na("native `Tier`"));
         row(Feature.INTER_MOD_MESSAGES, w(), w(), w(), w(), w(), na("Beta has no inter-mod messages"), l("sent through NeoForge `InterModComms`"));
+        row(Feature.RECIPE_CHANGES, w(), w(), w(), w(), w(), w(), na("the mods' own data packs are not rewritten"));
+        row(Feature.BLOCK_READ_AS, w("block and metadata"), w("block and metadata"), w("block and metadata"), w("block and metadata"), w("`IBlockState`"),
+                na("Beta reads the modern state through its numeric ids"), na("the mods read the modern state itself"));
     }
 
     /** The answer for one feature and version. */
