@@ -216,6 +216,51 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         return null;
     }
 
+    /**
+     * A jar of the Forge era that is, or nests under {@code META-INF/jarjar/}, an FML language provider ({@code FMLModType: LANGPROVIDER}: Forge's Kotlin for
+     * Forge 4.x, Scala providers). NeoForge 1.21.1's FML has no such type and stops the launch on it. A jar with {@code neoforge.mods.toml} is not taken.
+     */
+    static boolean forgeLanguageProvider(Path archive) {
+        try (ZipFile zip = new ZipFile(archive.toFile())) {
+            if (zip.getEntry("META-INF/neoforge.mods.toml") != null) return false;
+            for (var en = zip.entries(); en.hasMoreElements(); ) {
+                ZipEntry e = en.nextElement();
+                String n = e.getName();
+                if (n.equals("META-INF/MANIFEST.MF")) {
+                    try (InputStream in = zip.getInputStream(e)) {
+                        if (langProviderManifest(in.readAllBytes())) return true;
+                    }
+                } else if (n.startsWith("META-INF/jarjar/") && n.endsWith(".jar")) {
+                    try (InputStream in = zip.getInputStream(e)) {
+                        if (nestedLanguageProvider(in.readAllBytes(), 1)) return true;
+                    }
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
+        return false;
+    }
+
+    private static boolean nestedLanguageProvider(byte[] data, int depth) {
+        if (depth > 3) return false;
+        try (java.util.zip.ZipInputStream zin = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(data))) {
+            for (ZipEntry e = zin.getNextEntry(); e != null; e = zin.getNextEntry()) {
+                String n = e.getName();
+                if (n.equals("META-INF/MANIFEST.MF") && langProviderManifest(zin.readAllBytes())) return true;
+                if (n.startsWith("META-INF/jarjar/") && n.endsWith(".jar") && nestedLanguageProvider(zin.readAllBytes(), depth + 1)) return true;
+            }
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
+        return false;
+    }
+
+    private static boolean langProviderManifest(byte[] manifest) throws IOException {
+        String type = new java.util.jar.Manifest(new java.io.ByteArrayInputStream(manifest)).getMainAttributes().getValue("FMLModType");
+        return type != null && type.strip().equalsIgnoreCase("LANGPROVIDER");
+    }
+
     private static boolean nativeModArchive(Path archive) {
         try (ZipFile zip = new ZipFile(archive.toFile())) {
             return zip.getEntry("META-INF/neoforge.mods.toml") != null
@@ -432,6 +477,16 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                                     unwrappedDir = unwrapped[1];
                                 }
                             }
+                            if (packaged == null && forgeLanguageProvider(p)) {
+                                // NeoForge 1.21.1's FML has no LANGPROVIDER type: located by NeoForge, such a jar (or one nested in it) stops the whole launch.
+                                // Claimed, not moved: FML already holds the file open at this point, so a move fails on Windows.
+                                context.addLocated(p);
+                                LOG.warn("Legacy Connector: {} is a Forge language provider (FMLModType LANGPROVIDER), which NeoForge 1.21.1 cannot load; it is not loaded."
+                                        + " Mods that need it use its NeoForge 1.21.1 build when that is installed.", p.getFileName());
+                                notSupportedNotes.add(p.getFileName() + ": Forge language provider (FMLModType LANGPROVIDER); NeoForge 1.21.1 cannot load it, so it is not loaded."
+                                        + " Install its NeoForge 1.21.1 build for the mods that need it");
+                                continue;
+                            }
                             LegacyJar jar = inspectPrefetched(packaged != null ? packaged : p);
                             if (jar != null && !Mc125Jars.enabled() && jar.sourceVersion != LegacyVersion.V1_2_5 && dir.getFileName().toString().equals(Mc125Jars.FOLDER)) {
                                 // mods/1.2.5 holds 1.2.5 jars only: with the experiment off they are reported, never half-loaded
@@ -604,6 +659,18 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2"), modsDir.resolve(Mc1112Jars.FOLDER)), LOADER_DIGEST, libraryKeep);
             LIBRARY_SKIPS.putAll(libraries.unsupported());
             if (forge1201Enabled(modsDir)) LIBRARY_SKIPS.putAll(NativeLibraries1201.dependentsOfRefused(legacy, LibraryBridges.installedModernIds()));
+            if (forge1201Enabled(modsDir)) {
+                // NeoForge stops the whole launch on a missing language loader or a missing mandatory dependency: such 1.20.1 jars are left out instead
+                LIBRARY_SKIPS.putAll(Forge1201Holdbacks.missingLanguage(legacy, nativeJars(modsDir)));
+                Set<String> nativePresent = new HashSet<>(LibraryBridges.installedModernIds());
+                for (LibraryBridges.Bridge b : bridges) if (b.legacyModId() != null) nativePresent.add(b.legacyModId().toLowerCase(java.util.Locale.ROOT));
+                Path nestedScan = gameDir.resolve(".legacyconnector").resolve("nested-mod-scan");
+                Map<LegacyJar, String> unmet = Forge1201Holdbacks.unmetRequired(legacy,
+                        j -> skipReason(j) == null && LibraryBridges.replacing(j, bridges) == null && LibraryBridges.obsoleteReason(j) == null,
+                        nativePresent, j -> nestedForge1201ModIds(j, nestedScan), "CLIENT".equals(side()));
+                LIBRARY_SKIPS.putAll(unmet);
+                for (Map.Entry<LegacyJar, String> e : unmet.entrySet()) LOG.warn("Legacy Connector: {} {}", e.getKey().fileName(), e.getValue());
+            }
             // b1.7.3 mods released as a client and a server build: the build for this side loads
             LIBRARY_SKIPS.putAll(BetaJars.selectBuilds(legacy, side()));
             // Minecraft 1.2.5 mods (opt-in) come the same way

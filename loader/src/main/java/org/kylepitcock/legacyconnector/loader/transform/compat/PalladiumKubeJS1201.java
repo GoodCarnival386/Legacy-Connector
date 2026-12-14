@@ -27,6 +27,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  * KubeJS 7 while keeping optional KubeJS linkage behind the runtime bridge.
  */
 public final class PalladiumKubeJS1201 {
+    private static final String PALLADIUM_PACKAGE = "net/threetag/palladium/";
     public static final String PLUGIN = "net/threetag/palladium/compat/kubejs/PalladiumKubeJSPlugin";
     public static final String SCRIPT_MANAGER_MIXIN = "net/threetag/palladium/mixin/ScriptManagerMixin";
     public static final String SCRIPT_FILE_INFO_MIXIN = "net/threetag/palladium/mixin/ScriptFileInfoMixin";
@@ -73,6 +74,9 @@ public final class PalladiumKubeJS1201 {
             "Ldev/latvian/mods/kubejs/registry/RegistryInfo;";
 
     public static int apply(ClassNode node) {
+        // Palladium's own classes only: this runs over every 1.20.1 jar, and KubeJS 6 itself (with its add-ons) also uses EventJS. Rewritten to the
+        // KubeJS 7 interfaces, a translated KubeJS 6 failed to load ("KubeLevelEvent can not implement KubeEvent, because it is not an interface")
+        if (node.name == null || !node.name.startsWith(PALLADIUM_PACKAGE)) return 0;
         int builderApiChanges = rewriteLegacyBuilderApi(node);
         int eventApiChanges = rewriteLegacyEventApi(node);
         if (PLUGIN.equals(node.name)) {

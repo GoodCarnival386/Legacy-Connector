@@ -577,6 +577,12 @@ public final class LegacyJarInspector {
     private static final java.util.regex.Pattern RANGE = java.util.regex.Pattern.compile("([\\[(])\\s*([^,\\])\\s]*)\\s*(?:(,)\\s*([^,\\])\\s]*)\\s*)?([\\])])");
 
     /** Maven version range ({@code [1.20,1.21)}, {@code [1.20.1]}, {@code (,1.21)}, several joined by commas) contains {@code version}. */
+    /** A {@code versionRange} that names no version: {@code "*"}, empty, or text that is neither a Maven range nor a bare version. */
+    static boolean namesNoVersion(String spec) {
+        String s = spec.strip();
+        return !RANGE.matcher(s).find() && !s.matches("\\d+(\\.\\d+)*");
+    }
+
     static boolean rangeContains(String spec, int[] version) {
         var m = RANGE.matcher(spec);
         boolean any = false;
@@ -641,6 +647,12 @@ public final class LegacyJarInspector {
         String mc = dependencyRange(text, "minecraft");
         // a range left as the build's placeholder (${minecraft_version_range}: the jar was built without expanding it) declares nothing
         if (mc != null && mc.contains("${")) mc = null;
+        // "*", an empty range, a build placeholder or no Maven range at all ("1.19,1.20.1,"): it names no version, so the Forge range and the jar decide.
+        // A mods.toml that depends on neoforge instead (NeoForge 20.2 to 20.4, Minecraft 1.20.2+) is not taken on that basis.
+        if (mc != null && namesNoVersion(mc)) {
+            if (dependencyRange(text, "neoforge") != null) return null;
+            mc = null;
+        }
         if (mc != null) return rangeContains(mc, new int[] {1, 20, 1}) ? "mods.toml depends on minecraft " + mc : null;
         int forge = lowerBoundMajor(dependencyRange(text, "forge"));
         if (forge < 0) {
