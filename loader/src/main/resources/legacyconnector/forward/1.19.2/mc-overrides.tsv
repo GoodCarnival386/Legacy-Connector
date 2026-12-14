@@ -5,3 +5,7 @@
 # A widget's own render becomes its renderButton (bridged to renderWidget in mc-bridges.tsv); a widget declaring both keeps its renderButton body as
 # the drawing its render body calls (Mc1201Migration.migrateWidgetRenderPair).
 net/minecraft/client/gui/components/AbstractWidget	render	(Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V	renderButton
+
+# stage 2 (entities): Entity.positionRider(Entity) is final since 1.20 and calls positionRider(Entity, MoveFunction); a 1.19.2 vehicle's own
+# positionRider(Entity) becomes positionRider$1192 (bridged from the two-argument method in mc-bridges.tsv, its super calls in mc-calls.tsv)
+net/minecraft/world/entity/Entity	positionRider	(Lnet/minecraft/world/entity/Entity;)V	positionRider$1192

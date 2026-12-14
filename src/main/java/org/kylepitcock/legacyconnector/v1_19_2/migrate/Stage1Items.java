@@ -27,4 +27,9 @@ public final class Stage1Items {
         if (a.isEmpty() || b.isEmpty()) return false;
         return Objects.equals(a.getComponentsPatch(), b.getComponentsPatch());
     }
+
+    /** {@code new MenuType<>(supplier)}: 1.19.3 added the feature flags a menu type needs; a 1.19.2 menu was always enabled (vanilla flags). */
+    public static net.minecraft.world.flag.FeatureFlagSet menuFlags(net.minecraft.world.inventory.MenuType.MenuSupplier<?> supplier) {
+        return net.minecraft.world.flag.FeatureFlags.VANILLA_SET;
+    }
 }

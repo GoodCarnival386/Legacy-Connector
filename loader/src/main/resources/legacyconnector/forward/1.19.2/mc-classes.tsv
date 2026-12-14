@@ -45,6 +45,9 @@ net/minecraft/world/level/storage/loot/LootContext$Builder	org/kylepitcock/legac
 net/minecraft/world/level/storage/loot/LootTables	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData	hand
 net/minecraft/world/level/storage/loot/predicates/AlternativeLootItemCondition	net/minecraft/world/level/storage/loot/predicates/AnyOfCondition	hand
 net/minecraft/world/level/storage/loot/predicates/AlternativeLootItemCondition$Builder	net/minecraft/world/level/storage/loot/predicates/AnyOfCondition$Builder	hand
+# stage 2: 1.19.3 folded the wooden and stone buttons into ButtonBlock with a block set; stand-ins keep the 1.19.2 constructors and behaviour
+net/minecraft/world/level/block/WoodButtonBlock	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyWoodButtonBlock1192	hand
+net/minecraft/world/level/block/StoneButtonBlock	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyStoneButtonBlock1192	hand
 # stage 3 (client) hand rows
 # GuiComponent (removed in 1.19.4/1.20): a stand-in with the same members, drawing through GuiGraphics (Gui1192); classes that extended it through a
 # surviving subclass (Screen, AbstractWidget, Gui...) are covered by the mc-calls.tsv fan-out rows

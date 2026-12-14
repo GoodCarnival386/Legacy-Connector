@@ -27,6 +27,11 @@ import org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyArmorMaterial;
 public final class Entities1192 {
     private Entities1192() {}
 
+    /** {@code super.positionRider(passenger)} of a 1.19.2 vehicle: the move the final {@code Entity.positionRider(Entity)} passes (forward/1.19.2/mc-calls.tsv). */
+    public static net.minecraft.world.entity.Entity.MoveFunction setPosMove(net.minecraft.world.entity.Entity passenger) {
+        return net.minecraft.world.entity.Entity::setPos;
+    }
+
     // ------------------------------------------------------------------ armor: slot <-> type
 
     /** The armor type of a 1.19.2 slot (a slot that is no armor slot, as some mods pass, counts as the chest plate). */

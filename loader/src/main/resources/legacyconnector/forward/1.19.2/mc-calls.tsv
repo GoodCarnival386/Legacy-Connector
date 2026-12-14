@@ -56,7 +56,17 @@ net/minecraft/world/level/block/entity/JukeboxBlockEntity	setRecordWithoutPlayin
 net/minecraft/commands/CommandSourceStack	sendSuccess	(Lnet/minecraft/network/chat/Component;Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Commands	sendSuccess	-
 net/minecraft/server/network/ServerGamePacketListenerImpl	isAcceptingMessages	()Lnet/minecraft/network/Connection;	=	getConnection	-
 net/minecraft/server/network/ServerGamePacketListenerImpl	$get$connection	()Lnet/minecraft/network/Connection;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Commands	connection	-
-
+# 1.19.3 gave doors, trapdoors, buttons, plates and fence gates a block set or wood type (Blocks1192: what the 1.19.2 block behaved like)
+net/minecraft/world/level/block/DoorBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Blocks1192.oakSet@0,0	(Lnet/minecraft/world/level/block/state/properties/BlockSetType;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
+net/minecraft/world/level/block/TrapDoorBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Blocks1192.oakSet@0,0	(Lnet/minecraft/world/level/block/state/properties/BlockSetType;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
+net/minecraft/world/level/block/FenceGateBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Blocks1192.oakWood@0,0	(Lnet/minecraft/world/level/block/state/properties/WoodType;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
+net/minecraft/world/level/block/ButtonBlock	<init>	(ZLnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Blocks1192.buttonSet@0,org/kylepitcock/legacyconnector/v1_19_2/migrate/Blocks1192.buttonTicks@0,1	(Lnet/minecraft/world/level/block/state/properties/BlockSetType;ILnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
+net/minecraft/world/level/block/PressurePlateBlock	<init>	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySensitivity;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Blocks1192.plateSet@0,1	(Lnet/minecraft/world/level/block/state/properties/BlockSetType;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
+net/minecraft/world/level/block/state/properties/WoodType	create	(Ljava/lang/String;)Lnet/minecraft/world/level/block/state/properties/WoodType;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Blocks1192	createWoodType
+# FML: 1.20 dropped the name argument of getOrCreateGameRelativePath (it only went to the log)
+net/neoforged/fml/loading/FMLPaths	getOrCreateGameRelativePath	(Ljava/nio/file/Path;Ljava/lang/String;)Ljava/nio/file/Path;	=pop	getOrCreateGameRelativePath	(Ljava/nio/file/Path;)Ljava/nio/file/Path;
+# menus: 1.19.3 gave MenuType a FeatureFlagSet (a 1.19.2 menu type was always enabled)
+net/minecraft/world/inventory/MenuType	<init>	(Lnet/minecraft/world/inventory/MenuType$MenuSupplier;)V	=args	0,org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Items.menuFlags@0	(Lnet/minecraft/world/inventory/MenuType$MenuSupplier;Lnet/minecraft/world/flag/FeatureFlagSet;)V
 
 # ====================================================================================================
 # stage 2: stand-ins (creative tabs, Material, com.mojang.math, damage sources, entities, loot)
@@ -339,6 +349,8 @@ net/minecraft/world/entity/item/ItemEntity	getThrower	()Ljava/util/UUID;	Entitie
 net/minecraft/world/entity/item/ItemEntity	setOwner	(Ljava/util/UUID;)V	=	setTarget
 net/minecraft/world/entity/vehicle/Boat	getBoatType	()Lnet/minecraft/world/entity/vehicle/Boat$Type;	=	getVariant
 net/minecraft/world/entity/vehicle/Boat	setType	(Lnet/minecraft/world/entity/vehicle/Boat$Type;)V	=	setVariant
+# super.positionRider(passenger) of a renamed 1.19.2 override: the two-argument super method with the plain setPos move (what the final one-argument form passes)
+net/minecraft/world/entity/Entity	positionRider$1192	(Lnet/minecraft/world/entity/Entity;)V@special	=args:positionRider	0,org/kylepitcock/legacyconnector/v1_19_2/migrate/Entities1192.setPosMove@0	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/Entity$MoveFunction;)V
 
 # ====================================================================================================
 # stage 3: client (GUI, rendering, client other)

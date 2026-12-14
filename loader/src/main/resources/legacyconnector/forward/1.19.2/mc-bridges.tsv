@@ -27,6 +27,8 @@
 net/minecraft/world/level/block/state/BlockBehaviour	getDrops	(Lnet/minecraft/world/level/block/state/BlockState;Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192;)Ljava/util/List;	getDrops	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/storage/loot/LootParams$Builder;)Ljava/util/List;	0,org/kylepitcock/legacyconnector/v1_19_2/migrate/Loot1192.wrap@1	-	-
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial	getDefenseForSlot	(Lnet/minecraft/world/entity/EquipmentSlot;)I	getDefenseForType	(Lnet/minecraft/world/item/ArmorItem$Type;)I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Entities1192.slot@0	-	-
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial	getDurabilityForSlot	(Lnet/minecraft/world/entity/EquipmentSlot;)I	getDurabilityForType	(Lnet/minecraft/world/item/ArmorItem$Type;)I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Entities1192.slot@0	-	-
+# a 1.19.2 vehicle's positionRider(Entity) (renamed positionRider$1192, mc-overrides.tsv) answers 1.21.1's positionRider(Entity, MoveFunction)
+net/minecraft/world/entity/Entity	positionRider$1192	(Lnet/minecraft/world/entity/Entity;)V	positionRider	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/Entity$MoveFunction;)V	-	-	-
 
 # ====================================================================================================
 # stage 3: client (GUI, rendering, client other)
