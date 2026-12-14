@@ -78,6 +78,8 @@ net/minecraft/network/chat/Component$Serializer	fromJson	(Ljava/lang/String;)Lne
 net/minecraft/network/chat/Component$Serializer	fromJson	(Lcom/google/gson/JsonElement;)Lnet/minecraft/network/chat/MutableComponent;	MiscCompat	fromJson	-
 net/minecraft/network/FriendlyByteBuf	readItem	()Lnet/minecraft/world/item/ItemStack;	MiscCompat	readItem	-
 net/minecraft/network/FriendlyByteBuf	writeItem	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/network/FriendlyByteBuf;	MiscCompat	writeItem	-
+net/minecraft/network/FriendlyByteBuf	writeGameProfile	(Lcom/mojang/authlib/GameProfile;)Lnet/minecraft/network/FriendlyByteBuf;	Round10Compat	writeGameProfile	-
+net/minecraft/network/FriendlyByteBuf	readGameProfile	()Lcom/mojang/authlib/GameProfile;	Round10Compat	readGameProfile	-
 net/minecraft/network/FriendlyByteBuf	writeNbt	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/network/FriendlyByteBuf;	=	writeNbt	(Lnet/minecraft/nbt/Tag;)Lnet/minecraft/network/FriendlyByteBuf;
 net/minecraft/world/item/crafting/Ingredient	fromJson	(Lcom/google/gson/JsonElement;)Lnet/minecraft/world/item/crafting/Ingredient;	MiscCompat	ingredientFromJson	-
 net/minecraft/world/item/crafting/Ingredient	toJson	()Lcom/google/gson/JsonElement;	MiscCompat	ingredientToJson	-

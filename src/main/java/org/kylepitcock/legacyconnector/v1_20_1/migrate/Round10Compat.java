@@ -117,6 +117,17 @@ public final class Round10Compat {
                 currentEntity, playerName, entityUUID, type, usesSelector);
     }
 
+    /** {@code FriendlyByteBuf.writeGameProfile(profile)} of 1.20.1: the same bytes through 1.21.1's {@code ByteBufCodecs.GAME_PROFILE} (id, name, properties). */
+    public static net.minecraft.network.FriendlyByteBuf writeGameProfile(net.minecraft.network.FriendlyByteBuf buf, com.mojang.authlib.GameProfile profile) {
+        net.minecraft.network.codec.ByteBufCodecs.GAME_PROFILE.encode(buf, profile);
+        return buf;
+    }
+
+    /** {@code FriendlyByteBuf.readGameProfile()} of 1.20.1, through {@code ByteBufCodecs.GAME_PROFILE}. */
+    public static com.mojang.authlib.GameProfile readGameProfile(net.minecraft.network.FriendlyByteBuf buf) {
+        return net.minecraft.network.codec.ByteBufCodecs.GAME_PROFILE.decode(buf);
+    }
+
     /** {@code new FilePackResources(id, file, isBuiltin)}: 1.21.1 describes the pack with a {@code PackLocationInfo} and reads the zip through a shared access. */
     public static net.minecraft.server.packs.FilePackResources newFilePack(String id, java.io.File file, boolean builtin) {
         net.minecraft.server.packs.PackLocationInfo info = new net.minecraft.server.packs.PackLocationInfo(id, net.minecraft.network.chat.Component.literal(id),
