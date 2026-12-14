@@ -647,7 +647,7 @@ def native_by_id(mid, ndir):
     cache = json.loads(cfile.read_text()) if cfile.exists() else {}
     if mid in cache:
         hit = cache[mid]
-        return (sorted(ndir.glob(hit + "__*.jar")) or [None])[-1] if hit else None
+        return native_jar(hit, ndir) if hit else None   # also a jar stored under the project id (tCkE8p2N__Placebo-...), which a slug glob misses
     cands = [mid, mid.replace("_", "-")]
     q = urllib.parse.urlencode({"query": mid.replace("_", " "), "limit": 8, "facets": json.dumps([["project_type:mod"], ["versions:1.21.1"], ["categories:neoforge"]])})
     raw = http("%s/search?%s" % (API, q))
@@ -691,6 +691,10 @@ def resolve_native_deps(native_of, lib_natives, index, ndir):
                         continue
                     nj = None if d in blocked else native_by_id(d, ndir)
                     if nj is None:
+                        if p == LIBS_KEY:   # one library's missing dependency must not stop resolving the others' (MezzConfig for JEI, owo...)
+                            print("  native library set needs %s, which has no native 1.21.1 build" % d, flush=True)
+                            blocked.add(d)
+                            continue
                         bad = d
                         break
                     nl.append(nj)
