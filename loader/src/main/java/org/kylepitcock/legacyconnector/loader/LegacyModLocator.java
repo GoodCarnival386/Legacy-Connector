@@ -476,11 +476,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                                 }
                             }
                             if (packaged == null && forgeLanguageProvider(p)) {
-                                // NeoForge 1.21.1's FML has no LANGPROVIDER type: located by NeoForge, such a jar (or one nested in it) stops the whole launch
+                                // NeoForge 1.21.1's FML has no LANGPROVIDER type: located by NeoForge, such a jar (or one nested in it) stops the whole launch.
+                                // Claimed, not moved: FML already holds the file open at this point, so a move fails on Windows.
                                 context.addLocated(p);
-                                Path moved = dir.equals(modsDir) && autoSortMods(modsDir) ? moveIntoVersionFolder(p, modsDir, LegacyVersion.V1_20_1) : null;
-                                LOG.warn("Legacy Connector: {} is a Forge language provider (FMLModType LANGPROVIDER), which NeoForge 1.21.1 cannot load; it is not loaded{}."
-                                        + " Mods that need it use its NeoForge 1.21.1 build when that is installed.", p.getFileName(), moved != null ? " (moved into mods/1.20.1/)" : "");
+                                LOG.warn("Legacy Connector: {} is a Forge language provider (FMLModType LANGPROVIDER), which NeoForge 1.21.1 cannot load; it is not loaded."
+                                        + " Mods that need it use its NeoForge 1.21.1 build when that is installed.", p.getFileName());
                                 notSupportedNotes.add(p.getFileName() + ": Forge language provider (FMLModType LANGPROVIDER); NeoForge 1.21.1 cannot load it, so it is not loaded."
                                         + " Install its NeoForge 1.21.1 build for the mods that need it");
                                 continue;
@@ -657,6 +657,18 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2"), modsDir.resolve(Mc1112Jars.FOLDER)), LOADER_DIGEST, libraryKeep);
             LIBRARY_SKIPS.putAll(libraries.unsupported());
             if (forge1201Enabled(modsDir)) LIBRARY_SKIPS.putAll(NativeLibraries1201.dependentsOfRefused(legacy, LibraryBridges.installedModernIds()));
+            if (forge1201Enabled(modsDir)) {
+                // NeoForge stops the whole launch on a missing language loader or a missing mandatory dependency: such 1.20.1 jars are left out instead
+                LIBRARY_SKIPS.putAll(Forge1201Holdbacks.missingLanguage(legacy, nativeJars(modsDir)));
+                Set<String> nativePresent = new HashSet<>(LibraryBridges.installedModernIds());
+                for (LibraryBridges.Bridge b : bridges) if (b.legacyModId() != null) nativePresent.add(b.legacyModId().toLowerCase(java.util.Locale.ROOT));
+                Path nestedScan = gameDir.resolve(".legacyconnector").resolve("nested-mod-scan");
+                Map<LegacyJar, String> unmet = Forge1201Holdbacks.unmetRequired(legacy,
+                        j -> skipReason(j) == null && LibraryBridges.replacing(j, bridges) == null && LibraryBridges.obsoleteReason(j) == null,
+                        nativePresent, j -> nestedForge1201ModIds(j, nestedScan), "CLIENT".equals(side()));
+                LIBRARY_SKIPS.putAll(unmet);
+                for (Map.Entry<LegacyJar, String> e : unmet.entrySet()) LOG.warn("Legacy Connector: {} {}", e.getKey().fileName(), e.getValue());
+            }
             // b1.7.3 mods released as a client and a server build: the build for this side loads
             LIBRARY_SKIPS.putAll(BetaJars.selectBuilds(legacy, side()));
             // Minecraft 1.2.5 mods (opt-in) come the same way

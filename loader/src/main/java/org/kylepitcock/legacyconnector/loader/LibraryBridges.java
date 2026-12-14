@@ -312,7 +312,12 @@ public final class LibraryBridges {
             for (Path p : files.filter(f -> f.toString().endsWith(".jar")).toList()) {
                 try (ZipFile zip = new ZipFile(p.toFile())) {
                     ZipEntry e = zip.getEntry("META-INF/neoforge.mods.toml");
-                    if (e == null || LegacyApiProviders.keptOut(p)) continue;
+                    if (LegacyApiProviders.keptOut(p)) continue;
+                    if (e == null) {
+                        // a native library jar without metadata of its own (Kotlin for Forge 5: its mod and language loader are nested jars)
+                        if (zip.getEntry("META-INF/mods.toml") == null) nestedModIds(zip, ids);
+                        continue;
+                    }
                     nativeJars.add(p);
                     try (InputStream in = zip.getInputStream(e)) {
                         ids.addAll(StandIns.declaredModIds(new String(in.readAllBytes(), StandardCharsets.UTF_8)));
