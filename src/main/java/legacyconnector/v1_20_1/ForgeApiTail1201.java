@@ -393,6 +393,19 @@ public final class ForgeApiTail1201 {
         return file.versionString();
     }
 
+    /**
+     * Forge 1.20.1's {@code ModFileScanData.getTargets()}: the mods of the scanned file by id (Forge mapped each to its language loader). NeoForge has no
+     * such map; mods use it to ask whether a scan belongs to a mod ({@code getTargets().get(modId) != null}, Titanium's plugin and annotation lookup), so
+     * the file's own mods answer, each with its mod info as the non-null value.
+     */
+    public static java.util.Map<String, Object> scanDataTargets(net.neoforged.neoforgespi.language.ModFileScanData data) {
+        java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
+        for (net.neoforged.neoforgespi.language.IModFileInfo file : data.getIModInfoData()) {
+            for (net.neoforged.neoforgespi.language.IModInfo mod : file.getMods()) out.putIfAbsent(mod.getModId(), mod);
+        }
+        return java.util.Collections.unmodifiableMap(out);
+    }
+
     /** {@code ModList.get().getModFileById(id)}, with the same early fallback as {@link #modListIsLoaded}. */
     public static net.neoforged.neoforgespi.language.IModFileInfo modListFileById(net.neoforged.fml.ModList list, String modId) {
         if (list != null) return list.getModFileById(modId);
