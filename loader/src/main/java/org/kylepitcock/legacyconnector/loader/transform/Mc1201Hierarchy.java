@@ -180,7 +180,10 @@ public final class Mc1201Hierarchy {
             // widget stand-ins: a mod subclass overriding render(...) (final in 1.21.1 AbstractWidget) must still be recognised as a widget (#335)
             Map.entry(MIG + "LegacyImageButton", "net/minecraft/client/gui/components/ImageButton"),
             Map.entry(MIG + "LegacyTextAndImageButton", "net/minecraft/client/gui/components/Button"),
-            Map.entry(MIG + "LegacyCheckbox", "net/minecraft/client/gui/components/AbstractButton"));
+            Map.entry(MIG + "LegacyCheckbox", "net/minecraft/client/gui/components/AbstractButton"),
+            // 1.19.2 (forward stage C): GuiComponent, which 1.19.3 to 1.20 removed, and Button.OnTooltip; nothing above them has call rules
+            Map.entry("org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyGuiComponent", "java/lang/Object"),
+            Map.entry("org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyButtonOnTooltip", "java/lang/Object"));
 
     /** True for a class of the jar being translated, of another translated jar of the set, or of Minecraft/NeoForge. */
     public boolean knows(String name) {
