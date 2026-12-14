@@ -103,4 +103,18 @@ public final class Misc1182 {
     public static net.minecraft.world.entity.ai.village.poi.PoiType poiType(String name, java.util.Set states, int maxTickets, java.util.function.Predicate predicate, int validRange) {
         return new net.minecraft.world.entity.ai.village.poi.PoiType(states, maxTickets, validRange);
     }
+
+    /** {@link #writeRegistryId(net.minecraft.network.FriendlyByteBuf, Object)} called through Forge's buffer extension interface. */
+    public static void writeRegistryId(net.neoforged.neoforge.common.extensions.IFriendlyByteBufExtension buf, Object entry) {
+        writeRegistryId((net.minecraft.network.FriendlyByteBuf) buf, entry);
+    }
+
+    /**
+     * Forge 1.18.2's {@code ResourcePackLoader.getPackFor(modId)}: the mod's own resources as a pack (NeoForge answers a resources supplier). The pack
+     * is Forge's path pack type over the mod file's root, the one {@code createPackForMod} gives.
+     */
+    public static java.util.Optional<legacyconnector.v1_20_1.net.minecraftforge.resource.PathPackResources> getPackFor(String modId) {
+        var file = net.neoforged.fml.ModList.get().getModFileById(modId);
+        return file == null ? java.util.Optional.empty() : java.util.Optional.of(legacyconnector.v1_20_1.ForgeApi1201.createPackForMod(file));
+    }
 }

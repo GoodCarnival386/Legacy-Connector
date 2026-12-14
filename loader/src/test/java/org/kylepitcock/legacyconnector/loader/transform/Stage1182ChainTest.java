@@ -433,4 +433,20 @@ class Stage1182ChainTest {
                 + m + "ArgumentSerializer1182;)V"));
         org.junit.jupiter.api.Assertions.assertNotNull(t.calls.get("net/minecraft/network/FriendlyByteBuf.writeRegistryId(Ljava/lang/Object;)V"));
     }
+
+    /** Run 9 causes: resource packs (Forge 40 and the 1.19.3 PackResources change), registries by class, the registerSimple invoker, buffer extension. */
+    @Test
+    void packsRegistriesAndBufferExtensionLink() {
+        Mc1201Tables t = Mc1201Tables.forSource("1.18.2");
+        org.junit.jupiter.api.Assertions.assertNotNull(t.calls.get("net/neoforged/neoforge/resource/ResourcePackLoader.getPackFor(Ljava/lang/String;)Ljava/util/Optional;"));
+        String id = "(Lnet/minecraft/server/packs/PackType;Lnet/minecraft/resources/ResourceLocation;)";
+        org.junit.jupiter.api.Assertions.assertNotNull(t.calls.get("net/minecraft/server/packs/PackResources.hasResource" + id + "Z"));
+        org.junit.jupiter.api.Assertions.assertNotNull(t.calls.get("net/minecraft/server/packs/PackResources.getResource" + id + "Ljava/io/InputStream;"));
+        String reg = "legacyconnector/v1_20_1/net/minecraftforge/registries/";
+        org.junit.jupiter.api.Assertions.assertNotNull(t.calls.get(reg + "RegistryManager.getRegistry(Ljava/lang/Class;)L" + reg + "IForgeRegistry;"));
+        org.junit.jupiter.api.Assertions.assertNotNull(t.calls.get("net/minecraft/core/Registry.registerSimple(Lnet/minecraft/resources/ResourceKey;Lcom/mojang/serialization/Lifecycle;"
+                + "Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/RegistryBootstrap1192;)Lnet/minecraft/core/Registry;"));
+        org.junit.jupiter.api.Assertions.assertNotNull(t.calls.get("net/neoforged/neoforge/common/extensions/IFriendlyByteBufExtension.writeRegistryId(Ljava/lang/Object;)V"));
+        assertEquals("net/minecraftforge/resource/PathPackResources", Forge1201Transformer.forgeClasses("1.18.2").get("net/minecraftforge/resource/PathResourcePack"));
+    }
 }

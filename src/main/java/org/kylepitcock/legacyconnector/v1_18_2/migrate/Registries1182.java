@@ -44,6 +44,20 @@ public final class Registries1182 {
         return net.neoforged.neoforge.registries.DeferredHolder.create(key, name);
     }
 
+    /** Minecraft 1.18.2's {@code Registry.registerSimple(key, lifecycle, bootstrap)} (private; mods reach it through invoker mixins): 1.19.2's form, which had no lifecycle. */
+    public static <T> net.minecraft.core.Registry<T> registerSimple(ResourceKey<? extends net.minecraft.core.Registry<T>> key, com.mojang.serialization.Lifecycle lifecycle,
+            org.kylepitcock.legacyconnector.v1_19_2.migrate.RegistryBootstrap1192<T> bootstrap) {
+        return org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.registerSimple(key, bootstrap);
+    }
+
+    /** Forge 1.18.2's {@code RegistryManager.getRegistry(Class)}: the registry of that entry class, or null when there is none (as Forge answered). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static legacyconnector.v1_20_1.net.minecraftforge.registries.IForgeRegistry managerRegistry(
+            legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryManager manager, Class<?> type) {
+        ResourceKey key = keyOf(type);
+        return key == null ? null : manager.getRegistry(key);
+    }
+
     /** The registry whose entries are {@code type}: exactly that class first, then the closest registered super class. */
     static ResourceKey<? extends Registry<?>> keyOf(Class<?> type) {
         ResourceKey<? extends Registry<?>> made = MADE.get(type);

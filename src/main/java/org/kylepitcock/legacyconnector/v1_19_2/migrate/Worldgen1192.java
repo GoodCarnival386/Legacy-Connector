@@ -69,9 +69,14 @@ public final class Worldgen1192 {
         };
     }
 
-    /** {@code new BiomeGenerationSettings.Builder()}: the 1.19.2 builder had no lookups; the same object, with empty ones, still takes holders. */
+    /**
+     * {@code new BiomeGenerationSettings.Builder()}: the 1.19.2 builder had no lookups. It still takes holders, and the vanilla helpers a mod's
+     * biome calls ({@code BiomeDefaultFeatures.addDripstone}, which name vanilla features by key since 1.19.3) get references by key from the
+     * built-in registry stand-ins, written by id when the biome becomes data ({@link BuiltinRegistries1192#referenceLookup}).
+     */
     public static BiomeGenerationSettings.Builder newGenerationBuilder() {
-        return new BiomeGenerationSettings.Builder(none(), none());
+        return new BiomeGenerationSettings.Builder(BuiltinRegistries1192.referenceLookup(net.minecraft.core.registries.Registries.PLACED_FEATURE),
+                BuiltinRegistries1192.referenceLookup(net.minecraft.core.registries.Registries.CONFIGURED_CARVER));
     }
 
     /** {@code Builder.addFeature(Decoration, Holder)} returning the builder (the inherited method now returns the plain builder type). */
