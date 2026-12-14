@@ -384,6 +384,16 @@ final class Mixin1201 {
         if (name == null) return false;
         String helperOwner = "org/kylepitcock/legacyconnector/v1_20_1/migrate/MiscCompat";
         String helper = REMOVED_STATIC_MEMBERS.get(target + "." + name);
+        if (helper == null && invoker && tables != null && name.equals("<init>")) {
+            // a constructor invoker ({@code @Invoker("<init>") static WoodType create(String)}) of a constructor 1.21.1 lacks: the constructor row's factory
+            String ctor = m.desc.substring(0, m.desc.indexOf(')') + 1) + "V";
+            Mc1201Tables.Call rule = tables.calls.get(target + ".<init>" + ctor);
+            McMembers1201.Members host = McMembers1201.get(target);
+            if (rule == null || rule.helper().startsWith("=") || rule.helperDesc() != null && !rule.helperDesc().equals(m.desc)
+                    || !("L" + target + ";").equals(Type.getReturnType(m.desc).getDescriptor()) || host == null || host.methods().contains("<init>" + ctor)) return false;
+            helperOwner = rule.helper().contains("/") ? rule.helper() : Mc1201Tables.HELPER_PACKAGE + rule.helper();
+            helper = rule.helperName();
+        }
         if (helper == null && invoker && tables != null) {
             Mc1201Tables.Call rule = tables.calls.get(target + "." + name + m.desc);
             if (rule == null || rule.helper().startsWith("=") || rule.helperDesc() != null && !rule.helperDesc().equals(m.desc)) return false;

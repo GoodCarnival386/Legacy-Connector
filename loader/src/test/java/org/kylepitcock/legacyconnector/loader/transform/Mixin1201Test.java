@@ -212,6 +212,34 @@ class Mixin1201Test implements Opcodes {
     }
 
     @Test
+    void staticConstructorInvokerOfAConstructorThe121ClassLacksCallsTheRowFactory() {
+        String wood = "net/minecraft/world/level/block/state/properties/WoodType";
+        ClassNode n = mixin("m/WoodTypeAccess", wood);
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode create = new MethodNode(ACC_PUBLIC | ACC_STATIC, "mod_create", "(Ljava/lang/String;)L" + wood + ";", null, null);
+        create.visitTypeInsn(NEW, "java/lang/AssertionError");
+        create.visitInsn(DUP);
+        create.visitMethodInsn(INVOKESPECIAL, "java/lang/AssertionError", "<init>", "()V", false);
+        create.visitInsn(ATHROW);
+        create.visitMaxs(2, 1);
+        AnnotationNode inv = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Invoker;");
+        inv.values = new ArrayList<>(List.of("value", "<init>"));
+        create.invisibleAnnotations = new ArrayList<>(List.of(inv));
+        n.methods.add(create);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.19.2"), st);
+
+        boolean factory = false;
+        for (var in : create.instructions) {
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.getOpcode() == INVOKESTATIC && mi.name.equals("createWoodType")
+                    && mi.owner.equals("org/kylepitcock/legacyconnector/v1_19_2/migrate/Blocks1192")) factory = true;
+        }
+        assertTrue(factory, "the invoker calls the constructor row's factory: " + st.standIns);
+        assertTrue(create.invisibleAnnotations.isEmpty(), "the invoker annotation goes");
+    }
+
+    @Test
     void invokerAndAccessorSelectorsAreRemappedInsideMethodAnnotations() {
         ClassNode n = mixin("m/InvokerMixin", "net/minecraft/world/entity/Entity");
         MethodNode invoker = new MethodNode(ACC_PUBLIC, "invokeTick", "()V", null, null);

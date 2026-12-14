@@ -19,7 +19,7 @@ net/minecraft/client/gui/font/providers/GlyphProviderBuilderType	net/minecraft/c
 net/minecraft/client/gui/screens/worldselection/WorldCreationContext$SimpleUpdater	net/minecraft/client/gui/screens/worldselection/WorldCreationContext$DimensionsUpdater	gen
 net/minecraft/client/multiplayer/ProfileKeyPairManager$Result	net/minecraft/client/multiplayer/ProfileKeyPairManager$1	gen
 net/minecraft/client/renderer/texture/AtlasSet	net/minecraft/client/resources/model/AtlasSet	gen
-net/minecraft/core/Registry$RegistryBootstrap	net/minecraft/core/RegistrySetBuilder$RegistryBootstrap	gen
+net/minecraft/core/Registry$RegistryBootstrap	org/kylepitcock/legacyconnector/v1_19_2/migrate/RegistryBootstrap1192	hand
 net/minecraft/data/tags/BlockTagsProvider	net/minecraft/data/tags/VanillaBlockTagsProvider	gen
 net/minecraft/network/chat/OutgoingPlayerChatMessage	net/minecraft/network/chat/OutgoingChatMessage	gen
 net/minecraft/network/chat/PreviewableCommand$Argument	net/minecraft/network/chat/SignableCommand$Argument	gen
