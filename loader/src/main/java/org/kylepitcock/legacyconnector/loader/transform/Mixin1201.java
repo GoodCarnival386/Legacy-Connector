@@ -326,7 +326,7 @@ final class Mixin1201 {
         if (name == null) { // @Accessor without a value names the field after the method: getBlend / isBlend -> blend
             String n = m.name.startsWith("get") && m.name.length() > 3 ? m.name.substring(3) : m.name.startsWith("is") && m.name.length() > 2 ? m.name.substring(2)
                     : m.name.startsWith("set") && m.name.length() > 3 ? m.name.substring(3) : null;
-            if (n != null) name = Character.toLowerCase(n.charAt(0)) + n.substring(1);
+            if (n != null) name = inflect(n);
         }
         if (name == null) return false;
         String helper = (setter ? REMOVED_INSTANCE_FIELD_SETTERS : REMOVED_INSTANCE_FIELDS).get(target + "." + name);
@@ -538,7 +538,7 @@ final class Mixin1201 {
             if (field == null) { // @Accessor without a value: getEntries / setEntries / isX name the field
                 String n = m.name;
                 n = n.startsWith("get") || n.startsWith("set") ? n.substring(3) : n.startsWith("is") ? n.substring(2) : "";
-                if (!n.isEmpty()) field = Character.toLowerCase(n.charAt(0)) + n.substring(1);
+                if (!n.isEmpty()) field = inflect(n);
             }
             if (field == null) continue;
             Type[] args = Type.getArgumentTypes(m.desc);
@@ -608,7 +608,7 @@ final class Mixin1201 {
             if (name == null && acc != null && inv == null) { // @Accessor without a value: getEffect / setEffect / isX name the field
                 String n = m.name;
                 n = n.startsWith("get") || n.startsWith("set") ? n.substring(3) : n.startsWith("is") ? n.substring(2) : "";
-                if (!n.isEmpty()) name = Character.toLowerCase(n.charAt(0)) + n.substring(1);
+                if (!n.isEmpty()) name = inflect(n);
             }
             if (inv != null && "<init>".equals(name)) {
                 // a constructor invoker (static, returns the target): constructors are not inherited, so only the target's own count
@@ -713,6 +713,14 @@ final class Mixin1201 {
         return true;
     }
 
+    /**
+     * The member name Mixin infers from an accessor or invoker name after its prefix ({@code getEntries} -> {@code entries}): an entirely uppercase
+     * rest ({@code getCACHED_PARAMETERS}, a constant) stays as it is, as Mixin's own inflection does. Lowercasing it made existing members look absent.
+     */
+    static String inflect(String rest) {
+        return rest.equals(rest.toUpperCase(java.util.Locale.ROOT)) ? rest : Character.toLowerCase(rest.charAt(0)) + rest.substring(1);
+    }
+
     /** In the list of {@link #removeUnresolvableAccessors}: the mixin's static initializer calls a removed member, so the whole mixin is dropped. */
     static final String STATIC_INIT_CALLS_REMOVED = "<clinit> (the mixin's static initializer calls it)";
 
@@ -755,7 +763,7 @@ final class Mixin1201 {
                 else if (n.startsWith("is")) n = n.substring(2);
                 else continue;
                 if (n.isEmpty()) continue;
-                field = Character.toLowerCase(n.charAt(0)) + n.substring(1);
+                field = inflect(n);
             }
             Type[] args = Type.getArgumentTypes(m.desc);
             String desc = args.length == 1 && Type.getReturnType(m.desc).getSort() == Type.VOID ? args[0].getDescriptor()
@@ -1253,7 +1261,7 @@ final class Mixin1201 {
         for (String p : prefixes) {
             if (method.startsWith(p) && method.length() > p.length() && Character.isUpperCase(method.charAt(p.length()))) {
                 String rest = method.substring(p.length());
-                return Character.toLowerCase(rest.charAt(0)) + rest.substring(1);
+                return inflect(rest);
             }
         }
         return null;

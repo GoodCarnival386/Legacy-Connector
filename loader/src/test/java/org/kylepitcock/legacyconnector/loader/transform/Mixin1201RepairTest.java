@@ -182,6 +182,20 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void anUppercaseAccessorNameIsTheFieldItself() {
+        // Mixin keeps an all-uppercase rest as is: setCACHED_PARAMETERS is the field CACHED_PARAMETERS, not cACHED_PARAMETERS
+        String tabs = "net/minecraft/world/item/CreativeModeTabs";
+        ClassNode n = mixin("m/TabsAccessor", tabs);
+        MethodNode set = new MethodNode(ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_STATIC, "setCACHED_PARAMETERS",
+                "(Lnet/minecraft/world/item/CreativeModeTab$ItemDisplayParameters;)V", null, null);
+        set.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;")));
+        n.methods.add(set);
+        assertEquals(List.of(), Mixin1201.removeUnresolvableAccessors(n, List.of(tabs), new Mc1201Hierarchy()));
+        assertEquals("CACHED_PARAMETERS", Mixin1201.inflect("CACHED_PARAMETERS"));
+        assertEquals("entries", Mixin1201.inflect("Entries"));
+    }
+
+    @Test
     void aConstructorInvokerThatStillMatchesStays() {
         String icon = "net/minecraft/client/GuiMessageTag$Icon";
         ClassNode n = mixin("m/IconMixin", icon);
