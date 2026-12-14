@@ -315,7 +315,7 @@ the addon API jar). Use it only for what the addon API above cannot express.
   jar directly in the `mods` folder (not a version subfolder). The loader runs before any mod, so it reads that jar on its own: the
   patcher classes get a class loader whose parent is the loader's and may use only `loader.api`, ASM and the JDK (not Minecraft,
   NeoForge or the addon's other classes). The jar is still loaded as an ordinary mod afterwards.
-- **What it does.** `targets(minecraftVersion)` names the classes (internal names) it changes in that version's legacy jars;
+- **What it does.** `configure(gameDirectory)` is called once per launch (read the addon's own config there). `targets(minecraftVersion)` names the classes (internal names) it changes in that version's legacy jars;
   `patch(node, minecraftVersion)` gets each such class as an ASM `ClassNode`, after the jar was remapped to the layer's names (Minecraft and
   Forge classes are the shim's, `legacyconnector/v1_7_10/net/minecraft/...`, with MCP member names; the mod's own classes keep theirs) and
   before the layer's own rewrites, which then apply to what the patch inserted as to the rest. It returns one report line per change.

@@ -34,6 +34,12 @@ public interface LegacyClassPatcher {
     String id();
 
     /**
+     * Called once per launch before {@link #targets} with the game directory (where {@code config/} and {@code mods/} are), for a patcher
+     * that reads its addon's own config file to decide whether it runs (answer no targets then).
+     */
+    default void configure(java.nio.file.Path gameDirectory) {}
+
+    /**
      * The classes (internal names, {@code a/b/C}) this patcher changes in legacy jars of a Minecraft version ({@code "1.7.10"}, {@code "1.12.2"},
      * {@code "1.6.4"}, ...: the version folder the jar was in). Asked once per version and launch; empty: none.
      */

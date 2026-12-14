@@ -49,6 +49,7 @@ class AddonClassPatchersTest {
             import org.objectweb.asm.tree.FieldNode;
 
             public final class Patcher implements LegacyClassPatcher {
+                public void configure(java.nio.file.Path dir) { System.setProperty("addonpatchers.test.gamedir", dir.toString()); }
                 public String id() { return "test_patch"; }
                 public Set<String> targets(String version) {
                     return "1.7.10".equals(version) ? Set.of("mod/Target", "mod.Broken") : Set.of();
@@ -119,6 +120,7 @@ class AddonClassPatchersTest {
         patcherJar(mods);
         AddonClassPatchers.init(mods, new Properties());
         assertTrue(AddonClassPatchers.any());
+        assertEquals(mods.toAbsolutePath().getParent().toString(), System.getProperty("addonpatchers.test.gamedir"), "configure gets the game directory");
 
         ClassNode target = node("mod/Target");
         List<String> notes = AddonClassPatchers.apply(target, "1.7.10");

@@ -81,6 +81,7 @@ public final class AddonClassPatchers {
                     if (provider.type().getClassLoader() != cl) continue;
                     try {
                         LegacyClassPatcher p = provider.get();
+                        p.configure(modsDir.toAbsolutePath().getParent());
                         String id = p.id();
                         if (id == null || !id.matches("[a-z0-9_]+")) {
                             LOG.warn("Addon class patcher {} of {} has no valid id; left out", provider.type().getName(), jar.getFileName());
