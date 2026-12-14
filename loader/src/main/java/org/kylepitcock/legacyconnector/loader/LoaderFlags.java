@@ -47,6 +47,7 @@ public enum LoaderFlags {
     /** true or false: 1.2.5 hosting on or off, wins over the config key. */
     MC1112("legacyconnector.mc1112", Type.STRING, "unset", Category.COMPAT, "true or false: 1.11.2 source-version handling on or off (off: such jars are translated as plain 1.12.2), wins over the config key."),
     /** true or false: 1.19.2 source-version handling on or off, wins over the config key. */
+    MC1182("legacyconnector.mc1182", Type.STRING, "unset", Category.COMPAT, "true or false: 1.18.2 source-version handling on or off (off: such jars are translated as if they were 1.20.1 or 1.19.2 jars), wins over the config key."),
     MC1192("legacyconnector.mc1192", Type.STRING, "unset", Category.COMPAT, "true or false: 1.19.2 source-version handling on or off (off: such jars are translated as if they were 1.20.1 jars), wins over the config key."),
     /** true or false: 1.7.2 hosting on or off, wins over the config key. */
     MC172("legacyconnector.mc172", Type.STRING, "unset", Category.COMPAT, "true or false: 1.7.2 hosting on or off, wins over the config key."),

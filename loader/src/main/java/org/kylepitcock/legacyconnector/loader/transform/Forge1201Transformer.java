@@ -166,7 +166,8 @@ public final class Forge1201Transformer {
 
     /** The stage chain of a jar: its {@link LegacyJar#sourceVersion} when that is a version with a forward stage of its own, else {@code gap.source}. */
     static String sourceOf(LegacyJar jar) {
-        return jar.sourceVersion == LegacyVersion.V1_19_2 ? LegacyVersion.V1_19_2.id() : ForwardStage.sourceVersion();
+        LegacyVersion v = jar.sourceVersion;
+        return v != null && v.forward() == LegacyVersion.V1_20_1 && ForwardStage.chainFrom(v.id()).size() > 1 ? v.id() : ForwardStage.sourceVersion();
     }
 
     /** Selects the tables of the jar's chain; every entry point that reads a jar calls it first (one transformer translates jars of several versions). */
@@ -1821,9 +1822,9 @@ public final class Forge1201Transformer {
                 nested.versionEvidence = "library nested in a Forge 1.20.1 jar; its classes name Forge or Minecraft classes";
             }
             if (nested == null || nested.version != LegacyVersion.V1_20_1) return data;
-            // a library nested in a 1.19.2 jar that names no version of its own was built with the mod around it
-            if (nested.sourceVersion == null && LegacyVersion.V1_19_2.id().equals(source) && !nested.versionEvidence.startsWith("mods.toml depends on minecraft")) {
-                nested.sourceVersion = LegacyVersion.V1_19_2;
+            // a library nested in a 1.19.2 or 1.18.2 jar that names no version of its own was built with the mod around it
+            if (nested.sourceVersion == null && olderSource() && !nested.versionEvidence.startsWith("mods.toml depends on minecraft")) {
+                for (LegacyVersion v : LegacyVersion.values()) if (v.forward() == LegacyVersion.V1_20_1 && v.id().equals(source)) nested.sourceVersion = v;
             }
             if (providedNatively(nested)) {
                 // the native 1.21.1 build of the same mod is installed (a library a native mod nests, such as Create 6's Ponder): FML's JarJar would pick one

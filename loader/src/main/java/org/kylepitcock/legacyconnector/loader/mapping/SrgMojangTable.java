@@ -204,6 +204,23 @@ public final class SrgMojangTable {
         });
     }
 
+    /**
+     * The SRG ids of {@code version}'s table that neither 1.20.1's table nor any of the {@code alsoAbsentFrom} versions' tables has (1.18.2 ids that
+     * 1.19.2 dropped too): a jar that references one was compiled against {@code version}. Empty when a table is missing from the build.
+     */
+    public static synchronized java.util.Set<String> onlyIn(String version, String... alsoAbsentFrom) {
+        if (alsoAbsentFrom.length == 0) return onlyIn(version);
+        return ONLY_IN.computeIfAbsent(version + "|" + String.join(",", alsoAbsentFrom), k -> {
+            java.util.Set<String> out = new java.util.HashSet<>(onlyIn(version));
+            for (String v : alsoAbsentFrom) {
+                Map<String, String> other = loadVersion(v);
+                if (other.isEmpty()) return java.util.Set.of();
+                out.removeAll(other.keySet());
+            }
+            return java.util.Collections.unmodifiableSet(out);
+        });
+    }
+
     public static synchronized void releaseCaches() {
         table = null;
         CHAINS.clear();
