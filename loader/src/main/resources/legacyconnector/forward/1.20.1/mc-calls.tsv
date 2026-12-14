@@ -1515,3 +1515,5 @@ net/minecraft/WorldVersion	getDataVersion	()Lnet/minecraft/world/level/storage/D
 net/minecraft/util/datafix/DataFixers	getDataFixer	()Lcom/mojang/datafixers/DataFixer;	LegacyDataVersion	dataFixer	-
 net/minecraft/network/chat/Component$Serializer	<init>	()V	LegacyComponentSerializer	create	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyComponentSerializer;
 net/minecraft/network/chat/Style$Serializer	<init>	()V	LegacyComponentSerializer	createStyle	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyComponentSerializer$StyleAdapter;
+# 1.20.1 composite loot entry serializers (JSON): built from the mod's constructor (1.21.1 has CompositeEntryBase.createCodec)
+net/minecraft/world/level/storage/loot/entries/CompositeEntryBase	createSerializer	(Lnet/minecraft/world/level/storage/loot/entries/CompositeEntryBase$CompositeEntryConstructor;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootEntrySerializer;	LootCompat	compositeSerializer	-
