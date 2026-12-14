@@ -1848,7 +1848,7 @@ public final class Forge1201Transformer {
             if (wasMulti) continue;
             String t = line.strip();
             if (t.startsWith("[")) {
-                inMod = t.equals("[[mods]]");
+                inMod = t.replaceFirst("#.*$", "").replace(" ", "").equals("[[mods]]");   // a comment may follow the header
                 continue;
             }
             if (!inMod) continue;

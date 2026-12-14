@@ -182,6 +182,20 @@ setup a second time, so one fault shows up as dozens of "already registered / in
 - **R46 enchantment object holders** (the client crashed drawing an Exchangers item: its `@ObjectHolder("cofh_core:holding")` enchantment
   was null): enchantments are data on 1.21.1, so the holder found no built-in registry. Enchantment holders are filled from the legacy
   enchantment registry (mods' enchantments), vanilla ids get the id stand-in, and a null enchantment's level is 0, as in Forge.
+- **Capped run complete (run 40, 2026-12-14)**: 6 blocks and 6 items per hosted 1.20.1 mod, whole pack, hidden client: finished without a
+  crash, 144 shots. Every block showcase and item page was reviewed. Item pages: all icons textured, no missing-texture squares. The RS
+  Requestify emitter now draws with Refined Storage's detector parent model (R35 checked in the client). Open from the capped set: the
+  Delightful pie slices (need a Farmer's Delight bridge; no 1.20.1 FD copy exists for R35 to keep assets from), the SFM facade (missing
+  model by design), and the showcase artifacts skipped with `-PshotSkip` (Mahou Tsukai, the Mining Gadgets render block).
+- **Worldgen tour (run 41, 2026-12-14)**: normal world, 12 stops, render distance 8, hidden client: finished without a crash, 84 shots
+  (overview, four headings, down, debug per stop). Biomes O' Plenty biomes and trees (redwood, Mystic Grove magic leaves, Forested
+  Highlands), AllTheOres zinc ore in a cave (a hosted 1.20.1 mod's placed feature, named by the Jade tooltip), rivers, oceans and mobs all
+  draw; no missing textures or chunk holes. Not covered: other dimensions (the Mining Dimension, the Other, Blue Skies) and structures up
+  close.
+- **False "requires placebo" warning**: native Placebo's `neoforge.mods.toml` writes `[[mods]] #mandatory`; the toml reader of the
+  dependency check did not accept a comment after a table header and found no mod id in the jar, so PackMenu reported Placebo missing.
+  Header lines now drop a trailing comment (`StandIns`, and `Forge1201Transformer.soleDeclaredModId` for 1.20.1 tomls). TRANSFORMER_VERSION
+  310.
 
 
 ### Client shots (capped: 6 blocks + 6 items per 1.20.1 mod, flat world)

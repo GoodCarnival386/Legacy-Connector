@@ -114,6 +114,12 @@ final class StandIns {
         }
     }
 
+    /** A table header line without spaces and without a trailing comment. */
+    static String header(String line) {
+        int hash = line.indexOf('#');
+        return (hash < 0 ? line : line.substring(0, hash)).replace(" ", "").replace("\t", "");
+    }
+
     /** The mod ids a mods.toml depends on: {@code modId} keys inside {@code [[dependencies.<mod>]]} tables. */
     static List<String> dependencyIds(String toml) {
         List<String> out = new ArrayList<>();
@@ -121,7 +127,7 @@ final class StandIns {
         for (String line : toml.split("\\R")) {
             String t = line.trim();
             if (t.startsWith("[")) {
-                inDeps = t.replace(" ", "").startsWith("[[dependencies.");
+                inDeps = header(t).startsWith("[[dependencies.");
                 continue;
             }
             if (!inDeps) continue;
@@ -138,7 +144,7 @@ final class StandIns {
         for (String line : toml.split("\\R")) {
             String t = line.trim();
             if (t.startsWith("[")) {
-                inMods = t.replace(" ", "").equals("[[mods]]");
+                inMods = header(t).equals("[[mods]]");   // "[[mods]] #mandatory": a comment may follow the header
                 continue;
             }
             if (!inMods) continue;
