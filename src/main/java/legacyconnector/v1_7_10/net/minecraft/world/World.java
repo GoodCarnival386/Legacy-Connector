@@ -627,7 +627,9 @@ public class World implements IBlockAccess {
     // ------------------------------------------------------------------ virtual fields
 
     public static EnumDifficulty mcc$get$difficultySetting(World w) {
-        return EnumDifficulty.mcc$of(w.lvl().getDifficulty());
+        // a World without a level (mods build entities during init to read their settings): 1.7.10's default difficulty
+        LevelAccessor level = w.lvl();
+        return level == null ? EnumDifficulty.NORMAL : EnumDifficulty.mcc$of(level.getDifficulty());
     }
 
     public static void mcc$set$difficultySetting(World w, EnumDifficulty d) {
@@ -636,6 +638,7 @@ public class World implements IBlockAccess {
 
     public static List mcc$get$playerEntities(World w) {
         List<EntityPlayer> out = new ArrayList<>();
+        if (w.lvl() == null) return out;
         for (var p : w.lvl().players()) out.add((EntityPlayer) EntityBridge.wrap(p));
         // the server self tests act through a fake player that is not in the level's player list: legacy code that looks the acting player up in
         // playerEntities (GUI opening, per-player state) needs it there while the test runs
@@ -2775,6 +2778,8 @@ public class World implements IBlockAccess {
      * by the difficulty setting.
      */
     public float func_147473_B(int x, int y, int z) {
+        // a World without a level (entities built during init to read their settings): no chunk, no time spent in it
+        if (lvl() == null) return 0.0F;
         var difficulty = lvl().getDifficulty();
         boolean hard = difficulty == net.minecraft.world.Difficulty.HARD;
         float f = 0.0F;
