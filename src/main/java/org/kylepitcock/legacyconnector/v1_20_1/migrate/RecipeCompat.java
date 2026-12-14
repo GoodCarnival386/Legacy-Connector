@@ -266,20 +266,48 @@ public final class RecipeCompat {
         // a subclass of a vanilla serializer (SimpleCookingSerializer...) inherits its 1.20.1 toNetwork/fromNetwork, which 1.21.1's vanilla class no longer has:
         // the stream codec the vanilla superclass holds in a field does that job
         net.minecraft.network.codec.StreamCodec inherited = to == null || from == null ? inheritedField(serializer, net.minecraft.network.codec.StreamCodec.class) : null;
+        // Each recipe goes as its length and its legacy bytes: a legacy reader that reads less (or more) than its writer wrote stays within its own
+        // recipe, so one serializer cannot corrupt the whole recipe packet (the client would be disconnected from the world, even its own singleplayer one).
         return new net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, Recipe>() {
             @Override
             public Recipe decode(net.minecraft.network.RegistryFriendlyByteBuf buf) {
-                if (from == null) return (Recipe) requireInherited(inherited, serializer).decode(buf);
-                return (Recipe) invoke(from, serializer, UNKNOWN_ID, buf);
+                int length = buf.readVarInt();
+                io.netty.buffer.ByteBuf bytes = buf.readRetainedSlice(length);
+                try {
+                    var own = new net.minecraft.network.RegistryFriendlyByteBuf(bytes, buf.registryAccess(), buf.getConnectionType());
+                    Recipe recipe = from == null ? (Recipe) requireInherited(inherited, serializer).decode(own) : (Recipe) invoke(from, serializer, UNKNOWN_ID, own);
+                    if (own.isReadable()) unevenStream(serializer, own.readableBytes());
+                    return recipe;
+                } finally {
+                    bytes.release();
+                }
             }
 
             @Override
             public void encode(net.minecraft.network.RegistryFriendlyByteBuf buf, Recipe recipe) {
-                if (to != null) invoke(to, serializer, buf, recipe);
-                else if (from != null && recipe instanceof net.minecraft.world.item.crafting.AbstractCookingRecipe cooking) cookingToNetwork(buf, cooking);
-                else requireInherited(inherited, serializer).encode(buf, recipe);
+                io.netty.buffer.ByteBuf bytes = io.netty.buffer.Unpooled.buffer();
+                try {
+                    var own = new net.minecraft.network.RegistryFriendlyByteBuf(bytes, buf.registryAccess(), buf.getConnectionType());
+                    if (to != null) invoke(to, serializer, own, recipe);
+                    else if (from != null && recipe instanceof net.minecraft.world.item.crafting.AbstractCookingRecipe cooking) cookingToNetwork(own, cooking);
+                    else requireInherited(inherited, serializer).encode(own, recipe);
+                    buf.writeVarInt(bytes.readableBytes());
+                    buf.writeBytes(bytes);
+                } finally {
+                    bytes.release();
+                }
             }
         };
+    }
+
+    private static final java.util.Set<String> UNEVEN = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** A legacy serializer whose fromNetwork left bytes its toNetwork wrote: said once per serializer (the recipe may miss what they held). */
+    private static void unevenStream(Object serializer, int left) {
+        if (UNEVEN.add(serializer.getClass().getName())) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Recipes").warn("Recipe serializer {} read {} byte(s) fewer than it wrote; its recipes were kept apart from the others",
+                    serializer.getClass().getName(), left);
+        }
     }
 
     /**

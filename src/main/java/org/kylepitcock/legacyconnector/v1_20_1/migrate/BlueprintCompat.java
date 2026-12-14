@@ -440,4 +440,37 @@ public final class BlueprintCompat {
             }
         }
     }
+
+    /**
+     * {@code BlockSubRegistryHelper.createBlockWithBEWLR(name, block, bewlr)}: the 1.20.1 build took a supplier of a {@code Callable<LazyBEWLR>}, the 1.21.1
+     * build takes a supplier of its {@code MemoizedBEWLR.Factory} (made only on the client). The factory asks the mod's lazy renderer, which makes it once.
+     */
+    public static Supplier<Object> bewlrFactory(Supplier<Callable<BewlrBlockItem.LazyBEWLR>> legacy) {
+        return () -> {
+            try {
+                Class<?> factory = Class.forName("com.teamabnormals.blueprint.client.MemoizedBEWLR$Factory", true, BlueprintCompat.class.getClassLoader());
+                BewlrBlockItem.LazyBEWLR lazy = legacy.get().call();
+                return java.lang.reflect.Proxy.newProxyInstance(factory.getClassLoader(), new Class<?>[] {factory}, (proxy, method, args) -> {
+                    if (method.getDeclaringClass() == Object.class) {
+                        return switch (method.getName()) {
+                            case "hashCode" -> System.identityHashCode(proxy);
+                            case "equals" -> proxy == args[0];
+                            default -> "legacy BEWLR factory";
+                        };
+                    }
+                    return lazy.cache(args[0], args[1]);
+                });
+            } catch (Exception e) {
+                throw new IllegalStateException("Legacy Connector: could not make the block entity item renderer factory", e);
+            }
+        };
+    }
+
+    /**
+     * {@code CreativeModeTabContentsPopulator.Entry.addItemsAlphabetically(predicate, items)}: the 1.21.1 build also takes a pattern it removes from the
+     * item names before sorting them; the 1.20.1 one sorted the plain names, which a pattern that matches nothing keeps.
+     */
+    public static String plainNameSort(java.util.function.Predicate<?> predicate) {
+        return "(?!)";
+    }
 }

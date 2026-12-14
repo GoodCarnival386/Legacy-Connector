@@ -595,6 +595,8 @@ net/minecraft/world/level/levelgen/structure/Structure	simpleCodec	(Ljava/util/f
 net/minecraft/world/level/block/entity/DispenserBlockEntity	addItem	(Lnet/minecraft/world/item/ItemStack;)I	MiddleCompat	addItem
 net/minecraft/world/entity/ai/attributes/AttributeMap	getInstance	(Lnet/minecraft/world/entity/ai/attributes/Attribute;)Lnet/minecraft/world/entity/ai/attributes/AttributeInstance;	MiddleCompat	mapGetInstance
 net/minecraft/world/entity/ai/attributes/AttributeMap	getValue	(Lnet/minecraft/world/entity/ai/attributes/Attribute;)D	MiddleCompat	mapGetValue
+net/minecraft/world/entity/ai/attributes/AttributeMap	removeAttributeModifiers	(Lcom/google/common/collect/Multimap;)V	MiddleCompat	mapRemoveModifiers
+net/minecraft/world/entity/ai/attributes/AttributeMap	addTransientAttributeModifiers	(Lcom/google/common/collect/Multimap;)V	MiddleCompat	mapAddTransientModifiers
 net/minecraft/world/entity/ai/attributes/AttributeSupplier	hasAttribute	(Lnet/minecraft/world/entity/ai/attributes/Attribute;)Z	MiddleCompat	supplierHasAttribute
 net/minecraft/world/entity/ai/attributes/AttributeSupplier	getBaseValue	(Lnet/minecraft/world/entity/ai/attributes/Attribute;)D	MiddleCompat	supplierGetBaseValue
 net/minecraft/world/entity/ai/attributes/AttributeSupplier	getValue	(Lnet/minecraft/world/entity/ai/attributes/Attribute;)D	MiddleCompat	supplierGetValue
@@ -1079,6 +1081,14 @@ net/minecraft/client/gui/screens/advancements/AdvancementsScreen	getAdvancementW
 net/minecraft/client/multiplayer/ClientAdvancements$Listener	onUpdateAdvancementProgress	(Lnet/minecraft/advancements/AdvancementHolder;Lnet/minecraft/advancements/AdvancementProgress;)V	Round11ClientCompat	advancementProgress	-
 net/minecraft/server/level/ChunkMap	isChunkInRange	(IIIII)Z	Round11Compat	isChunkInRange	-
 net/minecraft/network/protocol/game/ClientboundLoginPacket	seed	()J	Round11Compat	loginSeed	-
+net/minecraft/network/protocol/game/ClientboundLoginPacket	dimension	()Lnet/minecraft/resources/ResourceKey;	Round11Compat	loginDimension	-
+net/minecraft/network/protocol/game/ClientboundLoginPacket	dimensionType	()Lnet/minecraft/resources/ResourceKey;	Round11Compat	loginDimensionType	-
+net/minecraft/network/protocol/game/ClientboundLoginPacket	gameType	()Lnet/minecraft/world/level/GameType;	Round11Compat	loginGameType	-
+net/minecraft/network/protocol/game/ClientboundLoginPacket	previousGameType	()Lnet/minecraft/world/level/GameType;	Round11Compat	loginPreviousGameType	-
+net/minecraft/network/protocol/game/ClientboundLoginPacket	isDebug	()Z	Round11Compat	loginIsDebug	-
+net/minecraft/network/protocol/game/ClientboundLoginPacket	isFlat	()Z	Round11Compat	loginIsFlat	-
+net/minecraft/network/protocol/game/ClientboundLoginPacket	lastDeathLocation	()Ljava/util/Optional;	Round11Compat	loginLastDeathLocation	-
+net/minecraft/network/protocol/game/ClientboundLoginPacket	portalCooldown	()I	Round11Compat	loginPortalCooldown	-
 net/minecraft/network/protocol/game/ClientboundRespawnPacket	getSeed	()J	Round11Compat	respawnSeed	-
 net/minecraft/world/entity/decoration/ArmorStand	brokenByAnything	(Lnet/minecraft/world/damagesource/DamageSource;)V	Round11Compat	armorStandBroken	-
 net/minecraft/world/entity/animal/horse/AbstractHorse	equipSaddle	(Lnet/minecraft/sounds/SoundSource;)V	Round11Compat	equipSaddle	-
@@ -1172,7 +1182,7 @@ net/minecraft/client/Minecraft	is64Bit	()Z	ConnectionCompat	is64Bit	-
 net/minecraft/client/Minecraft	setConnectedToRealms	(Z)V	ConnectionCompat	setConnectedToRealms	-
 net/minecraft/client/User	getUuid	()Ljava/lang/String;	ConnectionCompat	getUuid	-
 net/minecraft/client/renderer/LevelRenderer	getChunkStatistics	()Ljava/lang/String;	=	getSectionStatistics
-net/minecraft/client/multiplayer/ServerData	<init>	(Ljava/lang/String;Ljava/lang/String;Z)V	ConnectionCompat	newServerData	(Ljava/lang/String;Ljava/lang/String;Z)Lnet/minecraft/client/multiplayer/ServerData;
+net/minecraft/client/multiplayer/ServerData	<init>	(Ljava/lang/String;Ljava/lang/String;Z)V	=args	0,1,ConnectionCompat.serverType@2	(Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/client/multiplayer/ServerData$Type;)V
 net/minecraft/client/gui/screens/ConnectScreen	startConnecting	(Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/client/Minecraft;Lnet/minecraft/client/multiplayer/resolver/ServerAddress;Lnet/minecraft/client/multiplayer/ServerData;Z)V	ConnectionCompat	startConnecting	-
 net/minecraft/client/gui/screens/worldselection/WorldOpenFlows	loadLevel	(Lnet/minecraft/client/gui/screens/Screen;Ljava/lang/String;)V	ConnectionCompat	loadLevel	-
 net/minecraft/client/gui/screens/inventory/InventoryScreen	renderEntityInInventoryFollowsAngle	(Lnet/minecraft/client/gui/GuiGraphics;IIIFFLnet/minecraft/world/entity/LivingEntity;)V	MiddleClientCompat	renderEntityInInventoryFollowsAngle	-

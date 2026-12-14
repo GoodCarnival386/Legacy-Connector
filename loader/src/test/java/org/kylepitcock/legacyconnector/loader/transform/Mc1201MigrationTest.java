@@ -2155,4 +2155,33 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals(1, stackAt(user, m, ARETURN), "the new item, once");
         assertEquals(0, stackAt(sub, init, RETURN));
     }
+
+    @Test
+    void aReferenceToAMethodRenamedWithANewDescriptorGoesThroughAGeneratedMethod() {
+        // FriendlyByteBuf::writeNbt took a CompoundTag in 1.20.1 and takes a Tag in 1.21.1 (an in-place rule with a new descriptor)
+        String buf = "net/minecraft/network/FriendlyByteBuf";
+        String oldDesc = "(L" + CT + ";)L" + buf + ";";
+        ClassNode caller = cls("test/WriteNbtReference", "java/lang/Object");
+        MethodNode method = method(caller, ACC_PUBLIC | ACC_STATIC, "make", "()Ljava/util/function/BiFunction;");
+        Handle bootstrap = new Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;"
+                        + "Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+        InvokeDynamicInsnNode indy = new InvokeDynamicInsnNode("apply", "()Ljava/util/function/BiFunction;", bootstrap,
+                Type.getMethodType("(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"), new Handle(H_INVOKEVIRTUAL, buf, "writeNbt", oldDesc, false),
+                Type.getMethodType("(L" + buf + ";L" + CT + ";)L" + buf + ";"));
+        method.instructions.add(indy);
+        method.instructions.add(new InsnNode(ARETURN));
+
+        assertTrue(apply(caller).calls >= 1);
+        Handle migrated = (Handle) indy.bsmArgs[1];
+        assertEquals(H_INVOKESTATIC, migrated.getTag());
+        assertEquals(caller.name, migrated.getOwner());
+        MethodNode generated = findDeclared(caller, migrated.getName(), migrated.getDesc());
+        assertNotNull(generated, "the generated method is in the class");
+        assertEquals("(L" + buf + ";L" + CT + ";)L" + buf + ";", generated.desc);
+        MethodInsnNode call = find(generated, buf, "writeNbt");
+        assertNotNull(call);
+        assertEquals("(Lnet/minecraft/nbt/Tag;)L" + buf + ";", call.desc);
+        verify(caller);
+    }
 }

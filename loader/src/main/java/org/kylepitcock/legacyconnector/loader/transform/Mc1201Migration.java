@@ -989,6 +989,13 @@ public final class Mc1201Migration {
                         && h.declaredIn(hd.getOwner(), hd.getName(), hd.getDesc()) != Origin.MOD) {
                     d.bsmArgs[i] = new org.objectweb.asm.Handle(tag, hd.getOwner(), rule.helperName(), hd.getDesc(), hd.isInterface());
                     c.calls++;
+                } else if (rule.helperDesc() != null && c.current != null && !ctor
+                        && Type.getReturnType(rule.helperDesc()).equals(Type.getReturnType(hd.getDesc())) && !(tag != Opcodes.H_INVOKESTATIC
+                        && h.declaredIn(hd.getOwner(), hd.getName(), hd.getDesc()) == Origin.MOD)) {
+                    // the renamed method also changed its descriptor (FriendlyByteBuf::writeNbt takes a Tag now): the reference goes through a generated method
+                    // with the old shape, whose call the rule rewrites like a direct call
+                    d.bsmArgs[i] = trampoline(c, hd, tag);
+                    c.calls++;
                 }
                 continue;
             }

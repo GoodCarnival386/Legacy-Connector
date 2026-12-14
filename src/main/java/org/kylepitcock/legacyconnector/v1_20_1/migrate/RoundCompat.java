@@ -75,7 +75,7 @@ public final class RoundCompat {
 
     /** {@code BuiltInRegistries.PAINTING_VARIANT}: a data registry in 1.21.1 (no static field); read before a world exists, the view asks the registry on each call. */
     public static net.minecraft.core.DefaultedRegistry<?> paintingVariants() {
-        return defaultedView(() -> MigrateContext.registries().registryOrThrow(net.minecraft.core.registries.Registries.PAINTING_VARIANT),
+        return defaultedView(() -> MigrateContext.registryOrVanilla(net.minecraft.core.registries.Registries.PAINTING_VARIANT),
                 net.minecraft.core.registries.Registries.PAINTING_VARIANT, "kebab");
     }
 
@@ -94,8 +94,13 @@ public final class RoundCompat {
                             default -> "registry view " + key.location();
                         };
                     }
+                    net.minecraft.core.Registry<?> real = registry.get();
                     try {
-                        return method.invoke(registry.get(), args);
+                        if (method.getDeclaringClass().isInstance(real)) return method.invoke(real, args);
+                        // a plain registry (the vanilla entries before a world exists): the same method of Registry, with the default entry for an unknown id
+                        Object value = net.minecraft.core.Registry.class.getMethod(method.getName(), method.getParameterTypes()).invoke(real, args);
+                        if (value == null && method.getName().equals("get") && method.getReturnType() == Object.class) return real.get(def);
+                        return value;
                     } catch (java.lang.reflect.InvocationTargetException e) {
                         throw e.getCause();
                     }

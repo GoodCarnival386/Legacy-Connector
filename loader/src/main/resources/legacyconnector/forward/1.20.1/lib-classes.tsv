@@ -319,6 +319,7 @@ top/theillusivec4/caelus/api/RenderCapeEvent	com/illusivesoulworks/caelus/api/Re
 top/theillusivec4/curios/api/event/CurioEquipEvent	top/theillusivec4/curios/api/event/CurioCanEquipEvent
 top/theillusivec4/curios/api/event/CurioUnequipEvent	top/theillusivec4/curios/api/event/CurioCanUnequipEvent
 software/bernie/geckolib/core/molang/MolangParser	org/kylepitcock/legacyconnector/v1_20_1/migrate/GeckoMolangParser
+com/eliotlash/mclib/math/Variable	org/kylepitcock/legacyconnector/v1_20_1/migrate/GeckoMolangVariable
 software/bernie/geckolib/util/ClientUtils	software/bernie/geckolib/util/ClientUtil
 software/bernie/geckolib/network/GeckoLibNetwork	software/bernie/geckolib/util/GeckoLibUtil
 software/bernie/geckolib/network/packet/AnimDataSyncPacket	software/bernie/geckolib/network/packet/SingletonDataSyncPacket

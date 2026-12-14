@@ -297,7 +297,9 @@ public final class ForgeApi1201 {
             net.neoforged.bus.api.IEventBus target = bus.equals("MOD") ? net.neoforged.fml.ModLoadingContext.get().getActiveContainer().getEventBus() : net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
             registerEachMethod(target, type);
         } catch (ClassNotFoundException | LinkageError e) {
-            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Subscribers").warn("Subscriber class {} could not be loaded: {}", className, e.toString());
+            // a failed static initializer: its own exception is the one that says why (the class's later uses only say "Could not initialize class")
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Subscribers").warn("Subscriber class {} could not be loaded: {}", className, e.toString(),
+                    e instanceof ExceptionInInitializerError ? e : null);
         }
     }
 
@@ -1164,7 +1166,31 @@ public final class ForgeApi1201 {
 
     /** Forge's {@code RecipeBookType.create(name)} (a mod adds its own recipe book tab). */
     public static net.minecraft.world.inventory.RecipeBookType recipeBookTypeCreate(String name) {
-        return org.kylepitcock.legacyconnector.core.LegacyEnums.add(net.minecraft.world.inventory.RecipeBookType.class, name, new Class<?>[0], new Object[0]);
+        net.minecraft.world.inventory.RecipeBookType type = org.kylepitcock.legacyconnector.core.LegacyEnums.add(net.minecraft.world.inventory.RecipeBookType.class, name,
+                new Class<?>[0], new Object[0]);
+        refreshClientRecipeBookTypes();
+        return type;
+    }
+
+    /**
+     * NeoForge's client keeps a copy of {@code RecipeBookType.values()} taken while the client starts, before mods' setup adds types; the client reads the
+     * recipe book settings of a packet with that copy, while the server writes them for every type. A type added later made the client read too few
+     * ("found 2 bytes extra" in the recipe packet, a disconnect): the copy is refreshed after each added type.
+     */
+    private static void refreshClientRecipeBookTypes() {
+        if (!net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return;
+        try {
+            Class<?> hooks = Class.forName("net.neoforged.neoforge.client.ClientHooks");
+            java.lang.reflect.Field types = hooks.getDeclaredField("RECIPE_BOOK_TYPES");
+            types.setAccessible(true);
+            if (types.get(null) == null) return; // not taken yet: the copy will include the new type
+            org.kylepitcock.legacyconnector.core.LegacyEnums.setFailsafeFieldValue(types, null, net.minecraft.world.inventory.RecipeBookType.values());
+            java.lang.reflect.Field cached = hooks.getDeclaredField("cachedFilteredTypes");
+            cached.setAccessible(true);
+            cached.set(null, null);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn("Could not refresh the client's recipe book types: {}", e.toString());
+        }
     }
 
     /** Forge's {@code RecipeBookCategories.create(name, icons...)} (client). */
