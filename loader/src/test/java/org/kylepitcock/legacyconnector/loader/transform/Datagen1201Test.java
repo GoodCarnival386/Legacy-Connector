@@ -189,6 +189,7 @@ class Datagen1201Test implements Opcodes {
         assertEquals(H_INVOKESTATIC, impl.getTag());
         assertEquals("m/Main", impl.getOwner());
         assertEquals("(Lnet/minecraft/data/DataGenerator;)Lm/data/TextureProvider;", impl.getDesc());
+        assertTrue(!impl.getName().contains("<") && !impl.getName().contains(">"), "a legal method name: " + impl.getName());
         assertTrue(main.methods.stream().anyMatch(m -> m.name.equals(impl.getName()) && m.desc.equals(impl.getDesc())));
     }
 
