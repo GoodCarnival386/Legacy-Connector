@@ -1451,8 +1451,11 @@ public final class Forge1201Transformer {
         Path out = Files.createTempFile("lc1201-out-", ".jar");
         try {
             Files.write(in, data);
-            LegacyJar nested = LegacyJarInspector.inspect(in);
-            if (nested == null && forgeLibrary(data)) {
+            // a library without metadata of its own (FMLModType: GAMELIBRARY) is built for the game of the mod around it, whatever the class-based guess says
+            // (Registrate-MC1.19 inside Create 0.5.1 "links against net.minecraftforge.fml", which reads as 1.12.2: it stayed untranslated)
+            boolean library = forgeLibrary(data);
+            LegacyJar nested = library ? null : LegacyJarInspector.inspect(in);
+            if (nested == null && library) {
                 // a library without metadata of its own (FMLModType: GAMELIBRARY) built against Forge 1.20.1: it links to the same API as the mod around it
                 nested = new LegacyJar(in);
                 nested.version = LegacyVersion.V1_20_1;
