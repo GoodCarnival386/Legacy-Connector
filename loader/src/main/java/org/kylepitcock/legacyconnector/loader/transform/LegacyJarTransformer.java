@@ -677,6 +677,7 @@ public final class LegacyJarTransformer {
         if (!modernLibraries.isEmpty()) hierarchy.requiredLibraries(modernLibraries.restrictedTo(requiredIds(jar)));
         hierarchy.bundledElsewhere(bundledByOtherVersions.getOrDefault(version, java.util.Set.of()));
         Map<String, ClassNode> nodes = new LinkedHashMap<>();
+        Map<String, String> originalNames = new java.util.HashMap<>(); // translated -> name in the jar, for classes the renaming moved
         java.util.Set<String> serializable = SerialUids.serializable(classes);
         int optionalCaptures = 0;
         for (var e : classes.entrySet()) {
@@ -695,7 +696,19 @@ public final class LegacyJarTransformer {
             ScalaSigRelocator.apply(node, remapper::map, remapper::mapScalaPackage);
             KotlinMetadataRelocator.apply(node, remapper::map);
             nodes.put(node.name, node);
+            if (!node.name.equals(e.getKey())) originalNames.put(node.name, e.getKey());
             hierarchy.addLocal(ClassInfo.of(node));
+        }
+        // addons' class patches (loader API LegacyClassPatcher) right after the renaming, before any of the layer's own rewrites: they match
+        // the mod's own instructions, the rewrites below apply to what they insert as to the rest, and what they add is in the hierarchy
+        if (AddonClassPatchers.any()) {
+            String patchVersion = (jar.sourceVersion != null ? jar.sourceVersion : version).id();
+            for (ClassNode node : nodes.values()) {
+                List<String> patched = AddonClassPatchers.apply(node, originalNames.get(node.name), patchVersion);
+                if (patched.isEmpty()) continue;
+                result.notes.addAll(patched);
+                hierarchy.addLocal(ClassInfo.of(node));
+            }
         }
 
         if (optionalCaptures > 0) result.notes.add(optionalCaptures + " local-capturing mixin callback(s) on shim classes skip the injection if the target locals differ");
@@ -842,9 +855,6 @@ public final class LegacyJarTransformer {
         int bridgeMethods = 0;
         int livingCasts = 0;
         for (ClassNode node : nodes.values()) {
-            // addons' class patches first (loader API LegacyClassPatcher): they match the mod's own instructions, and the layer's rewrites
-            // below apply to what they insert as to the rest
-            if (AddonClassPatchers.any()) result.notes.addAll(AddonClassPatchers.apply(node, version.id()));
             if (LegacyAsmVisitorApi.upgrade(node)) result.compatRedirects++;
             result.compatRedirects += JavaCompatRedirects.apply(node);
             int superWrappers = SuperWrappers.apply(node);

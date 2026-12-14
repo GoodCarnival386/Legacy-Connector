@@ -37,7 +37,10 @@ class AddonClassPatchersTest {
         AddonClassPatchers.init(empty, new Properties());
     }
 
-    /** A patcher that adds a field to {@code mod/Target}, and throws (after half a change) on {@code mod/Broken}. */
+    /**
+     * A patcher that adds a field to its targets, and throws (after half a change) on {@code mod/Broken}. Its targets: {@code mod/Target},
+     * {@code mod/Broken}, a moved default-package class and the class the system property {@code addonpatchers.test.moving} names.
+     */
     private static final String PATCHER = """
             package addon.patches;
 
@@ -52,34 +55,65 @@ class AddonClassPatchersTest {
                 public void configure(java.nio.file.Path dir) { System.setProperty("addonpatchers.test.gamedir", dir.toString()); }
                 public String id() { return "test_patch"; }
                 public Set<String> targets(String version) {
-                    return "1.7.10".equals(version) ? Set.of("mod/Target", "mod.Broken") : Set.of();
+                    return "1.7.10".equals(version) ? Set.of("mod/Target", "mod.Broken", "legacyconnector_extra/somemod/root/mod_Old",
+                            System.getProperty("addonpatchers.test.moving", "mod/A")) : Set.of();
                 }
                 public List<String> patch(ClassNode node, String version) {
                     node.fields.add(new FieldNode(Opcodes.ACC_PUBLIC, "patched", "Z", null, null));
-                    if (node.name.equals("mod/Broken")) throw new IllegalStateException("shape changed");
+                    if (node.name.equals("mod/Broken")) {
+                        node.sourceDebug = "changed";
+                        node.visibleTypeAnnotations = new java.util.ArrayList<>();
+                        node.attrs = new java.util.ArrayList<>();
+                        throw new IllegalStateException("shape changed");
+                    }
                     return List.of("added a field to " + node.name);
                 }
             }
             """;
 
+    /** A patcher whose constructor throws: the service loader reports it as a ServiceConfigurationError. */
+    private static final String FAILING = """
+            package addon.patches;
+
+            import java.util.List;
+            import java.util.Set;
+            import org.kylepitcock.legacyconnector.api.loader.LegacyClassPatcher;
+            import org.objectweb.asm.tree.ClassNode;
+
+            public final class Failing implements LegacyClassPatcher {
+                public Failing() { throw new IllegalStateException("cannot start"); }
+                public String id() { return "failing"; }
+                public Set<String> targets(String version) { return Set.of(); }
+                public List<String> patch(ClassNode node, String version) { return List.of(); }
+            }
+            """;
+
     private Path patcherJar(Path mods) throws IOException {
+        return patcherJar(mods, "addon.patches.Patcher\n");
+    }
+
+    private Path patcherJar(Path mods, String serviceFile) throws IOException {
         Path src = Files.createDirectories(dir.resolve("src/addon/patches"));
         Files.writeString(src.resolve("Patcher.java"), PATCHER);
+        Files.writeString(src.resolve("Failing.java"), FAILING);
         Path out = Files.createDirectories(dir.resolve("classes"));
         JavaCompiler javac = ToolProvider.getSystemJavaCompiler();
         assertNotNull(javac, "tests need a JDK");
-        int rc = javac.run(null, null, null, "-d", out.toString(), "-cp", System.getProperty("java.class.path"), src.resolve("Patcher.java").toString());
+        int rc = javac.run(null, null, null, "-d", out.toString(), "-cp", System.getProperty("java.class.path"), src.resolve("Patcher.java").toString(),
+                src.resolve("Failing.java").toString());
         assertEquals(0, rc, "patcher source compiles");
         Path jar = mods.resolve("addon.jar");
         try (JarOutputStream zip = new JarOutputStream(Files.newOutputStream(jar))) {
-            zip.putNextEntry(new JarEntry("addon/patches/Patcher.class"));
-            zip.write(Files.readAllBytes(out.resolve("addon/patches/Patcher.class")));
-            zip.closeEntry();
+            for (String c : List.of("Patcher", "Failing")) {
+                zip.putNextEntry(new JarEntry("addon/patches/" + c + ".class"));
+                zip.write(Files.readAllBytes(out.resolve("addon/patches/" + c + ".class")));
+                zip.closeEntry();
+            }
             zip.putNextEntry(new JarEntry("addon/runtime/Hooks.class"));
             zip.write(new byte[] {(byte) 0xCA, (byte) 0xFE});
             zip.closeEntry();
             zip.putNextEntry(new JarEntry(AddonClassPatchers.SERVICE));
-            zip.write("addon.patches.Patcher\n".getBytes(StandardCharsets.UTF_8));
+            zip.write(serviceFile.getBytes(StandardCharsets.UTF_8));
             zip.closeEntry();
         }
         return jar;
@@ -139,6 +173,58 @@ class AddonClassPatchersTest {
         assertTrue(failed.get(0).startsWith("[test_patch] skipped for mod/Broken"), failed.get(0));
         assertEquals(List.of("original"), broken.fields.stream().map(f -> f.name).toList(), "a failed patch leaves the class as it was");
         assertEquals(1, broken.methods.size());
+        assertEquals(null, broken.sourceDebug, "class-level data a failed patch changed is restored too");
+        assertEquals(null, broken.visibleTypeAnnotations);
+        assertEquals(null, broken.attrs);
+    }
+
+    @Test
+    void unreadableServiceEntriesSkipOnlyThemselves() throws Exception {
+        Path mods = Files.createDirectories(dir.resolve("mods"));
+        // a missing class, a class that is not a patcher, a constructor that throws, then a good patcher
+        patcherJar(mods, "addon.patches.Missing\naddon.runtime.Hooks\naddon.patches.Failing\naddon.patches.Patcher\n");
+        AddonClassPatchers.init(mods, new Properties());
+        assertTrue(AddonClassPatchers.any(), "the readable patcher still loads");
+        assertEquals(List.of("[test_patch] added a field to mod/Target"), AddonClassPatchers.apply(node("mod/Target"), "1.7.10"));
+    }
+
+    @Test
+    void movedClassesMatchByEitherName() throws Exception {
+        Path mods = Files.createDirectories(dir.resolve("mods"));
+        patcherJar(mods);
+        AddonClassPatchers.init(mods, new Properties());
+        // the target names the translated (moved) name; the translation hands the original too
+        ClassNode moved = node("legacyconnector_extra/somemod/root/mod_Old");
+        assertEquals(1, AddonClassPatchers.apply(moved, "mod_Old", "1.7.10").size());
+        // a target named as in the jar matches the moved class through its original name
+        ClassNode target = node("legacyconnector_relocated/v1_7_10/mod/Target");
+        assertEquals(1, AddonClassPatchers.apply(target, "mod/Target", "1.7.10").size());
+        assertEquals(List.of("mod_Old", "root/mod_Old"), AddonClassPatchers.originalsOf("legacyconnector_extra/somemod/root/mod_Old"));
+        assertEquals(List.of("a/B"), AddonClassPatchers.originalsOf("legacyconnector_relocated/v1_7_10/a/B"));
+        assertEquals(List.of(), AddonClassPatchers.originalsOf("mod/Target"));
+
+        // the cache key of the jar holding the default-package class sees the patcher
+        Path legacy = legacyJar(dir.resolve("modloader.jar"), "mod_Old");
+        byte[] with = key(legacy, "1.7.10");
+        AddonClassPatchers.init(Files.createDirectories(dir.resolve("none")), new Properties());
+        assertFalse(java.util.Arrays.equals(with, key(legacy, "1.7.10")), "a moved target counts in the key");
+    }
+
+    @Test
+    void keyChangesWhenAPatchMovesWithinAJar() throws Exception {
+        Path mods = Files.createDirectories(dir.resolve("mods"));
+        patcherJar(mods);
+        Path jar = legacyJar(dir.resolve("both.jar"), "mod/A", "mod/B");
+        try {
+            System.setProperty("addonpatchers.test.moving", "mod/A");
+            AddonClassPatchers.init(mods, new Properties());
+            byte[] onA = key(jar, "1.7.10");
+            System.setProperty("addonpatchers.test.moving", "mod/B");
+            AddonClassPatchers.init(mods, new Properties());
+            assertFalse(java.util.Arrays.equals(onA, key(jar, "1.7.10")), "moving a patch to another class of the jar changes its key");
+        } finally {
+            System.clearProperty("addonpatchers.test.moving");
+        }
     }
 
     @Test

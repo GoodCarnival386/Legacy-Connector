@@ -147,6 +147,7 @@ public final class LegacyConnector {
         org.kylepitcock.legacyconnector.core.DirectMemoryGuard.start();
         org.kylepitcock.legacyconnector.core.LegacyLogFilter.install();
         org.kylepitcock.legacyconnector.core.EntityCensus.register();
+        org.kylepitcock.legacyconnector.v1_7_10.bridge.BreakingTool.register(); // LegacyItems.breakingTool for every block break
         org.kylepitcock.legacyconnector.core.ExitWatchdog.install();
         org.kylepitcock.legacyconnector.core.problems.LegacyProblems.register(modBus);
         org.kylepitcock.legacyconnector.core.LegacyCrashInfo.register();

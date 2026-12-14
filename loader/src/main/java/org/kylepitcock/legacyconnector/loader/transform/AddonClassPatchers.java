@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.ServiceConfigurationError;
 import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -76,10 +77,10 @@ public final class AddonClassPatchers {
                 int before = found.size();
                 URLClassLoader cl = new URLClassLoader(new URL[] {jar.toUri().toURL()}, LegacyClassPatcher.class.getClassLoader());
                 LOADERS.add(cl);
-                for (var provider : ServiceLoader.load(LegacyClassPatcher.class, cl).stream().toList()) {
-                    // ServiceLoader also asks the parent loader: only this jar's own patchers
-                    if (provider.type().getClassLoader() != cl) continue;
+                for (ServiceLoader.Provider<LegacyClassPatcher> provider : providers(ServiceLoader.load(LegacyClassPatcher.class, cl), jar)) {
                     try {
+                        // ServiceLoader also asks the parent loader: only this jar's own patchers
+                        if (provider.type().getClassLoader() != cl) continue;
                         LegacyClassPatcher p = provider.get();
                         p.configure(modsDir.toAbsolutePath().getParent());
                         String id = p.id();
@@ -92,12 +93,13 @@ public final class AddonClassPatchers {
                             continue;
                         }
                         found.add(new Loaded(p, jar.getFileName().toString(), digest));
-                    } catch (RuntimeException | LinkageError e) {
-                        LOG.warn("Addon class patcher {} of {} failed to load: {}", provider.type().getName(), jar.getFileName(), e.toString());
+                    } catch (RuntimeException | LinkageError | ServiceConfigurationError e) {
+                        // ServiceConfigurationError: the provider's constructor threw or the class is not a patcher
+                        LOG.warn("Addon class patcher of {} failed to load: {}", jar.getFileName(), e.toString());
                     }
                 }
                 if (found.size() > before) classes.addAll(classesOf(jar));
-            } catch (IOException | RuntimeException | LinkageError e) {
+            } catch (IOException | RuntimeException | LinkageError | ServiceConfigurationError e) {
                 LOG.warn("Cannot read addon class patchers of {}: {}", jar.getFileName(), e.toString());
             }
         }
@@ -106,6 +108,26 @@ public final class AddonClassPatchers {
         if (!found.isEmpty()) {
             LOG.info("Addon class patchers: {}", found.stream().map(l -> l.patcher().id() + " (" + l.jar() + ")").toList());
         }
+    }
+
+    /**
+     * The providers a jar's service file names. A line naming a missing class, a class that is not a patcher or a class file that cannot be
+     * defined makes the service loader throw while it lists them: that line is logged and the rest are still read.
+     */
+    private static List<ServiceLoader.Provider<LegacyClassPatcher>> providers(ServiceLoader<LegacyClassPatcher> loader, Path jar) {
+        List<ServiceLoader.Provider<LegacyClassPatcher>> out = new ArrayList<>();
+        java.util.Iterator<ServiceLoader.Provider<LegacyClassPatcher>> it = loader.stream().iterator();
+        for (int errors = 0; errors < 64; ) {
+            try {
+                if (!it.hasNext()) break;
+                out.add(it.next());
+            } catch (ServiceConfigurationError | LinkageError e) {
+                // LinkageError: the named class is there but cannot be defined (a malformed or incompatible class file)
+                errors++;
+                LOG.warn("Addon class patcher entry of {} cannot be read: {}", jar.getFileName(), e.toString());
+            }
+        }
+        return out;
     }
 
     private static Set<String> classesOf(Path jar) {
@@ -170,8 +192,26 @@ public final class AddonClassPatchers {
 
     /** Applies the patchers that target {@code node}; returns their report lines (each prefixed with the patcher's id). */
     public static List<String> apply(ClassNode node, String version) {
+        return apply(node, null, version);
+    }
+
+    /**
+     * Applies the patchers that target {@code node} by its translated name or by {@code originalName}, its name in the legacy jar (they differ
+     * for a class the translation moved: a default-package class, a relocated root, a package shared between versions); returns their
+     * report lines (each prefixed with the patcher's id).
+     */
+    public static List<String> apply(ClassNode node, String originalName, String version) {
         if (loaded.isEmpty()) return List.of();
-        List<Loaded> patchers = targets(version).get(node.name);
+        Map<String, List<Loaded>> targets = targets(version);
+        List<Loaded> patchers = targets.get(node.name);
+        if (originalName != null && !originalName.equals(node.name)) {
+            List<Loaded> byOriginal = targets.get(originalName);
+            if (byOriginal != null) {
+                List<Loaded> both = new ArrayList<>(patchers == null ? List.of() : patchers);
+                for (Loaded l : byOriginal) if (!both.contains(l)) both.add(l);
+                patchers = both;
+            }
+        }
         if (patchers == null) return List.of();
         List<String> notes = new ArrayList<>();
         for (Loaded l : patchers) {
@@ -212,11 +252,18 @@ public final class AddonClassPatchers {
         node.nestMembers = backup.nestMembers;
         node.permittedSubclasses = backup.permittedSubclasses;
         node.recordComponents = backup.recordComponents;
+        node.visibleTypeAnnotations = backup.visibleTypeAnnotations;
+        node.invisibleTypeAnnotations = backup.invisibleTypeAnnotations;
+        node.attrs = backup.attrs;
+        node.module = backup.module;
+        node.sourceDebug = backup.sourceDebug;
     }
 
     /**
-     * Adds to a jar's cache key the digests of the patcher jars that target one of its classes (as named in the original jar), and nothing
-     * when none does: an addon update re-translates only the jars it patches.
+     * Adds to a jar's cache key, for each patcher target the jar holds, the target's name, the patcher's id and the digest of the patcher's
+     * jar, and nothing when it holds none: an addon update re-translates only the jars it patches, and a patcher whose config moves it from
+     * one class of a jar to another re-translates that jar. A target matches a class of the jar by the class's name in the jar or by the name
+     * the translation gives it ({@link #originalsOf}). {@code version} is the version the patchers are asked for: the jar's source version.
      */
     public static void updateDigest(MessageDigest md, Path jar, String version) {
         if (loaded.isEmpty()) return;
@@ -225,12 +272,35 @@ public final class AddonClassPatchers {
         java.util.Set<String> digests = new java.util.TreeSet<>();
         try (ZipFile zip = new ZipFile(jar.toFile())) {
             for (var e : targets.entrySet()) {
-                if (zip.getEntry(e.getKey() + ".class") == null) continue;
-                for (Loaded l : e.getValue()) digests.add(l.patcher().id() + "=" + HexFormat.of().formatHex(l.digest()));
+                boolean held = zip.getEntry(e.getKey() + ".class") != null;
+                for (String original : originalsOf(e.getKey())) held |= zip.getEntry(original + ".class") != null;
+                if (!held) continue;
+                for (Loaded l : e.getValue()) digests.add(e.getKey() + ">" + l.patcher().id() + "=" + HexFormat.of().formatHex(l.digest()));
             }
         } catch (IOException e) {
             return;
         }
         for (String d : digests) md.update(("|patch:" + d).getBytes(StandardCharsets.UTF_8));
     }
+
+    /**
+     * The possible names in the legacy jar of a class the translation moved, from its translated name; empty when the name is not a moved
+     * one: {@code legacyconnector_extra/<mod>/root/X} (a default-package class {@code X}), {@code legacyconnector_extra/<mod>/a/B} (a relocated
+     * root) and {@code legacyconnector_relocated/<version>/a/B} (a package shared between versions).
+     */
+    static List<String> originalsOf(String translated) {
+        for (String root : List.of("legacyconnector_extra/", "legacyconnector_relocated/")) {
+            if (!translated.startsWith(root)) continue;
+            int slash = translated.indexOf('/', root.length());
+            if (slash < 0) return List.of();
+            String rest = translated.substring(slash + 1);
+            if (rest.isEmpty()) return List.of();
+            if (root.equals("legacyconnector_extra/") && rest.startsWith("root/") && rest.length() > 5 && rest.indexOf('/', 5) < 0) {
+                return List.of(rest.substring(5), rest);
+            }
+            return List.of(rest);
+        }
+        return List.of();
+    }
+
 }

@@ -1,5 +1,4 @@
 package org.kylepitcock.legacyconnector.api.internal;
-
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
@@ -11,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -18,6 +18,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import org.kylepitcock.legacyconnector.core.pack.GeneratedPack;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,19 +36,79 @@ public final class RecipeRewrites {
     /** Item id -> the id recipes make instead. */
     private static final Map<String, String> RESULTS = new LinkedHashMap<>();
     private static boolean registered;
+    /** Item -> the other items of its groups, built on first use after a change ({@link #sameAs}). */
+    private static volatile Map<Item, List<Item>> sameAs;
+    private static volatile boolean anyResult;
 
     private RecipeRewrites() {}
 
     public static synchronized void sameThing(ResourceLocation tag, Collection<ResourceLocation> items) {
         if (tag == null || items == null) throw new IllegalArgumentException("tag and items are required");
         GROUPS.computeIfAbsent(tag, t -> new LinkedHashSet<>()).addAll(items);
+        sameAs = null;
         register();
     }
 
     public static synchronized void resultAs(ResourceLocation from, ResourceLocation to) {
         if (from == null || to == null) throw new IllegalArgumentException("from and to are required");
         if (!from.equals(to)) RESULTS.putIfAbsent(from.toString(), to.toString());
+        anyResult = !RESULTS.isEmpty();
         register();
+    }
+
+    /**
+     * The other items of {@code item}'s group ({@link #sameThing}; the first declared when it is in two), in declaration order; empty when
+     * it is in none. For recipes
+     * whose matching runs the legacy mod's own code (1.12.2's legacy-backed recipes), which the rewritten ingredients do not reach.
+     */
+    public static List<Item> sameAs(Item item) {
+        Map<Item, List<Item>> map = sameAs;
+        if (map == null) map = buildSameAs();
+        List<Item> others = map.get(item);
+        return others == null ? List.of() : others;
+    }
+
+    private static synchronized Map<Item, List<Item>> buildSameAs() {
+        if (sameAs != null) return sameAs;
+        Map<Item, Set<Item>> out = new java.util.HashMap<>();
+        for (Set<ResourceLocation> group : GROUPS.values()) {
+            List<Item> items = new ArrayList<>();
+            for (ResourceLocation id : group) {
+                if (BuiltInRegistries.ITEM.containsKey(id)) items.add(BuiltInRegistries.ITEM.get(id));
+            }
+            // an item in two groups takes the first one declared, as its recipe ingredients do
+            for (Item a : items) {
+                if (out.containsKey(a)) continue;
+                Set<Item> others = new LinkedHashSet<>(items);
+                others.remove(a);
+                out.put(a, others);
+            }
+        }
+        Map<Item, List<Item>> frozen = new java.util.HashMap<>();
+        out.forEach((k, v) -> frozen.put(k, List.copyOf(v)));
+        sameAs = Map.copyOf(frozen);
+        return sameAs;
+    }
+
+    /** Whether any group is declared. */
+    public static boolean anyGroup() {
+        return !GROUPS.isEmpty();
+    }
+
+    /**
+     * {@code made} with its item swapped as {@link #resultAs} declares (count kept, components dropped, as in the rewritten recipe), or
+     * {@code made} itself: for legacy-backed recipes, whose result the mod's own code makes.
+     */
+    public static ItemStack swapped(ItemStack made) {
+        if (!anyResult || made == null || made.isEmpty()) return made;
+        String to;
+        synchronized (RecipeRewrites.class) {
+            to = RESULTS.get(BuiltInRegistries.ITEM.getKey(made.getItem()).toString());
+        }
+        if (to == null) return made;
+        ResourceLocation id = ResourceLocation.parse(to);
+        if (!BuiltInRegistries.ITEM.containsKey(id)) return made;
+        return new ItemStack(BuiltInRegistries.ITEM.get(id), made.getCount());
     }
 
     private static void register() {

@@ -326,16 +326,20 @@ the addon API jar). Use it only for what the addon API above cannot express.
   jar directly in the `mods` folder (not a version subfolder). The loader runs before any mod, so it reads that jar on its own: the
   patcher classes get a class loader whose parent is the loader's and may use only `org.kylepitcock.legacyconnector.api.loader`, ASM and the JDK (not Minecraft,
   NeoForge or the addon's other classes). The jar is still loaded as an ordinary mod afterwards.
-- **What it does.** `configure(gameDirectory)` is called once per launch (read the addon's own config there). `targets(minecraftVersion)` names the classes (internal names) it changes in that version's legacy jars;
+- **What it does.** `configure(gameDirectory)` is called once per launch (read the addon's own config there). `targets(minecraftVersion)` names the classes (internal names) it changes in that version's legacy jars (the jar's own version: a 1.11.2 jar
+  hosted on the 1.12.2 platform is asked for as `1.11.2`, a 1.2.5 jar as `1.2.5`);
   `patch(node, minecraftVersion)` gets each such class as an ASM `ClassNode`, after the jar was remapped to the layer's names (Minecraft and
   Forge classes are the shim's, `legacyconnector/v1_7_10/net/minecraft/...`, with MCP member names; the mod's own classes keep theirs) and
-  before the layer's own rewrites, which then apply to what the patch inserted as to the rest. It returns one report line per change.
+  before any of the layer's own rewrites, which then apply to what the patch inserted as to the rest; members it adds count as present when
+  the jar is linked. A class the translation moves (a default-package class goes to `legacyconnector_extra/<mod>/root/`) is matched by its
+  translated name or its name in the jar. It returns one report line per change.
   A patch must check the whole shape it changes and leave the class untouched when it is not there, so another version of the mod is
   never half patched; an exception skips that patcher for that class and restores the class.
 - **Calling the addon.** Code a patch inserts may call classes of the patcher's jar: the linker counts them as present, so such calls are
   not turned into "mod not installed" stubs. They run as the addon's ordinary (game layer) classes.
-- **Cache.** The patcher jar's content is part of the translation cache key of each legacy jar that holds one of its targets; an addon
-  update re-translates only those jars.
+- **Cache.** The patcher jar's content and the targets it names are part of the translation cache key of each legacy jar that holds one of
+  its targets; an addon update, or a config change that moves a patch to another class of a jar, re-translates only those jars. A config
+  change that turns a patch on or off should change its targets (name none when it is off).
 - **Switches** (`config/legacyconnector.properties`): `addons.classPatches=false` turns every patcher off, `addons.classPatches.<id>=false`
   one patcher (`id()`).
 

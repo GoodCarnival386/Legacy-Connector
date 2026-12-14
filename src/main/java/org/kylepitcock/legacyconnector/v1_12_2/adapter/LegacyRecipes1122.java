@@ -133,7 +133,65 @@ public final class LegacyRecipes1122 {
         if (failures++ < 5 || failures % 500 == 0) LOG.warn("The 1.12.2 recipe {} failed ({} so far): {}", name, failures, e.toString());
     }
 
+    /**
+     * Items an addon's group stands in for ({@code LegacyRecipes.sameThing}), per recipe, from the last match that needed them: the recipe's
+     * displayed ingredients take the group, but its matching is the mod's own code, so a grouped item is handed to it as the member it
+     * accepts. Result and leftovers are computed from the same substitution.
+     */
+    private static final java.util.Map<String, java.util.Map<net.minecraft.world.item.Item, net.minecraft.world.item.Item>> SUBSTITUTED = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Most substitutions tried per match (a grid of several grouped items multiplies the choices). */
+    private static final int MAX_SUBSTITUTIONS = 64;
+
     private static boolean matches(String name, CraftingInput input, Level level) {
+        if (matchesAsIs(name, input, level)) {
+            SUBSTITUTED.remove(name);
+            return true;
+        }
+        if (input.isEmpty() || !org.kylepitcock.legacyconnector.api.internal.RecipeRewrites.anyGroup()) return false;
+        // the grouped items of the grid, each with the members it may stand for
+        List<net.minecraft.world.item.Item> grouped = new java.util.ArrayList<>();
+        List<List<net.minecraft.world.item.Item>> choices = new java.util.ArrayList<>();
+        for (int i = 0; i < input.size(); i++) {
+            var item = input.getItem(i).getItem();
+            if (input.getItem(i).isEmpty() || grouped.contains(item)) continue;
+            var others = org.kylepitcock.legacyconnector.api.internal.RecipeRewrites.sameAs(item);
+            if (others.isEmpty()) continue;
+            grouped.add(item);
+            List<net.minecraft.world.item.Item> options = new java.util.ArrayList<>();
+            options.add(item);
+            options.addAll(others);
+            choices.add(options);
+        }
+        if (grouped.isEmpty()) return false;
+        int[] pick = new int[grouped.size()];
+        for (int tried = 0; tried < MAX_SUBSTITUTIONS; tried++) {
+            // next combination (the first, all items as they are, already failed)
+            int k = 0;
+            while (k < pick.length && ++pick[k] == choices.get(k).size()) pick[k++] = 0;
+            if (k == pick.length) return false;
+            java.util.Map<net.minecraft.world.item.Item, net.minecraft.world.item.Item> subst = new java.util.HashMap<>();
+            for (int i = 0; i < pick.length; i++) if (pick[i] != 0) subst.put(grouped.get(i), choices.get(i).get(pick[i]));
+            if (matchesAsIs(name, substitute(input, subst), level)) {
+                SUBSTITUTED.put(name, java.util.Map.copyOf(subst));
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** {@code input} with the items of {@code subst} replaced (count and components kept). */
+    private static CraftingInput substitute(CraftingInput input, java.util.Map<net.minecraft.world.item.Item, net.minecraft.world.item.Item> subst) {
+        if (subst == null || subst.isEmpty()) return input;
+        List<ItemStack> items = new java.util.ArrayList<>(input.size());
+        for (int i = 0; i < input.size(); i++) {
+            ItemStack s = input.getItem(i);
+            var to = s.isEmpty() ? null : subst.get(s.getItem());
+            items.add(to == null ? s : s.transmuteCopy(to, s.getCount()));
+        }
+        return CraftingInput.of(input.width(), input.height(), items);
+    }
+
+    private static boolean matchesAsIs(String name, CraftingInput input, Level level) {
         IRecipe r = legacy(name);
         if (r == null || input.isEmpty()) return false;
         try {
@@ -162,8 +220,9 @@ public final class LegacyRecipes1122 {
         if (r == null) return ItemStack.EMPTY;
         try {
             int[] at = placement(name);
-            var out = r.getCraftingResult(grid(input, at[0], at[1]));
-            return out == null ? ItemStack.EMPTY : Stacks1122.toModern(out).copy();
+            var out = r.getCraftingResult(grid(substitute(input, SUBSTITUTED.get(name)), at[0], at[1]));
+            // an addon's result swap (LegacyRecipes.resultAs), as the displayed recipe shows it
+            return out == null ? ItemStack.EMPTY : org.kylepitcock.legacyconnector.api.internal.RecipeRewrites.swapped(Stacks1122.toModern(out).copy());
         } catch (RuntimeException | LinkageError e) {
             failed(name, e);
             return ItemStack.EMPTY;
@@ -249,7 +308,7 @@ public final class LegacyRecipes1122 {
             if (r == null) return super.getRemainingItems(input);
             try {
                 int[] at = placement(name);
-                InventoryCrafting grid = grid(input, at[0], at[1]);
+                InventoryCrafting grid = grid(substitute(input, SUBSTITUTED.get(name)), at[0], at[1]);
                 var left = r.getRemainingItems(grid);
                 NonNullList<ItemStack> out = NonNullList.withSize(input.size(), ItemStack.EMPTY);
                 for (int y = 0; y < input.height(); y++) {

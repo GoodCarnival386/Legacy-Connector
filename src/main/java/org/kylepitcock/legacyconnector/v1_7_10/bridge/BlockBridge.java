@@ -970,7 +970,7 @@ public final class BlockBridge {
             if (stripped != null) return stripped;
         }
         ResourceLocation rl = ResourceLocation.tryParse(full.toLowerCase(java.util.Locale.ROOT));
-        if (rl != null && BuiltInRegistries.BLOCK.containsKey(rl)) return legacyBlock(org.kylepitcock.legacyconnector.core.host.HostRegistries.get(BuiltInRegistries.BLOCK, rl).defaultBlockState());
+        if (rl != null && BuiltInRegistries.BLOCK.containsKey(rl)) return rawLegacyBlock(org.kylepitcock.legacyconnector.core.host.HostRegistries.get(BuiltInRegistries.BLOCK, rl).defaultBlockState());
         return null;
     }
 
@@ -1019,7 +1019,7 @@ public final class BlockBridge {
         if (id < MODERN_BLOCK_ID_BASE) return null;
         net.minecraft.world.level.block.Block modern = BuiltInRegistries.BLOCK.byId(id - MODERN_BLOCK_ID_BASE);
         if (modern == null || modern instanceof LegacyBlockAdapter) return null;
-        Block b = legacyBlock(modern.defaultBlockState());
+        Block b = rawLegacyBlock(modern.defaultBlockState());
         return idOf(b) == id ? b : null;
     }
 
@@ -1075,7 +1075,14 @@ public final class BlockBridge {
      * ({@code perf.blockLookupCache}) and only the first lookup per modern block takes the bridge's lock.
      */
     public static Block legacyBlock(BlockState state) {
-        state = org.kylepitcock.legacyconnector.api.internal.BlockReadAs.as1710(state); // an addon's read-as pairing (LegacyBlocks.readAs)
+        return rawLegacyBlock(org.kylepitcock.legacyconnector.api.internal.BlockReadAs.as1710(state)); // an addon's read-as pairing (LegacyBlocks.readAs)
+    }
+
+    /**
+     * The legacy block of a modern state as it is, without an addon's read-as pairing ({@code LegacyBlocks.readAs}): for writes, which must
+     * keep the block that is there, and for conversions of a state that was already read through the pairing.
+     */
+    public static Block rawLegacyBlock(BlockState state) {
         var modern = state.getBlock();
         if (modern instanceof LegacyBlockAdapter a) return (Block) a.legacy();
         if (modern == net.minecraft.world.level.block.Blocks.LAVA || modern == net.minecraft.world.level.block.Blocks.WATER) {
@@ -1173,8 +1180,9 @@ public final class BlockBridge {
         return meta;
     }
 
+    /** {@code state} was already read through the read-as pairing ({@link #legacyMeta}): converted as it is, so a pairing applies once. */
     private static int vanillaMeta(BlockState state) {
-        Block wrapper = legacyBlock(state);
+        Block wrapper = rawLegacyBlock(state);
         if (wrapper.mcc$vanilla == null || wrapper.mcc$vanilla.legacyId() < 0) return 0;
         // nearest: a state 1.7.10 never had as such (a lower door half hinged right, a waterlogged stair) reads as the legacy state
         // sharing most of its properties, not as the block's first metadata (a door's facing would read as east)
@@ -1273,7 +1281,8 @@ public final class BlockBridge {
 
     public static BlockState withMeta(BlockState current, int meta) {
         if (current.getBlock() instanceof LegacyBlockAdapter a) return a.stateForMeta(meta);
-        return toModern(legacyBlock(current), meta);
+        // a write keeps the block that is there: the read-as pairing only changes what legacy code reads
+        return toModern(rawLegacyBlock(current), meta);
     }
 
     public static net.minecraft.world.level.block.Block modernBlock(Block block) {
