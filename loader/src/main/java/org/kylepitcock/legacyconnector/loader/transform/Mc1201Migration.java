@@ -108,6 +108,7 @@ public final class Mc1201Migration {
         swapMinMaxBoundsSuper(node);
         renameBusConstant(node);
         keepAbstractOnlyInMethods(node);
+        keepLayerReadOnlyInMethods(node, h);
         dropEmptySubscriber(node);
         c.current = node;
         for (MethodNode m : node.methods) {
@@ -515,12 +516,63 @@ public final class Mc1201Migration {
      * of an interface): kept on a server, reading the methods of the type (the event bus does, for a subscriber class implementing it) loads that class
      * and fails, where Forge had removed the method.
      */
-    private static void keepAbstractOnlyInMethods(ClassNode node) {
+    static void keepAbstractOnlyInMethods(ClassNode node) {
         for (MethodNode m : node.methods) {
             if ((m.access & Opcodes.ACC_ABSTRACT) == 0 || m.visibleAnnotations == null || namesClientClass(m)) continue;
             m.visibleAnnotations.removeIf(a -> a.desc.equals("Lnet/neoforged/api/distmarker/OnlyIn;"));
         }
     }
+
+    /**
+     * A class that implements one of the layer's stand-ins for a vanilla type (an armor material: {@code LegacyArmorMaterial}) copied the old vanilla
+     * {@code @OnlyIn(CLIENT)} of methods the client alone called then ({@code ArmorMaterial.getName}). The layer reads them on both sides to build the
+     * 1.21.1 object, and the dist cleaner had removed them on a dedicated server (AbstractMethodError for every such armor). The marker goes from methods
+     * whose signature and code name no client class; any other method keeps it.
+     */
+    static void keepLayerReadOnlyInMethods(ClassNode node, Mc1201Hierarchy h) {
+        boolean marked = false;
+        for (MethodNode m : node.methods) if (clientOnly(m)) marked = true;
+        if (!marked || !reachesLayerType(node.name, h)) return;
+        for (MethodNode m : node.methods) {
+            if (!clientOnly(m) || (m.access & Opcodes.ACC_STATIC) != 0 || namesClientClass(m) || usesClientClass(m)) continue;
+            m.visibleAnnotations.removeIf(a -> a.desc.equals("Lnet/neoforged/api/distmarker/OnlyIn;"));
+        }
+    }
+
+    private static boolean clientOnly(MethodNode m) {
+        return m.visibleAnnotations != null && m.visibleAnnotations.stream().anyMatch(a -> a.desc.equals("Lnet/neoforged/api/distmarker/OnlyIn;"));
+    }
+
+    private static boolean reachesLayerType(String name, Mc1201Hierarchy h) {
+        ArrayDeque<String> todo = new ArrayDeque<>(h.supers(name));
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        while (!todo.isEmpty()) {
+            String s = todo.poll();
+            if (s == null || !seen.add(s) || s.startsWith("java/")) continue;
+            if (s.startsWith("org/kylepitcock/legacyconnector/")) return true;
+            todo.addAll(h.supers(s));
+        }
+        return false;
+    }
+
+    private static boolean usesClientClass(MethodNode m) {
+        if (m.instructions == null) return false;
+        for (AbstractInsnNode in : m.instructions) {
+            String text = switch (in) {
+                case MethodInsnNode mi -> mi.owner + " " + mi.desc;
+                case FieldInsnNode fi -> fi.owner + " " + fi.desc;
+                case TypeInsnNode ti -> ti.desc;
+                case org.objectweb.asm.tree.InvokeDynamicInsnNode id -> id.desc + " " + java.util.Arrays.toString(id.bsmArgs);
+                case org.objectweb.asm.tree.LdcInsnNode ldc -> String.valueOf(ldc.cst);
+                default -> null;
+            };
+            if (text != null && (text.contains("net/minecraft/client/") || text.contains("net/neoforged/neoforge/client/") || text.contains("com/mojang/blaze3d/"))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
 
     /** Whether the parameter, return or declared exception types of {@code m} (what reflection resolves) include a client-only class. */
     static boolean namesClientClass(MethodNode m) {
@@ -723,6 +775,23 @@ public final class Mc1201Migration {
                         && field.getOpcode() == Opcodes.PUTSTATIC && field.name.startsWith("$SwitchMap$") && field.desc.equals("[I"));
     }
 
+    /**
+     * {@code INVOKESTATIC E.values()} followed by {@code ARRAYLENGTH, NEWARRAY int} in a compiler-made switch map ({@code <clinit>} storing a
+     * {@code $SwitchMap$} field, ECJ's {@code $SWITCH_TABLE$} method), for any enum: the values() rows that narrow other enums to their 1.20.1 constants
+     * (ArmorItem.Type) must not shrink a table indexed by the runtime ordinal ({@link #sizesEquipmentSlotSwitchTable} does the same for EquipmentSlot).
+     * A mod's own per-constant table outside a switch map keeps the legacy size.
+     */
+    static boolean switchMapSize(MethodNode method, MethodInsnNode call) {
+        if (call.getOpcode() != Opcodes.INVOKESTATIC || !call.name.equals("values") || !call.desc.equals("()[L" + call.owner + ";")) return false;
+        AbstractInsnNode length = nextOpcode(call);
+        if (length == null || length.getOpcode() != Opcodes.ARRAYLENGTH) return false;
+        if (!(nextOpcode(length) instanceof org.objectweb.asm.tree.IntInsnNode allocation)
+                || allocation.getOpcode() != Opcodes.NEWARRAY || allocation.operand != Opcodes.T_INT) return false;
+        return method.name.startsWith("$SWITCH_TABLE$")
+                || (method.name.equals("<clinit>") && nextOpcode(allocation) instanceof FieldInsnNode field
+                        && field.getOpcode() == Opcodes.PUTSTATIC && field.name.startsWith("$SwitchMap$") && field.desc.equals("[I"));
+    }
+
     private static void rewriteBody(MethodNode m, Mc1201Hierarchy h, Mc1201Tables t, Counts c) {
         Deque<TypeInsnNode> news = new ArrayDeque<>();
         AbstractInsnNode next;
@@ -775,6 +844,9 @@ public final class Mc1201Migration {
                     }
                 } else if (call.owner.startsWith("[")) {
                     // array clone and friends
+                } else if (switchMapSize(m, call)) {
+                    // an enum switch's ordinal table (new int[E.values().length]) must cover every constant of the running game, so a values() row that
+                    // narrows the constants to the legacy set (ArmorItem.Type) is not applied here
                 } else if (redirectMarked(m, call, h, t, c.current)) {
                     c.calls++;
                 } else if (addProvider(m, call, h, t)) {
@@ -815,6 +887,11 @@ public final class Mc1201Migration {
                 }
                 if (rule != null) {
                     String hd = rule.helperDesc() != null ? rule.helperDesc() : "(L" + rule.owner() + ";" + cd.substring(1);
+                    // a client receiver (Minecraft.player.level of a packet class loaded on a server) is typed as the helper's parameter first: the verifier
+                    // would load LocalPlayer to check it against Entity, which the dist cleaner refuses on a dedicated server
+                    if (get && f.owner.startsWith("net/minecraft/client/") && hd.startsWith("(L" + rule.owner() + ";") && !f.owner.equals(rule.owner())) {
+                        m.instructions.insertBefore(f, new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, rule.owner()));
+                    }
                     m.instructions.set(f, new MethodInsnNode(Opcodes.INVOKESTATIC, rule.helper(), rule.helperName(), hd, false));
                     c.fields++;
                 }
@@ -1052,11 +1129,11 @@ public final class Mc1201Migration {
                         && h.declaredIn(hd.getOwner(), hd.getName(), hd.getDesc()) != Origin.MOD) {
                     d.bsmArgs[i] = new org.objectweb.asm.Handle(tag, hd.getOwner(), rule.helperName(), hd.getDesc(), hd.isInterface());
                     c.calls++;
-                } else if (rule.helperDesc() != null && c.current != null && !ctor
+                } else if (rule.helperDesc() != null && c.current != null && !ctor && !special
                         && Type.getReturnType(rule.helperDesc()).equals(Type.getReturnType(hd.getDesc())) && !(tag != Opcodes.H_INVOKESTATIC
                         && h.declaredIn(hd.getOwner(), hd.getName(), hd.getDesc()) == Origin.MOD)) {
                     // the renamed method also changed its descriptor (FriendlyByteBuf::writeNbt takes a Tag now): the reference goes through a generated method
-                    // with the old shape, whose call the rule rewrites like a direct call
+                    // with the old shape, whose call the rule rewrites like a direct call (not for super::m: a static method cannot make that super call)
                     d.bsmArgs[i] = trampoline(c, hd, tag);
                     c.calls++;
                 }
@@ -1258,8 +1335,10 @@ public final class Mc1201Migration {
     }
 
     private static void inPlace(MethodNode m, MethodInsnNode call, Call rule) {
-        if (rule.helper().equals("=args")) {
+        if (rule.helper().equals("=args") || rule.helper().startsWith("=args:")) {
             rewriteArgs(m, call, rule);
+            // "=args:newName" also renames the call (1.19.2 super.renderButton(poseStack, ...) is super.renderWidget(graphics, ...) in 1.20.1)
+            if (rule.helper().startsWith("=args:")) call.name = rule.helper().substring("=args:".length());
             return;
         }
         if (rule.helper().equals("=swap")) m.instructions.insertBefore(call, new InsnNode(Opcodes.SWAP));
@@ -1472,9 +1551,11 @@ public final class Mc1201Migration {
     private static void addBridges(ClassNode node, Mc1201Hierarchy h, Mc1201Tables t, Counts c) {
         boolean isInterface = (node.access & Opcodes.ACC_INTERFACE) != 0;
         for (Bridge b : t.bridges) {
-            // A legacy recipe interface can supply the implementation to recipes in other jars.
-            // Bridge the default on its declaring interface so those recipes inherit it normally.
-            if (isInterface && !b.owner().equals(RECIPE)) continue;
+            // A mod interface can supply the implementation as a default method to classes in other jars (a recipe interface; an armor material
+            // interface whose default getDefenseForSlot calls the mod's own abstract method). Bridge the default on its declaring interface so those
+            // classes inherit it normally. Only for an interface that extends the row's owner (an interface owner then), and only plain bridges.
+            if (isInterface && !h.isSubclassOf(node.name, b.owner())) continue;
+            if (isInterface && !b.owner().equals(RECIPE) && b.ret() != null && (b.ret().startsWith("mark:") || b.ret().startsWith("self:"))) continue;
             if (isMobFinalizeSpawnBridge(b)
                     && (h.isSubclassOf(node.name, b.owner()) || h.reachesUnknown(node.name))
                     && h.hasNonSyntheticModDeclaration(node.name, b.newName(), b.newDesc())) {
@@ -1487,7 +1568,7 @@ public final class Mc1201Migration {
             }
             MethodNode old = declared(node, b.oldName(), b.oldDesc());
             if (old == null || (old.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT)) != 0) continue;
-            if (isInterface && ((old.access & Opcodes.ACC_PUBLIC) == 0 || !h.isSubclassOf(node.name, RECIPE))) continue;
+            if (isInterface && (old.access & Opcodes.ACC_PUBLIC) == 0) continue;
             if (b.ret() != null && (b.ret().startsWith("mark:") || b.ret().startsWith("self:"))) {
                 if (!h.isSubclassOf(node.name, b.owner()) && !h.reachesUnknown(node.name)) continue;
                 viaInterface(node, old, b);
@@ -1506,7 +1587,8 @@ public final class Mc1201Migration {
                     && h.declaredIn(node.superName, b.oldName(), b.oldDesc()) != Origin.MOD;
             MethodNode bridge = bridge(node, old, b, callSuper);
             if (bridge == null) continue;
-            if (!isInterface && t.superCallNeedsMark(b.oldName(), b.oldDesc()) && !node.superName.equals("java/lang/Object")) forwardMarkedSuper(node, bridge, b);
+            // Object, Enum, Record (tool tier enums, recipe records) never declare it
+            if (!isInterface && t.superCallNeedsMark(b.oldName(), b.oldDesc()) && !node.superName.startsWith("java/")) forwardMarkedSuper(node, bridge, b);
             node.methods.add(bridge);
             c.bridges++;
         }

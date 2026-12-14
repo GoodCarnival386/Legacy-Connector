@@ -13,7 +13,8 @@ public final class CapabilityManager {
     @SuppressWarnings("unchecked")
     public static <T> Capability<T> get(CapabilityToken<T> token) {
         ensureBuiltins();
-        String type = token.getType();
+        // Forge named a capability by the internal name of its type (a/b/IFoo$Bar, as Type.getInternalName gives it): mods key their own tables on getName()
+        String type = internal(token.getType());
         return (Capability<T>) CAPABILITIES.computeIfAbsent(type, Capability::new);
     }
 
@@ -29,7 +30,11 @@ public final class CapabilityManager {
 
     /** Capabilities that NeoForge has a counterpart for are put in by {@link ForgeCapabilities}. */
     static <T> Capability<T> builtin(String type, Capability<T> cap) {
-        CAPABILITIES.put(type, cap);
+        CAPABILITIES.put(internal(type), cap);
         return cap;
+    }
+
+    private static String internal(String type) {
+        return type.replace('.', '/');
     }
 }

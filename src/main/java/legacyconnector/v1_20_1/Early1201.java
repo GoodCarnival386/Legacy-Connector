@@ -1,0 +1,127 @@
+package legacyconnector.v1_20_1;
+
+/**
+ * Helpers for the Forge 1.20.1 calls a mod makes before the game classes may load: in a mixin config plugin ({@code onLoad}, {@code shouldApplyMixin}), a
+ * mixin connector or a coremod (reflection, FML's loading list). They name no Minecraft or NeoForge game class in their signatures and none is loaded with
+ * this class: {@link ForgeApi1201} and {@link ForgeApiTail1201} name hundreds, and loading either from a plugin loaded game classes before every mixin config
+ * was prepared ({@code Holder} for one; the mixins of every other mod that target them then fail with "loaded too early"). The rows of
+ * {@code forge-call-rewrites.tsv} with the prefix {@code Early.} point here.
+ */
+public final class Early1201 {
+    private Early1201() {}
+
+    private static final String LOOT_POOL = "net.minecraft.world.level.storage.loot.LootPool";
+
+    /**
+     * {@code Field.get} in mod code: the three lists of a {@code LootPool} (entries, conditions, functions) were arrays in 1.20.1 and mods add loot to a
+     * table by reading them reflectively; a list is handed out as the array they cast it to.
+     */
+    public static Object fieldGet(java.lang.reflect.Field field, Object target) throws IllegalAccessException {
+        Object value = field.get(target);
+        if (value instanceof java.util.List<?> list && field.getDeclaringClass().getName().equals(LOOT_POOL)) return LootPoolArrays1201.toArray(field.getName(), list, value);
+        return value;
+    }
+
+    /** {@code Field.set} in mod code: the array a mod built for a {@code LootPool} list goes back as a list. */
+    public static void fieldSet(java.lang.reflect.Field field, Object target, Object value) throws IllegalAccessException {
+        if (value instanceof Object[] array && field.getType() == java.util.List.class && field.getDeclaringClass().getName().equals(LOOT_POOL)) {
+            value = java.util.List.of(array);
+        }
+        // Forge's FluidStack.fluidDelegate (a Holder.Reference) is NeoForge's FluidStack.fluid (the fluid itself): see classGetDeclaredField
+        if (value instanceof net.minecraft.core.Holder<?> holder && field.getType() == net.minecraft.world.level.material.Fluid.class
+                && field.getDeclaringClass() == net.neoforged.neoforge.fluids.FluidStack.class) {
+            value = holder.value();
+        }
+        field.set(target, value);
+    }
+
+    /**
+     * {@code Method.invoke} in mod code: a method a reflective lookup answered with a stand-in of
+     * {@link org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveAdapters1201} is static and takes the receiver as its first argument.
+     */
+    public static Object methodInvoke(java.lang.reflect.Method method, Object target, Object... args)
+            throws IllegalAccessException, java.lang.reflect.InvocationTargetException {
+        if (method.getDeclaringClass().getName().equals("org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveAdapters1201")) {
+            Object[] all = new Object[(args == null ? 0 : args.length) + 1];
+            all[0] = target;
+            if (args != null) System.arraycopy(args, 0, all, 1, args.length);
+            return method.invoke(null, all);
+        }
+        return method.invoke(target, args);
+    }
+
+    /**
+     * {@code Class.getConstructor} in mod code: a Minecraft constructor that 1.20.1 had public and 1.21.1 made private ({@code ResourceLocation(String,
+     * String)}, replaced by factories) is still handed out to reflective callers, made accessible, instead of a NoSuchMethodException.
+     */
+    /** Stand-in for Forge 1.20.1's {@code ItemStack.capNBT} (a stack's capability data): always null, as on a stack without capability data. */
+    @SuppressWarnings("unused")
+    private static Object forgeItemStackCapNBT;
+
+    /**
+     * {@code Class.getDeclaredField} in mod code. A field Forge 1.20.1 added to a game class that NeoForge 1.21.1 does not have (capabilities became data
+     * components) is answered with a static stand-in holding null: an item stack key that reflects {@code ItemStack.capNBT} in its static initializer
+     * failed on the first server tick and stopped the server.
+     */
+    public static java.lang.reflect.Field classGetDeclaredField(Class<?> owner, String name) throws NoSuchFieldException {
+        try {
+            return owner.getDeclaredField(name);
+        } catch (NoSuchFieldException e) {
+            if ("capNBT".equals(name) && owner == net.minecraft.world.item.ItemStack.class) {
+                java.lang.reflect.Field f = Early1201.class.getDeclaredField("forgeItemStackCapNBT");
+                f.setAccessible(true);
+                return f;
+            }
+            // Forge's FluidStack kept its fluid as a Holder.Reference "fluidDelegate"; NeoForge keeps the fluid in "fluid". A mod that rewrites a stack's
+            // fluid through it (Phosphophyllite's fluid stack, in its static initializer) gets that field; fieldSet turns the holder it writes into its fluid
+            if ("fluidDelegate".equals(name) && owner == net.neoforged.neoforge.fluids.FluidStack.class) return owner.getDeclaredField("fluid");
+            throw e;
+        }
+    }
+
+    public static java.lang.reflect.Constructor<?> classGetConstructor(Class<?> owner, Class<?>... types) throws NoSuchMethodException {
+        try {
+            return owner.getConstructor(types);
+        } catch (NoSuchMethodException e) {
+            if (owner.getName().startsWith("net.minecraft.")) {
+                try {
+                    java.lang.reflect.Constructor<?> declared = owner.getDeclaredConstructor(types);
+                    declared.setAccessible(true);
+                    return declared;
+                } catch (NoSuchMethodException | RuntimeException ignored) {
+                    // the constructor is gone, not hidden: the mod gets the failure for what it asked
+                }
+            }
+            throw e;
+        }
+    }
+
+    /** {@code LoadingModList.getModFileById}: Forge's own id is NeoForge's. */
+    public static net.neoforged.fml.loading.moddiscovery.ModFileInfo loadingFileById(net.neoforged.fml.loading.LoadingModList list, String modId) {
+        return list.getModFileById("forge".equals(modId) ? "neoforge" : modId);
+    }
+
+    /** {@code ModFileInfo.versionString()}: NeoForge's own file reports the Forge 1.20.1 version (mods gate on "47.x or higher"), any other file its own. */
+    public static String modFileVersionString(net.neoforged.fml.loading.moddiscovery.ModFileInfo file) {
+        for (var mod : file.getMods()) {
+            if ("neoforge".equals(mod.getModId())) return legacyconnector.v1_20_1.net.minecraftforge.versions.forge.ForgeVersion.FORGE_VERSION;
+        }
+        return file.versionString();
+    }
+
+    /** {@code FMLLoader.getLaunchHandler()}: the field is private in FML 4. */
+    public static net.neoforged.fml.loading.targets.CommonLaunchHandler launchHandler() {
+        try {
+            java.lang.reflect.Field f = net.neoforged.fml.loading.FMLLoader.class.getDeclaredField("commonLaunchHandler");
+            f.setAccessible(true);
+            return (net.neoforged.fml.loading.targets.CommonLaunchHandler) f.get(null);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** {@code LoadingModList.getErrors()}: FML 4 keeps issues of every severity. */
+    public static java.util.List<net.neoforged.fml.ModLoadingIssue> loadingErrors(net.neoforged.fml.loading.LoadingModList list) {
+        return list.getModLoadingIssues().stream().filter(i -> i.severity() == net.neoforged.fml.ModLoadingIssue.Severity.ERROR).toList();
+    }
+}

@@ -32,14 +32,13 @@ import org.slf4j.LoggerFactory;
  */
 public final class Forge1201Runtime {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Forge1201");
-    private static Set<String> modIds = Set.of();
+    private static volatile Set<String> modIds;
 
     private Forge1201Runtime() {
     }
 
     public static void init(IEventBus modBus) {
-        modIds = new HashSet<>(Arrays.asList(Flags.FORGE1201_MODS.get("").split(",")));
-        modIds.remove("");
+        Set<String> modIds = modIds();
         LOG.info("Forge 1.20.1 facades active for {} mod(s): {}", modIds.size(), modIds);
         modBus.addListener(Forge1201Runtime::onRegisterCapabilities);
         // packets of 1.20.1 Architectury mods to clients whose ids the server never declared
@@ -103,7 +102,7 @@ public final class Forge1201Runtime {
         int items = 0;
         int entities = 0;
         int blockEntities = 0;
-        for (String id : new java.util.TreeSet<>(modIds)) {
+        for (String id : new java.util.TreeSet<>(modIds())) {
             int b = count(BuiltInRegistries.BLOCK, id);
             int i = count(BuiltInRegistries.ITEM, id);
             int e = count(BuiltInRegistries.ENTITY_TYPE, id);
@@ -118,8 +117,8 @@ public final class Forge1201Runtime {
         // complete means every translated mod constructed and registered; tools/dev/verify/verify.py reads this line as mods_loaded_1201 / mods_failed_1201
         int contained = LoadGuard1201.failedCount();
         if (contained > 0) LOG.error("Legacy 1.20.1 mods whose load-phase handlers threw (contained, left out on the next launch): {}", LoadGuard1201.failed());
-        LOG.info("Legacy 1.20.1 mods: {} loaded, {} failed", modIds.size() - contained, contained);
-        LOG.info("1.20.1 content registered: {} blocks, {} items, {} entity types, {} block entity types in {} mod(s){}", blocks, items, entities, blockEntities, modIds.size(), sb);
+        LOG.info("Legacy 1.20.1 mods: {} loaded, {} failed", modIds().size() - contained, contained);
+        LOG.info("1.20.1 content registered: {} blocks, {} items, {} entity types, {} block entity types in {} mod(s){}", blocks, items, entities, blockEntities, modIds().size(), sb);
     }
 
     private static int count(net.minecraft.core.Registry<?> registry, String namespace) {
@@ -128,8 +127,18 @@ public final class Forge1201Runtime {
         return n;
     }
 
+    /**
+     * The translated 1.20.1 mods. Read from the loader's flag on first use, not in {@link #init}: mods are constructed in parallel, and one that registers
+     * listeners before this mod's constructor ran must already count as translated (its handlers get the load guard and Forge's register order).
+     */
     public static Set<String> modIds() {
-        return modIds;
+        Set<String> ids = modIds;
+        if (ids == null) {
+            Set<String> read = new HashSet<>(Arrays.asList(Flags.FORGE1201_MODS.get("").split(",")));
+            read.remove("");
+            modIds = ids = java.util.Collections.unmodifiableSet(read);
+        }
+        return ids;
     }
 
     // ---- tick events ------------------------------------------------------------------------------------------------------

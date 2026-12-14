@@ -1,0 +1,304 @@
+# 1.19.2 -> 1.20.1 (forward stage C). Same columns as forward/1.20.1/mc-fields.tsv; helpers live in org/kylepitcock/legacyconnector/v1_19_2/migrate.
+# Columns as in the 1.20.1 file (its header, kept for reference):
+# Static fields whose name or type changed (read in the new form, converted back): see Mc1201Migration.
+# owner TAB name TAB old descriptor TAB new name (- = same) TAB new descriptor (- = same, none = no field: a helper without arguments produces the value) TAB post
+# post: - | value (the new field is a Holder: unwrap it) | location (a ResourceKey: its ResourceLocation) | HelperClass.method (static, takes the new value, returns the old type)
+# Most "value" rows come from tools/dev/gen_mc_fields_1201.py (gap report against the 1.21.1 jar).
+
+# ====================================================================================================
+# stage 1: tables (registry statics, constructor-to-factory rows, level/world/block/commands/network/chat rows, class moves)
+# Rows of this stage only go between this marker and the next one (keeps parallel work mergeable).
+# ====================================================================================================
+# Registry statics: 1.19.3 split the static fields of net/minecraft/core/Registry into BuiltInRegistries (the registries) and
+# Registries (the ResourceKey constants, several renamed). Rows generated from the 1.19.2 Mojang mappings against the 1.21.1 jar;
+# rows whose 1.20.1 field changed again in 1.21 copy stage D's post-processing (stage D helpers, no package). BuiltinRegistries.*
+# (worldgen, data-driven since 1.19.3) and the instance field Registry.key are left to stage 4.
+net/minecraft/core/Registry	ROOT_REGISTRY_NAME	Lnet/minecraft/resources/ResourceLocation;	net/minecraft/core/registries/BuiltInRegistries.ROOT_REGISTRY_NAME	none	Round11Compat.rootRegistryName
+net/minecraft/core/Registry	REGISTRY	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.REGISTRY	-	-
+net/minecraft/core/Registry	SOUND_EVENT_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.SOUND_EVENT	-	-
+net/minecraft/core/Registry	FLUID_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.FLUID	-	-
+net/minecraft/core/Registry	MOB_EFFECT_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.MOB_EFFECT	-	-
+net/minecraft/core/Registry	BLOCK_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.BLOCK	-	-
+net/minecraft/core/Registry	ENCHANTMENT_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.ENCHANTMENT	-	-
+net/minecraft/core/Registry	ENTITY_TYPE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.ENTITY_TYPE	-	-
+net/minecraft/core/Registry	ITEM_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.ITEM	-	-
+net/minecraft/core/Registry	POTION_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.POTION	-	-
+net/minecraft/core/Registry	PARTICLE_TYPE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.PARTICLE_TYPE	-	-
+net/minecraft/core/Registry	BLOCK_ENTITY_TYPE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.BLOCK_ENTITY_TYPE	-	-
+net/minecraft/core/Registry	PAINTING_VARIANT_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.PAINTING_VARIANT	-	-
+net/minecraft/core/Registry	CUSTOM_STAT_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.CUSTOM_STAT	-	-
+net/minecraft/core/Registry	CHUNK_STATUS_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.CHUNK_STATUS	-	-
+net/minecraft/core/Registry	RULE_TEST_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.RULE_TEST	-	-
+net/minecraft/core/Registry	POS_RULE_TEST_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.POS_RULE_TEST	-	-
+net/minecraft/core/Registry	MENU_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.MENU	-	-
+net/minecraft/core/Registry	RECIPE_TYPE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.RECIPE_TYPE	-	-
+net/minecraft/core/Registry	RECIPE_SERIALIZER_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.RECIPE_SERIALIZER	-	-
+net/minecraft/core/Registry	ATTRIBUTE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.ATTRIBUTE	-	-
+net/minecraft/core/Registry	GAME_EVENT_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.GAME_EVENT	-	-
+net/minecraft/core/Registry	POSITION_SOURCE_TYPE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.POSITION_SOURCE_TYPE	-	-
+net/minecraft/core/Registry	STAT_TYPE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.STAT_TYPE	-	-
+net/minecraft/core/Registry	VILLAGER_TYPE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.VILLAGER_TYPE	-	-
+net/minecraft/core/Registry	VILLAGER_PROFESSION_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.VILLAGER_PROFESSION	-	-
+net/minecraft/core/Registry	POINT_OF_INTEREST_TYPE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.POINT_OF_INTEREST_TYPE	-	-
+net/minecraft/core/Registry	MEMORY_MODULE_TYPE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.MEMORY_MODULE_TYPE	-	-
+net/minecraft/core/Registry	SENSOR_TYPE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.SENSOR_TYPE	-	-
+net/minecraft/core/Registry	SCHEDULE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.SCHEDULE	-	-
+net/minecraft/core/Registry	ACTIVITY_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.ACTIVITY	-	-
+net/minecraft/core/Registry	LOOT_ENTRY_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.LOOT_POOL_ENTRY_TYPE	-	-
+net/minecraft/core/Registry	LOOT_FUNCTION_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.LOOT_FUNCTION_TYPE	-	-
+net/minecraft/core/Registry	LOOT_ITEM_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.LOOT_CONDITION_TYPE	-	-
+net/minecraft/core/Registry	LOOT_NUMBER_PROVIDER_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.LOOT_NUMBER_PROVIDER_TYPE	-	-
+net/minecraft/core/Registry	LOOT_NBT_PROVIDER_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.LOOT_NBT_PROVIDER_TYPE	-	-
+net/minecraft/core/Registry	LOOT_SCORE_PROVIDER_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.LOOT_SCORE_PROVIDER_TYPE	-	-
+net/minecraft/core/Registry	COMMAND_ARGUMENT_TYPE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.COMMAND_ARGUMENT_TYPE	-	-
+net/minecraft/core/Registry	DIMENSION_TYPE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.DIMENSION_TYPE	-	-
+net/minecraft/core/Registry	DIMENSION_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.DIMENSION	-	-
+net/minecraft/core/Registry	LEVEL_STEM_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.LEVEL_STEM	-	-
+net/minecraft/core/Registry	GAME_EVENT	Lnet/minecraft/core/DefaultedRegistry;	net/minecraft/core/registries/BuiltInRegistries.GAME_EVENT	-	-
+net/minecraft/core/Registry	SOUND_EVENT	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.SOUND_EVENT	-	-
+net/minecraft/core/Registry	FLUID	Lnet/minecraft/core/DefaultedRegistry;	net/minecraft/core/registries/BuiltInRegistries.FLUID	-	-
+net/minecraft/core/Registry	MOB_EFFECT	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.MOB_EFFECT	-	-
+net/minecraft/core/Registry	BLOCK	Lnet/minecraft/core/DefaultedRegistry;	net/minecraft/core/registries/BuiltInRegistries.BLOCK	-	-
+net/minecraft/core/Registry	ENCHANTMENT	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.ENCHANTMENT	none	HolderCompat.enchantmentRegistry
+net/minecraft/core/Registry	ENTITY_TYPE	Lnet/minecraft/core/DefaultedRegistry;	net/minecraft/core/registries/BuiltInRegistries.ENTITY_TYPE	-	-
+net/minecraft/core/Registry	ITEM	Lnet/minecraft/core/DefaultedRegistry;	net/minecraft/core/registries/BuiltInRegistries.ITEM	-	-
+net/minecraft/core/Registry	POTION	Lnet/minecraft/core/DefaultedRegistry;	net/minecraft/core/registries/BuiltInRegistries.POTION	Lnet/minecraft/core/Registry;	RoundCompat.defaulted
+net/minecraft/core/Registry	PARTICLE_TYPE	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.PARTICLE_TYPE	-	-
+net/minecraft/core/Registry	BLOCK_ENTITY_TYPE	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.BLOCK_ENTITY_TYPE	-	-
+net/minecraft/core/Registry	PAINTING_VARIANT	Lnet/minecraft/core/DefaultedRegistry;	net/minecraft/core/registries/BuiltInRegistries.PAINTING_VARIANT	none	RoundCompat.paintingVariants
+net/minecraft/core/Registry	CUSTOM_STAT	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.CUSTOM_STAT	-	-
+net/minecraft/core/Registry	CHUNK_STATUS	Lnet/minecraft/core/DefaultedRegistry;	net/minecraft/core/registries/BuiltInRegistries.CHUNK_STATUS	-	-
+net/minecraft/core/Registry	RULE_TEST	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.RULE_TEST	-	-
+net/minecraft/core/Registry	POS_RULE_TEST	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.POS_RULE_TEST	-	-
+net/minecraft/core/Registry	MENU	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.MENU	-	-
+net/minecraft/core/Registry	RECIPE_TYPE	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.RECIPE_TYPE	-	-
+net/minecraft/core/Registry	RECIPE_SERIALIZER	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.RECIPE_SERIALIZER	-	-
+net/minecraft/core/Registry	ATTRIBUTE	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.ATTRIBUTE	-	-
+net/minecraft/core/Registry	POSITION_SOURCE_TYPE	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.POSITION_SOURCE_TYPE	-	-
+net/minecraft/core/Registry	COMMAND_ARGUMENT_TYPE	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.COMMAND_ARGUMENT_TYPE	-	-
+net/minecraft/core/Registry	STAT_TYPE	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.STAT_TYPE	-	-
+net/minecraft/core/Registry	VILLAGER_TYPE	Lnet/minecraft/core/DefaultedRegistry;	net/minecraft/core/registries/BuiltInRegistries.VILLAGER_TYPE	-	-
+net/minecraft/core/Registry	VILLAGER_PROFESSION	Lnet/minecraft/core/DefaultedRegistry;	net/minecraft/core/registries/BuiltInRegistries.VILLAGER_PROFESSION	-	-
+net/minecraft/core/Registry	POINT_OF_INTEREST_TYPE	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.POINT_OF_INTEREST_TYPE	-	-
+net/minecraft/core/Registry	MEMORY_MODULE_TYPE	Lnet/minecraft/core/DefaultedRegistry;	net/minecraft/core/registries/BuiltInRegistries.MEMORY_MODULE_TYPE	-	-
+net/minecraft/core/Registry	SENSOR_TYPE	Lnet/minecraft/core/DefaultedRegistry;	net/minecraft/core/registries/BuiltInRegistries.SENSOR_TYPE	-	-
+net/minecraft/core/Registry	SCHEDULE	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.SCHEDULE	-	-
+net/minecraft/core/Registry	ACTIVITY	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.ACTIVITY	-	-
+net/minecraft/core/Registry	LOOT_POOL_ENTRY_TYPE	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.LOOT_POOL_ENTRY_TYPE	-	-
+net/minecraft/core/Registry	LOOT_FUNCTION_TYPE	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.LOOT_FUNCTION_TYPE	-	-
+net/minecraft/core/Registry	LOOT_CONDITION_TYPE	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.LOOT_CONDITION_TYPE	-	-
+net/minecraft/core/Registry	LOOT_NUMBER_PROVIDER_TYPE	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.LOOT_NUMBER_PROVIDER_TYPE	-	-
+net/minecraft/core/Registry	LOOT_NBT_PROVIDER_TYPE	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.LOOT_NBT_PROVIDER_TYPE	-	-
+net/minecraft/core/Registry	LOOT_SCORE_PROVIDER_TYPE	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.LOOT_SCORE_PROVIDER_TYPE	-	-
+net/minecraft/core/Registry	FLOAT_PROVIDER_TYPE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.FLOAT_PROVIDER_TYPE	-	-
+net/minecraft/core/Registry	FLOAT_PROVIDER_TYPES	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.FLOAT_PROVIDER_TYPE	-	-
+net/minecraft/core/Registry	INT_PROVIDER_TYPE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.INT_PROVIDER_TYPE	-	-
+net/minecraft/core/Registry	INT_PROVIDER_TYPES	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.INT_PROVIDER_TYPE	-	-
+net/minecraft/core/Registry	HEIGHT_PROVIDER_TYPE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.HEIGHT_PROVIDER_TYPE	-	-
+net/minecraft/core/Registry	HEIGHT_PROVIDER_TYPES	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.HEIGHT_PROVIDER_TYPE	-	-
+net/minecraft/core/Registry	BLOCK_PREDICATE_TYPE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.BLOCK_PREDICATE_TYPE	-	-
+net/minecraft/core/Registry	BLOCK_PREDICATE_TYPES	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.BLOCK_PREDICATE_TYPE	-	-
+net/minecraft/core/Registry	NOISE_GENERATOR_SETTINGS_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.NOISE_SETTINGS	-	-
+net/minecraft/core/Registry	CONFIGURED_CARVER_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.CONFIGURED_CARVER	-	-
+net/minecraft/core/Registry	CONFIGURED_FEATURE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.CONFIGURED_FEATURE	-	-
+net/minecraft/core/Registry	PLACED_FEATURE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.PLACED_FEATURE	-	-
+net/minecraft/core/Registry	STRUCTURE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.STRUCTURE	-	-
+net/minecraft/core/Registry	STRUCTURE_SET_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.STRUCTURE_SET	-	-
+net/minecraft/core/Registry	PROCESSOR_LIST_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.PROCESSOR_LIST	-	-
+net/minecraft/core/Registry	TEMPLATE_POOL_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.TEMPLATE_POOL	-	-
+net/minecraft/core/Registry	BIOME_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.BIOME	-	-
+net/minecraft/core/Registry	NOISE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.NOISE	-	-
+net/minecraft/core/Registry	DENSITY_FUNCTION_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.DENSITY_FUNCTION	-	-
+net/minecraft/core/Registry	WORLD_PRESET_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.WORLD_PRESET	-	-
+net/minecraft/core/Registry	FLAT_LEVEL_GENERATOR_PRESET_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.FLAT_LEVEL_GENERATOR_PRESET	-	-
+net/minecraft/core/Registry	CARVER_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.CARVER	-	-
+net/minecraft/core/Registry	CARVER	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.CARVER	-	-
+net/minecraft/core/Registry	FEATURE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.FEATURE	-	-
+net/minecraft/core/Registry	FEATURE	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.FEATURE	-	-
+net/minecraft/core/Registry	STRUCTURE_PLACEMENT_TYPE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.STRUCTURE_PLACEMENT	-	-
+net/minecraft/core/Registry	STRUCTURE_PLACEMENT_TYPE	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.STRUCTURE_PLACEMENT	-	-
+net/minecraft/core/Registry	STRUCTURE_PIECE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.STRUCTURE_PIECE	-	-
+net/minecraft/core/Registry	STRUCTURE_PIECE	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.STRUCTURE_PIECE	-	-
+net/minecraft/core/Registry	STRUCTURE_TYPE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.STRUCTURE_TYPE	-	-
+net/minecraft/core/Registry	STRUCTURE_TYPES	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.STRUCTURE_TYPE	-	-
+net/minecraft/core/Registry	PLACEMENT_MODIFIER_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.PLACEMENT_MODIFIER_TYPE	-	-
+net/minecraft/core/Registry	PLACEMENT_MODIFIERS	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.PLACEMENT_MODIFIER_TYPE	-	-
+net/minecraft/core/Registry	BLOCK_STATE_PROVIDER_TYPE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.BLOCK_STATE_PROVIDER_TYPE	-	-
+net/minecraft/core/Registry	FOLIAGE_PLACER_TYPE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.FOLIAGE_PLACER_TYPE	-	-
+net/minecraft/core/Registry	TRUNK_PLACER_TYPE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.TRUNK_PLACER_TYPE	-	-
+net/minecraft/core/Registry	TREE_DECORATOR_TYPE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.TREE_DECORATOR_TYPE	-	-
+net/minecraft/core/Registry	ROOT_PLACER_TYPE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.ROOT_PLACER_TYPE	-	-
+net/minecraft/core/Registry	FEATURE_SIZE_TYPE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.FEATURE_SIZE_TYPE	-	-
+net/minecraft/core/Registry	BIOME_SOURCE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.BIOME_SOURCE	-	-
+net/minecraft/core/Registry	CHUNK_GENERATOR_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.CHUNK_GENERATOR	-	-
+net/minecraft/core/Registry	CONDITION_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.MATERIAL_CONDITION	-	-
+net/minecraft/core/Registry	RULE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.MATERIAL_RULE	-	-
+net/minecraft/core/Registry	DENSITY_FUNCTION_TYPE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.DENSITY_FUNCTION_TYPE	-	-
+net/minecraft/core/Registry	STRUCTURE_PROCESSOR_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.STRUCTURE_PROCESSOR	-	-
+net/minecraft/core/Registry	STRUCTURE_POOL_ELEMENT_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.STRUCTURE_POOL_ELEMENT	-	-
+net/minecraft/core/Registry	BLOCKSTATE_PROVIDER_TYPES	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.BLOCKSTATE_PROVIDER_TYPE	-	-
+net/minecraft/core/Registry	FOLIAGE_PLACER_TYPES	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.FOLIAGE_PLACER_TYPE	-	-
+net/minecraft/core/Registry	TRUNK_PLACER_TYPES	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.TRUNK_PLACER_TYPE	-	-
+net/minecraft/core/Registry	ROOT_PLACER_TYPES	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.ROOT_PLACER_TYPE	-	-
+net/minecraft/core/Registry	TREE_DECORATOR_TYPES	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.TREE_DECORATOR_TYPE	-	-
+net/minecraft/core/Registry	FEATURE_SIZE_TYPES	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.FEATURE_SIZE_TYPE	-	-
+net/minecraft/core/Registry	BIOME_SOURCE	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.BIOME_SOURCE	-	-
+net/minecraft/core/Registry	CHUNK_GENERATOR	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.CHUNK_GENERATOR	-	-
+net/minecraft/core/Registry	CONDITION	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.MATERIAL_CONDITION	-	-
+net/minecraft/core/Registry	RULE	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.MATERIAL_RULE	-	-
+net/minecraft/core/Registry	DENSITY_FUNCTION_TYPES	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.DENSITY_FUNCTION_TYPE	-	-
+net/minecraft/core/Registry	STRUCTURE_PROCESSOR	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.STRUCTURE_PROCESSOR	-	-
+net/minecraft/core/Registry	STRUCTURE_POOL_ELEMENT	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.STRUCTURE_POOL_ELEMENT	-	-
+net/minecraft/core/Registry	CHAT_TYPE_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.CHAT_TYPE	-	-
+net/minecraft/core/Registry	CAT_VARIANT_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.CAT_VARIANT	-	-
+net/minecraft/core/Registry	CAT_VARIANT	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.CAT_VARIANT	-	-
+net/minecraft/core/Registry	FROG_VARIANT_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.FROG_VARIANT	-	-
+net/minecraft/core/Registry	FROG_VARIANT	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.FROG_VARIANT	-	-
+net/minecraft/core/Registry	BANNER_PATTERN_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.BANNER_PATTERN	-	-
+net/minecraft/core/Registry	BANNER_PATTERN	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.BANNER_PATTERN	none	Round4Compat.bannerPatternRegistry
+net/minecraft/core/Registry	INSTRUMENT_REGISTRY	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.INSTRUMENT	-	-
+net/minecraft/core/Registry	INSTRUMENT	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.INSTRUMENT	-	-
+# Explosion.BlockInteraction: NONE/BREAK/DESTROY became KEEP/DESTROY/DESTROY_WITH_DECAY in 1.19.3 (BREAK dropped everything, DESTROY decayed)
+net/minecraft/world/level/Explosion$BlockInteraction	NONE	Lnet/minecraft/world/level/Explosion$BlockInteraction;	KEEP	-	-
+net/minecraft/world/level/Explosion$BlockInteraction	BREAK	Lnet/minecraft/world/level/Explosion$BlockInteraction;	DESTROY	-	-
+net/minecraft/world/level/Explosion$BlockInteraction	DESTROY	Lnet/minecraft/world/level/Explosion$BlockInteraction;	DESTROY_WITH_DECAY	-	-
+
+
+# 1.19.2 BuiltinRegistries (worldgen registries built in code; data only since 1.19.3): stand-in registries under the same keys that answer from the
+# loaded world and turn registrations into data pack files (BuiltinRegistries1192); ACCESS is the loaded world's registry access
+net/minecraft/data/BuiltinRegistries	REGISTRY	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	DIMENSION_TYPE	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	CONFIGURED_CARVER	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	CONFIGURED_FEATURE	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	PLACED_FEATURE	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	STRUCTURES	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	STRUCTURE_SETS	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	PROCESSOR_LIST	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	TEMPLATE_POOL	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	BIOME	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	NOISE	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	DENSITY_FUNCTION	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	NOISE_GENERATOR_SETTINGS	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	WORLD_PRESET	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	FLAT_LEVEL_GENERATOR_PRESET	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	CHAT_TYPE	Lnet/minecraft/core/Registry;	-	none-name	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.registry
+net/minecraft/data/BuiltinRegistries	ACCESS	Lnet/minecraft/core/RegistryAccess;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.access
+net/minecraft/core/RegistryAccess	REGISTRIES	Ljava/util/Map;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192.dataRegistries
+
+# ====================================================================================================
+# stage 2: stand-ins (creative tabs, Material, com.mojang.math, damage sources, entities, loot)
+# Rows of this stage only go between this marker and the next one (keeps parallel work mergeable).
+# ====================================================================================================
+org/joml/Vector3f	XN	Lorg/joml/Vector3f;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/MathFacade1192.XN
+org/joml/Vector3f	XP	Lorg/joml/Vector3f;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/MathFacade1192.XP
+org/joml/Vector3f	YN	Lorg/joml/Vector3f;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/MathFacade1192.YN
+org/joml/Vector3f	YP	Lorg/joml/Vector3f;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/MathFacade1192.YP
+org/joml/Vector3f	ZN	Lorg/joml/Vector3f;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/MathFacade1192.ZN
+org/joml/Vector3f	ZP	Lorg/joml/Vector3f;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/MathFacade1192.ZP
+org/joml/Vector3f	ZERO	Lorg/joml/Vector3f;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/MathFacade1192.ZERO
+org/joml/Vector3f	CODEC	Lcom/mojang/serialization/Codec;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/MathFacade1192.v3Codec
+org/joml/Quaternionf	ONE	Lorg/joml/Quaternionf;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/MathFacade1192.ONE
+net/minecraft/world/damagesource/DamageSource	IN_FIRE	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.IN_FIRE
+net/minecraft/world/damagesource/DamageSource	LIGHTNING_BOLT	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.LIGHTNING_BOLT
+net/minecraft/world/damagesource/DamageSource	ON_FIRE	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.ON_FIRE
+net/minecraft/world/damagesource/DamageSource	LAVA	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.LAVA
+net/minecraft/world/damagesource/DamageSource	HOT_FLOOR	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.HOT_FLOOR
+net/minecraft/world/damagesource/DamageSource	IN_WALL	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.IN_WALL
+net/minecraft/world/damagesource/DamageSource	CRAMMING	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.CRAMMING
+net/minecraft/world/damagesource/DamageSource	DROWN	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.DROWN
+net/minecraft/world/damagesource/DamageSource	STARVE	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.STARVE
+net/minecraft/world/damagesource/DamageSource	CACTUS	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.CACTUS
+net/minecraft/world/damagesource/DamageSource	FALL	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.FALL
+net/minecraft/world/damagesource/DamageSource	FLY_INTO_WALL	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.FLY_INTO_WALL
+net/minecraft/world/damagesource/DamageSource	OUT_OF_WORLD	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.OUT_OF_WORLD
+net/minecraft/world/damagesource/DamageSource	GENERIC	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.GENERIC
+net/minecraft/world/damagesource/DamageSource	MAGIC	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.MAGIC
+net/minecraft/world/damagesource/DamageSource	WITHER	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.WITHER
+net/minecraft/world/damagesource/DamageSource	ANVIL	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.ANVIL
+net/minecraft/world/damagesource/DamageSource	FALLING_BLOCK	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.FALLING_BLOCK
+net/minecraft/world/damagesource/DamageSource	DRAGON_BREATH	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.DRAGON_BREATH
+net/minecraft/world/damagesource/DamageSource	DRY_OUT	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.DRY_OUT
+net/minecraft/world/damagesource/DamageSource	SWEET_BERRY_BUSH	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.SWEET_BERRY_BUSH
+net/minecraft/world/damagesource/DamageSource	FREEZE	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.FREEZE
+net/minecraft/world/damagesource/DamageSource	FALLING_STALACTITE	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.FALLING_STALACTITE
+net/minecraft/world/damagesource/DamageSource	STALAGMITE	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.STALAGMITE
+
+# ====================================================================================================
+# stage 3: client (GUI, rendering, client other)
+# Rows of this stage only go between this marker and the next one (keeps parallel work mergeable).
+# ====================================================================================================
+# --- BEGIN GuiComponent fan-out (generated by tools/dev/gen_gui_rows_1192.py, do not edit by hand)
+net/minecraft/client/gui/Gui	BACKGROUND_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.backgroundLocation
+net/minecraft/client/gui/Gui	STATS_ICON_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.statsIconLocation
+net/minecraft/client/gui/Gui	GUI_ICONS_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.guiIconsLocation
+net/minecraft/client/gui/components/AbstractWidget	BACKGROUND_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.backgroundLocation
+net/minecraft/client/gui/components/AbstractWidget	STATS_ICON_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.statsIconLocation
+net/minecraft/client/gui/components/AbstractWidget	GUI_ICONS_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.guiIconsLocation
+net/minecraft/client/gui/components/BossHealthOverlay	BACKGROUND_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.backgroundLocation
+net/minecraft/client/gui/components/BossHealthOverlay	STATS_ICON_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.statsIconLocation
+net/minecraft/client/gui/components/BossHealthOverlay	GUI_ICONS_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.guiIconsLocation
+net/minecraft/client/gui/components/ChatComponent	BACKGROUND_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.backgroundLocation
+net/minecraft/client/gui/components/ChatComponent	STATS_ICON_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.statsIconLocation
+net/minecraft/client/gui/components/ChatComponent	GUI_ICONS_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.guiIconsLocation
+net/minecraft/client/gui/components/DebugScreenOverlay	BACKGROUND_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.backgroundLocation
+net/minecraft/client/gui/components/DebugScreenOverlay	STATS_ICON_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.statsIconLocation
+net/minecraft/client/gui/components/DebugScreenOverlay	GUI_ICONS_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.guiIconsLocation
+net/minecraft/client/gui/components/PlayerTabOverlay	BACKGROUND_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.backgroundLocation
+net/minecraft/client/gui/components/PlayerTabOverlay	STATS_ICON_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.statsIconLocation
+net/minecraft/client/gui/components/PlayerTabOverlay	GUI_ICONS_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.guiIconsLocation
+net/minecraft/client/gui/components/SubtitleOverlay	BACKGROUND_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.backgroundLocation
+net/minecraft/client/gui/components/SubtitleOverlay	STATS_ICON_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.statsIconLocation
+net/minecraft/client/gui/components/SubtitleOverlay	GUI_ICONS_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.guiIconsLocation
+net/minecraft/client/gui/components/events/AbstractContainerEventHandler	BACKGROUND_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.backgroundLocation
+net/minecraft/client/gui/components/events/AbstractContainerEventHandler	STATS_ICON_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.statsIconLocation
+net/minecraft/client/gui/components/events/AbstractContainerEventHandler	GUI_ICONS_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.guiIconsLocation
+net/minecraft/client/gui/components/spectator/SpectatorGui	BACKGROUND_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.backgroundLocation
+net/minecraft/client/gui/components/spectator/SpectatorGui	STATS_ICON_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.statsIconLocation
+net/minecraft/client/gui/components/spectator/SpectatorGui	GUI_ICONS_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.guiIconsLocation
+net/minecraft/client/gui/components/toasts/ToastComponent	BACKGROUND_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.backgroundLocation
+net/minecraft/client/gui/components/toasts/ToastComponent	STATS_ICON_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.statsIconLocation
+net/minecraft/client/gui/components/toasts/ToastComponent	GUI_ICONS_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.guiIconsLocation
+net/minecraft/client/gui/screens/Overlay	BACKGROUND_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.backgroundLocation
+net/minecraft/client/gui/screens/Overlay	STATS_ICON_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.statsIconLocation
+net/minecraft/client/gui/screens/Overlay	GUI_ICONS_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.guiIconsLocation
+net/minecraft/client/gui/screens/Screen	BACKGROUND_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.backgroundLocation
+net/minecraft/client/gui/screens/Screen	STATS_ICON_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.statsIconLocation
+net/minecraft/client/gui/screens/Screen	GUI_ICONS_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.guiIconsLocation
+net/minecraft/client/gui/screens/advancements/AdvancementTab	BACKGROUND_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.backgroundLocation
+net/minecraft/client/gui/screens/advancements/AdvancementTab	STATS_ICON_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.statsIconLocation
+net/minecraft/client/gui/screens/advancements/AdvancementTab	GUI_ICONS_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.guiIconsLocation
+net/minecraft/client/gui/screens/advancements/AdvancementWidget	BACKGROUND_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.backgroundLocation
+net/minecraft/client/gui/screens/advancements/AdvancementWidget	STATS_ICON_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.statsIconLocation
+net/minecraft/client/gui/screens/advancements/AdvancementWidget	GUI_ICONS_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.guiIconsLocation
+net/minecraft/client/gui/screens/recipebook/OverlayRecipeComponent	BACKGROUND_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.backgroundLocation
+net/minecraft/client/gui/screens/recipebook/OverlayRecipeComponent	STATS_ICON_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.statsIconLocation
+net/minecraft/client/gui/screens/recipebook/OverlayRecipeComponent	GUI_ICONS_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.guiIconsLocation
+net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	BACKGROUND_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.backgroundLocation
+net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	STATS_ICON_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.statsIconLocation
+net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	GUI_ICONS_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.guiIconsLocation
+legacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/ForgeGui	BACKGROUND_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.backgroundLocation
+legacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/ForgeGui	STATS_ICON_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.statsIconLocation
+legacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/ForgeGui	GUI_ICONS_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.guiIconsLocation
+# --- END GuiComponent fan-out
+# --- BEGIN stage 3 hand rows
+# Button.NO_TOOLTIP: Button.OnTooltip is the stand-in LegacyButtonOnTooltip (mc-classes.tsv)
+net/minecraft/client/gui/components/Button	NO_TOOLTIP	Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyButtonOnTooltip;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192Widgets.noTooltip
+# --- END stage 3 hand rows
+
+
+
+
+
+
+# ====================================================================================================
+# stage 4: data and worldgen (smithing, recipes, worldgen rows, datagen stripping, atlas listing)
+# Rows of this stage only go between this marker and the next one (keeps parallel work mergeable).
+# ====================================================================================================
+# --- worldgen: the ore targets of 1.19.2's OreFeatures (locals of the data bootstrap since 1.19.3), made again from their tags
+net/minecraft/data/worldgen/features/OreFeatures	NATURAL_STONE	Lnet/minecraft/world/level/levelgen/structure/templatesystem/RuleTest;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Worldgen1192.naturalStone
+net/minecraft/data/worldgen/features/OreFeatures	STONE_ORE_REPLACEABLES	Lnet/minecraft/world/level/levelgen/structure/templatesystem/RuleTest;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Worldgen1192.stoneOreReplaceables
+net/minecraft/data/worldgen/features/OreFeatures	DEEPSLATE_ORE_REPLACEABLES	Lnet/minecraft/world/level/levelgen/structure/templatesystem/RuleTest;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Worldgen1192.deepslateOreReplaceables
+net/minecraft/data/worldgen/features/OreFeatures	NETHERRACK	Lnet/minecraft/world/level/levelgen/structure/templatesystem/RuleTest;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Worldgen1192.netherrack
+net/minecraft/data/worldgen/features/OreFeatures	NETHER_ORE_REPLACEABLES	Lnet/minecraft/world/level/levelgen/structure/templatesystem/RuleTest;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Worldgen1192.netherOreReplaceables
+
+# ==================================================================================================== end

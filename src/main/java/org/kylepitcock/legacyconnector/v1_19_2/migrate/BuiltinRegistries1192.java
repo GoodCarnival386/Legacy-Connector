@@ -1,0 +1,388 @@
+package org.kylepitcock.legacyconnector.v1_19_2.migrate;
+
+import com.mojang.serialization.Lifecycle;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.MappedRegistry;
+import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.RegistrationInfo;
+import net.minecraft.core.WritableRegistry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.minecraft.world.level.levelgen.placement.PlacedFeature;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * 1.19.2's {@code net.minecraft.data.BuiltinRegistries}: the registries of world generation objects built in code (biomes, features, structures,
+ * template pools, noise settings...). 1.19.3 made world generation data only: the registries are built from data packs for each world and there is
+ * no static one to read. A mod's read of {@code BuiltinRegistries.BIOME} and the like gets a stand-in registry under the same registry key:
+ * <ul>
+ *   <li>its {@code key()} is the registry key (most reads only build a {@code ResourceKey} with it);</li>
+ *   <li>lookups, tags and iteration answer from the world's registry of that key while a world is loaded (the server's, or on a client the
+ *       connection's), else from what mods registered into it so far;</li>
+ *   <li>an object registered into it ({@code BuiltinRegistries.register}, {@code Registry.register}) becomes a file of the layer's data pack under
+ *       its id ({@link WorldgenData1192}), the way a 1.21.1 mod ships it, so the world's registry gets it and data (biome modifiers, other
+ *       features, structure sets) finds it by id; the code keeps a holder of the same object.</li>
+ * </ul>
+ * {@code BuiltinRegistries.ACCESS} is likewise the loaded world's registry access, answering these stand-ins for the world generation keys
+ * before a world exists.
+ */
+public final class BuiltinRegistries1192 {
+    private BuiltinRegistries1192() {
+    }
+
+    private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/1.19.2");
+
+    /** The 1.19.2 field names and the registry keys of 1.21.1. */
+    private static final Map<String, ResourceKey<? extends Registry<?>>> KEYS = Map.ofEntries(
+            Map.entry("DIMENSION_TYPE", Registries.DIMENSION_TYPE),
+            Map.entry("CONFIGURED_CARVER", Registries.CONFIGURED_CARVER),
+            Map.entry("CONFIGURED_FEATURE", Registries.CONFIGURED_FEATURE),
+            Map.entry("PLACED_FEATURE", Registries.PLACED_FEATURE),
+            Map.entry("STRUCTURES", Registries.STRUCTURE),
+            Map.entry("STRUCTURE_SETS", Registries.STRUCTURE_SET),
+            Map.entry("PROCESSOR_LIST", Registries.PROCESSOR_LIST),
+            Map.entry("TEMPLATE_POOL", Registries.TEMPLATE_POOL),
+            Map.entry("BIOME", Registries.BIOME),
+            Map.entry("NOISE", Registries.NOISE),
+            Map.entry("DENSITY_FUNCTION", Registries.DENSITY_FUNCTION),
+            Map.entry("NOISE_GENERATOR_SETTINGS", Registries.NOISE_SETTINGS),
+            Map.entry("WORLD_PRESET", Registries.WORLD_PRESET),
+            Map.entry("FLAT_LEVEL_GENERATOR_PRESET", Registries.FLAT_LEVEL_GENERATOR_PRESET),
+            Map.entry("CHAT_TYPE", Registries.CHAT_TYPE));
+
+    private static final Map<ResourceKey<?>, Registry<?>> STAND_INS = new ConcurrentHashMap<>();
+    private static volatile RegistryAccess access;
+
+    /** A static field of 1.19.2's {@code BuiltinRegistries} by name: the stand-in registry, or the registry of registries for {@code REGISTRY}. */
+    public static Registry<?> registry(String field) {
+        ResourceKey<? extends Registry<?>> key = KEYS.get(field);
+        if (key == null) {
+            if (!field.equals("REGISTRY")) LOG.warn("1.19.2 BuiltinRegistries.{} has no 1.21.1 counterpart; the registry of registries stands in for it", field);
+            return BuiltInRegistries.REGISTRY;
+        }
+        return standIn(key);
+    }
+
+    /** {@code BuiltinRegistries.ACCESS}. */
+    public static RegistryAccess access() {
+        RegistryAccess a = access;
+        if (a == null) {
+            synchronized (BuiltinRegistries1192.class) {
+                if (access == null) {
+                    access = (RegistryAccess) Proxy.newProxyInstance(RegistryAccess.class.getClassLoader(), new Class<?>[] {RegistryAccess.class}, new AccessHandler());
+                }
+                a = access;
+            }
+        }
+        return a;
+    }
+
+    /** {@code BuiltinRegistries.register(registry, name, value)} (and {@code registerExact}): {@code name} is a resource location string. */
+    public static <T> Holder<T> register(Registry<T> registry, String name, T value) {
+        return register(registry, ResourceLocation.parse(name), value);
+    }
+
+    /** {@code BuiltinRegistries.register(registry, id, value)}. */
+    public static <T> Holder<T> register(Registry<T> registry, ResourceLocation id, T value) {
+        return register(registry, ResourceKey.create(registry.key(), id), value);
+    }
+
+    /** {@code BuiltinRegistries.register(registry, key, value)}. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static <T> Holder<T> register(Registry<T> registry, ResourceKey<T> key, T value) {
+        if (registry instanceof WritableRegistry<T> writable) {
+            try {
+                return writable.register(key, value, RegistrationInfo.BUILT_IN);
+            } catch (IllegalStateException e) {
+                if (!String.valueOf(e.getMessage()).contains("frozen")) throw e;
+                // Forge's registries were open while mods constructed; NeoForge's are frozen until their RegisterEvent: the entry goes in there, and the
+                // holder binds when it does
+                legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistryWrapper.defer(registry.key(), key.location(), value);
+                return net.neoforged.neoforge.registries.DeferredHolder.create((ResourceKey) registry.key(), key.location());
+            }
+        }
+        if (KEYS.containsValue(registry.key())) return register((Registry<T>) standIn(registry.key()), key, value);
+        // a registry of the world (data driven in 1.21.1, read only once loaded): the object becomes a file of the layer's data pack, which the
+        // world's registry reads on the next reload, as a 1.21.1 mod ships it
+        WorldgenData1192.other(registry.key(), key.location(), value);
+        return Holder.direct(value);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static <T> Registry<T> standIn(ResourceKey<? extends Registry<?>> key) {
+        return (Registry<T>) STAND_INS.computeIfAbsent(key, k -> (Registry) Proxy.newProxyInstance(Registry.class.getClassLoader(),
+                new Class<?>[] {WritableRegistry.class}, new StandInHandler((ResourceKey) k)));
+    }
+
+    /** The registry stand-in's own registry of what mods registered into it (the stand-in proxies it). */
+    @SuppressWarnings("unchecked")
+    private static <T> MappedRegistry<T> local(ResourceKey<? extends Registry<?>> key) {
+        return (MappedRegistry<T>) ((StandInHandler) Proxy.getInvocationHandler(standIn(key))).local;
+    }
+
+    /** Whether {@code key} is one of 1.19.2's built-in world generation registries (a stand-in exists for it). */
+    static boolean isStandInKey(ResourceKey<?> key) {
+        return KEYS.containsValue(key);
+    }
+
+    /**
+     * References by key into a stand-in registry before a world exists (1.19.2's vanilla builders read the built-in registries that way): the
+     * holder a mod registered under that key, else a reference of the stand-in's owner that is written by id when the object becomes data, the
+     * way 1.19.2 named it in a data file. Its value stays unknown to code (it is the world's object, not loaded yet).
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static <T> HolderGetter<T> referenceLookup(ResourceKey<? extends Registry<? extends T>> key) {
+        MappedRegistry<T> local = local((ResourceKey) key);
+        return new HolderGetter<>() {
+            @Override
+            public Optional<Holder.Reference<T>> get(ResourceKey<T> id) {
+                synchronized (local) {
+                    Optional<Holder.Reference<T>> registered = local.getHolder(id);
+                    if (registered.isPresent() && registered.get().isBound()) return registered;
+                }
+                return Optional.of(Holder.Reference.createStandAlone(local.holderOwner(), id));
+            }
+
+            @Override
+            public Optional<HolderSet.Named<T>> get(TagKey<T> tag) {
+                return Optional.of(HolderSet.emptyNamed(local.holderOwner(), tag));
+            }
+        };
+    }
+
+    /**
+     * Ops to write what mods registered in code as data: references into the stand-in registries (and the built-in registries) are written by id,
+     * as in 1.19.2's data; direct holders are written whole.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static <J> RegistryOps<J> dataOps(com.mojang.serialization.DynamicOps<J> ops) {
+        return RegistryOps.create(ops, new RegistryOps.RegistryInfoLookup() {
+            @Override
+            public <T> Optional<RegistryOps.RegistryInfo<T>> lookup(ResourceKey<? extends Registry<? extends T>> key) {
+                if (KEYS.containsValue(key)) {
+                    MappedRegistry<T> local = local((ResourceKey) key);
+                    return Optional.of(new RegistryOps.RegistryInfo<>(local.holderOwner(), referenceLookup(key), Lifecycle.stable()));
+                }
+                Registry<T> builtIn = (Registry<T>) BuiltInRegistries.REGISTRY.get((ResourceKey) key);
+                return builtIn == null ? Optional.empty() : Optional.of(RegistryOps.RegistryInfo.fromRegistryLookup(builtIn.asLookup()));
+            }
+        });
+    }
+
+    /** The registry access of the world being played (the server's; on a client without a server, the connection's), or null. */
+    static RegistryAccess worldAccess() {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server != null) return server.registryAccess();
+        return ClientAccess.get();
+    }
+
+    private static Object call(Method method, Object target, Object[] args) throws Throwable {
+        try {
+            return method.invoke(target, args);
+        } catch (InvocationTargetException e) {
+            throw e.getCause();
+        }
+    }
+
+    private static final class StandInHandler implements InvocationHandler {
+        private final ResourceKey<? extends Registry<Object>> key;
+        /** What mods registered before a world existed: answers lookups until one does. */
+        private final MappedRegistry<Object> local;
+
+        StandInHandler(ResourceKey<? extends Registry<Object>> key) {
+            this.key = key;
+            this.local = new MappedRegistry<>(key, Lifecycle.stable());
+        }
+
+        @Override
+        public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+            switch (method.getName()) {
+                case "key":
+                    if (method.getParameterCount() == 0) return key;
+                    break;
+                case "equals":
+                    if (method.getParameterCount() == 1) return proxy == args[0];
+                    break;
+                case "hashCode":
+                    if (method.getParameterCount() == 0) return System.identityHashCode(proxy);
+                    break;
+                case "toString":
+                    if (method.getParameterCount() == 0) return "LegacyBuiltinRegistry[" + key.location() + "]";
+                    break;
+                case "register":
+                    if (method.getParameterCount() == 3 && args[0] instanceof ResourceKey<?> id) return register((ResourceKey<Object>) id, args[1]);
+                    break;
+                default:
+                    break;
+            }
+            Object target = local;
+            RegistryAccess world = worldAccess();
+            if (world != null) {
+                Optional<? extends Registry<?>> registry = world.registry(key);
+                if (registry.isPresent()) target = registry.get();
+            }
+            return call(method, target, args);
+        }
+
+        private Holder.Reference<Object> register(ResourceKey<Object> id, Object value) {
+            synchronized (local) {
+                return registerLocked(id, value);
+            }
+        }
+
+        private Holder.Reference<Object> registerLocked(ResourceKey<Object> id, Object value) {
+            if (value instanceof ConfiguredFeature<?, ?> feature && key.equals(Registries.CONFIGURED_FEATURE)) {
+                WorldgenData1192.configured(id.location().toString(), feature);
+            } else if (value instanceof PlacedFeature feature && key.equals(Registries.PLACED_FEATURE)) {
+                WorldgenData1192.placed(id.location().toString(), feature);
+            } else {
+                WorldgenData1192.other(key, id.location(), value);
+            }
+            var existing = local.getHolder(id);
+            if (existing.isPresent() && existing.get().isBound()) {
+                LOG.warn("1.19.2 {} {} was registered twice; the first registration is kept for the code, the last one for data", key.location(), id.location());
+                return existing.get();
+            }
+            try {
+                return local.register(id, value, RegistrationInfo.BUILT_IN);
+            } catch (IllegalStateException e) {
+                // the same object under a second id (MappedRegistry refuses duplicate values): the data file is written all the same, and the
+                // holder comes from a registry of its own
+                return new MappedRegistry<>(key, Lifecycle.stable()).register(id, value, RegistrationInfo.BUILT_IN);
+            }
+        }
+    }
+
+    private static final class AccessHandler implements InvocationHandler {
+        private static final RegistryAccess BUILT_IN = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+
+        @Override
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+            switch (method.getName()) {
+                case "equals":
+                    if (method.getParameterCount() == 1) return proxy == args[0];
+                    break;
+                case "hashCode":
+                    if (method.getParameterCount() == 0) return System.identityHashCode(proxy);
+                    break;
+                case "toString":
+                    if (method.getParameterCount() == 0) return "LegacyBuiltinRegistryAccess";
+                    break;
+                default:
+                    break;
+            }
+            RegistryAccess world = worldAccess();
+            Object result = call(method, world != null ? world : BUILT_IN, args);
+            // before a world exists, the world generation registries are the stand-ins
+            if (world == null && method.getName().equals("registry") && args != null && args.length == 1 && args[0] instanceof ResourceKey<?> key
+                    && result instanceof Optional<?> found && found.isEmpty() && KEYS.containsValue(key)) {
+                return Optional.of(standIn((ResourceKey) key));
+            }
+            return result;
+        }
+    }
+
+    /** The client connection's registry access, read reflectively (the class is client only); null on a server or without a connection. */
+    private static final class ClientAccess {
+        private static final Method INSTANCE;
+        private static final Method CONNECTION;
+        private static final Method REGISTRY_ACCESS;
+
+        static {
+            Method instance = null;
+            Method connection = null;
+            Method registryAccess = null;
+            if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+                try {
+                    Class<?> minecraft = Class.forName("net.minecraft.client.Minecraft");
+                    instance = minecraft.getMethod("getInstance");
+                    connection = minecraft.getMethod("getConnection");
+                    registryAccess = Class.forName("net.minecraft.client.multiplayer.ClientPacketListener").getMethod("registryAccess");
+                } catch (ReflectiveOperationException | LinkageError e) {
+                    LOG.debug("No client registry access for 1.19.2 built-in registries: {}", e.toString());
+                    instance = null;
+                }
+            }
+            INSTANCE = instance;
+            CONNECTION = connection;
+            REGISTRY_ACCESS = registryAccess;
+        }
+
+        static RegistryAccess get() {
+            if (INSTANCE == null) return null;
+            try {
+                Object mc = INSTANCE.invoke(null);
+                Object conn = mc == null ? null : CONNECTION.invoke(mc);
+                return conn == null ? null : (RegistryAccess) REGISTRY_ACCESS.invoke(conn);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                return null;
+            }
+        }
+    }
+
+    /**
+     * {@code RegistryAccess.REGISTRIES} (1.19.2): the data pack registries by key. 1.19.3 dropped the field; the host's list (vanilla worldgen and dimensions,
+     * and the ones NeoForge mods add) answers. Read at each access, so registries declared later count.
+     */
+    public static java.util.Map<ResourceKey<? extends Registry<?>>, net.minecraft.resources.RegistryDataLoader.RegistryData<?>> dataRegistries() {
+        java.util.Map<ResourceKey<? extends Registry<?>>, net.minecraft.resources.RegistryDataLoader.RegistryData<?>> out = new java.util.LinkedHashMap<>();
+        net.neoforged.neoforge.registries.DataPackRegistriesHooks.getDataPackRegistriesWithDimensions().forEach(d -> out.put(d.key(), d));
+        return java.util.Collections.unmodifiableMap(out);
+    }
+
+    /**
+     * {@code Registry.registerDefaulted(key, defaultId, bootstrap)} (1.19.2, private, reached through an invoker mixin): a registry made in code with a
+     * default entry. NeoForge adds such a registry through {@code NewRegistryEvent} on the mod's bus; the bootstrap is not run, as on 1.19.2, where it only
+     * ran in the game's own bootstrap and a mod fills its registry by registering into it.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static <T> net.minecraft.core.DefaultedRegistry<T> registerDefaulted(ResourceKey<? extends Registry<T>> key, String defaultId,
+            RegistryBootstrap1192<T> bootstrap) {
+        Registry<T> registry = new net.neoforged.neoforge.registries.RegistryBuilder<T>((ResourceKey) key)
+                .defaultKey(net.minecraft.resources.ResourceLocation.parse(defaultId)).create();
+        net.neoforged.fml.ModContainer container = net.neoforged.fml.ModLoadingContext.get().getActiveContainer();
+        net.neoforged.bus.api.IEventBus bus = container == null ? null : container.getEventBus();
+        if (bus == null) {
+            LOG.warn("Legacy Connector: registry {} made outside a mod's construction is not added to the game", key.location());
+        } else {
+            bus.addListener(net.neoforged.neoforge.registries.NewRegistryEvent.class,
+                    (java.util.function.Consumer<net.neoforged.neoforge.registries.NewRegistryEvent>) event -> event.register(registry));
+        }
+        return (net.minecraft.core.DefaultedRegistry<T>) registry;
+    }
+
+    /** {@code Registry.registerSimple(key, bootstrap)} (1.19.2, private): as {@link #registerDefaulted}, without a default entry. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static <T> Registry<T> registerSimple(ResourceKey<? extends Registry<T>> key, RegistryBootstrap1192<T> bootstrap) {
+        Registry<T> registry = new net.neoforged.neoforge.registries.RegistryBuilder<T>((ResourceKey) key).create();
+        net.neoforged.fml.ModContainer container = net.neoforged.fml.ModLoadingContext.get().getActiveContainer();
+        net.neoforged.bus.api.IEventBus bus = container == null ? null : container.getEventBus();
+        if (bus == null) LOG.warn("Legacy Connector: registry {} made outside a mod's construction is not added to the game", key.location());
+        else bus.addListener(net.neoforged.neoforge.registries.NewRegistryEvent.class,
+                (java.util.function.Consumer<net.neoforged.neoforge.registries.NewRegistryEvent>) event -> event.register(registry));
+        return registry;
+    }
+
+    /** 1.19.2 {@code Holder.hackyErase(holder)}: an unchecked widening of the holder's type, removed in 1.19.3. */
+    @SuppressWarnings("unchecked")
+    public static <T> net.minecraft.core.Holder<T> hackyErase(net.minecraft.core.Holder<? extends T> holder) {
+        return (net.minecraft.core.Holder<T>) holder;
+    }
+}

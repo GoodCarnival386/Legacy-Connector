@@ -705,7 +705,7 @@ The "library or other mod" part of the ATM 9 ranking was mostly **classes of mod
 Fresh ATM 9 baseline after the other rounds merged (506 jars): 96 links, 13,932 unresolved pairs; after this round 13,736 (own re-run, `--out build/atm9_r4`). Generic changes:
 
 - **`mc-classes.tsv` is keyed by the name after the Forge renames.** The mapper looked the table up only for names the Forge rename left unchanged, so a stand-in for a class that NeoForge also lacks (`StrictNBTIngredient`, `PartialNBTIngredient`) never applied; now `Mapper.map` consults the table with the renamed name.
-- **Registration-time constructors** (a throw there takes the mod and the game down): `new BlockSetType(...)` (11 arguments), `new PaintingVariant(w, h)`, `new BannerPattern(hash)`, `Rarity.create(name, color)` (nearest vanilla rarity: enum constants cannot be added at runtime), `new Explosion(...)` (both old forms), `BowlFoodItem` (stand-in `LegacyBowlFoodItem`), `ComponentContents.EMPTY`, `ItemEntity.setThrower(UUID)`.
+- **Registration-time constructors** (a throw there takes the mod and the game down): `new BlockSetType(...)` (11 arguments), `new PaintingVariant(w, h)`, `new BannerPattern(hash)`, `Rarity.create(name, color)` (was the nearest vanilla rarity; since 2026-12-14 a declared constant, see "Run-time enum constants"), `new Explosion(...)` (both old forms), `BowlFoodItem` (stand-in `LegacyBowlFoodItem`), `ComponentContents.EMPTY`, `ItemEntity.setThrower(UUID)`.
 - **Recipe holders**: `RecipeManager.byType`, `CachedCheck.getRecipeFor`, `getRemainingItemsFor`, `RecipeCraftingHolder.setRecipeUsed`/`getRecipeUsed` convert between recipes and `RecipeHolder` (id found through `RecipeCompat.getId`, `legacyconnector:unknown` when the manager does not hold it).
 - `isPathfindable`, `canSustainPlant` and `setTame` rows were written here and by the Minecraft middle round at the same time; the duplicates were dropped.
 
@@ -738,7 +738,7 @@ Server batch (native Citadel 2.7.1, Citadel 2.6.2 legacy, Alex's Caves 2.0.2; `r
 - `@Mod.EventBusSubscriber` classes with **instance** `@SubscribeEvent` methods in their hierarchy (Citadel proxies): `Subscribers1201` removes the annotation and the `@Mod` constructor registers the static handlers (`ForgeApi1201.subscribeStatics`); Forge ignored the instance ones. A `DeferredRegister.register(bus)` of an isolated library is not attached (the native copy registers the same ids).
 - **#218 (Fisk's Superheroes)**: a `@Mod` constructor taking `FMLJavaModLoadingContext` gets a public `(IEventBus, ModContainer)` constructor (`ModConstructors1201`); the original becomes package private.
 - **`AbstractIngredient` subclasses**: `Ingredient` is opened by the access transformer (`public-f`), the facade `AbstractIngredient` extends it and hands NeoForge a `Bridge` (`ICustomIngredient`) that forwards to the subclass; the ingredient type (codec, network form) is made from the 1.20.1 `IIngredientSerializer` and registered by `CraftingHelper.register`. Not run in a game yet (no ATM 9 mod using it reached recipe loading).
-- Soft link: a constructor whose **argument** class is missing now pairs its `new` as well (it left an uninitialized object and a VerifyError); `Datagen1201` no longer shells worldgen classes called `BlockStateProvider`; enum extension `create` calls (`Rarity`, `MobCategory`, `SpawnPlacementType`, `PathType`, `Raid.RaiderType`, `ItemDisplayContext`) map to the nearest vanilla constant or a lambda; `SimpleCookingSerializer`/`SimpleCraftingRecipeSerializer` factories (stand-in interfaces: the lambdas of the mod implemented the 1.20.1 method), `EntityDataSerializer.optional/simple/simpleEnum`, `EntityDimensions(float, float, boolean)`, `LootItemConditions.or/andConditions`, particle option codecs, `DECORATED_POT_PATTERNS`, `SmithingTemplateItem.createArmorTrimTemplate`.
+- Soft link: a constructor whose **argument** class is missing now pairs its `new` as well (it left an uninitialized object and a VerifyError); `Datagen1201` no longer shells worldgen classes called `BlockStateProvider`; enum extension `create` calls (`Rarity`, `MobCategory`, `SpawnPlacementType`, `PathType`, `Raid.RaiderType`, `ItemDisplayContext`) map to the nearest vanilla constant or a lambda (since 2026-12-14 declared constants, see "Run-time enum constants"; `SpawnPlacementType` is an interface in 1.21.1, the lambda is exact); `SimpleCookingSerializer`/`SimpleCraftingRecipeSerializer` factories (stand-in interfaces: the lambdas of the mod implemented the 1.20.1 method), `EntityDataSerializer.optional/simple/simpleEnum`, `EntityDimensions(float, float, boolean)`, `LootItemConditions.or/andConditions`, particle option codecs, `DECORATED_POT_PATTERNS`, `SmithingTemplateItem.createArmorTrimTemplate`.
 - Data: int providers (`{"type": "minecraft:uniform", "value": {...}}` became flat in 1.20.2), biome `spawners` of a mod's own mob category, structure set exclusion zones naming a tag.
 
 Open on this batch: the mixins of Alex's Caves with `@Shadow` members whose signatures changed (`LivingEntity.hasEffect(MobEffect)`, `Mob.dropCustomDeathLoot`, `AbstractMinecart.getHurtTime`, `Frog.setVariant`) do not apply, and the first chunk fails in feature placement (`MinecartChest has not defined synched data value 8`, the minecart mixin's data accessor). Real-libraries baseline of the ATM 9 probe (`GAP1201_LIBS` = the ATM 10 mods folder): 112 jars link, 22,609 unresolved pairs (22,486 without the 21 client-only jars).
@@ -1002,3 +1002,52 @@ and the changes without a row in `forward/1.20.1/lib-*.tsv` were added:
   overrides feed `getVanillaArmorBuffer`, and `curioAnimate` runs from a client tick listener that is only added when a mod has one.
 - **GeckoLib packets** built by hand or sent to a Forge `PacketTarget` use 4.9's payloads. Curios' data builders and equip triggers link; data
   generators do not run in a game.
+
+## Run-time enum constants
+
+Forge 1.20.1 let mods add enum constants at run time (`IExtensibleEnum`, `X.create(name, ...)`); NeoForge 1.21.1 only accepts constants declared
+before the enum class loads (`enumExtensions` in `neoforge.mods.toml`, a JSON list of name, constructor and arguments). The loader pass
+`EnumExtensions1201` finds each `create` call the migration pointed at its helper (`RoundCompat.createGrassColorModifier`, `createRarity`,
+`createRarityStyled`, `createMobCategory`, `createRaiderType`, `createDisplayContext`, `ClientCompat.createArmPose`), declares a
+constant for it in `META-INF/legacyconnector/enumextensions.json` of the translated jar and rewrites the call's name argument to the declared field
+name. The field name follows NeoForge's rule (it must start with the mod id: `ENCHANTED_FOREST` of mod `mymod` becomes `MYMOD_ENCHANTED_FOREST`);
+the serialized name is the mod's own when it already has the `modid:` prefix NeoForge requires, else `modid:name`. Constructor values NeoForge
+cannot take from JSON (a color function, an entity type, a style operator) are `null` there; when the mod's `create` call runs, the helper
+(`EnumBind`) finds the declared constant and writes the mod's values into its fields, so the constant behaves as the mod built it.
+
+`PathType` is not extensible in NeoForge 1.21.1 (FML refuses it): `createPathType` gives the vanilla type standing for "another kind of block"
+with the mod's default malus (`DAMAGE_OTHER` -1, `OPEN` 0, `BREACH` 4, `DANGER_OTHER` 8, `DAMAGE_FIRE` 16, else the nearest), with a warning; a mob
+that sets its own malus for that vanilla type applies it to the mod's blocks too. The declared entries are checked against FML's own extender
+(`EnumExtensionsFmlTest`: FML reads the enum as an internal name, `net/minecraft/world/item/Rarity`).
+
+Limits: a `create` whose constant name is not a string constant in the bytecode (computed at run time, or the same string reused) cannot be
+declared; the translation report lists it ("Enum extensions: not declared") and the helper returns the nearest vanilla constant with an error in
+the log. The enum's `name()` carries the mod-id prefix where the mod's own name lacked it, so code comparing `name()` with the old name differs;
+a serialized name without the `modid:` prefix is written with it (biome JSON naming such a grass color modifier by its unprefixed name does not
+decode).
+
+## JavaScript coremod hooks in vanilla classes
+
+A legacy JS coremod inserts calls to the mod's static hooks into vanilla classes. When a hook's signature names a type the layer migrated in mod
+code (`Enchantment` became `LegacyEnchantment`), the loader gives the hook a vanilla-typed overload (`CoremodHookBridges1201`: converts the
+arguments with `LegacyEnchantments.legacyOf`, calls the hook, converts the result back with `vanillaOf`), and the coremod guard
+(`JsCoremods1201.GUARD`) points the call the script inserts at it. A hook naming a layer type without a two-way conversion is still skipped and
+logged ("skipped the legacy coremod patch"). The guard may use only classes NeoForge's coremod sandbox allows (`JsCoremods1201Test`).
+
+## Pack-run fixes (2026-12-14)
+
+From ATM 8 (1.19.2, through the 1.20.1 pipeline) and ATM 9 starts. All of these are generic:
+- **`Files.list` over a jar.** `Files.list` of a path inside a zip file system (the blueprint packs Structurize lists in its own jar) lists the
+  entries again. The `mods/` listing bridge (`ForgeApiTail1201.filesList`) only applies to the default file system.
+- **Own methods typed with `ModConfig`.** When a jar subclasses `ModConfig` (the subclass moves to `LegacyModConfig`), its own static and private
+  methods that take a `ModConfig` take `Object` and convert it at entry (`LegacyModConfig.modConfigOf`). One of its lambdas passing the subclass
+  failed verification (`ModConfigSubclass1201.widenOwnConfigParameters`).
+- **Unbound data generation references.** Method references whose receiver is a data generation shell (`RegistrateBlockLootTables::dropSelf`), and
+  references to methods of vanilla data generation classes that are gone (1.19.2's `BlockLoot`), get the no-op stub of other shell references.
+- **`new Component.Serializer()` / `new Style.Serializer()`.** In 1.20.1 these were Gson type adapters, which mods registered on their own
+  `GsonBuilder`. 1.21.1 keeps the class names, but they are not adapters any more, so Gson threw `IllegalArgumentException`. The constructor rows
+  build `LegacyComponentSerializer` adapters instead. They read and write through the 1.21.1 codecs, with the 1.20.1 answers for a non-object
+  style and for an empty style.
+- **Static accessors of removed fields.** A static `@Accessor` getter and `@Mutable` setter of a field 1.21.1 removed (`TabButton.TEXTURE_LOCATION`,
+  which Cumulus Menus uses to swap the tab sheet) call a helper pair (`Mixin1201.REMOVED_STATIC_FIELDS`). `TabButtonCompat` keeps the value, and
+  while a mod's sheet is set, `TabButtonLegacySheetMixin` draws tab buttons from it with the 1.20.1 nine-slice. Not checked in a client.

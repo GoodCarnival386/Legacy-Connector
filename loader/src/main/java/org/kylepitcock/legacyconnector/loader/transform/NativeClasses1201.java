@@ -42,6 +42,7 @@ public final class NativeClasses1201 {
             index = null;
             deepClasses = null;
             deepPackages = null;
+            deepRoots = null;
             deepPackages4 = null;
             CLASSES.clear();
         }
@@ -149,22 +150,28 @@ public final class NativeClasses1201 {
     private static volatile Set<String> deepClasses;
     private static volatile Set<String> deepPackages;
     private static volatile Set<String> deepPackages4;
+    /**
+     * First package segments a native jar owns as a library root: it has a class in a package shallower than three segments under it ({@code appeng/core/AppEng}:
+     * AE2 keeps its packages two deep, so {@link #packagePrefix} never covers them). Domain-style roots ({@code com}, {@code net}, {@code org}...) do not count:
+     * a shallow class there ({@code org/json/JSONObject} in a nested jar) says nothing about the rest of the root.
+     */
+    private static volatile Set<String> deepRoots;
 
     private static void deepIndex() {
         if (deepClasses != null) return;
         synchronized (NativeClasses1201.class) {
             if (deepClasses != null) return;
-            Set<String> classes = new HashSet<>(), packages = new HashSet<>(), packages4 = new HashSet<>();
+            Set<String> classes = new HashSet<>(), packages = new HashSet<>(), packages4 = new HashSet<>(), roots = new HashSet<>();
             for (Path jar : jars) {
                 try (ZipFile zip = new ZipFile(jar.toFile())) {
                     for (var en = zip.entries(); en.hasMoreElements(); ) {
                         ZipEntry e = en.nextElement();
                         String n = e.getName();
-                        if (n.endsWith(".class") && !n.startsWith("META-INF/")) addDeep(n, classes, packages, packages4);
+                        if (n.endsWith(".class") && !n.startsWith("META-INF/")) addDeep(n, classes, packages, packages4, roots);
                         else if (n.startsWith("META-INF/jarjar/") && n.endsWith(".jar")) {
                             try (var zin = new java.util.zip.ZipInputStream(zip.getInputStream(e))) {
                                 for (ZipEntry ne; (ne = zin.getNextEntry()) != null; ) {
-                                    if (ne.getName().endsWith(".class") && !ne.getName().startsWith("META-INF/")) addDeep(ne.getName(), classes, packages, packages4);
+                                    if (ne.getName().endsWith(".class") && !ne.getName().startsWith("META-INF/")) addDeep(ne.getName(), classes, packages, packages4, roots);
                                 }
                             }
                         }
@@ -175,15 +182,20 @@ public final class NativeClasses1201 {
             }
             deepPackages = packages;
             deepPackages4 = packages4;
+            deepRoots = roots;
             deepClasses = classes;
         }
     }
 
-    private static void addDeep(String entry, Set<String> classes, Set<String> packages, Set<String> packages4) {
+    private static void addDeep(String entry, Set<String> classes, Set<String> packages, Set<String> packages4, Set<String> roots) {
         String name = entry.substring(0, entry.length() - 6);
         classes.add(name);
         String pkg = packagePrefix(name);
         if (pkg != null) packages.add(pkg);
+        else {
+            String root = libraryRoot(name);
+            if (root != null) roots.add(root);
+        }
         String pkg4 = packagePrefix(name, 4);
         if (pkg4 != null) packages4.add(pkg4);
     }
@@ -241,6 +253,19 @@ public final class NativeClasses1201 {
         deepIndex();
         if (deepClasses.contains(internalName)) return Boolean.TRUE;
         String pkg = packagePrefix(internalName);
-        return pkg != null && deepPackages.contains(pkg) ? Boolean.FALSE : null;
+        if (pkg != null) return deepPackages.contains(pkg) ? Boolean.FALSE : null;
+        // a class in a shallow package (appeng/capabilities/Capabilities) is judged by the library root it sits under
+        String root = libraryRoot(internalName);
+        return root != null && deepRoots.contains(root) ? Boolean.FALSE : null;
+    }
+
+    private static final Set<String> DOMAIN_ROOTS = Set.of("java", "javax", "jdk", "sun", "kotlin", "scala", "info", "team", "mods", "games");
+
+    /** The first package segment of a class in a package shallower than three segments, when it can be a library's own root (not a domain such as com, net, org, io, dev). */
+    static String libraryRoot(String internalName) {
+        int a = internalName.indexOf('/');
+        if (a < 0 || packagePrefix(internalName) != null) return null;
+        String root = internalName.substring(0, a);
+        return root.length() > 3 && !DOMAIN_ROOTS.contains(root) ? root : null;
     }
 }

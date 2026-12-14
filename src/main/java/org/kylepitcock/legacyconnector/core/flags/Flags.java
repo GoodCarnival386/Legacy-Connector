@@ -103,6 +103,8 @@ public enum Flags implements Switch {
     RENDER_ORACLE_DIR("legacyconnector.renderOracleDir", Type.PATH, "<game dir>/render-oracle", Category.TEST, "Where the render oracle writes report.txt and the reference/emulated/diff images of failing scenarios."),
     /** Comma list of mod ids whose blocks and items the screenshot test shows. */
     SHOT_MODS("legacyconnector.shotMods", Type.STRING, "unset", Category.TEST, "Comma list of mod ids whose blocks and items the screenshot test shows."),
+    /** Comma list of mod ids or block/item ids the screenshot test leaves out (content that cannot be shown outside its normal placement). */
+    SHOT_SKIP("legacyconnector.shotSkip", Type.STRING, "", Category.TEST, "Comma list of mod ids or block/item ids the screenshot test leaves out."),
     /** Comma list of block ids to show. */
     SHOT_BLOCKS("legacyconnector.shotBlocks", Type.STRING, "", Category.TEST, "Comma list of block ids to show."),
     /** Comma list of item ids to show. */
@@ -121,14 +123,18 @@ public enum Flags implements Switch {
     SHOT_RENDER_DISTANCE("legacyconnector.shotRenderDistance", Type.INT, "16", Category.TEST, "Render distance in chunks of the screenshot test."),
     /** Semicolon list of commands the screenshot test runs. */
     SHOT_COMMANDS("legacyconnector.shotCommands", Type.STRING, "legacyconnector mods", Category.TEST, "Semicolon list of commands the screenshot test runs."),
-    /** Existing world folder the screenshot test loads instead of creating one. */
-    SHOT_LOAD_WORLD("legacyconnector.shotLoadWorld", Type.STRING, "", Category.TEST, "Existing world folder the screenshot test loads instead of creating one."),
+    /** World folder the screenshot test opens instead of creating a new world; created under that name when it does not exist yet. */
+    SHOT_LOAD_WORLD("legacyconnector.shotLoadWorld", Type.STRING, "", Category.TEST, "World folder the screenshot test opens instead of creating a new world; created under that name when it does not exist yet (pack runs keep their world)."),
     /** World seed of the screenshot test. */
     SHOT_SEED("legacyconnector.shotSeed", Type.LONG, "20241022", Category.TEST, "World seed of the screenshot test."),
     /** host:port of a remote server the screenshot test joins. */
     SHOT_SERVER("legacyconnector.shotServer", Type.STRING, "", Category.TEST, "host:port of a remote server the screenshot test joins."),
     /** World type of the screenshot test world (empty = default). */
     SHOT_WORLD_TYPE("legacyconnector.shotWorldType", Type.STRING, "", Category.TEST, "World type of the screenshot test world (empty = default)."),
+    /** How the screenshot test waits before a shot: ready = until the chunks around are loaded and drawn; fixed = the old fixed tick counts. */
+    SHOT_PACE("legacyconnector.shotPace", Type.STRING, "ready", Category.TEST, "How the screenshot test waits before a shot: ready = until the chunks around the camera are loaded and drawn (tick-driven); fixed = the old fixed tick counts."),
+    /** Test clients are muted from launch; any value but false turns the game's sound back on. */
+    SHOT_SOUND("legacyconnector.shotSound", Type.FLAG, "false", Category.TEST, "Test clients (screenshot test) are muted from launch (every sound category at zero, for the session only); true keeps the game's sound settings."),
     /** 1.20.1: diagnostics in the compat buffer builder. */
     NO_LOAD_CONTAINMENT("legacyconnector.noLoadContainment", Type.FLAG, "false", Category.WORKAROUND, "1.20.1: do not contain exceptions of a translated mod's load-phase handlers (let FML stop the start as NeoForge does)."),
     BUFFER_DIAG("legacyconnector.bufferDiag", Type.FLAG, "false", Category.DEBUG, "1.20.1: diagnostics in the compat buffer builder."),

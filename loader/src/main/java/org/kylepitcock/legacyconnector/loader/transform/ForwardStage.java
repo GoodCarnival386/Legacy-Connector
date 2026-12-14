@@ -20,9 +20,9 @@ import java.util.Map;
  * @param helperPackage internal package prefix (trailing slash) of the stage's static migration helpers, used by {@code mc-calls.tsv} rows
  */
 public record ForwardStage(String source, String target, String dir, String helperPackage) {
-    /** Stage D, the only active one: Forge 1.20.1 jars to the 1.21.1 host. */
+    /** Stage D: Forge 1.20.1 jars to the 1.21.1 host. */
     public static final ForwardStage D_1201 = new ForwardStage("1.20.1", "1.21.1", "1.20.1", "org/kylepitcock/legacyconnector/v1_20_1/migrate/");
-    /** Stage C (1.19.2 to 1.20.1): declared so the chain exists; its table folder is empty until the stage is built (not enabled for players). */
+    /** Stage C (1.19.2 to 1.20.1): runs for the jars the inspector marks {@code LegacyVersion.V1_19_2} ({@code Mc1192Jars}), then stage D. */
     public static final ForwardStage C_1192 = new ForwardStage("1.19.2", "1.20.1", "1.19.2", "org/kylepitcock/legacyconnector/v1_19_2/migrate/");
 
     /** All known stages, oldest first. */
@@ -48,8 +48,8 @@ public record ForwardStage(String source, String target, String dir, String help
     }
 
     /**
-     * The source version the offline tools (gap analyzer, identity check) translate: {@code gap.source}, default 1.20.1. Nothing at run time sets it: the
-     * loader does not detect 1.19.2 jars, so the game always runs the 1.20.1 chain.
+     * The default source version: {@code gap.source}, default 1.20.1. The game never sets it; there the transformer takes the chain of each jar from its
+     * {@code LegacyJar.sourceVersion} (1.19.2 jars run stage C first) and uses this only for jars without one. Offline tools set it to force a chain.
      */
     public static String sourceVersion() {
         return LoaderFlags.GAP_SOURCE.get("1.20.1");

@@ -181,6 +181,25 @@ public final class LegacyEnchantments {
         }
     }
 
+    /**
+     * A vanilla enchantment value as the legacy type (a legacy coremod hook called from vanilla code: the loader's vanilla-typed overload of the hook
+     * converts with this). The registry of the running reload or server gives its holder; before one exists the value stands alone.
+     */
+    public static LegacyEnchantment legacyOf(net.minecraft.world.item.enchantment.Enchantment enchantment) {
+        if (enchantment == null) return null;
+        net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> holder = MigrateContext.registries()
+                .registry(net.minecraft.core.registries.Registries.ENCHANTMENT).map(r -> r.wrapAsHolder(enchantment))
+                .orElseGet(() -> net.minecraft.core.Holder.direct(enchantment));
+        return legacy(holder);
+    }
+
+    /** The vanilla value of a legacy enchantment (the way back for a hook's result), or null when it has none. */
+    public static net.minecraft.world.item.enchantment.Enchantment vanillaOf(LegacyEnchantment enchantment) {
+        if (enchantment == null) return null;
+        net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> holder = HolderCompat.holder(enchantment);
+        return holder == null ? null : holder.value();
+    }
+
     /** A vanilla entry as the legacy type. */
     public static LegacyEnchantment legacy(net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> holder) {
         return holder.unwrapKey().map(k -> {
