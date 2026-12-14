@@ -769,9 +769,10 @@ def main():
                 continue
             jars[p] = 1
             for d in index[p]["deps"]:
-                nj = native_jar(libs.get(d) or LANG_NATIVES[d], ndir) if (d in libs or d in LANG_NATIVES) else None
+                # a libraries.tsv library runs as its native build plus that build's required Modrinth dependencies (JEI 19.x needs MezzConfig)
+                nj = native_closure(libs.get(d) or LANG_NATIVES[d], ndir) if (d in libs or d in LANG_NATIVES) else None
                 if nj:
-                    natives[nj] = 1
+                    natives.update(dict.fromkeys(nj))
                 elif d in by_id and by_id[d] in native_of:   # --native-builds: a mod of the set with an official 1.21.1 build runs as that build
                     natives.update(dict.fromkeys(native_of[by_id[d]]))
                 elif d in by_id:
