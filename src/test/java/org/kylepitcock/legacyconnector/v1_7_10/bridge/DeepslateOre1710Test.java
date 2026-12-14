@@ -113,6 +113,10 @@ class DeepslateOre1710Test {
 
         // non-worldgen placement into air below y=0 keeps the stone ore
         assertEquals(stoneOre, World.mcc$deepslateOre(levelReturning(Blocks.AIR.defaultBlockState()), stoneOre, below, false));
+
+        // deepslate variant block name wraps the ore name with block.legacyconnector.deepslate_ore
+        assertTrue(twin.block().getName().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc
+                && "block.legacyconnector.deepslate_ore".equals(tc.getKey()));
     }
 
     @Test

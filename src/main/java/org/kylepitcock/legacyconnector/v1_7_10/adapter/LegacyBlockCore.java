@@ -725,6 +725,11 @@ public final class LegacyBlockCore {
      */
     @HostOverride
     public net.minecraft.network.chat.MutableComponent getName() {
+        net.minecraft.network.chat.MutableComponent name = baseName();
+        return isDeepVariant() ? net.minecraft.network.chat.Component.translatable("block.legacyconnector.deepslate_ore", name) : name;
+    }
+
+    private net.minecraft.network.chat.MutableComponent baseName() {
         if (memberDescription == null && customLocalizedName) {
             try {
                 String name = legacy.getLocalizedName();
@@ -1914,7 +1919,7 @@ public final class LegacyBlockCore {
         }
         List<net.minecraft.world.item.ItemStack> out = new ArrayList<>();
         if (legacyDrops != null) {
-            for (ItemStack s : legacyDrops) if (s != null && s.mcc$count() > 0) out.add(s.mcc$modern());
+            for (ItemStack s : legacyDrops) if (s != null && s.mcc$count() > 0) out.add(asDeepStack(s.mcc$modern()));
         }
         return out;
     }
@@ -1929,13 +1934,13 @@ public final class LegacyBlockCore {
                 var mop = new legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition(pos.getX(), pos.getY(), pos.getZ(), hit.getDirection().get3DDataValue(),
                         legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(loc.x, loc.y, loc.z));
                 ItemStack picked = legacy.getPickBlock(mop, w, pos.getX(), pos.getY(), pos.getZ(), (EntityPlayer) EntityBridge.wrap(player));
-                return picked == null ? net.minecraft.world.item.ItemStack.EMPTY : picked.mcc$modern();
+                return picked == null ? net.minecraft.world.item.ItemStack.EMPTY : asDeepStack(picked.mcc$modern());
             } catch (RuntimeException | LinkageError e) {
                 LegacyCall.failed("getCloneItemStack", legacy, e, null);
                 // fall through to the plain clone stack
             }
         }
-        return host.mcc$super$getCloneItemStack(state, target, level, pos, player);
+        return asDeepStack(host.mcc$super$getCloneItemStack(state, target, level, pos, player));
     }
 
     @HostOverride
@@ -1968,10 +1973,17 @@ public final class LegacyBlockCore {
             if (item != null) {
                 int damage = legacy.getDamageValue(w, pos.getX(), pos.getY(), pos.getZ());
                 if (damage == 0 && metadataPicks(item)) damage = w.getBlockMetadata(pos.getX(), pos.getY(), pos.getZ());
-                return new ItemStack(item, 1, damage).mcc$modern();
+                return asDeepStack(new ItemStack(item, 1, damage).mcc$modern());
             }
         }
-        return host.mcc$super$getCloneItemStack(level, pos, state);
+        return asDeepStack(host.mcc$super$getCloneItemStack(level, pos, state));
+    }
+
+    /** For a deepslate ore variant, converts the ore's item stack into its registered deepslate ore item when one exists. */
+    private net.minecraft.world.item.ItemStack asDeepStack(net.minecraft.world.item.ItemStack stack) {
+        if (!isDeepVariant() || stack.isEmpty()) return stack;
+        var twin = org.kylepitcock.legacyconnector.v1_7_10.bridge.TwinOreItems1710.twinStack(stack);
+        return twin != null ? twin : stack;
     }
 
     /**
