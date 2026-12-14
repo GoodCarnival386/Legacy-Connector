@@ -37,6 +37,15 @@ public abstract class EntityLivingBase extends Entity {
     /** Phantom field: ticks since a player (or a machine that says so) last hit it; 0 means no experience and rare drops. */
     @Deprecated
     public int recentlyHit;
+    /** Phantom fields: the arm swing (the modern {@code swinging}, {@code swingTime}, {@code attackAnim}, {@code oAttackAnim}). */
+    @Deprecated
+    public boolean isSwingInProgress;
+    @Deprecated
+    public int swingProgressInt;
+    @Deprecated
+    public float swingProgress;
+    @Deprecated
+    public float prevSwingProgress;
     @Deprecated
     public int deathTime;
     @Deprecated
@@ -71,6 +80,44 @@ public abstract class EntityLivingBase extends Entity {
     public boolean isJumping;
     private boolean mcc$local_isJumping;
     private boolean mcc$jumpPulse;
+
+    /** Phantom fields: the legacy limb swing is the modern walk animation (position, speed, previous speed), see {@code core.LimbSwing}. */
+    @Deprecated
+    public float limbSwing;
+    private float mcc$local_limbSwing;
+    @Deprecated
+    public float limbSwingAmount;
+    private float mcc$local_limbSwingAmount;
+    @Deprecated
+    public float prevLimbSwingAmount;
+    private float mcc$local_prevLimbSwingAmount;
+
+    public static float mcc$get$limbSwing(EntityLivingBase e) {
+        return e.mcc$entity instanceof LivingEntity l ? org.kylepitcock.legacyconnector.core.LimbSwing.swing(l) : e.mcc$local_limbSwing;
+    }
+
+    public static void mcc$set$limbSwing(EntityLivingBase e, float v) {
+        if (e.mcc$entity instanceof LivingEntity l) org.kylepitcock.legacyconnector.core.LimbSwing.swing(l, v);
+        else e.mcc$local_limbSwing = v;
+    }
+
+    public static float mcc$get$limbSwingAmount(EntityLivingBase e) {
+        return e.mcc$entity instanceof LivingEntity l ? org.kylepitcock.legacyconnector.core.LimbSwing.amount(l) : e.mcc$local_limbSwingAmount;
+    }
+
+    public static void mcc$set$limbSwingAmount(EntityLivingBase e, float v) {
+        if (e.mcc$entity instanceof LivingEntity l) org.kylepitcock.legacyconnector.core.LimbSwing.amount(l, v);
+        else e.mcc$local_limbSwingAmount = v;
+    }
+
+    public static float mcc$get$prevLimbSwingAmount(EntityLivingBase e) {
+        return e.mcc$entity instanceof LivingEntity l ? org.kylepitcock.legacyconnector.core.LimbSwing.prevAmount(l) : e.mcc$local_prevLimbSwingAmount;
+    }
+
+    public static void mcc$set$prevLimbSwingAmount(EntityLivingBase e, float v) {
+        if (e.mcc$entity instanceof LivingEntity l) org.kylepitcock.legacyconnector.core.LimbSwing.prevAmount(l, v);
+        else e.mcc$local_prevLimbSwingAmount = v;
+    }
     /** Phantom field: the horizontal speed in the air (the host's flying speed reads it). */
     @Deprecated
     public float jumpMovementFactor;
@@ -201,6 +248,38 @@ public abstract class EntityLivingBase extends Entity {
         if (e.mcc$entity != null) org.kylepitcock.legacyconnector.v1_12_2.entity.ModernAccess1122.setLastHurtByPlayerTime(e.mcc$living(), v);
     }
 
+    public static boolean mcc$get$isSwingInProgress(EntityLivingBase e) {
+        return e.mcc$entity != null && e.mcc$living().swinging;
+    }
+
+    public static void mcc$set$isSwingInProgress(EntityLivingBase e, boolean v) {
+        if (e.mcc$entity != null) e.mcc$living().swinging = v;
+    }
+
+    public static int mcc$get$swingProgressInt(EntityLivingBase e) {
+        return e.mcc$entity == null ? 0 : e.mcc$living().swingTime;
+    }
+
+    public static void mcc$set$swingProgressInt(EntityLivingBase e, int v) {
+        if (e.mcc$entity != null) e.mcc$living().swingTime = v;
+    }
+
+    public static float mcc$get$swingProgress(EntityLivingBase e) {
+        return e.mcc$entity == null ? 0 : e.mcc$living().attackAnim;
+    }
+
+    public static void mcc$set$swingProgress(EntityLivingBase e, float v) {
+        if (e.mcc$entity != null) e.mcc$living().attackAnim = v;
+    }
+
+    public static float mcc$get$prevSwingProgress(EntityLivingBase e) {
+        return e.mcc$entity == null ? 0 : e.mcc$living().oAttackAnim;
+    }
+
+    public static void mcc$set$prevSwingProgress(EntityLivingBase e, float v) {
+        if (e.mcc$entity != null) e.mcc$living().oAttackAnim = v;
+    }
+
     public static int mcc$get$hurtTime(EntityLivingBase e) {
         return e.mcc$entity == null ? 0 : e.mcc$living().hurtTime;
     }
@@ -313,6 +392,8 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     public boolean isOnLadder() {
+        // a hosted mob's modern onClimbable asks this method when the mod overrides it: the base answers with the vanilla rule instead
+        if (mcc$host() != null) return mcc$host().mcc$superOnClimbable();
         return mcc$entity != null && mcc$living().onClimbable();
     }
 
@@ -777,6 +858,10 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     /** A dead mob cannot move or act. */
+    public final boolean mcc$isMovementBlocked() {
+        return isMovementBlocked();
+    }
+
     protected boolean isMovementBlocked() {
         return getHealth() <= 0.0F;
     }

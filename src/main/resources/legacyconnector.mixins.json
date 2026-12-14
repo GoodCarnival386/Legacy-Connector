@@ -7,8 +7,11 @@
   "mixins": [
     "DimensionStorageFolderMixin",
     "CrashReportTrimMixin",
+    "CommandsValidateDeferMixin",
+    "LegacyQueryMethodsMixin",
     "EntityTickSoftLinkGuardMixin",
     "ItemStackComponentsReentryMixin",
+    "ItemStackLegacyRarityMixin",
     "SurfaceRuleStateEmulationMixin",
     "NoiseChunkEmulationMixin",
     "OreFeatureEmulationMixin",
@@ -204,6 +207,7 @@
     "PlayerChunksHookMixin",
     "MinecartTrackFlagsHookMixin",
     "LivingEntityHurtAccess",
+    "WalkAnimationAccess",
     "MobGoalsAccess",
     "EncoderCacheErrorsMixin",
     "AnvilMenuCostHookMixin",
@@ -299,10 +303,13 @@
     "perf.LevelChunkStaticTickerMixin",
     "BowItemLegacyLooseMixin",
     "CollisionContextOfNullMixin",
-    "LevelChunkHeldFluidHook1122r9DMixin"
+    "LevelChunkHeldFluidHook1122r9DMixin",
+    "CommandsValidateWindowMixin",
+    "ArgumentTypeInfosValidateMixin"
   ],
   "client": [
     "AbstractTextureLegacyFilterMixin",
+    "ClientHooksArmorTextureMixin",
     "ShaderContainmentMixin",
     "ProgramLegacyGlslMixin",
     "GuiGraphicsHudMeasureMixin",

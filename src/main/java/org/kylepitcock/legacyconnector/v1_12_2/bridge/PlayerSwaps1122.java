@@ -70,6 +70,9 @@ public final class PlayerSwaps1122 extends AbstractPlayerSwaps {
 
     @Override
     protected Object currentView(net.minecraft.world.entity.Entity entity) {
+        // an entity the layer hosts already runs its legacy object's overrides from its own methods; a swap dispatch would run them twice
+        // and turn the legacy super call (the host's modern method) into a loop back to the override
+        if (entity instanceof org.kylepitcock.legacyconnector.v1_12_2.entity.Host1122) return null;
         if (!(entity instanceof Player player)) return EntityBridge1122.existing(entity);
         return EntityBridge1122.wrap(player);
     }

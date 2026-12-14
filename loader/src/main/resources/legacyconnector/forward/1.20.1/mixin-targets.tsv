@@ -70,3 +70,10 @@ R	net/minecraft/client/gui/screens/Screen	renderDirtBackground	renderMenuBackgro
 M	net/minecraft/client/Camera	getMaxZoom	(D)D	(F)F	MixinTargetCompat.floatToDouble@0	D	retOld=MixinTargetCompat.floatToDoubleBox,retNew=MixinTargetCompat.doubleToFloat
 # Forge's fluid pushing took a predicate of the fluids to update; NeoForge's has none (every fluid type is updated)
 M	net/minecraft/world/entity/Entity	updateFluidHeightAndDoFluidPushing	(Ljava/util/function/Predicate;)V	()V	MixinTargetCompat.anyFluid@
+# round 17 (2026-12-13): ItemStack.hurt became hurtAndBreak, which breaks the item itself (breakAt: a TAIL handler's false skips it)
+R	net/minecraft/world/item/ItemStack	hurt	hurtAndBreak
+M	net/minecraft/world/item/ItemStack	hurt	(ILnet/minecraft/util/RandomSource;Lnet/minecraft/server/level/ServerPlayer;)Z	(ILnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;Ljava/util/function/Consumer;)V	0,MixinTargetCompat.levelRandom@1,MixinTargetCompat.serverPlayerOf@2	Z	breakAt=Lnet/minecraft/world/item/ItemStack;shrink(I)V
+M	net/minecraft/client/multiplayer/ClientLevel	addEntity	(ILnet/minecraft/world/entity/Entity;)V	(Lnet/minecraft/world/entity/Entity;)V	MixinTargetCompat.entityId@0,0
+M	net/minecraft/server/level/ServerEntity	sendPairingData	(Lnet/minecraft/server/level/ServerPlayer;Ljava/util/function/Consumer;)V	(Lnet/minecraft/server/level/ServerPlayer;Lnet/neoforged/neoforge/network/bundle/PacketAndPayloadAcceptor;)V	0,MixinTargetCompat.packetSink@1
+# E TAB owner TAB name TAB descriptor [TAB static]: a 1.20.1 method 1.21.1 removed that the layer's mixin (LegacyQueryMethodsMixin) puts back, asked where 1.20.1 asked it (LegacyQueries1201)
+E	net/minecraft/world/item/enchantment/EnchantmentHelper	getFireAspect	(Lnet/minecraft/world/entity/LivingEntity;)I	static

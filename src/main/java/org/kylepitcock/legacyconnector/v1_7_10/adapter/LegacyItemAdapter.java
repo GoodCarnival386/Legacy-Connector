@@ -25,6 +25,7 @@ public class LegacyItemAdapter extends net.minecraft.world.item.Item implements 
     private final int meta;
     private final boolean customName;
     private final boolean customRarity;
+    private final boolean customBookEnchant;
 
     public LegacyItemAdapter(Item legacy, int meta, Properties properties) {
         super(properties);
@@ -32,6 +33,8 @@ public class LegacyItemAdapter extends net.minecraft.world.item.Item implements 
         this.meta = meta;
         this.customName = LegacyBlockAdapter.overrides(legacy, "getItemStackDisplayName", legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class);
         this.customRarity = LegacyBlockAdapter.overrides(legacy, "getRarity", legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class);
+        this.customBookEnchant = LegacyBlockAdapter.overrides(legacy, "isBookEnchantable", legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class,
+                legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class);
     }
 
     @Override
@@ -242,6 +245,18 @@ public class LegacyItemAdapter extends net.minecraft.world.item.Item implements 
         Boolean hooked = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.ENCHANT_VALID.listed()
                 ? org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.enchantValid(stack, enchantment) : null;
         return hooked != null ? hooked : super.supportsEnchantment(stack, enchantment);
+    }
+
+    /** Forge's {@code Item.isBookEnchantable(stack, book)}: the anvil asks the item whether the book may be applied. */
+    @Override
+    public boolean isBookEnchantable(ItemStack stack, ItemStack book) {
+        if (!customBookEnchant) return super.isBookEnchantable(stack, book);
+        try {
+            return legacy.isBookEnchantable(legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack),
+                    legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(book));
+        } catch (RuntimeException | LinkageError e) {
+            return super.isBookEnchantable(stack, book);
+        }
     }
 
     @Override

@@ -76,6 +76,7 @@ net/minecraft/commands/CommandRuntimeException	org/kylepitcock/legacyconnector/v
 net/minecraft/world/level/storage/loot/entries/LootTableReference	net/minecraft/world/level/storage/loot/entries/NestedLootTable
 net/minecraft/world/level/block/grower/AbstractMegaTreeGrower	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMegaTreeGrower
 net/minecraft/world/level/block/SandBlock	net/minecraft/world/level/block/ColoredFallingBlock
+net/minecraft/world/level/block/GravelBlock	net/minecraft/world/level/block/ColoredFallingBlock
 net/minecraft/world/item/enchantment/ProtectionEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyProtectionEnchantment
 net/minecraft/world/item/enchantment/ProtectionEnchantment$Type	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyProtectionEnchantment$Type
 net/minecraft/world/item/enchantment/DamageEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyDamageEnchantment
@@ -192,9 +193,10 @@ net/minecraft/world/item/enchantment/VanishingCurseEnchantment	org/kylepitcock/l
 net/minecraft/world/item/enchantment/WaterWalkerEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWaterWalkerEnchantment
 net/minecraft/world/item/enchantment/WaterWorkerEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWaterWorkerEnchantment
 net/minecraft/world/effect/AttackDamageMobEffect	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyAttackDamageMobEffect
-net/minecraft/world/effect/HealthBoostMobEffect	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyHealthBoostMobEffect
 net/minecraft/util/ExtraCodecs$EitherCodec	com/mojang/serialization/codecs/EitherCodec
 net/minecraft/util/ExtraCodecs$XorCodec	com/mojang/serialization/codecs/XorCodec
 # MinMaxBounds is an interface in 1.21.1; a mod subclass extends LegacyMinMaxBounds, whose factories keep the 1.20.1 nullable arguments
 net/minecraft/advancements/critereon/MinMaxBounds$BoundsFactory	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMinMaxBounds$BoundsFactory
 net/minecraft/advancements/critereon/MinMaxBounds$BoundsFromReaderFactory	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMinMaxBounds$BoundsFromReaderFactory
+net/neoforged/neoforge/event/entity/ProjectileImpactEvent$ImpactResult	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyImpactResult
+net/minecraft/world/effect/HealthBoostMobEffect	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyHealthBoostMobEffect

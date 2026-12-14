@@ -35,6 +35,7 @@ import org.objectweb.asm.MethodVisitor;
 class TranslationAuditTest {
     static final String BASE = "legacyconnector/v1_7_10/net/Base";
     static final String ENT = "legacyconnector/v1_7_10/net/Ent";
+    static final String IFC = "legacyconnector/v1_7_10/net/Ifc";
     static ShimLiveness live;
     static ShimIndex index;
     static final Map<String, byte[]> SHIM = new HashMap<>();
@@ -111,6 +112,12 @@ class TranslationAuditTest {
         });
         SHIM.put(ENT, ent.toByteArray());
 
+        // an interface whose method the layer calls; Base.dead() (never called itself) has the same signature
+        ClassWriter ifc = new ClassWriter(0);
+        ifc.visit(V21, ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT, IFC, null, "java/lang/Object", null);
+        ifc.visitMethod(ACC_PUBLIC | ACC_ABSTRACT, "dead", "()V", null, null).visitEnd();
+        SHIM.put(IFC, ifc.toByteArray());
+
         // the layer: calls live(), writes upd, reads rd and unread's sibling; never touches the rest
         ClassWriter layer = cls("org/x/Layer", "java/lang/Object");
         method(layer, ACC_PUBLIC | ACC_STATIC, "run", "(L" + BASE + ";)V", m -> {
@@ -122,6 +129,11 @@ class TranslationAuditTest {
             m.visitVarInsn(ALOAD, 0);
             m.visitFieldInsn(GETFIELD, BASE, "rd", "I");
             m.visitInsn(POP);
+            m.visitInsn(RETURN);
+        });
+        method(layer, ACC_PUBLIC | ACC_STATIC, "viaInterface", "(L" + IFC + ";)V", m -> {
+            m.visitVarInsn(ALOAD, 0);
+            m.visitMethodInsn(INVOKEINTERFACE, IFC, "dead", "()V", true);
             m.visitInsn(RETURN);
         });
         List<byte[]> all = new ArrayList<>(SHIM.values());
@@ -191,6 +203,27 @@ class TranslationAuditTest {
     }
 
     @Test
+    void overrideThatImplementsAnInterfaceMethodTheLayerCallsIsNotDead(@TempDir Path dir) throws IOException {
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS | ClassWriter.COMPUTE_FRAMES);
+        cw.visit(V21, ACC_PUBLIC, "mod/M", null, BASE, new String[] {IFC});
+        MethodVisitor c = cw.visitMethod(ACC_PUBLIC, "<init>", "()V", null, null);
+        c.visitCode();
+        c.visitVarInsn(ALOAD, 0);
+        c.visitMethodInsn(INVOKESPECIAL, BASE, "<init>", "()V", false);
+        c.visitInsn(RETURN);
+        c.visitMaxs(0, 0);
+        c.visitEnd();
+        method(cw, ACC_PUBLIC, "dead", "()V", m -> m.visitInsn(RETURN));
+        Path jar = dir.resolve("i.jar");
+        try (ZipOutputStream z = new ZipOutputStream(Files.newOutputStream(jar))) {
+            z.putNextEntry(new ZipEntry("mod/M.class"));
+            z.write(cw.toByteArray());
+            z.closeEntry();
+        }
+        assertFalse(audit(jar).findings.containsKey(TranslationAudit.OVERRIDE_DEAD));
+    }
+
+    @Test
     void fieldReadNeverWrittenAndWriteNeverRead(@TempDir Path dir) throws IOException {
         var r = audit(modJar(dir, cw -> method(cw, ACC_PUBLIC, "live", "()V", m -> {
             m.visitVarInsn(ALOAD, 0);
@@ -220,6 +253,9 @@ class TranslationAuditTest {
             m.visitInsn(RETURN);
         })));
         assertFalse(r.findings.containsKey(TranslationAudit.FIELD_READ_NEVER_WRITTEN));
+        // the mod reads its own write and the layer never does: a scratch field, listed apart
+        assertFalse(r.findings.containsKey(TranslationAudit.FIELD_WRITE_NEVER_READ));
+        assertTrue(r.findings.get(TranslationAudit.FIELD_WRITE_SELF_READ).containsKey("v1_7_10:net/Base.never:I"));
     }
 
     @Test

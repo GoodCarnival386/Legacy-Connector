@@ -360,6 +360,9 @@ net/minecraft/world/item/Item	getUseDuration	(Lnet/minecraft/world/item/ItemStac
 net/minecraft/world/item/Item	isCorrectToolForDrops	(Lnet/minecraft/world/level/block/state/BlockState;)Z	MiddleCompat	isCorrectToolForDrops
 net/minecraft/world/item/Item	canEquip	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/entity/Entity;)Z	MiddleCompat	canEquip
 net/minecraft/world/item/Item	getAttributeModifiers	(Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/item/ItemStack;)Lcom/google/common/collect/Multimap;	MiddleCompat	getAttributeModifiers
+net/minecraft/world/item/Item	getAttributeModifiers	(Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/item/ItemStack;)Lcom/google/common/collect/Multimap;@special	MiddleCompat	superAttributeModifiers
+net/minecraft/client/color/item/ItemColors	register	(Lnet/minecraft/client/color/item/ItemColor;[Lnet/minecraft/world/level/ItemLike;)V	ClientCompat	registerItemColor
+net/neoforged/neoforge/client/event/RegisterColorHandlersEvent$Item	register	(Lnet/minecraft/client/color/item/ItemColor;[Lnet/minecraft/world/level/ItemLike;)V	ClientCompat	registerItemColor
 net/minecraft/world/item/enchantment/EnchantmentHelper	hasAquaAffinity	(Lnet/minecraft/world/entity/LivingEntity;)Z	MiddleCompat	hasAquaAffinity
 net/minecraft/world/item/enchantment/EnchantmentHelper	getBlockEfficiency	(Lnet/minecraft/world/entity/LivingEntity;)I	MiddleCompat	getBlockEfficiency
 net/minecraft/world/item/enchantment/EnchantmentHelper	getSweepingDamageRatio	(Lnet/minecraft/world/entity/LivingEntity;)F	MiddleCompat	getSweepingDamageRatio
@@ -515,6 +518,7 @@ net/minecraft/world/item/enchantment/EnchantmentHelper	getRespiration	(Lnet/mine
 net/minecraft/world/item/crafting/Ingredient	fromJson	(Lcom/google/gson/JsonElement;Z)Lnet/minecraft/world/item/crafting/Ingredient;	MiddleCompat	ingredientFromJson
 net/minecraft/world/item/crafting/Ingredient	isVanilla	()Z	MiddleCompat	isVanilla
 net/minecraft/world/item/crafting/Ingredient	checkInvalidation	()Z	MiddleCompat	checkInvalidation
+net/minecraft/world/item/crafting/Ingredient	markValid	()V	MiddleCompat	markValid
 net/minecraft/world/item/crafting/Ingredient	invalidate	()V	MiddleCompat	invalidate
 net/minecraft/world/item/crafting/Ingredient	invalidateAll	()V	MiddleCompat	invalidateAll
 net/minecraft/world/item/crafting/Ingredient	merge	(Ljava/util/Collection;)Lnet/minecraft/world/item/crafting/Ingredient;	MiddleCompat	merge
@@ -555,6 +559,8 @@ net/minecraft/world/entity/projectile/Fireball	<init>	(Lnet/minecraft/world/enti
 net/minecraft/world/entity/projectile/LargeFireball	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;DDDI)V	=args	0,1,RoundCompat.vec3@2+3+4,5	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/phys/Vec3;I)V
 net/minecraft/world/entity/projectile/SmallFireball	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;DDD)V	=args	0,1,RoundCompat.vec3@2+3+4	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/phys/Vec3;)V
 net/minecraft/world/level/block/ColoredFallingBlock	<init>	(ILnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	RoundCompat.colorRgba@0,1	(Lnet/minecraft/util/ColorRGBA;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
+net/minecraft/world/level/block/ColoredFallingBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	RoundCompat.gravelDust@0,0	(Lnet/minecraft/util/ColorRGBA;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
+net/minecraft/world/level/levelgen/WorldDimensions	dimensions	()Lnet/minecraft/core/Registry;	RoundCompat	worldDimensions	-
 # --- round 3 batch 7
 net/minecraft/world/level/block/state/BlockState	isPathfindable	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/pathfinder/PathComputationType;)Z	=args	2	(Lnet/minecraft/world/level/pathfinder/PathComputationType;)Z
 # --- round 3 batch 8 (client)
@@ -867,6 +873,7 @@ net/minecraft/world/item/crafting/RecipeManager	fromJson	(Lnet/minecraft/resourc
 net/minecraft/world/level/block/AbstractCauldronBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Ljava/util/Map;)V	=args	0,Round6Compat.interactionMap@1	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Lnet/minecraft/core/cauldron/CauldronInteraction$InteractionMap;)V
 net/minecraft/world/level/block/LayeredCauldronBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Ljava/util/function/Predicate;Ljava/util/Map;)V	=args	Round6Compat.fillingPrecipitation@1,Round6Compat.interactionMap@2,0	(Lnet/minecraft/world/level/biome/Biome$Precipitation;Lnet/minecraft/core/cauldron/CauldronInteraction$InteractionMap;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 net/minecraft/world/entity/EquipmentSlot	byTypeAndIndex	(Lnet/minecraft/world/entity/EquipmentSlot$Type;I)Lnet/minecraft/world/entity/EquipmentSlot;	Round6Compat	slotByTypeAndIndex	-
+net/minecraft/world/entity/EquipmentSlot	values	()[Lnet/minecraft/world/entity/EquipmentSlot;	Round6Compat	legacyEquipmentSlots	-
 net/minecraft/world/item/trading/MerchantOffer	<init>	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;IIIF)V	Round6Compat	newOffer
 net/minecraft/world/item/trading/MerchantOffer	<init>	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;IIIFI)V	Round6Compat	newOffer
 net/minecraft/world/entity/MobCategory	byName	(Ljava/lang/String;)Lnet/minecraft/world/entity/MobCategory;	Round6Compat	mobCategoryByName
@@ -1326,6 +1333,7 @@ net/minecraft/world/level/block/BaseCoralPlantTypeBlock	<init>	(Lnet/minecraft/w
 # subclasses of ResourceLocation (Tinkers' ResourceId): their super calls take the namespace and path constructor
 net/minecraft/resources/ResourceLocation	<init>	(Ljava/lang/String;)V@special	=args	Round15CommonCompat.namespaceOf@0,Round15CommonCompat.pathOf@0	(Ljava/lang/String;Ljava/lang/String;)V
 net/minecraft/resources/ResourceLocation	<init>	(Ljava/lang/String;Ljava/lang/String;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/ResourceLocationDummy;)V	=pop	-	(Ljava/lang/String;Ljava/lang/String;)V
+net/minecraft/resources/ResourceLocation	decompose	(Ljava/lang/String;C)[Ljava/lang/String;	Round15CommonCompat	decompose
 net/minecraft/network/protocol/game/ClientboundUpdateMobEffectPacket	getEffect	()Lnet/minecraft/world/effect/MobEffect;	PacketCompat1201	effectOf	-
 net/minecraft/network/protocol/game/ClientboundRemoveMobEffectPacket	getEffect	()Lnet/minecraft/world/effect/MobEffect;	PacketCompat1201	effectOf	-
 net/minecraft/world/item/trading/MerchantOffers	writeToStream	(Lnet/minecraft/network/FriendlyByteBuf;)V	PacketCompat1201	writeOffers	-
@@ -1440,7 +1448,6 @@ net/minecraft/data/worldgen/placement/PlacementUtils	createKey	(Ljava/lang/Strin
 net/minecraft/data/worldgen/Pools	createKey	(Ljava/lang/String;)Lnet/minecraft/resources/ResourceKey;	WorldgenKeys1201	templatePool	-
 # IntProvider.codec(min, max, codec) (bounds check around a provider codec) is validateCodec in 1.21.1, same arguments
 net/minecraft/util/valueproviders/IntProvider	codec	(IILcom/mojang/serialization/Codec;)Lcom/mojang/serialization/Codec;	=	validateCodec
-net/minecraft/world/entity/ai/attributes/AttributeModifier	<init>	(Ljava/util/UUID;Ljava/util/function/Supplier;DLnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation;)V	Round19Compat	newModifier
 net/minecraft/world/entity/projectile/ThrownTrident	$get$tridentItem	()Lnet/minecraft/world/item/ItemStack;	Round19Compat	tridentItem	-
 net/minecraft/gametest/framework/TestFunction	<init>	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/world/level/block/Rotation;IJZIILjava/util/function/Consumer;)V	Round19Compat	newTestFunction
 net/minecraft/gametest/framework/GameTestHelper	makeMockPlayer	()Lnet/minecraft/world/entity/player/Player;	Round19Compat	makeMockPlayer	-
@@ -1459,3 +1466,24 @@ net/minecraft/world/entity/projectile/SpectralArrow	<init>	(Lnet/minecraft/world
 net/minecraft/world/entity/projectile/SpectralArrow	<init>	(Lnet/minecraft/world/level/Level;DDD)V	=args	0,1,2,3,Round19Compat.spectralArrowStack@0,MiddleCompat.noWeapon@0	(Lnet/minecraft/world/level/Level;DDDLnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V
 net/minecraft/advancements/critereon/KilledTrigger	<init>	(Lnet/minecraft/resources/ResourceLocation;)V	Round19Compat	newKilledTrigger
 net/minecraft/advancements/critereon/ItemUsedOnLocationTrigger	<init>	(Lnet/minecraft/resources/ResourceLocation;)V	Round19Compat	newItemUsedOnLocationTrigger
+# --- audit package 'item and entity hooks': super calls of the bridged hooks must not dispatch back into the override
+net/minecraft/world/entity/LivingEntity	getMobType	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobType;@special	MiscCompat	superMobType	-
+net/minecraft/world/entity/Entity	getMyRidingOffset	()D@special	MiscCompat	superMyRidingOffset	-
+net/minecraft/world/entity/Entity	getPassengersRidingOffset	()D@special	EntityCompat	superPassengersRidingOffset
+net/minecraft/world/entity/Mob	canBeLeashed	(Lnet/minecraft/world/entity/player/Player;)Z	OverrideHooks1201	canBeLeashed
+net/minecraft/world/entity/Mob	canBeLeashed	(Lnet/minecraft/world/entity/player/Player;)Z@special	OverrideHooks1201	superCanBeLeashed
+net/neoforged/neoforge/event/EventHooks	canEntityDespawn	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/level/ServerLevelAccessor;)Llegacyconnector/v1_20_1/net/minecraftforge/eventbus/api/Event$Result;	RoundCompat	canEntityDespawn	-
+net/minecraft/client/gui/screens/advancements/AdvancementTab	getAdvancement	()Lnet/minecraft/advancements/AdvancementHolder;	RoundCompat	tabAdvancement	-
+net/minecraft/world/item/MobBucketItem	getFishType	()Lnet/minecraft/world/entity/EntityType;	RoundCompat	fishType	-
+net/minecraft/world/entity/projectile/DragonFireball	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;DDD)V	RoundCompat	newDragonFireball	-
+# Explosion subclasses (a mod copying Explosion): the damage source is a private field now, addBlockDrops became addOrAppendStack; the explosion packet is registry-aware (its private constructor and write are opened by the access transformer)
+net/minecraft/world/level/Explosion	getDamageSource	()Lnet/minecraft/world/damagesource/DamageSource;	ExplosionCompat	getDamageSource	-
+net/minecraft/world/level/Explosion	addBlockDrops	(Lit/unimi/dsi/fastutil/objects/ObjectArrayList;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/BlockPos;)V	ExplosionCompat	addBlockDrops	-
+net/minecraft/network/protocol/game/ClientboundExplodePacket	write	(Lnet/minecraft/network/FriendlyByteBuf;)V@special	=args	ExplosionCompat.registryBuf@0	(Lnet/minecraft/network/RegistryFriendlyByteBuf;)V
+net/minecraft/network/protocol/game/ClientboundExplodePacket	<init>	(Lnet/minecraft/network/FriendlyByteBuf;)V	=args	ExplosionCompat.registryBuf@0	(Lnet/minecraft/network/RegistryFriendlyByteBuf;)V
+# ProjectileImpactEvent.ImpactResult (an enum of Forge 1.20.1) is the migrate class LegacyImpactResult (mc-classes.tsv); handlers set it per event, a copy of the arrow tick reads it back
+net/neoforged/neoforge/event/EventHooks	onProjectileImpactResultNullable	(Lnet/minecraft/world/entity/projectile/Projectile;Lnet/minecraft/world/phys/HitResult;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyImpactResult;	ImpactCompat	impactResultNullable	-
+net/neoforged/neoforge/event/entity/ProjectileImpactEvent	setImpactResult	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyImpactResult;)V	ImpactCompat	setImpactResult	-
+net/neoforged/neoforge/event/entity/ProjectileImpactEvent	getImpactResult	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyImpactResult;	ImpactCompat	getImpactResult	-
+net/minecraft/client/gui/screens/advancements/AdvancementWidget	$get$advancement	()Lnet/minecraft/advancements/AdvancementHolder;	RoundCompat	widgetAdvancement	-
+net/minecraft/world/entity/ai/attributes/AttributeModifier	<init>	(Ljava/util/UUID;Ljava/util/function/Supplier;DLnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation;)V	HolderCompat	newModifier2

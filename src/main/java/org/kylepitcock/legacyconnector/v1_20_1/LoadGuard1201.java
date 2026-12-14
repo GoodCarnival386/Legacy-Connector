@@ -3,10 +3,12 @@ package org.kylepitcock.legacyconnector.v1_20_1;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.neoforged.bus.api.Event;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModLoadingContext;
 import net.neoforged.fml.event.IModBusEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 import org.kylepitcock.legacyconnector.core.Quarantine;
 import org.kylepitcock.legacyconnector.core.flags.Flags;
 import org.kylepitcock.legacyconnector.core.problems.LegacyProblems;
@@ -54,16 +56,29 @@ public final class LoadGuard1201 {
 
     /** Wraps a listener registered by {@code modId}; the original when the mod is not a translated one. */
     public static <T extends Event> Consumer<T> guard(String modId, Consumer<T> listener) {
-        if (modId == null || !Forge1201Runtime.modIds().contains(modId) || !enabled()) return listener;
+        if (modId == null || !Forge1201Runtime.modIds().contains(modId)) return listener;
+        return legacyListener(modId, listener, enabled());
+    }
+
+    static <T extends Event> Consumer<T> legacyListener(String modId, Consumer<T> listener, boolean containLoadFailures) {
         return event -> {
+            // Forge 1.20.1 never emitted equipment changes for the new BODY slot.
+            if (event instanceof LivingEquipmentChangeEvent change && !legacyEquipmentSlot(change.getSlot())) return;
             try {
                 listener.accept(event);
             } catch (VirtualMachineError e) {
                 throw e;
             } catch (Throwable t) {
-                if (loadingDone || !(event instanceof IModBusEvent)) sneaky(t);
+                if (!containLoadFailures || loadingDone || !(event instanceof IModBusEvent)) sneaky(t);
                 fail(modId, event.getClass().getSimpleName(), t);
             }
+        };
+    }
+
+    private static boolean legacyEquipmentSlot(EquipmentSlot slot) {
+        return switch (slot) {
+            case MAINHAND, OFFHAND, FEET, LEGS, CHEST, HEAD -> true;
+            default -> false;
         };
     }
 

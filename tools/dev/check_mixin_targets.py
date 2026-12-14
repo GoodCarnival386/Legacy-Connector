@@ -3,7 +3,7 @@ target (INVOKE/FIELD/NEW) is referenced in at least one of the injector's method
 
 Coremod hook mixins use require = 0, so a target that does not exist is skipped silently at boot and the hook never fires; javac and
 check_mixin_wrap_types.py cannot see that. Needs the dev jar (`./gradlew compileJava` makes it) and a JDK 21 javap.
-Run: py -3 tools/dev/check_mixin_targets.py [--jar <neoforge-merged.jar>] [name-fragment ...]   (exit 1 on a problem)
+Run: py -3 tools/dev/check_mixin_targets.py [--jar <neoforge-<version>.jar or -merged.jar>] [name-fragment ...]   (exit 1 on a problem)
 """
 import glob, os, re, shutil, subprocess, sys, collections
 
@@ -13,9 +13,13 @@ jar = None
 if args[:1] == ["--jar"]:
     jar, args = args[1], args[2:]
 if jar is None:
-    found = sorted(glob.glob(os.path.join(ROOT, "build/moddev/artifacts/neoforge-*-merged.jar")))
+    # the merged jar exists only after a run task; compileJava always makes neoforge-<version>.jar, which has the same classes
+    # (a clean checkout, CI: the merged one is missing)
+    art = os.path.join(ROOT, "build/moddev/artifacts")
+    found = sorted(glob.glob(os.path.join(art, "neoforge-*-merged.jar"))) or sorted(
+        f for f in glob.glob(os.path.join(art, "neoforge-*.jar")) if re.fullmatch(r"neoforge-[0-9.]+(-beta)?\.jar", os.path.basename(f)))
     if not found:
-        sys.exit("no build/moddev/artifacts/neoforge-*-merged.jar: run ./gradlew compileJava first, or pass --jar")
+        sys.exit("no build/moddev/artifacts/neoforge-<version>.jar or -merged.jar: run ./gradlew compileJava first, or pass --jar")
     jar = found[-1]
 subs = args or ["Mixin"]
 JAVA_HOME = os.environ.get("JAVA_HOME")

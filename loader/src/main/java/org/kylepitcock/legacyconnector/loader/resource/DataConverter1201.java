@@ -268,6 +268,13 @@ public final class DataConverter1201 {
                 return shader;
             }
         }
+        if (namespaceEnd > "assets/".length() && path.startsWith("/shaders/post/", namespaceEnd) && path.endsWith(".json")) {
+            List<Out> post = LegacyShaderConverter.restoreRemovedPostPrograms(path.substring("assets/".length(), namespaceEnd), np, data);
+            if (post != null) {
+                stats.add("shader_removed_post_program");
+                return post;
+            }
+        }
         if (path.startsWith("assets/") && path.endsWith(".json") && path.contains("/animations/")) {
             byte[] fixed = GeckoAnimations1201.fix(data);
             if (fixed != null) stats.add("geckolib_easing_vector");
@@ -1557,6 +1564,14 @@ public final class DataConverter1201 {
                         && location.get("structure").getAsJsonPrimitive().isString()) {
                     location.add("structures", location.remove("structure"));
                     c.hit("advancement_location_structures");
+                }
+                // the same for the biome: 1.20.1 wrote "biome": "mod:name", 1.21.1 reads "biomes" and ignores the old key, so the criterion matched everywhere
+                // (Prehistoric Fauna's "Intrepid Interloper" was granted at world creation)
+                if (location.has("biome") && !location.has("biomes")
+                        && location.get("biome").isJsonPrimitive()
+                        && location.get("biome").getAsJsonPrimitive().isString()) {
+                    location.add("biomes", location.remove("biome"));
+                    c.hit("advancement_location_biomes");
                 }
             }
             advancementLocationPredicates(value, c);

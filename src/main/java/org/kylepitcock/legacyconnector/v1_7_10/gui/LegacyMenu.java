@@ -117,6 +117,7 @@ public class LegacyMenu extends AbstractContainerMenu {
             if (r.mainClass == null || r.mainClass.getModule() != cls.getModule() || r.mainClass.getClassLoader() != loader) continue;
             String v = r.metadata != null && r.metadata.has("sourceVersion") ? r.metadata.get("sourceVersion").getAsString() : r.version;
             if ("1.2.5".equals(v)) return org.kylepitcock.legacyconnector.api.LegacyVersion.V1_2_5;
+            if ("1.7.2".equals(v)) return org.kylepitcock.legacyconnector.api.LegacyVersion.V1_7_2;
             if ("1.4.7".equals(v)) return org.kylepitcock.legacyconnector.api.LegacyVersion.V1_4_7;
             return null;
         }
@@ -253,13 +254,37 @@ public class LegacyMenu extends AbstractContainerMenu {
      */
     @Override
     public void initializeContents(int stateId, List<net.minecraft.world.item.ItemStack> items, net.minecraft.world.item.ItemStack carried) {
-        for (int i = 0; i < items.size() && i < slots.size(); i++) getSlot(i).set(items.get(i));
+        int n = Math.min(items.size(), slots.size());
+        if (org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(legacy.getClass(), "putStacksInSlots", ItemStack[].class)) {
+            // 1.7.10's client applied the window-items packet through Container.putStacksInSlots (mod containers keep their own copies or filter)
+            ItemStack[] all = new ItemStack[n];
+            for (int i = 0; i < n; i++) all[i] = fromSync(items.get(i));
+            legacy.putStacksInSlots(all);
+        } else if (org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(legacy.getClass(), "putStackInSlot", int.class, ItemStack.class)) {
+            for (int i = 0; i < n; i++) legacy.putStackInSlot(i, fromSync(items.get(i)));
+        } else {
+            for (int i = 0; i < n; i++) getSlot(i).set(items.get(i));
+        }
         setCarried(carried);
+    }
+
+    /** A stack of a server packet as the legacy stack {@code LegacySlot.set} would store. */
+    private static ItemStack fromSync(net.minecraft.world.item.ItemStack stack) {
+        ItemStack sizeZero = LegacySlot.sizeZeroFromSync(stack);
+        return sizeZero != null ? sizeZero : ItemStack.mcc$wrap(stack);
     }
 
     @Override
     public void setItem(int slot, int stateId, net.minecraft.world.item.ItemStack stack) {
-        if (slot >= 0 && slot < slots.size()) super.setItem(slot, stateId, stack);
+        if (slot < 0 || slot >= slots.size()) return;
+        // 1.7.10's client applied the set-slot packet through Container.putStackInSlot: a mod's override sees it (the shim's base stores it
+        // into the slot, it never comes back here, so a super call cannot loop)
+        if (org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(legacy.getClass(), "putStackInSlot", int.class, ItemStack.class)) {
+            legacy.putStackInSlot(slot, fromSync(stack));
+            for (int guard = 0; getStateId() != stateId && guard < 32768; guard++) incrementStateId();
+            return;
+        }
+        super.setItem(slot, stateId, stack);
     }
 
     public Object clientGui() {

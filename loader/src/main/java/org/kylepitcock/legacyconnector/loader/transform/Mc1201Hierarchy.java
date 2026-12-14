@@ -250,10 +250,23 @@ public final class Mc1201Hierarchy {
      * the method is the rule table's knowledge.
      */
     public Origin declaredIn(String owner, String name, String desc) {
-        return declaredIn(owner, name, desc, new HashSet<>());
+        return declaredIn(owner, name, desc, new HashSet<>(), true);
+    }
+
+    /**
+     * Like {@link #declaredIn(String, String, String)} but a native library class (GeckoLib 4.9, Curios...) never counts as a declaration: the answer is MOD only
+     * for classes of a legacy jar. A library ancestor's 1.21.1-shaped method is the real implementation the mod's old override replaced, not code the mod
+     * wrote, so a bridge must not run it in addition to the old method (GeckoLib's {@code renderRecursively} rendered every bone twice per level).
+     */
+    public Origin declaredInLegacyJars(String owner, String name, String desc) {
+        return declaredIn(owner, name, desc, new HashSet<>(), false);
     }
 
     private Origin declaredIn(String owner, String name, String desc, Set<String> seen) {
+        return declaredIn(owner, name, desc, seen, true);
+    }
+
+    private Origin declaredIn(String owner, String name, String desc, Set<String> seen, boolean libraries) {
         if (owner == null || !seen.add(owner)) return Origin.MINECRAFT;
         ClassNode n = mod.get(owner);
         if (n == null && peers.containsKey(owner) && !mc().containsKey(owner)) {
@@ -261,7 +274,7 @@ public final class Mc1201Hierarchy {
             if (peers.get(owner).methods.containsKey(name + desc)) return Origin.MOD;
             Origin result = Origin.MINECRAFT;
             for (String s : supers(owner)) {
-                Origin o = declaredIn(s, name, desc, seen);
+                Origin o = declaredIn(s, name, desc, seen, libraries);
                 if (o == Origin.MOD) return Origin.MOD;
                 if (o == Origin.UNKNOWN) result = Origin.UNKNOWN;
             }
@@ -272,10 +285,10 @@ public final class Mc1201Hierarchy {
             var library = NativeClasses1201.info(owner);
             if (library == null) return Origin.UNKNOWN;
             // a native library class declares its 1.21.1 signatures: one it has is a real target, anything else is looked for further up
-            if (library.methods().contains(name + desc)) return Origin.MOD;
+            if (libraries && library.methods().contains(name + desc)) return Origin.MOD;
             Origin result = Origin.MINECRAFT;
             for (String s : library.supers()) {
-                Origin o = declaredIn(s, name, desc, seen);
+                Origin o = declaredIn(s, name, desc, seen, libraries);
                 if (o == Origin.MOD) return Origin.MOD;
                 if (o == Origin.UNKNOWN) result = Origin.UNKNOWN;
             }
@@ -289,7 +302,7 @@ public final class Mc1201Hierarchy {
         }
         Origin result = Origin.MINECRAFT;
         for (String s : supers(owner)) {
-            Origin o = declaredIn(s, name, desc, seen);
+            Origin o = declaredIn(s, name, desc, seen, libraries);
             if (o == Origin.MOD) return Origin.MOD;
             if (o == Origin.UNKNOWN) result = Origin.UNKNOWN;
         }
@@ -341,6 +354,20 @@ public final class Mc1201Hierarchy {
         return null;
     }
 
+    /** Whether {@code target} is a link of the superclass chain of {@code from}, walking the known links (the class names of the unknown end count). */
+    private boolean chainReaches(String from, String target) {
+        String c = from;
+        for (int guard = 0; guard < 64 && c != null; guard++) {
+            if (c.equals(target)) return true;
+            ClassNode n = mod.get(c);
+            if (n != null) c = n.superName;
+            else if (mc().containsKey(c)) c = mc().get(c).superName();
+            else if (peers.containsKey(c)) c = peers.get(c).superName;
+            else return false;
+        }
+        return false;
+    }
+
     private String commonViaChains(String a, String b) {
         List<String> ca = chain(a);
         List<String> cb = chain(b);
@@ -357,6 +384,10 @@ public final class Mc1201Hierarchy {
         if (!known) {
             // a JDK class next to a Minecraft one (a multi-catch of IllegalArgumentException | ResourceLocationException): the ASM fallback cannot load the Minecraft
             // class and answered Object, a handler frame the JVM rejects when the exception is used as RuntimeException (Mana and Artifice: VerifyError)
+            // a mod class and a class of a library that is not in the set (GeoModel of the native GeckoLib): when the library class is a link of the mod class's own
+            // chain it is the common type (a ternary of `babyModel : super.getGeoModel()`), where the ASM fallback answered Object (VerifyError, Saint's Dragons)
+            if (chainReaches(a, b)) return b;
+            if (chainReaches(b, a)) return a;
             String viaChains = commonViaChains(a, b);
             if (viaChains != null) return viaChains;
             try {

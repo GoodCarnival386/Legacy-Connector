@@ -419,6 +419,11 @@ public class Legacy1122Item extends net.minecraft.world.item.Item {
     }
 
     @Override
+    public boolean isBookEnchantable(ItemStack stack, ItemStack book) {
+        return cb().bookEnchant ? cb().bookEnchantable(stack, book) : super.isBookEnchantable(stack, book);
+    }
+
+    @Override
     public boolean isValidRepairItem(ItemStack stack, ItemStack repairCandidate) {
         return cb().repair ? cb().repairable(stack, repairCandidate) : super.isValidRepairItem(stack, repairCandidate);
     }

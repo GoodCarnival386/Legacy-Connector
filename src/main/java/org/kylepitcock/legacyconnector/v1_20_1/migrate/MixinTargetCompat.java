@@ -89,6 +89,40 @@ public final class MixinTargetCompat {
         return new org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<>(ci.getId(), ci.isCancellable(), null);
     }
 
+    /**
+     * A returnable for a handler of an old boolean "did it break" result that now runs where the new target breaks the item ({@code breakAt}): the answer
+     * starts as {@code true}, since the target is about to break it.
+     */
+    public static org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Object> returnableBreaking(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        return new org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<>(ci.getId(), ci.isCancellable(), Boolean.TRUE);
+    }
+
+    /** After such a handler: an answer of {@code false} ("it did not break") skips the break; {@code true} lets the target go on. */
+    public static void propagateBreak(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Object> cir, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        if (Boolean.FALSE.equals(cir.getReturnValue()) && ci.isCancellable()) ci.cancel();
+    }
+
+    /** The {@code RandomSource} 1.20.1's {@code ItemStack.hurt} was given (the level's; 1.21.1 takes the level). */
+    public static net.minecraft.util.RandomSource levelRandom(net.minecraft.server.level.ServerLevel level) {
+        return level.getRandom();
+    }
+
+    /** The {@code ServerPlayer} (or null) 1.20.1 passed where 1.21.1 passes any living entity. */
+    public static net.minecraft.server.level.ServerPlayer serverPlayerOf(net.minecraft.world.entity.LivingEntity entity) {
+        return entity instanceof net.minecraft.server.level.ServerPlayer p ? p : null;
+    }
+
+    /** The entity id 1.20.1's {@code ClientLevel.addEntity(int, Entity)} was given (1.21.1 reads it from the entity). */
+    public static int entityId(net.minecraft.world.entity.Entity entity) {
+        return entity.getId();
+    }
+
+    /** The packet consumer 1.20.1's {@code ServerEntity.sendPairingData} was given: 1.21.1 passes NeoForge's acceptor of packets and payloads. */
+    public static java.util.function.Consumer<net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener>> packetSink(
+            net.neoforged.neoforge.network.bundle.PacketAndPayloadAcceptor<net.minecraft.network.protocol.game.ClientGamePacketListener> acceptor) {
+        return acceptor::accept;
+    }
+
     /** After the old handler ran: a cancelled returnable cancels the info (the return value of a void target is dropped). */
     public static void propagate(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Object> cir, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
         if (cir.isCancelled() && ci.isCancellable()) ci.cancel();

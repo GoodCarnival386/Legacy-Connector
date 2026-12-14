@@ -13,9 +13,9 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-169 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+173 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
-### Debug (29)
+### Debug (30)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -32,6 +32,7 @@ How they behave:
 | `legacyconnector.debugItems` | string | `unset` | runtime | 1.12.2: any value logs the mod items registered at start. |
 | `legacyconnector.dumpPacks` | string | `unset` | runtime | A folder, or true for .legacyconnector/pack-dump: every generated resource and data pack is written there when built (wins over debug.dumpPacks in legacyconnector.properties). |
 | `legacyconnector.dumpQuads` | flag | `false` | runtime | Dumps the quads captured from legacy block renderers. |
+| `legacyconnector.earlyChunkLoad` | toggle | `true` | runtime | false: the legacy ChunkEvent.Load of a chunk is posted only when the chunk is promoted to a full chunk (after its decoration) instead of before the decoration of it and its neighbours, as 1.12.2 and 1.7.10 did (for comparing). |
 | `legacyconnector.entityDataDiag` | flag | `false` | runtime | 1.20.1: logs every synched entity data id a mod defines, with the caller. |
 | `legacyconnector.failFast` | flag | `false` | runtime | A legacy mod that throws in a lifecycle phase aborts the load with its exception instead of being logged and skipped. |
 | `legacyconnector.frameStallMs` | int | `1000` | runtime | Client: a frame that takes longer than this many milliseconds in a world is logged with the render and server thread stacks seen while it waited (0 = off). |
@@ -49,7 +50,7 @@ How they behave:
 | `legacyconnector.traceHandlers` | string | `unset` | runtime | Part of a legacy event handler name: logs the first 60 runs of matching handlers. |
 | `legacyconnector.traceMessages` | flag | `false` | runtime | Logs the first 400 legacy network messages as they arrive. |
 
-### Test (67)
+### Test (68)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -80,6 +81,7 @@ How they behave:
 | `legacyconnector.naturalSpawnTickSelfTest` | flag | `false` | runtime | Beta 1.7.3 natural spawning tick self test. |
 | `legacyconnector.naturalSpawnTickTestTicks` | int | `unset` | runtime | Duration in ticks of the natural spawning tick self test. |
 | `legacyconnector.neiDump` | flag | `false` | runtime | Logs each NEI -&gt; JEI handler's recipe count (fluids, catalysts) and the legacy crafting stations after the block self test. |
+| `legacyconnector.permissionSelfTest` | flag | `false` | runtime | At server start, checks that the NeoForge permission nodes of legacy commands answer what their legacy check answers, for an operator and a player. |
 | `legacyconnector.plasticCraftBlocksSelfTest` | flag | `false` | runtime | Beta 1.7.3 actual-mod block self test. |
 | `legacyconnector.plasticcraftItemsSelfTest` | flag | `false` | runtime | Beta 1.7.3 actual-mod item self test. |
 | `legacyconnector.renderOracle` | string | empty | runtime | Render oracle (screenshot scenario renderoracle): comma list of scenario name fragments to run; empty = all. |
@@ -135,7 +137,7 @@ How they behave:
 | `legacyconnector.translationThreads` | int | `0` | loader | Threads translating jars at once (0 = automatic: the cores but two, one per 768 MB of heap, at most 10; the largest jars start first). |
 | `legacyconnector.worldgen.lanes1122` | int | `0` | runtime | Instances of a 1.12.2 mod dimension's chunk generator that build terrain (generateChunk) in parallel: 0 = half the cores (at most 8), 1 = one instance for everything, as before. A dimension uses them only when its first generation's check builds 64 test chunks the same on one instance and on several at once (a generator that keeps chunk state on shared objects, such as biomes, stays on one). Population stays on the dimension's first instance, in order. |
 
-### Compat (17)
+### Compat (19)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -149,7 +151,9 @@ How they behave:
 | `legacyconnector.keepLegacyOreBackgrounds` | flag | `false` | runtime | Keeps the legacy ore textures as they are instead of replacing their host rock pixels with the modern stone. |
 | `legacyconnector.locatable.buildMin` | int | `24` | runtime | Blocks a legacy generator run must build to be recorded as a locatable structure. |
 | `legacyconnector.locatable.madeMin` | int | `8` | runtime | Non-natural blocks a legacy generator run must place to be recorded as a locatable structure. |
+| `legacyconnector.mc1112` | string | `unset` | loader | true or false: 1.11.2 source-version handling on or off (off: such jars are translated as plain 1.12.2), wins over the config key. |
 | `legacyconnector.mc125` | string | `unset` | loader | true or false: 1.2.5 hosting on or off, wins over the config key. |
+| `legacyconnector.mc172` | string | `unset` | loader | true or false: 1.7.2 hosting on or off, wins over the config key. |
 | `legacyconnector.modernStructures` | toggle | `true` | runtime | false: legacy structure generators keep their 1.7.10 placement instead of becoming modern structure types. |
 | `legacyconnector.render.fixedFunction` | toggle | `true` | runtime | false: legacy geometry keeps the modern render types' own alpha cutoff and fog (no fixed-function shader for the legacy alpha test, GL_FOG off or the legacy code's own fog parameters). |
 | `legacyconnector.sideBySideLibraries` | string | `unset` | loader | true or false: side-by-side library versions on or off, wins over the config key. |

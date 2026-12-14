@@ -437,6 +437,11 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     }
 
     public void getSubBlocks(CreativeTabs tab, legacyconnector.v1_12_2.net.minecraft.util.NonNullList<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> items) {
+        mcc$defaultSubBlocks(tab, items);
+    }
+
+    /** What {@link #getSubBlocks} does without an override: the target of a 1.11.2 mod's {@code super.getSubBlocks(item, tab, list)} (see Redirects1112). */
+    public final void mcc$defaultSubBlocks(CreativeTabs tab, legacyconnector.v1_12_2.net.minecraft.util.NonNullList<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> items) {
         items.add(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(this));
     }
 
@@ -1123,6 +1128,9 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         var level = world.mcc$access();
         if (level == null) return;
         var mp = pos.mcc$modern();
+        // a generator asks about blocks past its region (a face looking for a wall next to the chunk being decorated): the region throws
+        // for a chunk it does not hold, and 1.12 had nothing there to collide with while the chunk was not generated
+        if (level instanceof net.minecraft.server.level.WorldGenRegion region && !region.hasChunk(mp.getX() >> 4, mp.getZ() >> 4)) return;
         for (var box : level.getBlockState(mp).getCollisionShape(level, mp).toAabbs()) {
             addCollisionBoxToList(pos, entityBox, collidingBoxes, legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB.mcc$of(box));
         }

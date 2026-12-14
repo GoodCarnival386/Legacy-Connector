@@ -123,9 +123,17 @@ public final class EventBridge1122 {
 
         bus.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> {
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.EntityJoinWorldEvent.class)) return;
-            var view = EntityBridge1122.wrap(e.getEntity());
-            if (view != null && post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.EntityJoinWorldEvent(view, WorldBridge1122.wrap(e.getLevel())))) {
-                e.setCanceled(true);
+            Side side = e.getLevel() instanceof net.minecraft.server.level.ServerLevel
+                    ? Side.SERVER
+                    : e.getLevel().isClientSide() ? Side.CLIENT : null;
+            Side previousSide = legacyconnector.v1_12_2.net.minecraftforge.fml.common.FMLCommonHandler.mcc$enterEffectiveSide(side);
+            try {
+                var view = EntityBridge1122.wrap(e.getEntity());
+                if (view != null && post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.EntityJoinWorldEvent(view, WorldBridge1122.wrap(e.getLevel())))) {
+                    e.setCanceled(true);
+                }
+            } finally {
+                legacyconnector.v1_12_2.net.minecraftforge.fml.common.FMLCommonHandler.mcc$restoreEffectiveSide(previousSide);
             }
         });
         bus.addListener((net.neoforged.neoforge.event.level.LevelEvent.Load e) -> {
@@ -190,6 +198,7 @@ public final class EventBridge1122 {
             if (legacy.isCanceled()) e.setCanceled(true);
             else if (legacy.getComponent() != component && legacy.getComponent() != null) e.setMessage(legacy.getComponent().mcc$modern());
         });
+        DimensionHooks1122.register(bus);
         registerLiving(bus);
         ArmorBridge1122.register(bus);
         registerInteractions(bus);
@@ -495,8 +504,20 @@ public final class EventBridge1122 {
         return level == null ? 0 : WorldBridge1122.dimensionId(level);
     }
 
+    private static final java.util.concurrent.atomic.AtomicBoolean WARNED_PROVIDER_TICK = new java.util.concurrent.atomic.AtomicBoolean();
+
     /** 1.12.2 posted WorldTickEvent for server worlds (the client had ClientTickEvent). */
     private static void worldTick(net.minecraft.world.level.Level level, TickEvent.Phase phase) {
+        if (!level.isClientSide() && phase == TickEvent.Phase.END && level instanceof net.minecraft.server.level.ServerLevel) {
+            // 1.12 (Forge) ran WorldProvider.onWorldUpdateEntities every world tick: the End's provider ticks its dragon fight there (a mod's own End)
+            try {
+                var world = WorldBridge1122.wrap(level);
+                var provider = legacyconnector.v1_12_2.net.minecraft.world.World.mcc$get$provider(world);
+                if (provider != null) provider.onWorldUpdateEntities();
+            } catch (RuntimeException e) {
+                if (WARNED_PROVIDER_TICK.compareAndSet(false, true)) LOG.warn("A world provider's onWorldUpdateEntities failed: {}", e.toString());
+            }
+        }
         // both sides: 1.12.2's World.updateWeather asked the provider on the client too
         if (phase == TickEvent.Phase.START) org.kylepitcock.legacyconnector.v1_12_2.dimension.DimensionTime1122.weather(level);
         if (level.isClientSide() || !wants(TickEvent.WorldTickEvent.class)) return;

@@ -143,11 +143,14 @@ public final class MiddleCompat {
         return canEquip(stack.getItem(), stack, slot, entity);
     }
 
-    /** {@code Item.getAttributeModifiers(EquipmentSlot, ItemStack)}: the modifiers of the stack's component for that slot. */
+    /** {@code Item.getAttributeModifiers(EquipmentSlot, ItemStack)}: dispatch the mod override without posting the stack's attribute event again. */
     public static Multimap<Attribute, AttributeModifier> getAttributeModifiers(Item item, EquipmentSlot slot, ItemStack stack) {
-        ImmutableMultimap.Builder<Attribute, AttributeModifier> out = ImmutableMultimap.builder();
-        stack.getAttributeModifiers().forEach(slot, (attribute, modifier) -> out.put(attribute.value(), modifier));
-        return out.build();
+        return item instanceof LegacyStackAttributeSource source ? source.getAttributeModifiers(slot, stack) : superAttributeModifiers(item, slot, stack);
+    }
+
+    /** Forge's default stack hook delegates to the slot-only hook; a super call must not enter the stack override or its event. */
+    public static Multimap<Attribute, AttributeModifier> superAttributeModifiers(Item item, EquipmentSlot slot, ItemStack stack) {
+        return item instanceof LegacyAttributeSource source ? source.getDefaultAttributeModifiers(slot) : EntityCompat.defaultAttributeModifiers(item, slot);
     }
 
     // ------------------------------------------------------------------ enchantment queries (registry lookups now)
@@ -381,6 +384,8 @@ public final class MiddleCompat {
 
     /** {@code AttributeModifier.getId()}: the UUID a 1.20.1 modifier was built from (a fresh stable one for modifiers made natively). */
     public static java.util.UUID modifierUuid(AttributeModifier modifier) {
+        if (modifier.id().equals(net.minecraft.world.item.Item.BASE_ATTACK_DAMAGE_ID)) return EntityCompat.baseAttackDamageUuid();
+        if (modifier.id().equals(net.minecraft.world.item.Item.BASE_ATTACK_SPEED_ID)) return EntityCompat.baseAttackSpeedUuid();
         String path = modifier.id().getPath();
         if (path.startsWith("modifier/")) {
             try {
@@ -679,14 +684,32 @@ public final class MiddleCompat {
         return ingredient.isSimple();
     }
 
-    /** {@code Ingredient.checkInvalidation()}: ingredients no longer cache a stack list that needs invalidating. */
+    private static final java.util.concurrent.atomic.AtomicInteger INGREDIENT_GENERATION = new java.util.concurrent.atomic.AtomicInteger();
+    private static final java.util.concurrent.ConcurrentMap<net.minecraft.world.item.crafting.Ingredient, Integer> VALID_INGREDIENTS =
+            new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    /** Forge's generation check also invalidates caches maintained by legacy subclasses. */
     public static boolean checkInvalidation(net.minecraft.world.item.crafting.Ingredient ingredient) {
-        return false;
+        if (VALID_INGREDIENTS.getOrDefault(ingredient, 0) == INGREDIENT_GENERATION.get()) return false;
+        if (ingredient instanceof legacyconnector.v1_20_1.net.minecraftforge.common.crafting.AbstractIngredient legacy) {
+            legacy.mcc$invalidate();
+        } else {
+            invalidate(ingredient);
+        }
+        return true;
     }
 
-    public static void invalidate(net.minecraft.world.item.crafting.Ingredient ingredient) {}
+    public static void markValid(net.minecraft.world.item.crafting.Ingredient ingredient) {
+        VALID_INGREDIENTS.put(ingredient, INGREDIENT_GENERATION.get());
+    }
 
-    public static void invalidateAll() {}
+    public static void invalidate(net.minecraft.world.item.crafting.Ingredient ingredient) {
+        ingredient.itemStacks = null;
+    }
+
+    public static void invalidateAll() {
+        INGREDIENT_GENERATION.incrementAndGet();
+    }
 
     /** {@code Ingredient.merge(Collection)}: one ingredient accepting what any of them accepts. */
     public static net.minecraft.world.item.crafting.Ingredient merge(java.util.Collection<net.minecraft.world.item.crafting.Ingredient> ingredients) {

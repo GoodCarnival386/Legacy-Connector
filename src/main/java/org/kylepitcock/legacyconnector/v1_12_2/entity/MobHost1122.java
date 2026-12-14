@@ -31,7 +31,7 @@ import org.kylepitcock.legacyconnector.v1_12_2.compat.srparasites.SrpStationary1
  * jump control, attributes, equipment, combat and despawning; the legacy object's overrides run in their place (tick -> onUpdate,
  * aiStep -> onLivingUpdate, the server AI step -> the legacy task lists and updateAITasks, ...).
  */
-public class MobHost1122 extends PathfinderMob implements LivingHost1122, IEntityWithComplexSpawn, net.minecraft.world.entity.monster.RangedAttackMob,
+public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.kylepitcock.legacyconnector.core.LimbSwing.Touch, IEntityWithComplexSpawn, net.minecraft.world.entity.monster.RangedAttackMob,
         net.minecraft.world.entity.PlayerRideableJumping {
     static final EntityDataAccessor<CompoundTag> DATA = SynchedEntityData.defineId(MobHost1122.class, EntityDataSerializers.COMPOUND_TAG);
 
@@ -375,6 +375,10 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, IEntit
      */
     @Override
     public void kill() {
+        if (legacy != null && Hosts1122.overrides(legacy.getClass(), "onKillCommand")) {
+            legacy.onKillCommand();
+            return;
+        }
         super.kill();
         if (legacy == null || isRemoved() || isDeadOrDying()) return;
         setHealth(0.0F);
@@ -468,10 +472,25 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, IEntit
             super.travel(input);
             return;
         }
+        limbTouched = false;
         l.travel((float) input.x, (float) input.y, (float) input.z);
+        // a client copy whose override neither reached the base nor wrote the limb fields still walks from its position deltas
+        if (!limbTouched && level().isClientSide()) calculateEntityAnimation(false);
     }
 
     private boolean inTravel;
+    private boolean limbTouched;
+
+    @Override
+    public void mcc$limbTouched() {
+        limbTouched = true;
+    }
+
+    @Override
+    public void calculateEntityAnimation(boolean flying) {
+        limbTouched = true;
+        super.calculateEntityAnimation(flying);
+    }
 
     @Override
     public void mcc$superTravel(float strafe, float vertical, float forward) {
@@ -1048,6 +1067,16 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, IEntit
         }, legacy, net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(getType()), blockPosition().toShortString());
     }
 
+    @Override
+    public boolean shouldBeSaved() {
+        return super.shouldBeSaved() && Hosts1122.legacyKeeps(this, false);
+    }
+
+    @Override
+    public boolean saveAsPassenger(CompoundTag tag) {
+        return Hosts1122.legacyKeeps(this, true) && super.saveAsPassenger(tag);
+    }
+
     /** The legacy keys of this entity's last successful save (see NbtSaveGuard). */
     private CompoundTag lastGoodNbt;
 
@@ -1125,9 +1154,66 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, IEntit
         return super.isInvulnerableTo(source) || HostForwards1122.invulnerable(legacy, source);
     }
 
+    // ------------------------------------------------------------------ Entity hooks the modern movement code reaches
+
+    /** 1.12 {@code canTriggerWalking}: false means no step sounds, trampling or step events. */
+    @Override
+    protected net.minecraft.world.entity.Entity.MovementEmission getMovementEmission() {
+        if (legacy != null && HookState1122.customWalking(legacy) && !legacy.mcc$canTriggerWalking()) return net.minecraft.world.entity.Entity.MovementEmission.NONE;
+        return super.getMovementEmission();
+    }
+
+    /** 1.12 {@code updateFallState}, called by move() with the block landed on. */
+    @Override
+    protected void checkFallDamage(double y, boolean onGround, net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.BlockPos pos) {
+        if (legacy == null || hooks.inFallState || !HookState1122.customFallState(legacy)) super.checkFallDamage(y, onGround, state, pos);
+        else hooks.fallState(legacy, y, onGround, state, pos);
+    }
+
+    /** 1.12 {@code playStepSound(pos, block)}. */
+    @Override
+    protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        if (legacy != null && HookState1122.customStepSound(legacy)) {
+            legacy.mcc$playStepSound(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.mcc$of(pos),
+                    org.kylepitcock.legacyconnector.v1_12_2.bridge.StatesBridge1122.legacyBlock(state));
+        } else {
+            super.playStepSound(pos, state);
+        }
+    }
+
+    /** 1.12 / Forge {@code getPickedResult}: the stack the middle click gives. */
+    @Override
+    public net.minecraft.world.item.ItemStack getPickResult() {
+        if (legacy != null && HookState1122.customPick(legacy)) {
+            var stack = legacy.getPickedResult(null);
+            return stack == null || stack.isEmpty() ? null : org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack);
+        }
+        return super.getPickResult();
+    }
+
+    /** 1.12 {@code isOnLadder}. */
+    @Override
+    public boolean onClimbable() {
+        if (legacy != null && !hooks.inLadder && Hosts1122.overrides(legacy.getClass(), "isOnLadder")) return hooks.ladder((EntityLivingBase) legacy);
+        return super.onClimbable();
+    }
+
+    @Override
+    public boolean mcc$superOnClimbable() {
+        return super.onClimbable();
+    }
+
+    /** 1.12 {@code isMovementBlocked}: the mob stands still (freezes, is held) while it says so. */
     @Override
     protected boolean isImmobile() {
-        Boolean blocked = HostForwards1122.movementBlocked(legacy);
-        return blocked != null ? blocked : super.isImmobile();
+        if (legacy instanceof EntityLivingBase l && Hosts1122.overrides(legacy.getClass(), "isMovementBlocked")) return l.mcc$isMovementBlocked();
+        return super.isImmobile();
+    }
+
+    /** 1.12 {@code getMaxSpawnedInChunk}: the biggest spawn pack. */
+    @Override
+    public int getMaxSpawnClusterSize() {
+        if (legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving l && Hosts1122.overrides(legacy.getClass(), "getMaxSpawnedInChunk")) return l.getMaxSpawnedInChunk();
+        return super.getMaxSpawnClusterSize();
     }
 }

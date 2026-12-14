@@ -369,8 +369,8 @@ tasks.register('actualModTest', Test) {
 // Not a mod: at runtime the API is part of the Legacy Connector jar.
 tasks.register('apiJar', Jar) {
     group = 'build'
-    description = 'Builds the jar addons compile against (only org.kylepitcock.legacyconnector.api, without api.internal).'
-    dependsOn tasks.named('classes')
+    description = 'Builds the jar addons compile against (only org.kylepitcock.legacyconnector.api, without api.internal; with api.loader from the loader).'
+    dependsOn tasks.named('classes'), ':loader:classes'
     archiveBaseName = 'legacyconnector-api'
     archiveVersion = project.version
     destinationDirectory = layout.buildDirectory.dir('dist')
@@ -380,6 +380,13 @@ tasks.register('apiJar', Jar) {
     from(sourceSets.main.java.srcDirs) {
         include 'org/kylepitcock/legacyconnector/api/**'
         exclude 'org/kylepitcock/legacyconnector/api/internal/**'
+    }
+    // the loader API (class patches) lives in the loader jar, in the same api namespace
+    from(project(':loader').sourceSets.main.output.classesDirs) {
+        include 'org/kylepitcock/legacyconnector/api/loader/**'
+    }
+    from(project(':loader').sourceSets.main.java.srcDirs) {
+        include 'org/kylepitcock/legacyconnector/api/loader/**'
     }
 }
 
@@ -469,14 +476,18 @@ def checkMixinWrapTypes = tasks.register('checkMixinWrapTypes', Exec) {
 }
 tasks.named('check') { dependsOn checkMixinWrapTypes }
 // @CoremodHook mixins are require = 0: a method, @At target or ordinal missing from 1.21.1 is skipped silently at boot. Reads the dev
-// Minecraft jar (build/moddev/artifacts/neoforge-*-merged.jar) with the toolchain's javap.
+// Minecraft binary jar (the sources+binary jar is not produced by headless builds) with the toolchain's javap.
+def mixinTargetJar = tasks.named('createMinecraftArtifacts', net.neoforged.nfrtgradle.CreateMinecraftArtifacts)
+        .flatMap { it.gameJarArtifact }
 def checkMixinTargets = tasks.register('checkMixinTargets', Exec) {
     outputs.upToDateWhen { false }
-    dependsOn tasks.matching { it.name == 'createMinecraftArtifacts' }
+    inputs.file(mixinTargetJar)
     def isWin = System.getProperty('os.name').toLowerCase().contains('win')
     def jdk = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
-    doFirst { environment 'JAVA_HOME', jdk.get().metadata.installationPath.asFile.absolutePath }
-    commandLine isWin ? ['python', 'tools/dev/check_mixin_targets.py'] : ['python3', 'tools/dev/check_mixin_targets.py']
+    doFirst {
+        environment 'JAVA_HOME', jdk.get().metadata.installationPath.asFile.absolutePath
+        commandLine (isWin ? 'python' : 'python3'), 'tools/dev/check_mixin_targets.py', '--jar', mixinTargetJar.get().asFile.absolutePath
+    }
 }
 tasks.named('check') { dependsOn checkMixinTargets }
 // the shipped name mapping lists (core/NameMappings): sorted, no duplicate keys or names, every compat list indexed

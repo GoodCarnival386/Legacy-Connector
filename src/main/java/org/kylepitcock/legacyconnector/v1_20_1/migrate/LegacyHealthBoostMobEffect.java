@@ -4,9 +4,8 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 
 /**
- * 1.20.1's {@code HealthBoostMobEffect}, removed in 1.21: a public effect class mods made instances of (and subclassed) for effects that raise the
- * maximum health. Its one rule, lowering the health to the new maximum when the effect ends, is part of every attribute change in 1.21.1
- * ({@code LivingEntity.onAttributeUpdated} clamps the health when {@code MAX_HEALTH} drops), so a plain effect with a public constructor does the same.
+ * 1.20.1's {@code HealthBoostMobEffect} (health boost), removed in 1.21 where the effect is a plain {@link MobEffect}: a mod class extending it keeps
+ * its {@code (category, color)} constructor and gets the generic effect behaviour (attribute modifiers added with {@code addAttributeModifier}).
  */
 public class LegacyHealthBoostMobEffect extends MobEffect {
     public LegacyHealthBoostMobEffect(MobEffectCategory category, int color) {

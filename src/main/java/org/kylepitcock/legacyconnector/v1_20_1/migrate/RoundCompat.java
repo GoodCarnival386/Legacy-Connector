@@ -956,4 +956,95 @@ public final class RoundCompat {
         }
         return out;
     }
+
+    /** 1.20.1 {@code GravelBlock(Properties)}: 1.21.1 builds gravel as a {@code ColoredFallingBlock} with the dust colour 0xFF807C7B (arg: the properties, unused). */
+    public static net.minecraft.util.ColorRGBA gravelDust(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties) {
+        return new net.minecraft.util.ColorRGBA(-8356741);
+    }
+
+    /**
+     * 1.20.1 {@code WorldDimensions.dimensions()} returned the {@code Registry<LevelStem>}; 1.21.1 returns a {@code Map}. A frozen registry view of the map
+     * (get, getOptional, keySet, entrySet, size, containsKey, stream/iteration work as before; it is a copy, so changes to it do not reach the dimensions).
+     */
+    public static net.minecraft.core.Registry<net.minecraft.world.level.dimension.LevelStem> worldDimensions(net.minecraft.world.level.levelgen.WorldDimensions dimensions) {
+        net.minecraft.core.MappedRegistry<net.minecraft.world.level.dimension.LevelStem> view = new net.minecraft.core.MappedRegistry<>(
+                net.minecraft.core.registries.Registries.LEVEL_STEM, com.mojang.serialization.Lifecycle.stable());
+        for (Map.Entry<ResourceKey<net.minecraft.world.level.dimension.LevelStem>, net.minecraft.world.level.dimension.LevelStem> e : dimensions.dimensions().entrySet()) {
+            view.register(e.getKey(), e.getValue(), net.minecraft.core.RegistrationInfo.BUILT_IN);
+        }
+        view.freeze();
+        return view;
+    }
+
+    /** 1.20.1 {@code ForgeEventFactory.canEntityDespawn(Mob, ServerLevelAccessor)} returned the event's result; 1.21.1 posts a {@code MobDespawnEvent} inside {@code checkMobDespawn}. */
+    public static legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result canEntityDespawn(net.minecraft.world.entity.Mob mob, net.minecraft.world.level.ServerLevelAccessor level) {
+        net.neoforged.neoforge.event.entity.living.MobDespawnEvent event = new net.neoforged.neoforge.event.entity.living.MobDespawnEvent(mob, level);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
+        return switch (event.getResult()) {
+            case ALLOW -> legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result.ALLOW;
+            case DENY -> legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result.DENY;
+            default -> legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result.DEFAULT;
+        };
+    }
+
+    /** The executor argument 1.20.1 passed to {@code ChunkGenerator.fillFromNoise}, which 1.21.1 dropped: the game's background executor (arg: the generator, unused). */
+    public static java.util.concurrent.Executor backgroundExecutor(Object generator) {
+        return net.minecraft.Util.backgroundExecutor();
+    }
+
+    /** 1.20.1 {@code AdvancementTab.getAdvancement()}: the tab's root advancement; 1.21.1 keeps the root as an {@code AdvancementNode}. */
+    public static net.minecraft.advancements.AdvancementHolder tabAdvancement(net.minecraft.client.gui.screens.advancements.AdvancementTab tab) {
+        return tab.getRootNode().holder();
+    }
+
+    private static volatile java.lang.reflect.Field widgetNode;
+
+    /** 1.20.1 field {@code AdvancementWidget.advancement}: 1.21.1 keeps the advancement node in the private field {@code advancementNode}. */
+    public static net.minecraft.advancements.AdvancementHolder widgetAdvancement(net.minecraft.client.gui.screens.advancements.AdvancementWidget widget) {
+        try {
+            java.lang.reflect.Field f = widgetNode;
+            if (f == null) {
+                f = net.minecraft.client.gui.screens.advancements.AdvancementWidget.class.getDeclaredField("advancementNode");
+                f.setAccessible(true);
+                widgetNode = f;
+            }
+            return ((net.minecraft.advancements.AdvancementNode) f.get(widget)).holder();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("AdvancementWidget has no advancement node field", e);
+        }
+    }
+
+    private static volatile java.lang.reflect.Field bucketType;
+
+    /** Forge 1.20.1 {@code MobBucketItem.getFishType()} (protected hook); 1.21.1 keeps the entity type in the private field {@code type}. */
+    public static net.minecraft.world.entity.EntityType<?> fishType(net.minecraft.world.item.MobBucketItem item) {
+        if (item instanceof LegacyMobBucketItem legacy) return legacy.getFishType();
+        try {
+            java.lang.reflect.Field f = bucketType;
+            if (f == null) {
+                f = net.minecraft.world.item.MobBucketItem.class.getDeclaredField("type");
+                f.setAccessible(true);
+                bucketType = f;
+            }
+            return (net.minecraft.world.entity.EntityType<?>) f.get(item);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("MobBucketItem has no entity type field", e);
+        }
+    }
+
+    /** A legacy {@code String} resource id ({@code mod:folder/}) as the {@code ResourceLocation} 1.21.1 libraries ask for (Citadel's book text folder). */
+    public static net.minecraft.resources.ResourceLocation locationOf(String id) {
+        return net.minecraft.resources.ResourceLocation.parse(id);
+    }
+
+    /** {@code new DragonFireball(level, owner, ax, ay, az)}: 1.21.1 takes the movement as one vector. */
+    public static net.minecraft.world.entity.projectile.DragonFireball newDragonFireball(net.minecraft.world.level.Level level, net.minecraft.world.entity.LivingEntity owner,
+            double x, double y, double z) {
+        return new net.minecraft.world.entity.projectile.DragonFireball(level, owner, new net.minecraft.world.phys.Vec3(x, y, z));
+    }
+
+    /** The empty tag a bridged {@code save(CompoundTag)} override fills (see mc-bridges.tsv, MobEffectInstance.save). */
+    public static net.minecraft.nbt.CompoundTag emptyTag(Object ignored) {
+        return new net.minecraft.nbt.CompoundTag();
+    }
 }

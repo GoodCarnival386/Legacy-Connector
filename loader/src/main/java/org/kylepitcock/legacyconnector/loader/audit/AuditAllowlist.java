@@ -58,7 +58,7 @@ public final class AuditAllowlist {
     }
 
     /** Removes the allowlisted findings of a result. */
-    void apply(TranslationAudit.Result r) {
+    public void apply(TranslationAudit.Result r) {
         if (entries.isEmpty()) return;
         for (var kindEntry : new ArrayList<>(r.findings.entrySet())) {
             Map<String, TranslationAudit.Agg> m = kindEntry.getValue();

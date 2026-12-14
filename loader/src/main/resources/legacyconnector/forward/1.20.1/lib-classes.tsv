@@ -901,3 +901,7 @@ fuzs/puzzleslib/api/network/v2/MessageV2$MessageHandler	org/kylepitcock/legacyco
 fuzs/puzzleslib/api/client/init/v1/DynamicBuiltinItemRenderer	fuzs/puzzleslib/api/client/init/v1/ReloadingBuiltInItemRenderer
 fuzs/puzzleslib/api/event/v1/entity/ServerEntityLevelEvents$LoadV2	fuzs/puzzleslib/api/event/v1/entity/ServerEntityLevelEvents$Load
 fuzs/puzzleslib/api/event/v1/entity/player/ItemTossCallback	fuzs/puzzleslib/api/event/v1/entity/player/ItemEntityEvents$Toss
+software/bernie/geckolib/core/molang/LazyVariable	software/bernie/geckolib/loading/math/value/Variable
+com/eliotlash/mclib/math/IValue	software/bernie/geckolib/loading/math/MathValue
+# GeckoLib 4.8 mclib Constant (instanceof checks in a mod's keyframe sampler, #543 Saint's Dragons): a record of one double with get() in 4.9
+com/eliotlash/mclib/math/Constant	software/bernie/geckolib/loading/math/value/Constant
