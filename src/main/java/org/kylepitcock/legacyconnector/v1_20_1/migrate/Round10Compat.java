@@ -118,9 +118,8 @@ public final class Round10Compat {
     }
 
     /** {@code FriendlyByteBuf.writeGameProfile(profile)} of 1.20.1: the same bytes through 1.21.1's {@code ByteBufCodecs.GAME_PROFILE} (id, name, properties). */
-    public static net.minecraft.network.FriendlyByteBuf writeGameProfile(net.minecraft.network.FriendlyByteBuf buf, com.mojang.authlib.GameProfile profile) {
-        net.minecraft.network.codec.ByteBufCodecs.GAME_PROFILE.encode(buf, profile);
-        return buf;
+    public static void writeGameProfile(net.minecraft.network.FriendlyByteBuf buf, com.mojang.authlib.GameProfile profile) {
+        net.minecraft.network.codec.ByteBufCodecs.GAME_PROFILE.encode(buf, profile);   // 1.20.1's method returned void
     }
 
     /** {@code FriendlyByteBuf.readGameProfile()} of 1.20.1, through {@code ByteBufCodecs.GAME_PROFILE}. */
