@@ -192,6 +192,14 @@ final class Mixin1201 {
         }
         // an @Accessor / @Invoker whose target member 1.21.1 lacks (renamed, retyped or reshaped) fails the WHOLE mixin at apply time ("No candidates were found")
         List<String> unresolvable = removeUnresolvableAccessors(node, targets, h);
+        if (unresolvable.contains(STATIC_INIT_CALLS_REMOVED)) {
+            // its static initializer (merged into the target's) would throw and fail the target class: the mixin goes, the target keeps working
+            st.dropped.add(node.name + " (its static initializer calls " + String.join(", ", unresolvable.subList(0, unresolvable.indexOf(STATIC_INIT_CALLS_REMOVED)))
+                    + ", which has no target in 1.21.1)");
+            st.droppedClasses.add(node.name);
+            stripMixinMarker(node);
+            return 0;
+        }
         if (!unresolvable.isEmpty()) {
             st.repair.notes.add("Mixin " + node.name + ": accessor/invoker " + String.join(", ", unresolvable) + " has no target in 1.21.1 and was removed (a caller gets NoSuchMethodError, the rest of the mixin applies)");
             // The interface stays a mixin of its (existing) target with the unresolvable methods removed: a class of the mod's mixin package that is in no
@@ -629,7 +637,8 @@ final class Mixin1201 {
             Set<String> removed = new java.util.HashSet<>(out);
             List<MethodNode> handlers = new ArrayList<>();
             for (MethodNode m : node.methods) {
-                if (!isInjectorHandler(m)) continue;
+                boolean clinit = m.name.equals("<clinit>");
+                if (!clinit && !isInjectorHandler(m)) continue;
                 for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
                     if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals(node.name) && removed.contains(mi.name + mi.desc)) {
                         handlers.add(m);
@@ -637,11 +646,17 @@ final class Mixin1201 {
                     }
                 }
             }
+            // the mixin's static initializer (merged into the target's) cannot go alone: it may set up what the rest uses. The caller drops the mixin
+            for (MethodNode m : handlers) if (m.name.equals("<clinit>")) out.add(STATIC_INIT_CALLS_REMOVED);
+            handlers.removeIf(m -> m.name.equals("<clinit>"));
             node.methods.removeAll(handlers);
             for (MethodNode m : handlers) out.add(m.name + m.desc + " (an injector calling it)");
         }
         return out;
     }
+
+    /** In the list of {@link #removeUnresolvableAccessors}: the mixin's static initializer calls a removed member, so the whole mixin is dropped. */
+    static final String STATIC_INIT_CALLS_REMOVED = "<clinit> (the mixin's static initializer calls it)";
 
     /** A method carrying a Mixin or MixinExtras injector annotation (@Inject, @Redirect, @ModifyVariable, @WrapOperation, ...). */
     private static boolean isInjectorHandler(MethodNode m) {

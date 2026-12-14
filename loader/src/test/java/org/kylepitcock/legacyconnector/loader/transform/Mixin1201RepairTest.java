@@ -141,6 +141,25 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void aMixinWhoseStaticInitializerCallsAGoneConstructorInvokerIsDropped() {
+        // an enum value added from the mixin's static initializer (merged into the target's): it would throw there and fail the whole enum
+        String icon = "net/minecraft/client/GuiMessageTag$Icon";
+        ClassNode n = mixin("m/IconMixin", icon);
+        MethodNode create = new MethodNode(ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_STATIC, "create", "(Ljava/lang/String;IIIII)L" + icon + ";", null, null);
+        AnnotationNode invoker = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Invoker;");
+        invoker.values = new ArrayList<>(List.of("value", "<init>"));
+        create.invisibleAnnotations = new ArrayList<>(List.of(invoker));
+        n.methods.add(create);
+        MethodNode clinit = new MethodNode(org.objectweb.asm.Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
+        clinit.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, n.name, "create", create.desc, false));
+        clinit.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.POP));
+        clinit.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.RETURN));
+        n.methods.add(clinit);
+        Mixin1201.Stats st = run(n);
+        assertTrue(st.droppedClasses.contains("m/IconMixin"), st.dropped.toString());
+    }
+
+    @Test
     void aConstructorInvokerThatStillMatchesStays() {
         String icon = "net/minecraft/client/GuiMessageTag$Icon";
         ClassNode n = mixin("m/IconMixin", icon);
