@@ -361,9 +361,61 @@ signal.signal(signal.SIGTERM, release_lock)
 signal.signal(signal.SIGINT, release_lock)
 
 
+def _process_started(pid):
+    """Start time (seconds since the epoch) of a running process, None when no such process runs (Windows: through the Win32 API, never os.kill, which
+    terminates the process there)."""
+    if WINDOWS:
+        import ctypes
+        from ctypes import wintypes
+        k = ctypes.windll.kernel32
+        h = k.OpenProcess(0x1000, False, pid)   # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return None
+        try:
+            code = wintypes.DWORD()
+            if not k.GetExitCodeProcess(h, ctypes.byref(code)) or code.value != 259:   # STILL_ACTIVE
+                return None
+            t = [wintypes.FILETIME() for _ in range(4)]
+            if not k.GetProcessTimes(h, *[ctypes.byref(x) for x in t]):
+                return 0.0
+            ft = (t[0].dwHighDateTime << 32) | t[0].dwLowDateTime
+            return ft / 1e7 - 11644473600
+        finally:
+            k.CloseHandle(h)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return None
+    except OSError:
+        pass
+    return 0.0
+
+
+def stale_lock(slot):
+    """A slot whose owner is gone: its process does not run, or the pid now belongs to a process started after the slot was taken (a stopped run that
+    could not release it: a killed process runs no signal handler)."""
+    try:
+        text = pathlib.Path(slot, "owner").read_text()
+        taken = os.path.getmtime(os.path.join(slot, "owner"))
+    except OSError:
+        return False   # being written right now, or not ours to judge
+    m = re.match(r"corpus_run_1201 pid (\d+)", text)
+    if not m:
+        return False
+    started = _process_started(int(m.group(1)))
+    return started is None or started > taken + 5
+
+
 def take_lock():
     while True:
         for s in LOCKS:
+            if os.path.isdir(s) and stale_lock(s):
+                print("  lock %s: its runner is gone, taken over" % s, flush=True)
+                try:
+                    os.remove(os.path.join(s, "owner"))
+                    os.rmdir(s)
+                except OSError:
+                    pass
             try:
                 os.mkdir(s)
                 HELD.append(s)
@@ -584,6 +636,41 @@ def blamed_natives(trace, native_of):
         if any(pkgs & native_packages(j) for j in own) or any(mods & native_ids(j) for j in own):
             out.append(q)
     return out
+
+
+def drop_displacing_natives(native_of, index, lib_served=frozenset()):
+    """A native build whose required native dependencies declare a mod id of a pack jar that runs translated would push that jar aside (Ars Creo's 1.21.1
+    build pulls Ars Nouveau 5, the pack's Ars Nouveau 3 then ran as a side-by-side copy beside it and its 1.19.2 add-ons broke); a player keeps the pack's
+    jars, so such a build is not used and its own jar runs translated. Repeated: a jar that runs translated because of this can push out another build.
+    lib_served: the mod ids whose pack jar runs as the library's native build (libraries.tsv), never a translated jar here.
+    Returns the jars whose native build was dropped."""
+    dropped = []
+    while True:
+        translated = [q for q in index if q not in native_of and not (index[q]["ids"] & lib_served)]
+        drop = {}
+        for p, nl in native_of.items():
+            if p == LIBS_KEY:
+                continue
+            # what the build brings (its native dependencies) and what its own mods.toml files require: a required mod that runs translated here
+            # has the 1.19.2 version, which never fits the native's range (Ars Creo 5 requires Ars Nouveau 5, AttributeFix 21 Bookshelf 21)
+            needs = [(j.name, native_ids(j)) for j in nl[1:]]
+            needs += [(j.name, {d for d, required in native_deps(j) if required}) for j in nl]
+            for jname, ids in needs:
+                for q in translated:
+                    hit = index[q]["ids"] & ids
+                    if hit and q != p:
+                        drop.setdefault(p, (jname, q.name, sorted(hit)[0]))
+        if not drop:
+            return dropped
+        for p, (j, q, mid) in drop.items():
+            del native_of[p]
+            dropped.append(p)
+            print("  native build of %s needs (through %s) mod %s, which would push the pack's %s aside: runs translated" % (p.name, j, mid, q), flush=True)
+
+
+def served_libs(libs, no_lib, ndir):
+    """The libraries.tsv (and language) mod ids whose pack jar runs as the library's native build: it exists and did not fall back."""
+    return frozenset(d for d in set(libs) | set(LANG_NATIVES) if d not in no_lib and native_jar(libs.get(d) or LANG_NATIVES[d], ndir))
 
 
 def native_ids(j):
@@ -1095,7 +1182,11 @@ def main():
             row = nlook(p, sorted(index[p]["ids"])[0])
             if row and row.get("native") and native_lookup.sha1(p) in nlook.rows:
                 nl = native_closure(row["slug"], ndir)
-                if nl:
+                if nl and not (index[p]["ids"] & native_ids(nl[0])):
+                    # the project's 1.21.1 build is another library now (GeckoLib 3, mod id geckolib3 in software.bernie.geckolib3, became GeckoLib 4,
+                    # geckolib): it cannot serve the mods built for this one, which keeps running translated beside it
+                    print("  native build of %s declares none of its mod ids %s (%s): runs translated" % (p.name, sorted(index[p]["ids"]), nl[0].name), flush=True)
+                elif nl:
                     native_of[p] = nl
                 else:
                     print("  no startable native build of %s (%s): runs translated" % (p.name, row["slug"]), flush=True)
@@ -1103,6 +1194,7 @@ def main():
         lib_natives = [j for j in (native_jar(sl, ndir) for sl in set(libs.values())) if j]
         native_of[LIBS_KEY] = list(lib_natives)
         resolve_native_deps(native_of, [], index, ndir)
+        drop_displacing_natives(native_of, index, served_libs(libs, set(), ndir))
         print("native builds used: %d jars" % (len(native_of) - 1), flush=True)
     if not a.include_native:
         import sys
@@ -1273,6 +1365,9 @@ def main():
                     own_fail = [mid] if mid in lib_nat and mid not in no_lib and any(j.name in tr for j in lib_nat[mid]) else []
                     for d in own_fail + [d for d in blamed_natives(tr, {d: v for d, v in lib_nat.items() if d not in no_lib}) if d not in own_fail]:
                         no_lib.add(d)
+                        # the library's native leaves the library set as well (in --pack every start carries every list of native_of)
+                        if LIBS_KEY in native_of:
+                            native_of[LIBS_KEY] = [j for j in native_of[LIBS_KEY] if d not in native_ids(j)]
                         handled.add(mid)
                         demote.setdefault(by_id[d], "its API differs for translated %s: %s" % (mid, cause))
             for q, cause in demote.items():
@@ -1280,6 +1375,9 @@ def main():
                 pending_notes[q.name] = "native 1.21.1 build does not start in this pack (%s): runs translated" % " ".join(cause.split())[:200]
                 print("    native build of %s rejected (%s): runs translated" % (q.name, " ".join(cause.split())[:100]), flush=True)
             if demote:
+                # a demoted jar now runs translated: a native build that needs that mod's native would push it aside
+                for q in drop_displacing_natives(native_of, index, served_libs(libs, no_lib, ndir)):
+                    demote.setdefault(q, "needs a native build of a mod the pack runs translated")
                 live = live + [q for q in demote if q not in live]
                 for s2 in live:
                     info[s2] = closure(s2)

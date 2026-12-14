@@ -355,8 +355,15 @@ public final class BuiltinRegistries1192 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static <T> net.minecraft.core.DefaultedRegistry<T> registerDefaulted(ResourceKey<? extends Registry<T>> key, String defaultId,
             RegistryBootstrap1192<T> bootstrap) {
-        Registry<T> registry = new net.neoforged.neoforge.registries.RegistryBuilder<T>((ResourceKey) key)
-                .defaultKey(net.minecraft.resources.ResourceLocation.parse(defaultId)).create();
+        Registry<?> had = LATE.get(key);
+        if (had != null) return (net.minecraft.core.DefaultedRegistry<T>) had;
+        Registry<T> registry;
+        try {
+            registry = new net.neoforged.neoforge.registries.RegistryBuilder<T>((ResourceKey) key).defaultKey(net.minecraft.resources.ResourceLocation.parse(defaultId)).create();
+        } catch (IllegalStateException afterNewRegistryEvent) {
+            return (net.minecraft.core.DefaultedRegistry<T>) late(key,
+                    new net.minecraft.core.DefaultedMappedRegistry<>(defaultId, (ResourceKey) key, com.mojang.serialization.Lifecycle.stable(), false));
+        }
         net.neoforged.fml.ModContainer container = net.neoforged.fml.ModLoadingContext.get().getActiveContainer();
         net.neoforged.bus.api.IEventBus bus = container == null ? null : container.getEventBus();
         if (bus == null) {
@@ -371,7 +378,14 @@ public final class BuiltinRegistries1192 {
     /** {@code Registry.registerSimple(key, bootstrap)} (1.19.2, private): as {@link #registerDefaulted}, without a default entry. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static <T> Registry<T> registerSimple(ResourceKey<? extends Registry<T>> key, RegistryBootstrap1192<T> bootstrap) {
-        Registry<T> registry = new net.neoforged.neoforge.registries.RegistryBuilder<T>((ResourceKey) key).create();
+        Registry<?> had = LATE.get(key);
+        if (had != null) return (Registry<T>) had;
+        Registry<T> registry;
+        try {
+            registry = new net.neoforged.neoforge.registries.RegistryBuilder<T>((ResourceKey) key).create();
+        } catch (IllegalStateException afterNewRegistryEvent) {
+            return late(key, new net.minecraft.core.MappedRegistry<>((ResourceKey) key, com.mojang.serialization.Lifecycle.stable(), false));
+        }
         net.neoforged.fml.ModContainer container = net.neoforged.fml.ModLoadingContext.get().getActiveContainer();
         net.neoforged.bus.api.IEventBus bus = container == null ? null : container.getEventBus();
         if (bus == null) LOG.warn("Legacy Connector: registry {} made outside a mod's construction is not added to the game", key.location());
@@ -380,9 +394,32 @@ public final class BuiltinRegistries1192 {
         return registry;
     }
 
+    private static final java.util.Map<ResourceKey<?>, Registry<?>> LATE = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * A registry a 1.19.2 mod makes in code after {@code NewRegistryEvent} (Botania's brews, made on first use inside its RegisterEvent handler; 1.19.2 let a
+     * mod add a built-in registry until the game froze them): it stays the mod's own registry, which the mod fills and reads as on 1.19.2, but it is not in
+     * the game's root registry and NeoForge does not sync it (both sides fill it the same way at startup). One registry per key.
+     */
+    @SuppressWarnings("unchecked")
+    private static <T, R extends Registry<T>> R late(ResourceKey<?> key, R made) {
+        Registry<?> had = LATE.putIfAbsent(key, made);
+        if (had != null) return (R) had;
+        LOG.info("Legacy Connector: registry {} was made after NeoForge's NewRegistryEvent: it is the mod's own registry, not synced to clients", key.location());
+        return made;
+    }
+
     /** 1.19.2 {@code Holder.hackyErase(holder)}: an unchecked widening of the holder's type, removed in 1.19.3. */
     @SuppressWarnings("unchecked")
     public static <T> net.minecraft.core.Holder<T> hackyErase(net.minecraft.core.Holder<? extends T> holder) {
         return (net.minecraft.core.Holder<T>) holder;
+    }
+
+    /**
+     * The owner a 1.19.2 {@code Holder.Reference(Type, Registry, ResourceKey, T)} constructor gave its holder: from 1.19.3 on a reference names its
+     * {@code HolderOwner}, the registry's (a mod's own Reference subclass, as Phosphophyllite's fluid stack holder, keeps its super call).
+     */
+    public static net.minecraft.core.HolderOwner<?> referenceOwner(net.minecraft.core.Registry<?> registry) {
+        return registry == null ? null : registry.holderOwner();
     }
 }

@@ -11,6 +11,23 @@ public final class Early1201 {
     private Early1201() {}
 
     private static final String LOOT_POOL = "net.minecraft.world.level.storage.loot.LootPool";
+    private static final String FLUID_STACK = "net.neoforged.neoforge.fluids.FluidStack";
+    private static final String FLUID = "net.minecraft.world.level.material.Fluid";
+
+    /** {@code Holder.value()} of a holder, reached reflectively (no game class is named here); any other value unchanged. */
+    private static Object holderValue(Object value) {
+        for (Class<?> c = value.getClass(); c != null; c = c.getSuperclass()) {
+            for (Class<?> i : c.getInterfaces()) {
+                if (!i.getName().equals("net.minecraft.core.Holder")) continue;
+                try {
+                    return i.getMethod("value").invoke(value);
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    return value;
+                }
+            }
+        }
+        return value;
+    }
 
     /**
      * {@code Field.get} in mod code: the three lists of a {@code LootPool} (entries, conditions, functions) were arrays in 1.20.1 and mods add loot to a
@@ -27,10 +44,11 @@ public final class Early1201 {
         if (value instanceof Object[] array && field.getType() == java.util.List.class && field.getDeclaringClass().getName().equals(LOOT_POOL)) {
             value = java.util.List.of(array);
         }
-        // Forge's FluidStack.fluidDelegate (a Holder.Reference) is NeoForge's FluidStack.fluid (the fluid itself): see classGetDeclaredField
-        if (value instanceof net.minecraft.core.Holder<?> holder && field.getType() == net.minecraft.world.level.material.Fluid.class
-                && field.getDeclaringClass() == net.neoforged.neoforge.fluids.FluidStack.class) {
-            value = holder.value();
+        // Forge's FluidStack.fluidDelegate (a Holder.Reference) is NeoForge's FluidStack.fluid (the fluid itself): see classGetDeclaredField. Names only:
+        // this runs in mixin config plugins, and resolving Holder here (an instanceof) loaded it before KubeJS's Holder mixin was prepared
+        if (value != null && field.getName().equals("fluid") && field.getDeclaringClass().getName().equals(FLUID_STACK)
+                && field.getType().getName().equals(FLUID) && !field.getType().isInstance(value)) {
+            value = holderValue(value);
         }
         field.set(target, value);
     }
@@ -67,14 +85,14 @@ public final class Early1201 {
         try {
             return owner.getDeclaredField(name);
         } catch (NoSuchFieldException e) {
-            if ("capNBT".equals(name) && owner == net.minecraft.world.item.ItemStack.class) {
+            if ("capNBT".equals(name) && owner.getName().equals("net.minecraft.world.item.ItemStack")) {
                 java.lang.reflect.Field f = Early1201.class.getDeclaredField("forgeItemStackCapNBT");
                 f.setAccessible(true);
                 return f;
             }
             // Forge's FluidStack kept its fluid as a Holder.Reference "fluidDelegate"; NeoForge keeps the fluid in "fluid". A mod that rewrites a stack's
             // fluid through it (Phosphophyllite's fluid stack, in its static initializer) gets that field; fieldSet turns the holder it writes into its fluid
-            if ("fluidDelegate".equals(name) && owner == net.neoforged.neoforge.fluids.FluidStack.class) return owner.getDeclaredField("fluid");
+            if ("fluidDelegate".equals(name) && owner.getName().equals(FLUID_STACK)) return owner.getDeclaredField("fluid");
             throw e;
         }
     }

@@ -81,6 +81,11 @@ public final class ForgeApi1201 {
         return true;
     }
 
+    /** A side-by-side unit id ({@code <id>_l1201}) back to the original mod id; any other namespace unchanged. */
+    public static String originalNamespace(String ns) {
+        return ns != null && ns.endsWith(ISOLATED_SUFFIX) && ns.length() > ISOLATED_SUFFIX.length() ? ns.substring(0, ns.length() - ISOLATED_SUFFIX.length()) : ns;
+    }
+
     /** The unit id ({@code <id>_l1201}) when {@code c} is a class of a side-by-side copy whose native build is installed, else null. */
     public static String copyBesideNative(Class<?> c) {
         if (c == null || !c.getName().startsWith("legacyconnector_relocated.")) return null;
