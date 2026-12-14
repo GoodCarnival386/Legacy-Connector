@@ -114,8 +114,19 @@ class Mixin1201RepairTest implements Opcodes {
         a.values.add("allow");
         a.values.add(1);
         run(n);
-        int i = a.values.indexOf("allow");
-        assertEquals(-1, a.values.get(i + 1));
+        // removed, not -1: Mixin reads a present allow as max(max(require, 1), allow), so allow = -1 would allow exactly one injection point
+        assertEquals(-1, a.values.indexOf("allow"));
+    }
+
+    @Test
+    void anUnlimitedAllowIsRemovedToo() {
+        ClassNode n = mixin("m/AllowMixin", ITEM_STACK);
+        MethodNode h = handler(n, "onEmpty", "(" + CIR + ")V");
+        AnnotationNode a = injector(h, INJECT, "isEmpty()Z", "HEAD", null);
+        a.values.add("allow");
+        a.values.add(-1);
+        run(n);
+        assertEquals(-1, a.values.indexOf("allow"));
     }
 
     @Test

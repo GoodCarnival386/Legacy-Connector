@@ -1188,10 +1188,16 @@ final class Mixin1201 {
                     a.values.set(i + 1, 0);
                     ctx.st.requireRemoved++;
                 }
-                // allow = N (at most N injection points) throws when 1.21.1 offers more of the same shape: unlimited
-                if ("allow".equals(a.values.get(i)) && a.values.get(i + 1) instanceof Integer n && n >= 0) {
-                    a.values.set(i + 1, -1);
+            }
+            // allow = N (at most N injection points) throws when 1.21.1 offers more of the same shape. The value is removed, not set to -1: Mixin reads
+            // a present allow as max(max(require, 1), allow), so -1 means one; only an absent allow is unlimited
+            for (int i = 0; i + 1 < a.values.size(); ) {
+                if ("allow".equals(a.values.get(i)) && a.values.get(i + 1) instanceof Integer) {
+                    a.values.remove(i + 1);
+                    a.values.remove(i);
                     ctx.st.requireRemoved++;
+                } else {
+                    i += 2;
                 }
             }
         }
