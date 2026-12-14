@@ -60,6 +60,18 @@ class Mixin1201Test implements Opcodes {
     }
 
     @Test
+    void dottedAtTargetWithWhitespaceMovesItsForgeOwner() {
+        // AE2's early start-up hook: Mixin drops whitespace of a member spec, so "GameData. vanillaSnapshot()V" is a valid target
+        ClassNode n = mixin("m/EarlyMixin", "net/minecraft/server/Bootstrap");
+        MethodNode m = new MethodNode(ACC_PRIVATE, "handler", "()V", null, null);
+        n.methods.add(m);
+        AnnotationNode a = inject(m, "Lorg/spongepowered/asm/mixin/injection/Inject;", "bootStrap", "net/minecraftforge/registries/GameData. vanillaSnapshot()V", 0);
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), new Mixin1201.Stats());
+        AnnotationNode at = (AnnotationNode) ((List<?>) a.values.get(3)).get(0);
+        assertEquals("net/neoforged/neoforge/registries/GameData.vanillaSnapshot()V", at.values.get(3));
+    }
+
+    @Test
     void failHardLocalCaptureBecomesFailSoft() {
         ClassNode n = mixin("m/SkelMixin", "net/minecraft/world/entity/monster/AbstractSkeleton");
         MethodNode m = new MethodNode(ACC_PRIVATE, "handler", "()V", null, null);

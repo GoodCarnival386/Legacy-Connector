@@ -1217,9 +1217,12 @@ final class Mixin1201 {
 
     /**
      * An @At target: {@code Lowner;name(desc)} like every member spec, or the unreferenced dev form {@code pkg/Owner.name(desc)}. In the second form a Forge
-     * owner moves like Forge classes do ({@code net/minecraftforge/registries/GameData} to NeoForge's package), then the member rules apply.
+     * owner moves like Forge classes do ({@code net/minecraftforge/registries/GameData} to NeoForge's package), then the member rules apply. Mixin drops all
+     * whitespace of a member spec before parsing it, and mods rely on that ({@code "net/minecraftforge/registries/GameData. vanillaSnapshot()V"}, AE2's
+     * early start-up hook): the spec is read the same way, else the owner kept the Forge package and the injection silently matched nothing.
      */
-    private static String mapAtTarget(String spec, Ctx ctx) {
+    static String mapAtTarget(String spec, Ctx ctx) {
+        if (spec.chars().anyMatch(Character::isWhitespace)) spec = spec.replaceAll("\\s", "");
         Matcher d = DOTTED_TARGET.matcher(spec);
         if (!d.matches()) return mapMember(spec, ctx);
         String owner = d.group(1);
