@@ -515,6 +515,44 @@ def wait_or_fatal(p, log, timeout, grace=10, stop_early=False):
 NATIVE_IDS = {}
 
 
+NATIVE_PKGS = {}
+
+
+def native_packages(j):
+    """Class packages (slash form) of a native 1.21.1 jar, cached."""
+    if j not in NATIVE_PKGS:
+        pk = set()
+        try:
+            with zipfile.ZipFile(j) as z:
+                for n in z.namelist():
+                    if n.endswith(".class") and "/" in n and not n.startswith("META-INF/"):
+                        pk.add(n.rsplit("/", 1)[0])
+        except Exception:
+            pass
+        NATIVE_PKGS[j] = frozenset(pk)
+    return NATIVE_PKGS[j]
+
+
+def blamed_natives(trace, native_of):
+    """Pack jars whose native build a translated mod's failure points at: the error names a class of the native jar (a method or class of the
+    library's 1.21.1 API that differs from the 1.19.2 one the mod was written for), or the innermost exception was thrown inside the native mod
+    (TRANSFORMER/<native id>@ in its first frames). Such a library runs translated next to its translated dependents instead."""
+    if not trace:
+        return []
+    parts = trace.split(" | ")
+    last = max((i for i, t in enumerate(parts) if t.startswith("Caused by") or re.match(r"[\w.$]+(Exception|Error)\b", t)), default=0)
+    head = parts[last]
+    frames = [t for t in parts[last + 1:last + 4] if t.startswith("at ")]
+    names = {m.replace(".", "/") for m in re.findall(r"\b((?:[a-z_][\w]*[./]){2,}[A-Z][\w$]*)", head)}
+    pkgs = {n.rsplit("/", 1)[0] for n in names}
+    mods = set(re.findall(r"TRANSFORMER/([a-z0-9_]+)@", " ".join(frames)))
+    out = []
+    for q, nl in native_of.items():
+        if any(pkgs & native_packages(j) for j in nl) or any(mods & native_ids(j) for j in nl):
+            out.append(q)
+    return out
+
+
 def native_ids(j):
     """Mod ids of a native 1.21.1 jar (its neoforge.mods.toml), cached."""
     if j not in NATIVE_IDS:
@@ -975,6 +1013,11 @@ def main():
                 for q in hit:
                     demote[q] = cause
                     handled.add(mid)
+                if not hit:
+                    # a translated mod that broke on a native library's newer API: the library runs translated, the mod starts again
+                    for q in blamed_natives(trace_for(text, mid), native_of):
+                        demote[q] = "its API differs for translated %s: %s" % (mid, cause)
+                        handled.add(mid)
             for q, cause in demote.items():
                 del native_of[q]
                 pending_notes[q.name] = "native 1.21.1 build does not start in this pack (%s): runs translated" % " ".join(cause.split())[:200]
