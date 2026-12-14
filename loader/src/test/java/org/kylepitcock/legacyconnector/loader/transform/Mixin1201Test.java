@@ -495,6 +495,55 @@ class Mixin1201Test implements Opcodes {
         assertEquals(List.of(helper + "()" + rl, helper + "(" + rl + ")V"), calls);
     }
 
+    /**
+     * BYG's {@code WoodTypeAccess} (1.19.2): a constructor invoker that 1.21.1 lacks (stood in) beside a {@code register} invoker of a public static method
+     * 1.21.1 still has. Mixin rejects an accessor interface holding a plain static method ("is invalid"), so the register invoker calls the method
+     * directly, the interface leaves the config and both call sites go to their targets.
+     */
+    @Test
+    void remainingStaticInvokerOfAPublicMethodCallsItDirectly() {
+        String wood = "net/minecraft/world/level/block/state/properties/WoodType";
+        ClassNode n = mixin("m/mixin/WoodTypeAccess", wood);
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode create = new MethodNode(ACC_PUBLIC | ACC_STATIC, "m_create", "(Ljava/lang/String;)L" + wood + ";", null, null);
+        create.instructions.add(new org.objectweb.asm.tree.InsnNode(ACONST_NULL));
+        create.instructions.add(new org.objectweb.asm.tree.InsnNode(ARETURN));
+        create.invisibleAnnotations = new ArrayList<>(List.of(invoker("<init>")));
+        MethodNode register = new MethodNode(ACC_PUBLIC | ACC_STATIC, "m_invokeRegister", "(L" + wood + ";)L" + wood + ";", null, null);
+        register.instructions.add(new org.objectweb.asm.tree.InsnNode(ACONST_NULL));
+        register.instructions.add(new org.objectweb.asm.tree.InsnNode(ARETURN));
+        register.invisibleAnnotations = new ArrayList<>(List.of(invoker("register")));
+        n.methods.addAll(List.of(create, register));
+
+        ClassNode user = new ClassNode();
+        user.version = V17;
+        user.name = "m/Woods";
+        user.superName = "java/lang/Object";
+        MethodNode use = new MethodNode(ACC_PUBLIC | ACC_STATIC, "make", "()V", null, null);
+        use.instructions.add(new org.objectweb.asm.tree.LdcInsnNode("m:fir"));
+        use.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKESTATIC, "m/mixin/WoodTypeAccess", create.name, create.desc, true));
+        use.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKESTATIC, "m/mixin/WoodTypeAccess", register.name, register.desc, true));
+        use.instructions.add(new org.objectweb.asm.tree.InsnNode(POP));
+        use.instructions.add(new org.objectweb.asm.tree.InsnNode(RETURN));
+        user.methods.add(use);
+
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.19.2"), st);
+        Mixin1201.redirectStandIns(List.of(n, user), st);
+
+        assertEquals(Set.of("m/mixin/WoodTypeAccess"), st.droppedClasses);
+        assertTrue(register.invisibleAnnotations.isEmpty());
+        List<String> calls = new ArrayList<>();
+        for (var in : use.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) calls.add(mi.owner + "." + mi.name);
+        assertEquals(List.of("org/kylepitcock/legacyconnector/v1_19_2/migrate/Blocks1192.createWoodType", wood + ".register"), calls);
+    }
+
+    private static AnnotationNode invoker(String name) {
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Invoker;");
+        a.values = new ArrayList<>(List.of("value", name));
+        return a;
+    }
+
     private static AnnotationNode accessor(String field) {
         AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
         a.values = new ArrayList<>(List.of("value", field));

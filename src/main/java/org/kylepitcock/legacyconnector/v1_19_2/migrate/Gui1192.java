@@ -521,6 +521,15 @@ public final class Gui1192 {
         widget.setFocused(focused);
     }
 
+    /**
+     * {@code EditBox.setFocus(boolean)} as the row calls it: typed with the call's own receiver class, so verifying the caller compares equal names and
+     * loads nothing (an {@code AbstractWidget} parameter made the verifier load both client classes, and a common class holding such a call, a Quark
+     * module found by reflection, failed to link on a dedicated server).
+     */
+    public static void setFocus(net.minecraft.client.gui.components.EditBox box, boolean focused) {
+        box.setFocused(focused);
+    }
+
     /** {@code changeFocus(boolean)} of 1.19.2 widgets: toggled focus and answered whether the widget kept it (keyboard navigation is the screen's now). */
     public static boolean changeFocus(AbstractWidget widget, boolean forward) {
         if (!widget.active || !widget.visible) return false;

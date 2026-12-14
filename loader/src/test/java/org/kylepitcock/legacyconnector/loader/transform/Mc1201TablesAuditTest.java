@@ -95,6 +95,31 @@ class Mc1201TablesAuditTest {
         return hasMethod(owner, name, null, cm);
     }
 
+    /**
+     * A call row that moves an instance call of a client class to a static helper types the helper's receiver as the call's owner (or Object): with another
+     * client class there, verifying the caller has to load both to check the assignment, and a common class holding the call fails to link on a dedicated
+     * server (a Quark module with {@code EditBox.setFocus} as {@code Gui1192.setFocus(AbstractWidget, boolean)}).
+     */
+    @Test
+    void clientReceiverHelpersTakeTheCallOwner() throws IOException {
+        List<String> bad = new ArrayList<>();
+        for (ForwardStage stage : ForwardStage.ALL) {
+            try (InputStream in = stage.open("mc-calls.tsv")) {
+                if (in == null) continue;
+                for (String l : lines(in)) {
+                    String[] c = l.split("\t", -1);
+                    if (c.length < 6 || c[1].equals("<init>") || c[3].startsWith("=") || !c[5].startsWith("(")) continue;
+                    org.objectweb.asm.Type[] hp = org.objectweb.asm.Type.getArgumentTypes(c[5]);
+                    org.objectweb.asm.Type[] op = org.objectweb.asm.Type.getArgumentTypes(c[2]);
+                    if (hp.length != op.length + 1 || hp[0].getSort() != org.objectweb.asm.Type.OBJECT) continue;
+                    String receiver = hp[0].getInternalName();
+                    if (!receiver.equals(c[0]) && receiver.startsWith("net/minecraft/client/")) bad.add(stage + ": " + c[0] + "." + c[1] + c[2] + " -> " + receiver);
+                }
+            }
+        }
+        assertTrue(bad.isEmpty(), "helpers whose receiver is another client class: " + bad);
+    }
+
     @Test
     void classRowsPointAtClassesThatExist() throws IOException {
         List<String> bad = new ArrayList<>();

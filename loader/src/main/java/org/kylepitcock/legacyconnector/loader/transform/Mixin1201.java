@@ -160,6 +160,9 @@ final class Mixin1201 {
         if (targets.size() == 1) {
             boolean stoodIn = false;
             for (MethodNode m : node.methods) stoodIn |= standInRemovedStaticMember(m, targets.get(0), node.name, st, t);
+            // a plain static method left in an accessor interface makes Mixin reject the whole class ("is invalid", BYG's WoodTypeAccess: its constructor
+            // invoker stood in, its register invoker not): the other static invokers of public static methods 1.21.1 still has call them directly
+            if (stoodIn) for (MethodNode m : node.methods) directStaticInvoker(m, targets.get(0), node.name, st);
             // nothing left for Mixin to do in an interface that only held such accessors: leave it a plain interface (static helpers), out of the config
             if (stoodIn && node.methods.stream().allMatch(m -> (m.access & (org.objectweb.asm.Opcodes.ACC_ABSTRACT)) == 0 && !hasMixinAnnotation(m))) {
                 st.droppedClasses.add(node.name);
@@ -483,6 +486,41 @@ final class Mixin1201 {
             slot += t.getSize();
         }
         m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, helperOwner, rule.helperName(), m.desc, false));
+        m.instructions.add(new org.objectweb.asm.tree.InsnNode(Type.getReturnType(m.desc).getOpcode(org.objectweb.asm.Opcodes.IRETURN)));
+        m.maxStack = Math.max(slot, 2);
+        m.maxLocals = slot;
+        return true;
+    }
+
+    /**
+     * A static {@code @Invoker} of a method that 1.21.1 declares public and static on its target, rewritten to call it directly (what the generated invoker
+     * would do); for an interface whose other members {@link #standInRemovedStaticMember} replaced, so it can leave the config. False when it does not apply.
+     */
+    static boolean directStaticInvoker(MethodNode m, String target, String mixinClass, Stats st) {
+        if ((m.access & org.objectweb.asm.Opcodes.ACC_STATIC) == 0 || (m.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) != 0) return false;
+        List<AnnotationNode> owner = m.invisibleAnnotations;
+        AnnotationNode a = find(owner, "Lorg/spongepowered/asm/mixin/gen/Invoker;");
+        if (a == null) { owner = m.visibleAnnotations; a = find(owner, "Lorg/spongepowered/asm/mixin/gen/Invoker;"); }
+        if (a == null) return false;
+        String name = null;
+        if (a.values != null) for (int i = 0; i + 1 < a.values.size(); i += 2) if ("value".equals(a.values.get(i)) && a.values.get(i + 1) instanceof String v) name = v;
+        if (name == null) name = invokerTargetName(m.name);
+        if (name == null || name.startsWith("<")) return false;
+        if (!Boolean.TRUE.equals(McMembers1201.isStatic(target, name + m.desc))) return false;
+        McMembers1201.Members hidden = McMembers1201.hidden(target);
+        if (hidden != null && hidden.methods().contains(name + m.desc)) return false;   // private or package-private: only the generated invoker reaches it
+        owner.remove(a);
+        // the interface may leave the config: its callers go straight to the method ({@link #redirectStandIns})
+        st.standIns.put(mixinClass + "." + m.name + m.desc, target + "#" + name);
+        m.instructions.clear();
+        m.tryCatchBlocks.clear();
+        if (m.localVariables != null) m.localVariables.clear();
+        int slot = 0;
+        for (Type t : Type.getArgumentTypes(m.desc)) {
+            m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(t.getOpcode(org.objectweb.asm.Opcodes.ILOAD), slot));
+            slot += t.getSize();
+        }
+        m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, target, name, m.desc, false));
         m.instructions.add(new org.objectweb.asm.tree.InsnNode(Type.getReturnType(m.desc).getOpcode(org.objectweb.asm.Opcodes.IRETURN)));
         m.maxStack = Math.max(slot, 2);
         m.maxLocals = slot;
