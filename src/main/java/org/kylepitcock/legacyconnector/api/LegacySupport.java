@@ -76,7 +76,8 @@ public final class LegacySupport {
         ATTACK_SPEED("`LegacyItems.attackSpeed` (API 0.5)"),
         LEGACY_PLACEMENT("`LegacyBlocks.onLegacyPlace` (API 0.5)"),
         TRANSLATIONS("`LegacyTranslations.get` / `put` (API 0.5)"),
-        HANDLER_LISTING("`LegacyRecipes.whileListingHandlers` (API 0.5)");
+        HANDLER_LISTING("`LegacyRecipes.whileListingHandlers` (API 0.5)"),
+        MINECRAFT_CLASSES("`LegacyApi.minecraftClass` (API 0.5)");
 
         private final String label;
 
@@ -177,6 +178,7 @@ public final class LegacySupport {
         row(Feature.ATTACK_SPEED, w(), w(), w(), w(), noop("NaN"), noop("NaN"), na("modern items"));
         row(Feature.LEGACY_PLACEMENT, w("`World.setBlock`"), w("`World.setBlock`"), w("`World.setBlock`"), w("`World.setBlock`"), noop("false"), noop("false"),
                 na("modern placement"));
+        row(Feature.MINECRAFT_CLASSES, w("1.6.4 layer, then 1.7.10 names"), w("1.6.4 layer, then 1.7.10 names"), w("1.6.4 layer, then 1.7.10 names"), w(), w(), w(), w("Forge facades, else the modern class"));
         row(Feature.TRANSLATIONS, w(), w(), w(), w(), w(), w(), na("the mods' own lang files"));
         row(Feature.HANDLER_LISTING, w("NEI handlers"), w("NEI handlers"), w("NEI handlers"), w("NEI handlers"), w("NEI/JEI handlers bridged"), na("no NEI"),
                 na("native JEI/EMI plugins"));

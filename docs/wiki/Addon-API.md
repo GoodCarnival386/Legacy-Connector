@@ -306,6 +306,8 @@ Helpers for addon code that runs inside legacy mods' code paths (hooks called fr
 - `LegacyItems.attackSpeed(legacyItem)`: the attack speed the layer gives a legacy weapon, NaN for none.
 - `LegacyBlocks.onLegacyPlace(block, version, placement)`: what 1.7.10 code's `World.setBlock` places instead of a block (another state,
   or nothing when the handler did what the block stood for). Only that call; modern placement is untouched.
+- `LegacyApi.minecraftClass(version, name)`: a legacy Minecraft or Forge class as the layer hosts it (`net.minecraft.init.Blocks`, ...), for use
+  with `LegacyAccess`, so an addon never needs the layer's own classes.
 - `LegacyTranslations.get(lang, key)` / `put(lang, key, value)`: the translations the layer serves for legacy mods (registered from code,
   then the jars' bundled lang files), and adding one to them.
 - `LegacyRecipes.whileListingHandlers(scope)`: code around the one-time listing of legacy recipe handlers into JEI/EMI, for handlers that
@@ -314,12 +316,12 @@ Helpers for addon code that runs inside legacy mods' code paths (hooks called fr
 ## Class patches (loader API)
 
 Some changes cannot be made once a legacy mod runs: a fix inside one method of the mod's own class. For those an addon can hand the
-loader a **class patcher**, `org.kylepitcock.legacyconnector.loader.api.LegacyClassPatcher` (loader API 1.0, in the loader jar, not in
+loader a **class patcher**, `org.kylepitcock.legacyconnector.api.loader.LegacyClassPatcher` (loader API 1.0, in the loader jar, not in
 the addon API jar). Use it only for what the addon API above cannot express.
 
-- **How it is found.** Name the implementation in `META-INF/services/org.kylepitcock.legacyconnector.loader.api.LegacyClassPatcher` of a
+- **How it is found.** Name the implementation in `META-INF/services/org.kylepitcock.legacyconnector.api.loader.LegacyClassPatcher` of a
   jar directly in the `mods` folder (not a version subfolder). The loader runs before any mod, so it reads that jar on its own: the
-  patcher classes get a class loader whose parent is the loader's and may use only `loader.api`, ASM and the JDK (not Minecraft,
+  patcher classes get a class loader whose parent is the loader's and may use only `org.kylepitcock.legacyconnector.api.loader`, ASM and the JDK (not Minecraft,
   NeoForge or the addon's other classes). The jar is still loaded as an ordinary mod afterwards.
 - **What it does.** `configure(gameDirectory)` is called once per launch (read the addon's own config there). `targets(minecraftVersion)` names the classes (internal names) it changes in that version's legacy jars;
   `patch(node, minecraftVersion)` gets each such class as an ASM `ClassNode`, after the jar was remapped to the layer's names (Minecraft and
@@ -398,6 +400,7 @@ to rewrite this block).
 | `LegacyBlocks.onLegacyPlace` (API 0.5) | yes (`World.setBlock`) | yes (`World.setBlock`) | yes (`World.setBlock`) | yes (`World.setBlock`) | no-op (false) | no-op (false) | n.a. (modern placement) | yes (`World.setBlock`) | yes (`World.setBlock`) | no-op (false) |
 | `LegacyTranslations.get` / `put` (API 0.5) | yes | yes | yes | yes | yes | yes | n.a. (the mods' own lang files) | yes | yes | yes |
 | `LegacyRecipes.whileListingHandlers` (API 0.5) | yes (NEI handlers) | yes (NEI handlers) | yes (NEI handlers) | yes (NEI handlers) | yes (NEI/JEI handlers bridged) | n.a. (no NEI) | n.a. (native JEI/EMI plugins) | yes (NEI handlers) | yes (NEI handlers) | yes (NEI/JEI handlers bridged) |
+| `LegacyApi.minecraftClass` (API 0.5) | yes (1.6.4 layer, then 1.7.10 names) | yes (1.6.4 layer, then 1.7.10 names) | yes (1.6.4 layer, then 1.7.10 names) | yes | yes | yes | yes (Forge facades, else the modern class) | yes (1.6.4 layer, then 1.7.10 names) | yes | yes |
 
 <!-- support-matrix:end -->
 

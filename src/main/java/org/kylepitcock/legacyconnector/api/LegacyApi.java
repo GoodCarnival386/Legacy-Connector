@@ -79,6 +79,16 @@ public final class LegacyApi {
         return VersionLookup.ofNamespace(namespace);
     }
 
+    /**
+     * A legacy Minecraft or Forge class as the layer hosts it for mods of {@code version}, by the name legacy code uses
+     * ({@code net.minecraft.init.Blocks}, {@code net.minecraftforge.oredict.OreDictionary}, {@code org.lwjgl.opengl.GL11}); empty when the
+     * layer has no such class. Use it with {@link LegacyAccess} (static fields and methods) and {@link LegacyAccess#isInstance}. The 1.7.10 family
+     * (1.2.5 to 1.7.10) uses the 1.7.10 names; 1.11.2 the 1.12.2 names; for 1.20.1 the class is the modern one. API 0.5.
+     */
+    public static Optional<Class<?>> minecraftClass(LegacyVersion version, String className) {
+        return org.kylepitcock.legacyconnector.api.internal.HostedClasses.find(version, className);
+    }
+
     /** A class of a legacy mod by name (see {@link LegacyMod#classOf}); empty if the mod or the class does not exist. */
     public static Optional<Class<?>> classOf(String modId, String className) {
         return mod(modId).flatMap(m -> m.classOf(className));

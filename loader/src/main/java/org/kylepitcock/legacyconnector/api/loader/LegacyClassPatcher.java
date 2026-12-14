@@ -1,4 +1,4 @@
-package org.kylepitcock.legacyconnector.loader.api;
+package org.kylepitcock.legacyconnector.api.loader;
 
 import java.util.List;
 import java.util.Set;
@@ -9,7 +9,7 @@ import org.objectweb.asm.tree.ClassNode;
  * addon API cannot express: a fix or change inside one method of a legacy mod's own class. Prefer the addon API
  * ({@code org.kylepitcock.legacyconnector.api}) for everything else.
  *
- * <p><b>Found how.</b> Name the implementation in {@code META-INF/services/org.kylepitcock.legacyconnector.loader.api.LegacyClassPatcher} of a
+ * <p><b>Found how.</b> Name the implementation in {@code META-INF/services/org.kylepitcock.legacyconnector.api.loader.LegacyClassPatcher} of a
  * jar in the {@code mods} folder itself (not a version subfolder). Legacy Connector's loader runs before any mod, so the jar is read by the
  * loader on its own: its patcher classes are loaded in a class loader of their own whose parent is the loader's, and may use only this
  * package, ASM and the JDK (not Minecraft, NeoForge or the addon's other classes). The same jar is still loaded as an ordinary mod

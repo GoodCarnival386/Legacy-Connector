@@ -19,7 +19,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 import java.util.zip.ZipFile;
-import org.kylepitcock.legacyconnector.loader.api.LegacyClassPatcher;
+import org.kylepitcock.legacyconnector.api.loader.LegacyClassPatcher;
 import org.objectweb.asm.tree.ClassNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

@@ -43,7 +43,7 @@ class AddonClassPatchersTest {
 
             import java.util.List;
             import java.util.Set;
-            import org.kylepitcock.legacyconnector.loader.api.LegacyClassPatcher;
+            import org.kylepitcock.legacyconnector.api.loader.LegacyClassPatcher;
             import org.objectweb.asm.Opcodes;
             import org.objectweb.asm.tree.ClassNode;
             import org.objectweb.asm.tree.FieldNode;
