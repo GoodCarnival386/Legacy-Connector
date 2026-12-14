@@ -886,6 +886,16 @@ public final class MiscCompat {
         }
     }
 
+    /**
+     * {@code BlockEntityType.Builder.build(type)} in a legacy mod: the type before 1.21 had no registry holder, so a mod could build one it never
+     * registered (AE2 add-ons build one per crafting block, only for its factory). The type is noted, so an unregistered one is dropped before the
+     * registry freezes instead of failing it ("Some intrusive holders were not registered").
+     */
+    public static net.minecraft.world.level.block.entity.BlockEntityType<?> buildBlockEntityType(
+            net.minecraft.world.level.block.entity.BlockEntityType.Builder<?> builder, com.mojang.datafixers.types.Type<?> type) {
+        return org.kylepitcock.legacyconnector.core.registry.LegacyRegistrar.legacyBuilt(builder.build(type));
+    }
+
     /** {@code SwordItem.getDamage()}: the attack damage the sword was built with, kept as its main hand attack damage modifier in 1.21.1. */
     public static float swordDamage(net.minecraft.world.item.SwordItem sword) {
         return attackDamage(sword);
