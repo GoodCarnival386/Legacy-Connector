@@ -32,6 +32,14 @@ Switch: `versions.minecraft1192` (default `true`; [Configuration](Configuration.
 - SRG names: `SrgMojangTable.loadChain("1.19.2")` overlays the 1.19.2 SRG to Mojang table under the 1.20.1 one (an id 1.20.1 still has gets its
   1.20.1 name; ids only 1.19.2 has keep their 1.19.2 name, which the stage C rows then carry). The 1.19.2 table is generated at build time
   (`:loader:genSrgMojang1192`, from MCPConfig and the Mojang mappings), shipped in the loader jar like the 1.20.1 one, and never committed.
+- An SRG id does not always stay with its member. Of the 52,905 ids both tables have, 1,061 have a different name in 1.20.1, and only 40 of
+  those are renames of the same member (same owner and descriptor: `Direction.fromNormal` -> `fromDelta`). MCPConfig handed the other ids to
+  other members: `ArmorMaterial.getDurabilityForSlot` -> `getDefenseForType`, `renderHeader` and `renderDecorations` swapped, `OverworldBiomes.jungle()`
+  -> `darkForest(...)`, and 982 renumbered lambdas. Those ids keep their 1.19.2 name: `:loader:genSrgIdentityChanges1192` (`SrgIdentityChanges`,
+  from both versions' MCPConfig and Mojang mappings) writes them to `srg-identity-changes.tsv` next to the 1.19.2 table, and `loadChain` puts the
+  1.19.2 name back for each. Before this, a 1.19.2 armor material's durability method was read as a defence method and the stage C bridges, written
+  against 1.19.2 names, never matched (Ars Nouveau failed on `getDurabilityForType`). Stage rows are written against 1.19.2 names, except for the
+  40 renamed members, which arrive under their 1.20.1 name.
 - `Forge1201Transformer` reads the jar's source version (`sourceOf`) and uses `Mc1201Tables.forSource("1.19.2")` (C and D composed: calls, fields
   and lambdas of C win over D's for the same key; class and member renames are composed a -> b -> c), `ForgeApiRewrites1201.table("1.19.2")` and
   `forgeMembers("1.19.2")` (Forge 43 to 47 renames, then 47 to NeoForge). The engine is the 1.20.1 one (`Mc1201Migration`); rows are keyed by the

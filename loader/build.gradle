@@ -493,14 +493,32 @@ def srgMojangTables = { String ver, String shortVer, org.gradle.api.artifacts.Co
             report.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(manifest)) + System.lineSeparator(), 'UTF-8')
         }
     }
+    // the ids MCPConfig handed to another member in 1.20.1: they keep this version's name (SrgMojangTable.loadChain, SrgIdentityChanges)
+    def identity = tasks.register("genSrgIdentityChanges${shortVer}", JavaExec) {
+        dependsOn verify, verifySrgMojangInputs1201, tasks.named('classes')
+        inputs.file(joined)
+        inputs.file(mojangFile)
+        inputs.file(joinedTsrg1201)
+        inputs.file(mojang1201)
+        def out = outDir.map { it.file("legacyconnector/mappings/${ver}/srg-identity-changes.tsv") }
+        outputs.file(out)
+        classpath = sourceSets.main.output
+        mainClass = 'org.kylepitcock.legacyconnector.loader.mapping.SrgIdentityChanges'
+        argumentProviders.add({ [joined.get().asFile.absolutePath, mojangFile.get().asFile.absolutePath, joinedTsrg1201.get().asFile.absolutePath,
+                                 mojang1201.get().asFile.absolutePath, out.get().asFile.absolutePath] } as CommandLineArgumentProvider)
+    }
+    gen.configure { finalizedBy identity }
     return gen
 }
 def gen1192 = srgMojangTables('1.19.2', '1192', configurations.mcpconfig1192,
         'https://piston-data.mojang.com/v1/objects/8e8c9be5dc27802caba47053d4fdea328f7f89bd/client.txt', '8e8c9be5dc27802caba47053d4fdea328f7f89bd')
 def srgMojangDir1192 = layout.buildDirectory.dir('generated/srg-mojang-1192')
 // only the table goes into the jar (the generator also writes an empty class list next to it for tsrg2 versions: nothing else is packed)
-tasks.named('jar') { dependsOn gen1192; from(srgMojangDir1192) { include 'legacyconnector/mappings/1.19.2/srg-mojang.tsv' } }
-sourceSets.main.runtimeClasspath += files(srgMojangDir1192).builtBy(gen1192)
+tasks.named('jar') {
+    dependsOn gen1192, 'genSrgIdentityChanges1192'
+    from(srgMojangDir1192) { include 'legacyconnector/mappings/1.19.2/srg-mojang.tsv', 'legacyconnector/mappings/1.19.2/srg-identity-changes.tsv' }
+}
+sourceSets.main.runtimeClasspath += files(srgMojangDir1192).builtBy(gen1192, 'genSrgIdentityChanges1192')
 // EXPERIMENTAL scoping tables of 1.18.2 (Forge 40) and 1.16.5 (Forge 36), same opt-in rule:
 // ./gradlew :loader:genSrgMojang1182 -Pexperimental.mc1182=true ; ./gradlew :loader:genSrgMojang1165 -Pexperimental.mc1165=true
 // 1.16.5 has a tsrg1 joined file, func_/field_ ids and MCP class names: the MCP -> Mojang class rows also land in mc-classes.tsv next to the table.
@@ -940,7 +958,7 @@ tasks.withType(JavaCompile).configureEach {
 
 test {
     useJUnitPlatform()
-    dependsOn genBetaMappings, recordSrgMojangProvenance1201, auditIntermediaryBridge1201To1211, auditSrgObfuscatedBridge1201, auditSrgIntermediaryBridge1201To1211, gen1192
+    dependsOn genBetaMappings, recordSrgMojangProvenance1201, auditIntermediaryBridge1201To1211, auditSrgObfuscatedBridge1201, auditSrgIntermediaryBridge1201To1211, gen1192, 'genSrgIdentityChanges1192'
     classpath += files(betaMappingsDir, srgMojangDir, srgMojangDir1192)
 }
 

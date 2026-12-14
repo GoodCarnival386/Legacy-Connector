@@ -518,7 +518,7 @@ def registerGap = { String taskName, String mcVersion, String srgTask, String sr
     // gson (the provenance watermark of the transformer) and the fancy mod loader's annotations are compileOnly in the loader
     classpath = configurations.loaderTools
     // 1.19.2 jars (recognised per jar, or gap.source=1.19.2) read legacyconnector/mappings/1.19.2/srg-mojang.tsv as a resource (SrgMojangTable.loadChain)
-    dependsOn ':loader:genSrgMojang1192'
+    dependsOn ':loader:genSrgMojang1192', ':loader:genSrgIdentityChanges1192'
     classpath += files(project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1192'))
     systemProperty 'gap.mc', mcVersion
     if (project.findProperty('gap.source')) systemProperty 'gap.source', project.findProperty('gap.source').toString() // offline chain experiment: 1.19.2 jars run stage C then D

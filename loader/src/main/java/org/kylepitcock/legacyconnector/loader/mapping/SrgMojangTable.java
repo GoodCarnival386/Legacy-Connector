@@ -130,8 +130,11 @@ public final class SrgMojangTable {
 
     /**
      * The SRG to Mojang table for a jar of {@code sourceVersion} that goes through the stage chain: the table of each stage's source version, later stages
-     * winning (SRG ids are stable across versions, so an id that 1.20.1 still has gets its 1.20.1 name; ids only the older game has keep their older name,
-     * which the stages' class and member rows then carry forward). 1.20.1 is the plain {@link #load()}.
+     * winning for an id that still stands for the same member (a member Mojang renamed gets its 1.20.1 name directly); ids only the older game has keep
+     * their older name, which the stages' class and member rows then carry forward. MCPConfig did not always keep an id with its member: an id that 1.20.1
+     * gave to another member ({@link SrgIdentityChanges}, listed next to the version's table) keeps the older name too, or the jar would name another
+     * method ({@code getDurabilityForSlot} read as {@code getDefenseForType}) and the stage rows, written against the older names, would miss it.
+     * 1.20.1 is the plain {@link #load()}.
      */
     public static synchronized Map<String, String> loadChain(String sourceVersion) {
         var chain = org.kylepitcock.legacyconnector.loader.transform.ForwardStage.chainFrom(sourceVersion);
@@ -139,8 +142,33 @@ public final class SrgMojangTable {
         return CHAINS.computeIfAbsent(sourceVersion, v -> {
             Map<String, String> merged = new HashMap<>(100_000);
             for (var s : chain) merged.putAll(s.source().equals("1.20.1") ? load() : loadVersion(s.source()));
+            // the jar's own version last: each list compares with 1.20.1, so the name the jar was built with is the one its first stage's rows expect
+            for (int i = chain.size() - 1; i >= 0; i--) {
+                String source = chain.get(i).source();
+                if (source.equals("1.20.1")) continue;
+                Map<String, String> older = loadVersion(source);
+                for (String id : identityChanges(source)) {
+                    String name = older.get(id);
+                    if (name != null) merged.put(id, name);
+                }
+            }
             return Collections.unmodifiableMap(merged);
         });
+    }
+
+    /** The ids of {@code version} whose member 1.20.1 gave its id to another member ({@link SrgIdentityChanges}); empty when the build has no list. */
+    static java.util.Set<String> identityChanges(String version) {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        String resource = "legacyconnector/mappings/" + version + "/srg-identity-changes.tsv";
+        try (InputStream in = SrgMojangTable.class.getClassLoader().getResourceAsStream(resource)) {
+            if (in != null) {
+                BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+                for (String line; (line = reader.readLine()) != null;) if (!line.isBlank()) out.add(line.trim());
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException("cannot read " + resource, e);
+        }
+        return out;
     }
 
     private static Map<String, String> loadVersion(String version) {

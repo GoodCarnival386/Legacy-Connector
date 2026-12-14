@@ -540,6 +540,11 @@ public final class Gui1192 {
         return org.kylepitcock.legacyconnector.v1_20_1.migrate.MiddleClientCompat.renderLeftAligned(label, graphics(ps), x, y, lineHeight, color);
     }
 
+    /** {@code MultiLineLabel.renderLeftAlignedNoShadow(poseStack, x, y, lineHeight, color)}: the bottom of the text, as 1.19.2 returned it. */
+    public static int renderLeftAlignedNoShadow(MultiLineLabel label, PoseStack ps, int x, int y, int lineHeight, int color) {
+        return label.renderLeftAlignedNoShadow(graphics(ps), x, y, lineHeight, color);
+    }
+
     /** {@code InventoryScreen.renderEntityInInventory(x, y, scale, mouseX, mouseY, entity)} (1.19.2: the mouse offsets, before the rotation became explicit). */
     public static void renderEntityInInventory(int x, int y, int scale, float mouseX, float mouseY, LivingEntity entity) {
         org.kylepitcock.legacyconnector.v1_20_1.migrate.MiddleClientCompat.renderEntityInInventoryFollowsMouse(graphics(), x, y, scale, mouseX, mouseY, entity);
