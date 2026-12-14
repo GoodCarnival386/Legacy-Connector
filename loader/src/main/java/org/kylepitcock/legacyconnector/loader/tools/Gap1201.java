@@ -518,7 +518,7 @@ public final class Gap1201 {
                 if (res.softLinked > 0 && LoaderFlags.GAP_SOFTLIST.on()) res.notes.stream().filter(n -> n.startsWith("Soft link: ") && n.length() > 40).forEach(n -> System.out.println("  " + m.getFileName() + " " + n));
                 out.add(t);
                 try {   // the translation audit (docs/wiki/Diagnostics.md): next to the translated jar, read by tools/compat/probe.py
-                    var r = org.kylepitcock.legacyconnector.loader.transform.Audit1201.run(m, t, auditLiveness(), AUDIT_ALLOWLIST);
+                    var r = org.kylepitcock.legacyconnector.loader.transform.Audit1201.run(m, t, auditLiveness(), AUDIT_ALLOWLIST, org.kylepitcock.legacyconnector.loader.transform.Audit1201.sourceOf(lj));
                     Files.writeString(dir.resolve(m.getFileName() + ".audit.json"), r.json().toString(), java.nio.charset.StandardCharsets.UTF_8);
                 } catch (RuntimeException | IOException | LinkageError e) {
                     System.out.println("audit failed for " + m.getFileName() + ": " + e);
