@@ -518,6 +518,48 @@ def _toml_ids(z):
         return set()
 
 
+NATIVE_PKGS = {}
+
+
+def native_packages(j):
+    """Class packages (slash form) of a native 1.21.1 jar, cached."""
+    if j not in NATIVE_PKGS:
+        pk = set()
+        try:
+            with zipfile.ZipFile(j) as z:
+                for n in z.namelist():
+                    if n.endswith(".class") and "/" in n and not n.startswith("META-INF/"):
+                        pk.add(n.rsplit("/", 1)[0])
+        except Exception:
+            pass
+        NATIVE_PKGS[j] = frozenset(pk)
+    return NATIVE_PKGS[j]
+
+
+VANILLA_PREFIXES = ("net/minecraft/", "com/mojang/", "net/neoforged/", "java/", "javax/", "jdk/", "sun/", "org/kylepitcock/", "legacyconnector/")
+
+
+def blamed_natives(trace, native_of):
+    """Pack jars whose native build a translated mod's failure points at: the error names a class of the native jar (a method or class of the
+    library's 1.21.1 API that differs from the 1.19.2 one the mod was written for), or the innermost exception was thrown inside the native mod
+    (TRANSFORMER/<native id>@ in its first frames). Such a library runs translated next to its translated dependents instead."""
+    if not trace:
+        return []
+    parts = trace.split(" | ")
+    last = max((i for i, t in enumerate(parts) if t.startswith("Caused by") or re.match(r"[\w.$]+(Exception|Error)\b", t)), default=0)
+    head = parts[last]
+    frames = [t for t in parts[last + 1:last + 4] if t.startswith("at ")]
+    names = {m.replace(".", "/") for m in re.findall(r"\b((?:[a-z_][\w]*[./]){2,}[A-Z][\w$]*)", head)}
+    pkgs = {n.rsplit("/", 1)[0] for n in names if not n.startswith(VANILLA_PREFIXES)}
+    mods = set(re.findall(r"TRANSFORMER/([a-z0-9_]+)@", " ".join(frames)))
+    out = []
+    for q, nl in native_of.items():
+        own = nl[:1]   # the library's own build, not the dependencies it brings (a library that needs Architectury is not to blame for it)
+        if any(pkgs & native_packages(j) for j in own) or any(mods & native_ids(j) for j in own):
+            out.append(q)
+    return out
+
+
 def native_ids(j):
     """Mod ids of a native 1.21.1 jar (its neoforge.mods.toml and those of its jar-in-jar mods: Create 6 ships Flywheel and Ponder inside), cached."""
     if j not in NATIVE_IDS:
@@ -961,9 +1003,11 @@ def main():
     resfile = out / "results.json"
     results = json.loads(resfile.read_text()) if resfile.exists() else {}
 
+    no_lib = set()   # libraries.tsv ids whose native build broke a translated dependent (the fallback): the set's own jar runs translated
+
     def add_native(d, natives):
-        """The native build of library d and, through its own required libraries, theirs; False when d has none."""
-        nj = native_jar(libs.get(d) or LANG_NATIVES[d], ndir) if (d in libs or d in LANG_NATIVES) else None
+        """The native build of library d and, through its own required libraries, theirs; False when d has none (or it fell back to translated)."""
+        nj = native_jar(libs.get(d) or LANG_NATIVES[d], ndir) if (d in libs or d in LANG_NATIVES) and d not in no_lib else None
         if not nj:
             return False
         if nj not in natives:
@@ -1164,6 +1208,46 @@ def main():
                 live = []
                 break
             ph = phase_of(text)
+            # a native build that this pack cannot start (it needs a newer version of a mod that runs translated here, or a dependency Modrinth does not
+            # list): its pack jar runs translated from now on, as a seed of its own (a player keeps the pack's jar when the 1.21.1 build does not fit)
+            demote, handled, lib_nat = {}, set(), None
+            for mid, cause in failed.items():
+                if mid.startswith("jar:"):
+                    continue
+                hit = [q for q, nl in native_of.items() if mid in native_ids(nl[0])] or [q for q, nl in native_of.items() if any(mid in native_ids(j) for j in nl)]
+                for q in hit:
+                    demote[q] = cause
+                    handled.add(mid)
+                if not hit:
+                    # a translated mod that broke on a native library's newer API: the library runs translated, the mod starts again
+                    tr = trace_for(text, mid)
+                    for q in blamed_natives(tr, native_of):
+                        demote[q] = "its API differs for translated %s: %s" % (mid, cause)
+                        handled.add(mid)
+                    # the same for a libraries.tsv library the set carries as a jar of its own (Balm, Architectury of a 1.19.2 pack)
+                    if lib_nat is None:
+                        # only the library builds this set already uses (on disk): blaming never downloads anything
+                        # (by mod id: a build is stored under its slug or its project id)
+                        lib_nat, on_disk = {}, sorted(ndir.glob("*.jar"))
+                        for d in set(libs) | set(LANG_NATIVES):
+                            if d in by_id and d not in no_lib:
+                                own = [j for j in on_disk if d in native_ids(j)]
+                                if own:
+                                    lib_nat[d] = own[-1:]
+                    # the library's own native build failed (its trace runs in that jar): the set's jar runs translated as well
+                    own_fail = [mid] if mid in lib_nat and mid not in no_lib and any(j.name in tr for j in lib_nat[mid]) else []
+                    for d in own_fail + [d for d in blamed_natives(tr, {d: v for d, v in lib_nat.items() if d not in no_lib}) if d not in own_fail]:
+                        no_lib.add(d)
+                        handled.add(mid)
+                        demote.setdefault(by_id[d], "its API differs for translated %s: %s" % (mid, cause))
+            for q, cause in demote.items():
+                native_of.pop(q, None)
+                pending_notes[q.name] = "native 1.21.1 build does not start in this pack (%s): runs translated" % " ".join(cause.split())[:200]
+                print("    native build of %s rejected (%s): runs translated" % (q.name, " ".join(cause.split())[:100]), flush=True)
+            if demote:
+                live = live + [q for q in demote if q not in live]
+                for s2 in live:
+                    info[s2] = closure(s2)
             newdrop = set()
             by_name = {p.name: p for p in by_id.values()}
             for mid, cause in failed.items():
