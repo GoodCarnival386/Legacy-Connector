@@ -1028,10 +1028,11 @@ def main():
                     # the same for a libraries.tsv library the set carries as a jar of its own (Balm, Architectury of a 1.19.2 pack)
                     if lib_nat is None:
                         # only the library builds this set already uses (on disk): blaming never downloads anything
-                        lib_nat = {}
+                        # (by mod id: a build is stored under its slug or its project id)
+                        lib_nat, on_disk = {}, sorted(ndir.glob("*.jar"))
                         for d in set(libs) | set(LANG_NATIVES):
                             if d in by_id and d not in no_lib:
-                                own = sorted(ndir.glob((libs.get(d) or LANG_NATIVES[d]) + "__*.jar"))
+                                own = [j for j in on_disk if d in native_ids(j)]
                                 if own:
                                     lib_nat[d] = own[-1:]
                     for d in blamed_natives(tr, {d: v for d, v in lib_nat.items() if d not in no_lib}):
