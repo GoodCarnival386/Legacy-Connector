@@ -860,12 +860,16 @@ public final class Mc1201Migration {
                 redirectHandles(d, h, t, c);
             } else if (in instanceof FieldInsnNode f && f.getOpcode() == Opcodes.GETFIELD && f.owner.equals("net/minecraft/client/Minecraft")
                     && (f.name.equals("gui") || f.name.equals("f_91065_")) && f.getNext() instanceof TypeInsnNode cast && cast.getOpcode() == Opcodes.CHECKCAST
-                    && cast.desc.endsWith("/gui/overlay/ForgeGui")) {
+                    && (cast.desc.endsWith("/gui/overlay/ForgeGui") || cast.desc.equals(FORGE_INGAME_GUI_1182))) {
                 // Forge 1.20.1's Minecraft.gui IS a ForgeGui and mods cast it ((ForgeGui) mc.gui, for leftHeight or shouldDrawSurvivalElements); the plain Gui of 1.21.1
-                // is not one: the layer's ForgeGui (a Gui of its own, the instance overlays receive) stands in, the cast stays
+                // is not one: the layer's ForgeGui (a Gui of its own, the instance overlays receive) stands in, the cast stays. Forge 1.18.2's ForgeIngameGui likewise.
                 m.instructions.insertBefore(f, new org.objectweb.asm.tree.InsnNode(Opcodes.POP));
-                m.instructions.set(f, new MethodInsnNode(Opcodes.INVOKESTATIC, "legacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/ForgeGui", "mcc$instance",
-                        "()Llegacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/ForgeGui;", false));
+                if (cast.desc.equals(FORGE_INGAME_GUI_1182)) {
+                    m.instructions.set(f, new MethodInsnNode(Opcodes.INVOKESTATIC, FORGE_INGAME_GUI_1182, "instance", "()L" + FORGE_INGAME_GUI_1182 + ";", false));
+                } else {
+                    m.instructions.set(f, new MethodInsnNode(Opcodes.INVOKESTATIC, "legacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/ForgeGui", "mcc$instance",
+                            "()Llegacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/ForgeGui;", false));
+                }
                 c.fields++;
             } else if (in instanceof FieldInsnNode f && f.getOpcode() == Opcodes.GETFIELD
                     && f.name.equals("entityData") && f.desc.equals("Lnet/minecraft/network/syncher/SynchedEntityData;")
@@ -1198,6 +1202,8 @@ public final class Mc1201Migration {
     }
 
     private static final String SUPER_CALLS = Mc1201Tables.HELPER_PACKAGE + "SuperCalls";
+    /** Forge 1.18.2's ForgeIngameGui as forward stage B renames it (the instance overlays receive). */
+    private static final String FORGE_INGAME_GUI_1182 = "org/kylepitcock/legacyconnector/v1_18_2/client/gui/ForgeIngameGui1182";
 
     /** {@link #redirect}, with a super call of a bridged method marked around the helper call (see {@code SuperCalls}). */
     private static boolean redirectMarked(MethodNode m, MethodInsnNode call, Mc1201Hierarchy h, Mc1201Tables t, ClassNode caller) {
@@ -1622,7 +1628,7 @@ public final class Mc1201Migration {
      */
     private static void viaInterface(ClassNode node, MethodNode old, Bridge b) {
         String[] parts = b.ret().split(":");
-        String itf = Mc1201Tables.HELPER_PACKAGE + parts[parts.length - 1];
+        String itf = helperClass(parts[parts.length - 1]);
         if (!node.interfaces.contains(itf)) node.interfaces.add(itf);
         old.access = old.access & ~(Opcodes.ACC_PROTECTED | Opcodes.ACC_PRIVATE) | Opcodes.ACC_PUBLIC;
         if (parts[0].equals("mark") || declared(node, b.newName(), b.newDesc()) != null) return;   // the helper asks for every interface of the class
@@ -1638,12 +1644,17 @@ public final class Mc1201Migration {
             slot += a.getSize();
         }
         int dot = parts[1].lastIndexOf('.');
-        out.visitMethodInsn(Opcodes.INVOKESTATIC, Mc1201Tables.HELPER_PACKAGE + parts[1].substring(0, dot), parts[1].substring(dot + 1),
+        out.visitMethodInsn(Opcodes.INVOKESTATIC, helperClass(parts[1].substring(0, dot)), parts[1].substring(dot + 1),
                 desc.append(')').append(Type.getReturnType(b.newDesc()).getDescriptor()).toString(), false);
         out.visitInsn(Type.getReturnType(b.newDesc()).getOpcode(Opcodes.IRETURN));
         out.maxStack = Math.max(slot, 2);
         out.maxLocals = slot;
         node.methods.add(out);
+    }
+
+    /** A helper or interface name of a table: a bare name is in the 1.20.1 helper package, a name with '/' is a full internal name (a later stage's own package). */
+    private static String helperClass(String name) {
+        return name.contains("/") ? name : Mc1201Tables.HELPER_PACKAGE + name;
     }
 
     /** A marked super call passing through this bridge goes on to the superclass instead of back into the old method. */

@@ -1,0 +1,82 @@
+# 1.18.2 -> 1.19.2 (forward stage B). Same columns as forward/1.20.1/mc-calls.tsv; owners and descriptors in the names after every class rename of the chain
+# (the stand-ins of org/kylepitcock/legacyconnector/v1_18_2/migrate included); helpers live in that package.
+# owner TAB name TAB descriptor TAB helper class TAB helper method [TAB helper descriptor]
+
+# chat: Component.getContents() answered the literal text; sendMessage(Component, UUID) became sendSystemMessage(Component)
+net/minecraft/network/chat/Component	getContents	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Chat1182	contents	(Lnet/minecraft/network/chat/Component;)Ljava/lang/String;
+net/minecraft/commands/CommandSource	sendMessage	(Lnet/minecraft/network/chat/Component;Ljava/util/UUID;)V	=pop	sendSystemMessage	(Lnet/minecraft/network/chat/Component;)V
+net/minecraft/world/entity/Entity	sendMessage	(Lnet/minecraft/network/chat/Component;Ljava/util/UUID;)V	=pop	sendSystemMessage	(Lnet/minecraft/network/chat/Component;)V
+net/minecraft/server/level/ServerPlayer	sendMessage	(Lnet/minecraft/network/chat/Component;Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyChatType1182;Ljava/util/UUID;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Chat1182	sendMessage
+net/minecraft/server/players/PlayerList	broadcastMessage	(Lnet/minecraft/network/chat/Component;Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyChatType1182;Ljava/util/UUID;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Chat1182	broadcastMessage
+
+# registry entries: IForgeRegistryEntry is Object (forge-classes.tsv), so its methods are rows on Object and reach every receiver (Block, Item,
+# RecipeSerializer, a mod's ForgeRegistryEntry subclass) unless the mod's class declares the method itself
+net/minecraft/resources/ResourceKey	getRegistryName	()Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryNames1182	keyRegistryName	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/resources/ResourceLocation;
+java/lang/Object	getRegistryName	()Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryNames1182	getRegistryName	(Ljava/lang/Object;)Lnet/minecraft/resources/ResourceLocation;
+java/lang/Object	setRegistryName	(Lnet/minecraft/resources/ResourceLocation;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryNames1182	setRegistryName	(Ljava/lang/Object;Lnet/minecraft/resources/ResourceLocation;)Ljava/lang/Object;
+java/lang/Object	setRegistryName	(Ljava/lang/String;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryNames1182	setRegistryName	(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;
+java/lang/Object	setRegistryName	(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryNames1182	setRegistryName	(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/Object;
+java/lang/Object	getRegistryType	()Ljava/lang/Class;	org/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryNames1182	getRegistryType	(Ljava/lang/Object;)Ljava/lang/Class;
+# a runtime stand-in the hierarchy cannot walk up to Object (the 1.20.1 layer's enchantment class)
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment	getRegistryName	()Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryNames1182	getRegistryName	(Ljava/lang/Object;)Lnet/minecraft/resources/ResourceLocation;
+
+# resources: 1.19 made Resource a record (nothing to close), listResources a map filtered by location, hasResource an Optional
+net/minecraft/server/packs/resources/Resource	close	()V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Resources1182	close	(Lnet/minecraft/server/packs/resources/Resource;)V
+net/minecraft/server/packs/resources/ResourceManager	listResources	(Ljava/lang/String;Ljava/util/function/Predicate;)Ljava/util/Collection;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Resources1182	listResources	(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/lang/String;Ljava/util/function/Predicate;)Ljava/util/Collection;
+net/minecraft/server/packs/resources/ResourceManager	hasResource	(Lnet/minecraft/resources/ResourceLocation;)Z	org/kylepitcock/legacyconnector/v1_18_2/migrate/Resources1182	hasResource	(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/resources/ResourceLocation;)Z
+
+# drawing: 1.18.2's bufferBuilder.end() closed the buffer and BufferUploader.end(bufferBuilder) drew it (Render1182)
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	end	()V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182	end	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)V
+com/mojang/blaze3d/vertex/BufferUploader	end	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182	upload	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)V
+
+# model data (ModelData1182): the old map was mutable and had public constructors
+net/neoforged/neoforge/client/model/data/ModelData	<init>	()V	org/kylepitcock/legacyconnector/v1_18_2/migrate/ModelData1182	newMap	()Lnet/neoforged/neoforge/client/model/data/ModelData;
+net/neoforged/neoforge/client/model/data/ModelData$Builder	<init>	()V	org/kylepitcock/legacyconnector/v1_18_2/migrate/ModelData1182	newBuilder	()Lnet/neoforged/neoforge/client/model/data/ModelData$Builder;
+net/neoforged/neoforge/client/model/data/ModelData	setData	(Lnet/neoforged/neoforge/client/model/data/ModelProperty;Ljava/lang/Object;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_18_2/migrate/ModelData1182	setData	(Lnet/neoforged/neoforge/client/model/data/ModelData;Lnet/neoforged/neoforge/client/model/data/ModelProperty;Ljava/lang/Object;)Ljava/lang/Object;
+net/neoforged/neoforge/client/model/data/ModelData$Builder	withProperty	(Lnet/neoforged/neoforge/client/model/data/ModelProperty;)Lnet/neoforged/neoforge/client/model/data/ModelData$Builder;	org/kylepitcock/legacyconnector/v1_18_2/migrate/ModelData1182	withProperty	(Lnet/neoforged/neoforge/client/model/data/ModelData$Builder;Lnet/neoforged/neoforge/client/model/data/ModelProperty;)Lnet/neoforged/neoforge/client/model/data/ModelData$Builder;
+
+# render layers (Render1182): Forge 40's thread-local layer and the four-argument getQuads
+net/neoforged/neoforge/client/ClientHooks	setRenderType	(Lnet/minecraft/client/renderer/RenderType;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182	setLayer	-
+net/minecraft/client/resources/model/BakedModel	getQuads	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;Ljava/util/Random;Lnet/neoforged/neoforge/client/model/data/ModelData;)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182	getQuads	(Lnet/minecraft/client/resources/model/BakedModel;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;Ljava/util/Random;Lnet/neoforged/neoforge/client/model/data/ModelData;)Ljava/util/List;
+net/minecraft/client/renderer/ItemBlockRenderTypes	canRenderInLayer	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/client/renderer/RenderType;)Z	org/kylepitcock/legacyconnector/v1_18_2/migrate/Calls1182	canRenderInLayer	-
+net/minecraft/client/renderer/ItemBlockRenderTypes	canRenderInLayer	(Lnet/minecraft/world/level/material/FluidState;Lnet/minecraft/client/renderer/RenderType;)Z	org/kylepitcock/legacyconnector/v1_18_2/migrate/Calls1182	canRenderInLayer	-
+
+# calls 1.18.2 shares with 1.19.2 that changed by 1.21.1 (Calls1182)
+net/minecraft/client/renderer/entity/ItemRenderer	renderStatic	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;IILcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Calls1182	renderStatic	(Lnet/minecraft/client/renderer/entity/ItemRenderer;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;IILcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V
+net/minecraft/client/gui/Font	drawInBatch	(Ljava/lang/String;FFIZLorg/joml/Matrix4f;Lnet/minecraft/client/renderer/MultiBufferSource;ZII)I	org/kylepitcock/legacyconnector/v1_18_2/migrate/Calls1182	drawInBatch	(Lnet/minecraft/client/gui/Font;Ljava/lang/String;FFIZLorg/joml/Matrix4f;Lnet/minecraft/client/renderer/MultiBufferSource;ZII)I
+net/minecraft/client/gui/Font	drawInBatch	(Lnet/minecraft/network/chat/Component;FFIZLorg/joml/Matrix4f;Lnet/minecraft/client/renderer/MultiBufferSource;ZII)I	org/kylepitcock/legacyconnector/v1_18_2/migrate/Calls1182	drawInBatch	(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;FFIZLorg/joml/Matrix4f;Lnet/minecraft/client/renderer/MultiBufferSource;ZII)I
+net/minecraft/client/gui/Font	drawInBatch	(Lnet/minecraft/util/FormattedCharSequence;FFIZLorg/joml/Matrix4f;Lnet/minecraft/client/renderer/MultiBufferSource;ZII)I	org/kylepitcock/legacyconnector/v1_18_2/migrate/Calls1182	drawInBatch	(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;FFIZLorg/joml/Matrix4f;Lnet/minecraft/client/renderer/MultiBufferSource;ZII)I
+net/minecraft/nbt/NbtUtils	readBlockState	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/level/block/state/BlockState;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Calls1182	readBlockState	-
+net/minecraft/world/level/block/BonemealableBlock	isValidBonemealTarget	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)Z	org/kylepitcock/legacyconnector/v1_18_2/migrate/Calls1182	isValidBonemealTarget	(Lnet/minecraft/world/level/block/BonemealableBlock;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)Z
+net/neoforged/neoforge/client/event/RegisterShadersEvent	getResourceManager	()Lnet/minecraft/server/packs/resources/ResourceManager;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Calls1182	shaderResources	(Lnet/neoforged/neoforge/client/event/RegisterShadersEvent;)Lnet/minecraft/server/packs/resources/ResourceManager;
+# the 1.19.2 loot context builder stand-in takes a RandomSource
+org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192	withRandom	(Ljava/util/Random;)Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Calls1182	lootWithRandom	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192;Ljava/util/Random;)Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192;
+# Forge 40 fluid attributes: properties built from an attributes builder, and fluid.getAttributes()
+net/neoforged/neoforge/fluids/BaseFlowingFluid$Properties	<init>	(Ljava/util/function/Supplier;Ljava/util/function/Supplier;Lorg/kylepitcock/legacyconnector/v1_18_2/fluids/FluidAttributes1182$Builder;)V	org/kylepitcock/legacyconnector/v1_18_2/fluids/Fluids1182	properties	-
+net/minecraft/world/level/material/Fluid	getAttributes	()Lorg/kylepitcock/legacyconnector/v1_18_2/fluids/FluidAttributes1182;	org/kylepitcock/legacyconnector/v1_18_2/fluids/Fluids1182	attributes	-
+# biome categories, read from biome tags
+net/minecraft/world/level/biome/Biome	getBiomeCategory	()Lorg/kylepitcock/legacyconnector/v1_18_2/world/BiomeCategory1182;	org/kylepitcock/legacyconnector/v1_18_2/world/BiomeCategory1182	of	-
+net/minecraft/world/level/biome/Biome	getBiomeCategory	(Lnet/minecraft/core/Holder;)Lorg/kylepitcock/legacyconnector/v1_18_2/world/BiomeCategory1182;	org/kylepitcock/legacyconnector/v1_18_2/world/BiomeCategory1182	of	-
+net/minecraft/world/level/biome/Biome$BiomeBuilder	biomeCategory	(Lorg/kylepitcock/legacyconnector/v1_18_2/world/BiomeCategory1182;)Lnet/minecraft/world/level/biome/Biome$BiomeBuilder;	org/kylepitcock/legacyconnector/v1_18_2/world/Biomes1182	biomeCategory	-
+# Forge 40's delegate field of every registry entry (ForgeRegistryEntry is Object here)
+java/lang/Object	$get$delegate	()Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryDelegate1182;	org/kylepitcock/legacyconnector/v1_18_2/migrate/RegistryNames1182	delegate	-
+# OreBlock(properties, UniformInt): DropExperienceBlock takes the int provider first
+net/minecraft/world/level/block/DropExperienceBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Lnet/minecraft/util/valueproviders/UniformInt;)V	=args	1,0	(Lnet/minecraft/util/valueproviders/IntProvider;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
+# Forge 40 found registries by entry class (DeferredRegister.create(Block.class, modid), makeRegistry(Thing.class, builder))
+net/neoforged/neoforge/registries/DeferredRegister	create	(Ljava/lang/Class;Ljava/lang/String;)Lnet/neoforged/neoforge/registries/DeferredRegister;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Registries1182	create	-
+net/neoforged/neoforge/registries/DeferredRegister	makeRegistry	(Ljava/lang/Class;Ljava/util/function/Supplier;)Ljava/util/function/Supplier;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Registries1182	makeRegistry	-
+# 1.19: fromEnum finds constants by their serialized name itself
+net/minecraft/util/StringRepresentable	fromEnum	(Ljava/util/function/Supplier;Ljava/util/function/Function;)Lcom/mojang/serialization/Codec;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	fromEnum	(Ljava/util/function/Supplier;Ljava/util/function/Function;)Lcom/mojang/serialization/Codec;
+# Forge 40 event bus: new BusBuilder() (an interface with a factory since)
+net/neoforged/bus/api/BusBuilder	<init>	()V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	busBuilder	()Lnet/neoforged/bus/api/BusBuilder;
+# Forge 40 config values read before the file loaded gave the default (Forge 41 throws); the typed values inherit the row
+net/neoforged/neoforge/common/ModConfigSpec$ConfigValue	get	()Ljava/lang/Object;@virtual	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	configGet	-
+net/neoforged/neoforge/common/ModConfigSpec$BooleanValue	get	()Ljava/lang/Object;@virtual	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	configGet	-
+net/neoforged/neoforge/common/ModConfigSpec$IntValue	get	()Ljava/lang/Object;@virtual	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	configGet	-
+net/neoforged/neoforge/common/ModConfigSpec$LongValue	get	()Ljava/lang/Object;@virtual	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	configGet	-
+net/neoforged/neoforge/common/ModConfigSpec$DoubleValue	get	()Ljava/lang/Object;@virtual	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	configGet	-
+net/neoforged/neoforge/common/ModConfigSpec$EnumValue	get	()Ljava/lang/Object;@virtual	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	configGet	-
+net/neoforged/neoforge/registries/DeferredHolder	create	(Lnet/minecraft/resources/ResourceLocation;Ljava/lang/Class;Ljava/lang/String;)Lnet/neoforged/neoforge/registries/DeferredHolder;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Registries1182	holder	(Lnet/minecraft/resources/ResourceLocation;Ljava/lang/Class;Ljava/lang/String;)Lnet/neoforged/neoforge/registries/DeferredHolder;
+net/neoforged/neoforge/registries/DeferredHolder	createOptional	(Lnet/minecraft/resources/ResourceLocation;Ljava/lang/Class;Ljava/lang/String;)Lnet/neoforged/neoforge/registries/DeferredHolder;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Registries1182	holder	(Lnet/minecraft/resources/ResourceLocation;Ljava/lang/Class;Ljava/lang/String;)Lnet/neoforged/neoforge/registries/DeferredHolder;
+# Forge 40 event bus: new EventBus(builder) (BusBuilder.build() since)
+net/neoforged/bus/EventBus	<init>	(Lnet/neoforged/bus/api/BusBuilder;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	newBus	(Lnet/neoforged/bus/api/BusBuilder;)Lnet/neoforged/bus/EventBus;

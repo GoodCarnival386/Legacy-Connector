@@ -67,3 +67,5 @@ net/minecraft/client/gui/components/Button$OnTooltip	org/kylepitcock/legacyconne
 # stage 4 (data): the 1.19.2 smithing recipe is the template-less smithing transform (constructor row in mc-calls.tsv, template = empty ingredient)
 net/minecraft/world/item/crafting/UpgradeRecipe	net/minecraft/world/item/crafting/SmithingTransformRecipe	hand
 net/minecraft/world/item/crafting/UpgradeRecipe$Serializer	net/minecraft/world/item/crafting/SmithingTransformRecipe$Serializer	hand
+# 1.19.3 renamed WaterLilyBlockItem (same constructor)
+net/minecraft/world/item/WaterLilyBlockItem	net/minecraft/world/item/PlaceOnWaterBlockItem	hand

@@ -545,8 +545,8 @@ def registerGap = { String taskName, String mcVersion, String srgTask, String sr
     // gson (the provenance watermark of the transformer) and the fancy mod loader's annotations are compileOnly in the loader
     classpath = configurations.loaderTools
     // 1.19.2 jars (recognised per jar, or gap.source=1.19.2) read legacyconnector/mappings/1.19.2/srg-mojang.tsv as a resource (SrgMojangTable.loadChain)
-    dependsOn ':loader:genSrgMojang1192', ':loader:genSrgIdentityChanges1192'
-    classpath += files(project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1192'))
+    dependsOn ':loader:genSrgMojang1192', ':loader:genSrgIdentityChanges1192', ':loader:genSrgMojang1182', ':loader:genSrgIdentityChanges1182'
+    classpath += files(project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1192'), project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1182'))
     systemProperty 'gap.mc', mcVersion
     if (project.findProperty('gap.source')) systemProperty 'gap.source', project.findProperty('gap.source').toString() // offline chain experiment: 1.19.2 jars run stage C then D
     if (project.findProperty('gap.srgOverlay')) systemProperty 'gap.srgOverlay', project.findProperty('gap.srgOverlay').toString() // EXPERIMENTAL 1.19.2: second SRG table whose names win (ids still present in 1.20.1)
@@ -579,9 +579,10 @@ registerGap('gap1201', '1.20.1', ':loader:genSrgMojang1201', 'generated/srg-moja
 // by the 1.19.2 table; with -Pgap.translate=true the jars go through the real transformer first, which runs forward stage C for the jars it detects as 1.19.2
 // (-Pgap.source=1.19.2 forces it for every jar). -Pexperimental.mc1192 is no longer needed (still accepted). [-Pgap.srgOverlay=<1.20.1 srg-mojang.tsv>]
 registerGap('gap1192', '1.19.2', ':loader:genSrgMojang1192', 'generated/srg-mojang-1192/legacyconnector/mappings/1.19.2/srg-mojang.tsv')
-// 1.18.2 and 1.16.5 scoping (docs/wiki/Legacy-1.18.2-Estimate.md, Legacy-1.16.5-Estimate.md): -Pexperimental.mc1182=true / -Pexperimental.mc1165=true; for 1.16.5 also pass
+// 1.18.2 (docs/wiki/Legacy-1.18.2.md): like gap1192; with -Pgap.translate=true the transformer runs forward stages B and C for the jars it detects as 1.18.2.
+registerGap('gap1182', '1.18.2', ':loader:genSrgMojang1182', 'generated/srg-mojang-1182/legacyconnector/mappings/1.18.2/srg-mojang.tsv')
+// 1.16.5 scoping (docs/wiki/Legacy-1.16.5-Estimate.md): -Pexperimental.mc1165=true; also pass
 // -Pgap.extraRenames=<loader/build/generated/srg-mojang-1165/legacyconnector/mappings/1.16.5/mc-classes.tsv> (MCP class names -> Mojang names)
-if (project.findProperty('experimental.mc1182')) registerGap('gap1182', '1.18.2', ':loader:genSrgMojang1182', 'generated/srg-mojang-1182/legacyconnector/mappings/1.18.2/srg-mojang.tsv')
 if (project.findProperty('experimental.mc1165')) registerGap('gap1165', '1.16.5', ':loader:genSrgMojang1165', 'generated/srg-mojang-1165/legacyconnector/mappings/1.16.5/srg-mojang.tsv')
 
 // Offline mixin target census of Forge 1.20.1 jars (no game): ./gradlew mixinSurvey1201 -PsurveyJars=dir1,dir2 [-PsurveyReport=file]; ranked by tools/dev/mixin_census_1201.py

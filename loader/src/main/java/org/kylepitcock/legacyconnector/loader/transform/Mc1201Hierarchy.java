@@ -490,7 +490,10 @@ public final class Mc1201Hierarchy {
     /** The owner itself and its Minecraft ancestors, nearest first (rule lookup for calls through a subclass of the declaring class). */
     public List<String> minecraftAncestors(String owner) {
         List<String> out = new ArrayList<>();
-        collect(owner, out, new HashSet<>());
+        Set<String> seen = new HashSet<>();
+        collect(owner, out, seen);
+        // every class ends at Object, also one whose supers the index does not know (a table row on java/lang/Object reaches any receiver)
+        if (!seen.contains("java/lang/Object") && !owner.startsWith("[")) out.add("java/lang/Object");
         return out;
     }
 

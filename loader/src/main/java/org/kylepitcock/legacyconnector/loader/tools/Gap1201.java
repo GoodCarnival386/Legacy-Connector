@@ -124,7 +124,7 @@ public final class Gap1201 {
                     // the facades, and the migrate helpers the translated jars call (org/kylepitcock/legacyconnector/v1_20_1/migrate, and v1_19_2/migrate
                     // of forward stage C: they exist at run time)
                     if (!rel.startsWith("legacyconnector/v1_20_1/") && !rel.startsWith("org/kylepitcock/legacyconnector/v1_20_1/")
-                            && !rel.startsWith("org/kylepitcock/legacyconnector/v1_19_2/")) continue;
+                            && !rel.startsWith("org/kylepitcock/legacyconnector/v1_19_2/") && !rel.startsWith("org/kylepitcock/legacyconnector/v1_18_2/")) continue;
                     ClassNode n = new ClassNode();
                     new ClassReader(Files.readAllBytes(f)).accept(n, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
                     Cls c = new Cls();
