@@ -606,19 +606,24 @@ public final class MiscCompat {
 
     /**
      * {@code Registry.register} after the registries froze (a mod adding a custom stat or a similar entry in common setup, which 1.20.1 allowed until the game
-     * started): the registry is opened for this one entry.
+     * started): the registry is opened for this one entry. Mods are constructed in parallel, so these calls are serialized: two at once wrote the registry's
+     * maps together (ConcurrentModificationException) and one could close the registry while the other was still registering.
      */
     public static <V, T extends V> T registerLate(net.minecraft.core.Registry<V> registry, ResourceLocation id, T value) {
-        if (registry instanceof net.minecraft.core.MappedRegistry<V> mapped && mapped.frozen) {
-            mapped.frozen = false;
-            try {
-                return net.minecraft.core.Registry.register(registry, id, value);
-            } finally {
-                mapped.frozen = true;
+        synchronized (LATE_REGISTRATION) {
+            if (registry instanceof net.minecraft.core.MappedRegistry<V> mapped && mapped.frozen) {
+                mapped.frozen = false;
+                try {
+                    return net.minecraft.core.Registry.register(registry, id, value);
+                } finally {
+                    mapped.frozen = true;
+                }
             }
+            return net.minecraft.core.Registry.register(registry, id, value);
         }
-        return net.minecraft.core.Registry.register(registry, id, value);
     }
+
+    private static final Object LATE_REGISTRATION = new Object();
 
     public static <V, T extends V> T registerLate(net.minecraft.core.Registry<V> registry, String name, T value) {
         return registerLate(registry, ResourceLocation.parse(name), value);
@@ -638,6 +643,27 @@ public final class MiscCompat {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static com.google.common.collect.ImmutableMap immutableStateValues(it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap values) {
         return values == null ? null : com.google.common.collect.ImmutableMap.copyOf((java.util.Map) values);
+    }
+
+    /** {@code ExtraCodecs.either(first, second)}: moved to DataFixerUpper ({@code Codec.either}) in 1.21.1. */
+    public static <F, S> com.mojang.serialization.Codec<com.mojang.datafixers.util.Either<F, S>> codecEither(com.mojang.serialization.Codec<F> first, com.mojang.serialization.Codec<S> second) {
+        return com.mojang.serialization.Codec.either(first, second);
+    }
+
+    /** {@code ExtraCodecs.xor(first, second)}: moved to DataFixerUpper ({@code Codec.xor}) in 1.21.1. */
+    public static <F, S> com.mojang.serialization.Codec<com.mojang.datafixers.util.Either<F, S>> codecXor(com.mojang.serialization.Codec<F> first, com.mojang.serialization.Codec<S> second) {
+        return com.mojang.serialization.Codec.xor(first, second);
+    }
+
+    /** {@code ExtraCodecs.withAlternative(primary, alternative)}: moved to DataFixerUpper ({@code Codec.withAlternative}) in 1.21.1. */
+    public static <T> com.mojang.serialization.Codec<T> codecWithAlternative(com.mojang.serialization.Codec<T> primary, com.mojang.serialization.Codec<? extends T> alternative) {
+        return com.mojang.serialization.Codec.withAlternative(primary, alternative);
+    }
+
+    /** {@code ExtraCodecs.withAlternative(primary, alternative, converter)}. */
+    public static <T, U> com.mojang.serialization.Codec<T> codecWithAlternative(com.mojang.serialization.Codec<T> primary, com.mojang.serialization.Codec<U> alternative,
+            java.util.function.Function<U, T> converter) {
+        return com.mojang.serialization.Codec.withAlternative(primary, alternative, converter);
     }
 
     private static volatile java.lang.reflect.Field propertiesMapColor;
@@ -948,7 +974,9 @@ public final class MiscCompat {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static net.minecraft.advancements.CriterionTrigger registerTrigger(net.minecraft.advancements.CriterionTrigger trigger) {
         String name;
-        try {
+        ResourceLocation kept = Round19Compat.TRIGGER_IDS.remove(trigger);   // a vanilla trigger built with its 1.20.1 id
+        if (kept != null) name = kept.toString();
+        else try {
             name = String.valueOf(trigger.getClass().getMethod("getId").invoke(trigger));
         } catch (ReflectiveOperationException | RuntimeException e) {
             name = trigger.getClass().getName().toLowerCase(java.util.Locale.ROOT).replace('.', '_').replace('$', '_');

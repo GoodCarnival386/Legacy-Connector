@@ -829,12 +829,49 @@ public final class MiddleCompat {
         return map.getValue(HolderCompat.holder(attribute));
     }
 
+    /** {@code AttributeMap.removeAttributeModifiers(map)}: 1.20.1 keyed the modifiers by attribute, 1.21.1 by attribute holder (the same erased signature). */
+    public static void mapRemoveModifiers(net.minecraft.world.entity.ai.attributes.AttributeMap map, com.google.common.collect.Multimap<?, ?> modifiers) {
+        map.removeAttributeModifiers(attributeHolderKeys(modifiers));
+    }
+
+    /** {@code AttributeMap.addTransientAttributeModifiers(map)}, keyed by attribute holders like {@link #mapRemoveModifiers}. */
+    public static void mapAddTransientModifiers(net.minecraft.world.entity.ai.attributes.AttributeMap map, com.google.common.collect.Multimap<?, ?> modifiers) {
+        map.addTransientAttributeModifiers(attributeHolderKeys(modifiers));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static com.google.common.collect.Multimap<net.minecraft.core.Holder<Attribute>, net.minecraft.world.entity.ai.attributes.AttributeModifier> attributeHolderKeys(
+            com.google.common.collect.Multimap<?, ?> modifiers) {
+        com.google.common.collect.Multimap<net.minecraft.core.Holder<Attribute>, net.minecraft.world.entity.ai.attributes.AttributeModifier> out =
+                com.google.common.collect.LinkedHashMultimap.create();
+        modifiers.forEach((key, value) -> {
+            net.minecraft.core.Holder<Attribute> holder = key instanceof Attribute a ? HolderCompat.holder(a) : (net.minecraft.core.Holder<Attribute>) key;
+            if (holder != null) out.put(holder, (net.minecraft.world.entity.ai.attributes.AttributeModifier) value);
+        });
+        return out;
+    }
+
     public static boolean supplierHasAttribute(net.minecraft.world.entity.ai.attributes.AttributeSupplier supplier, Attribute attribute) {
         return supplier.hasAttribute(HolderCompat.holder(attribute));
     }
 
     public static double supplierGetBaseValue(net.minecraft.world.entity.ai.attributes.AttributeSupplier supplier, Attribute attribute) {
         return supplier.getBaseValue(HolderCompat.holder(attribute));
+    }
+
+    /** {@code AttributeSupplier.getValue(Attribute)}: 1.21.1 takes the attribute's holder. */
+    public static double supplierGetValue(net.minecraft.world.entity.ai.attributes.AttributeSupplier supplier, Attribute attribute) {
+        return supplier.getValue(HolderCompat.holder(attribute));
+    }
+
+    /** {@code AttributeSupplier.getModifierValue(Attribute, UUID)}: the holder, and the modifier's id from its UUID. */
+    public static double supplierGetModifierValue(net.minecraft.world.entity.ai.attributes.AttributeSupplier supplier, Attribute attribute, java.util.UUID id) {
+        return supplier.getModifierValue(HolderCompat.holder(attribute), HolderCompat.modifierId(id));
+    }
+
+    /** {@code AttributeSupplier.hasModifier(Attribute, UUID)}. */
+    public static boolean supplierHasModifier(net.minecraft.world.entity.ai.attributes.AttributeSupplier supplier, Attribute attribute, java.util.UUID id) {
+        return supplier.hasModifier(HolderCompat.holder(attribute), HolderCompat.modifierId(id));
     }
 
     /** {@code AttributeInstance.removePermanentModifier(UUID)}. */

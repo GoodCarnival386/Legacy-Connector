@@ -16,7 +16,9 @@ not only a library of another) it builds an isolated server directory `run-corpu
 removed and the start repeats (the "iteration" of the result), so one start measures N mods in about the time of 2-4 starts. A start that fails without naming a
 mod is bisected. --batch 1 (default) is the cleanest signal (a failure is always that mod's), batches are faster.
 
-Result: <out>/results.json, one record per seed mod: status loads | fails | missing-dep (a required mod is not in the jar dirs, not a layer defect) | stuck,
+Result: <out>/results.json, one record per seed mod: status loads | fails | missing-dep (a required mod is not in the jar dirs, not a layer defect) | stuck |
+client-only (the mod's own classes need client classes while FML constructs it, which a Forge 1.20.1 dedicated server refuses as well: not a layer defect,
+check it in a client),
 `phase`, `cause` (the FML error lines), `trace` (the first lines of the exception), `content` (blocks, items, entities, block entity types registered) when it
 loaded, `warn` (counts of notable log lines of a single-mod start). Logs of every start are kept in <out>/logs. Group the causes with
 tools/dev/classify_runtime_1201.py <out>/results.json (the one-command measurement is in tools/dev/agent-tasks/1201-gaps.md).
@@ -54,6 +56,19 @@ def read_mods_toml(z):
         return None
 
 
+def required_deps(t):
+    """Required mod ids a 1.20.1 mods.toml names (mandatory=true or type="required"), less the built-in ones."""
+    deps = set()
+    for owner, lst in (t.get("dependencies") or {}).items():
+        if not isinstance(lst, list):
+            continue
+        for d in lst:
+            req = d.get("mandatory", d.get("type", "")) in (True, "required")
+            if req and d.get("modId") and d["modId"].lower() not in BUILTIN:
+                deps.add(d["modId"])
+    return deps
+
+
 def jar_info(path):
     """{ids, version, deps (required mod ids)} of a jar and of the jars nested in META-INF/jarjar; None for a non-mod."""
     try:
@@ -69,20 +84,17 @@ def jar_info(path):
             if m.get("modId"):
                 ids.add(m["modId"])
                 ver = ver or str(m.get("version", ""))
-        for owner, lst in (t.get("dependencies") or {}).items():
-            if not isinstance(lst, list):
-                continue
-            for d in lst:
-                req = d.get("mandatory", d.get("type", "")) in (True, "required")
-                if req and d.get("modId") and d["modId"].lower() not in BUILTIN:
-                    deps.add(d["modId"])
+        deps |= required_deps(t)
         for n in z.namelist():
             if n.startswith("META-INF/jarjar/") and n.endswith(".jar"):
                 try:
                     with zipfile.ZipFile(io.BytesIO(z.read(n))) as zz:
-                        for m in (read_mods_toml(zz) or {}).get("mods", []):
+                        tt = read_mods_toml(zz) or {}
+                        for m in tt.get("mods", []):
                             if m.get("modId"):
                                 ids.add(m["modId"])
+                        # a nested mod's own requirements count too (a mod bundling another that needs a library it does not name itself)
+                        deps |= required_deps(tt)
                 except Exception:
                     pass
         deps -= ids
@@ -93,6 +105,34 @@ def jar_info(path):
 
 
 LANG_NATIVES = {"kotlinforforge": "kotlin-for-forge"}
+
+
+def native_deps(path):
+    """Required mod ids of a native 1.21.1 build (its neoforge.mods.toml, type "required" by default), less its own and nested ids: a native
+    library brought in for a 1.20.1 mod may itself need another library."""
+    try:
+        with zipfile.ZipFile(path) as z:
+            t = tomllib.loads(z.read("META-INF/neoforge.mods.toml").decode("utf-8", "replace"))
+            nested = set()
+            for n in z.namelist():
+                if n.startswith("META-INF/jarjar/") and n.endswith(".jar"):
+                    try:
+                        with zipfile.ZipFile(io.BytesIO(z.read(n))) as zz:
+                            tt = tomllib.loads(zz.read("META-INF/neoforge.mods.toml").decode("utf-8", "replace"))
+                            nested |= {m["modId"] for m in tt.get("mods", []) if m.get("modId")}
+                    except Exception:
+                        pass
+    except Exception:
+        return set()
+    own = {m["modId"] for m in t.get("mods", []) if m.get("modId")} | nested
+    deps = set()
+    for lst in (t.get("dependencies") or {}).values():
+        if not isinstance(lst, list):
+            continue
+        for d in lst:
+            if d.get("type", "required") == "required" and d.get("modId") and d["modId"].lower() not in BUILTIN:
+                deps.add(d["modId"])
+    return deps - own
 
 
 def lib_packages(ndir, libs):
@@ -521,6 +561,32 @@ def phase_of(text):
     return "pre-loading" if "Error during pre-loading phase" in text else "start"
 
 
+CLIENT_ON_SERVER = re.compile(r"Attempted to load class (?:net/minecraft/client/|net/minecraftforge/client/|net/neoforged/neoforge/client/|com/mojang/blaze3d/)\S* "
+                              r"for invalid dist DEDICATED_SERVER")
+
+
+def client_only(rd, mod_id, cause):
+    """Whether a failed mod is a client-only mod: the server refused a client class while FML constructed the mod's own class or registered its event
+    handlers (the crash report's stack for that mod reaches FMLModContainer.constructMod or EventBus.register with no frame of the layer before it). A Forge
+    1.20.1 dedicated server fails the same way (the JVM verifier and the event bus load those classes there too)."""
+    if not CLIENT_ON_SERVER.search(cause or ""):
+        return False
+    reports = sorted((rd / "crash-reports").glob("*.txt"), key=lambda q: q.stat().st_mtime, reverse=True)
+    for c in reports[:1]:
+        t = c.read_text(encoding="utf-8", errors="replace")
+        i = t.find("-- Mod loading issue for: %s --" % mod_id)
+        if i < 0:
+            return False
+        j = t.find("-- Mod loading issue for:", i + 1)
+        block = t[i:j if j > 0 else len(t)]
+        ends = [k for k in (block.find("FMLModContainer.constructMod"), block.find("EventBus.register")) if k > 0]
+        if not ends:
+            return False
+        frames = [l for l in block[:min(ends)].splitlines() if l.strip().startswith("at ")]
+        return not any("legacyconnector" in l for l in frames)
+    return False
+
+
 def trace_for(text, mod_id):
     """First lines of the exception chain of a failed mod (exception, Caused by, first frames) from the log text."""
     lines = text.splitlines()
@@ -695,6 +761,17 @@ def main():
     resfile = out / "results.json"
     results = json.loads(resfile.read_text()) if resfile.exists() else {}
 
+    def add_native(d, natives):
+        """The native build of library d and, through its own required libraries, theirs; False when d has none."""
+        nj = native_jar(libs.get(d) or LANG_NATIVES[d], ndir) if (d in libs or d in LANG_NATIVES) else None
+        if not nj:
+            return False
+        if nj not in natives:
+            natives[nj] = 1
+            for nd in sorted(native_deps(nj)):
+                add_native(nd, natives)  # one it cannot find is left to the start to report: the seed is not "missing-dep" for it
+        return True
+
     def closure(seed):
         jars, natives, missing, todo = {}, {}, [], [seed]
         while todo:
@@ -703,9 +780,8 @@ def main():
                 continue
             jars[p] = 1
             for d in index[p]["deps"]:
-                nj = native_jar(libs.get(d) or LANG_NATIVES[d], ndir) if (d in libs or d in LANG_NATIVES) else None
-                if nj:
-                    natives[nj] = 1
+                if add_native(d, natives):
+                    pass
                 elif d in by_id:
                     todo.append(by_id[d])
                 else:
@@ -832,8 +908,8 @@ def main():
                     if s in newdrop:
                         continue
                     via = jp != s
-                    rec[s] = {"status": "fails", "phase": ph, "cause": ("dependency %s: " % mid if via else "") + cause,
-                              "trace": trace_for(text, mid), "iteration": it + 1, "mod": mid}
+                    rec[s] = {"status": "client-only" if client_only(rd, mid, cause) else "fails", "phase": ph,
+                              "cause": ("dependency %s: " % mid if via else "") + cause, "trace": trace_for(text, mid), "iteration": it + 1, "mod": mid}
                     newdrop.add(s)
             if not newdrop:
                 if len(live) > 1:

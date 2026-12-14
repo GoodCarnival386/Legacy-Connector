@@ -105,6 +105,7 @@ public final class Mc1201Migration {
         swapPathPackSuper(node);
         swapProcessingRecipeSuper(node);
         swapItemPredicateSuper(node, c);
+        swapMinMaxBoundsSuper(node);
         renameBusConstant(node);
         keepAbstractOnlyInMethods(node);
         dropEmptySubscriber(node);
@@ -397,6 +398,26 @@ public final class Mc1201Migration {
     }
 
     /**
+     * A class extending {@code MinMaxBounds} (an abstract class in 1.20.1, an interface in 1.21.1: a range of its own number type for an advancement
+     * trigger): it extends the stand-in {@code LegacyMinMaxBounds}, which has the 1.20.1 fields, constructor and static helpers and implements the
+     * 1.21.1 interface, instead. The superclass constructor calls follow; calls of the inherited static helpers resolve through the new superclass.
+     */
+    private static void swapMinMaxBoundsSuper(ClassNode node) {
+        final String bounds = "net/minecraft/advancements/critereon/MinMaxBounds";
+        final String standIn = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMinMaxBounds";
+        if (!bounds.equals(node.superName)) return;
+        for (MethodNode m : node.methods) {
+            for (AbstractInsnNode in : m.instructions.toArray()) {
+                if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(bounds) && call.name.equals("<init>")) {
+                    call.owner = standIn;
+                    call.itf = false;
+                }
+            }
+        }
+        node.superName = standIn;
+    }
+
+    /**
      * A class extending Create's {@code ProcessingRecipe} (an addon's own machine recipe; Create 6 renamed the 1.20.1 class to {@code StandardProcessingRecipe} and
      * made {@code ProcessingRecipe} a generic base with no id): it extends the stand-in {@code LegacyProcessingRecipe}, which has the 1.20.1 constructor and
      * {@code rollResults()}, instead; the superclass constructor call follows.
@@ -490,13 +511,26 @@ public final class Mc1201Migration {
     /**
      * An abstract method marked {@code @OnlyIn(CLIENT)} (Vanimals' BaseMod.onClientSetup) is removed by the dist cleaner on a dedicated server, but the same class
      * still names it in a method reference ({@code addListener(this::onClientSetup)}), so its constructor died with NoSuchMethodError. An abstract method has no
-     * code to keep off the server, so the marker goes.
+     * code to keep off the server, so the marker goes. Not when its signature names a client-only class ({@code LayerDefinition constructLayerDefinition()}
+     * of an interface): kept on a server, reading the methods of the type (the event bus does, for a subscriber class implementing it) loads that class
+     * and fails, where Forge had removed the method.
      */
     private static void keepAbstractOnlyInMethods(ClassNode node) {
         for (MethodNode m : node.methods) {
-            if ((m.access & Opcodes.ACC_ABSTRACT) == 0 || m.visibleAnnotations == null) continue;
+            if ((m.access & Opcodes.ACC_ABSTRACT) == 0 || m.visibleAnnotations == null || namesClientClass(m)) continue;
             m.visibleAnnotations.removeIf(a -> a.desc.equals("Lnet/neoforged/api/distmarker/OnlyIn;"));
         }
+    }
+
+    /** Whether the parameter, return or declared exception types of {@code m} (what reflection resolves) include a client-only class. */
+    static boolean namesClientClass(MethodNode m) {
+        if (clientType(m.desc)) return true;
+        if (m.exceptions != null) for (String e : m.exceptions) if (clientType("L" + e + ";")) return true;
+        return false;
+    }
+
+    private static boolean clientType(String desc) {
+        return desc.contains("Lnet/minecraft/client/") || desc.contains("Lnet/neoforged/neoforge/client/") || desc.contains("Lcom/mojang/blaze3d/");
     }
 
     /** Forge ignored {@code @Mod.EventBusSubscriber} on a class without {@code @SubscribeEvent} methods; NeoForge's automatic subscriber throws, so the annotation goes. */
@@ -1018,6 +1052,13 @@ public final class Mc1201Migration {
                         && h.declaredIn(hd.getOwner(), hd.getName(), hd.getDesc()) != Origin.MOD) {
                     d.bsmArgs[i] = new org.objectweb.asm.Handle(tag, hd.getOwner(), rule.helperName(), hd.getDesc(), hd.isInterface());
                     c.calls++;
+                } else if (rule.helperDesc() != null && c.current != null && !ctor
+                        && Type.getReturnType(rule.helperDesc()).equals(Type.getReturnType(hd.getDesc())) && !(tag != Opcodes.H_INVOKESTATIC
+                        && h.declaredIn(hd.getOwner(), hd.getName(), hd.getDesc()) == Origin.MOD)) {
+                    // the renamed method also changed its descriptor (FriendlyByteBuf::writeNbt takes a Tag now): the reference goes through a generated method
+                    // with the old shape, whose call the rule rewrites like a direct call
+                    d.bsmArgs[i] = trampoline(c, hd, tag);
+                    c.calls++;
                 }
                 continue;
             }
@@ -1106,10 +1147,15 @@ public final class Mc1201Migration {
     private static boolean redirect(MethodNode m, MethodInsnNode call, Mc1201Hierarchy h, Mc1201Tables t) {
         Call rule = null;
         boolean special = call.getOpcode() == Opcodes.INVOKESPECIAL;
+        boolean nativeRow = false;
         for (String owner : h.minecraftAncestors(call.owner)) {
             if (special) rule = t.calls.get(owner + "." + call.name + call.desc + "@special");
             else rule = t.calls.get(owner + "." + call.name + call.desc + "@virtual");   // rows that must not touch super calls
             if (rule == null) rule = t.calls.get(owner + "." + call.name + call.desc);
+            if (rule == null && !special) {
+                rule = t.calls.get(owner + "." + call.name + call.desc + "@native");
+                nativeRow = rule != null;
+            }
             if (rule != null) break;
         }
         if (rule == null && special && h.reachesUnknown(call.owner)) {
@@ -1118,11 +1164,16 @@ public final class Mc1201Migration {
             rule = t.specialRuleFor(call.name, call.desc);
         }
         if (rule == null) return false;
-        if (call.getOpcode() != Opcodes.INVOKESTATIC && !special && h.declaredIn(call.owner, call.name, call.desc) == Origin.MOD) return false;
+        // a method the native 1.21.1 library still declares is a real target, so rows leave it alone; an @native row is for a method that kept its
+        // signature but answers differently for a translated mod (PuzzlesLib's loader query), on a call made through the library's own class
+        boolean nativeTarget = nativeRow && NativeClasses1201.info(call.owner) != null;
+        if (call.getOpcode() != Opcodes.INVOKESTATIC && !special && !nativeTarget && h.declaredIn(call.owner, call.name, call.desc) == Origin.MOD) return false;
         if (special && h.declaredIn(call.owner, call.name, call.desc) == Origin.MOD) return false;
         String hd = rule.helperDesc();
         if (rule.helper().startsWith("=")) {
+            Type before = Type.getReturnType(call.desc);
             inPlace(m, call, rule);
+            keepNarrowedReturn(m, call, before, h);
             return true;
         }
         if (hd == null) hd = call.getOpcode() == Opcodes.INVOKESTATIC ? call.desc : "(L" + rule.owner() + ";" + call.desc.substring(1);
@@ -1191,6 +1242,21 @@ public final class Mc1201Migration {
      * last two arguments (both one slot wide: constructors that exchanged two parameters), {@code =pop} drops the last argument (one slot), {@code =ret} discards
      * the result of a method that used to return void.
      */
+    /**
+     * A row that keeps the call and gives the 1.21.1 descriptor may narrow a Minecraft return type to a subclass ({@code TerrainParticle.updateSprite}
+     * answered {@code Particle}, now {@code TerrainParticle}). The code after the call was verified with the old type; with the narrower one the verifier must
+     * load both classes to check that the value fits where the old type was passed ({@code ParticleEngine.add(Particle)}), which loads a client class when
+     * the common class holding that code (a lambda run on the client only) is linked on a dedicated server. A {@code CHECKCAST} to the old type restores the
+     * type the code was compiled against; it is never false (the new type is a subclass) and costs no class loading at verification.
+     */
+    static void keepNarrowedReturn(MethodNode m, MethodInsnNode call, Type before, Mc1201Hierarchy h) {
+        Type after = Type.getReturnType(call.desc);
+        if (before.getSort() != Type.OBJECT || after.getSort() != Type.OBJECT || before.equals(after)) return;
+        String old = before.getInternalName();
+        if (!h.isMinecraft(old) || !h.isSubclassOf(after.getInternalName(), old)) return;
+        m.instructions.insert(call, new TypeInsnNode(Opcodes.CHECKCAST, old));
+    }
+
     private static void inPlace(MethodNode m, MethodInsnNode call, Call rule) {
         if (rule.helper().equals("=args")) {
             rewriteArgs(m, call, rule);
@@ -1219,7 +1285,17 @@ public final class Mc1201Migration {
     private static void rewriteArgs(MethodNode m, MethodInsnNode call, Call rule) {
         Type[] old = Type.getArgumentTypes(call.desc);
         Type[] now = Type.getArgumentTypes(rule.helperDesc());
-        String[] tokens = rule.helperName().split(",");
+        String spec = rule.helperName();
+        String post = null;
+        int semi = spec.indexOf(';');
+        if (semi >= 0) {
+            post = spec.substring(semi + 1).strip();
+            spec = spec.substring(0, semi);
+            if (!call.name.equals("<init>") || post.indexOf('@') < 0) {
+                throw new IllegalStateException("=args post hook needs a constructor and arguments: " + call.owner + "." + call.name + call.desc + " ;" + post);
+            }
+        }
+        String[] tokens = spec.split(",");
         if (tokens.length != now.length) throw new IllegalStateException("=args row for " + call.owner + "." + call.name + call.desc + ": " + tokens.length + " tokens for " + now.length + " parameters");
         int[] slot = new int[old.length];
         int next = m.maxLocals;
@@ -1229,6 +1305,9 @@ public final class Mc1201Migration {
         }
         InsnList il = new InsnList();
         for (int i = old.length - 1; i >= 0; i--) il.add(new VarInsnNode(old[i].getOpcode(Opcodes.ISTORE), slot[i]));
+        // a post hook gets the constructed object: the receiver (on top once the arguments are stored) is duplicated; an uninitialized reference may be,
+        // and the constructor initializes both copies
+        if (post != null) il.add(new InsnNode(Opcodes.DUP));
         for (int j = 0; j < now.length; j++) {
             String tok = tokens[j].strip();
             if (tok.equals("true") || tok.equals("false")) {
@@ -1284,6 +1363,25 @@ public final class Mc1201Migration {
             if (!cls.contains("/")) cls = Mc1201Tables.HELPER_PACKAGE + cls;
             il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), desc.toString(), false));
         }
+        if (post != null) {
+            // ";Class.method@a+b": after the constructor a static hook takes the new object and old arguments a and b (an old argument the constructor lost,
+            // such as a burn time); reference arguments go as Object, the layer cannot name library types
+            int at = post.indexOf('@');
+            InsnList after = new InsnList();
+            StringBuilder desc = new StringBuilder("(Ljava/lang/Object;");
+            for (String a : post.substring(at + 1).split("\\+")) {
+                int i = Integer.parseInt(a.strip());
+                after.add(new VarInsnNode(old[i].getOpcode(Opcodes.ILOAD), slot[i]));
+                desc.append(old[i].getSort() >= Type.ARRAY ? "Ljava/lang/Object;" : old[i].getDescriptor());
+            }
+            desc.append(")V");
+            String helper = post.substring(0, at);
+            int dot = helper.lastIndexOf('.');
+            String cls = helper.substring(0, dot);
+            if (!cls.contains("/")) cls = Mc1201Tables.HELPER_PACKAGE + cls;
+            after.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), desc.toString(), false));
+            m.instructions.insert(call, after);
+        }
         m.instructions.insertBefore(call, il);
         call.desc = rule.helperDesc();
         m.maxLocals = next;
@@ -1292,6 +1390,12 @@ public final class Mc1201Migration {
 
     private static void rewriteField(MethodNode m, FieldInsnNode f, Field rule) {
         String newName = rule.newName().equals("-") ? f.name : rule.newName();
+        String newOwner = f.owner;
+        int ownerDot = newName.lastIndexOf('.');
+        if (ownerDot > 0) {   // "Owner.NAME": the field moved to another class (PuzzlesLib's ItemTossCallback.EVENT is ItemEntityEvents.TOSS)
+            newOwner = newName.substring(0, ownerDot);
+            newName = newName.substring(ownerDot + 1);
+        }
         String newDesc = rule.newDesc().equals("-") ? f.desc : rule.newDesc();
         InsnList after = new InsnList();
         String post = rule.post();
@@ -1327,6 +1431,7 @@ public final class Mc1201Migration {
             if (!cls.contains("/")) cls = Mc1201Tables.HELPER_PACKAGE + cls;
             after.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, post.substring(dot + 1), "(" + newDesc + ")" + f.desc, false));
         }
+        f.owner = newOwner;
         f.name = newName;
         f.desc = newDesc;
         if (after.size() > 0) m.instructions.insert(f, after);
