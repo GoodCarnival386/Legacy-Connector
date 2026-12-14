@@ -87,7 +87,8 @@ public class FMLJavaModLoadingContext extends FMLJavaModLoadingContextBase {
         if (byModule == null) return null;
         ModContainer[] outermost = new ModContainer[1];
         StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).forEach(f -> {
-            ModContainer c = byModule.get(f.getDeclaringClass().getModule().getName());
+            String module = f.getDeclaringClass().getModule().getName();   // null for the unnamed module; the immutable map rejects a null key
+            ModContainer c = module == null ? null : byModule.get(module);
             if (c != null) outermost[0] = c;
         });
         return outermost[0];
