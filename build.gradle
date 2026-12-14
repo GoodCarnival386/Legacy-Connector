@@ -406,6 +406,25 @@ tasks.register('writeServerSubTestLaunch') {
     }
 }
 
+// The same for the screenshot client (tools/dev/corpus_run_1201.py --client starts one client per batch after one Gradle run): the java
+// command of runScreenshotTest with the -Pshot* properties of this Gradle call (build/moddev/screenshotTestLaunch.txt, one argument per
+// line) and its environment (screenshotTestLaunchEnv.txt). The caller replaces the --gameDir value and writes the run folder's
+// config/fml.toml and options.txt itself (runScreenshotTest's doFirst does that for the Gradle start).
+tasks.register('writeScreenshotTestLaunch') {
+    def run = tasks.named('runScreenshotTest')
+    dependsOn { run.get().taskDependencies.getDependencies(run.get()) }
+    def out = layout.buildDirectory.file('moddev/screenshotTestLaunch.txt')
+    def env = layout.buildDirectory.file('moddev/screenshotTestLaunchEnv.txt')
+    outputs.upToDateWhen { false }
+    doLast {
+        def t = run.get()
+        def cmd = [t.javaLauncher.get().executablePath.asFile.absolutePath] + t.allJvmArgs +
+            ['-cp', t.classpathProvider.files.collect { it.absolutePath }.join(File.pathSeparator), t.mainClass.get()] + t.args
+        out.get().asFile.setText(cmd.join('\n') + '\n', 'UTF-8')
+        env.get().asFile.setText(t.environmentProperty.get().collect { k, v -> "$k=$v" }.join('\n') + '\n', 'UTF-8')
+    }
+}
+
 // ---------------------------------------------------------------------------------------------------------
 // Shim index: every legacy API class/member the runtime provides. The loader uses it to drop duplicate
 // copies of Forge classes from legacy jars and to report APIs a legacy mod needs that are not implemented.
