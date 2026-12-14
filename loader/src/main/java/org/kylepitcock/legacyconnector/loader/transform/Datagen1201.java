@@ -164,7 +164,9 @@ final class Datagen1201 {
                 && !n.superName.startsWith("net/minecraft/data/") && !n.superName.contains("/data/") && !n.superName.contains("/datagen/");
         if (!runtimeSuper && n.interfaces != null) for (String i : n.interfaces) if (datagenInterface(i, known, byName)) return true;
         int dollar = n.name.lastIndexOf('$');
-        if (dollar > 0 && known.contains(n.name.substring(0, dollar))) return true;
+        // a class nested in a provider is datagen too, unless it extends a run-time game or loader class: a loot modifier kept next to the provider that
+        // generates its JSON is registered and run in the game
+        if (dollar > 0 && known.contains(n.name.substring(0, dollar))) return !runtimeGameSuper(n.superName);
         return false;
     }
 

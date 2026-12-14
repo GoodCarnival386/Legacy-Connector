@@ -211,6 +211,45 @@ class Mixin1201Test implements Opcodes {
         assertTrue(helper, "the call site calls the call table's helper with the receiver first");
     }
 
+    /** An instance {@code @Invoker} of a method that was static in 1.20.1 (an {@code @static} row): the call drops the receiver and calls the helper. */
+    @Test
+    void instanceInvokerOfAStaticMethodCallsTheHelperWithoutTheReceiver() {
+        String brewing = "net/minecraft/world/item/alchemy/PotionBrewing";
+        String potion = "Lnet/minecraft/world/item/alchemy/Potion;";
+        String desc = "(" + potion + "Lnet/minecraft/world/item/Item;" + potion + ")V";
+        ClassNode n = mixin("m/BrewingAccessor", brewing);
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode invoker = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "callAddMix", desc, null, null);
+        invoker.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Invoker;")));
+        n.methods.add(invoker);
+        ClassNode caller = new ClassNode();
+        caller.version = V17; caller.access = ACC_PUBLIC; caller.name = "m/Brewer"; caller.superName = "java/lang/Object";
+        MethodNode use = new MethodNode(ACC_PUBLIC | ACC_STATIC, "use", "(L" + brewing + ";" + potion + "Lnet/minecraft/world/item/Item;" + potion + ")V", null, null);
+        use.visitVarInsn(ALOAD, 0);
+        use.visitTypeInsn(CHECKCAST, "m/BrewingAccessor");
+        use.visitVarInsn(ALOAD, 1);
+        use.visitVarInsn(ALOAD, 2);
+        use.visitVarInsn(ALOAD, 3);
+        use.visitMethodInsn(INVOKEINTERFACE, "m/BrewingAccessor", "callAddMix", desc, true);
+        use.visitInsn(RETURN);
+        use.visitMaxs(4, 4);
+        caller.methods.add(use);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        Mixin1201.redirectStandIns(List.of(n, caller), st);
+
+        assertTrue(st.staticInvokers.containsKey("m/BrewingAccessor.callAddMix" + desc), "taken as an invoker of a static method");
+        assertFalse(st.instanceStandIns.containsKey("m/BrewingAccessor.callAddMix" + desc), "not as an instance invoker (no receiver-first helper exists)");
+        MethodNode bridge = caller.methods.stream().filter(m -> m.name.equals("lc$staticInvoker$callAddMix")).findFirst().orElseThrow();
+        assertEquals("(Ljava/lang/Object;" + desc.substring(1), bridge.desc);
+        boolean helper = false;
+        for (var in : bridge.instructions) {
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.getOpcode() == INVOKESTATIC && mi.name.equals("addPotionMix") && mi.desc.equals(desc)) helper = true;
+        }
+        assertTrue(helper, "the bridge calls the helper with the invoker's own arguments");
+    }
+
     @Test
     void staticConstructorInvokerOfAConstructorThe121ClassLacksCallsTheRowFactory() {
         String wood = "net/minecraft/world/level/block/state/properties/WoodType";

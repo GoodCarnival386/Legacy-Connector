@@ -347,8 +347,9 @@ public final class LegacyJarInspector {
     private static final java.util.regex.Pattern TOML_STRING = java.util.regex.Pattern.compile("^\\s*([A-Za-z]+)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')");
 
     /**
-     * A Forge 1.20.1 jar: {@code mods.toml} with {@code modLoader="javafml"} that depends on {@code minecraft} 1.20 / 1.20.1 and not on NeoForge.
-     * Returns null for everything else (Forge mods of other versions, NeoForge 1.20.1 mods, Kotlin/Scala loaders).
+     * A Forge 1.20.1 jar: {@code mods.toml} with {@code modLoader} {@code javafml}, {@code lowcodefml}, {@code kotlinforforge} or {@code kotori_scala} (the
+     * Kotlin and Scala language providers have NeoForge 1.21.1 builds that keep these loader names) that depends on {@code minecraft} 1.20 / 1.20.1 and not
+     * on NeoForge. Returns null for everything else (Forge mods of other versions, NeoForge 1.20.1 mods).
      */
     static LegacyJar inspectForge1201(ZipFile zip, Path path) throws IOException {
         return inspectForge1201(zip, path, "META-INF/mods.toml");
@@ -504,7 +505,7 @@ public final class LegacyJarInspector {
         // Forge 1.20.1 dependency tables are separate TOML tables; preserve them for NeoForge mod dependency validation and ordering.
         // Some released mods (including AlienEvo) use a placeholder owner such as "examplemod" for a single-mod jar.
         readForge1201Dependencies(text, mods);
-        if (loader == null || !java.util.Set.of("javafml", "lowcodefml", "kotlinforforge").contains(loader) || mods.isEmpty() || mods.stream().anyMatch(d -> d.legacyId == null)) return null;
+        if (loader == null || !java.util.Set.of("javafml", "lowcodefml", "kotlinforforge", "kotori_scala").contains(loader) || mods.isEmpty() || mods.stream().anyMatch(d -> d.legacyId == null)) return null;
         // Minecraft 1.19.2 (Forge 43): hosted by the same in-place chain, with forward stage C (1.19.2 to 1.20.1) in front (Mc1192Jars)
         String evidence1192 = Mc1192Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
         String evidence = evidence1192 != null ? "Minecraft 1.19.2, " + evidence1192 + " (hosted through the 1.20.1 chain after forward stage C)"
@@ -605,8 +606,11 @@ public final class LegacyJarInspector {
             }
             if (ok) return true;
         }
-        // a bare version ("1.20.1") is a soft requirement in Maven's syntax: accept it when it is 1.20.x
-        return !any && spec.strip().matches("1\\.20(\\.[01])?");
+        // a bare version ("1.20.1") is a soft requirement in Maven's syntax, which Forge accepted for any version: accept it when it is 1.20.x, and a bare
+        // comma list without brackets ("1.19,1.20.1,", a malformed range Forge also accepted) when it names 1.20 or 1.20.1
+        if (any) return false;
+        for (String v : spec.split(",")) if (v.strip().matches("1\\.20(\\.[01])?")) return true;
+        return false;
     }
 
     private static int compareVersions(int[] version, String other) {

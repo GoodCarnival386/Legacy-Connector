@@ -960,6 +960,8 @@ test {
     useJUnitPlatform()
     dependsOn genBetaMappings, recordSrgMojangProvenance1201, auditIntermediaryBridge1201To1211, auditSrgObfuscatedBridge1201, auditSrgIntermediaryBridge1201To1211, gen1192, 'genSrgIdentityChanges1192'
     classpath += files(betaMappingsDir, srgMojangDir, srgMojangDir1192)
+    // Mc1201TablesAuditTest reads the runtime's compiled helper classes (../build/classes/java/main): in a build that also compiles them, test after
+    mustRunAfter ':compileJava'
 }
 
 jar {

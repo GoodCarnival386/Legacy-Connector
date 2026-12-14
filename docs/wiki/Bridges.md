@@ -185,8 +185,14 @@ An isolated unit has: a distinct FML mod id `<id>_l<version>` (mods.toml `modId`
 the dependents' dependency entries and `ModList.isLoaded("<id>")` calls); its Java packages relocated under `legacyconnector_relocated/sbs_<version>/` in the library
 and in every mod of the same legacy version (class references, descriptors, annotation and string constants such as `Class.forName` and mixin targets, `META-INF/services`
 files and their contents, access transformers, mixin config `package`/`plugin`); renamed mixin configs (`x_l1201.mixins.json`); and a unique translated jar name,
-so module names never clash. Registry namespaces and `assets`/`data` stay the library's own (`citadel:` ids resolve for the dependents); a library that registers the
-same ids as its native build would clash at registration, which is the open limit of the policy. One exception: when two legacy versions of one mod are
+so module names never clash. Registry namespaces and `assets`/`data` stay the library's own (`citadel:` ids resolve for the dependents). When the native build of
+the same mod is installed (a 1.20.1 copy next to its 1.21.1 build, kept for the translated add-ons that link against the 1.20.1 classes), the copy defers to it:
+its mods.toml orders it after the native build; its deferred registers register only the entries an add-on put into them through the library's API and only
+under ids the native build lacks (its own entries are the native build's); objects it built and never registered are dropped before the registry freeze; its
+duplicate trigger, default-attribute and config registrations are skipped or renamed (`<name>_l1201.toml`); its `data/<id>/` and `assets/<id>/` files and its
+mixins are left out (they would shadow or patch over the native build's); its saved data is kept under `<name>_l1201`; and its game-bus listeners (added in
+code, or `@EventBusSubscriber` classes, whose annotation is removed at translation) are not registered (its game logic would run a second time against the
+native build's objects). Its mod-bus work still runs. Copies of libraries without a native build keep all of that. One exception: when two legacy versions of one mod are
 both hosted in full and the isolated older copy is of the 1.7.10 family (1.2.5 to 1.7.10), that copy registers its content under its unit id
 (Tinkers' Construct 1.7.10 next to 1.12.2: `tconstruct_l1710:...`, the 1.12.2 copy keeps `tconstruct:...`). Both copies registered the same names
 before, and the second registration of each was dropped. Those versions have no asset files named after registry ids, so nothing else moves; legacy

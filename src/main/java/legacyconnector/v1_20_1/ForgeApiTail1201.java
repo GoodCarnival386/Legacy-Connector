@@ -20,6 +20,23 @@ import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
  * {@code forward/1.20.1/forge-call-rewrites.tsv} with a {@code Tail.} prefix on the helper name; instance calls get the receiver first.
  */
 public final class ForgeApiTail1201 {
+
+    /**
+     * {@code EntityAttributeCreationEvent.put(type, attributes)}: a side-by-side library copy (next to its native build) puts the same entity types the native
+     * build already put (its entity types are the native ones), and NeoForge refuses a second entry ("Duplicate DefaultAttributes entry"). The copy's
+     * duplicate is ignored.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void attributeCreationPut(net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent event, net.minecraft.world.entity.EntityType type,
+            net.minecraft.world.entity.ai.attributes.AttributeSupplier attributes) {
+        // the active container is not set while the mod bus dispatches: the caller's relocated package (SideBySide) tells the copy
+        Class<?> caller = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).getCallerClass();
+        try {
+            event.put(type, attributes);
+        } catch (IllegalStateException duplicate) {   // the copy loads after the native build: the native attributes are in, an entity only the copy has is not
+            if (!caller.getName().startsWith("legacyconnector_relocated.")) throw duplicate;
+        }
+    }
     private ForgeApiTail1201() {}
 
     // ---- living / player events
@@ -166,9 +183,79 @@ public final class ForgeApiTail1201 {
 
     // ---- fml event bus subscriber: Bus.bus() was a supplier of the bus
 
+    /**
+     * {@code ParallelDispatchEvent.enqueueWork} of a 1.20.1 mod. A side-by-side copy beside its native build registers none of its content (the native
+     * build owns those ids), so its deferred setup (screens, renderers, item properties for that content) meets unbound holders: such a task's failure is
+     * logged and skipped instead of failing the loading stage. Every other mod's work is enqueued unchanged.
+     */
+    @SuppressWarnings("unchecked")
+    public static java.util.concurrent.CompletableFuture<Void> enqueueWork(Object receiver, Runnable work) {
+        // the rewrite key matches every enqueueWork(Runnable) of a NeoForge-side owner; only lifecycle events get the guard
+        if (!(receiver instanceof net.neoforged.fml.event.lifecycle.ParallelDispatchEvent event))
+            return (java.util.concurrent.CompletableFuture<Void>) otherEnqueueWork(receiver, Runnable.class, work);
+        String unit = ForgeApi1201.copyBesideNative(work.getClass());
+        if (unit == null) return event.enqueueWork(work);
+        return event.enqueueWork(() -> {
+            try {
+                work.run();
+            } catch (RuntimeException | LinkageError e) {
+                copyWorkSkipped(unit, e);
+            }
+        });
+    }
+
+    /** {@code enqueueWork} of any other receiver (packet contexts, the 1.20.1 {@code NetworkEvent.Context} facade): its own public method, unchanged. */
+    private static java.util.concurrent.CompletableFuture<?> otherEnqueueWork(Object receiver, Class<?> taskType, Object work) {
+        if (receiver instanceof legacyconnector.v1_20_1.net.minecraftforge.network.NetworkEvent.Context context)
+            return taskType == Runnable.class ? context.enqueueWork((Runnable) work) : context.enqueueWork((java.util.function.Supplier<?>) work);
+        if (receiver instanceof net.neoforged.neoforge.network.handling.IPayloadContext context)
+            return taskType == Runnable.class ? context.enqueueWork((Runnable) work) : context.enqueueWork((java.util.function.Supplier<?>) work);
+        try {
+            java.lang.reflect.Method m = receiver.getClass().getMethod("enqueueWork", taskType);
+            return (java.util.concurrent.CompletableFuture<?>) m.invoke(receiver, work);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            if (e.getCause() instanceof RuntimeException r) throw r;
+            if (e.getCause() instanceof Error r) throw r;
+            throw new IllegalStateException(e.getCause());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("enqueueWork on " + receiver.getClass().getName(), e);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    public static <T> java.util.concurrent.CompletableFuture<T> enqueueWork(Object receiver, java.util.function.Supplier<T> work) {
+        if (!(receiver instanceof net.neoforged.fml.event.lifecycle.ParallelDispatchEvent event))
+            return (java.util.concurrent.CompletableFuture<T>) otherEnqueueWork(receiver, java.util.function.Supplier.class, work);
+        String unit = ForgeApi1201.copyBesideNative(work.getClass());
+        if (unit == null) return event.enqueueWork(work);
+        return event.enqueueWork(() -> {
+            try {
+                return work.get();
+            } catch (RuntimeException | LinkageError e) {
+                copyWorkSkipped(unit, e);
+                return null;
+            }
+        });
+    }
+
+    private static void copyWorkSkipped(String unit, Throwable e) {
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/SideBySide").warn(
+                "Deferred setup task of {} skipped: {} (the native build owns this content; the copy only serves 1.20.1 addons)", unit, e.toString());
+    }
+
+    /** {@code ModLoadingContext.getActiveContainer()}: a language provider that cleared the context while the mod runs answers with the calling mod. */
+    public static net.neoforged.fml.ModContainer activeContainer(net.neoforged.fml.ModLoadingContext context) {
+        return legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(context);
+    }
+
+    /** {@code ModLoadingContext.getActiveNamespace()}, with the same fallback. */
+    public static String activeNamespace(net.neoforged.fml.ModLoadingContext context) {
+        return legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeNamespace(context);
+    }
+
     public static java.util.function.Supplier<net.neoforged.bus.api.IEventBus> busBus(net.neoforged.fml.common.EventBusSubscriber.Bus bus) {
         if (bus == net.neoforged.fml.common.EventBusSubscriber.Bus.MOD) {
-            return () -> net.neoforged.fml.ModLoadingContext.get().getActiveContainer().getEventBus();
+            return () -> legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()).getEventBus();
         }
         return () -> net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
     }
@@ -241,7 +328,8 @@ public final class ForgeApiTail1201 {
     public static java.util.function.Supplier newRegistryCreateCallback(net.neoforged.neoforge.registries.NewRegistryEvent event,
             legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder builder, java.util.function.Consumer onCreate) {
         java.util.function.Supplier supplier = ForgeApi1201.newRegistryCreate(event, builder);
-        if (onCreate != null) onCreate.accept(supplier.get());
+        Object made = supplier.get();   // null: a side-by-side copy's registry the native build has not made yet
+        if (onCreate != null && made != null) onCreate.accept(made);
         return supplier;
     }
 

@@ -8,6 +8,9 @@ import net.minecraft.client.gui.Gui;
 public class ForgeGui extends Gui {
     public int leftHeight = 39;
     public int rightHeight = 39;
+    /** 1.20.1's {@code Gui.screenWidth/screenHeight} (gone from 1.21.1's Gui): the scaled window size, refreshed whenever an overlay gets this instance. */
+    public int screenWidth;
+    public int screenHeight;
     private final Minecraft mcc$minecraft;
 
     public ForgeGui(Minecraft mc) {
@@ -39,6 +42,10 @@ public class ForgeGui extends Gui {
     /** The shared instance handed to overlays. */
     public static synchronized ForgeGui mcc$instance() {
         if (instance == null) instance = new ForgeGui(Minecraft.getInstance());
+        if (instance.mcc$minecraft.getWindow() != null) {
+            instance.screenWidth = instance.mcc$minecraft.getWindow().getGuiScaledWidth();
+            instance.screenHeight = instance.mcc$minecraft.getWindow().getGuiScaledHeight();
+        }
         return instance;
     }
 }

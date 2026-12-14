@@ -147,8 +147,9 @@ public final class ForgeApiRewrites1201 {
                             anyHandleReceiver = hr != null;
                         }
                         if (hr == null || hr.startsWith("TailClient.") || hr.startsWith("@")) continue;
-                        String hOwner = hr.startsWith("Tail.") ? TAIL : helperClass(hr);
+                        String hOwner = hr.startsWith("Tail.") ? TAIL : hr.startsWith("Early.") ? EARLY : helperClass(hr);
                         if (hr.startsWith("Tail.")) hr = hr.substring(5);
+                        else if (hr.startsWith("Early.")) hr = hr.substring(6);
                         if (hr.indexOf('/') >= 0) hr = hr.substring(hr.lastIndexOf('.') + 1);
                         String hDesc = hd.getTag() == Opcodes.H_INVOKESTATIC ? hd.getDesc()
                                 : "(L" + (anyHandleReceiver ? "java/lang/Object" : hd.getOwner()) + ";" + hd.getDesc().substring(1);
@@ -201,6 +202,9 @@ public final class ForgeApiRewrites1201 {
                 if (helper.startsWith("TailClient.")) {   // the client-only part of the tail (client event classes must not be loaded by a dedicated server)
                     helperOwner = TAIL_CLIENT;
                     helper = helper.substring(11);
+                } else if (helper.startsWith("Early.")) {   // "Early.name": Early1201, which loads no game class (mixin config plugins call these before mixins apply)
+                    helperOwner = EARLY;
+                    helper = helper.substring(6);
                 } else if (helper.startsWith("Tail.")) {   // forge-call-rewrites.tsv value "Tail.name": the helper is in ForgeApiTail1201 (the long tail of small event/hook adapters)
                     helperOwner = TAIL;
                     helper = helper.substring(5);
@@ -314,6 +318,7 @@ public final class ForgeApiRewrites1201 {
     }
 
     static final String TAIL = "legacyconnector/v1_20_1/ForgeApiTail1201";
+    static final String EARLY = "legacyconnector/v1_20_1/Early1201";
     static final String TAIL_CLIENT = "legacyconnector/v1_20_1/ForgeApiTailClient1201";
     static final String CAPS = "legacyconnector/v1_20_1/Caps1201";
     static final String PROVIDER = "legacyconnector/v1_20_1/net/minecraftforge/common/capabilities/ICapabilityProvider";

@@ -934,6 +934,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 case "peer" -> peerAnswers.answer(q);
                 case "native-info", "native-presence", "native-libpkg" -> org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201.answer(kind, q);
                 case "loaded-mod" -> String.valueOf(org.kylepitcock.legacyconnector.loader.meta.ModMetadataGenerator.loadedAnswer(q));
+                case "native-assets" -> LibraryBridges.nativeAssetsAnswer(q);
                 default -> null;
             };
             final boolean depsOn = recordDeps;

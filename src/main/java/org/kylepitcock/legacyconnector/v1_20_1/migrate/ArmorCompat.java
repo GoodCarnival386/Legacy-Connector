@@ -36,9 +36,23 @@ public final class ArmorCompat {
         defense.put(ArmorItem.Type.BODY, m.getDefenseForType(ArmorItem.Type.CHESTPLATE));
         SoundEvent sound = m.getEquipSound();
         ArmorMaterial built = new ArmorMaterial(defense, m.getEnchantmentValue(), BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound), m::getRepairIngredient,
-                List.of(new ArmorMaterial.Layer(layerId(m.getName()))), m.getToughness(), m.getKnockbackResistance());
+                List.of(new ArmorMaterial.Layer(layerId(name(m)))), m.getToughness(), m.getKnockbackResistance());
         BACK.put(built, m);
         return Holder.direct(built);
+    }
+
+    /**
+     * The material's name (its armor layer texture). 1.20.1's {@code ArmorMaterial.getName()} was {@code @OnlyIn(Dist.CLIENT)} and mods copied the annotation
+     * onto their override, so a dedicated server strips the method at class load (1.20.1 never called it there); the 1.21.1 record is built on both sides,
+     * so the server takes the enum constant's (or the class's) name: it never draws the layer, and the client keeps the real one.
+     */
+    private static String name(LegacyArmorMaterial m) {
+        try {
+            return m.getName();
+        } catch (AbstractMethodError stripped) {
+            String n = m instanceof Enum<?> e ? e.name() : m.getClass().getSimpleName();
+            return n.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9_./-]", "_");
+        }
     }
 
     /**

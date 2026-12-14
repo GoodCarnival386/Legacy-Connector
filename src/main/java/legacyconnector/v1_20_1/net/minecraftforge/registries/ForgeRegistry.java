@@ -159,6 +159,8 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
             if (w.containsKey(k) && w.get(k) == value) return;
             // a Forge override of a vanilla entry: NeoForge has none, the vanilla entry stays
             if (legacyconnector.v1_20_1.ForgeApi1201.vanillaOverride(w, k, value)) return;
+            // a side-by-side copy registering an id its native build holds: the native entry stays
+            if (legacyconnector.v1_20_1.ForgeApi1201.copyDuplicate(w, k)) return;
             try {
                 Registry.register(w, k, value);
             } catch (IllegalStateException frozen) {

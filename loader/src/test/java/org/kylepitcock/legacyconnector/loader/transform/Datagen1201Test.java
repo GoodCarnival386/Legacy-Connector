@@ -74,6 +74,31 @@ class Datagen1201Test implements Opcodes {
     }
 
     @Test
+    void nestedRuntimeClassOfProviderIsKept() {
+        ClassNode provider = cls("m/data/MyLootModifiers", "net/neoforged/neoforge/common/data/GlobalLootModifierProvider");
+        ClassNode modifier = cls("m/data/MyLootModifiers$Inject", "net/neoforged/neoforge/common/loot/LootModifier");
+        ClassNode helper = cls("m/data/MyLootModifiers$Helper", "java/lang/Object");
+
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(provider, modifier, helper));
+
+        assertEquals(2, stats.classes);
+        assertEquals("net/neoforged/neoforge/common/loot/LootModifier", modifier.superName);
+    }
+
+    @Test
+    void runtimeRecipeInDatagenPackageIsKept() {
+        ClassNode recipe = cls("m/datagen/custom/ClearRecipe", "net/minecraft/world/item/crafting/ShapelessRecipe");
+        ClassNode serializer = cls("m/datagen/custom/ClearRecipe$Serializer", "net/minecraft/world/item/crafting/ShapelessRecipe$Serializer");
+        ClassNode provider = cls("m/datagen/MyRecipes", "net/minecraft/data/recipes/RecipeProvider");
+
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(recipe, serializer, provider));
+
+        assertEquals(1, stats.classes);
+        assertEquals("net/minecraft/world/item/crafting/ShapelessRecipe", recipe.superName);
+        assertEquals("net/minecraft/world/item/crafting/ShapelessRecipe$Serializer", serializer.superName);
+    }
+
+    @Test
     void gatherDataHandlerAndDatagenOnlyHelpersReturnImmediately() {
         ClassNode mod = cls("m/Mod", "java/lang/Object");
         MethodNode gather = method(mod, ACC_PUBLIC | ACC_STATIC, "gather", "(Lnet/neoforged/neoforge/data/event/GatherDataEvent;)V", "m/Foo", "bar");

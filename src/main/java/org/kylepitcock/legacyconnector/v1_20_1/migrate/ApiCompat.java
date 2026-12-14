@@ -179,9 +179,25 @@ public final class ApiCompat {
      * The field is read as it is, so that branch still runs: CoFH's counted ingredient writes its count into the freshly filled stacks (without it every Thermal
      * machine recipe showed single inputs). A Forge custom ingredient on the layer's stand-in never fills the field: it answers with {@code getItems()}.
      */
+    private static final java.util.Set<net.minecraft.world.item.crafting.Ingredient> UNFILLED = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
     public static ItemStack[] ingredientStacks(net.minecraft.world.item.crafting.Ingredient ingredient) {
-        if (ingredient instanceof legacyconnector.v1_20_1.net.minecraftforge.common.crafting.AbstractIngredient) return ingredient.getItems();
-        return ingredient.itemStacks;
+        // a subclass (the layer's AbstractIngredient, a mod's or library's own ingredient) answers getItems() itself and may never fill the cache field: 1.20.1
+        // code that reads the field after calling getItems() (a counted ingredient wrapper) would get null
+        if (ingredient == null || ingredient.getClass() != net.minecraft.world.item.crafting.Ingredient.class) return ingredient == null ? null : ingredient.getItems();
+        ItemStack[] cached = ingredient.itemStacks;
+        if (cached != null) return cached;
+        // "read null, call getItems(), read again": when getItems() leaves the field empty (a native optimisation mixin answers from its own cache), the
+        // second read takes getItems()'s array and keeps it in the field, so the mod's writes into it (counts) stick
+        synchronized (UNFILLED) {
+            if (UNFILLED.remove(ingredient)) {
+                ItemStack[] items = ingredient.getItems();
+                if (ingredient.itemStacks == null) ingredient.itemStacks = items;
+                return ingredient.itemStacks;
+            }
+            UNFILLED.add(ingredient);
+        }
+        return null;
     }
 
     public static int getBurnTime(ItemStack stack, RecipeType<?> type) {

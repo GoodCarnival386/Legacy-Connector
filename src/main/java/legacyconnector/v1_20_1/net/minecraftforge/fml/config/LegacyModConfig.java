@@ -84,8 +84,7 @@ public class LegacyModConfig {
     public static void addTo(ModContainer container, Object config) {
         if (config instanceof LegacyModConfig l) {
             if (l.real != null) return;
-            ModConfig created = ConfigTracker.INSTANCE.registerConfig(l.type, l.spec, container,
-                    legacyconnector.v1_20_1.ForgeApi1201.isolatedConfigName(container.getModId(), l.fileName));
+            ModConfig created = ConfigTracker.INSTANCE.registerConfig(l.type, l.spec, container, legacyconnector.v1_20_1.ForgeApi1201.isolatedConfigName(container, l.fileName));
             l.real = created;
             WRAPPERS.put(created, l);
         }

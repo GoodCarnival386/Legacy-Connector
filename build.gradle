@@ -188,7 +188,7 @@ neoForge {
             if (project.hasProperty('testWindow')) systemProperty 'legacyconnector.testWindow', project.property('testWindow')
             if (project.hasProperty('standinsDir')) systemProperty 'legacyconnector.standinsDir', project.file(project.property('standinsDir')).absolutePath
             // -Pmappings125: host the 1.2.5 jars of mods/1.2.5 (needs the join table in the loader, see docs/wiki/Legacy-1.2.5.md)
-            ['shotWorldType', 'shotMods', 'shotBlocksPerMod', 'shotItemsPerMod', 'shotTour', 'shotSeed', 'shotScenario', 'shotLoadWorld', 'shotRenderDistance', 'shotBlocks', 'shotItems', 'shotEntities', 'shotMetas', 'shotCommands', 'debugIcons', 'debugAssets', 'debugAsm', 'renderOracle', 'renderOracleDir'].each { p ->
+            ['shotWorldType', 'shotMods', 'shotBlocksPerMod', 'shotItemsPerMod', 'shotTour', 'shotSeed', 'shotScenario', 'shotLoadWorld', 'shotRenderDistance', 'shotBlocks', 'shotItems', 'shotSkip', 'shotPace', 'shotSound', 'shotEntities', 'shotMetas', 'shotCommands', 'debugIcons', 'debugAssets', 'debugAsm', 'renderOracle', 'renderOracleDir'].each { p ->
                 if (project.hasProperty(p)) systemProperty 'legacyconnector.' + p, project.property(p)
             }
             if (project.hasProperty('shotWidth') && project.hasProperty('shotHeight')) {
@@ -413,10 +413,11 @@ tasks.register('writeServerSubTestLaunch') {
     }
 }
 
-// The same for the screenshot client (tools/dev/corpus_run_1201.py --client starts one client per batch after one Gradle run): the java
-// command of runScreenshotTest with the -Pshot* properties of this Gradle call (build/moddev/screenshotTestLaunch.txt, one argument per
-// line) and its environment (screenshotTestLaunchEnv.txt). The caller replaces the --gameDir value and writes the run folder's
-// config/fml.toml and options.txt itself (runScreenshotTest's doFirst does that for the Gradle start).
+// The same for the screenshot client (tools/dev/corpus_run_1201.py --client starts one client per batch after one Gradle run, tools/dev/pack-shots.sh
+// many graphical test clients): the java command of runScreenshotTest with the -Pshot* properties of this Gradle call
+// (build/moddev/screenshotTestLaunch.txt, one argument per line) and its environment (screenshotTestLaunchEnv.txt). The caller replaces the --gameDir
+// value (pack-shots.sh also the heap and the legacyconnector.shot* properties per run) and writes the run folder's config/fml.toml and options.txt
+// itself (runScreenshotTest's doFirst does that for the Gradle start).
 tasks.register('writeScreenshotTestLaunch') {
     def run = tasks.named('runScreenshotTest')
     dependsOn { run.get().taskDependencies.getDependencies(run.get()) }

@@ -71,11 +71,45 @@ public final class Mc1201Hierarchy {
         }
     }
 
+    private static volatile Map<String, List<String>> children;
+
+    /**
+     * Every Minecraft/NeoForge class that is {@code type} or below it (subclasses and implementors, transitively), or null when {@code type} is not one of
+     * them or more than {@code cap} classes are below it.
+     */
+    public static java.util.Set<String> minecraftSubtypes(String type, int cap) {
+        Map<String, McClass> m = mc();
+        if (!m.containsKey(type)) return null;
+        Map<String, List<String>> kids = children;
+        if (kids == null) {
+            synchronized (Mc1201Hierarchy.class) {
+                if ((kids = children) == null) {
+                    Map<String, List<String>> k = new HashMap<>();
+                    m.forEach((name, c) -> {
+                        if (c.superName() != null) k.computeIfAbsent(c.superName(), x -> new java.util.ArrayList<>()).add(name);
+                        for (String i : c.interfaces()) k.computeIfAbsent(i, x -> new java.util.ArrayList<>()).add(name);
+                    });
+                    children = kids = k;
+                }
+            }
+        }
+        java.util.Set<String> out = new java.util.TreeSet<>();
+        java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>(List.of(type));
+        while (!todo.isEmpty()) {
+            String n = todo.pop();
+            if (!out.add(n)) continue;
+            if (out.size() > cap) return null;
+            todo.addAll(kids.getOrDefault(n, List.of()));
+        }
+        return out;
+    }
+
     /** Test hook: replaces the Minecraft class tree (name to {super, interface...}). */
     static void setMinecraftForTests(Map<String, String[]> classes) {
         Map<String, McClass> map = new HashMap<>();
         classes.forEach((k, v) -> map.put(k, new McClass(v[0], java.util.Arrays.copyOfRange(v, 1, v.length))));
         mc = map;
+        children = null;
     }
 
     public boolean isMinecraft(String name) {

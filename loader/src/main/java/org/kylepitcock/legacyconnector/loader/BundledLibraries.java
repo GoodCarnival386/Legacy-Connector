@@ -150,6 +150,12 @@ final class BundledLibraries {
                 // 1.6.4 / 1.5.2 jars link against Scala 2.10
                 used = new TreeSet<>(used);
                 if (jar.version.numericIds() && used.remove("scala")) used.add("scala210");
+                // a 1.20.1 Scala mod (modLoader kotori_scala) gets its Scala from the pack's language provider (Scalable Cats Force, Scala 2.13/3 on both
+                // versions), never from these 1.7.10/1.12.2 libraries: it neither needs nor conflicts with them
+                if (jar.version == LegacyVersion.V1_20_1) {
+                    used.remove("scala");
+                    used.remove("scala210");
+                }
                 usage.put(jar, used);
             }
             if (cacheChanged) saveUsageCache(cacheDir, cache, legacy);

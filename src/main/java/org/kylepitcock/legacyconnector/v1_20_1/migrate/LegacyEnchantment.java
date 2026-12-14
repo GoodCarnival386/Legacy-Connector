@@ -184,6 +184,11 @@ public class LegacyEnchantment {
         return 0.0F;
     }
 
+    /** Forge 1.20.1's stack-aware form; the default asks the two-argument method (an enchantment overrides either). */
+    public float getDamageBonus(int level, LegacyMobType type, net.minecraft.world.item.ItemStack stack) {
+        return getDamageBonus(level, type);
+    }
+
     public final boolean isCompatibleWith(LegacyEnchantment other) {
         return checkCompatibility(other) && other.checkCompatibility(this);
     }

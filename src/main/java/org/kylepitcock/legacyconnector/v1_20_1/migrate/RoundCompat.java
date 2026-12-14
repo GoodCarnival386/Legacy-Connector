@@ -224,14 +224,37 @@ public final class RoundCompat {
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static java.util.Optional cachedGetRecipeFor(net.minecraft.world.item.crafting.RecipeManager.CachedCheck check, net.minecraft.world.Container container,
             net.minecraft.world.level.Level level) {
-        return ((java.util.Optional<net.minecraft.world.item.crafting.RecipeHolder>) check.getRecipeFor(BridgeHelpers.input(container), level))
+        return ((java.util.Optional<net.minecraft.world.item.crafting.RecipeHolder>) check.getRecipeFor(BridgeHelpers.input(checkType(check), container), level))
                 .map(net.minecraft.world.item.crafting.RecipeHolder::value);
+    }
+
+    private static final java.util.Map<Class<?>, java.util.Optional<java.lang.reflect.Field>> CHECK_TYPE = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The recipe type a cached check was made for ({@code createCheck(type)} keeps it in a field of the check), or null when it holds none. */
+    private static net.minecraft.world.item.crafting.RecipeType<?> checkType(Object check) {
+        java.util.Optional<java.lang.reflect.Field> f = CHECK_TYPE.computeIfAbsent(check.getClass(), c -> {
+            for (java.lang.reflect.Field field : c.getDeclaredFields()) {
+                if (!net.minecraft.world.item.crafting.RecipeType.class.isAssignableFrom(field.getType())) continue;
+                try {
+                    field.setAccessible(true);
+                    return java.util.Optional.of(field);
+                } catch (RuntimeException e) {
+                    return java.util.Optional.empty();
+                }
+            }
+            return java.util.Optional.empty();
+        });
+        try {
+            return f.isPresent() ? (net.minecraft.world.item.crafting.RecipeType<?>) f.get().get(check) : null;
+        } catch (IllegalAccessException | RuntimeException e) {
+            return null;
+        }
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static net.minecraft.core.NonNullList<ItemStack> getRemainingItemsFor(net.minecraft.world.item.crafting.RecipeManager manager,
             net.minecraft.world.item.crafting.RecipeType type, net.minecraft.world.Container container, net.minecraft.world.level.Level level) {
-        return manager.getRemainingItemsFor(type, BridgeHelpers.input(container), level);
+        return manager.getRemainingItemsFor(type, BridgeHelpers.input(type, container), level);
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -478,7 +501,7 @@ public final class RoundCompat {
         }, (tag, provider) -> {
             MigrateContext.remember(provider);
             return loader.apply(tag);
-        }, null), name);
+        }, null), legacyconnector.v1_20_1.ForgeApi1201.isolatedSavedDataName(loader, name));
     }
 
     public static void saveSavedData(net.minecraft.world.level.saveddata.SavedData data, java.io.File file) {
