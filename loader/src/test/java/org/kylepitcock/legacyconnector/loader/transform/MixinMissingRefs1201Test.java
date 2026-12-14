@@ -129,4 +129,23 @@ class MixinMissingRefs1201Test implements Opcodes {
             NativeClasses1201.setJars(List.of());
         }
     }
+
+    /** A mixin whose every target is proven missing leaves its config as a plain class (another mixin naming it made Mixin look the target up). */
+    @Test
+    void mixinWhoseTargetsAreAllMissingIsDropped() {
+        ClassNode n = mixin();
+        n.invisibleAnnotations.get(0).values = new java.util.ArrayList<>(List.of("value", List.of(org.objectweb.asm.Type.getObjectType(GONE))));
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        MixinMissingRefs1201.apply(List.of(n), GONE::equals, st);
+        assertTrue(st.droppedClasses.contains(n.name));
+        assertFalse(Mixin1201.isMixin(n), "a plain class from here on");
+
+        ClassNode kept = mixin();
+        kept.name = "mod/mixin/OtherMixin";
+        kept.invisibleAnnotations.get(0).values = new java.util.ArrayList<>(List.of("value", List.of(org.objectweb.asm.Type.getObjectType(GONE),
+                org.objectweb.asm.Type.getObjectType("lib/api/v2/Here"))));
+        Mixin1201.Stats st2 = new Mixin1201.Stats();
+        MixinMissingRefs1201.apply(List.of(kept), GONE::equals, st2);
+        assertFalse(st2.droppedClasses.contains(kept.name), "one target is still there");
+    }
 }
