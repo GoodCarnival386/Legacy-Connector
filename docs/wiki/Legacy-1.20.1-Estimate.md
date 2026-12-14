@@ -453,7 +453,8 @@ What each bridged library needed (measured with `libApiDiff` and `gap1201 -Pgap.
   (`forge:` registries are NeoForge's); Forge's `GenericEvent` is a stand-in and annotated handlers of `SomeEvent<Foo>` (and `addGenericListener`)
   get only events of that type, as on Forge; a nested library whose native 1.21.1 build is installed is not the mod's own (its bridge rows apply);
   a jar whose minecraft range is an unexpanded `${...}` placeholder is detected by the Forge version it needs; `IntProvider.codec(min, max, codec)`
-  is `validateCodec`. Still failing
+  is `validateCodec`; a mod's own `IExtensibleEnum` gets Forge's `create(name, args...)` body, so constants other mods add exist (values, valueOf,
+  EnumSet); a nested Forge 1.20.1 language provider (a bundled Kotlin for Forge 4.x) is dropped instead of stopping the launch. Still failing
   in the corpus, outside this batch: injector handlers whose target gained a parameter (`saveAdditional`), a mixin shadowing NeoForge's removed
   `IPlayerExtension.getBlockReach`, a duck interface on a vanilla enchantment the layer replaces, and mods built against the older Create
   API. Checked on headless servers only, not in a game client.
