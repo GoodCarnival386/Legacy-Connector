@@ -25,3 +25,4 @@ org/kylepitcock/legacyconnector/v1_18_2/world/BiomeCategory1182	java/lang/Enum
 org/kylepitcock/legacyconnector/v1_18_2/world/BiomeDictionary1182	java/lang/Object
 org/kylepitcock/legacyconnector/v1_18_2/world/BiomeLoading1182	net/neoforged/bus/api/Event
 org/kylepitcock/legacyconnector/v1_18_2/migrate/MissingMappings1182	legacyconnector/v1_20_1/net/minecraftforge/eventbus/api/GenericEvent
+org/kylepitcock/legacyconnector/v1_18_2/migrate/IdMapping1182	net/neoforged/bus/api/Event

@@ -82,6 +82,8 @@ net/minecraftforge/event/world/BlockEvent$BlockToolInteractEvent	net/minecraftfo
 net/minecraftforge/event/RegistryEvent$MissingMappings	org/kylepitcock/legacyconnector/v1_18_2/migrate/MissingMappings1182	hand
 net/minecraftforge/event/RegistryEvent$MissingMappings$Mapping	org/kylepitcock/legacyconnector/v1_18_2/migrate/MissingMappings1182$Mapping	hand
 net/minecraftforge/event/RegistryEvent$MissingMappings$Action	org/kylepitcock/legacyconnector/v1_18_2/migrate/MissingMappings1182$Action	hand
+net/minecraftforge/event/RegistryEvent$IdMappingEvent	org/kylepitcock/legacyconnector/v1_18_2/migrate/IdMapping1182	hand
+net/minecraftforge/event/RegistryEvent$IdMappingEvent$ModRemapping	org/kylepitcock/legacyconnector/v1_18_2/migrate/IdMapping1182$ModRemapping	hand
 net/minecraftforge/common/crafting/NBTIngredient	net/minecraftforge/common/crafting/StrictNBTIngredient	hand
 net/minecraftforge/client/gui/ScrollPanel	net/minecraftforge/client/gui/widget/ScrollPanel	gen
 net/minecraftforge/client/model/ModelDataManager	net/minecraftforge/client/model/data/ModelDataManager	gen
