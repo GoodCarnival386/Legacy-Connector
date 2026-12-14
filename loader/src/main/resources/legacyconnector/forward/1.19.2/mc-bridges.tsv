@@ -24,10 +24,9 @@
 # stage 2: stand-ins (creative tabs, Material, com.mojang.math, damage sources, entities, loot)
 # Rows of this stage only go between this marker and the next one (keeps parallel work mergeable).
 # ====================================================================================================
-
-
-
-
+net/minecraft/world/level/block/state/BlockBehaviour	getDrops	(Lnet/minecraft/world/level/block/state/BlockState;Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192;)Ljava/util/List;	getDrops	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/storage/loot/LootParams$Builder;)Ljava/util/List;	0,org/kylepitcock/legacyconnector/v1_19_2/migrate/Loot1192.wrap@1	-	-
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial	getDefenseForSlot	(Lnet/minecraft/world/entity/EquipmentSlot;)I	getDefenseForType	(Lnet/minecraft/world/item/ArmorItem$Type;)I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Entities1192.slot@0	-	-
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial	getDurabilityForSlot	(Lnet/minecraft/world/entity/EquipmentSlot;)I	getDurabilityForType	(Lnet/minecraft/world/item/ArmorItem$Type;)I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Entities1192.slot@0	-	-
 
 # ====================================================================================================
 # stage 3: client (GUI, rendering, client other)
