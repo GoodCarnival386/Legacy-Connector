@@ -125,6 +125,8 @@ class MixinMissingRefs1201Test implements Opcodes {
             assertFalse(MixinMissingRefs1201.provenMissing("appeng/capabilities/Capabilities", k -> true), "a class of the set itself is known");
             assertEquals(null, NativeClasses1201.presence("org/other/Thing"), "org is a domain root");
             assertEquals(null, NativeClasses1201.presence("someother/pkg/Thing"));
+            assertEquals(Boolean.FALSE, NativeClasses1201.presence("appeng/helpers/iface/PatternProviderLogic"), "a package the library dropped under its root");
+            assertEquals(null, NativeClasses1201.presence("org/json/deep/Thing"), "org is a domain root at any depth");
         } finally {
             NativeClasses1201.setJars(List.of());
         }
