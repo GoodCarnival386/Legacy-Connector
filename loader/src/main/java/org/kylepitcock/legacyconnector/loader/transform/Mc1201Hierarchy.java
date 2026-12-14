@@ -399,7 +399,11 @@ public final class Mc1201Hierarchy {
             if (isSubclassOf(b, sup)) return sup;
             c = sup;
         }
-        return "java/lang/Object";
+        // the chains meet in the JDK, which the walk above does not enter (two exception types of a multi-catch, one extending Exception and the
+        // other IllegalArgumentException): the full chains, JDK links included, give their common class instead of Object (a VerifyError at
+        // the handler's call of an Exception method)
+        String viaChains = commonViaChains(a, b);
+        return viaChains != null ? viaChains : "java/lang/Object";
     }
 
     /** The owner itself and its Minecraft ancestors, nearest first (rule lookup for calls through a subclass of the declaring class). */

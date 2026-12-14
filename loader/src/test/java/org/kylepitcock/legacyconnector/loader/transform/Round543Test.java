@@ -87,6 +87,16 @@ class Round543Test implements Opcodes {
         }
     }
 
+    /** A multi-catch of two known exception types whose chains meet in the JDK (Exception and IllegalArgumentException) merges to Exception, not Object. */
+    @Test
+    void mergeOfKnownExceptionTypesMeetingInTheJdkIsTheirJdkAncestor() {
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(cls("lib/EvaluationException", "java/lang/Exception"));
+        h.add(cls("lib/PartStateException", "java/lang/IllegalArgumentException"));
+        assertEquals("java/lang/Exception", h.commonSuperClass("lib/EvaluationException", "lib/PartStateException", () -> "java/lang/Object"));
+        assertEquals("java/lang/Exception", h.commonSuperClass("lib/PartStateException", "lib/EvaluationException", () -> "java/lang/Object"));
+    }
+
     /** #543: a ternary of a mod subclass and its library superclass (not in the set) merges to the library class, not Object (VerifyError "Bad return type"). */
     @Test
     void mergeOfModClassAndItsUnknownLibrarySuperclassIsTheLibraryClass() {
