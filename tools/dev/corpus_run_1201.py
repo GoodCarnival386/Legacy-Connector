@@ -128,6 +128,32 @@ def lib_packages(ndir, libs):
     return out
 
 
+def pack_library_packages(index, libs):
+    """{mod id: 3-segment package prefixes} of the set's jars that another jar of the set declares as a dependency (not libraries.tsv ones, which
+    lib_packages covers): a jar referencing those packages needs the jar. Game and platform packages never count."""
+    declared = set()
+    for i in index.values():
+        declared |= i.get("deps", set())
+    out = {}
+    for p, i in index.items():
+        ids = [m for m in i["ids"] if m in declared and m not in libs]
+        if not ids:
+            continue
+        pk = set()
+        try:
+            with zipfile.ZipFile(p) as z:
+                for n in z.namelist():
+                    parts = n.split("/")
+                    if n.endswith(".class") and not n.startswith("META-INF/") and len(parts) > 3 and not n.startswith(VANILLA_PREFIXES):
+                        pk.add("/".join(parts[:3]))
+        except Exception:
+            continue
+        if pk:
+            for m in ids:
+                out.setdefault(m, set()).update(pk)
+    return out
+
+
 def implicit_deps(path, own_ids, lib_pk, cache):
     """Library mod ids whose packages the jar's classes reference without declaring the library (MCreator mods use GeckoLib so): a player has
     the library installed, so the start gets its native build too. Cached per jar name and size in cache (a dict saved by the caller)."""
@@ -832,9 +858,11 @@ def main():
             info = jar_info(p)
             if info and info["ids"]:
                 index[p] = info
-    # libraries a jar uses without declaring them (see implicit_deps)
+    # libraries a jar uses without declaring them (see implicit_deps): the libraries.tsv libraries and every jar of the set another jar declares
+    # (Allthemodium uses GeckoLib 3 without naming it: a bisected half without a seed that declares it lost the library)
     lib_pk = lib_packages(ndir, libs)
-    icache_file = out / "implicit-deps.json"
+    lib_pk.update(pack_library_packages(index, libs))
+    icache_file = out / "implicit-deps-v2.json"
     icache = json.loads(icache_file.read_text()) if icache_file.exists() else {}
     for p, i in index.items():
         i["deps"] |= implicit_deps(p, i["ids"], lib_pk, icache) - i["ids"]

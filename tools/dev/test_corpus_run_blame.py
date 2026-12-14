@@ -42,3 +42,26 @@ class BlameTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PackLibraryTest(unittest.TestCase):
+    def test_undeclared_use_of_a_declared_pack_library(self):
+        import pathlib
+        d = tempfile.mkdtemp()
+        lib = pathlib.Path(d, "gecko.jar")
+        with zipfile.ZipFile(lib, "w") as z:
+            z.writestr("software/bernie/geckolib3/core/IAnimatable.class", b"")
+            z.writestr("net/minecraft/shadow/Skip.class", b"")
+        user = pathlib.Path(d, "user.jar")
+        with zipfile.ZipFile(user, "w") as z:
+            z.writestr("org/example/user/Mob.class", b"\x01software/bernie/geckolib3/core/IAnimatable")
+        other = pathlib.Path(d, "other.jar")
+        with zipfile.ZipFile(other, "w") as z:
+            z.writestr("org/example/other/Thing.class", b"")
+        index = {lib: {"ids": {"gecko"}, "deps": set()}, user: {"ids": {"user"}, "deps": set()},
+                 other: {"ids": {"other"}, "deps": {"gecko"}}}   # "other" declares the library, "user" only uses it
+        pk = cr.pack_library_packages(index, {})
+        self.assertEqual({"gecko": {"software/bernie/geckolib3"}}, pk)
+        self.assertEqual({"gecko"}, cr.implicit_deps(user, {"user"}, pk, {}))
+        # a library nobody declares is not one (no package scan), and libraries.tsv ids are left to lib_packages
+        self.assertEqual({}, cr.pack_library_packages(index, {"gecko": "x"}))
