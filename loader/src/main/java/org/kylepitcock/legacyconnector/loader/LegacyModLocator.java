@@ -1974,7 +1974,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         if (indexDigest != null) md.update(indexDigest);
         if (modSet != null) md.update(modSet);
         translationSwitches(md, jar);
-        org.kylepitcock.legacyconnector.loader.transform.AddonClassPatchers.updateDigest(md, jar.existing(), jar.version.id());
+        if (org.kylepitcock.legacyconnector.loader.transform.AddonClassPatchers.any() && jar.version != null) org.kylepitcock.legacyconnector.loader.transform.AddonClassPatchers.updateDigest(md, jar.existing(), jar.version.id());
         org.kylepitcock.legacyconnector.loader.transform.compat.MixinAdmissionPolicy.updateDigest(md, jar);
         for (var e : jar.adoptedResources.entrySet()) {
             md.update(("|adopted=" + e.getKey()).getBytes(StandardCharsets.UTF_8));
