@@ -56,8 +56,18 @@ public final class Tabs1192 {
 
     /** Properties a tab was set on (weak keys: a mod keeps static properties objects around, most die after the constructor ran). */
     private static final Map<Item.Properties, LegacyCreativeModeTab1192> PROPERTY_TABS = Collections.synchronizedMap(new WeakHashMap<>());
-    /** The tab of every item made from tabbed properties. */
+    /** The tab of items in a host without the {@code Item} mixin (unit tests, tools); in the game the item's own {@link Category} field holds it. */
     private static final Map<Item, LegacyCreativeModeTab1192> ITEM_TABS = new ConcurrentHashMap<>();
+
+    /**
+     * {@code Item}'s 1.19.2 {@code category} field, given back to {@code Item} by {@code ItemTab1192Mixin} with the legacy tab as its type. Mods that
+     * reached it by reflection (the declared field of {@code Item} whose type is {@code CreativeModeTab}, or its name) read and set the tab this class uses.
+     */
+    public interface Category {
+        @Nullable LegacyCreativeModeTab1192 legacyconnector$category();
+
+        void legacyconnector$setCategory(@Nullable LegacyCreativeModeTab1192 tab);
+    }
     /** Tabs mods made, in order. */
     private static final List<LegacyCreativeModeTab1192> TABS = Collections.synchronizedList(new ArrayList<>());
     private static volatile boolean anyTab;
@@ -83,13 +93,15 @@ public final class Tabs1192 {
     public static void onItemCreated(Item item, Item.Properties properties) {
         if (!anyTab) return;
         LegacyCreativeModeTab1192 tab = PROPERTY_TABS.get(properties);
-        if (tab != null) ITEM_TABS.put(item, tab);
+        if (tab == null) return;
+        if (item instanceof Category c) c.legacyconnector$setCategory(tab);
+        else ITEM_TABS.put(item, tab);
     }
 
     /** {@code Item.getItemCategory()} (and the {@code Item.category} field). */
     @Nullable
     public static LegacyCreativeModeTab1192 getItemCategory(Item item) {
-        return ITEM_TABS.get(item);
+        return item instanceof Category c ? c.legacyconnector$category() : ITEM_TABS.get(item);
     }
 
     /** Forge's {@code IForgeItem.getCreativeTabs()} default: the item's category, if it has one. */
