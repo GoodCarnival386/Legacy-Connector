@@ -852,3 +852,5 @@ net/minecraft/world/item/crafting/SimpleCraftingRecipeSerializer	<init>	(Ljava/u
 net/minecraft/world/item/crafting/SimpleCraftingRecipeSerializer	<init>	(Ljava/util/function/Function;)V@special	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192.craftingFactory@0	(Lnet/minecraft/world/item/crafting/SimpleCraftingRecipeSerializer$Factory;)V
 
 # ==================================================================================================== end
+# UpgradeRecipe(id, base, addition, result) (renamed in mc-classes.tsv) -> SmithingTransformRecipe(template = empty, base, addition, result)
+net/minecraft/world/item/crafting/SmithingTransformRecipe	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192.noTemplate@0,1,2,3	(Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;)V
