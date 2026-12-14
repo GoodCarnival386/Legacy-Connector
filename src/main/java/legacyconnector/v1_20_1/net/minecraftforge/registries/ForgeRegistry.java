@@ -183,7 +183,8 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
 
     static ResourceLocation checkPrefix(String name) {
         if (name.indexOf(':') >= 0) return ResourceLocation.parse(name);
-        String ns = net.neoforged.fml.ModLoadingContext.get().getActiveNamespace();
+        // a side-by-side copy registers under the original mod's namespace
+        String ns = legacyconnector.v1_20_1.ForgeApi1201.originalNamespace(net.neoforged.fml.ModLoadingContext.get().getActiveNamespace());
         return ResourceLocation.fromNamespaceAndPath(ns == null || ns.isEmpty() ? "minecraft" : ns, name);
     }
 
