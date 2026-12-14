@@ -385,4 +385,12 @@ public final class BuiltinRegistries1192 {
     public static <T> net.minecraft.core.Holder<T> hackyErase(net.minecraft.core.Holder<? extends T> holder) {
         return (net.minecraft.core.Holder<T>) holder;
     }
+
+    /**
+     * The owner a 1.19.2 {@code Holder.Reference(Type, Registry, ResourceKey, T)} constructor gave its holder: from 1.19.3 on a reference names its
+     * {@code HolderOwner}, the registry's (a mod's own Reference subclass, as Phosphophyllite's fluid stack holder, keeps its super call).
+     */
+    public static net.minecraft.core.HolderOwner<?> referenceOwner(net.minecraft.core.Registry<?> registry) {
+        return registry == null ? null : registry.holderOwner();
+    }
 }
