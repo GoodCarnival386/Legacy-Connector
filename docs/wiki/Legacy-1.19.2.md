@@ -75,15 +75,22 @@ Not covered by stage 1: writes to `Entity.level` (no public setter in 1.21.1), t
 
 ## Known limits from the ATM 8 pack runs (2026-12-14)
 
-- Structurize compares the DataFixer's newest data version with its own list and refuses to start on 1.21.1; faking the version would change how
-  every world is upgraded, so it stays out.
+- A legacy mod sees the running game as its own version where it reads the data version (`LegacyDataVersion`, rows in both stages' `mc-calls.tsv`):
+  `WorldVersion.getDataVersion()` of the running game answers 3120 (1.20.1 mods: 3465), and `DataFixers.getDataFixer()` is a view whose newest
+  schema is that version and whose upgrades "to the current version" go on to 1.21.1's. Structurize starts (it refused a game newer than its version
+  list) and its blueprints are upgraded to 1.21.1's block and item formats. The game's own DataFixer and the worlds' upgrade are unchanged.
 - Forge's run-time enum constants (`GrassColorModifier.create`, `Rarity.create`, `MobCategory.create`, `Raid.RaiderType.create`,
-  `BlockPathTypes.create`, `ItemDisplayContext.create`, `HumanoidModel.ArmPose.create`) are declared to NeoForge's enum extension (wiki
+  `ItemDisplayContext.create`, `HumanoidModel.ArmPose.create`) are declared to NeoForge's enum extension (wiki
   [Legacy 1.20.1 Estimate](Legacy-1.20.1-Estimate.md), "Run-time enum constants"): the mod gets its own constant with its own grass color, style,
-  mob cap, raid waves, path malus or arm pose. Only a `create` whose constant name is computed at run time cannot be declared; it gets the nearest
+  mob cap, raid waves or arm pose. `BlockPathTypes.create` cannot be: NeoForge 1.21.1 does not let `PathType` be extended, so the vanilla
+  "other block" type with the same default malus stands in (a warning names it). Only a `create` whose constant name is computed at run time cannot be declared; it gets the nearest
   vanilla constant and an error in the log.
 - A client-only mod whose config loads client classes on the server (as on Forge) fails on a dedicated server; that is not a translation defect.
-- `ChunkGenerator.commonCodec` (structure sets in the generator codec, gone in 1.19.3) has no stand-in yet: mod chunk generators built on it fail.
+- Chunk generators held their structure sets until 1.19.3 (`ChunkGenerators1192`): `commonCodec` is a codec part that reads and writes nothing
+  and gives the stand-in of the structure set registry; the super constructor's structure set overrides are kept, and such a generator places only
+  those sets through `createState` (the flat generator's way, `ChunkGeneratorStructures1192Mixin`); `Optional.empty()` keeps every set.
+- World generation objects registered in code before a world exists (`BuiltinRegistries.register`, the vanilla biome builders) are written as data
+  with their references by id, as 1.19.2's data named them; an entry for a frozen built-in registry waits for that registry's `RegisterEvent`.
 - `@OnlyIn(CLIENT)` that 1.19.2 vanilla put on server-safe methods (`ArmorMaterial.getName`) and mods copied is dropped in classes that implement a
   layer stand-in, as long as the method touches no client class: the layer reads those methods on the server.
 

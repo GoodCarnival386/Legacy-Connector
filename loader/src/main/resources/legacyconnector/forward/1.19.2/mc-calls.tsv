@@ -935,3 +935,6 @@ net/minecraft/world/item/crafting/SmithingTransformRecipe	<init>	(Lnet/minecraft
 # 1.19.3 moved structure sets out of chunk generators (ChunkGenerators1192: the codec part reads nothing, the overrides go to createState)
 net/minecraft/world/level/chunk/ChunkGenerator	commonCodec	(Lcom/mojang/serialization/codecs/RecordCodecBuilder$Instance;)Lcom/mojang/datafixers/Products$P1;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ChunkGenerators1192	commonCodec	-
 net/minecraft/world/level/chunk/ChunkGenerator	<init>	(Lnet/minecraft/core/Registry;Ljava/util/Optional;Lnet/minecraft/world/level/biome/BiomeSource;)V	=args	ChunkGenerators1192.biomeSource@1+2	(Lnet/minecraft/world/level/biome/BiomeSource;)V
+# the running game is the mod's own version (1.19.2) for its data version checks; its DataFixer upgrades on to the real version
+net/minecraft/WorldVersion	getDataVersion	()Lnet/minecraft/world/level/storage/DataVersion;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyDataVersion	dataVersion1192	-
+net/minecraft/util/datafix/DataFixers	getDataFixer	()Lcom/mojang/datafixers/DataFixer;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyDataVersion	dataFixer1192	-

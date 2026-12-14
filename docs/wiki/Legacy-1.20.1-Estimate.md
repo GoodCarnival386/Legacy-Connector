@@ -892,12 +892,17 @@ and the changes without a row in `forward/1.20.1/lib-*.tsv` were added:
 Forge 1.20.1 let mods add enum constants at run time (`IExtensibleEnum`, `X.create(name, ...)`); NeoForge 1.21.1 only accepts constants declared
 before the enum class loads (`enumExtensions` in `neoforge.mods.toml`, a JSON list of name, constructor and arguments). The loader pass
 `EnumExtensions1201` finds each `create` call the migration pointed at its helper (`RoundCompat.createGrassColorModifier`, `createRarity`,
-`createRarityStyled`, `createMobCategory`, `createRaiderType`, `createPathType`, `createDisplayContext`, `ClientCompat.createArmPose`), declares a
+`createRarityStyled`, `createMobCategory`, `createRaiderType`, `createDisplayContext`, `ClientCompat.createArmPose`), declares a
 constant for it in `META-INF/legacyconnector/enumextensions.json` of the translated jar and rewrites the call's name argument to the declared field
 name. The field name follows NeoForge's rule (it must start with the mod id: `ENCHANTED_FOREST` of mod `mymod` becomes `MYMOD_ENCHANTED_FOREST`);
 the serialized name is the mod's own when it already has the `modid:` prefix NeoForge requires, else `modid:name`. Constructor values NeoForge
 cannot take from JSON (a color function, an entity type, a style operator) are `null` there; when the mod's `create` call runs, the helper
 (`EnumBind`) finds the declared constant and writes the mod's values into its fields, so the constant behaves as the mod built it.
+
+`PathType` is not extensible in NeoForge 1.21.1 (FML refuses it): `createPathType` gives the vanilla type standing for "another kind of block"
+with the mod's default malus (`DAMAGE_OTHER` -1, `OPEN` 0, `BREACH` 4, `DANGER_OTHER` 8, `DAMAGE_FIRE` 16, else the nearest), with a warning; a mob
+that sets its own malus for that vanilla type applies it to the mod's blocks too. The declared entries are checked against FML's own extender
+(`EnumExtensionsFmlTest`: FML reads the enum as an internal name, `net/minecraft/world/item/Rarity`).
 
 Limits: a `create` whose constant name is not a string constant in the bytecode (computed at run time, or the same string reused) cannot be
 declared; the translation report lists it ("Enum extensions: not declared") and the helper returns the nearest vanilla constant with an error in
