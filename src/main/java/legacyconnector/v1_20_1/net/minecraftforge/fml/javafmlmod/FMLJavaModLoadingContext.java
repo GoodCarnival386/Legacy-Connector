@@ -37,7 +37,7 @@ public class FMLJavaModLoadingContext extends FMLJavaModLoadingContextBase {
     /** NeoForge keeps the container on the thread's context, not on this shared one. */
     @Override
     public ModContainer getActiveContainer() {
-        return ModLoadingContext.get().getActiveContainer();
+        return activeContainer(ModLoadingContext.get());   // Forge's answer outside loading too (NeoForge throws without a minecraft container)
     }
 
     private static final class Recorder {
@@ -67,7 +67,7 @@ public class FMLJavaModLoadingContext extends FMLJavaModLoadingContextBase {
             });
         }
         flushEarly();
-        IEventBus bus = ModLoadingContext.get().getActiveContainer().getEventBus();
+        IEventBus bus = activeContainer(ModLoadingContext.get()).getEventBus();
         return bus != null ? bus : busOfCallingMod();
     }
 

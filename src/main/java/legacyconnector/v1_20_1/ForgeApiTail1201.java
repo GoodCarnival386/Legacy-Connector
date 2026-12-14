@@ -255,7 +255,7 @@ public final class ForgeApiTail1201 {
 
     public static java.util.function.Supplier<net.neoforged.bus.api.IEventBus> busBus(net.neoforged.fml.common.EventBusSubscriber.Bus bus) {
         if (bus == net.neoforged.fml.common.EventBusSubscriber.Bus.MOD) {
-            return () -> net.neoforged.fml.ModLoadingContext.get().getActiveContainer().getEventBus();
+            return () -> legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()).getEventBus();
         }
         return () -> net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
     }

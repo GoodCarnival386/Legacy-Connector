@@ -27,11 +27,11 @@ public final class ForgeApi1201 {
 
     /** {@code ModLoadingContext.get().registerConfig(type, spec)}: NeoForge registers configs on the mod container. */
     public static void registerConfig(net.neoforged.fml.ModLoadingContext ctx, net.neoforged.fml.config.ModConfig.Type type, net.neoforged.fml.config.IConfigSpec spec) {
-        ctx.getActiveContainer().registerConfig(type, spec);
+        legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(ctx).registerConfig(type, spec);
     }
 
     public static void registerConfig(net.neoforged.fml.ModLoadingContext ctx, net.neoforged.fml.config.ModConfig.Type type, net.neoforged.fml.config.IConfigSpec spec, String fileName) {
-        ctx.getActiveContainer().registerConfig(type, spec, isolatedConfigName(ctx.getActiveContainer(), fileName));
+        legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(ctx).registerConfig(type, spec, isolatedConfigName(legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(ctx), fileName));
     }
 
     /** The suffix of the FML mod id of a 1.20.1 library that runs side by side with its native build ({@code SideBySide}: {@code citadel_l1201}). */
@@ -70,7 +70,7 @@ public final class ForgeApi1201 {
      */
     public static boolean copyDuplicate(net.minecraft.core.Registry<?> registry, ResourceLocation id) {
         if (registry == null || id == null || !registry.containsKey(id)) return false;
-        var active = net.neoforged.fml.ModLoadingContext.get().getActiveContainer();
+        var active = legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get());
         if (!isolated(active)) return false;
         String unit = active.getModId();
         String base = unit.substring(0, unit.length() - ISOLATED_SUFFIX.length());
@@ -503,7 +503,7 @@ public final class ForgeApi1201 {
         // an object a translated mod puts on its own mod bus goes through the guarded per-method path: a load-phase handler that throws is contained
         String active = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod();
         if (active != null && org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(active) && !(target instanceof Class<?>)
-                && (bus == net.neoforged.fml.ModLoadingContext.get().getActiveContainer().getEventBus() || hasRegisterEventSubscriber(target.getClass()))
+                && (bus == legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()).getEventBus() || hasRegisterEventSubscriber(target.getClass()))
                 && hasSubscriber(target.getClass())) {
             registerEachMethod(bus, target);
             // the object is on its mod bus now: a game bus registration of it must not route its mod bus handlers there a second time (registerSplit)
@@ -564,7 +564,7 @@ public final class ForgeApi1201 {
         if (!dists.isEmpty() && !java.util.Arrays.asList(dists.split(",")).contains(dist.name())) return;
         try {
             Class<?> type = Class.forName(className, true, owner.getClassLoader());
-            net.neoforged.bus.api.IEventBus target = bus.equals("MOD") ? net.neoforged.fml.ModLoadingContext.get().getActiveContainer().getEventBus() : net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+            net.neoforged.bus.api.IEventBus target = bus.equals("MOD") ? legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()).getEventBus() : net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
             if (copyOnGameBus(target, type)) return;
             registerEachMethod(target, type);
         } catch (ClassNotFoundException | LinkageError e) {
@@ -704,7 +704,7 @@ public final class ForgeApi1201 {
 
     private static net.neoforged.bus.api.IEventBus activeModBus() {
         try {
-            var container = net.neoforged.fml.ModLoadingContext.get().getActiveContainer();
+            var container = legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get());
             return container == null ? null : container.getEventBus();
         } catch (RuntimeException e) {
             return null;
@@ -712,7 +712,7 @@ public final class ForgeApi1201 {
     }
 
     private static synchronized void registerSplit(net.neoforged.bus.api.IEventBus bus, Object target) {
-        net.neoforged.bus.api.IEventBus modBus = net.neoforged.fml.ModLoadingContext.get().getActiveContainer().getEventBus();
+        net.neoforged.bus.api.IEventBus modBus = legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()).getEventBus();
         boolean isClass = target instanceof Class<?>;
         Class<?> type = isClass ? (Class<?>) target : target.getClass();
         for (java.lang.reflect.Method method : isClass ? type.getMethods() : type.getDeclaredMethods()) { // a Class: public only, as Forge (listenerCandidates)
@@ -1164,7 +1164,7 @@ public final class ForgeApi1201 {
     /** {@code DeferredRegister.makeRegistry(() -> new RegistryBuilder<T>()...)}: NeoForge's builder is filled from the Forge one when the registry is created. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Supplier makeRegistry(DeferredRegister register, Supplier builder) {
-        if (isolated(net.neoforged.fml.ModLoadingContext.get().getActiveContainer())) return nativeRegistry(register.getRegistryKey().location());
+        if (isolated(legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()))) return nativeRegistry(register.getRegistryKey().location());
         net.minecraft.core.Registry reg = register.makeRegistry(b -> {
             legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder fb = (legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder) builder.get();
             net.neoforged.neoforge.registries.RegistryBuilder nb = fb.mcc$toNeo(register.getRegistryKey());
@@ -1183,7 +1183,7 @@ public final class ForgeApi1201 {
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void dropIfNeverRegistered(DeferredRegister register, net.minecraft.core.Registry reg) {
-        net.neoforged.fml.ModContainer container = net.neoforged.fml.ModLoadingContext.get().getActiveContainer();
+        net.neoforged.fml.ModContainer container = legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get());
         net.neoforged.bus.api.IEventBus bus = container == null ? null : container.getEventBus();
         if (bus == null) return;
         bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, net.neoforged.neoforge.registries.ModifyRegistriesEvent.class, (java.util.function.Consumer) event -> {
@@ -1298,7 +1298,7 @@ public final class ForgeApi1201 {
     /** {@code NewRegistryEvent.create(forgeBuilder)}. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Supplier newRegistryCreate(net.neoforged.neoforge.registries.NewRegistryEvent event, legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder builder) {
-        if (isolated(net.neoforged.fml.ModLoadingContext.get().getActiveContainer())) return nativeRegistry(builder.mcc$name());
+        if (isolated(legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()))) return nativeRegistry(builder.mcc$name());
         net.minecraft.core.Registry reg = event.create(builder.mcc$toNeo(net.minecraft.resources.ResourceKey.createRegistryKey(builder.mcc$name())));
         return () -> new ForgeRegistryWrapper(reg);
     }
@@ -1529,7 +1529,7 @@ public final class ForgeApi1201 {
             // the spec locks through the config's ModConfig: a detached one (the active mod's container, no file) serves
             java.lang.reflect.Constructor<?> modConfigCtor = net.neoforged.fml.config.ModConfig.class.getDeclaredConstructors()[0];
             org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.setAccessible(modConfigCtor, true);
-            Object modConfig = modConfigCtor.newInstance(net.neoforged.fml.config.ModConfig.Type.COMMON, spec, net.neoforged.fml.ModLoadingContext.get().getActiveContainer(),
+            Object modConfig = modConfigCtor.newInstance(net.neoforged.fml.config.ModConfig.Type.COMMON, spec, legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()),
                     "legacy-" + System.identityHashCode(spec) + ".toml", new java.util.concurrent.locks.ReentrantLock());
             // a file config the mod built itself (autosave on) would write the corrected values to the same file FML writes for the registered
             // ModConfig: the two writers collide (REPLACE_ATOMIC move denied on Windows, CoFH Core, issue 271). The spec reads a detached copy; FML's own
