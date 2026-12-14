@@ -137,7 +137,8 @@ final class Datagen1201 {
                 shell(n, byName.keySet());
                 stats.classes++;
             }
-            for (MethodNode m : n.methods) if (emptyIfDatagen(m, byName.keySet(), datagen)) stats.methods++;
+            Set<String> self = selfTypes(n, byName);
+            for (MethodNode m : n.methods) if (emptyIfDatagen(m, byName.keySet(), datagen, self)) stats.methods++;
             if (!datagen.contains(n.name)) stats.methods += retargetShellReferences(n, datagen);
             if (!datagen.contains(n.name)) {
                 // abstract methods that only datagen implementations override
@@ -329,8 +330,28 @@ final class Datagen1201 {
         m.maxStack = 3;
     }
 
-    /** A method of a normal class that is only reachable from data generation returns the default value. */
-    private static boolean emptyIfDatagen(MethodNode m, Set<String> jar, Set<String> datagenClasses) {
+    /** The class and every super class and interface of it the jar shows (the types an instance of it has). */
+    private static Set<String> selfTypes(ClassNode n, Map<String, ClassNode> byName) {
+        Set<String> out = new HashSet<>();
+        java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>(List.of(n.name));
+        while (!todo.isEmpty()) {
+            String c = todo.pop();
+            if (c == null || !out.add(c)) continue;
+            ClassNode cn = byName.get(c);
+            if (cn == null) continue;
+            todo.push(cn.superName);
+            if (cn.interfaces != null) for (String i : cn.interfaces) todo.push(i);
+        }
+        out.add("java/lang/Object");
+        return out;
+    }
+
+    /**
+     * A method of a normal class that is only reachable from data generation returns the default value. An instance method that returns a type its own
+     * object has returns {@code this}: a fluent builder step that only records a datagen callback (Registrate's {@code lang(...)} and {@code setData}, which
+     * {@code defaultLang()} chains into {@code .defaultSource()}) must keep the chain going; null broke every Registrate fluid in a running game.
+     */
+    private static boolean emptyIfDatagen(MethodNode m, Set<String> jar, Set<String> datagenClasses, Set<String> selfTypes) {
         if (m.instructions == null || m.instructions.size() == 0 || (m.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE)) != 0) return false;
         if (m.name.equals("<init>") || m.name.equals("<clinit>")) return false;
         boolean datagen = descriptorUsesDatagen(m.desc);
@@ -361,7 +382,8 @@ final class Datagen1201 {
                 m.instructions.add(new InsnNode(Opcodes.DRETURN));
             }
             case Type.OBJECT, Type.ARRAY -> {
-                m.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+                boolean fluent = ret.getSort() == Type.OBJECT && (m.access & Opcodes.ACC_STATIC) == 0 && selfTypes.contains(ret.getInternalName());
+                m.instructions.add(fluent ? new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0) : new InsnNode(Opcodes.ACONST_NULL));
                 m.instructions.add(new InsnNode(Opcodes.ARETURN));
             }
             default -> {
