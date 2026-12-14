@@ -427,18 +427,32 @@ public final class RecipeCompat {
         return codec;
     }
 
-    /** The value of the first field of the given type declared by a superclass of the serializer (the codecs a vanilla serializer holds), or null. */
+    /**
+     * The value of the first field of the given type declared by a superclass of the serializer (the codecs a vanilla serializer holds), or null. A vanilla
+     * superclass may hold them as constants instead ({@code ShapedRecipe.Serializer.STREAM_CODEC}, {@code ShapelessRecipe.Serializer}'s): those count too,
+     * a mod class's own static fields never do.
+     */
     private static <T> T inheritedField(Object serializer, Class<T> type) {
         for (Class<?> c = serializer.getClass().getSuperclass(); c != null && c != Object.class; c = c.getSuperclass()) {
-            for (java.lang.reflect.Field f : c.getDeclaredFields()) {
-                if (!type.isAssignableFrom(f.getType()) || java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
-                try {
-                    f.setAccessible(true);
-                    Object v = f.get(serializer);
-                    if (type.isInstance(v)) return type.cast(v);
-                } catch (ReflectiveOperationException | RuntimeException ignored) {
-                    // next field
-                }
+            T own = declaredField(serializer, c, type, false);
+            if (own != null) return own;
+            if (c.getName().startsWith("net.minecraft.")) {
+                T constant = declaredField(serializer, c, type, true);
+                if (constant != null) return constant;
+            }
+        }
+        return null;
+    }
+
+    private static <T> T declaredField(Object serializer, Class<?> c, Class<T> type, boolean statics) {
+        for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+            if (!type.isAssignableFrom(f.getType()) || java.lang.reflect.Modifier.isStatic(f.getModifiers()) != statics) continue;
+            try {
+                f.setAccessible(true);
+                Object v = f.get(serializer);
+                if (type.isInstance(v)) return type.cast(v);
+            } catch (ReflectiveOperationException | RuntimeException ignored) {
+                // next field
             }
         }
         return null;
