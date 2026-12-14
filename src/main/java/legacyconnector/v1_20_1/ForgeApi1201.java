@@ -81,15 +81,6 @@ public final class ForgeApi1201 {
         return true;
     }
 
-    /**
-     * {@code ModLoadingContext.getActiveNamespace()} in a side-by-side copy, and the namespace of its unqualified registry names: the original mod's id. The
-     * copy registers under the original namespace (see {@link #copyDuplicate}) and its own checks compare the active namespace with its MODID constant
-     * (Immersive Engineering's "Restricted fields may only be set by Immersive Engineering").
-     */
-    public static String copyActiveNamespace(net.neoforged.fml.ModLoadingContext context) {
-        return originalNamespace(context.getActiveNamespace());
-    }
-
     /** A side-by-side unit id ({@code <id>_l1201}) back to the original mod id; any other namespace unchanged. */
     public static String originalNamespace(String ns) {
         return ns != null && ns.endsWith(ISOLATED_SUFFIX) && ns.length() > ISOLATED_SUFFIX.length() ? ns.substring(0, ns.length() - ISOLATED_SUFFIX.length()) : ns;
