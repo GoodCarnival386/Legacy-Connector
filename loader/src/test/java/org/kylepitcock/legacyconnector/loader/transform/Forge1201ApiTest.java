@@ -249,6 +249,66 @@ class Forge1201ApiTest {
     }
 
     @Test
+    void methodReferenceToAnAnyReceiverRuleGoesToItsHelper() {
+        // FriendlyByteBuf::readRegistryId as a FriendlyByteBuf.Reader: the handle, like a call, goes to the helper taking any receiver
+        String buf = "net/minecraft/network/FriendlyByteBuf";
+        Handle metafactory = new Handle(Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+        Handle reference = new Handle(Opcodes.H_INVOKEINTERFACE, "net/neoforged/neoforge/common/extensions/IFriendlyByteBufExtension", "readRegistryId", "()Ljava/lang/Object;", true);
+        ClassNode node = new ClassNode();
+        node.name = "my/Mod";
+        node.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "run", "()V", null, null);
+        m.instructions.add(new org.objectweb.asm.tree.InvokeDynamicInsnNode("apply", "()L" + buf + "$Reader;", metafactory,
+                Type.getType("(Ljava/lang/Object;)Ljava/lang/Object;"), reference, Type.getType("(L" + buf + ";)Ljava/lang/Object;")));
+        m.instructions.add(new InsnNode(Opcodes.POP));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        node.methods.add(m);
+        assertEquals(1, ForgeApiRewrites1201.apply(node));
+        Handle redirected = (Handle) ((org.objectweb.asm.tree.InvokeDynamicInsnNode) m.instructions.getFirst()).bsmArgs[1];
+        assertEquals(Opcodes.H_INVOKESTATIC, redirected.getTag());
+        assertEquals("legacyconnector/v1_20_1/ForgeApi1201", redirected.getOwner());
+        assertEquals("readRegistryIdAny", redirected.getName());
+        assertEquals("(Ljava/lang/Object;)Ljava/lang/Object;", redirected.getDesc());
+    }
+
+    @Test
+    void guardedForgeFieldLookupIsToldWhatItsGuardCatches() {
+        // a static block's ObfuscationReflectionHelper.findField(EventBus.class, "busID") guarded by catch (IllegalAccessException)
+        ClassNode node = new ClassNode();
+        node.name = "my/Mod";
+        node.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
+        var start = new org.objectweb.asm.tree.LabelNode();
+        var end = new org.objectweb.asm.tree.LabelNode();
+        var handler = new org.objectweb.asm.tree.LabelNode();
+        var done = new org.objectweb.asm.tree.LabelNode();
+        m.instructions.add(start);
+        m.instructions.add(new org.objectweb.asm.tree.LdcInsnNode(Type.getObjectType("net/neoforged/bus/EventBus")));
+        m.instructions.add(new org.objectweb.asm.tree.LdcInsnNode("busID"));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "net/neoforged/fml/util/ObfuscationReflectionHelper", "findField",
+                "(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/reflect/Field;", false));
+        m.instructions.add(new InsnNode(Opcodes.POP));
+        m.instructions.add(end);
+        m.instructions.add(new org.objectweb.asm.tree.JumpInsnNode(Opcodes.GOTO, done));
+        m.instructions.add(handler);
+        m.instructions.add(new InsnNode(Opcodes.POP));
+        m.instructions.add(done);
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        m.tryCatchBlocks.add(new org.objectweb.asm.tree.TryCatchBlockNode(start, end, handler, "java/lang/IllegalAccessException"));
+        node.methods.add(m);
+        assertEquals(1, GuardedLookups1201.apply(node));
+        MethodInsnNode call = null;
+        for (var i = m.instructions.getFirst(); i != null; i = i.getNext()) if (i instanceof MethodInsnNode c) call = c;
+        assertEquals(GuardedLookups1201.HELPER, call.owner);
+        assertEquals("(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/reflect/Field;", call.desc);
+        assertEquals("java/lang/IllegalAccessException", ((org.objectweb.asm.tree.LdcInsnNode) call.getPrevious()).cst);
+        // an unguarded lookup stays NeoForge's
+        assertEquals(0, GuardedLookups1201.apply(with(new MethodInsnNode(Opcodes.INVOKESTATIC, "net/neoforged/fml/util/ObfuscationReflectionHelper", "findField",
+                "(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/reflect/Field;", false))));
+    }
+
+    @Test
     void getCapabilityOnAnyReceiverGoesToTheCapabilityHelper() {
         String desc = "(" + CAP + "Lnet/minecraft/core/Direction;)" + LAZY;
         ClassNode node = with(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "net/minecraft/world/level/block/entity/BlockEntity", "getCapability", desc, false));
