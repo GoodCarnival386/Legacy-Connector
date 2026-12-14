@@ -116,10 +116,19 @@ public class FMLJavaModLoadingContext extends FMLJavaModLoadingContextBase {
 
     /** {@code ModLoadingContext.getActiveContainer()} of a 1.20.1 mod: the {@code minecraft} fallback is replaced by the calling mod when there is one. */
     public static ModContainer activeContainer(ModLoadingContext context) {
-        ModContainer c = context.getActiveContainer();
+        ModContainer c;
+        try {
+            c = context.getActiveContainer();
+        } catch (RuntimeException e) {
+            // outside mod loading NeoForge falls back to the minecraft container and throws when there is none (a development run: "Where is
+            // minecraft???!"); a mod that builds its config from a late static initializer reached it
+            c = null;
+        }
         if (c != null && !"minecraft".equals(c.getModId())) return c;
         ModContainer calling = callingModContainer();
-        return calling != null ? calling : c;
+        if (calling != null) return calling;
+        if (c != null) return c;
+        return net.neoforged.fml.ModList.get().getModContainerById("neoforge").orElseThrow();
     }
 
     /** {@code ModLoadingContext.getActiveNamespace()} of a 1.20.1 mod, with the same fallback. */
@@ -131,7 +140,12 @@ public class FMLJavaModLoadingContext extends FMLJavaModLoadingContextBase {
     @Override
     public net.neoforged.fml.javafmlmod.FMLModContainer getContainer() {
         flushEarly();
-        ModContainer c = ModLoadingContext.get().getActiveContainer();
+        ModContainer c;
+        try {
+            c = ModLoadingContext.get().getActiveContainer();
+        } catch (RuntimeException e) {
+            return null; // outside mod loading with no minecraft container (a development run), as outside mod loading before
+        }
         if (c == null) return null; // outside mod loading, as before
         if (c instanceof net.neoforged.fml.javafmlmod.FMLModContainer f) return f;
         throw new IllegalStateException("Legacy Connector: getContainer() called outside a Java mod's loading (active container: " + c + ")");
