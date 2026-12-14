@@ -75,7 +75,7 @@ class EnumExtensions1201Test implements Opcodes {
         JsonArray entries = JsonParser.parseString(new String(resources.get(EnumExtensions1201.RESOURCE), StandardCharsets.UTF_8))
                 .getAsJsonObject().getAsJsonArray("entries");
         JsonObject grass = entries.get(0).getAsJsonObject();
-        assertEquals("L" + GRASS + ";", grass.get("enum").getAsString());
+        assertEquals(GRASS, grass.get("enum").getAsString(), "FML takes the internal name (EnumPrototype.isValidClassDescriptor splits on / and checks identifiers)");
         assertEquals("MYMOD_ENCHANTED_FOREST", grass.get("name").getAsString());
         assertEquals("mymod:enchanted_forest", grass.getAsJsonArray("parameters").get(0).getAsString(), "the mod's own serialized name, prefixed already");
         assertTrue(grass.getAsJsonArray("parameters").get(1).isJsonNull());

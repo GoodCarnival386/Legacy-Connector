@@ -595,14 +595,30 @@ public final class RoundCompat {
 
     /** {@code PathType.create(name, malus)} ({@code BlockPathTypes} in 1.20.1): the declared path type with the mod's malus. */
     public static net.minecraft.world.level.pathfinder.PathType createPathType(String name, float malus) {
-        net.minecraft.world.level.pathfinder.PathType declared = EnumBind.declared(net.minecraft.world.level.pathfinder.PathType.class, name);
-        if (declared != null) {
-            EnumBind.set(declared, "malus", malus);
-            return declared;
+        // NeoForge 1.21.1 does not let PathType be extended (no enum extension, no other hook for a new path type): the vanilla type that stands for
+        // "some other block" with the same default malus, so a mob without its own malus for it paths around it as the mod's type made it do
+        net.minecraft.world.level.pathfinder.PathType standIn = PATH_STAND_INS.get(malus);
+        if (standIn == null) {
+            standIn = net.minecraft.world.level.pathfinder.PathType.OPEN;
+            for (var t : net.minecraft.world.level.pathfinder.PathType.values()) {
+                if (Math.abs(t.getMalus() - malus) < Math.abs(standIn.getMalus() - malus)) standIn = t;
+            }
         }
-        return EnumBind.undeclared(net.minecraft.world.level.pathfinder.PathType.class, name,
-                malus < 0 ? net.minecraft.world.level.pathfinder.PathType.BLOCKED : net.minecraft.world.level.pathfinder.PathType.OPEN);
+        if (PATH_WARNED.add(name)) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.20.1").warn("Path type {} (malus {}) cannot be added in NeoForge 1.21.1; {} (malus {}) stands in for it",
+                    name, malus, standIn, standIn.getMalus());
+        }
+        return standIn;
     }
+
+    /** The vanilla path types that mean "another kind of block" for each default malus (BREACH, DAMAGE_FIRE: the only ones with theirs). */
+    private static final java.util.Map<Float, net.minecraft.world.level.pathfinder.PathType> PATH_STAND_INS = java.util.Map.of(
+            -1.0F, net.minecraft.world.level.pathfinder.PathType.DAMAGE_OTHER,
+            0.0F, net.minecraft.world.level.pathfinder.PathType.OPEN,
+            4.0F, net.minecraft.world.level.pathfinder.PathType.BREACH,
+            8.0F, net.minecraft.world.level.pathfinder.PathType.DANGER_OTHER,
+            16.0F, net.minecraft.world.level.pathfinder.PathType.DAMAGE_FIRE);
+    private static final java.util.Set<String> PATH_WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /**
      * {@code GrassColorModifier.create(constantName, serializedName, modifier)}: the declared modifier with the mod's serialized name (biome files name it)

@@ -64,8 +64,7 @@ public final class EnumExtensions1201 {
                     0, 1, "net/minecraft/world/entity/MobCategory", "(Ljava/lang/String;IZZI)V", List.of("@name", "0", "false", "false", "0")),
             new Spec(MIGRATE + "RoundCompat", "createRaiderType", "(Ljava/lang/String;Lnet/minecraft/world/entity/EntityType;[I)Lnet/minecraft/world/entity/raid/Raid$RaiderType;",
                     0, -1, "net/minecraft/world/entity/raid/Raid$RaiderType", "(Ljava/util/function/Supplier;[I)V", List.of("null", "null")),
-            new Spec(MIGRATE + "RoundCompat", "createPathType", "(Ljava/lang/String;F)Lnet/minecraft/world/level/pathfinder/PathType;",
-                    0, -1, "net/minecraft/world/level/pathfinder/PathType", "(F)V", List.of("0.0")),
+            // PathType is not extensible in NeoForge 1.21.1: RoundCompat.createPathType picks the vanilla type of the same malus
             new Spec(MIGRATE + "RoundCompat", "createDisplayContext",
                     "(Ljava/lang/String;Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/world/item/ItemDisplayContext;)Lnet/minecraft/world/item/ItemDisplayContext;",
                     0, -1, "net/minecraft/world/item/ItemDisplayContext", "(ILjava/lang/String;Ljava/lang/String;)V", List.of("-1", "@name", "null")),
@@ -174,7 +173,7 @@ public final class EnumExtensions1201 {
         StringBuilder out = new StringBuilder("{\n  \"entries\": [\n");
         for (int i = 0; i < entries.size(); i++) {
             Entry e = entries.get(i);
-            out.append("    {\"enum\": ").append(quote("L" + e.enumName() + ";")).append(", \"name\": ").append(quote(e.field()))
+            out.append("    {\"enum\": ").append(quote(e.enumName())).append(", \"name\": ").append(quote(e.field()))
                     .append(", \"constructor\": ").append(quote(e.ctor())).append(", \"parameters\": [").append(String.join(", ", e.params())).append("]}")
                     .append(i + 1 < entries.size() ? ",\n" : "\n");
         }
