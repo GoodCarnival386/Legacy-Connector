@@ -283,4 +283,54 @@ class Stage1182ChainTest {
         assertTrue(calls.contains("RegistryNames1182.delegate"), calls.toString());
         assertTrue(calls.contains("ForgeIngameGui1182.instance"), calls.toString());
     }
+    @Test
+    void forge40ModelLoaderAndBakeryCallsReachTheLayer() {
+        Assumptions.assumeTrue(McMembers1201.get("net/minecraft/util/Mth") != null, "mc-members.index.gz not on the test classpath");
+        String mp = "org/kylepitcock/legacyconnector/v1_18_2/client/model/";
+        Map<String, String> forge = Forge1201Transformer.forgeClasses("1.18.2");
+        assertEquals(mp + "ModelLoaderRegistry1182", forge.get("net/minecraftforge/client/model/ModelLoaderRegistry"));
+        assertEquals(mp + "IModelGeometry1182", forge.get("net/minecraftforge/client/model/geometry/IModelGeometry"));
+        Mc1201Tables t = Mc1201Tables.forSource("1.18.2");
+        String bakery = "Lnet/minecraft/client/resources/model/ModelBakery;";
+        String oldBake = "(" + bakery + "Ljava/util/function/Function;Lnet/minecraft/client/resources/model/ModelState;Lnet/minecraft/resources/ResourceLocation;)"
+                + "Lnet/minecraft/client/resources/model/BakedModel;";
+        // a mod's own model keeps its Forge 40 bake and getMaterials and gains the 1.21.1 bake and resolveParents
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "x/PipeModel";
+        node.superName = "java/lang/Object";
+        node.interfaces.add("net/minecraft/client/resources/model/UnbakedModel");
+        MethodNode bake = new MethodNode(Opcodes.ACC_PUBLIC, "bake", oldBake, null, null);
+        bake.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+        bake.instructions.add(new InsnNode(Opcodes.ARETURN));
+        node.methods.add(bake);
+        MethodNode materials = new MethodNode(Opcodes.ACC_PUBLIC, "getMaterials", "(Ljava/util/function/Function;Ljava/util/Set;)Ljava/util/Collection;", null, null);
+        materials.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        materials.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        materials.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, "net/minecraft/client/resources/model/ModelBakery"));
+        materials.instructions.add(new org.objectweb.asm.tree.LdcInsnNode("x"));
+        materials.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "net/minecraft/resources/ResourceLocation", "parse",
+                "(Ljava/lang/String;)Lnet/minecraft/resources/ResourceLocation;", false));
+        materials.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "net/minecraft/client/resources/model/ModelBakery", "getModel",
+                "(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/resources/model/UnbakedModel;", false));
+        materials.instructions.add(new InsnNode(Opcodes.POP));
+        materials.instructions.add(new InsnNode(Opcodes.POP));
+        materials.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+        materials.instructions.add(new InsnNode(Opcodes.ARETURN));
+        node.methods.add(materials);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, t);
+        assertTrue(node.interfaces.contains(mp + "UnbakedModels1182$Bake"), node.interfaces.toString());
+        assertTrue(node.interfaces.contains(mp + "UnbakedModels1182$Materials"), node.interfaces.toString());
+        assertTrue(node.methods.stream().anyMatch(x -> x.name.equals("bake") && x.desc.startsWith("(Lnet/minecraft/client/resources/model/ModelBaker;")),
+                "1.21.1 bake");
+        assertTrue(node.methods.stream().anyMatch(x -> x.name.equals("resolveParents") && x.desc.equals("(Ljava/util/function/Function;)V")), "resolveParents");
+        boolean getModel = false;
+        for (var insn : materials.instructions) {
+            if (insn instanceof MethodInsnNode c && c.owner.equals(mp + "Geometry1182") && c.name.equals("getModel")) getModel = true;
+        }
+        assertTrue(getModel, "bakery.getModel asks the baker of the bake in progress");
+    }
 }

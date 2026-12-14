@@ -64,8 +64,14 @@ public final class Client1182 {
         layerBus.addListener(org.kylepitcock.legacyconnector.v1_18_2.fluids.FluidClient1182::registerExtensions);
         // HUD overlays and RenderGameOverlayEvent
         org.kylepitcock.legacyconnector.v1_18_2.client.gui.GuiEvents1182.install(layerBus);
-        layerBus.addListener((ModelEvent.RegisterAdditional e) ->
-                ForgeModelBakery.during(e, () -> Buses1182.postEach(modIds, ModelRegistry1182::new, "ModelRegistryEvent")));
+        // Forge 1.18.2 posted ModelRegistryEvent before models were read: mods register model loaders and special models in it. NeoForge's first event of a
+        // model reload is RegisterGeometryLoaders (its loader table is built from it); special models are handed over in RegisterAdditional.
+        layerBus.addListener((ModelEvent.RegisterGeometryLoaders e) -> {
+            Buses1182.postEach(modIds, ModelRegistry1182::new, "ModelRegistryEvent");
+            org.kylepitcock.legacyconnector.v1_18_2.client.model.ModelLoaderRegistry1182.register(e);
+        });
+        layerBus.addListener(org.kylepitcock.legacyconnector.v1_18_2.client.model.ModelLoaderRegistry1182::registerListeners);
+        layerBus.addListener((ModelEvent.RegisterAdditional e) -> ForgeModelBakery.during(e, () -> {}));
         NeoForge.EVENT_BUS.addListener(Client1182::onRenderLevelStage);
         GeneratedPack.addContributor((type, out) -> {
             if (type == PackType.CLIENT_RESOURCES) stitchPre(modIds, out);
