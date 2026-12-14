@@ -98,8 +98,10 @@ public final class FunctionConverter1201 {
 
         String modernType;
         int consumed;
+        // the position and the delta/speed/count part after the particle are optional ("particle dust 1 0 0 1 ^ ^ ^1" is complete): only the particle's
+        // own options are required
         if (kind.equals("minecraft:dust") || kind.equals("dust")) {
-            if (args.length < 12) throw new IllegalStateException("Incomplete legacy dust particle command: " + command);
+            if (args.length < 4) throw new IllegalStateException("Incomplete legacy dust particle command: " + command);
             // 1.21's particle option is SNBT with a homogeneous numeric list. Legacy
             // Brigadier float arguments may be written as integers (for example "1"),
             // but SNBT would decode those as TAG_Int beside TAG_Double color components.
@@ -108,11 +110,11 @@ public final class FunctionConverter1201 {
                     + "],scale:" + particleDouble(args[3]) + "}";
             consumed = 4;
         } else if (kind.equals("block")) {
-            if (args.length < 8) throw new IllegalStateException("Incomplete legacy block particle command: " + command);
+            if (args.length < 1) throw new IllegalStateException("Incomplete legacy block particle command: " + command);
             modernType = "minecraft:block{block_state:\"" + resourceId(args[0]) + "\"}";
             consumed = 1;
         } else {
-            if (args.length < 8) throw new IllegalStateException("Incomplete legacy item particle command: " + command);
+            if (args.length < 1) throw new IllegalStateException("Incomplete legacy item particle command: " + command);
             modernType = "minecraft:item{item:" + itemStack(args[0]) + "}";
             consumed = 1;
         }

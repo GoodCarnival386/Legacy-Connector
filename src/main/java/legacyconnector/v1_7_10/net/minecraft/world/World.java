@@ -1009,8 +1009,13 @@ public class World implements IBlockAccess {
     }
 
     public boolean setBlock(int x, int y, int z, Block block, int meta, int flags) {
-        BlockState state = BlockBridge.toModern(block, meta);
+        BlockState asked = BlockBridge.toModern(block, meta);
         BlockPos p = pos(x, y, z);
+        // an addon's replacement of this block's placement (LegacyBlocks.onLegacyPlace); null placed nothing
+        BlockState state = org.kylepitcock.legacyconnector.api.internal.LegacyPlacements.placed(lvl(), p, asked);
+        if (state == null) return false;
+        // the block whose generation callback runs below: the replacement's when the addon placed another block
+        Block placedBlock = state.getBlock() == asked.getBlock() ? block : BlockBridge.rawLegacyBlock(state);
         if (outsideRegion(p)) {
             // the deep pass drops what lies above its band (the normal pass built it); a generator asking for the tile entity of
             // the block it just placed there gets a stand-in, as for the deep pass's other refused writes
@@ -1061,7 +1066,7 @@ public class World implements IBlockAccess {
             ensureGeneratedBlockEntity(region, p, state);
             org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.updateRedstoneWhenLoaded(region.getLevel(), p, state);
             // an unchanged block is no placement (1.7.10 returned false), and a callback writing itself again would not end
-            if (before != state) mcc$generatedBlockAdded(block, x, y, z);
+            if (before != state && placedBlock != null) mcc$generatedBlockAdded(placedBlock, x, y, z);
         }
         org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(placed ? (state.isAir() ? org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.APPLIED_AIR : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.APPLIED) : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_UNCHANGED);
         return placed;

@@ -64,7 +64,22 @@ public final class LegacySupport {
         ORE_DICTIONARY_VIEW("`LegacyOreDictionary.names` / `stacks` / `namesOf` (API 0.4)"),
         ORE_ICON("`LegacyOreDictionary.iconOf` (API 0.4)"),
         TOOL_MATERIALS("`LegacyToolMaterials.of` (API 0.4)"),
-        INTER_MOD_MESSAGES("`LegacyAddon.onLegacyInterMod` / `LegacyImc` / `LegacyPhase.INTER_MOD` (API 0.4)");
+        INTER_MOD_MESSAGES("`LegacyAddon.onLegacyInterMod` / `LegacyImc` / `LegacyPhase.INTER_MOD` (API 0.4)"),
+        RECIPE_CHANGES("`LegacyRecipes.sameThing` / `resultAs` (API 0.5)"),
+        BLOCK_READ_AS("`LegacyBlocks.readAs` (API 0.5)"),
+        ENTITY_CONVERSION("`LegacyEntities.toLegacy` / `existing` / `fromLegacy` (API 0.5)"),
+        WORLD_HEIGHT("`LegacyWorlds.bottomY` / `topY` (API 0.5)"),
+        LEGACY_PARTICLES("`LegacyWorlds.particle` (API 0.5)"),
+        SHOWN_POSITION("`LegacyWorlds.shownPosition` (API 0.5)"),
+        WORLD_FROM_LEGACY("`LegacyWorlds.fromLegacy` (API 0.5)"),
+        AI_TASKS("`LegacyEntities.aiTask` (API 0.5)"),
+        EFFECT_IDS("`LegacyEffects.byLegacyId` (API 0.5)"),
+        BREAKING_TOOL("`LegacyItems.breakingTool` (API 0.5)"),
+        ATTACK_SPEED("`LegacyItems.attackSpeed` (API 0.5)"),
+        LEGACY_PLACEMENT("`LegacyBlocks.onLegacyPlace` (API 0.5)"),
+        TRANSLATIONS("`LegacyTranslations.get` / `put` (API 0.5)"),
+        HANDLER_LISTING("`LegacyRecipes.whileListingHandlers` (API 0.5)"),
+        MINECRAFT_CLASSES("`LegacyApi.minecraftClass` (API 0.5)");
 
         private final String label;
 
@@ -153,6 +168,24 @@ public final class LegacySupport {
         row(Feature.TOOL_MATERIALS, w("the 1.7.10 enum"), w("the 1.7.10 enum"), w("the 1.7.10 enum"), w("incl. `EnumHelper` additions"), w("incl. additions"),
                 na("a fixed vanilla enum"), na("native `Tier`"));
         row(Feature.INTER_MOD_MESSAGES, w(), w(), w(), w(), w(), na("Beta has no inter-mod messages"), l("sent through NeoForge `InterModComms`"));
+        row(Feature.RECIPE_CHANGES, w(), w(), w(), w(), w(), w(), na("the mods' own data packs are not rewritten"));
+        row(Feature.BLOCK_READ_AS, w("block and metadata"), w("block and metadata"), w("block and metadata"), w("block and metadata"), w("`IBlockState`"),
+                na("Beta reads the modern state through its numeric ids"), na("the mods read the modern state itself"));
+        row(Feature.ENTITY_CONVERSION, w(), w(), w(), w(), w(), l("`existing` answers null"), w("the entity itself"));
+        row(Feature.WORLD_HEIGHT, w(), w(), w(), w(), l("a modern `Level` only"), l("a modern `Level` only"), w("the level itself"));
+        row(Feature.LEGACY_PARTICLES, w(), w(), w(), w(), noop("null"), noop("null"), na("modern particles"));
+        all(Feature.SHOWN_POSITION, w());
+        row(Feature.WORLD_FROM_LEGACY, w(), w(), w(), w(), w(), w(), w("the level itself"));
+        row(Feature.AI_TASKS, w(), w(), w(), w(), w(), na("Beta mobs have no task lists"), na("modern goals: add them directly"));
+        row(Feature.EFFECT_IDS, w(), w(), w(), w(), noop("null"), noop("null"), na("modern effects"));
+        all(Feature.BREAKING_TOOL, w());
+        row(Feature.ATTACK_SPEED, w(), w(), w(), w(), noop("NaN"), noop("NaN"), na("modern items"));
+        row(Feature.LEGACY_PLACEMENT, w("`World.setBlock`"), w("`World.setBlock`"), w("`World.setBlock`"), w("`World.setBlock`"), noop("false"), noop("false"),
+                na("modern placement"));
+        row(Feature.MINECRAFT_CLASSES, w("1.6.4 layer, then 1.7.10 names"), w("1.6.4 layer, then 1.7.10 names"), w("1.6.4 layer, then 1.7.10 names"), w(), w(), w(), w("Forge facades, else the modern class"));
+        row(Feature.TRANSLATIONS, w(), w(), w(), w(), w(), w(), na("the mods' own lang files"));
+        row(Feature.HANDLER_LISTING, w("NEI handlers"), w("NEI handlers"), w("NEI handlers"), w("NEI handlers"), w("NEI/JEI handlers bridged"), na("no NEI"),
+                na("native JEI/EMI plugins"));
     }
 
     /** The answer for one feature and version. */

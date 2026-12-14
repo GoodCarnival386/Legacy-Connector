@@ -120,3 +120,4 @@ net/minecraft/world/level/pathfinder/WalkNodeEvaluator	getGoal	(DDD)Lnet/minecra
 net/minecraft/world/level/pathfinder/FlyNodeEvaluator	getGoal	(DDD)Lnet/minecraft/world/level/pathfinder/Target;	getTarget
 net/minecraft/world/level/pathfinder/SwimNodeEvaluator	getGoal	(DDD)Lnet/minecraft/world/level/pathfinder/Target;	getTarget
 net/minecraft/world/level/pathfinder/AmphibiousNodeEvaluator	getGoal	(DDD)Lnet/minecraft/world/level/pathfinder/Target;	getTarget
+net/minecraft/world/InteractionResult	shouldAwardStats	()Z	indicateItemUse

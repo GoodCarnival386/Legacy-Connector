@@ -344,6 +344,7 @@ public final class DataConverter1201 {
             if (np.contains("/palladium/powers/") && root.isJsonObject()) {
                 palladiumPower(root.getAsJsonObject(), c);
             }
+            if (np.contains("/modifiers/advancements/") && root.isJsonObject()) advancementModifierGroup(root.getAsJsonObject(), c);
             if (dir.equals("loot_table") || dir.equals("loot_modifiers") || dir.equals("predicate")) loot(root, c);
             if (dir.equals("dimension_type") && root.isJsonObject()) dimensionType(root.getAsJsonObject(), c);
             if (dir.equals("damage_type") && root.isJsonObject()) damageType(root.getAsJsonObject(), c);
@@ -441,6 +442,12 @@ public final class DataConverter1201 {
                 out.put(name, converted);
                 continue;
             }
+            if (name.endsWith("/pack.mcmeta")) {   // a pack inside the jar (a built-in resource or data pack the mod adds through a pack finder)
+                byte[] converted = packDescription(e.getValue());
+                if (converted != e.getValue()) stats.add("pack_description");
+                out.put(name, converted);
+                continue;
+            }
             if (name.startsWith("data/") || name.startsWith("assets/")) {
                 List<Out> converted;
                 try {
@@ -458,6 +465,7 @@ public final class DataConverter1201 {
                 out.put(name, e.getValue());
             }
         }
+        dropSelfTagReferences(out, stats);
         emptyTagsForUnknownReferences(out, stats);
         bannerPatternsOfMods(out, stats);
         return out;
@@ -639,6 +647,45 @@ public final class DataConverter1201 {
         for (int i = 0; i < added; i++) stats.add("empty_tags");
     }
 
+    /**
+     * A tag that names itself: the Forge tag {@code forge:claws} becomes {@code c:claws}, so a mod's {@code c:claws} that included {@code #forge:claws} (both
+     * spellings, as 1.20.1 packs commonly wrote them) now includes itself. 1.21.1 sorts tags by their references and recurses without end on such an entry
+     * (a StackOverflowError: the data packs fail and no world opens). The entry adds nothing, so it goes. Runs after tag files of one path were merged.
+     */
+    static void dropSelfTagReferences(Map<String, byte[]> out, Stats stats) {
+        for (Map.Entry<String, byte[]> e : out.entrySet()) {
+            String n = e.getKey();
+            if (!n.startsWith("data/") || !n.endsWith(".json")) continue;
+            int tags = n.indexOf("/tags/");
+            if (tags < 0 || n.indexOf('/', 5) != tags) continue; // data/<ns>/tags/...
+            String ns = n.substring(5, tags);
+            String rest = n.substring(tags + 6, n.length() - 5);
+            int typeEnd = rest.startsWith("worldgen/") ? rest.indexOf('/', 9) : rest.indexOf('/');
+            if (typeEnd < 0) continue;
+            String self = "#" + ns + ":" + rest.substring(typeEnd + 1);
+            String text = new String(e.getValue(), StandardCharsets.UTF_8);
+            if (!text.contains(self)) continue;
+            try {
+                JsonObject root = JsonParser.parseString(text).getAsJsonObject();
+                if (!root.has("values") || !root.get("values").isJsonArray()) continue;
+                JsonArray kept = new JsonArray();
+                boolean dropped = false;
+                for (JsonElement v : root.getAsJsonArray("values")) {
+                    String id = v.isJsonPrimitive() ? v.getAsString()
+                            : v.isJsonObject() && v.getAsJsonObject().has("id") ? v.getAsJsonObject().get("id").getAsString() : null;
+                    if (self.equals(id)) dropped = true;
+                    else kept.add(v);
+                }
+                if (!dropped) continue;
+                root.add("values", kept);
+                e.setValue(bytes(root));
+                stats.add("self_tag_reference");
+            } catch (RuntimeException ignored) {
+                // not a tag object: left as it is
+            }
+        }
+    }
+
     /** Two tag files that landed on one path (data/forge/tags/items/glass.json and data/forge/tags/items/glass_blocks.json both become c:glass_blocks): their values add up. */
     private static byte[] mergeTags(byte[] a, byte[] b) {
         try {
@@ -668,6 +715,7 @@ public final class DataConverter1201 {
             range.add(0);
             range.add(Integer.MAX_VALUE);
             pack.add("supported_formats", range);
+            if (pack.has("description")) pack.add("description", lenientColors(pack.get("description")));
             pack.remove("forge:resource_pack_format");
             pack.remove("forge:data_pack_format");
             o.remove("forge:resource_pack_format");
@@ -678,6 +726,46 @@ public final class DataConverter1201 {
             // lenient JSON with comments: a plain replacement of the number
             return json.replaceAll("(\"pack_format\"\\s*:\\s*)\\d+", "$1" + (hasData ? 48 : 34)).getBytes(StandardCharsets.UTF_8);
         }
+    }
+
+    /** The 16 named text colours; 1.20.1 also took {@code #RRGGBB}. */
+    private static final Set<String> COLOR_NAMES = Set.of("black", "dark_blue", "dark_green", "dark_aqua", "dark_red", "dark_purple", "gold", "gray",
+            "dark_gray", "blue", "green", "aqua", "red", "light_purple", "yellow", "white");
+
+    /**
+     * The description of a pack inside the jar, read leniently as 1.20.1 did: an unknown colour name ({@code "grey"}) left the text uncoloured there, while
+     * 1.21.1 rejects the whole pack metadata (the pack is missing, and a pack finder that hands the repository its null pack stops the game). The same
+     * bytes come back when nothing changes.
+     */
+    static byte[] packDescription(byte[] data) {
+        try {
+            JsonElement root = JsonParser.parseString(new String(data, StandardCharsets.UTF_8));
+            if (!root.isJsonObject() || !root.getAsJsonObject().has("pack") || !root.getAsJsonObject().get("pack").isJsonObject()) return data;
+            JsonObject pack = root.getAsJsonObject().getAsJsonObject("pack");
+            if (!pack.has("description")) return data;
+            JsonElement before = pack.get("description").deepCopy();
+            JsonElement after = lenientColors(pack.get("description"));
+            if (after.equals(before)) return data;
+            pack.add("description", after);
+            return GSON.toJson(root).getBytes(StandardCharsets.UTF_8);
+        } catch (RuntimeException e) {
+            return data;
+        }
+    }
+
+    /** A text component without the {@code color} values 1.20.1 ignored (neither a named colour nor {@code #RRGGBB}); changes objects in place. */
+    static JsonElement lenientColors(JsonElement text) {
+        if (text.isJsonArray()) {
+            for (JsonElement part : text.getAsJsonArray()) lenientColors(part);
+        } else if (text.isJsonObject()) {
+            JsonObject o = text.getAsJsonObject();
+            if (o.has("color") && o.get("color").isJsonPrimitive()) {
+                String color = o.get("color").getAsString();
+                if (!COLOR_NAMES.contains(color) && !color.matches("#[0-9a-fA-F]{6}")) o.remove("color");
+            }
+            for (String key : new String[] {"extra", "with"}) if (o.has(key)) lenientColors(o.get(key));
+        }
+        return text;
     }
 
     // ---- the file-level state ---------------------------------------------------------------------------------------------------
@@ -1184,22 +1272,67 @@ public final class DataConverter1201 {
                 if (converted != original) array.set(i, converted);
             }
         } else if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isString()) {
-            String stack = value.getAsString();
-            int tagStart = stack.indexOf('{');
-            if (tagStart < 0 || !stack.endsWith("}")) return value;
-            String item = stack.substring(0, tagStart);
-            switch (item) {
-                case "minecraft:potion", "minecraft:splash_potion", "minecraft:lingering_potion", "minecraft:tipped_arrow" -> { }
-                default -> { return value; }
+            // one stack, or Patchouli's comma-separated list of stacks (a spotlight page cycling through several)
+            String text = value.getAsString();
+            List<String> stacks = topLevelCommaSplit(text);
+            // a list only when every part is an item stack (prose with a comma stays as it is)
+            if (stacks.size() > 1 && !stacks.stream().allMatch(s -> STACK_STRING.matcher(s).matches())) return value;
+            StringBuilder out = new StringBuilder();
+            boolean changed = false;
+            for (String stack : stacks) {
+                String converted = patchouliPotionStack(stack);
+                changed |= converted != null;
+                if (out.length() > 0) out.append(',');
+                out.append(converted != null ? converted : stack);
             }
-            JsonObject tag = legacyTagObject(new JsonPrimitive(stack.substring(tagStart)));
-            if (tag == null || tag.size() != 1) return value;
-            JsonElement potion = tag.get("Potion");
-            if (potion == null || !potion.isJsonPrimitive() || !potion.getAsJsonPrimitive().isString()) return value;
+            if (!changed) return value;
             c.hit("patchouli_potion_stack");
-            return new JsonPrimitive(item + "[minecraft:potion_contents={potion:" + GSON.toJson(potion) + "}]");
+            return new JsonPrimitive(out.toString());
         }
         return value;
+    }
+
+    /** A legacy potion stack string ({@code minecraft:potion{Potion:"id"}}) as its 1.21.1 component form, or null when it is not one. */
+    private static String patchouliPotionStack(String stack) {
+        int tagStart = stack.indexOf('{');
+        if (tagStart < 0 || !stack.endsWith("}")) return null;
+        String item = stack.substring(0, tagStart);
+        switch (item) {
+            case "minecraft:potion", "minecraft:splash_potion", "minecraft:lingering_potion", "minecraft:tipped_arrow" -> { }
+            default -> { return null; }
+        }
+        JsonObject tag = legacyTagObject(new JsonPrimitive(stack.substring(tagStart)));
+        if (tag == null || tag.size() != 1) return null;
+        JsonElement potion = tag.get("Potion");
+        if (potion == null || !potion.isJsonPrimitive() || !potion.getAsJsonPrimitive().isString()) return null;
+        return item + "[minecraft:potion_contents={potion:" + GSON.toJson(potion) + "}]";
+    }
+
+    private static final Pattern STACK_STRING = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+([{\\[].*)?", Pattern.DOTALL);
+
+    /** Splits at commas outside braces, brackets and quotes (the separators of a stack list, not those inside a stack's tag). */
+    static List<String> topLevelCommaSplit(String text) {
+        List<String> parts = new ArrayList<>();
+        int depth = 0, start = 0;
+        char quote = 0;
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            if (quote != 0) {
+                if (ch == '\\') i++;
+                else if (ch == quote) quote = 0;
+            } else if (ch == '"' || ch == '\'') {
+                quote = ch;
+            } else if (ch == '{' || ch == '[') {
+                depth++;
+            } else if (ch == '}' || ch == ']') {
+                depth--;
+            } else if (ch == ',' && depth == 0) {
+                parts.add(text.substring(start, i));
+                start = i + 1;
+            }
+        }
+        parts.add(text.substring(start));
+        return parts;
     }
 
     static JsonElement ingredient(JsonElement e, Ctx c) {
@@ -1320,6 +1453,32 @@ public final class DataConverter1201 {
             for (JsonElement child : e.getAsJsonArray()) changed |= invalidTextColors(child);
         }
         return changed;
+    }
+
+    /**
+     * An advancement modifier group ({@code data/<ns>/modifiers/advancements/}, a library's own format that its native 1.21.1 build reads): a
+     * {@code criteria} modifier must name {@code should_replace_requirements} in 1.21.1, which 1.20.1 read only next to {@code requirements} and
+     * otherwise took as false; its criteria get the conversions of advancement criteria.
+     */
+    private static void advancementModifierGroup(JsonObject o, Ctx c) {
+        if (!o.has("modifiers") || !o.get("modifiers").isJsonArray()) return;
+        for (JsonElement e : o.getAsJsonArray("modifiers")) {
+            if (!e.isJsonObject()) continue;
+            JsonObject m = e.getAsJsonObject();
+            String type = m.has("type") && m.get("type").isJsonPrimitive() ? m.get("type").getAsString() : "";
+            if (!(type.equals("criteria") || type.endsWith(":criteria")) || !m.has("config") || !m.get("config").isJsonObject()) continue;
+            JsonObject config = m.getAsJsonObject("config");
+            if (!config.has("should_replace_requirements")) {
+                config.addProperty("should_replace_requirements", false);
+                c.hit("adv_modifier_replace_flag");
+            }
+            if (config.has("criteria")) {
+                itemPredicates(config.get("criteria"), c);
+                advancementLocationPredicates(config.get("criteria"), c);
+                criterionConditions(config.get("criteria"), c);
+                statePredicateValues(config.get("criteria"), c);
+            }
+        }
     }
 
     private static void advancementBody(JsonObject o, Ctx c) {
