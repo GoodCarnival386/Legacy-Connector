@@ -1034,3 +1034,20 @@ arguments with `LegacyEnchantments.legacyOf`, calls the hook, converts the resul
 (`JsCoremods1201.GUARD`) points the call the script inserts at it. A hook naming a layer type without a two-way conversion is still skipped and
 logged ("skipped the legacy coremod patch"). The guard may use only classes NeoForge's coremod sandbox allows (`JsCoremods1201Test`).
 
+## Pack-run fixes (2026-12-14)
+
+From ATM 8 (1.19.2, through the 1.20.1 pipeline) and ATM 9 starts. All of these are generic:
+- **`Files.list` over a jar.** `Files.list` of a path inside a zip file system (the blueprint packs Structurize lists in its own jar) lists the
+  entries again. The `mods/` listing bridge (`ForgeApiTail1201.filesList`) only applies to the default file system.
+- **Own methods typed with `ModConfig`.** When a jar subclasses `ModConfig` (the subclass moves to `LegacyModConfig`), its own static and private
+  methods that take a `ModConfig` take `Object` and convert it at entry (`LegacyModConfig.modConfigOf`). One of its lambdas passing the subclass
+  failed verification (`ModConfigSubclass1201.widenOwnConfigParameters`).
+- **Unbound data generation references.** Method references whose receiver is a data generation shell (`RegistrateBlockLootTables::dropSelf`), and
+  references to methods of vanilla data generation classes that are gone (1.19.2's `BlockLoot`), get the no-op stub of other shell references.
+- **`new Component.Serializer()` / `new Style.Serializer()`.** In 1.20.1 these were Gson type adapters, which mods registered on their own
+  `GsonBuilder`. 1.21.1 keeps the class names, but they are not adapters any more, so Gson threw `IllegalArgumentException`. The constructor rows
+  build `LegacyComponentSerializer` adapters instead. They read and write through the 1.21.1 codecs, with the 1.20.1 answers for a non-object
+  style and for an empty style.
+- **Static accessors of removed fields.** A static `@Accessor` getter and `@Mutable` setter of a field 1.21.1 removed (`TabButton.TEXTURE_LOCATION`,
+  which Cumulus Menus uses to swap the tab sheet) call a helper pair (`Mixin1201.REMOVED_STATIC_FIELDS`). `TabButtonCompat` keeps the value, and
+  while a mod's sheet is set, `TabButtonLegacySheetMixin` draws tab buttons from it with the 1.20.1 nine-slice. Not checked in a client.

@@ -448,9 +448,13 @@ public final class ForgeApiTail1201 {
     }
 
     public static java.util.stream.Stream<java.nio.file.Path> filesList(java.nio.file.Path dir) throws java.io.IOException {
+        return filesList(dir, modsDir());
+    }
+
+    static java.util.stream.Stream<java.nio.file.Path> filesList(java.nio.file.Path dir, java.nio.file.Path mods) throws java.io.IOException {
         java.util.stream.Stream<java.nio.file.Path> own = java.nio.file.Files.list(dir);
-        java.nio.file.Path mods = modsDir();
-        if (mods == null || !sameDir(dir.toFile(), mods)) return own;
+        // a folder inside a jar (a mod listing its own bundled packs) is never the mods folder, and has no File to compare
+        if (mods == null || dir.getFileSystem() != java.nio.file.FileSystems.getDefault() || !sameDir(dir.toFile(), mods)) return own;
         java.nio.file.Path legacy = mods.resolve(LEGACY_FOLDER);
         if (!java.nio.file.Files.isDirectory(legacy)) return own;
         // the subfolder's paths under the caller's own spelling of the mods folder (a relative "./mods" stays relative)

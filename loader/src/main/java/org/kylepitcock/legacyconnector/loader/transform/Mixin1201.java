@@ -290,6 +290,14 @@ final class Mixin1201 {
             // a value with '#' names its own helper class
             "net/minecraft/world/item/ArmorItem.ARMOR_MODIFIER_UUID_PER_TYPE", "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round12Compat#armorModifierUuids");
 
+    /**
+     * Static fields of Minecraft 1.20.1 that 1.21.1 removed, read and written by a static {@code @Accessor} pair: "owner.FIELD" to "helperClass#name". The getter
+     * calls {@code name()} and the setter {@code name(value)}, both with the accessor's own descriptor ({@code TabButton.TEXTURE_LOCATION}: Cumulus Menus swaps
+     * the tab sheet for its menu themes; 1.21.1 draws tab buttons from sprites, {@code TabButtonCompat} draws a set sheet the 1.20.1 way).
+     */
+    static final Map<String, String> REMOVED_STATIC_FIELDS = Map.of(
+            "net/minecraft/client/gui/components/TabButton.TEXTURE_LOCATION", "org/kylepitcock/legacyconnector/v1_20_1/migrate/TabButtonCompat#textureLocation");
+
     /** Instance fields of Minecraft 1.20.1 that 1.21.1 removed, read by a mixin accessor interface: "owner.field" to the {@code Round6Compat} helper (takes the instance). */
     private static final Map<String, String> REMOVED_INSTANCE_FIELDS = Map.ofEntries(
             Map.entry("net/minecraft/server/level/WorldGenRegion.structureManager", "worldGenRegionStructureManager"),
@@ -389,13 +397,14 @@ final class Mixin1201 {
         if (a == null) a = find(owner, "Lorg/spongepowered/asm/mixin/gen/Invoker;");
         if (a == null) return false;
         invoker = a.desc.endsWith("Invoker;");
-        if (!invoker && !m.desc.startsWith("()")) return false;
         String name = null;
         if (a.values != null) for (int i = 0; i + 1 < a.values.size(); i += 2) if ("value".equals(a.values.get(i)) && a.values.get(i + 1) instanceof String s) name = s;
         if (name == null && invoker) name = invokerTargetName(m.name);
         if (name == null) return false;
+        String field = invoker ? null : REMOVED_STATIC_FIELDS.get(target + "." + name);
+        if (!invoker && field == null && !m.desc.startsWith("()")) return false;
         String helperOwner = "org/kylepitcock/legacyconnector/v1_20_1/migrate/MiscCompat";
-        String helper = REMOVED_STATIC_MEMBERS.get(target + "." + name);
+        String helper = field != null ? field : REMOVED_STATIC_MEMBERS.get(target + "." + name);
         if (helper == null && invoker && tables != null && name.equals("<init>")) {
             // a constructor invoker ({@code @Invoker("<init>") static WoodType create(String)}) of a constructor 1.21.1 lacks: the constructor row's factory
             String ctor = m.desc.substring(0, m.desc.indexOf(')') + 1) + "V";
@@ -419,6 +428,10 @@ final class Mixin1201 {
             helper = helper.substring(helper.indexOf('#') + 1);
         }
         owner.remove(a);
+        // a setter's @Mutable goes with its @Accessor: the method is plain code now
+        for (List<AnnotationNode> l : java.util.Arrays.asList(m.invisibleAnnotations, m.visibleAnnotations)) {
+            if (l != null) l.removeIf(x -> x.desc.equals("Lorg/spongepowered/asm/mixin/Mutable;"));
+        }
         st.standIns.put(mixinClass + "." + m.name + m.desc, helperOwner + "#" + helper);
         m.instructions.clear();
         m.tryCatchBlocks.clear();
@@ -429,7 +442,7 @@ final class Mixin1201 {
             slot += t.getSize();
         }
         m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, helperOwner,
-                helper, invoker ? m.desc : "()Ljava/util/Map;", false));
+                helper, invoker || field != null ? m.desc : "()Ljava/util/Map;", false));
         m.instructions.add(new org.objectweb.asm.tree.InsnNode(Type.getReturnType(m.desc).getOpcode(org.objectweb.asm.Opcodes.IRETURN)));
         m.maxStack = Math.max(slot, 2);
         m.maxLocals = slot;

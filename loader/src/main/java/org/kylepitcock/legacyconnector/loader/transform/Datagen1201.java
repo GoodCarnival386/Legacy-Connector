@@ -67,6 +67,12 @@ final class Datagen1201 {
     private static final java.util.concurrent.ConcurrentHashMap<String, Boolean> NAME_VERDICTS = new java.util.concurrent.ConcurrentHashMap<>();
     private static final java.util.concurrent.ConcurrentHashMap<String, Boolean> ROLE_VERDICTS = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** A class of a vanilla or NeoForge data generation package ({@link #DATAGEN_PREFIXES}). */
+    static boolean datagenPrefix(String owner) {
+        for (String p : DATAGEN_PREFIXES) if (owner.startsWith(p)) return true;
+        return false;
+    }
+
     private static boolean datagenName(String owner) {
         if (owner == null) return false;
         Boolean known = NAME_VERDICTS.get(owner);
@@ -278,7 +284,12 @@ final class Datagen1201 {
                 // (the first captured value) is a shell either way, and no longer a subtype of the library class
                 Type[] captured = Type.getArgumentTypes(d.desc);
                 boolean shellReceiver = captured.length > 0 && captured[0].getSort() == Type.OBJECT && datagen.contains(captured[0].getInternalName());
-                if (!datagen.contains(impl.getOwner()) && !shellReceiver) continue;
+                // an unbound reference (RegistrateBlockLootTables::dropSelf, the receiver is the interface's first parameter) to a shell, or a reference whose
+                // method a vanilla data generation class declares (1.19.2's BlockLoot, gone in 1.19.3): only data generation calls either
+                Type[] params = instantiated.getArgumentTypes();
+                boolean unboundShell = captured.length == 0 && params.length > 0 && params[0].getSort() == Type.OBJECT && datagen.contains(params[0].getInternalName());
+                boolean vanillaDatagen = datagenPrefix(impl.getOwner());
+                if (!datagen.contains(impl.getOwner()) && !shellReceiver && !unboundShell && !vanillaDatagen) continue;
                 StringBuilder desc = new StringBuilder("(");
                 for (Type t : Type.getArgumentTypes(d.desc)) desc.append(t.getDescriptor());
                 for (Type t : instantiated.getArgumentTypes()) desc.append(t.getDescriptor());

@@ -310,6 +310,7 @@
     "ArgumentTypeInfosValidateMixin"
   ],
   "client": [
+    "TabButtonLegacySheetMixin",
     "AbstractTextureLegacyFilterMixin",
     "ClientHooksArmorTextureMixin",
     "ShaderContainmentMixin",

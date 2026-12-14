@@ -1495,3 +1495,5 @@ net/minecraft/world/entity/ai/attributes/AttributeModifier	<init>	(Ljava/util/UU
 # the running game is the mod's own version for its data version checks; its DataFixer upgrades on to the real version (LegacyDataVersion)
 net/minecraft/WorldVersion	getDataVersion	()Lnet/minecraft/world/level/storage/DataVersion;	LegacyDataVersion	dataVersion	-
 net/minecraft/util/datafix/DataFixers	getDataFixer	()Lcom/mojang/datafixers/DataFixer;	LegacyDataVersion	dataFixer	-
+net/minecraft/network/chat/Component$Serializer	<init>	()V	LegacyComponentSerializer	create	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyComponentSerializer;
+net/minecraft/network/chat/Style$Serializer	<init>	()V	LegacyComponentSerializer	createStyle	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyComponentSerializer$StyleAdapter;

@@ -411,6 +411,51 @@ class Mixin1201Test implements Opcodes {
                 "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round6Compat.setArmorDefaultModifiers(Ljava/lang/Object;Lcom/google/common/collect/Multimap;)V"), calls);
     }
 
+    /**
+     * A static {@code @Accessor} getter and {@code @Mutable} setter of a field 1.21.1 removed ({@code TabButton.TEXTURE_LOCATION}, Cumulus Menus): both bodies call
+     * the helper pair with their own descriptors, the interface leaves the config, and call sites go to the helpers.
+     */
+    @Test
+    void staticAccessorPairOfARemovedFieldCallsTheHelperPair() {
+        ClassNode n = mixin("m/mixin/TabButtonAccessor", "net/minecraft/client/gui/components/TabButton");
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        String rl = "Lnet/minecraft/resources/ResourceLocation;";
+        MethodNode get = new MethodNode(ACC_PUBLIC | ACC_STATIC, "m$getTextureLocation", "()" + rl, null, null);
+        get.instructions.add(new org.objectweb.asm.tree.InsnNode(ACONST_NULL));
+        get.instructions.add(new org.objectweb.asm.tree.InsnNode(ARETURN));
+        get.visibleAnnotations = new ArrayList<>(List.of(accessor("TEXTURE_LOCATION")));
+        MethodNode set = new MethodNode(ACC_PUBLIC | ACC_STATIC, "m$setTextureLocation", "(" + rl + ")V", null, null);
+        set.instructions.add(new org.objectweb.asm.tree.InsnNode(RETURN));
+        set.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Mutable;"), accessor("TEXTURE_LOCATION")));
+        n.methods.addAll(List.of(get, set));
+
+        ClassNode user = new ClassNode();
+        user.version = V17;
+        user.name = "m/client/Menus";
+        user.superName = "java/lang/Object";
+        MethodNode use = new MethodNode(ACC_PUBLIC | ACC_STATIC, "swap", "()V", null, null);
+        use.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKESTATIC, "m/mixin/TabButtonAccessor", "m$getTextureLocation", "()" + rl, true));
+        use.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKESTATIC, "m/mixin/TabButtonAccessor", "m$setTextureLocation", "(" + rl + ")V", true));
+        use.instructions.add(new org.objectweb.asm.tree.InsnNode(RETURN));
+        user.methods.add(use);
+
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        Mixin1201.redirectStandIns(List.of(n, user), st);
+
+        assertEquals(Set.of("m/mixin/TabButtonAccessor"), st.droppedClasses);
+        String helper = "org/kylepitcock/legacyconnector/v1_20_1/migrate/TabButtonCompat.textureLocation";
+        for (MethodNode m : List.of(get, set)) {
+            assertTrue(m.visibleAnnotations.isEmpty(), "no accessor or @Mutable is left on " + m.name);
+            List<String> body = new ArrayList<>();
+            for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) body.add(mi.owner + "." + mi.name + mi.desc);
+            assertEquals(List.of(helper + m.desc), body);
+        }
+        List<String> calls = new ArrayList<>();
+        for (var in : use.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) calls.add(mi.owner + "." + mi.name + mi.desc);
+        assertEquals(List.of(helper + "()" + rl, helper + "(" + rl + ")V"), calls);
+    }
+
     private static AnnotationNode accessor(String field) {
         AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
         a.values = new ArrayList<>(List.of("value", field));

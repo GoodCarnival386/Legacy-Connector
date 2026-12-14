@@ -227,4 +227,27 @@ class Datagen1201Test implements Opcodes {
         assertEquals("net/neoforged/neoforge/common/loot/LootModifier", modifier.superName);
         assertEquals("java/lang/Object", provider.superName);
     }
+
+    /** Registrate 1.19's {@code defaultLoot()} is {@code loot(RegistrateBlockLootTables::dropSelf)}: an unbound reference to a method of 1.19.2's BlockLoot, gone in 1.19.3. */
+    @Test
+    void unboundReferenceToAVanillaDatagenMethodGetsAStub() {
+        ClassNode builder = cls("m/builders/BlockBuilder", "java/lang/Object");
+        MethodNode loot = new MethodNode(ACC_PUBLIC, "defaultLoot", "()Ljava/lang/Object;", null, null);
+        org.objectweb.asm.Handle bootstrap = new org.objectweb.asm.Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+        org.objectweb.asm.tree.InvokeDynamicInsnNode indy = new org.objectweb.asm.tree.InvokeDynamicInsnNode("accept", "()Lm/util/NonNullBiConsumer;", bootstrap,
+                org.objectweb.asm.Type.getMethodType("(Ljava/lang/Object;Ljava/lang/Object;)V"),
+                new org.objectweb.asm.Handle(H_INVOKEVIRTUAL, "net/minecraft/data/loot/BlockLoot", "dropSelf", "(Lnet/minecraft/world/level/block/Block;)V", false),
+                org.objectweb.asm.Type.getMethodType("(Lm/providers/RegistrateBlockLootTables;Lnet/minecraft/world/level/block/Block;)V"));
+        loot.instructions.add(indy);
+        loot.instructions.add(new InsnNode(ARETURN));
+        builder.methods.add(loot);
+
+        Datagen1201.apply(List.of(builder));
+
+        org.objectweb.asm.Handle impl = (org.objectweb.asm.Handle) indy.bsmArgs[1];
+        assertEquals(H_INVOKESTATIC, impl.getTag());
+        assertEquals("m/builders/BlockBuilder", impl.getOwner());
+        assertEquals("(Lm/providers/RegistrateBlockLootTables;Lnet/minecraft/world/level/block/Block;)V", impl.getDesc());
+    }
 }
