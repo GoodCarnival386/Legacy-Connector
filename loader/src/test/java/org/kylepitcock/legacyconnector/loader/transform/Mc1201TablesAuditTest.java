@@ -251,6 +251,8 @@ class Mc1201TablesAuditTest {
     @Test
     void standInSupersMatchTheSources() throws java.io.IOException {
         List<String> bad = standInRowsWrong("1.20.1", List.of("mc-classes.tsv"), "org/kylepitcock/legacyconnector/v1_20_1/migrate/");
+        // forward stage C (1.19.2): stand-ins of its own package, named by its Minecraft and library class tables
+        bad.addAll(standInRowsWrong("1.19.2", List.of("mc-classes.tsv", "lib-classes.tsv"), "org/kylepitcock/legacyconnector/v1_19_2/"));
         // forward stage B (1.18.2): stand-ins of its own package, named by its Minecraft and Forge class tables
         bad.addAll(standInRowsWrong("1.18.2", List.of("mc-classes.tsv", "forge-classes.tsv"), "org/kylepitcock/legacyconnector/v1_18_2/"));
         assertTrue(bad.isEmpty(), "stand-in-supers.tsv rows missing or wrong (expected rows):\n" + String.join("\n", bad));

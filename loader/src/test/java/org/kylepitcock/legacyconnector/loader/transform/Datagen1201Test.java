@@ -116,6 +116,25 @@ class Datagen1201Test implements Opcodes {
     }
 
     @Test
+    void anEmptiedFluentBuilderStepReturnsItsBuilder() {
+        ClassNode base = cls("m/AbstractBuilder", "java/lang/Object");
+        base.interfaces.add("m/Builder");
+        ClassNode fluid = cls("m/FluidBuilder", "m/AbstractBuilder");
+        // lang(...) records a lang provider callback: datagen only, but the chain continues on its result
+        MethodNode lang = method(base, ACC_PUBLIC, "lang", "(Ljava/lang/String;)Lm/AbstractBuilder;", "net/minecraft/data/recipes/ShapelessRecipeBuilder", "shapeless");
+        MethodNode setData = method(fluid, ACC_PUBLIC, "setData", "(Ljava/lang/String;)Lm/Builder;", "net/minecraft/data/recipes/ShapelessRecipeBuilder", "shapeless");
+        MethodNode other = method(fluid, ACC_PUBLIC, "provider", "()Ljava/lang/String;", "net/minecraft/data/recipes/ShapelessRecipeBuilder", "shapeless");
+        MethodNode stat = method(fluid, ACC_PUBLIC | ACC_STATIC, "make", "()Lm/FluidBuilder;", "net/minecraft/data/recipes/ShapelessRecipeBuilder", "shapeless");
+
+        Datagen1201.apply(List.of(base, fluid));
+
+        assertEquals(ALOAD, lang.instructions.getFirst().getOpcode());
+        assertEquals(ALOAD, setData.instructions.getFirst().getOpcode());   // an interface of its super class
+        assertEquals(ACONST_NULL, other.instructions.getFirst().getOpcode());
+        assertEquals(ACONST_NULL, stat.instructions.getFirst().getOpcode()); // no receiver
+    }
+
+    @Test
     void queryingDatagenModeDoesNotEmptyRuntimeFactory() {
         ClassNode mod = cls("m/RegistryFactory", "java/lang/Object");
         MethodNode factory = new MethodNode(ACC_PUBLIC | ACC_STATIC, "create", "(Ljava/lang/Object;)Ljava/lang/Object;", null, null);
