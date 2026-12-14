@@ -28,6 +28,14 @@ net/minecraft/world/item/crafting/SimpleRecipeSerializer	net/minecraft/world/ite
 net/minecraft/world/level/block/BambooBlock	net/minecraft/world/level/block/BambooStalkBlock	gen
 net/minecraft/world/level/material/MaterialColor$Brightness	net/minecraft/world/level/material/MapColor$Brightness	gen
 net/minecraft/world/level/storage/loot/PredicateManager$CompositePredicate	net/minecraft/world/level/storage/loot/LootDataManager$CompositePredicate	gen
+# advancements: 1.20 made the entity predicate wrapper EntityPredicate.Composite the top-level ContextAwarePredicate (ANY, create, matches, toJson keep
+# their names; wrap and fromJson moved to EntityPredicate, rows in mc-calls.tsv stage 1)
+net/minecraft/advancements/critereon/EntityPredicate$Composite	net/minecraft/advancements/critereon/ContextAwarePredicate	hand
+# Forge 1.20 replaced LivingSpawnEvent with MobSpawnEvent (owners after the Forge package move); members in mc-calls.tsv stage 1
+net/neoforged/neoforge/event/entity/living/LivingSpawnEvent	net/neoforged/neoforge/event/entity/living/MobSpawnEvent	hand
+net/neoforged/neoforge/event/entity/living/LivingSpawnEvent$CheckSpawn	net/neoforged/neoforge/event/entity/living/MobSpawnEvent$PositionCheck	hand
+net/neoforged/neoforge/event/entity/living/LivingSpawnEvent$SpecialSpawn	net/neoforged/neoforge/event/entity/living/FinalizeSpawnEvent	hand
+net/neoforged/neoforge/event/entity/living/LivingSpawnEvent$AllowDespawn	net/neoforged/neoforge/event/entity/living/MobDespawnEvent	hand
 # stage 2 (stand-ins): com.mojang.math -> JOML, block Material -> a stand-in, MaterialColor -> MapColor, the 1.19.2 creative tab and entity damage sources -> stand-ins
 com/mojang/math/Vector3f	org/joml/Vector3f	hand
 com/mojang/math/Vector4f	org/joml/Vector4f	hand

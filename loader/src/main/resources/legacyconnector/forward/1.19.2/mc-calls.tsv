@@ -65,6 +65,16 @@ net/minecraft/world/level/block/PressurePlateBlock	<init>	(Lorg/kylepitcock/lega
 net/minecraft/world/level/block/state/properties/WoodType	create	(Ljava/lang/String;)Lnet/minecraft/world/level/block/state/properties/WoodType;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Blocks1192	createWoodType
 # FML: 1.20 dropped the name argument of getOrCreateGameRelativePath (it only went to the log)
 net/neoforged/fml/loading/FMLPaths	getOrCreateGameRelativePath	(Ljava/nio/file/Path;Ljava/lang/String;)Ljava/nio/file/Path;	=pop	getOrCreateGameRelativePath	(Ljava/nio/file/Path;)Ljava/nio/file/Path;
+# advancements: the statics of 1.19.2 EntityPredicate.Composite (now ContextAwarePredicate, mc-classes.tsv) live on EntityPredicate since 1.20
+net/minecraft/advancements/critereon/ContextAwarePredicate	wrap	(Lnet/minecraft/advancements/critereon/EntityPredicate;)Lnet/minecraft/advancements/critereon/ContextAwarePredicate;	net/minecraft/advancements/critereon/EntityPredicate	wrap	-
+net/minecraft/advancements/critereon/ContextAwarePredicate	fromJson	(Lcom/google/gson/JsonObject;Ljava/lang/String;Lnet/minecraft/advancements/critereon/DeserializationContext;)Lnet/minecraft/advancements/critereon/ContextAwarePredicate;	net/minecraft/advancements/critereon/EntityPredicate	fromJson	-
+# Forge 1.19.2 LivingSpawnEvent members (classes in mc-classes.tsv): getSpawnReason is getSpawnType, the level is a ServerLevelAccessor
+net/neoforged/neoforge/event/entity/living/MobSpawnEvent$PositionCheck	getSpawnReason	()Lnet/minecraft/world/entity/MobSpawnType;	=	getSpawnType	-
+net/neoforged/neoforge/event/entity/living/MobSpawnEvent$PositionCheck	getLevel	()Lnet/minecraft/world/level/LevelAccessor;	=	-	()Lnet/minecraft/world/level/ServerLevelAccessor;
+net/neoforged/neoforge/event/entity/living/FinalizeSpawnEvent	getSpawnReason	()Lnet/minecraft/world/entity/MobSpawnType;	=	getSpawnType	-
+net/neoforged/neoforge/event/entity/living/FinalizeSpawnEvent	getLevel	()Lnet/minecraft/world/level/LevelAccessor;	=	-	()Lnet/minecraft/world/level/ServerLevelAccessor;
+net/neoforged/neoforge/event/entity/living/MobSpawnEvent$PositionCheck	isSpawner	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/Events1192	isSpawner	-
+net/neoforged/neoforge/event/entity/living/MobSpawnEvent$PositionCheck	<init>	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/level/LevelAccessor;DDDLnet/minecraft/world/level/BaseSpawner;Lnet/minecraft/world/entity/MobSpawnType;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Events1192	newPositionCheck	-
 # menus: 1.19.3 gave MenuType a FeatureFlagSet (a 1.19.2 menu type was always enabled)
 net/minecraft/world/inventory/MenuType	<init>	(Lnet/minecraft/world/inventory/MenuType$MenuSupplier;)V	=args	0,org/kylepitcock/legacyconnector/v1_19_2/migrate/Stage1Items.menuFlags@0	(Lnet/minecraft/world/inventory/MenuType$MenuSupplier;Lnet/minecraft/world/flag/FeatureFlagSet;)V
 
