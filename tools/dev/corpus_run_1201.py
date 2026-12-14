@@ -1035,7 +1035,9 @@ def main():
                                 own = [j for j in on_disk if d in native_ids(j)]
                                 if own:
                                     lib_nat[d] = own[-1:]
-                    for d in blamed_natives(tr, {d: v for d, v in lib_nat.items() if d not in no_lib}):
+                    # the library's own native build failed (its trace runs in that jar): the set's jar runs translated as well
+                    own_fail = [mid] if mid in lib_nat and mid not in no_lib and any(j.name in tr for j in lib_nat[mid]) else []
+                    for d in own_fail + [d for d in blamed_natives(tr, {d: v for d, v in lib_nat.items() if d not in no_lib}) if d not in own_fail]:
                         no_lib.add(d)
                         handled.add(mid)
                         demote.setdefault(by_id[d], "its API differs for translated %s: %s" % (mid, cause))
