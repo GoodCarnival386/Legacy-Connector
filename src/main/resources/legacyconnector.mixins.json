@@ -113,6 +113,7 @@
     "EntityEarlyDataMixin",
     "SynchedEntityDataUnknownIdMixin",
     "MappedRegistryIntrusiveHolderMixin",
+    "MappedRegistryCodecKeyMixin",
     "SynchedEntityDataDefineIdMixin",
     "BlockEntityNullStateMixin",
     "BlockEntityTypeExtraBlocksMixin",

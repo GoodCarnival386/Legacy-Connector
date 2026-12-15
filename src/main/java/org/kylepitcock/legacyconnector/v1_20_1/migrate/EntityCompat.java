@@ -367,11 +367,31 @@ public final class EntityCompat {
      * so they are reached by reflection (an access transformer would break the subclasses).
      */
     public static com.mojang.serialization.Codec<?> biomeSourceCodec(net.minecraft.world.level.biome.BiomeSource source) {
-        return mapCodecOf(BIOME_SOURCE_CODEC, source).codec();
+        return codecOf(mapCodecOf(BIOME_SOURCE_CODEC, source));
     }
 
     public static com.mojang.serialization.Codec<?> chunkGeneratorCodec(net.minecraft.world.level.chunk.ChunkGenerator generator) {
-        return mapCodecOf(CHUNK_GENERATOR_CODEC, generator).codec();
+        return codecOf(mapCodecOf(CHUNK_GENERATOR_CODEC, generator));
+    }
+
+    /**
+     * One codec per map codec, remembered both ways: a mod looks the codec up in the registry that held codecs in 1.20.1 ({@code BIOME_SOURCE},
+     * {@code CHUNK_GENERATOR}; map codecs in 1.21.1) and gets the map codec's key (MappedRegistryCodecKeyMixin).
+     */
+    private static final java.util.Map<com.mojang.serialization.MapCodec<?>, com.mojang.serialization.Codec<?>> CODECS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<com.mojang.serialization.Codec<?>, com.mojang.serialization.MapCodec<?>> MAP_CODECS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static com.mojang.serialization.Codec<?> codecOf(com.mojang.serialization.MapCodec<?> mapCodec) {
+        return CODECS.computeIfAbsent(mapCodec, m -> {
+            com.mojang.serialization.Codec<?> codec = m.codec();
+            MAP_CODECS.put(codec, m);
+            return codec;
+        });
+    }
+
+    /** The map codec a codec of {@link #biomeSourceCodec} / {@link #chunkGeneratorCodec} stands for, or null. */
+    public static Object mapCodecFor(Object codec) {
+        return codec instanceof com.mojang.serialization.Codec<?> c ? MAP_CODECS.get(c) : null;
     }
 
     private static com.mojang.serialization.MapCodec<?> mapCodecOf(java.lang.reflect.Method codec, Object on) {
