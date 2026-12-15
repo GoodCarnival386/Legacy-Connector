@@ -134,8 +134,7 @@ public final class Misc1182 {
 
     /** Forge 1.18.2's {@code CraftingHelper.processConditions(json, member)}: conditions had no context then (tag conditions read the loaded tags). */
     public static boolean processConditions(com.google.gson.JsonObject json, String member) {
-        return legacyconnector.v1_20_1.net.minecraftforge.common.crafting.CraftingHelper.processConditions(json, member,
-                net.neoforged.neoforge.common.conditions.ICondition.IContext.TAGS_INVALID);
+        return legacyconnector.v1_20_1.net.minecraftforge.common.crafting.CraftingHelper.processConditions(json, member, LEGACY_CONTEXT);
     }
 
     /** Minecraft 1.16 to 1.18's {@code new PoiType(name, states, maxTickets, validRange)} (the type matching itself): a record since 1.19. */
@@ -167,5 +166,42 @@ public final class Misc1182 {
     /** Minecraft 1.16 to 1.19.2's {@code ArmorItem.ARMOR_MODIFIER_UUID_PER_SLOT} (feet, legs, chest, head): the same ids, as 1.19.4 kept them per type. */
     public static java.util.UUID[] armorModifierUuids() {
         return ARMOR_UUIDS.clone();
+    }
+    /** Forge 36-40's {@code condition.test()}: no context then; the one {@link #processConditions} uses. A mod's own condition answers through the
+     * {@code test(IContext)} bridge stage B gives it (mc-bridges.tsv), which calls its {@code test()}. */
+    public static boolean testCondition(net.neoforged.neoforge.common.conditions.ICondition condition) {
+        return condition.test(LEGACY_CONTEXT);
+    }
+
+    /**
+     * The context of a Forge 36-40 condition: it read the game's tags (the ones being loaded once the tag loader had run). Here: the running data reload's
+     * tags (NeoForge's context, which a data loader's apply step sees), and where that reload has not loaded its tags yet (a loader's prepare step), the
+     * tags bound to the registries, from the reload before (none at the first one). Never the "tags are not allowed here" context: a mod's tag condition
+     * in its own data files (a material that needs a tag) failed the whole loader with it.
+     */
+    private static final net.neoforged.neoforge.common.conditions.ICondition.IContext LEGACY_CONTEXT = new net.neoforged.neoforge.common.conditions.ICondition.IContext() {
+        @Override
+        public <T> java.util.Map<net.minecraft.resources.ResourceLocation, java.util.Collection<net.minecraft.core.Holder<T>>> getAllTags(
+                net.minecraft.resources.ResourceKey<? extends net.minecraft.core.Registry<T>> key) {
+            var reload = org.kylepitcock.legacyconnector.core.event.GuardedReloadListeners.reloadContext();
+            if (reload != null) {
+                try {
+                    return reload.getAllTags(key);
+                } catch (IllegalStateException | UnsupportedOperationException e) {
+                    // this reload's tags are not loaded yet: the bound ones
+                }
+            }
+            return boundTags(key);
+        }
+    };
+
+    @SuppressWarnings("unchecked")
+    private static <T> java.util.Map<net.minecraft.resources.ResourceLocation, java.util.Collection<net.minecraft.core.Holder<T>>> boundTags(
+            net.minecraft.resources.ResourceKey<? extends net.minecraft.core.Registry<T>> key) {
+        var registry = (net.minecraft.core.Registry<T>) net.minecraft.core.registries.BuiltInRegistries.REGISTRY.get(key.location());
+        if (registry == null) return java.util.Map.of();
+        java.util.Map<net.minecraft.resources.ResourceLocation, java.util.Collection<net.minecraft.core.Holder<T>>> out = new java.util.HashMap<>();
+        registry.getTags().forEach(p -> out.put(p.getFirst().location(), p.getSecond().stream().toList()));
+        return out;
     }
 }
