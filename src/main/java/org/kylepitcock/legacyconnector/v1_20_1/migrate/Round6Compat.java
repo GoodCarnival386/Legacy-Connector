@@ -129,12 +129,16 @@ public final class Round6Compat {
     }
 
     /**
-     * {@code RecipeManager.recipes} (field read): recipes by type and id, the shape 1.20.1 kept, as a live view of the manager: a recipe a mod puts into
-     * it (into {@code recipes.computeIfAbsent(type, ...)}) is added to the manager ({@link RecipeMaps1201}).
+     * {@code RecipeManager.recipes} (field read): recipes by type and id, the shape 1.20.1 kept. A copy: the recipes are the 1.21.1 objects (holders
+     * unwrapped), so a mod changes the manager through {@link #setRecipes}.
      */
     public static java.util.Map<net.minecraft.world.item.crafting.RecipeType<?>, java.util.Map<ResourceLocation, net.minecraft.world.item.crafting.Recipe<?>>> recipes(
             net.minecraft.world.item.crafting.RecipeManager manager) {
-        return RecipeMaps1201.recipesView(manager);
+        java.util.Map<net.minecraft.world.item.crafting.RecipeType<?>, java.util.Map<ResourceLocation, net.minecraft.world.item.crafting.Recipe<?>>> out = new java.util.HashMap<>();
+        for (net.minecraft.world.item.crafting.RecipeHolder<?> h : manager.getRecipes()) {
+            out.computeIfAbsent(h.value().getType(), t -> new java.util.LinkedHashMap<>()).put(h.id(), h.value());
+        }
+        return out;
     }
 
     /**
@@ -144,7 +148,6 @@ public final class Round6Compat {
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void setRecipes(net.minecraft.world.item.crafting.RecipeManager manager, java.util.Map map) {
-        if (map instanceof RecipeMaps1201.TypeView v && v.manager == manager) return;
         java.util.List<net.minecraft.world.item.crafting.RecipeHolder<?>> holders = new java.util.ArrayList<>();
         int dropped = 0;
         String first = null;
