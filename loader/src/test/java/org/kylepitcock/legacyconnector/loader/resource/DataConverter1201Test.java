@@ -133,6 +133,33 @@ class DataConverter1201Test {
 
     @Test
     void patchouliGuideKeepsItsBookIdAndExistingConditions() {
+        var before = DataConverter1201.nativeBuild;
+        DataConverter1201.nativeBuild = "patchouli"::equals;
+        try {
+            patchouliGuideAsComponent();
+        } finally {
+            DataConverter1201.nativeBuild = before;
+        }
+    }
+
+    @Test
+    void patchouliGuideStaysCustomDataWhenTheLegacyBuildIsHosted() {
+        var before = DataConverter1201.nativeBuild;
+        DataConverter1201.nativeBuild = id -> false;
+        try {
+            same("""
+                    {"type":"minecraft:crafting_shapeless","ingredients":[{"item":"minecraft:book"}],
+                     "result":{"id":"patchouli:guide_book","components":{"minecraft:custom_data":"{\\"patchouli:book\\":\\"m:guide\\"}"}},
+                     "neoforge:conditions":[{"type":"neoforge:mod_loaded","modid":"patchouli"}]}""",
+                    one("data/m/recipes/guide.json", """
+                            {"type":"minecraft:crafting_shapeless","ingredients":[{"item":"minecraft:book"}],
+                             "result":{"item":"patchouli:guide_book","nbt":{"patchouli:book":"m:guide"}}}""", "data/m/recipe/guide.json"));
+        } finally {
+            DataConverter1201.nativeBuild = before;
+        }
+    }
+
+    private static void patchouliGuideAsComponent() {
         same("""
                 {"type":"minecraft:crafting_shapeless","ingredients":[{"item":"minecraft:book"}],
                  "result":{"id":"patchouli:guide_book","components":{"patchouli:book":"m:guide"}},

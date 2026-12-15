@@ -135,6 +135,42 @@ class Stage1192ChainTest {
     }
 
     @Test
+    void aMethodReferenceToTheOldSuperClassNamesTheReceiversInterface() {
+        // Registry.BLOCK::getOrCreateTag: javac names MappedRegistry (the declaring class), the captured receiver is a DefaultedRegistry
+        String desc = "(Lnet/minecraft/tags/TagKey;)Lnet/minecraft/core/HolderSet$Named;";
+        Handle metafactory = new Handle(Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory", "()V", false);
+        Handle ref = new Handle(Opcodes.H_INVOKEVIRTUAL, "net/minecraft/core/MappedRegistry", "getOrCreateTag", desc, false);
+        InvokeDynamicInsnNode bound = new InvokeDynamicInsnNode("apply", "(Lnet/minecraft/core/DefaultedRegistry;)Ljava/util/function/Function;",
+                metafactory, Type.getType("(Ljava/lang/Object;)Ljava/lang/Object;"), ref, Type.getType(desc));
+        // unbound: the receiver is the first parameter of the function
+        InvokeDynamicInsnNode unbound = new InvokeDynamicInsnNode("apply", "()Ljava/util/function/BiFunction;", metafactory,
+                Type.getType("(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"), ref,
+                Type.getType("(Lnet/minecraft/core/DefaultedRegistry;Lnet/minecraft/tags/TagKey;)Lnet/minecraft/core/HolderSet$Named;"));
+        // a receiver typed as the class itself stays as it is
+        InvokeDynamicInsnNode own = new InvokeDynamicInsnNode("apply", "(Lnet/minecraft/core/MappedRegistry;)Ljava/util/function/Function;",
+                metafactory, Type.getType("(Ljava/lang/Object;)Ljava/lang/Object;"), ref, Type.getType(desc));
+        ClassNode node = new ClassNode();
+        node.name = "x/Serializer";
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "f", "()V", null, null);
+        m.instructions.add(bound);
+        m.instructions.add(unbound);
+        m.instructions.add(own);
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        node.methods.add(m);
+        assertEquals(2, StageInterfaces.apply(node, "1.19.2"));
+        for (InvokeDynamicInsnNode indy : List.of(bound, unbound)) {
+            Handle fixed = (Handle) indy.bsmArgs[1];
+            assertEquals(Opcodes.H_INVOKEINTERFACE, fixed.getTag());
+            assertEquals("net/minecraft/core/DefaultedRegistry", fixed.getOwner());
+            assertEquals("getOrCreateTag", fixed.getName());
+            assertEquals(desc, fixed.getDesc());
+            assertTrue(fixed.isInterface());
+        }
+        assertSame(ref, own.bsmArgs[1]);
+        assertEquals(0, StageInterfaces.apply(node, "1.19.2"));   // idempotent
+    }
+
+    @Test
     void aClassExtendingCraftingContainerExtendsTransientCraftingContainer() {
         String old = "net/minecraft/world/inventory/CraftingContainer";
         String now = "net/minecraft/world/inventory/TransientCraftingContainer";
