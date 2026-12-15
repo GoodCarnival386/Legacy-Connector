@@ -827,6 +827,13 @@ public final class MiscCompat {
 
     /** {@code new ShapedRecipe(id, group, category, width, height, ingredients, result)}: the shape is a pattern object now. */
     public static net.minecraft.world.item.crafting.ShapedRecipePattern pattern(int width, int height, NonNullList<Ingredient> ingredients) {
+        // 1.21.1's pattern reads width x height ingredients when it is made; 1.20.1's shaped recipe took any list (a recipe that overrides
+        // getIngredients/matches and fills its own list later passed an empty one: Index 0 out of bounds). A short list is padded with empty ingredients.
+        if (ingredients.size() < width * height) {
+            NonNullList<Ingredient> padded = NonNullList.withSize(width * height, Ingredient.EMPTY);
+            for (int i = 0; i < ingredients.size(); i++) padded.set(i, ingredients.get(i));
+            ingredients = padded;
+        }
         return new net.minecraft.world.item.crafting.ShapedRecipePattern(width, height, ingredients, java.util.Optional.empty());
     }
 
