@@ -198,6 +198,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
     }
 
     public static void mcc$set$eyeHeight(EntityPlayer p, float v) {
+        if (p.mcc$entity != null) org.kylepitcock.legacyconnector.v1_12_2.bridge.LegacyEntitySize1122.setEyeHeight(p.mcc$entity, v);
     }
 
     public static int mcc$get$xpCooldown(EntityPlayer p) {

@@ -2,5 +2,5 @@
 net/minecraft/network/chat/MutableComponent
 # Tag.Entry (an interface with one implementation per entry kind) is the class TagEntry from 1.19 on
 net/minecraft/tags/TagEntry
-# Resource (an interface, SimpleResource its implementation) is a class from 1.19 on
+# 1.19 made Resource a class (a pack entry: open(), sourcePackId(), metadata()); 1.16 IResource and 1.18.2 Resource were interfaces
 net/minecraft/server/packs/resources/Resource

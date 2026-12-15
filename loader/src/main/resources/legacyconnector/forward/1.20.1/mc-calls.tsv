@@ -665,6 +665,9 @@ net/minecraft/world/level/storage/loot/predicates/LootItemConditions	register	(L
 net/minecraft/world/level/storage/loot/predicates/LootItemConditions	orConditions	([Ljava/util/function/Predicate;)Ljava/util/function/Predicate;	RoundCompat	orConditions	-
 net/minecraft/world/level/storage/loot/predicates/LootItemConditions	andConditions	([Ljava/util/function/Predicate;)Ljava/util/function/Predicate;	RoundCompat	andConditions	-
 net/neoforged/neoforge/fluids/capability/templates/FluidHandlerItemStack	<init>	(Lnet/minecraft/world/item/ItemStack;I)V	=args	LegacyComponents.fluidContent@0,0,1	(Ljava/util/function/Supplier;Lnet/minecraft/world/item/ItemStack;I)V
+net/neoforged/neoforge/fluids/capability/templates/FluidHandlerItemStack$Consumable	<init>	(Lnet/minecraft/world/item/ItemStack;I)V	=args	LegacyComponents.fluidContent@0,0,1	(Ljava/util/function/Supplier;Lnet/minecraft/world/item/ItemStack;I)V
+net/neoforged/neoforge/fluids/capability/templates/FluidHandlerItemStack$SwapEmpty	<init>	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;I)V	=args	LegacyComponents.fluidContent@0,0,1,2	(Ljava/util/function/Supplier;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;I)V
+net/neoforged/neoforge/fluids/capability/templates/FluidHandlerItemStackSimple$Consumable	<init>	(Lnet/minecraft/world/item/ItemStack;I)V	=args	LegacyComponents.fluidContent@0,0,1	(Ljava/util/function/Supplier;Lnet/minecraft/world/item/ItemStack;I)V
 net/minecraft/world/level/block/state/BlockBehaviour	getShape	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape;@virtual	BlockCalls1201	getShape	(Lnet/minecraft/world/level/block/state/BlockBehaviour;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape;
 net/minecraft/world/level/block/state/BlockBehaviour	getCollisionShape	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape;@virtual	BlockCalls1201	getCollisionShape	(Lnet/minecraft/world/level/block/state/BlockBehaviour;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape;
 net/minecraft/world/level/block/state/BlockBehaviour	getVisualShape	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape;@virtual	BlockCalls1201	getVisualShape	(Lnet/minecraft/world/level/block/state/BlockBehaviour;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape;
@@ -1049,7 +1052,9 @@ net/minecraft/world/item/SmithingTemplateItem	createArmorTrimTemplate	(Lnet/mine
 net/minecraft/commands/arguments/selector/EntitySelectorParser	<init>	(Lcom/mojang/brigadier/StringReader;)V	Round10Compat	newSelectorParser
 net/minecraft/commands/arguments/selector/EntitySelector	<init>	(IZZLjava/util/function/Predicate;Lnet/minecraft/advancements/critereon/MinMaxBounds$Doubles;Ljava/util/function/Function;Lnet/minecraft/world/phys/AABB;Ljava/util/function/BiConsumer;ZLjava/lang/String;Ljava/util/UUID;Lnet/minecraft/world/entity/EntityType;Z)V	Round10Compat	newEntitySelector
 net/minecraft/server/packs/FilePackResources	<init>	(Ljava/lang/String;Ljava/io/File;Z)V	Round10Compat	newFilePack
-net/minecraft/client/gui/screens/inventory/BookViewScreen$BookAccess	<init>	(Lnet/minecraft/world/item/ItemStack;)V	Round10ClientCompat	bookAccess
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBookAccess	<init>	(Lnet/minecraft/world/item/ItemStack;)V	LegacyBookAccess	fromItem
+net/minecraft/client/gui/screens/inventory/BookViewScreen	<init>	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBookAccess;)V	=args	LegacyBookAccess.toModern@0	(Lnet/minecraft/client/gui/screens/inventory/BookViewScreen$BookAccess;)V
+net/minecraft/client/gui/screens/inventory/BookViewScreen	setBookAccess	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBookAccess;)V	=args	LegacyBookAccess.toModern@0	(Lnet/minecraft/client/gui/screens/inventory/BookViewScreen$BookAccess;)V
 net/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen	setToolTip	(Ljava/util/List;)V	Round10ClientCompat	setToolTip
 net/minecraft/server/packs/repository/Pack	create	(Ljava/lang/String;Lnet/minecraft/network/chat/Component;ZLorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyResourcesSupplier;Lnet/minecraft/server/packs/repository/Pack$Metadata;Lnet/minecraft/server/packs/PackType;Lnet/minecraft/server/packs/repository/Pack$Position;ZLnet/minecraft/server/packs/repository/PackSource;)Lnet/minecraft/server/packs/repository/Pack;	RoundCompat	createPack
 net/minecraft/server/packs/repository/Pack	readPackInfo	(Ljava/lang/String;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyResourcesSupplier;)Lnet/minecraft/server/packs/repository/Pack$Metadata;	RoundCompat	readPackInfo
@@ -1606,6 +1611,8 @@ net/minecraft/client/model/WolfModel	createBodyLayer	()Lnet/minecraft/client/mod
 net/minecraft/world/level/block/ConcretePowderBlock	$get$concrete	()Lnet/minecraft/world/level/block/state/BlockState;	MiscCompat	concretePowderSolid	-
 # LootItem(item, weight, quality, conditions[], functions[]): the super call of a 1.20.1 subclass (GTCEu chest loot); 1.21.1 takes the item as a holder and lists
 net/minecraft/world/level/storage/loot/entries/LootItem	<init>	(Lnet/minecraft/world/item/Item;II[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;[Lnet/minecraft/world/level/storage/loot/functions/LootItemFunction;)V	=args	MiscCompat.itemHolder@0,1,2,Round4Compat.conditionList@3,Round4Compat.functionList@4	(Lnet/minecraft/core/Holder;IILjava/util/List;Ljava/util/List;)V
+# a subclass of Forge's strict NBT ingredient (1.18.2 NBTIngredient, ATM7: Placebo) calls its (ItemStack) constructor, keyed by the mapped owner (mc-classes: StrictNBTIngredient -> Ingredient, which never had that constructor): 1.21.1 builds the Ingredient on a data component ingredient
+net/minecraft/world/item/crafting/Ingredient	<init>	(Lnet/minecraft/world/item/ItemStack;)V	=args	RoundCompat.strictCustom@0	(Lnet/neoforged/neoforge/common/crafting/ICustomIngredient;)V
 # DFU 6 and older (1.20.1 and before): Codec.optionalFieldOf answered empty (or the default) for a present value that failed to parse; DFU 7+ fails the
 # whole record. lenientOptionalFieldOf is the old behaviour (a mod data file with "nbt": "{Damage:0}" for a CompoundTag field loaded, the field left empty)
 com/mojang/serialization/Codec	optionalFieldOf	(Ljava/lang/String;)Lcom/mojang/serialization/MapCodec;	=	lenientOptionalFieldOf
@@ -1625,6 +1632,21 @@ net/minecraft/advancements/AdvancementHolder	$get$criteria	()Ljava/util/Map;	Adv
 net/minecraft/advancements/AdvancementHolder	$get$requirements	()[[Ljava/lang/String;	AdvancementCompat	getRequirements
 net/minecraft/advancements/AdvancementHolder	$set$criteria	(Ljava/util/Map;)V	AdvancementCompat	setCriteria
 net/minecraft/advancements/AdvancementHolder	$set$requirements	([[Ljava/lang/String;)V	AdvancementCompat	setRequirements
+# Legacy mods must not terminate the JVM via System.exit / Runtime.exit / Runtime.halt (same guard as JavaCompatRedirects for 1.7.10/1.12.2)
+java/lang/System	exit	(I)V	org/kylepitcock/legacyconnector/compat/jdk/JdkCompat	exit	-
+java/lang/Runtime	exit	(I)V	org/kylepitcock/legacyconnector/compat/jdk/JdkCompat	exit	-
+java/lang/Runtime	halt	(I)V	org/kylepitcock/legacyconnector/compat/jdk/JdkCompat	halt	-
+# Direct LWJGL3 / GlStateManager shader uploads from 1.16.5-1.20.1 mods: translate legacy GLSL 1.10/1.20/1.30 to GLSL 1.50 for Core Profile drivers
+org/lwjgl/opengl/GL20	glShaderSource	(ILjava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
+org/lwjgl/opengl/GL20	glShaderSource	(I[Ljava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
+org/lwjgl/opengl/GL20C	glShaderSource	(ILjava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
+org/lwjgl/opengl/GL20C	glShaderSource	(I[Ljava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
+org/lwjgl/opengl/ARBShaderObjects	glShaderSourceARB	(ILjava/lang/CharSequence;)V	ShaderCompat1201	glShaderSourceARB	-
+org/lwjgl/opengl/ARBShaderObjects	glShaderSourceARB	(I[Ljava/lang/CharSequence;)V	ShaderCompat1201	glShaderSourceARB	-
+com/mojang/blaze3d/platform/GlStateManager	glShaderSource	(ILjava/util/List;)V	ShaderCompat1201	glShaderSourceList	-
+com/mojang/blaze3d/platform/GlStateManager	glShaderSource	(ILjava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
+# BannerPattern.location(ResourceKey, boolean) was removed in 1.20.5 when patterns became data-driven
+net/minecraft/world/level/block/entity/BannerPattern	location	(Lnet/minecraft/resources/ResourceKey;Z)Lnet/minecraft/resources/ResourceLocation;	Round9Compat	bannerPatternLocation	-
 # 1.20.5 folded the vanilla trade listings' item fields into ItemCost / ItemStack / SuspiciousStewEffects: reads of the 1.20.1 fields (and mixin accessors of them)
 net/minecraft/world/entity/npc/VillagerTrades$EmeraldForItems	$get$item	()Lnet/minecraft/world/item/Item;	VillagerTradeFields1201	emeraldForItemsItem	(Ljava/lang/Object;)Lnet/minecraft/world/item/Item;
 net/minecraft/world/entity/npc/VillagerTrades$EmeraldForItems	$get$cost	()I	VillagerTradeFields1201	emeraldForItemsCost	(Ljava/lang/Object;)I

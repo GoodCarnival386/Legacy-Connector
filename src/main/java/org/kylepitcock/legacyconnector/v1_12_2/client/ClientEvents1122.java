@@ -460,6 +460,9 @@ public final class ClientEvents1122 {
         return out;
     }
 
+    /** Tracks whether {@link #onLivingPre} pushed a legacy matrix transform onto {@code e.getPoseStack()} to pop in {@link #onLivingPost}. */
+    private static final java.util.ArrayDeque<Boolean> LIVING_POSE_PUSHED = new java.util.ArrayDeque<>();
+
     private static void onLivingPre(net.neoforged.neoforge.client.event.RenderLivingEvent.Pre<?, ?> e) {
         if (!wants(RenderLivingEvent.Pre.class) && !wants(RenderLivingEvent.Specials.Pre.class)) return;
         if (!(EntityBridge1122.wrap(e.getEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living)) return;
@@ -474,7 +477,9 @@ public final class ClientEvents1122 {
             biped.leftArmPose = legacyPose(humanoid.leftArmPose);
             biped.rightArmPose = legacyPose(humanoid.rightArmPose);
         }
-        RenderContext.beginWorld(atCamera(e.getPoseStack(), at), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
+        var cam = atCamera(e.getPoseStack(), at);
+        var before = new org.joml.Matrix4f(cam.last().pose());
+        RenderContext.beginWorld(cam, e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
         try {
             if (post(new RenderLivingEvent.Pre<>(living, renderer, partial, at[0], at[1], at[2]), "living render")) {
                 e.setCanceled(true);
@@ -484,6 +489,15 @@ public final class ClientEvents1122 {
         } finally {
             RenderContext.end();
         }
+        // Forward any matrix transform a RenderLivingEvent.Pre handler left on the stack (e.g. GlStateManager.pushMatrix + scale/translate
+        // for entity resizing) onto the modern PoseStack, and pop it in onLivingPost.
+        boolean pushed = !cam.last().pose().equals(before, 1e-5f);
+        if (pushed) {
+            e.getPoseStack().pushPose();
+            e.getPoseStack().last().pose().set(cam.last().pose()).translate((float) at[0], (float) at[1], (float) at[2]);
+            e.getPoseStack().last().normal().set(cam.last().normal());
+        }
+        LIVING_POSE_PUSHED.push(pushed);
         if (biped != null && humanoid != null) {
             if (biped.leftArmPose != legacyPose(humanoid.leftArmPose)) humanoid.leftArmPose = modernPose(biped.leftArmPose);
             if (biped.rightArmPose != legacyPose(humanoid.rightArmPose)) humanoid.rightArmPose = modernPose(biped.rightArmPose);
@@ -542,6 +556,9 @@ public final class ClientEvents1122 {
     }
 
     private static void onLivingPost(net.neoforged.neoforge.client.event.RenderLivingEvent.Post<?, ?> e) {
+        if (!LIVING_POSE_PUSHED.isEmpty() && Boolean.TRUE.equals(LIVING_POSE_PUSHED.pop())) {
+            e.getPoseStack().popPose();
+        }
         if (!wants(RenderLivingEvent.Post.class) && !wants(RenderLivingEvent.Specials.Post.class)) return;
         if (!(EntityBridge1122.wrap(e.getEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living)) return;
         float partial = e.getPartialTick();

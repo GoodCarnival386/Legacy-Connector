@@ -184,6 +184,7 @@ net/minecraftforge/client/model/ModelLoaderRegistry	org/kylepitcock/legacyconnec
 net/minecraftforge/client/model/IModelLoader	org/kylepitcock/legacyconnector/v1_18_2/client/model/IModelLoader1182	hand
 net/minecraftforge/client/model/IModelConfiguration	org/kylepitcock/legacyconnector/v1_18_2/client/model/IModelConfiguration1182	hand
 net/minecraftforge/client/model/geometry/IModelGeometry	org/kylepitcock/legacyconnector/v1_18_2/client/model/IModelGeometry1182	hand
+net/minecraftforge/client/model/geometry/ISimpleModelGeometry	org/kylepitcock/legacyconnector/v1_18_2/client/model/ISimpleModelGeometry1182	hand
 net/minecraftforge/client/model/geometry/IModelGeometryPart	org/kylepitcock/legacyconnector/v1_18_2/client/model/IModelGeometryPart1182	hand
 net/minecraftforge/client/model/ModelLoaderRegistry$ExpandedBlockModelDeserializer	net/minecraftforge/client/model/ExtendedBlockModelDeserializer	hand
 # Forge 41 renamed the path resource pack

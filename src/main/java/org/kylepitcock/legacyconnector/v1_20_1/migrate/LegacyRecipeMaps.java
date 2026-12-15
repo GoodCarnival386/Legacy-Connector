@@ -56,6 +56,37 @@ public final class LegacyRecipeMaps {
         }
     }
 
+    /**
+     * The recipe manager storing its by-name map at the end of a reload: values a legacy mod put in as plain recipes (it captured the builder) are wrapped
+     * into holders, and those holders are added to the by-type list (the mod never reached that one). A map of holders only is stored as it is.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void storeByName(RecipeManager manager, Map<?, ?> byName, java.util.function.Consumer<Map<?, ?>> store) {
+        boolean raw = false;
+        for (Object v : byName.values()) if (!(v instanceof RecipeHolder<?>)) { raw = true; break; }
+        if (!raw) {
+            store.accept(byName);
+            return;
+        }
+        Map<ResourceLocation, RecipeHolder<?>> out = new LinkedHashMap<>();
+        java.util.List<RecipeHolder<?>> added = new java.util.ArrayList<>();
+        for (Map.Entry<?, ?> e : byName.entrySet()) {
+            if (!(e.getKey() instanceof ResourceLocation id)) continue;
+            if (e.getValue() instanceof RecipeHolder<?> h) out.put(id, h);
+            else if (e.getValue() instanceof Recipe<?> r) {
+                RecipeHolder<?> h = new RecipeHolder<>(id, r);
+                out.put(id, h);
+                added.add(h);
+            }
+        }
+        store.accept(out);
+        synchronized (manager) {
+            if (!(manager.byType instanceof ArrayListMultimap)) manager.byType = ArrayListMultimap.create(manager.byType);
+            for (RecipeHolder<?> h : added) manager.byType.put(h.value().getType(), h);
+        }
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/Recipes").info("{} recipe(s) a legacy mod added to the recipe manager as plain recipes were stored as holders", added.size());
+    }
+
     /** Adds {@code recipe} as {@code id} to the manager, replacing a recipe of that id. */
     static void add(RecipeManager manager, ResourceLocation id, Recipe<?> recipe) {
         if (id == null || recipe == null) {

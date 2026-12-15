@@ -191,7 +191,7 @@ public final class InjectionRepair {
                 Outcome o = it.outcomes.get(i);
                 Object sel = it.methods.get(i);
                 Outcome eff = o.kind == Kind.REPAIR && !o.inserts.isEmpty() && conflict
-                        ? Outcome.dead("signature changed and the handler " + handler.name + " cannot be re-signed (position-bound parameter annotations or conflicting repairs)") : o;
+                        ? (hasLocalsCapture(it.a) ? Outcome.KEEP : Outcome.dead("signature changed and the handler " + handler.name + " cannot be re-signed (position-bound parameter annotations or conflicting repairs)")) : o;
                 switch (eff.kind) {
                     case EXACT -> {
                         counts.exact++;
@@ -326,17 +326,17 @@ public final class InjectionRepair {
             if (!HandlerResigner.localsSurvive(handler, ins)) return Outcome.dead("signature of " + name + desc + " changed (added parameter) and a @Local capture would select another variable");
             return Outcome.repair(prefix + name + c.get(0), List.of());
         }
-        // @Inject: the handler is (captured target parameters..., CallbackInfo[Returnable], sugar...)
+        // @Inject: the handler is (captured target parameters..., CallbackInfo[Returnable], captured locals / sugar...)
         Type[] ha = Type.getArgumentTypes(handler.desc);
         int cb = HandlerResigner.callbackIndex(ha);
         if (cb < 0) return Outcome.KEEP;
-        if (hasLocalsCapture(a)) return Outcome.KEEP; // the handler also takes the target's locals: its parameter list is not the target's
+        boolean localsCapture = hasLocalsCapture(a);
         List<Type> captured = new ArrayList<>(Arrays.asList(ha).subList(0, cb));
         boolean voidCb = ha[cb].getInternalName().endsWith("CallbackInfo");
         String old = desc != null ? desc : hint;
         // a name-only selector without a refmap: the table may know the one old signature the handler's parameters belong to
-        if (old == null && !captured.isEmpty() && !lk.declared().isEmpty() && !hasLocalsCapture(a) && lk.declared().stream().noneMatch(d -> captured.equals(Arrays.asList(Type.getArgumentTypes(d))))) old = TargetRemap.uniqueOldDescriptor(owner, name, captured, idx.allSupers(owner));
-        if (old != null) {
+        if (old == null && !captured.isEmpty() && !lk.declared().isEmpty() && !localsCapture && lk.declared().stream().noneMatch(d -> captured.equals(Arrays.asList(Type.getArgumentTypes(d))))) old = TargetRemap.uniqueOldDescriptor(owner, name, captured, idx.allSupers(owner));
+        if (old != null && !localsCapture) {
             // a vanilla method whose parameters 1.21.1 reordered or removed: the table gives the new descriptor and the sources of the old arguments
             TargetRemap.Entry re = TargetRemap.method(owner, name, old, idx.allSupers(owner));
             if (re != null && lk.declared().contains(re.newDesc()) && isPrefix(captured, Arrays.asList(Type.getArgumentTypes(old)))
@@ -345,7 +345,7 @@ public final class InjectionRepair {
                 return Outcome.remap(prefix + TargetRemap.renamed(owner, name, idx.allSupers(owner)) + re.newDesc(), re);
             }
         }
-        if (old == null && !voidCb) {
+        if (old == null && !voidCb && !localsCapture) {
             // a name-only selector: the handler's CallbackInfoReturnable<T> still names the 1.20.1 return type; a 1.21.1 target that returns an unrelated
             // type (Forge's PathPackResources, now a Pack.ResourcesSupplier) would make the handler's cast of getReturnValue() fail inside the target
             String oldRet = callbackReturnType(handler, cb);
@@ -376,7 +376,7 @@ public final class InjectionRepair {
                 cands.add(d);
                 ins = i;
             }
-            if (cands.size() != 1) return Outcome.dead("no overload of " + name + " takes the handler's parameters " + paramText(captured) + " (the 1.21.1 signature differs and the change is not an added parameter)");
+            if (cands.size() != 1) return localsCapture ? Outcome.KEEP : Outcome.dead("no overload of " + name + " takes the handler's parameters " + paramText(captured) + " (the 1.21.1 signature differs and the change is not an added parameter)");
             return finish(original, decl.size() > 1 ? prefix + name + cands.get(0) : original, leading(ins, captured.size()));
         }
         // the old signature is known (descriptor in the annotation, or from the refmap)
@@ -389,12 +389,13 @@ public final class InjectionRepair {
             // a handler that captures nothing follows the one overload with the same return type (it never sees the parameters), e.g. a wider refactor
             List<String> only = new ArrayList<>();
             for (String d : decl) if (Type.getReturnType(d).equals(oldReturn) && callbackFits(voidCb, d)) only.add(d);
-            if (only.size() != 1) return Outcome.dead("signature of " + name + desc + " changed in 1.21.1 and no single overload keeps its return type");
+            if (only.size() != 1) return localsCapture ? Outcome.KEEP : Outcome.dead("signature of " + name + desc + " changed in 1.21.1 and no single overload keeps its return type");
             return finish(original, prefix + name + only.get(0), List.of());
         }
         List<String> c = new ArrayList<>();
         for (String d : additions(old, decl)) if (callbackFits(voidCb, d)) c.add(d);
         if (c.size() != 1) {
+            if (localsCapture) return Outcome.KEEP;
             // the same parameters, some of them now a subclass of the old type (FriendlyByteBuf -> RegistryFriendlyByteBuf): the old handler takes the new arguments
             String narrowed = narrowedOverload(idx, old, decl, voidCb);
             if (narrowed != null) {

@@ -8,6 +8,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 class Forge1201ModsTomlTest {
+    /** A one-line string broken over lines (Twilight Forest 1.16's authors): FML 4 rejects it, so the break becomes an escape. */
+    @Test
+    void aOneLineStringBrokenOverLinesIsJoined() {
+        String toml = "modLoader=\"javafml\"\n[[mods]]\nmodId=\"m\"\nauthors=\"a, b\n\" #optional\nnote='x\ny'\n"
+                + "description='''\nkeep\nthis'''\n# don't \"touch\nlogo=\"l.png\"\n";
+        String joined = Forge1201Transformer.joinBrokenStrings(toml);
+        assertTrue(joined.contains("authors=\"a, b\\n\" #optional"), joined);
+        assertTrue(joined.contains("note='x y'"), joined);
+        assertTrue(joined.contains("description='''\nkeep\nthis'''"), joined);
+        assertTrue(joined.contains("# don't \"touch\nlogo=\"l.png\""), joined);
+    }
+
     @Test
     void associatesAlienEvoDependencyTablesWithItsDeclaredModId() {
         String input = """

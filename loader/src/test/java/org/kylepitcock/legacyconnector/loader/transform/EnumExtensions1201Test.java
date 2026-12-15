@@ -93,6 +93,18 @@ class EnumExtensions1201Test implements Opcodes {
     }
 
     @Test
+    void armPoseUsesFmlParameterProviderInsteadOfANullTransformer() {
+        EnumExtensions1201.Spec spec = EnumExtensions1201.SPECS.stream()
+                .filter(s -> s.name().equals("createArmPose")).findFirst().orElseThrow();
+        String json = EnumExtensions1201.json(List.of(new EnumExtensions1201.Entry(
+                spec.enumName(), "MYMOD_POSE", spec.ctor(), spec.params())));
+        JsonObject entry = JsonParser.parseString(json).getAsJsonObject().getAsJsonArray("entries").get(0).getAsJsonObject();
+        JsonObject parameters = entry.getAsJsonObject("parameters");
+        assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/ClientArmPoseParameters1201", parameters.get("class").getAsString());
+        assertEquals("parameter", parameters.get("method").getAsString());
+    }
+
+    @Test
     void fieldNamesFollowNeoForgesPrefixRule() {
         assertEquals("TWILIGHTFOREST_ENCHANTED", EnumExtensions1201.fieldName("twilightforest", "ENCHANTED"));
         assertEquals("TwilightForest_X", EnumExtensions1201.fieldName("twilightforest", "TwilightForest_X"));
@@ -111,7 +123,7 @@ class EnumExtensions1201Test implements Opcodes {
     void anArmPoseIsDeclaredWithAPlaceholderMethod() {
         EnumExtensions1201.Spec spec = EnumExtensions1201.SPECS.stream().filter(s -> s.name().equals("createArmPose")).findFirst().orElseThrow();
         String json = EnumExtensions1201.json(java.util.List.of(new EnumExtensions1201.Entry(spec.enumName(), "A_POSE", spec.ctor(), spec.params())));
-        assertTrue(json.contains("\"parameters\": {\"class\": \"org/kylepitcock/legacyconnector/v1_20_1/migrate/EnumPlaceholders1201\", \"method\": \"armPose\"}"), json);
+        assertTrue(json.contains("\"parameters\": {\"class\": \"org/kylepitcock/legacyconnector/v1_20_1/migrate/ClientArmPoseParameters1201\", \"method\": \"parameter\"}"), json);
         com.google.gson.JsonParser.parseString(json);
         // constants stay an array
         assertTrue(EnumExtensions1201.parameters(java.util.List.of("-1", "null")).equals("[-1, null]"));

@@ -34,6 +34,8 @@ class ServerLinkage1201Test {
     private static final Set<String> CLIENT_ONLY = Set.of(
             "ConnectionCompat", // Minecraft, ConnectScreen, ServerData, User calls
             "CuriosHumanoidRender", // Curios ICurioRenderer.HumanoidRender (client API)
+            "LegacyBookAccess", // BookViewScreen.BookAccess (client screen API)
+            "LegacyBookAccess$Wrapped",
             "LegacyMultipartBuilder", // MultipartModelData.Builder (client model data)
             "LegacySearchRegistry"); // client SearchRegistry
 

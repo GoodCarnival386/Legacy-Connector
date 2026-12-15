@@ -558,7 +558,7 @@ final class Mixin1201 {
         }
         // a static getter @Accessor of a field the stages' mc-fields rows moved or retyped (1.18.2's PoiType.ARMORER is 1.19's PoiTypes.ARMORER key), when
         // neither hand list above has it: the accessor reads it exactly as a plain read of the field is rewritten
-        if (helper == null && !invoker && tables != null) {
+        if (helper == null && !invoker && !setter && tables != null) {
             Mc1201Tables.Field rule = tables.fields.get(target + "." + name + ":" + Type.getReturnType(m.desc).getDescriptor());
             if (rule != null) return standInMovedStaticField(m, owner, a, target, name, mixinClass, st, rule);
         }

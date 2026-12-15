@@ -177,8 +177,12 @@ public final class EnumExtensions1201 {
         StringBuilder out = new StringBuilder("{\n  \"entries\": [\n");
         for (int i = 0; i < entries.size(); i++) {
             Entry e = entries.get(i);
+            // ArmPose's extension constructor rejects null callbacks before the legacy create call can bind its real callback.
+            String parameters = e.enumName().equals("net/minecraft/client/model/HumanoidModel$ArmPose")
+                    ? "{\"class\": \"" + MIGRATE + "ClientArmPoseParameters1201\", \"method\": \"parameter\"}"
+                    : "[" + String.join(", ", e.params()) + "]";
             out.append("    {\"enum\": ").append(quote(e.enumName())).append(", \"name\": ").append(quote(e.field()))
-                    .append(", \"constructor\": ").append(quote(e.ctor())).append(", \"parameters\": ").append(parameters(e.params())).append("}")
+                    .append(", \"constructor\": ").append(quote(e.ctor())).append(", \"parameters\": ").append(parameters).append("}")
                     .append(i + 1 < entries.size() ? ",\n" : "\n");
         }
         return out.append("  ]\n}\n").toString();

@@ -30,6 +30,8 @@ public abstract class GameDataRegisterGuardMixin {
     @Inject(method = "postRegisterEvents", at = @At(value = "INVOKE", target = "Ljava/lang/RuntimeException;getSuppressed()[Ljava/lang/Throwable;", ordinal = 0),
             require = 0)
     private static void legacyconnector$afterRegisterEvents(CallbackInfo ci) {
-        org.kylepitcock.legacyconnector.v1_18_2.Registry1182.afterRegisterEvents();
+        if (!org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().isEmpty()) {
+            org.kylepitcock.legacyconnector.v1_18_2.Registry1182.afterRegisterEvents();
+        }
     }
 }

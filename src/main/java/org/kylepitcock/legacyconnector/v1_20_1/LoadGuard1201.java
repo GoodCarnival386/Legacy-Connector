@@ -247,22 +247,27 @@ public final class LoadGuard1201 {
         if (!(event instanceof IModBusEvent)) return;
         ModLoadingContext context = ModLoadingContext.get();
         java.util.Set<String> failed = new java.util.HashSet<>();
-        for (EventPriority phase : EventPriority.values()) {
-            net.neoforged.fml.ModList.get().forEachModInOrder(container -> {
-                if (failed.contains(container.getModId())) return;
-                context.setActiveContainer(container);
-                try {
-                    container.acceptEvent(phase, (Event & IModBusEvent) event);
-                } catch (RuntimeException | LinkageError t) {
-                    String mod = container.getModId();
-                    if (loadingDone || !enabled() || !Forge1201Runtime.modIds().contains(mod)) throw t;
-                    failed.add(mod);
-                    fail(mod, event.getClass().getSimpleName(), t);
-                } finally {
-                    context.setActiveContainer(null);
-                }
-            });
-        }
+        postAtEachPriority(phase -> net.neoforged.fml.ModList.get().forEachModInOrder(container -> {
+            if (failed.contains(container.getModId())) return;
+            context.setActiveContainer(container);
+            try {
+                container.acceptEvent(phase, (Event & IModBusEvent) event);
+            } catch (RuntimeException | LinkageError t) {
+                String mod = container.getModId();
+                org.kylepitcock.legacyconnector.core.SafeLog.repairAfter(mod + " (" + event.getClass().getSimpleName() + ")");
+                if (loadingDone || !enabled() || !Forge1201Runtime.modIds().contains(mod)) throw t;
+                failed.add(mod);
+                fail(mod, event.getClass().getSimpleName(), t);
+            } finally {
+                context.setActiveContainer(null);
+                // one thread runs every mod's handlers: a mod that broke log4j's state would make every later mod's log calls throw
+                org.kylepitcock.legacyconnector.core.SafeLog.repairAfter(container.getModId() + " (" + event.getClass().getSimpleName() + ")");
+            }
+        }));
+    }
+
+    static void postAtEachPriority(Consumer<EventPriority> dispatch) {
+        for (EventPriority priority : EventPriority.values()) dispatch.accept(priority);
     }
 
     /**

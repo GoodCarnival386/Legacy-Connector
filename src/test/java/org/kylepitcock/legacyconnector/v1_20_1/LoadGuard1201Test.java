@@ -11,6 +11,7 @@ import legacyconnector.v1_20_1.ForgeApi1201;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.neoforged.bus.api.BusBuilder;
 import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 import org.kylepitcock.legacyconnector.v1_20_1.migrate.Round6Compat;
 import org.junit.jupiter.api.Test;
@@ -73,6 +74,13 @@ class LoadGuard1201Test {
                     EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD), seen);
             assertSame(original, LoadGuard1201.guard(null, original));
         }
+    }
+
+    @Test
+    void registerDispatchVisitsEveryNeoForgeEventPriorityInNativeOrder() {
+        List<EventPriority> seen = new ArrayList<>();
+        LoadGuard1201.postAtEachPriority(seen::add);
+        assertEquals(List.of(EventPriority.values()), seen);
     }
 
     /**

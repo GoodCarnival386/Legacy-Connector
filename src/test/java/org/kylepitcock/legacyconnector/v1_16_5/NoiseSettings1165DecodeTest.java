@@ -25,6 +25,15 @@ class NoiseSettings1165DecodeTest {
         net.neoforged.fml.loading.LoadingModList.of(List.of(), List.of(), List.of(), List.of(), Map.of());
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+        // the layer's surface rule type, as its deferred register adds it in the game
+        var rules = (net.minecraft.core.MappedRegistry<?>) net.minecraft.core.registries.BuiltInRegistries.MATERIAL_RULE;
+        var frozen = net.minecraft.core.MappedRegistry.class.getDeclaredField("frozen");
+        frozen.setAccessible(true);
+        frozen.set(rules, false);
+        net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.MATERIAL_RULE,
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "surface_builder_1165"),
+                org.kylepitcock.legacyconnector.v1_16_5.world.LegacySurfaceRule1165.CODEC);
+        rules.freeze();
     }
 
     private static final String VOID_ISLANDS = """
@@ -95,6 +104,29 @@ class NoiseSettings1165DecodeTest {
                     .getOrThrow(m -> new AssertionError(type + ": " + m + "\n" + converted));
             assertNotNull(s.surfaceRule(), type);
         }
+    }
+
+    /** 1.16's default surface builder (which mods' own builders call) lays top and under blocks over the stone of a column, as 1.16 did. */
+    @Test
+    void defaultSurfaceBuilderLaysTheColumn() {
+        var biomes = new net.minecraft.core.MappedRegistry<net.minecraft.world.level.biome.Biome>(net.minecraft.core.registries.Registries.BIOME,
+                com.mojang.serialization.Lifecycle.stable());
+        var biome = new net.minecraft.world.level.biome.Biome.BiomeBuilder().hasPrecipitation(true).temperature(0.8F).downfall(0.4F)
+                .specialEffects(new net.minecraft.world.level.biome.BiomeSpecialEffects.Builder().fogColor(0).waterColor(0).waterFogColor(0).skyColor(0).build())
+                .mobSpawnSettings(net.minecraft.world.level.biome.MobSpawnSettings.EMPTY)
+                .generationSettings(net.minecraft.world.level.biome.BiomeGenerationSettings.EMPTY).build();
+        net.minecraft.core.Registry.register(biomes, net.minecraft.world.level.biome.Biomes.PLAINS, biome);
+        var chunk = new net.minecraft.world.level.chunk.ProtoChunk(net.minecraft.world.level.ChunkPos.ZERO,
+                net.minecraft.world.level.chunk.UpgradeData.EMPTY, net.minecraft.world.level.LevelHeightAccessor.create(0, 256), biomes, null);
+        var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        var pos = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int y = 0; y <= 70; y++) chunk.setBlockState(pos.set(3, y, 5), stone, false);
+        org.kylepitcock.legacyconnector.v1_16_5.migrate.SurfaceBuilder1165.DEFAULT.apply(new java.util.Random(1), chunk, biome, 3, 5, 72, 0.0D, stone,
+                net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 63, 0L,
+                org.kylepitcock.legacyconnector.v1_16_5.migrate.SurfaceBuilder1165.CONFIG_GRASS);
+        assertEquals(net.minecraft.world.level.block.Blocks.GRASS_BLOCK, chunk.getBlockState(pos.set(3, 70, 5)).getBlock());
+        assertEquals(net.minecraft.world.level.block.Blocks.DIRT, chunk.getBlockState(pos.set(3, 68, 5)).getBlock());
+        assertEquals(net.minecraft.world.level.block.Blocks.STONE, chunk.getBlockState(pos.set(3, 60, 5)).getBlock());
     }
 
     @Test

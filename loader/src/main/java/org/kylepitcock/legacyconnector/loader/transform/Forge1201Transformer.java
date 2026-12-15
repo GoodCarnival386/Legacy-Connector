@@ -53,6 +53,7 @@ import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumSelectio
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumSuitStand1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumTailoringScreen1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.PalladiumWidgetButtons1201;
+import org.kylepitcock.legacyconnector.loader.transform.compat.StorageBox1201;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -935,9 +936,9 @@ public final class Forge1201Transformer {
             hierarchy.add(node);
             nodes.add(node);
         }
-        // levelgenOutside: a class whose super class is in another jar of the set, the hierarchy (peers) says whether that one is a world generation class
-        Datagen1201.Stats datagen = Datagen1201.apply(nodes, hierarchy::isExtensiblePeer, RuntimeProviders1201::keep, name -> hierarchy.minecraftAncestors(name).stream()
-                .anyMatch(a -> a.startsWith("net/minecraft/world/level/levelgen/")));
+        // a class whose super class is in another jar of the set: the hierarchy (peers) says whether that one is a world generation class
+        Datagen1201.Stats datagen = Datagen1201.apply(nodes, hierarchy::isExtensiblePeer, RuntimeProviders1201::keep,
+                name -> hierarchy.minecraftAncestors(name).stream().anyMatch(a -> a.startsWith("net/minecraft/world/level/levelgen/")));
         if (datagen.classes + datagen.methods > 0) result.notes.add("Data generation code dropped (dead in a running game): " + datagen);
         if (!datagen.kept.isEmpty()) result.notes.add("Data generation code kept (run-time code builds it): " + datagen.kept.size() + " class(es): "
                 + String.join(", ", datagen.kept.stream().limit(8).map(x -> x.replace('/', '.')).toList()) + (datagen.kept.size() > 8 ? ", ..." : ""));
@@ -1472,6 +1473,8 @@ public final class Forge1201Transformer {
         Map<String, Set<String>> keptFallen = new java.util.TreeMap<>();
         Map<String, Set<String>> keptMethodsEmptied = new java.util.TreeMap<>();
         for (ClassNode node : nodes) {
+            int storageBoxChanges = StorageBox1201.apply(node);
+            if (storageBoxChanges > 0) migrated.merge(node, storageBoxChanges, Integer::sum);
             org.kylepitcock.legacyconnector.loader.transform.compat.JadeProviderCompat1201.apply(node);
             if (org.kylepitcock.legacyconnector.loader.transform.compat.CraftTweakerNativeMethods1201.apply(node) > 0) crafttweakerNativeMethods++;
             org.kylepitcock.legacyconnector.loader.transform.compat.BalmConfigAnnotation1201.apply(node);
@@ -1901,6 +1904,15 @@ public final class Forge1201Transformer {
             result.notes.add("Approximated, not translated: " + approximated + " 1.16 noise settings rebuilt as a look-alike 1.21 noise router"
                     + " (biome heights, surface patterns and structure starts carried; the terrain resembles the original, not block for block)");
         }
+        // 1.16 worldgen data: what the conversion to placed features could not carry (Worldgen1165)
+        StringBuilder worldgenLost = new StringBuilder();
+        for (String[] k : new String[][] {{"worldgen_1165_feature_lost", "configured features"}, {"worldgen_1165_decorator_lost", "mod decorators"},
+                {"worldgen_1165_vanilla_feature_unmapped", "vanilla feature references with no 1.21 counterpart"},
+                {"worldgen_1165_vanilla_carver_dropped", "underwater carvers"}, {"worldgen_1165_fossil_lost", "fossil features"}}) {
+            Integer n = dataStats.counts.get(k[0]);
+            if (n != null) worldgenLost.append(worldgenLost.isEmpty() ? "" : ", ").append(n).append(' ').append(k[1]);
+        }
+        if (!worldgenLost.isEmpty()) result.notes.add("Not carried from the 1.16 worldgen data: " + worldgenLost);
         int[] shaderFiles = {0};
         outResources = new LinkedHashMap<>(Shaders1201.convertAll(outResources, shaderFiles));
         if (shaderFiles[0] > 0) result.notes.add("Core shaders given the 1.20.1 fog_distance overload or blend entry: " + shaderFiles[0] + " file(s)");
@@ -2619,7 +2631,61 @@ public final class Forge1201Transformer {
         return "0-" + v.replaceAll("[^A-Za-z0-9.+_-]", "_");
     }
 
+    /**
+     * Forge's TOML parser (night-config) took a one-line string broken over lines ({@code authors="a, b} and a line break before the closing quote), FML 4's does not and rejects the
+     * jar ("not a valid mod file"). The line break inside a {@code "..."} string becomes the escape {@code \n}, inside a {@code '...'} string a
+     * space; multi-line strings and comments stay as written.
+     */
+    static String joinBrokenStrings(String text) {
+        StringBuilder out = new StringBuilder(text.length());
+        char quote = 0;         // the quote of the one-line string we are in
+        String multi = null;    // the closing quotes of the multi-line string we are in
+        boolean comment = false;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (multi != null) {
+                if (text.startsWith(multi, i)) {
+                    out.append(multi);
+                    i += 2;
+                    multi = null;
+                } else {
+                    out.append(c);
+                }
+            } else if (comment) {
+                if (c == '\n') comment = false;
+                out.append(c);
+            } else if (quote != 0) {
+                if (c == '\\' && quote == '"' && i + 1 < text.length()) {
+                    out.append(c).append(text.charAt(++i));
+                } else if (c == quote) {
+                    quote = 0;
+                    out.append(c);
+                } else if (c == '\r') {
+                    // dropped: the \n after it says the break
+                } else if (c == '\n') {
+                    out.append(quote == '"' ? "\\n" : " ");
+                } else {
+                    out.append(c);
+                }
+            } else if (c == '#') {
+                comment = true;
+                out.append(c);
+            } else if ((c == '"' || c == '\'') && text.startsWith(String.valueOf(c).repeat(3), i)) {
+                multi = String.valueOf(c).repeat(3);
+                out.append(multi);
+                i += 2;
+            } else if (c == '"' || c == '\'') {
+                quote = c;
+                out.append(c);
+            } else {
+                out.append(c);
+            }
+        }
+        return out.toString();
+    }
+
     static String modsToml(String text, List<String> mixinConfigs, String jarVersion) {
+        text = joinBrokenStrings(text);
         if (text.contains("[dependencies]")) text = expandInlineDependencies(text);
         // Repair dependency table owners for single-mod Forge jars that mistakenly name the owner "examplemod".
         String soleDeclaredModId = soleDeclaredModId(text);
