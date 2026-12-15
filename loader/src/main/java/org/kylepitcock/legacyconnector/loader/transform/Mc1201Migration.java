@@ -420,11 +420,13 @@ public final class Mc1201Migration {
     /**
      * A class extending Create's {@code ProcessingRecipe} (an addon's own machine recipe; Create 6 renamed the 1.20.1 class to {@code StandardProcessingRecipe} and
      * made {@code ProcessingRecipe} a generic base with no id): it extends the stand-in {@code LegacyProcessingRecipe}, which has the 1.20.1 constructor and
-     * {@code rollResults()}, instead; the superclass constructor call follows.
+     * {@code rollResults()}, instead; the superclass constructor call follows. Not when the pack's 1.20.1 Create jar is the fallback library: then the
+     * old base classes are there and the stand-ins (built on Create 6's classes) are not usable.
      */
     private static void swapProcessingRecipeSuper(ClassNode node) {
         final String pkg = "com/simibubi/create/content/processing/recipe/";
         final String mig = "org/kylepitcock/legacyconnector/v1_20_1/migrate/";
+        if (Mc1201Tables.ofFallbackLibrary(pkg)) return;
         String standIn, ctorDesc;
         if ((pkg + "ProcessingRecipe").equals(node.superName)) {
             standIn = mig + "LegacyProcessingRecipe";

@@ -105,7 +105,8 @@ public final class Mc1201Tables {
         return new java.util.TreeSet<>(fallbackRoots).toString();
     }
 
-    private static boolean ofFallbackLibrary(String name) {
+    /** Whether {@code name} (an internal name or descriptor) is a class of a library whose 1.20.1 jar is translated as the fallback. */
+    static boolean ofFallbackLibrary(String name) {
         if (name.startsWith("L")) name = name.substring(1);
         for (String r : fallbackRoots) if (name.startsWith(r)) return true;
         return false;
