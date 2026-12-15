@@ -1108,6 +1108,20 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         return material.blocksMovement() && getDefaultState().isFullCube();
     }
 
+    /** Whether a mod's block class (below the shim's own classes) declares world-dependent bounds: getBoundingBox or getCollisionBoundingBox. */
+    private static final ClassValue<Boolean> MCC_OWN_BOUNDS = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> c) {
+            for (Class<?> k = c; k != null && k != Block.class && !k.getName().startsWith("legacyconnector."); k = k.getSuperclass()) {
+                for (java.lang.reflect.Method m : k.getDeclaredMethods()) {
+                    if ((m.getName().equals("getBoundingBox") || m.getName().equals("getCollisionBoundingBox")) && m.getParameterCount() == 3
+                            && m.getParameterTypes()[0] == legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class) return true;
+                }
+            }
+            return false;
+        }
+    };
+
     /** The box an entity collides with, offset to the position, added to the list when it meets the entity's box. */
     protected static void addCollisionBoxToList(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB entityBox,
             java.util.List<legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB> collidingBoxes, legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB blockBox) {
@@ -1123,6 +1137,13 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     public void addCollisionBoxToList(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB entityBox,
             java.util.List<legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB> collidingBoxes, legacyconnector.v1_12_2.net.minecraft.entity.Entity entity, boolean isActualState) {
         if (world == null) return;
+        if (MCC_OWN_BOUNDS.get(getClass())) {
+            // 1.12's default: the block's collision box, which is its getBoundingBox unless it says otherwise. A mod block whose bounds come from
+            // the world (a multiblock part whose box depends on its place in the structure: a belt part 1/8 high) collides with them; the modern
+            // shape asked from here would be the host's default full cube, as the host is already inside the legacy call
+            addCollisionBoxToList(pos, entityBox, collidingBoxes, getCollisionBoundingBox(state, world, pos));
+            return;
+        }
         // through the world's block accessor: while a mod generator runs this is the generation region, and a read on the real level
         // would wait for the chunk being generated (The Betweenlands' spirit tree face check hung the server that way)
         var level = world.mcc$access();
