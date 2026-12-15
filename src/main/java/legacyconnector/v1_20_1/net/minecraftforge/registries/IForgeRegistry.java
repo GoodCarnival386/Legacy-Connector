@@ -24,6 +24,7 @@ public interface IForgeRegistry<V> extends Iterable<V> {
     @SuppressWarnings("unchecked")
     default Class<V> getRegistrySuperType() {
         Class<?> type = org.kylepitcock.legacyconnector.v1_18_2.Registry1182.typeOf(getRegistryKey());
+        if (type == null) org.kylepitcock.legacyconnector.v1_18_2.Registry1182.untyped(getRegistryKey());
         return (Class<V>) (type != null ? type : Object.class);
     }
 

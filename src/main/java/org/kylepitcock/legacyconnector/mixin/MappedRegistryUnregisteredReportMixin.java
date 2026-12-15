@@ -51,7 +51,8 @@ public abstract class MappedRegistryUnregisteredReportMixin {
         java.util.List<String> names = new java.util.ArrayList<>();
         for (Object value : pending.keySet()) {
             if (names.size() >= 20) break;
-            names.add(value == null ? "null" : value.getClass().getName() + " (" + value + ")");
+            names.add(value == null ? "null" : value.getClass().getName() + " (" + value + ", built by "
+                    + org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.describe(value) + ")");
         }
         org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").error("Registry {} freezes with {} object(s) built and never registered: {}", key.location(), pending.size(), names);
     }

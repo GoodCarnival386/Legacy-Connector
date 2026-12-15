@@ -59,6 +59,13 @@ class Stage1182ChainTest {
     }
 
     @Test
+    void forgeWorldPresetBecomesTheLayersStandIn() {
+        // Forge 40's world type entry class (dropped in Forge 41): libraries compare the last registry event's type with it
+        Forge1201Transformer older = transformer(LegacyVersion.V1_18_2);
+        assertEquals("org/kylepitcock/legacyconnector/v1_18_2/world/ForgeWorldPreset1182", older.mapClass("net/minecraftforge/common/world/ForgeWorldPreset"));
+    }
+
+    @Test
     void aForge40ClassMapsAsItsForge47NameDoes() {
         Forge1201Transformer older = transformer(LegacyVersion.V1_18_2);
         Forge1201Transformer current = transformer(null);
