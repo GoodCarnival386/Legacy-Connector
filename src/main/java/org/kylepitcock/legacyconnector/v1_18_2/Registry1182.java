@@ -69,6 +69,8 @@ public final class Registry1182 {
         org.kylepitcock.legacyconnector.v1_19_2.migrate.DataRegisters1192.install(layerBus);
         // 1.19.2 command arguments that need the build context of the command registration (Commands1192)
         org.kylepitcock.legacyconnector.v1_19_2.migrate.Commands1192.install();
+        // names block items without a block (a registry walk in a mod fails on them without an id)
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.BlockItemCheck1201.install(layerBus);
         org.kylepitcock.legacyconnector.v1_18_2.world.structure.Structures1182.install(layerBus);
     }
 
