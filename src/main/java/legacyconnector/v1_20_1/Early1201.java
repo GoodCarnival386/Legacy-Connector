@@ -192,15 +192,6 @@ public final class Early1201 {
         return file.versionString();
     }
 
-    /**
-     * {@code FMLLoader.isProduction()} in a translated jar: true. A legacy jar is always its mod's released build, never a development run of it, whatever
-     * environment hosts it (a NeoForge development run of the layer answered false, which turned on mods' development-only checks: Moonlight's
-     * {@code PlatformHelper.isDev()} and Supplementaries' assertion that a server loads no client config).
-     */
-    public static boolean isProduction() {
-        return true;
-    }
-
     /** {@code FMLLoader.getLaunchHandler()}: the field is private in FML 4. */
     public static net.neoforged.fml.loading.targets.CommonLaunchHandler launchHandler() {
         try {
@@ -210,6 +201,15 @@ public final class Early1201 {
         } catch (ReflectiveOperationException | RuntimeException e) {
             return null;
         }
+    }
+
+    /**
+     * {@code FMLLoader.isProduction()} asked, or {@code FMLEnvironment.production} read, by a legacy mod: always true. A legacy jar is a release build; its "development" branch is for the mod's own
+     * workspace (debug content, extra checks, unlocked tiers) and never what a player gets, also when the host game itself runs from a development
+     * workspace (the layer's own test launches).
+     */
+    public static boolean isProduction() {
+        return true;
     }
 
     /** {@code LoadingModList.getErrors()}: FML 4 keeps issues of every severity. */

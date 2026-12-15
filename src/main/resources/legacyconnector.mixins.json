@@ -117,6 +117,7 @@
     "SynchedEntityDataDefineIdMixin",
     "BlockEntityNullStateMixin",
     "BaseRailWaterlogged1165Mixin",
+    "CommonModLoaderSubscribers1201Mixin",
     "BlockEntityTypeExtraBlocksMixin",
     "RegistryLegacyNamesMixin",
     "StateHolderPropertyEqualsMixin",
@@ -323,7 +324,9 @@
   ],
   "client": [
     "TabButtonLegacySheetMixin",
+    "MinecraftReloadFailureMixin",
     "AbstractTextureLegacyFilterMixin",
+    "ChatComponentEarly1201Mixin",
     "ClientHooksArmorTextureMixin",
     "ShaderContainmentMixin",
     "ProgramLegacyGlslMixin",

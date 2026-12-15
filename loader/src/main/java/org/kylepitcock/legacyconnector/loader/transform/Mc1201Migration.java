@@ -444,11 +444,13 @@ public final class Mc1201Migration {
     /**
      * A class extending Create's {@code ProcessingRecipe} (an addon's own machine recipe; Create 6 renamed the 1.20.1 class to {@code StandardProcessingRecipe} and
      * made {@code ProcessingRecipe} a generic base with no id): it extends the stand-in {@code LegacyProcessingRecipe}, which has the 1.20.1 constructor and
-     * {@code rollResults()}, instead; the superclass constructor call follows.
+     * {@code rollResults()}, instead; the superclass constructor call follows. Not when the pack's 1.20.1 Create jar is the fallback library: then the
+     * old base classes are there and the stand-ins (built on Create 6's classes) are not usable.
      */
     private static void swapProcessingRecipeSuper(ClassNode node) {
         final String pkg = "com/simibubi/create/content/processing/recipe/";
         final String mig = "org/kylepitcock/legacyconnector/v1_20_1/migrate/";
+        if (Mc1201Tables.ofFallbackLibrary(pkg)) return;
         String standIn, ctorDesc;
         // the pack translates Create itself (no Create 6 installed): its classes and its addons keep Create's own recipe base
         if (Mc1201Tables.ofFallbackLibrary(pkg)) return;
@@ -885,7 +887,7 @@ public final class Mc1201Migration {
                     if (call.getOpcode() == Opcodes.INVOKEVIRTUAL) call.setOpcode(Opcodes.INVOKEINTERFACE);
                     c.calls++;
                 }
-                if (call.getOpcode() == Opcodes.INVOKEINTERFACE && CLASSES_THAT_WERE_INTERFACES.contains(call.owner)) {
+                if (call.getOpcode() == Opcodes.INVOKEINTERFACE && isClassNow(call.owner, h)) {
                     call.setOpcode(Opcodes.INVOKEVIRTUAL);
                     call.itf = false;
                 }
@@ -1039,6 +1041,16 @@ public final class Mc1201Migration {
     private static final java.util.Set<String> CLASSES_THAT_WERE_INTERFACES = java.util.Set.of("software/bernie/geckolib/cache/object/GeoBone", "software/bernie/geckolib/core/animatable/model/CoreGeoBone",
             "software/bernie/geckolib/model/GeoModel", "software/bernie/geckolib/core/animatable/model/CoreGeoModel",
             "software/bernie/geckolib/cache/object/BakedGeoModel", "software/bernie/geckolib/core/animatable/model/CoreBakedGeoModel");
+
+    /**
+     * A library interface of 1.20.1 that is a class in the library's 1.21.1 build, as the pack runs it: the native build, or the class the renamed name
+     * points to. Not when the mod set itself declares the name as an interface: the 1.20.1 library is translated and hosted (no native build installed),
+     * and its own interface calls stay interface calls (GeckoLib 4.8's own CoreGeoBone.updateRotation failed with "Found interface CoreGeoBone, but class
+     * was expected", which failed the first resource reload and made NeoForge run every mod's setup twice).
+     */
+    static boolean isClassNow(String owner, Mc1201Hierarchy h) {
+        return CLASSES_THAT_WERE_INTERFACES.contains(owner) && !Boolean.TRUE.equals(h.isInterface(owner));
+    }
 
     /**
      * A lambda or method reference for a library functional interface whose method changed its parameters (Architectury's {@code ClientGuiEvent.RenderHud}:
@@ -1202,7 +1214,7 @@ public final class Mc1201Migration {
             int tag = hd.getTag();
             // H_INVOKEINTERFACE (9) counts too: Recipe::getId, ItemStack-like interface references are handles of an interface method
             if (tag < Opcodes.H_INVOKEVIRTUAL || tag > Opcodes.H_INVOKEINTERFACE || hd.getOwner().startsWith("[")) continue;
-            if (tag == Opcodes.H_INVOKEINTERFACE && CLASSES_THAT_WERE_INTERFACES.contains(hd.getOwner())) {
+            if (tag == Opcodes.H_INVOKEINTERFACE && isClassNow(hd.getOwner(), h)) {
                 // CoreGeoBone::resetStateChanges: the method reference of an interface that is a class now (a REF_invokeInterface handle on a class fails with "should be CONSTANT_MethodRef")
                 d.bsmArgs[i] = hd = new org.objectweb.asm.Handle(Opcodes.H_INVOKEVIRTUAL, hd.getOwner(), hd.getName(), hd.getDesc(), false);
                 c.calls++;
