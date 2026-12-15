@@ -34,4 +34,13 @@ class LootNullEntries1201Test {
         assertEquals(1, pool.entries.size());
         assertFalse(pool.entries.contains(null));
     }
+    @Test
+    void anImmutableEntryListWithoutNullsIsLeftAlone() {
+        LootTable table = LootTable.lootTable().withPool(LootPool.lootPool().add(LootItem.lootTableItem(Items.STICK))).build();
+        LootPool pool = table.pools.get(0);
+        List<LootPoolEntryContainer> entries = List.copyOf(pool.entries);
+        pool.entries = entries;
+        LootNullEntries1201.dropNullEntries(ResourceLocation.parse("legacytest:chests/b"), table);
+        org.junit.jupiter.api.Assertions.assertSame(entries, pool.entries);
+    }
 }

@@ -21,11 +21,17 @@ public final class LootNullEntries1201 {
 
     private LootNullEntries1201() {}
 
+    private static boolean hasNull(List<?> list) {
+        for (Object o : list) if (o == null) return true;
+        return false;
+    }
+
     public static LootTable dropNullEntries(ResourceLocation id, LootTable table) {
         if (table == null || table.pools == null) return table;
         int dropped = 0;
         for (LootPool pool : table.pools) {
-            if (pool == null || pool.entries == null || !pool.entries.contains(null)) continue;
+            // not contains(null): the immutable lists 1.21.1's codecs build (List.of) throw on a null argument
+            if (pool == null || pool.entries == null || !hasNull(pool.entries)) continue;
             List<LootPoolEntryContainer> kept = new ArrayList<>(pool.entries.size());
             for (LootPoolEntryContainer entry : pool.entries) {
                 if (entry != null) kept.add(entry);
