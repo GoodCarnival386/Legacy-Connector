@@ -134,8 +134,8 @@ public final class AutoSubscribers1201 {
             try {
                 Class<?> type = Class.forName(className, true, loader);
                 Object instance = objects ? objectInstance(type) : null;
-                if (instance != null) registerObject(instance, modBus, gameBus);
-                else registerClass(type, modBus, gameBus);
+                if (instance != null) registerObject(modId, instance, modBus, gameBus);
+                else registerClass(modId, type, modBus, gameBus);
             } catch (VirtualMachineError e) {
                 throw e;
             } catch (Throwable t) {
@@ -163,7 +163,7 @@ public final class AutoSubscribers1201 {
      * Kotlin for Forge 5's registration of an {@code object} subscriber: its {@code @SubscribeEvent} functions decide the bus; the instance is registered on
      * the mod bus or the game bus, and an object with both kinds per function.
      */
-    private static void registerObject(Object instance, IEventBus modBus, IEventBus gameBus) {
+    private static void registerObject(String modId, Object instance, IEventBus modBus, IEventBus gameBus) {
         List<Method> modListeners = new ArrayList<>();
         List<Method> gameListeners = new ArrayList<>();
         for (Method m : instance.getClass().getDeclaredMethods()) {
@@ -172,22 +172,18 @@ public final class AutoSubscribers1201 {
                 throw new IllegalArgumentException("Method " + m + " annotated with @SubscribeEvent must have only one parameter that is an Event subtype");
             (IModBusEvent.class.isAssignableFrom(m.getParameterTypes()[0]) ? modListeners : gameListeners).add(m);
         }
-        if (modListeners.isEmpty()) {
-            gameBus.register(instance);
-        } else if (gameListeners.isEmpty()) {
-            modBus.register(instance);
-        } else {
-            for (Method m : modListeners) addMember(modBus, instance, m);
-            for (Method m : gameListeners) addMember(gameBus, instance, m);
-        }
+        // mod-bus functions each get a guarded listener (see registerClass); game-bus ones keep the bus's own registration
+        for (Method m : modListeners) addMember(modBus, instance, m, modId);
+        if (modListeners.isEmpty()) gameBus.register(instance);
+        else for (Method m : gameListeners) addMember(gameBus, instance, m, null);
         LOG.debug("Registered Kotlin object subscriber {}", instance.getClass().getName());
     }
 
     @SuppressWarnings("unchecked")
-    private static void addMember(IEventBus bus, Object instance, Method m) {
+    private static void addMember(IEventBus bus, Object instance, Method m, String guardedMod) {
         SubscribeEvent sub = m.getAnnotation(SubscribeEvent.class);
         m.setAccessible(true);
-        bus.addListener(sub.priority(), sub.receiveCanceled(), (Class<Event>) m.getParameterTypes()[0], event -> {
+        java.util.function.Consumer<Event> call = event -> {
             try {
                 m.invoke(instance, event);
             } catch (java.lang.reflect.InvocationTargetException e) {
@@ -195,7 +191,8 @@ public final class AutoSubscribers1201 {
             } catch (IllegalAccessException e) {
                 throw new IllegalStateException(e);
             }
-        });
+        };
+        bus.addListener(sub.priority(), sub.receiveCanceled(), (Class<Event>) m.getParameterTypes()[0], guardedMod == null ? call : LoadGuard1201.guard(guardedMod, call));
     }
 
     @SuppressWarnings("unchecked")
@@ -203,7 +200,7 @@ public final class AutoSubscribers1201 {
         throw (E) t;
     }
 
-    private static void registerClass(Class<?> type, IEventBus modBus, IEventBus gameBus) {
+    private static void registerClass(String modId, Class<?> type, IEventBus modBus, IEventBus gameBus) {
         List<Method> modListeners = new ArrayList<>();
         List<Method> gameListeners = new ArrayList<>();
         for (Method m : type.getDeclaredMethods()) {
@@ -214,14 +211,12 @@ public final class AutoSubscribers1201 {
                 throw new IllegalArgumentException("Method " + m + " annotated with @SubscribeEvent must have only one parameter that is an Event subtype");
             (IModBusEvent.class.isAssignableFrom(m.getParameterTypes()[0]) ? modListeners : gameListeners).add(m);
         }
-        if (modListeners.isEmpty()) {
-            gameBus.register(type);
-        } else if (gameListeners.isEmpty()) {
-            modBus.register(type);
-        } else {
-            for (Method m : modListeners) modBus.register(m);
-            for (Method m : gameListeners) gameBus.register(m);
-        }
+        // each mod-bus method is a listener of its own behind the load guard: NeoForge posts the client registration events (block colours, key mappings,
+        // renderers) from Minecraft's constructor through FML's ModLoader.postEvent, which stops the game at the first handler that throws; a translated
+        // mod's handler that cannot run (a VerifyError) is put on its mod instead, as its other mod-bus handlers are
+        for (Method m : modListeners) addMember(modBus, null, m, modId);
+        if (modListeners.isEmpty()) gameBus.register(type);
+        else for (Method m : gameListeners) addMember(gameBus, null, m, null);
         LOG.debug("Registered @EventBusSubscriber class {}", type.getName());
     }
 }

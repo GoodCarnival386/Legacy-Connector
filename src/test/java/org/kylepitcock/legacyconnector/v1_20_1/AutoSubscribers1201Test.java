@@ -70,6 +70,44 @@ class AutoSubscribers1201Test {
         public void onStart(ServerStartingEvent e) {}
     }
 
+    /** A mod-bus event of the client registration kind (posted from Minecraft's constructor through FML's ModLoader.postEvent). */
+    public static final class ColorsLike extends net.neoforged.bus.api.Event implements net.neoforged.fml.event.IModBusEvent {}
+
+    public static final class ThrowingModSub {
+        @SubscribeEvent
+        public static void onColors(ColorsLike e) {
+            throw new IllegalStateException("handler cannot run");
+        }
+    }
+
+    /** A translated mod's static mod-bus handler that throws is put on its mod (runtime_error) instead of stopping the game; FML's loop never sees it. */
+    @Test
+    void aThrowingStaticModBusHandlerIsContainedOnItsMod() throws Exception {
+        java.lang.reflect.Field ids = Forge1201Runtime.class.getDeclaredField("modIds");
+        ids.setAccessible(true);
+        Object before = ids.get(null);
+        ids.set(null, java.util.Set.of("pt"));
+        try {
+            List<Object> listeners = new ArrayList<>();
+            IEventBus modBus = (IEventBus) Proxy.newProxyInstance(IEventBus.class.getClassLoader(), new Class<?>[] {IEventBus.class}, (p, m, a) -> {
+                if (m.getName().equals("addListener")) listeners.add(a[a.length - 1]);
+                return null;
+            });
+            Map<String, Throwable> contained = new HashMap<>();
+            AutoSubscribers1201.register("pt", List.of(subscriber(ThrowingModSub.class, Map.of("modid", "pt"))), Map.of(), getClass().getClassLoader(), Dist.CLIENT,
+                    modBus, recording(new ArrayList<>()), contained::put);
+            assertTrue(contained.isEmpty());
+            assertEquals(1, listeners.size());
+            long before2 = org.kylepitcock.legacyconnector.core.problems.LegacyProblems.count("pt", org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.RUNTIME_ERROR);
+            @SuppressWarnings("unchecked")
+            java.util.function.Consumer<Object> listener = (java.util.function.Consumer<Object>) listeners.get(0);
+            listener.accept(new ColorsLike());
+            assertEquals(before2 + 1, org.kylepitcock.legacyconnector.core.problems.LegacyProblems.count("pt", org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.RUNTIME_ERROR));
+        } finally {
+            ids.set(null, before);
+        }
+    }
+
     /** A bus that records what is registered on it. */
     private static IEventBus recording(List<Object> registered) {
         return (IEventBus) Proxy.newProxyInstance(IEventBus.class.getClassLoader(), new Class<?>[] {IEventBus.class}, (p, m, a) -> {
@@ -128,12 +166,12 @@ class AutoSubscribers1201Test {
         List<ModFileScanData.AnnotationData> subs = List.of(subscriber(GameSub.class, Map.of("modid", "b")), subscriber(ModSub.class, Map.of()));
 
         Run a = register("a", subs, Dist.CLIENT);
-        assertEquals(List.of(ModSub.class), a.mod());
+        assertEquals(List.of(FMLCommonSetupEvent.class), a.mod(), "each mod-bus method is a guarded listener of its own");
         assertTrue(a.game().isEmpty(), "the class naming mod b is not registered for mod a");
 
         Run b = register("b", subs, Dist.CLIENT);
         assertEquals(List.of(GameSub.class), b.game());
-        assertEquals(List.of(ModSub.class), b.mod(), "a class without modid goes to every mod of the file, as FML does");
+        assertEquals(List.of(FMLCommonSetupEvent.class), b.mod(), "a class without modid goes to every mod of the file, as FML does");
         assertTrue(a.contained().isEmpty() && b.contained().isEmpty());
     }
 
@@ -159,9 +197,8 @@ class AutoSubscribers1201Test {
     @Test
     void aClassWithBothKindsIsRegisteredPerMethod() throws Exception {
         Run r = register("a", List.of(subscriber(MixedSub.class, Map.of())), Dist.CLIENT);
-        assertEquals(List.of(MixedSub.class.getMethod("onSetup", FMLCommonSetupEvent.class)), r.mod());
-        assertEquals(List.of(MixedSub.class.getMethod("onStart", ServerStartingEvent.class)), r.game());
-        for (Object o : r.mod()) assertTrue(o instanceof Method);
+        assertEquals(List.of(FMLCommonSetupEvent.class), r.mod());
+        assertEquals(List.of(ServerStartingEvent.class), r.game());
     }
 
     @Test
