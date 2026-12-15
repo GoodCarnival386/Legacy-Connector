@@ -198,4 +198,17 @@ public final class Worldgen1192 {
     public static RuleTest netherOreReplaceables() {
         return new TagMatchTest(BlockTags.BASE_STONE_NETHER);
     }
+
+    /**
+     * 1.19.2's private {@code Structures.structure(TagKey<Biome>, spawns, step, terrain)} (reached through mixin invokers): the settings of a structure that
+     * generates in a biome tag. 1.19.3 took the biomes as a holder set and 1.21.1 dropped the helper; the settings hold the tag as a named set, written by its
+     * id when the structure becomes data, as 1.19.2 wrote it.
+     */
+    public static net.minecraft.world.level.levelgen.structure.Structure.StructureSettings structureSettings(
+            net.minecraft.tags.TagKey<net.minecraft.world.level.biome.Biome> biomes,
+            java.util.Map<net.minecraft.world.entity.MobCategory, net.minecraft.world.level.levelgen.structure.StructureSpawnOverride> spawns,
+            net.minecraft.world.level.levelgen.GenerationStep.Decoration step, net.minecraft.world.level.levelgen.structure.TerrainAdjustment terrain) {
+        return new net.minecraft.world.level.levelgen.structure.Structure.StructureSettings(
+                BuiltinRegistries1192.tag(net.minecraft.core.registries.Registries.BIOME, biomes), spawns, step, terrain);
+    }
 }

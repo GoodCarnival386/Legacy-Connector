@@ -185,6 +185,27 @@ public final class BuiltinRegistries1192 {
         });
     }
 
+    /**
+     * What a 1.19.2 caller passed as a registry, as the lookup 1.19.3 code takes instead: a built-in registry stand-in gives references written by id (as
+     * {@link #referenceLookup}); any other registry (the world's) is its own lookup.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static <T> HolderGetter<T> lookupOf(Registry<T> registry) {
+        if (KEYS.containsValue(registry.key())) return referenceLookup((ResourceKey) registry.key());
+        return registry.asLookup();
+    }
+
+    /** The lookup of another registry next to {@code beside}: from the same world when {@code beside} is a world registry, else the stand-in's references. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static <T> HolderGetter<T> lookupBeside(Registry<?> beside, ResourceKey<? extends Registry<? extends T>> key) {
+        RegistryAccess world = KEYS.containsValue(beside.key()) ? null : worldAccess();
+        if (world != null) {
+            var found = world.lookup((ResourceKey) key);
+            if (found.isPresent()) return (HolderGetter<T>) found.get();
+        }
+        return referenceLookup(key);
+    }
+
     /** The registry access of the world being played (the server's; on a client without a server, the connection's), or null. */
     static RegistryAccess worldAccess() {
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
@@ -373,6 +394,20 @@ public final class BuiltinRegistries1192 {
                     (java.util.function.Consumer<net.neoforged.neoforge.registries.NewRegistryEvent>) event -> event.register(registry));
         }
         return (net.minecraft.core.DefaultedRegistry<T>) registry;
+    }
+
+    /**
+     * {@code Registry.registerSimple(key, lifecycle, bootstrap)} (1.19.2, private): the same registry; the lifecycle (stable or experimental) only marked
+     * 1.19.2's world-generation settings, and a registry made in code here is a NeoForge registry of its own.
+     */
+    public static <T> Registry<T> registerSimple(ResourceKey<? extends Registry<T>> key, com.mojang.serialization.Lifecycle lifecycle, RegistryBootstrap1192<T> bootstrap) {
+        return registerSimple(key, bootstrap);
+    }
+
+    /** {@code Registry.registerDefaulted(key, defaultId, lifecycle, bootstrap)} (1.19.2, private): as {@link #registerSimple(ResourceKey, com.mojang.serialization.Lifecycle, RegistryBootstrap1192)}. */
+    public static <T> net.minecraft.core.DefaultedRegistry<T> registerDefaulted(ResourceKey<? extends Registry<T>> key, String defaultId,
+            com.mojang.serialization.Lifecycle lifecycle, RegistryBootstrap1192<T> bootstrap) {
+        return registerDefaulted(key, defaultId, bootstrap);
     }
 
     /** {@code Registry.registerSimple(key, bootstrap)} (1.19.2, private): as {@link #registerDefaulted}, without a default entry. */
