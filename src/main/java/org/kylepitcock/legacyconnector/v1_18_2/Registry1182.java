@@ -82,6 +82,8 @@ public final class Registry1182 {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void post(RegisterEvent e, Collection<String> modIds) {
+        // stairs whose base block was a supplier (Forge's stateSupplier): the blocks exist once the block registry had its event
+        if (!e.getRegistryKey().equals(Registries.BLOCK)) org.kylepitcock.legacyconnector.v1_18_2.migrate.StairBases1182.resolvePending();
         Class<?> type = typeOf(e.getRegistryKey());
         if (type == null) return;
         ResourceKey<? extends Registry<?>> key = e.getRegistryKey();
