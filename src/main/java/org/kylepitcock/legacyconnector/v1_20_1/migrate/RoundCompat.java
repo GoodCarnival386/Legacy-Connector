@@ -312,9 +312,14 @@ public final class RoundCompat {
                 trapdoorClose, trapdoorOpen, plateOff, plateOn, buttonOff, buttonOn);
     }
 
-    /** {@code new PaintingVariant(width, height)}: the texture is named after the variant by 1.21.1; unknown at construction, so the vanilla placeholder. */
+    /**
+     * {@code new PaintingVariant(width, height)}: 1.20.1 drew {@code textures/painting/<id path>.png} of the registered id, which is 1.21.1's asset id. Made by a
+     * deferred register's supplier, the id is that entry's; otherwise unknown, so the vanilla placeholder. The asset id also keeps variants apart: 1.21.1's
+     * variant is a record compared by value, and every same-size placeholder was equal (a map keyed by the mod's variants failed with "Duplicate key").
+     */
     public static net.minecraft.world.entity.decoration.PaintingVariant newPaintingVariant(int width, int height) {
-        return new net.minecraft.world.entity.decoration.PaintingVariant(width, height, ResourceLocation.withDefaultNamespace("kebab"));
+        ResourceLocation id = legacyconnector.v1_20_1.ForgeApi1201.supplyingId(net.minecraft.core.registries.Registries.PAINTING_VARIANT);
+        return new net.minecraft.world.entity.decoration.PaintingVariant(width, height, id != null ? id : ResourceLocation.withDefaultNamespace("kebab"));
     }
 
     /** {@code new BannerPattern(hashname)}: the asset id is the hash name in the layer's namespace. */

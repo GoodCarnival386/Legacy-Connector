@@ -828,6 +828,12 @@ public final class ForgeApi1201 {
         return s != null && s[1].equals(id.toString()) && s[0].equals(registry.key().location().toString());
     }
 
+    /** The id whose deferred-register supplier for {@code registry} runs on this thread, or null (a constructor that needs its entry's id). */
+    public static ResourceLocation supplyingId(net.minecraft.resources.ResourceKey<?> registry) {
+        String[] s = SUPPLYING.get();
+        return s != null && s[0].equals(registry.location().toString()) ? ResourceLocation.tryParse(s[1]) : null;
+    }
+
     public static DeferredHolder drRegister(DeferredRegister register, String name, Supplier supplier) {
         if (addonCallIntoCopy()) ADDON_ENTRIES.add(register.getRegistryKey().location() + "|" + register.getNamespace() + ":" + name);
         // Forge 1.20.1 let a mod replace a built-in entry (a deferred register in the minecraft namespace re-registering minecraft:poison); 1.21.1 refuses
