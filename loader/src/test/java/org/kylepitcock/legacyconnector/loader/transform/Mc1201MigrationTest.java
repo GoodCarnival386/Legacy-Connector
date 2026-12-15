@@ -430,6 +430,39 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     @Test
+    void biomeSourceSubclassWithTheStreamConstructorExtendsTheStandIn() {
+        String source = "net/minecraft/world/level/biome/BiomeSource";
+        String standIn = MIGRATE + "LegacyBiomeSource";
+        String desc = "(Ljava/util/stream/Stream;)V";
+
+        ClassNode c = cls("test/SkyBiomes", source);
+        MethodNode init = method(c, ACC_PUBLIC, "<init>", desc);
+        init.instructions.add(new VarInsnNode(ALOAD, 0));
+        init.instructions.add(new VarInsnNode(ALOAD, 1));
+        init.instructions.add(new MethodInsnNode(INVOKESPECIAL, source, "<init>", desc, false));
+        init.instructions.add(new InsnNode(RETURN));
+        init.maxLocals = 2;
+        init.maxStack = 2;
+
+        apply(c);
+        assertEquals(standIn, c.superName);
+        MethodInsnNode superCall = find(init, standIn, "<init>");
+        assertNotNull(superCall);
+        assertEquals(desc, superCall.desc);
+
+        // a 1.20.1 biome source (no-argument constructor, its own collectPossibleBiomes) keeps the real superclass
+        ClassNode modern = cls("test/ModernBiomes", source);
+        MethodNode plain = method(modern, ACC_PUBLIC, "<init>", "()V");
+        plain.instructions.add(new VarInsnNode(ALOAD, 0));
+        plain.instructions.add(new MethodInsnNode(INVOKESPECIAL, source, "<init>", "()V", false));
+        plain.instructions.add(new InsnNode(RETURN));
+        plain.maxLocals = 1;
+        plain.maxStack = 1;
+        apply(modern);
+        assertEquals(source, modern.superName);
+    }
+
+    @Test
     void legacyAabbBlockPosConstructorBecomesCompatFactoryCall() {
         String pos = "net/minecraft/core/BlockPos";
         String aabb = "net/minecraft/world/phys/AABB";

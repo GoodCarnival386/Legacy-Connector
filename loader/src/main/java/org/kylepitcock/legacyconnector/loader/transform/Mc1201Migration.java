@@ -103,6 +103,7 @@ public final class Mc1201Migration {
         migratePoseEyeHeight(node, h, c);
         swapMobBucketSuper(node);
         swapPathPackSuper(node);
+        swapBiomeSourceSuper(node);
         swapProcessingRecipeSuper(node);
         swapItemPredicateSuper(node, c);
         swapMinMaxBoundsSuper(node);
@@ -488,6 +489,28 @@ public final class Mc1201Migration {
         for (MethodNode m : node.methods) {
             for (AbstractInsnNode in : m.instructions.toArray()) {
                 if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(pack) && call.name.equals("<init>") && call.desc.equals(desc)) {
+                    call.owner = standIn;
+                    swapped = true;
+                }
+            }
+        }
+        if (swapped) node.superName = standIn;
+    }
+
+    /**
+     * A class extending {@code BiomeSource} and calling its 1.19.2/1.18.2 constructor {@code (Stream)} or {@code (List)} of possible biomes (Blue Skies):
+     * it extends the stand-in {@code LegacyBiomeSource}, which has those constructors and answers 1.19.4's {@code collectPossibleBiomes()} from them.
+     */
+    static void swapBiomeSourceSuper(ClassNode node) {
+        final String source = "net/minecraft/world/level/biome/BiomeSource";
+        final String standIn = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBiomeSource";
+        if (!source.equals(node.superName)) return;
+        boolean swapped = false;
+        for (MethodNode m : node.methods) {
+            if (!m.name.equals("<init>")) continue;
+            for (AbstractInsnNode in : m.instructions.toArray()) {
+                if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(source) && call.name.equals("<init>")
+                        && (call.desc.equals("(Ljava/util/stream/Stream;)V") || call.desc.equals("(Ljava/util/List;)V"))) {
                     call.owner = standIn;
                     swapped = true;
                 }
