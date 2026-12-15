@@ -1886,9 +1886,9 @@ public final class ForgeApi1201 {
         }
     }
 
-    /** {@code DungeonHooks.getRandomDungeonMob(random)}: a monster room's spawner mob, drawn by weight from the {@code neoforge:monster_room_mobs} data map. */
+    /** {@code DungeonHooks.getRandomDungeonMob(random)}: a monster room's spawner mob, drawn by weight from the {@code neoforge:monster_room_mobs} data map; never throws (see {@code DungeonMobs1201.randomMob}). */
     public static net.minecraft.world.entity.EntityType<?> getRandomDungeonMob(net.minecraft.util.RandomSource random) {
-        return net.neoforged.neoforge.common.MonsterRoomHooks.getRandomMonsterRoomMob(random);
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.DungeonMobs1201.randomMob(random);
     }
 
     /** {@code DungeonHooks.addDungeonMob(type, rate)}. */
