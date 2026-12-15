@@ -2,6 +2,7 @@ package org.kylepitcock.legacyconnector.loader.transform;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
@@ -286,6 +287,53 @@ class Mixin1201Test implements Opcodes {
             if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.getOpcode() == INVOKESTATIC && mi.name.equals("addPotionMix") && mi.desc.equals(desc)) helper = true;
         }
         assertTrue(helper, "the bridge calls the helper with the invoker's own arguments");
+    }
+
+    /**
+     * An instance {@code @Invoker} of a protected method whose last parameter 1.21.1 dropped (a bridge row mapping old parameters by position): the
+     * invoker takes the 1.21.1 descriptor, so Mixin finds the target, and the call passes the kept arguments through a bridge of the caller.
+     */
+    @Test
+    void anInvokerOfABridgedMethodTakesThe1211ShapeAndItsCallsDropTheGoneArgument() {
+        String geometry = "net/neoforged/neoforge/client/model/geometry/SimpleUnbakedGeometry";
+        String head = "(Lnet/neoforged/neoforge/client/model/geometry/IGeometryBakingContext;Lnet/neoforged/neoforge/client/model/IModelBuilder;"
+                + "Lnet/minecraft/client/resources/model/ModelBaker;Ljava/util/function/Function;Lnet/minecraft/client/resources/model/ModelState;";
+        String oldDesc = head + "Lnet/minecraft/resources/ResourceLocation;)V";
+        String newDesc = head + ")V";
+        ClassNode n = mixin("m/ElementsAccess", geometry);
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode invoker = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "callAddQuads", oldDesc, "(Lsome/Generic<*>;)V", null);
+        invoker.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Invoker;")));
+        n.methods.add(invoker);
+        ClassNode caller = new ClassNode();
+        caller.version = V17; caller.access = ACC_PUBLIC; caller.name = "m/Geometry"; caller.superName = "java/lang/Object";
+        MethodNode use = new MethodNode(ACC_PUBLIC | ACC_STATIC, "use", "(Lm/ElementsAccess;" + oldDesc.substring(1), null, null);
+        for (int i = 0; i <= 6; i++) use.visitVarInsn(ALOAD, i);
+        use.visitMethodInsn(INVOKEINTERFACE, "m/ElementsAccess", "callAddQuads", oldDesc, true);
+        use.visitInsn(RETURN);
+        use.visitMaxs(7, 7);
+        caller.methods.add(use);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        Mixin1201.redirectStandIns(List.of(n, caller), st);
+
+        assertEquals(newDesc, invoker.desc, "the invoker has the 1.21.1 descriptor");
+        assertNull(invoker.signature);
+        assertTrue(n.methods.contains(invoker), "the invoker stays for Mixin to apply");
+        MethodNode bridge = caller.methods.stream().filter(m -> m.name.equals("lc$reshapedInvoker$callAddQuads")).findFirst().orElseThrow();
+        assertEquals("(Lm/ElementsAccess;" + oldDesc.substring(1), bridge.desc);
+        int loads = 0;
+        boolean calls = false;
+        for (var in : bridge.instructions) {
+            if (in instanceof org.objectweb.asm.tree.VarInsnNode) loads++;
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.getOpcode() == INVOKEINTERFACE && mi.desc.equals(newDesc)) calls = true;
+        }
+        assertEquals(6, loads, "the receiver and the five kept arguments");
+        assertTrue(calls, "the bridge calls the invoker with the 1.21.1 descriptor");
+        var call = (org.objectweb.asm.tree.MethodInsnNode) java.util.Arrays.stream(use.instructions.toArray()).filter(i -> i instanceof org.objectweb.asm.tree.MethodInsnNode).findFirst().orElseThrow();
+        assertEquals(INVOKESTATIC, call.getOpcode());
+        assertEquals("lc$reshapedInvoker$callAddQuads", call.name);
     }
 
     @Test
