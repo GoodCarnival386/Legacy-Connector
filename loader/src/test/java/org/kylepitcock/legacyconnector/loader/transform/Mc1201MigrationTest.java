@@ -355,6 +355,33 @@ class Mc1201MigrationTest implements Opcodes {
         assertNotNull(find(getter, MIGRATE + "MigrateContext", "getEntityData"));
     }
 
+    /** Kotlin for Forge 4's {@code registerObject} delegate (gone in KFF 5): both calls reach the layer's helper with Kotlin types erased to Object. */
+    @Test
+    void kotlinForForgeRegisterObjectAndItsDelegateUseTheLayerHelper() {
+        String holder = MIGRATE + "KotlinForForgeCompat$ObjectHolderDelegate";
+        String dr = "net/neoforged/neoforge/registries/DeferredRegister";
+        ClassNode c = cls("test/KotlinMod", "java/lang/Object");
+        MethodNode m = method(c, ACC_PUBLIC | ACC_STATIC, "make", "(L" + dr + ";Lkotlin/jvm/functions/Function0;Lkotlin/reflect/KProperty;)Ljava/lang/Object;");
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.LdcInsnNode("thing"));
+        m.instructions.add(new VarInsnNode(ALOAD, 1));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, "thedarkcolour/kotlinforforge/forge/KDeferredRegisterKt", "registerObject",
+                "(L" + dr + ";Ljava/lang/String;Lkotlin/jvm/functions/Function0;)L" + holder + ";", false));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new VarInsnNode(ALOAD, 2));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, holder, "getValue", "(Ljava/lang/Object;Lkotlin/reflect/KProperty;)Ljava/lang/Object;", false));
+        m.instructions.add(new InsnNode(ARETURN));
+        apply(c);
+        MethodInsnNode register = find(m, MIGRATE + "KotlinForForgeCompat", "registerObject");
+        assertNotNull(register, "registerObject goes to the helper");
+        assertEquals(INVOKESTATIC, register.getOpcode());
+        assertEquals("(L" + dr + ";Ljava/lang/String;Ljava/lang/Object;)L" + holder + ";", register.desc);
+        MethodInsnNode value = find(m, MIGRATE + "KotlinForForgeCompat", "getValue");
+        assertNotNull(value, "the delegate's getValue goes to the helper");
+        assertEquals(INVOKESTATIC, value.getOpcode());
+        assertEquals("(L" + holder + ";Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;", value.desc);
+    }
+
     @Test
     void constructorBecomesFactoryCall() {
         ClassNode c = cls("test/Mod", "java/lang/Object");
