@@ -19,6 +19,7 @@ public final class ModLoader {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     public <T extends Event> void postEvent(T event) {
+        if (org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.postToEachMod(event)) return;
         if (event instanceof IModBusEvent) net.neoforged.fml.ModLoader.postEvent((Event & IModBusEvent) event);
     }
 
@@ -29,6 +30,7 @@ public final class ModLoader {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     public <T extends Event> T postEventWithReturn(T event) {
+        if (org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.postToEachMod(event)) return event;
         if (event instanceof IModBusEvent) net.neoforged.fml.ModLoader.postEvent((Event & IModBusEvent) event);
         return event;
     }
