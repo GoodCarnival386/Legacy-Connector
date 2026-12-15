@@ -868,3 +868,5 @@ net/minecraft/sounds/SoundEvents	UI_BUTTON_CLICK	Lnet/minecraft/sounds/SoundEven
 net/minecraft/sounds/SoundEvents	WIND_CHARGE_BURST	Lnet/minecraft/sounds/SoundEvent;	-	Lnet/minecraft/core/Holder$Reference;	value
 # RegistryAccess.BUILTIN (gone in 1.19.3): the built-in registries, the world's once one is loaded (BuiltinRegistries1192.access)
 net/minecraft/core/RegistryAccess	BUILTIN	Ljava/util/function/Supplier;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192.builtinAccess
+# 1.19.4 replaced the smithing upgrade serializer by the transform one (UpgradeRecipe is renamed to SmithingTransformRecipe in mc-classes.tsv)
+net/minecraft/world/item/crafting/RecipeSerializer	SMITHING	Lnet/minecraft/world/item/crafting/RecipeSerializer;	SMITHING_TRANSFORM	-	-

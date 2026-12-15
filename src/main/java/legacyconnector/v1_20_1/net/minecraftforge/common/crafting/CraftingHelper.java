@@ -9,7 +9,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import legacyconnector.v1_20_1.net.minecraftforge.common.crafting.conditions.IConditionSerializer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -64,7 +63,7 @@ public final class CraftingHelper {
                         });
                         Object parsed = s.parse(obj);
                         if (parsed instanceof AbstractIngredient a) return com.mojang.serialization.DataResult.success((AbstractIngredient.Bridge) a.getCustomIngredient());
-                        if (parsed instanceof net.minecraft.world.item.crafting.Ingredient i) return com.mojang.serialization.DataResult.success(new AbstractIngredient.Bridge(i, s));
+                        if (parsed instanceof net.minecraft.world.item.crafting.Ingredient i) return com.mojang.serialization.DataResult.success(AbstractIngredient.Bridge.adopt(i, s));
                         return com.mojang.serialization.DataResult.error(() -> "The ingredient serializer did not return an ingredient");
                     } catch (RuntimeException e) {
                         return com.mojang.serialization.DataResult.error(() -> String.valueOf(e.getMessage()));
@@ -88,7 +87,7 @@ public final class CraftingHelper {
                 public AbstractIngredient.Bridge decode(net.minecraft.network.RegistryFriendlyByteBuf buf) {
                     Object parsed = ((IIngredientSerializer) s).parse(buf);
                     return parsed instanceof AbstractIngredient a ? (AbstractIngredient.Bridge) a.getCustomIngredient()
-                            : new AbstractIngredient.Bridge((net.minecraft.world.item.crafting.Ingredient) parsed, s);
+                            : AbstractIngredient.Bridge.adopt((net.minecraft.world.item.crafting.Ingredient) parsed, s);
                 }
 
                 @Override
@@ -100,11 +99,26 @@ public final class CraftingHelper {
         });
     }
 
+    /** Whether NeoForge's register event of the ingredient types has run: a type registered later (in common setup) goes in as a late entry. */
+    private static volatile boolean typesFlushed;
+
     private static void registerType(ResourceLocation key, net.neoforged.neoforge.common.crafting.IngredientType<?> type) {
+        if (typesFlushed) {
+            // Forge 1.20.1 kept ingredient serializers in a plain map a mod could add to at any time (mods registered theirs in common
+            // setup); left pending, the type was never registered and every recipe using it failed with "Unknown registry key"
+            try {
+                if (!net.neoforged.neoforge.registries.NeoForgeRegistries.INGREDIENT_TYPES.containsKey(key)) {
+                    org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.registerLate(net.neoforged.neoforge.registries.NeoForgeRegistries.INGREDIENT_TYPES, key, type);
+                }
+                return;
+            } catch (RuntimeException e) {
+                // falls through to the plain attempt
+            }
+        }
         try {
             net.minecraft.core.Registry.register(net.neoforged.neoforge.registries.NeoForgeRegistries.INGREDIENT_TYPES, key, type);
         } catch (RuntimeException e) {
-            PENDING_TYPES.put(key, type); // the registry is not open yet (or any more); the register event of the layer retries
+            PENDING_TYPES.put(key, type); // the registry is not open yet; the register event of the layer retries
         }
     }
 
@@ -112,6 +126,7 @@ public final class CraftingHelper {
     public static void flushTypes(java.util.function.BiConsumer<ResourceLocation, net.neoforged.neoforge.common.crafting.IngredientType<?>> sink) {
         PENDING_TYPES.forEach(sink);
         PENDING_TYPES.clear();
+        typesFlushed = true;
     }
 
     /**
@@ -237,7 +252,9 @@ public final class CraftingHelper {
     /** NBT given as an SNBT string or as a JSON object. */
     public static CompoundTag getNBT(JsonElement element) {
         try {
-            if (element.isJsonObject()) return (CompoundTag) JsonOps.INSTANCE.convertTo(NbtOps.INSTANCE, element);
+            // Forge parsed a JSON object as SNBT text too: a number without a suffix is an int (through NbtOps it became the smallest type, a
+            // byte, and an NBT ingredient or result never matched what the mod stores)
+            if (element.isJsonObject()) return TagParser.parseTag(element.toString());
             return TagParser.parseTag(net.minecraft.util.GsonHelper.convertToString(element, "nbt"));
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
             throw new JsonSyntaxException("Invalid NBT Entry: " + e);
@@ -276,6 +293,7 @@ public final class CraftingHelper {
     /** An ingredient from JSON (an item, a tag or an array of them); {@code array} said whether an array was allowed. */
     public static net.minecraft.world.item.crafting.Ingredient getIngredient(JsonElement json, boolean array) {
         if (json == null || json.isJsonNull()) throw new JsonSyntaxException("Json cannot be null");
-        return net.minecraft.world.item.crafting.Ingredient.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow(JsonSyntaxException::new);
+        // Forge's NBT ingredients are no 1.21.1 type: MiscCompat reads them as data component ingredients
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.parseIngredient(json, net.minecraft.world.item.crafting.Ingredient.CODEC);
     }
 }
