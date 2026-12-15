@@ -2465,7 +2465,61 @@ public final class Forge1201Transformer {
         return "0-" + v.replaceAll("[^A-Za-z0-9.+_-]", "_");
     }
 
+    /**
+     * Forge's TOML parser (night-config) took a one-line string broken over lines ({@code authors="a, b} and a line break before the closing quote), FML 4's does not and rejects the
+     * jar ("not a valid mod file"). The line break inside a {@code "..."} string becomes the escape {@code \n}, inside a {@code '...'} string a
+     * space; multi-line strings and comments stay as written.
+     */
+    static String joinBrokenStrings(String text) {
+        StringBuilder out = new StringBuilder(text.length());
+        char quote = 0;         // the quote of the one-line string we are in
+        String multi = null;    // the closing quotes of the multi-line string we are in
+        boolean comment = false;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (multi != null) {
+                if (text.startsWith(multi, i)) {
+                    out.append(multi);
+                    i += 2;
+                    multi = null;
+                } else {
+                    out.append(c);
+                }
+            } else if (comment) {
+                if (c == '\n') comment = false;
+                out.append(c);
+            } else if (quote != 0) {
+                if (c == '\\' && quote == '"' && i + 1 < text.length()) {
+                    out.append(c).append(text.charAt(++i));
+                } else if (c == quote) {
+                    quote = 0;
+                    out.append(c);
+                } else if (c == '\r') {
+                    // dropped: the \n after it says the break
+                } else if (c == '\n') {
+                    out.append(quote == '"' ? "\\n" : " ");
+                } else {
+                    out.append(c);
+                }
+            } else if (c == '#') {
+                comment = true;
+                out.append(c);
+            } else if ((c == '"' || c == '\'') && text.startsWith(String.valueOf(c).repeat(3), i)) {
+                multi = String.valueOf(c).repeat(3);
+                out.append(multi);
+                i += 2;
+            } else if (c == '"' || c == '\'') {
+                quote = c;
+                out.append(c);
+            } else {
+                out.append(c);
+            }
+        }
+        return out.toString();
+    }
+
     static String modsToml(String text, List<String> mixinConfigs, String jarVersion) {
+        text = joinBrokenStrings(text);
         if (text.contains("[dependencies]")) text = expandInlineDependencies(text);
         // Repair dependency table owners for single-mod Forge jars that mistakenly name the owner "examplemod".
         String soleDeclaredModId = soleDeclaredModId(text);
