@@ -137,6 +137,29 @@ public final class Forge1201Transformer {
     };
 
     private final ShimIndex shim;
+
+    /**
+     * True when no class on the way up from {@code owner} declares {@code getCapability(desc)} (super.getCapability then has nothing to call). An interface
+     * of the layer itself on the way (the migration adds {@code LegacyLeashSource}, the shim's {@code INBTSerializable} ...) is not unknown: it declares the
+     * method only when the shim index says so. Before, such an interface made the answer unknown and the super call stayed, failing with NoSuchMethodError
+     * (a mod entity's super.getCapability of its own abstract parent).
+     */
+    static boolean noCapabilityAbove(Mc1201Hierarchy hierarchy, ShimIndex shim, String owner, String desc, java.util.Set<String> seen) {
+        if (!seen.add(owner)) return true;
+        Mc1201Hierarchy.Origin origin = hierarchy.declaredIn(owner, "getCapability", desc);
+        if (origin != Mc1201Hierarchy.Origin.UNKNOWN) return origin == Mc1201Hierarchy.Origin.MINECRAFT;
+        if (!hierarchy.knows(owner)) {
+            if (!owner.startsWith("legacyconnector/") && !owner.startsWith("org/kylepitcock/legacyconnector/")) return false;
+            org.kylepitcock.legacyconnector.loader.shim.ClassInfo info = shim == null ? null : shim.get(owner);
+            if (info == null) return !owner.startsWith("legacyconnector/");   // a runtime class of the layer: 1.21.1-shaped, no Forge capability method
+            if (info.methods.containsKey("getCapability" + desc)) return false;
+            if (info.superName != null && !noCapabilityAbove(hierarchy, shim, info.superName, desc, seen)) return false;
+            for (String i : info.interfaces) if (!noCapabilityAbove(hierarchy, shim, i, desc, seen)) return false;
+            return true;
+        }
+        for (String s : hierarchy.supers(owner)) if (!noCapabilityAbove(hierarchy, shim, s, desc, seen)) return false;
+        return true;
+    }
     /** SRG to Mojang names of the jar being translated: the 1.20.1 table, under it the older table of a jar that starts earlier in the chain. */
     private Map<String, String> srg;
     private final Map<String, String> classRenames;
@@ -888,7 +911,7 @@ public final class Forge1201Transformer {
         java.util.function.BiPredicate<String, String> baseIsMinecraft = (owner, desc) -> {
             if (!nodeByName.containsKey(owner) && !peerNames.contains(owner)) return false;
             // no class of this jar or of the other jars of the set declares it: Minecraft's parent has none either (an unknown class above is no answer)
-            return hierarchy.declaredIn(owner, "getCapability", desc) == Mc1201Hierarchy.Origin.MINECRAFT;
+            return noCapabilityAbove(hierarchy, shim, owner, desc, new java.util.HashSet<>());
         };
         Map<ClassNode, Integer> migrated = new java.util.IdentityHashMap<>();
         ClassShape1201 shape = new ClassShape1201();
