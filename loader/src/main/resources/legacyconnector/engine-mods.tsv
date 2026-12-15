@@ -96,6 +96,7 @@ fastsuite	1.20.1	Fast Suite	Fast Suite	recipe lookup performance patch; install 
 fastfurnace	1.20.1	FastFurnace	FastFurnace	recipe lookup performance patch; install the native 1.21.1 version
 fastbench	1.12.2,1.20.1	FastWorkbench|Fast Workbench	FastWorkbench	recipe lookup performance patch; install the native 1.21.1 version
 memoryleakfix	1.20.1	Memory Leak Fix	Memory Leak Fix	memory patch; install the native 1.21.1 version
+alltheleaks	1.20.1	All The Leaks	All The Leaks	memory patch for the 1.20.1 engine and its mods' internals (mixins into Ingredient, recipe categories); install the native 1.21.1 version
 noisium	1.20.1	Noisium	Noisium	world generation performance patch; install the native 1.21.1 version
 lazydfu	1.20.1	LazyDFU	ModernFix	startup performance patch; not applicable to 1.21.1
 saturn	1.20.1	Saturn	ModernFix + FerriteCore	memory patch; not applicable to 1.21.1
@@ -119,3 +120,5 @@ vintagium	1.12.2	Vintagium	Sodium	1.12 renderer replacement (Sodium port); use a
 celeritas	1.12.2	Celeritas	Sodium	1.12 renderer replacement (Sodium port); use a modern renderer mod
 fixeroo	1.12.2	Fixeroo		1.12 bug-fix/performance patches; not applicable to 1.21.1
 stellar_core	1.12.2	Stellar Core	ModernFix	1.12 performance patches to the 1.12 engine; not applicable to 1.21.1
+observable	1.18.2	Observable	Spark	profiler (mixins into the world's entity and block entity ticking); use Spark
+irisflw	1.18.2	Oculus Flywheel Compat	Iris Flywheel Compat	shader-pack add-on for Oculus and Flywheel's renderer; install the native 1.21.1 version

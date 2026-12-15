@@ -102,4 +102,52 @@ class MixinMissingRefs1201Test implements Opcodes {
         assertFalse(MixinMissingRefs1201.provenMissing("some/unknown/pkg/Thing", k -> false));
         assertFalse(MixinMissingRefs1201.provenMissing("net/minecraft/world/Gone", k -> false));
     }
+
+    /**
+     * A native library that keeps its packages two deep (AE2: appeng/core/AppEng) owns its root: a class under it the jar lacks (the old
+     * appeng/capabilities/Capabilities a 1.19.2 fix mod's mixin handler names) is proven missing. A shallow class under a domain root is never judged.
+     */
+    @Test
+    void shallowPackagesOfANativeLibraryAreJudgedByItsRoot(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        java.nio.file.Path jar = dir.resolve("native.jar");
+        try (var out = new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(jar))) {
+            for (String n : List.of("appeng/core/AppEng.class", "org/json/JSONObject.class")) {
+                out.putNextEntry(new java.util.zip.ZipEntry(n));
+                out.write(new byte[] {0});
+                out.closeEntry();
+            }
+        }
+        try {
+            NativeClasses1201.setJars(List.of(jar));
+            assertEquals(Boolean.TRUE, NativeClasses1201.presence("appeng/core/AppEng"));
+            assertEquals(Boolean.FALSE, NativeClasses1201.presence("appeng/capabilities/Capabilities"));
+            assertTrue(MixinMissingRefs1201.provenMissing("appeng/capabilities/Capabilities", k -> false));
+            assertFalse(MixinMissingRefs1201.provenMissing("appeng/capabilities/Capabilities", k -> true), "a class of the set itself is known");
+            assertEquals(null, NativeClasses1201.presence("org/other/Thing"), "org is a domain root");
+            assertEquals(null, NativeClasses1201.presence("someother/pkg/Thing"));
+            assertEquals(Boolean.FALSE, NativeClasses1201.presence("appeng/helpers/iface/PatternProviderLogic"), "a package the library dropped under its root");
+            assertEquals(null, NativeClasses1201.presence("org/json/deep/Thing"), "org is a domain root at any depth");
+        } finally {
+            NativeClasses1201.setJars(List.of());
+        }
+    }
+
+    /** A mixin whose every target is proven missing leaves its config as a plain class (another mixin naming it made Mixin look the target up). */
+    @Test
+    void mixinWhoseTargetsAreAllMissingIsDropped() {
+        ClassNode n = mixin();
+        n.invisibleAnnotations.get(0).values = new java.util.ArrayList<>(List.of("value", List.of(org.objectweb.asm.Type.getObjectType(GONE))));
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        MixinMissingRefs1201.apply(List.of(n), GONE::equals, st);
+        assertTrue(st.droppedClasses.contains(n.name));
+        assertFalse(Mixin1201.isMixin(n), "a plain class from here on");
+
+        ClassNode kept = mixin();
+        kept.name = "mod/mixin/OtherMixin";
+        kept.invisibleAnnotations.get(0).values = new java.util.ArrayList<>(List.of("value", List.of(org.objectweb.asm.Type.getObjectType(GONE),
+                org.objectweb.asm.Type.getObjectType("lib/api/v2/Here"))));
+        Mixin1201.Stats st2 = new Mixin1201.Stats();
+        MixinMissingRefs1201.apply(List.of(kept), GONE::equals, st2);
+        assertFalse(st2.droppedClasses.contains(kept.name), "one target is still there");
+    }
 }

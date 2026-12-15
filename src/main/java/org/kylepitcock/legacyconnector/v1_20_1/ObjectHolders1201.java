@@ -111,9 +111,18 @@ public final class ObjectHolders1201 {
     }
 
     private static boolean fill(Holder h) {
-        Registry<?> registry = registryOf(h);
-        if (registry == null || !registry.containsKey(h.key)) return false;
-        Object value = registry.get(h.key);
+        Object value;
+        if (enchantment(h)) {
+            // enchantments are data on 1.21.1 (no built-in registry): a 1.20.1 mod's comes from the layer's legacy registry, a vanilla one is the id
+            // stand-in the rest of the layer resolves against the running registries
+            value = org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.REGISTRY.get(h.key);
+            if (value == null && "minecraft".equals(h.key.getNamespace())) value = org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantment.ofId(h.key);
+            if (value == null) return false;
+        } else {
+            Registry<?> registry = registryOf(h);
+            if (registry == null || !registry.containsKey(h.key)) return false;
+            value = registry.get(h.key);
+        }
         if (value == null || !h.field.getType().isInstance(value)) return false;
         try {
             StaticFields.set(h.field, value);
@@ -123,6 +132,13 @@ public final class ObjectHolders1201 {
             LOG.warn("Cannot inject {} into {}: {}", h.key, h.field, e.toString());
             return true;
         }
+    }
+
+    private static boolean enchantment(Holder h) {
+        if (!h.field.getType().isAssignableFrom(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantment.class)) return false;
+        if (h.registry.isEmpty()) return h.field.getType() == org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantment.class;
+        ResourceLocation name = ResourceLocation.tryParse(h.registry);
+        return name != null && name.equals(net.minecraft.core.registries.Registries.ENCHANTMENT.location());
     }
 
     private static Registry<?> registryOf(Holder h) {

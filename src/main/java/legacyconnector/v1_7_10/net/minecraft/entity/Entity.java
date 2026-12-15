@@ -795,6 +795,7 @@ public abstract class Entity implements ICommandSender {
     public static void mcc$set$noClip(Entity e, boolean v) {
         var m = e.mcc$entity;
         if (m != null) {
+            if (!v && m.isSpectator()) return;
             m.noPhysics = v;
         } else {
             e.mcc$local_noClip = v;

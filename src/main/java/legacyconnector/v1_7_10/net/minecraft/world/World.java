@@ -830,8 +830,8 @@ public class World implements IBlockAccess {
             modernY = y + deep[0];
         }
         BlockState state = region.getChunk(cx, cz).getBlockState(new BlockPos(x, modernY, z));
-        // ore generators replace stone; the deep layer is deepslate (as the general path)
-        if (state.is(Blocks.DEEPSLATE) && (deep != null || y < 0 && mcc$oreVeinBelowZero(y))) return Blocks.STONE.defaultBlockState();
+        // ore generators replace stone; the deep layer is deepslate and tuff (as the general path)
+        if (mcc$isDeepslateHost(state) && (deep != null || y < 0 && mcc$oreVeinBelowZero(y))) return Blocks.STONE.defaultBlockState();
         return state;
     }
 
@@ -854,8 +854,8 @@ public class World implements IBlockAccess {
         if (mcc$aboveDeepLayer(y)) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone;
         BlockState offThread = far != null ? far : mcc$offThreadState(x, y, z);
         BlockState state = offThread != null ? offThread : lvl().getBlockState(mcc$readPos(x, y, z));
-        // Ore generators replace stone; the deep layer is deepslate.
-        if (state.is(Blocks.DEEPSLATE) && (inDeepPass() || mcc$oreVeinBelowZero(y))) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone;
+        // Ore generators replace stone; the deep layer is deepslate and tuff.
+        if (mcc$isDeepslateHost(state) && (inDeepPass() || mcc$oreVeinBelowZero(y))) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone;
         if (mcc$bedrockFloor(x, y, z, state)) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.bedrock;
         return BlockBridge.legacyBlock(state);
     }
@@ -962,13 +962,31 @@ public class World implements IBlockAccess {
         write.run();
     }
 
-    /** An ore placed into deepslate (or over a deepslate ore) becomes the ore's deepslate variant. */
-    private BlockState deepslateOre(BlockState state, BlockPos p) {
-        if (!(state.getBlock() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter) && inDeepPass()) {
-            // vanilla ores placed by legacy generators (CoFHWorld, Galacticraft...) into deepslate use the deepslate variant
+    /** Whether {@code state} is a deep-layer rock host (deepslate, tuff, or any block in {@code deepslate_ore_replaceables}). */
+    private static boolean mcc$isDeepslateHost(BlockState state) {
+        return state.is(Blocks.DEEPSLATE) || state.is(Blocks.TUFF) || state.is(net.minecraft.tags.BlockTags.DEEPSLATE_ORE_REPLACEABLES);
+    }
+
+    /** Whether {@code state} is a deep-layer rock host or an already-placed deepslate ore (mod or vanilla). */
+    private static boolean mcc$isDeepslateOrDeepOre(BlockState state) {
+        if (mcc$isDeepslateHost(state)) return true;
+        if (state.getBlock() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter a && a.isDeepVariant()) return true;
+        var key = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        return "minecraft".equals(key.getNamespace()) && key.getPath().startsWith("deepslate_") && key.getPath().endsWith("_ore");
+    }
+
+    /**
+     * An ore placed into deepslate/tuff (or over a deepslate ore), or generated anywhere below {@code y = 0}, becomes the ore's deepslate
+     * variant so stone ore variants never spawn below {@code y = 0}.
+     */
+    public static BlockState mcc$deepslateOre(LevelAccessor level, BlockState state, BlockPos p, boolean worldgen) {
+        if (state == null || level == null) return state;
+        boolean belowZero = worldgen && p.getY() < 0;
+        if (!(state.getBlock() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter)) {
+            // vanilla ores placed by legacy generators below y=0 or into deepslate/tuff use the deepslate variant
             var key = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
             if ("minecraft".equals(key.getNamespace()) && key.getPath().endsWith("_ore") && !key.getPath().startsWith("deepslate_")
-                    && lvl().getBlockState(p).is(Blocks.DEEPSLATE)) {
+                    && (belowZero || mcc$isDeepslateOrDeepOre(level.getBlockState(p)))) {
                 var twin = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(
                         net.minecraft.resources.ResourceLocation.withDefaultNamespace("deepslate_" + key.getPath()));
                 if (twin.isPresent()) return twin.get().defaultBlockState();
@@ -979,12 +997,18 @@ public class World implements IBlockAccess {
         var twin = a.familyBase().deepVariant(); // a flattened subtype block shares its base's twin
         if (twin == null) return state;
         int meta = org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.metaOf(state);
-        // an ore sharing its block with machines (Applied Energistics' world block): only the values without a tile entity are rock
+        // an ore sharing its block with machines: only the values without a tile entity are rock
         if (a instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyEntityHost && ((Block) a.legacy()).hasTileEntity(meta)) return state;
-        BlockState current = lvl().getBlockState(p);
-        boolean deep = current.is(Blocks.DEEPSLATE) || org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.sameFamily(current.getBlock(), twin.block());
+        if (belowZero) return twin.stateForMeta(meta);
+        BlockState current = level.getBlockState(p);
+        boolean deep = mcc$isDeepslateOrDeepOre(current)
+                || org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.sameFamily(current.getBlock(), twin.block());
         return deep ? twin.stateForMeta(meta) : state;
+    }
 
+    private BlockState deepslateOre(BlockState state, BlockPos p) {
+        LevelAccessor level = lvl();
+        return mcc$deepslateOre(level, state, p, inDeepPass() || level instanceof net.minecraft.server.level.WorldGenRegion);
     }
 
     /**

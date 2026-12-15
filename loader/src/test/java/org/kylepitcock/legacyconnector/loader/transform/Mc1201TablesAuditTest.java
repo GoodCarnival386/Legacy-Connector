@@ -95,6 +95,31 @@ class Mc1201TablesAuditTest {
         return hasMethod(owner, name, null, cm);
     }
 
+    /**
+     * A call row that moves an instance call of a client class to a static helper types the helper's receiver as the call's owner (or Object): with another
+     * client class there, verifying the caller has to load both to check the assignment, and a common class holding the call fails to link on a dedicated
+     * server (a Quark module with {@code EditBox.setFocus} as {@code Gui1192.setFocus(AbstractWidget, boolean)}).
+     */
+    @Test
+    void clientReceiverHelpersTakeTheCallOwner() throws IOException {
+        List<String> bad = new ArrayList<>();
+        for (ForwardStage stage : ForwardStage.ALL) {
+            try (InputStream in = stage.open("mc-calls.tsv")) {
+                if (in == null) continue;
+                for (String l : lines(in)) {
+                    String[] c = l.split("\t", -1);
+                    if (c.length < 6 || c[1].equals("<init>") || c[3].startsWith("=") || !c[5].startsWith("(")) continue;
+                    org.objectweb.asm.Type[] hp = org.objectweb.asm.Type.getArgumentTypes(c[5]);
+                    org.objectweb.asm.Type[] op = org.objectweb.asm.Type.getArgumentTypes(c[2]);
+                    if (hp.length != op.length + 1 || hp[0].getSort() != org.objectweb.asm.Type.OBJECT) continue;
+                    String receiver = hp[0].getInternalName();
+                    if (!receiver.equals(c[0]) && receiver.startsWith("net/minecraft/client/")) bad.add(stage + ": " + c[0] + "." + c[1] + c[2] + " -> " + receiver);
+                }
+            }
+        }
+        assertTrue(bad.isEmpty(), "helpers whose receiver is another client class: " + bad);
+    }
+
     @Test
     void classRowsPointAtClassesThatExist() throws IOException {
         List<String> bad = new ArrayList<>();
@@ -217,5 +242,127 @@ class Mc1201TablesAuditTest {
             }
         }
         assertTrue(bad.isEmpty(), "mc-calls.tsv rows whose target does not exist:\n" + String.join("\n", bad));
+    }
+
+    /**
+     * stand-in-supers.tsv names every top-level stand-in class mc-classes.tsv renames a 1.20.1 class to, with the super class its source declares
+     * (frame merges of two mod classes extending different stand-ins need the stand-ins' own chain).
+     */
+    @Test
+    void standInSupersMatchTheSources() throws java.io.IOException {
+        List<String> bad = standInRowsWrong("1.20.1", List.of("mc-classes.tsv"), "org/kylepitcock/legacyconnector/v1_20_1/migrate/");
+        // forward stage C (1.19.2): stand-ins of its own package, named by its Minecraft and library class tables
+        bad.addAll(standInRowsWrong("1.19.2", List.of("mc-classes.tsv", "lib-classes.tsv"), "org/kylepitcock/legacyconnector/v1_19_2/"));
+        // forward stage B (1.18.2): stand-ins of its own package, named by its Minecraft and Forge class tables
+        bad.addAll(standInRowsWrong("1.18.2", List.of("mc-classes.tsv", "forge-classes.tsv"), "org/kylepitcock/legacyconnector/v1_18_2/"));
+        assertTrue(bad.isEmpty(), "stand-in-supers.tsv rows missing or wrong (expected rows):\n" + String.join("\n", bad));
+    }
+
+    private static List<String> standInRowsWrong(String dir, List<String> files, String mig) throws java.io.IOException {
+        Path tables = Path.of("src", "main", "resources", "legacyconnector", "forward", dir);
+        java.util.Set<String> targets = new java.util.TreeSet<>();
+        for (String f : files) {
+            for (String l : java.nio.file.Files.readAllLines(tables.resolve(f))) {
+                String[] p = l.split("\t");
+                if (!l.startsWith("#") && p.length >= 2 && p[1].startsWith(mig) && !p[1].contains("$")) targets.add(p[1]);
+            }
+        }
+        java.util.Map<String, String> table = Mc1201Hierarchy.standInSupers();
+        java.util.regex.Pattern decl = java.util.regex.Pattern.compile(
+                "(?m)^public\\s+(?:abstract\\s+|final\\s+|sealed\\s+)*(class|enum|interface|record)\\s+(\\w+)(?:<[^>{]*>)?(?:\\([^)]*\\))?\\s*(?:extends\\s+([\\w.$]+)(?:<[^{]*?>)?)?");
+        java.util.List<String> bad = new java.util.ArrayList<>();
+        for (String t : targets) {
+            Path src = SRC.resolve(t + ".java");
+            if (!java.nio.file.Files.exists(src)) continue;
+            String text = java.nio.file.Files.readString(src);
+            var m = decl.matcher(text);
+            if (!m.find()) {
+                bad.add(t + ": no class declaration found");
+                continue;
+            }
+            String expected = switch (m.group(1)) {
+                case "enum" -> "java/lang/Enum";
+                case "record" -> "java/lang/Record";
+                case "interface" -> "java/lang/Object";
+                default -> {
+                    String name = m.group(3);
+                    if (name == null) yield "java/lang/Object";
+                    if (name.contains(".")) yield name.replace('.', '/');
+                    var imp = java.util.regex.Pattern.compile("(?m)^import\\s+([\\w.]+\\." + java.util.regex.Pattern.quote(name) + ");").matcher(text);
+                    if (imp.find()) yield imp.group(1).replace('.', '/');
+                    String pkg = t.substring(0, t.lastIndexOf('/') + 1);
+                    yield java.nio.file.Files.exists(SRC.resolve(pkg + name + ".java")) ? pkg + name : "java/lang/" + name;
+                }
+            };
+            if (!expected.equals(table.get(t))) bad.add(t + "\t" + expected + "   (table: " + table.get(t) + ")");
+        }
+        return bad;
+    }
+
+    /** Compiled classes of the runtime (the root project's javac output); the descriptor check below is skipped when they were not built. */
+    private static final Path CLASSES = Path.of("..", "build", "classes", "java", "main");
+
+    /**
+     * A helper row's method must exist with the descriptor the rewrite calls: the row's own, else the call's descriptor with the receiver first
+     * (an instance call) or unchanged (a static call). A name match alone let a row whose owner is an interface call a helper overload that only
+     * took the class (a missing member at run time).
+     */
+    @Test
+    void helperRowsPointAtHelperMethodsWithTheirDescriptor() throws IOException {
+        if (!Files.isDirectory(CLASSES)) return;
+        Map<String, String> cm = classMap();
+        Map<String, Set<String>> methods = new HashMap<>();
+        List<String> bad = new ArrayList<>();
+        for (String[] r : rows("mc-calls.tsv")) {
+            String helper = r[3];
+            if (helper.startsWith("=") || helper.equals("-") || r[1].equals("<init>")) continue;
+            String cls = helper.contains("/") ? helper : "org/kylepitcock/legacyconnector/v1_20_1/migrate/" + helper;
+            Set<String> declared = methods.computeIfAbsent(cls, c -> {
+                Path f = CLASSES.resolve(c + ".class");
+                if (!Files.exists(f)) return null;
+                Set<String> out = new HashSet<>();
+                try {
+                    new org.objectweb.asm.ClassReader(Files.readAllBytes(f)).accept(new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                        @Override
+                        public org.objectweb.asm.MethodVisitor visitMethod(int access, String name, String desc, String sig, String[] ex) {
+                            if ((access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0) out.add(name + desc);
+                            return null;
+                        }
+                    }, org.objectweb.asm.ClassReader.SKIP_CODE);
+                } catch (IOException e) {
+                    return null;
+                }
+                return out;
+            });
+            if (declared == null) continue;
+            String method = r[4].equals("-") ? r[1] : r[4];
+            String key = r[1] + r[2];
+            if (r.length > 5 && r[5].startsWith("(")) {
+                if (!declared.contains(method + r[5])) bad.add(key + " -> " + helper + "." + method + r[5]);
+                continue;
+            }
+            String owner = cm.getOrDefault(r[0], r[0]);
+            String desc = mapDesc(r[2].replace("@special", "").replace("@virtual", "").replace("@static", ""), cm);
+            if (!declared.contains(method + "(L" + owner + ";" + desc.substring(1)) && !declared.contains(method + desc)) {
+                bad.add(key + " -> " + helper + "." + method + " (neither (L" + owner + ";" + desc.substring(1) + " nor " + desc + ")");
+            }
+        }
+        assertTrue(bad.isEmpty(), "mc-calls.tsv helper rows without a helper method of the descriptor the rewrite calls:\n" + String.join("\n", bad));
+    }
+
+    /** The loader's list of the layer's abstract facade events (Subscribers1201) is every facade event class declared abstract. */
+    @Test
+    void theLayersAbstractEventsAreAllListed() throws java.io.IOException {
+        Path facade = SRC.resolve("legacyconnector/v1_20_1");
+        java.util.regex.Pattern decl = java.util.regex.Pattern.compile("(?m)^public abstract class (\\w+) extends (?:net\\.neoforged\\.bus\\.api\\.)?Event\\b");
+        java.util.Set<String> found = new java.util.TreeSet<>();
+        try (var files = java.nio.file.Files.walk(facade)) {
+            for (Path f : (Iterable<Path>) files.filter(x -> x.toString().endsWith(".java"))::iterator) {
+                var m = decl.matcher(java.nio.file.Files.readString(f));
+                if (m.find()) found.add(SRC.relativize(f).toString().replace('\\', '/').replaceAll("\\.java$", ""));
+            }
+        }
+        assertTrue(!found.isEmpty(), "no abstract facade event found under " + facade);
+        org.junit.jupiter.api.Assertions.assertEquals(found, new java.util.TreeSet<>(Subscribers1201.LAYER_ABSTRACT_EVENTS));
     }
 }

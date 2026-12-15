@@ -77,6 +77,35 @@ class Hooks1201BridgeTest implements Opcodes {
     }
 
     @Test
+    void anEatOverrideAnswersTheThreeArgumentMethodAndItsSuperCallKeepsGoingUp() {
+        String level = "Lnet/minecraft/world/level/Level;";
+        String old = "(" + level + "L" + STACK + ";)L" + STACK + ";";
+        String now = "(" + level + "L" + STACK + ";Lnet/minecraft/world/food/FoodProperties;)L" + STACK + ";";
+        ClassNode node = cls("test/FakePlayer", LIVING);
+        MethodNode eat = method(node, ACC_PUBLIC, "eat", old);
+        eat.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        eat.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        eat.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 2));
+        eat.instructions.add(new MethodInsnNode(INVOKESPECIAL, LIVING, "eat", old, false));
+        eat.instructions.add(new InsnNode(ARETURN));
+        eat.maxStack = 3;
+        eat.maxLocals = 3;
+        apply(node);
+        // LivingEntity.eat(Level, ItemStack) is final in 1.21.1: the override is set aside, the three-argument method calls it
+        assertNull(declared(node, "eat", old));
+        assertEquals("mcc$disabled$eat", eat.name);
+        MethodNode bridge = bridge(node, "eat", now, "mcc$disabled$eat");
+        assertEquals(old, call(bridge, node.name, "mcc$disabled$eat").desc);
+        // its super call goes to the super class's three-argument method (never back through the bridge), with the food the final method asks for
+        MethodInsnNode sup = call(eat, LIVING, "eat");
+        assertEquals(INVOKESPECIAL, sup.getOpcode());
+        assertEquals(now, sup.desc);
+        MethodInsnNode food = call(eat, MIGRATE + "MiscCompat", "foodOf");
+        assertNotNull(food);
+        assertEquals("(L" + LIVING + ";L" + STACK + ";)Lnet/minecraft/world/food/FoodProperties;", food.desc);
+    }
+
+    @Test
     void getUseDurationGainsTheUserParameterTheOldMethodDoesNotTake() {
         ClassNode node = overriding("net/minecraft/world/item/Item", "getUseDuration", "(L" + STACK + ";)I", IRETURN);
         apply(node);

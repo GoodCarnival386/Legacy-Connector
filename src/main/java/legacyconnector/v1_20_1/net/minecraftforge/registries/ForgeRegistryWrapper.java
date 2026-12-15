@@ -66,6 +66,13 @@ public final class ForgeRegistryWrapper<V> extends ForgeRegistry<V> {
         return mcc$registryOrNull();
     }
 
+    /** Queues an entry for the RegisterEvent of its registry (the registry is frozen now; Forge's was open): 1.19.2's BuiltinRegistries.register. */
+    public static void defer(ResourceKey<? extends Registry<?>> registry, ResourceLocation id, Object value) {
+        synchronized (ForgeRegistry.DEFERRED) {
+            ForgeRegistry.DEFERRED.computeIfAbsent(registry, x -> new java.util.ArrayList<>()).add(new Object[] {id, value});
+        }
+    }
+
     /** Writes the entries a mod registered directly while its registry was frozen (called from the RegisterEvent of that registry). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void flushDeferred(net.neoforged.neoforge.registries.RegisterEvent event) {

@@ -159,6 +159,8 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
             if (w.containsKey(k) && w.get(k) == value) return;
             // a Forge override of a vanilla entry: NeoForge has none, the vanilla entry stays
             if (legacyconnector.v1_20_1.ForgeApi1201.vanillaOverride(w, k, value)) return;
+            // a side-by-side copy registering an id its native build holds: the native entry stays
+            if (legacyconnector.v1_20_1.ForgeApi1201.copyDuplicate(w, k)) return;
             try {
                 Registry.register(w, k, value);
             } catch (IllegalStateException frozen) {
@@ -174,8 +176,16 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
     /** Entries registered directly while their registry was frozen, per registry; {@link ForgeRegistryWrapper#flushDeferred} writes them. */
     static final Map<ResourceKey<?>, java.util.List<Object[]>> DEFERRED = new java.util.HashMap<>();
 
+    /** Forge's {@code GameData.checkPrefix}: a name without a namespace is the ACTIVE mod's entry ({@code register("arcane_core", block)} in Ars Nouveau's RegisterEvent handler is {@code ars_nouveau:arcane_core}). */
     public void register(String k, V value) {
-        register(ResourceLocation.parse(k.contains(":") ? k : "minecraft:" + k), value);
+        register(checkPrefix(k), value);
+    }
+
+    static ResourceLocation checkPrefix(String name) {
+        if (name.indexOf(':') >= 0) return ResourceLocation.parse(name);
+        // a side-by-side copy registers under the original mod's namespace
+        String ns = legacyconnector.v1_20_1.ForgeApi1201.originalNamespace(net.neoforged.fml.ModLoadingContext.get().getActiveNamespace());
+        return ResourceLocation.fromNamespaceAndPath(ns == null || ns.isEmpty() ? "minecraft" : ns, name);
     }
 
     public boolean isLocked() {

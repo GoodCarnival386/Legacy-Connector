@@ -136,6 +136,17 @@ class LegacyJarInspectorForge1201Test {
                 "An ambiguous placeholder owner must not assign the dependency to either mod");
     }
 
+    /** A malformed Minecraft range without brackets that names 1.20.1 ("1.19,1.20.1,"): Forge accepted it, the jar is a 1.20.1 mod. */
+    @Test
+    void bareCommaListNaming1201IsA1201Jar() {
+        int[] v1201 = {1, 20, 1};
+        assertTrue(LegacyJarInspector.rangeContains("1.19,1.20.1,", v1201));
+        assertTrue(LegacyJarInspector.rangeContains("1.20.1", v1201));
+        assertTrue(LegacyJarInspector.rangeContains("[1.20,1.21)", v1201));
+        org.junit.jupiter.api.Assertions.assertFalse(LegacyJarInspector.rangeContains("1.19,1.19.2", v1201));
+        org.junit.jupiter.api.Assertions.assertFalse(LegacyJarInspector.rangeContains("[1.19,1.20)", v1201));
+    }
+
     // --- multi-loader jars: a neoforge.mods.toml without a Minecraft pin (C9) ---
 
     private static byte[] modClass(String name, String annotationDesc, String referencedInternalName) {
@@ -242,7 +253,15 @@ class LegacyJarInspectorForge1201Test {
 
     @Test
     void declaredOtherMinecraftVersionStillRefuses(@TempDir Path dir) throws Exception {
-        assertEquals(null, inspectToml(dir, toml("[40,)", "forge", "[40,)", "[1.18.2,1.19)")));
+        assertEquals(null, inspectToml(java.nio.file.Files.createDirectories(dir.resolve("a")), toml("[36,)", "forge", "[36,)", "[1.16.5,1.17)")));
+        // 1.18.2 is a source version of its own (Mc1182Jars); with its switch off such a jar is refused as before
+        System.setProperty(LoaderFlags.MC1182.property(), "false");
+        try {
+            assertEquals(null, inspectToml(java.nio.file.Files.createDirectories(dir.resolve("b")), toml("[40,)", "forge", "[40,)", "[1.18.2,1.19)")));
+        } finally {
+            System.clearProperty(LoaderFlags.MC1182.property());
+        }
+        assertEquals(LegacyVersion.V1_18_2, inspectToml(java.nio.file.Files.createDirectories(dir.resolve("c")), toml("[40,)", "forge", "[40,)", "[1.18.2,1.19)")).sourceVersion);
     }
 
     @Test

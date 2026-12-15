@@ -236,7 +236,7 @@ public final class PuzzlesLibCompat {
         try {
             var container = net.neoforged.fml.ModList.get().getModContainerById(modId);
             if (container.isPresent() && container.get().getEventBus() != null) return container.get().getEventBus();
-            var active = net.neoforged.fml.ModLoadingContext.get().getActiveContainer();
+            var active = legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get());
             return active == null ? null : active.getEventBus();
         } catch (RuntimeException e) {
             return null;

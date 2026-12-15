@@ -6,12 +6,15 @@
   "plugin": "org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin",
   "mixins": [
     "DimensionStorageFolderMixin",
+    "MappedRegistryUnregisteredReportMixin",
     "CrashReportTrimMixin",
     "CommandsValidateDeferMixin",
     "LegacyQueryMethodsMixin",
     "EntityTickSoftLinkGuardMixin",
     "ItemStackComponentsReentryMixin",
     "ItemStackLegacyRarityMixin",
+    "ItemTab1192Mixin",
+    "ChunkGeneratorStructures1192Mixin",
     "SurfaceRuleStateEmulationMixin",
     "NoiseChunkEmulationMixin",
     "OreFeatureEmulationMixin",
@@ -308,6 +311,7 @@
     "ArgumentTypeInfosValidateMixin"
   ],
   "client": [
+    "TabButtonLegacySheetMixin",
     "AbstractTextureLegacyFilterMixin",
     "ClientHooksArmorTextureMixin",
     "ShaderContainmentMixin",

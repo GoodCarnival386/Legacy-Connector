@@ -46,6 +46,16 @@ class AddListenerSafe1201Test {
     }
 
     @Test
+    void abstractEventGivenAsAClassIsSpreadOverItsSubclasses() {
+        // rsgauges: bus.addListener(priority, receiveCanceled, PlayerInteractEvent.class, handler); NeoForge refuses the abstract class itself
+        IEventBus bus = BusBuilder.builder().build();
+        Class<net.neoforged.neoforge.event.entity.player.PlayerInteractEvent> type = net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.class;
+        assertThrows(IllegalArgumentException.class, () -> bus.addListener(EventPriority.NORMAL, false, type, e -> {}));
+        ForgeApi1201.addListenerSafe(bus, EventPriority.NORMAL, false, type, e -> {});
+        assertEquals(true, ForgeApi1201.concreteEvents(type).contains(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock.class));
+    }
+
+    @Test
     void notAnEventListenerHasNoType() {
         Consumer<String> other = s -> {};
         assertNull(ForgeApi1201.listenerEventType(other));

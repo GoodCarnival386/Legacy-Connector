@@ -74,6 +74,63 @@ final class ModConfigSubclass1201 {
                 }
             }
         }
+        if (!subclasses.isEmpty()) widenOwnConfigParameters(nodes);
         return subclasses.size();
+    }
+
+    /**
+     * The jar's own static and private methods with a {@code ModConfig} parameter (ResourcefulConfig's copy of Forge's {@code setupConfigFile(ModConfig, Path,
+     * ConfigFormat)}, called with the mod's own config object) take it as {@code Object} and turn it into the FML config on entry
+     * ({@code LegacyModConfig.modConfigOf}: the registered config, or one with the same type, spec and file). Their calls and method handles in the jar
+     * follow. A moved subclass is no {@code ModConfig}, and the verifier rejected the call. Overridable methods keep their descriptor.
+     */
+    static void widenOwnConfigParameters(List<ClassNode> nodes) {
+        String param = "L" + MOD_CONFIG + ";";
+        java.util.Map<String, String> renamed = new java.util.HashMap<>();   // owner.name.oldDesc -> newDesc
+        for (ClassNode n : nodes) {
+            for (MethodNode m : n.methods) {
+                if ((m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE)) == 0 || m.name.startsWith("<")) continue;
+                org.objectweb.asm.Type[] args = org.objectweb.asm.Type.getArgumentTypes(m.desc);
+                boolean any = false;
+                for (org.objectweb.asm.Type a : args) any |= a.getDescriptor().equals(param);
+                if (!any || m.instructions == null || m.instructions.size() == 0) continue;
+                String old = m.desc;
+                org.objectweb.asm.tree.InsnList entry = new org.objectweb.asm.tree.InsnList();
+                int slot = (m.access & Opcodes.ACC_STATIC) != 0 ? 0 : 1;
+                for (int i = 0; i < args.length; i++) {
+                    if (args[i].getDescriptor().equals(param)) {
+                        args[i] = org.objectweb.asm.Type.getType(Object.class);
+                        entry.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, slot));
+                        entry.add(new MethodInsnNode(Opcodes.INVOKESTATIC, LEGACY, "modConfigOf", "(Ljava/lang/Object;)L" + MOD_CONFIG + ";", false));
+                        entry.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ASTORE, slot));
+                    }
+                    slot += args[i].getSize();
+                }
+                m.desc = org.objectweb.asm.Type.getMethodDescriptor(org.objectweb.asm.Type.getReturnType(old), args);
+                if (m.signature != null) m.signature = null;
+                if (m.localVariables != null) m.localVariables.clear();
+                m.instructions.insert(entry);
+                renamed.put(n.name + "." + m.name + old, m.desc);
+            }
+        }
+        if (renamed.isEmpty()) return;
+        for (ClassNode n : nodes) {
+            for (MethodNode m : n.methods) {
+                if (m.instructions == null) continue;
+                for (AbstractInsnNode in : m.instructions) {
+                    if (in instanceof MethodInsnNode mi) {
+                        String d = renamed.get(mi.owner + "." + mi.name + mi.desc);
+                        if (d != null) mi.desc = d;
+                    } else if (in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode indy) {
+                        for (int i = 0; i < indy.bsmArgs.length; i++) {
+                            if (indy.bsmArgs[i] instanceof org.objectweb.asm.Handle h) {
+                                String d = renamed.get(h.getOwner() + "." + h.getName() + h.getDesc());
+                                if (d != null) indy.bsmArgs[i] = new org.objectweb.asm.Handle(h.getTag(), h.getOwner(), h.getName(), d, h.isInterface());
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }

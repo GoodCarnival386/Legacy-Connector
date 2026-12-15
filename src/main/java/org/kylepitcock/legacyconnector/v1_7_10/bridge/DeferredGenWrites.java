@@ -586,7 +586,8 @@ public final class DeferredGenWrites {
                 } else if (w.state != null) {
                     Map<BlockPos, BlockState> states = STATES.get(level);
                     if (states != null) states.remove(w.pos, w.state);
-                    if (region.setBlock(w.pos, w.state, 2)) refreshShapes(region, w.pos);
+                    BlockState placed = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(region, w.state, w.pos, true);
+                    if (region.setBlock(w.pos, placed, 2)) refreshShapes(region, w.pos);
                 } else {
                     BlockState current = region.getBlockState(w.pos);
                     BlockState next = BlockBridge.withMeta(current, w.meta);
@@ -637,8 +638,9 @@ public final class DeferredGenWrites {
                 } else if (w.state != null) {
                     Map<BlockPos, BlockState> states = STATES.get(level);
                     if (states != null) states.remove(w.pos, w.state);
-                    if(w.intercepted)org.kylepitcock.legacyconnector.vb1_7_3.BlockInterceptionB173.writeReplacement(level,w.pos,w.state,WRITE_FLAGS,512);
-                    else level.setBlock(w.pos, w.state, WRITE_FLAGS);
+                    BlockState placed = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(level, w.state, w.pos, true);
+                    if(w.intercepted)org.kylepitcock.legacyconnector.vb1_7_3.BlockInterceptionB173.writeReplacement(level,w.pos,placed,WRITE_FLAGS,512);
+                    else level.setBlock(w.pos, placed, WRITE_FLAGS);
                     refreshShapes(level, w.pos);
                 } else {
                     BlockState current = level.getBlockState(w.pos);
