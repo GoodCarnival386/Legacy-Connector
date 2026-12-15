@@ -271,7 +271,7 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   with a missing jar is reported as SKIP with the missing fragment, not as a failure. Fragments take `*` and `[`/`]` as wildcards.
 - **Run:** each suite gets a fresh game directory `run-verify/<suite>` (mods copied into `mods/<version>/`, eula and `server.properties` taken from the
   main checkout's `run-subtest` with a free port, no world, no translation cache) and runs `./gradlew runServerSubTest -PsubTestDir=... -PautostopTicks=700`
-  (`AUTOSTOP`, `SUITE_TIMEOUT` override). Only the server of this checkout is killed on a timeout (`verify/kill-server.ps1`).
+  (`AUTOSTOP`, `SUITE_TIMEOUT` override). Only the server of this checkout is killed on a timeout (`verify/kill-server.ps1`).
   Gradle runs once per `verify.sh` call: `./gradlew writeServerSubTestLaunch` builds the game and writes the server's java command
   (`build/moddev/serverSubTestLaunch.txt`), and every suite starts that command in its game directory (a Gradle start per suite cost about 35 s).
   The ticks left after the self tests unfreeze the world run at full speed (`-PautostopSprint`, switch `legacyconnector.autostopSprint`): the same
@@ -326,7 +326,7 @@ On Windows (Git Bash) nothing else is needed: `JAR_ROOT` defaults to the main ch
 `test-mods*`, `test-mods-audit/<version>`, `test-mods-1201-corpus`, `run-servertest/mods`, ...; `ATM9_MODS` falls back to the 1.20.1 corpus folder. Each server start takes one of
 the three shared slots `/tmp/legacyconnector-server.lock[.2|.3]` (`VERIFY_SLOTS` overrides, `VERIFY_NOLOCK=1` skips it) and releases it when the suite ends; the server is stopped by
 `kill-server.ps1` (only the java of this checkout). Set `VERIFY_PORT_BASE` per worker. Baseline numbers depend on which jar versions the picker takes: when a jar name matches several files,
-the first in folder order is used (the NOTE column of `--list`); differences of a few percent in one suite can be a different jar, so compare against a run of the previous release (`git worktree add ../x v0.5.6`) with the same jars.
+the first in folder order is used (the NOTE column of `--list`); differences of a few percent in one suite can be a different jar, so compare against a run of the previous release (`git worktree add ../x v0.5.6`) with the same jars.
 
 ## Re-rating stale rows (`tools/compat/rerate.py`)
 
@@ -845,6 +845,7 @@ Besides the offline resource check above, the layer records broken content while
 | `nbt_failure` | a legacy tile entity or entity threw (or produced a tag the chunk writer rejects) while saving its NBT; the chunk saved normally with that object's last good data | `NbtSaveGuard` (hosts of every version; server) |
 | `dropped_data` | a data pack registry entry (damage type, biome, feature...) of a translated 1.20.1 mod that Minecraft 1.21.1 cannot decode was left out, with the entries that reference it, so that the registry load (and the world) survives; the reason is in the detail | `RegistryDataLoaderContainmentMixin`, `DataContainment1201` |
 | `shader_fallback` | a core shader of a translated 1.20.1 mod was replaced by a no-op program so that the resource reload completes | `ShaderContainmentMixin` |
+| `stand_in` | a block, item or mob effect of a translated 1.20.1 mod could not be created on 1.21.1 and is only a plain stand-in under its id (it does nothing in game; the player sees missing content, not an error); the subject is the id, the detail the registry and the reason | `ForgeApi1201.standIn` |
 
 Only plain vanilla-loader models are scanned for textures; models that draw by code (legacy renderers, wrappers) are not asked. Blocks with more than 64 states are sampled.
 
@@ -853,7 +854,7 @@ Section format (one `census` line per mod with registry counts, a `problems` lin
 ```
 Runtime problems (written 2026-11-16T12:00:00; ...)
   census examplemod: blocks=12 blocks_with_model=11 block_entities=2 block_entities_with_renderer=1 entities=3 entities_with_renderer=3 items=30 items_with_model=29
-  problems examplemod: missing_texture=1 missing_model=0 no_item_model=1 no_block_model=1 no_lang_name=0 dropped_recipe=2 nbt_failure=0 dropped_data=0 shader_fallback=0 load_failure=0 total=5
+  problems examplemod: missing_texture=1 missing_model=0 no_item_model=1 no_block_model=1 no_lang_name=0 dropped_recipe=2 nbt_failure=0 dropped_data=0 shader_fallback=0 load_failure=0 stand_in=0 total=5
     missing_texture examplemod:thing#facing=north: a face uses the missing texture
     dropped_recipe examplemod:gizmo: an ingredient cannot be expressed (missing item or empty ore name)
 total: 5 problem(s) in 1 mod(s)

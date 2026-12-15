@@ -791,7 +791,8 @@ public final class ForgeApi1201 {
     /**
      * A 1.20.1 registry entry whose constructor fails on 1.21.1 (a vanilla constructor that changed, a feature the host lacks): NeoForge would fail the
      * whole RegisterEvent, roll every registry back and stop the game, and the mod's later entries that read this one would fail too ("unbound value").
-     * A block or an item gets a plain stand-in under its id instead, so the rest of the mod and the pack load; the failure is logged once. Other
+     * A block, an item or a mob effect gets a plain stand-in under its id instead, so the rest of the mod and the pack load; the failure is logged once and
+     * the id is listed in the problems report ({@code stand_in}). Other
      * registries rethrow: no neutral stand-in exists for them.
      */
     static Object standIn(net.minecraft.resources.ResourceKey<?> registry, String id, Throwable why) {
@@ -800,6 +801,9 @@ public final class ForgeApi1201 {
             stub = new net.minecraft.world.level.block.Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of());
         } else if (registry.equals(net.minecraft.core.registries.Registries.ITEM)) {
             stub = new net.minecraft.world.item.Item(new net.minecraft.world.item.Item.Properties());
+        } else if (registry.equals(net.minecraft.core.registries.Registries.MOB_EFFECT)) {
+            // an effect that does nothing: its holder stays bound, so potions and the mod's other entries that name it still load
+            stub = new net.minecraft.world.effect.MobEffect(net.minecraft.world.effect.MobEffectCategory.NEUTRAL, 0x808080) {};
         }
         if (stub == null) {
             if (why instanceof RuntimeException r) throw r;
@@ -809,6 +813,10 @@ public final class ForgeApi1201 {
         org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").error(
                 "Legacy Connector: {} entry {} could not be created on 1.21.1, a plain stand-in keeps its id so the rest of the mod loads: {}",
                 registry.location(), id, why.toString(), why);
+        // the player sees missing content, not an error: the report lists every id that is only a stand-in
+        ResourceLocation rl = ResourceLocation.tryParse(id);
+        if (rl != null) org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.STAND_IN, rl,
+                registry.location().getPath() + ": " + why);
         return stub;
     }
 
