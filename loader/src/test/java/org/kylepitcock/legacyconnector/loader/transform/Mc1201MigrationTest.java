@@ -2547,4 +2547,22 @@ class Mc1201MigrationTest implements Opcodes {
         assertFalse(beforeReturn.getPrevious() instanceof TypeInsnNode);
         assertEquals(2, plain.instructions.size());   // not a bridge: unchanged
     }
+
+    @Test
+    void a1192PackClassesGetNameBecomesItsPackId() {
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT;
+        node.name = "mod/DynamicPack";
+        node.superName = "java/lang/Object";
+        node.interfaces = new java.util.ArrayList<>(List.of("net/minecraft/server/packs/PackResources"));
+        MethodNode name = new MethodNode(Opcodes.ACC_PUBLIC, "getName", "()Ljava/lang/String;", null, null);
+        name.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+        name.instructions.add(new InsnNode(Opcodes.ARETURN));
+        node.methods.add(name);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.19.2"));
+        assertEquals("packId", name.name, "1.21.1's packId is the pack's own id, not the default that asks location()");
+    }
 }
