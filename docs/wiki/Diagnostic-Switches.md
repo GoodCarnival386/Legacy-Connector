@@ -50,7 +50,7 @@ How they behave:
 | `legacyconnector.traceHandlers` | string | `unset` | runtime | Part of a legacy event handler name: logs the first 60 runs of matching handlers. |
 | `legacyconnector.traceMessages` | flag | `false` | runtime | Logs the first 400 legacy network messages as they arrive. |
 
-### Test (71)
+### Test (72)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -113,6 +113,7 @@ How they behave:
 | `legacyconnector.shotServer` | string | empty | runtime | host:port of a remote server the screenshot test joins. |
 | `legacyconnector.shotSkip` | string | empty | runtime | Comma list of mod ids or block/item ids the screenshot test leaves out. |
 | `legacyconnector.shotSound` | flag | `false` | runtime | Test clients (screenshot test) are muted from launch (every sound category at zero, for the session only); true keeps the game's sound settings. |
+| `legacyconnector.shotStandsPerMod` | int | `6` | runtime | Armor stands per mod in the armor stand shot (its armor worn, its tools and weapons held); 0 leaves the shot out. |
 | `legacyconnector.shotTour` | int | `6` | runtime | Number of stops of the terrain tour. |
 | `legacyconnector.shotWorldType` | string | empty | runtime | World type of the screenshot test world (empty = default). |
 | `legacyconnector.splashShots` | path | `unset` | loader | Directory the legacy-style early loading screen saves its frames to (screenshots of the splash). |

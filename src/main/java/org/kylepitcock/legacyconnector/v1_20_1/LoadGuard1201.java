@@ -22,8 +22,9 @@ import org.slf4j.LoggerFactory;
  * next launch leaves the mod out) and lets the other mods continue.
  *
  * <p>Limits: only listeners that go through {@code ForgeApi1201.addListenerSafe}, {@code busRegister}'s per-method path and {@code subscribeStatics} are guarded.
- * Handlers NeoForge registers itself ({@code @EventBusSubscriber} scanning, {@code DeferredRegister}), the mod constructor (the object is not initialised when
- * it throws, so the bytecode cannot return normally) and exceptions outside a mod-bus event stay with FML.
+ * The mod constructor is guarded twice ({@link #containConstruction}): FML constructs a loader-generated entry class that builds the main class inside a
+ * handler (a main class that cannot be linked, a failure in the arguments of its {@code super(...)} call), and the body of the constructor has a handler of
+ * its own. FML's registration of the mod's {@code @EventBusSubscriber} classes and exceptions outside a mod-bus event stay with FML.
  */
 public final class LoadGuard1201 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/LoadGuard");
@@ -98,6 +99,18 @@ public final class LoadGuard1201 {
     }
 
     /**
+     * A translated mod's {@code @Mod} constructor threw (the loader wraps its body, after the {@code super(...)} call): put on that mod, so FML does not
+     * stop the start and refuse every later event to every mod. A native mod, a failure after loading or with containment off is thrown again.
+     */
+    public static void containConstruction(String mod, Throwable t) {
+        if (t instanceof VirtualMachineError || loadingDone || !enabled() || mod == null || !Forge1201Runtime.modIds().contains(mod)) {
+            sneaky(t);
+            return;
+        }
+        fail(mod, "construction", t);
+    }
+
+    /**
      * NeoForge's {@code ModLoader.postEventWrapContainerInModOrder} for the registry events: each mod in order, as the active container. A handler of a
      * translated mod that throws there (its {@code DeferredRegister}, a scanned subscriber: the handlers the other guards do not reach) would stop the
      * event for every mod after it, and the game then rolls every registry back to vanilla. While the game loads, such a failure is put on its mod (log,
@@ -130,6 +143,17 @@ public final class LoadGuard1201 {
     @SuppressWarnings("unchecked")
     private static <E extends Throwable> void sneaky(Throwable t) throws E {
         throw (E) t;
+    }
+
+    /** Whether deferred work ({@code enqueueWork}) of this mod is guarded: a translated mod, containment on, the game still loading. */
+    public static boolean guardsWork(String mod) {
+        return mod != null && enabled() && !loadingDone && Forge1201Runtime.modIds().contains(mod);
+    }
+
+    /** Deferred work of a translated mod threw while the game loads: put on that mod (see {@link #guardsWork}); otherwise rethrown. */
+    public static void containWork(String mod, Throwable t) {
+        if (!guardsWork(mod)) sneaky(t);
+        fail(mod, "deferred setup", t);
     }
 
     static void fail(String modId, String eventName, Throwable t) {

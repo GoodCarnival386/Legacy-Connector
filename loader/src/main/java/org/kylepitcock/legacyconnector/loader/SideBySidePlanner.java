@@ -39,8 +39,9 @@ public final class SideBySidePlanner {
     public static Result plan(List<LegacyJar> legacy, Set<String> modernIds, Properties config, List<SideBySide.Unit> crossVersion,
             java.util.function.Predicate<LegacyJar> bridged) {
         Map<LegacyJar, String> notes = new IdentityHashMap<>();
-        if (!SideBySide.enabled(config)) return new Result(SideBySide.NONE, notes);
         Set<String> include = SideBySide.idList(config, "include");
+        NativeLibraries1201.setReplacedByNative(nativeWins(legacy, modernIds, include, notes));
+        if (!SideBySide.enabled(config)) return new Result(SideBySide.NONE, notes);
         Set<String> exclude = SideBySide.idList(config, "exclude");
         List<SideBySide.Unit> units = new ArrayList<>(crossVersion);
         Set<LegacyJar> isolated = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -48,7 +49,7 @@ public final class SideBySidePlanner {
             if (jar.version != LegacyVersion.V1_20_1 || jar.mods.isEmpty()) continue;
             if (bridged.test(jar)) continue;
             String id = jar.mods.get(0).modernId();
-            if (exclude.contains(id) || !modernIds.contains(id)) continue;
+            if (exclude.contains(id) || !modernIds.contains(id) || NativeLibraries1201.replacedByNative(jar)) continue;
             NativeLibraries1201.Library lib = NativeLibraries1201.table().get(id);
             String why = null;
             if (lib != null && !lib.preferSideBySide() && !include.contains(id)) {
@@ -88,6 +89,32 @@ public final class SideBySidePlanner {
         NativeLibraries1201.setIsolated(isolated);
         absentCopyNotes(legacy, modernIds, notes);
         return new Result(plan, notes);
+    }
+
+    /**
+     * 1.20.1 jars that are not libraries of the table ({@code libraries.tsv}), whose every mod id a native 1.21.1 build installs: the native build wins
+     * and the jar is left out (its dependents link against the native build; members it lacks are reported as soft links). Only libraries are hosted as a
+     * second copy next to their native build; a mod would otherwise exist twice (its blocks, items and recipe types registered by both copies).
+     * {@code experimental.sideBySideLibraries.include} keeps a jar as a unit. The note names the content the copy would have doubled, when it has any
+     * ({@link LibraryState1201#content}).
+     */
+    static Set<LegacyJar> nativeWins(List<LegacyJar> legacy, Set<String> modernIds, Set<String> include, Map<LegacyJar, String> notes) {
+        Set<LegacyJar> out = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (LegacyJar jar : legacy) {
+            if (jar.version != LegacyVersion.V1_20_1 || jar.mods.isEmpty()) continue;
+            boolean all = true;
+            for (LegacyModDecl m : jar.mods) {
+                String id = m.modernId();
+                all &= modernIds.contains(id) && !NativeLibraries1201.table().containsKey(id) && !include.contains(id);
+            }
+            if (!all) continue;
+            out.add(jar);
+            String content = LibraryState1201.content(jar.existing());
+            notes.put(jar, "  left out: the pack has this mod twice, as this 1.20.1 jar and as its native 1.21.1 build, and it is not a library (only"
+                    + " libraries run as a second copy next to their native build" + (content == null ? "" : "; this copy adds content of its own: " + content)
+                    + "); the native build is used and the mods that need it link against it. Remove one of the two copies from the mods folder\n");
+        }
+        return out;
     }
 
     /**

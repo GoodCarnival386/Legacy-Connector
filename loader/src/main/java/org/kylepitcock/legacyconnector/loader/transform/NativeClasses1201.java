@@ -29,7 +29,11 @@ public final class NativeClasses1201 {
     private NativeClasses1201() {}
 
     /** What a native jar says about one of its classes: direct supertypes (super class first) and declared {@code name + descriptor}. */
-    public record Info(List<String> supers, Set<String> methods) {}
+    public record Info(List<String> supers, Set<String> methods, boolean isInterface) {
+        public Info(List<String> supers, Set<String> methods) {
+            this(supers, methods, false);
+        }
+    }
 
     private static volatile List<Path> jars = List.of();
     private static volatile Map<String, Path> index;
@@ -44,6 +48,7 @@ public final class NativeClasses1201 {
             deepPackages = null;
             deepRoots = null;
             deepPackages4 = null;
+            deepBySimple = null;
             CLASSES.clear();
         }
     }
@@ -94,7 +99,7 @@ public final class NativeClasses1201 {
         if (i == null) return "-";
         List<String> m = new ArrayList<>(i.methods());
         Collections.sort(m);
-        return Integer.toHexString((String.join(",", i.supers()) + "|" + String.join(",", m)).hashCode()) + ":" + i.supers().size() + ":" + m.size();
+        return Integer.toHexString((String.join(",", i.supers()) + "|" + String.join(",", m) + (i.isInterface() ? "|I" : "")).hashCode()) + ":" + i.supers().size() + ":" + m.size();
     }
 
     /** The current answer to a recorded question of kind {@code native-info}, {@code native-presence} or {@code native-libpkg}; null for another kind. */
@@ -103,6 +108,7 @@ public final class NativeClasses1201 {
             case "native-info" -> infoAnswer(info0(internalName));
             case "native-presence" -> String.valueOf(presence0(internalName));
             case "native-libpkg" -> String.valueOf(inLibraryPackage0(internalName));
+            case "native-moved" -> String.valueOf(moved0(internalName));
             default -> null;
         };
     }
@@ -118,10 +124,12 @@ public final class NativeClasses1201 {
             if (e == null) return null;
             List<String> supers = new ArrayList<>(3);
             Set<String> methods = new HashSet<>();
+            boolean[] iface = {false};
             try (InputStream in = zip.getInputStream(e)) {
                 new ClassReader(in).accept(new ClassVisitor(Opcodes.ASM9) {
                     @Override
                     public void visit(int version, int access, String name, String signature, String superName, String[] interfaces) {
+                        iface[0] = (access & Opcodes.ACC_INTERFACE) != 0;
                         if (superName != null) supers.add(superName);
                         if (interfaces != null) Collections.addAll(supers, interfaces);
                     }
@@ -133,7 +141,7 @@ public final class NativeClasses1201 {
                     }
                 }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
             }
-            Info info = new Info(List.copyOf(supers), Set.copyOf(methods));
+            Info info = new Info(List.copyOf(supers), Set.copyOf(methods), iface[0]);
             CLASSES.put(internalName, info);
             return info;
         } catch (IOException | RuntimeException ignored) {
@@ -281,5 +289,40 @@ public final class NativeClasses1201 {
         if (a < 0 || packagePrefix(internalName) != null) return null;
         String root = internalName.substring(0, a);
         return root.length() > 3 && !DOMAIN_ROOTS.contains(root) ? root : null;
+    }
+
+    private static volatile Map<String, List<String>> deepBySimple;
+
+    /**
+     * Where the native build keeps a class it no longer has under that name: a class absent from the native jars ({@link #presence} FALSE) whose simple name
+     * (inner classes included, {@code Materials$ANArmorMaterial}) is declared by exactly one native class under the same first three package segments, the
+     * same library's own packages ({@code com/hollingsworth/arsnouveau}: Ars Nouveau 5 moved {@code api/perk/ArmorPerkHolder} to
+     * {@code common/items/data/ArmorPerkHolder}). Null when the class is present, its package is unknown, or the name is missing or ambiguous there.
+     */
+    public static String moved(String internalName) {
+        String r = moved0(internalName);
+        if (TranslationDeps.active()) TranslationDeps.record("native-moved", internalName, () -> String.valueOf(r));
+        return r;
+    }
+
+    private static String moved0(String internalName) {
+        if (!Boolean.FALSE.equals(presence0(internalName))) return null;
+        String pkg = packagePrefix(internalName);
+        Map<String, List<String>> by = deepBySimple;
+        if (by == null) {
+            synchronized (NativeClasses1201.class) {
+                if (deepBySimple == null) {
+                    Map<String, List<String>> map = new HashMap<>();
+                    for (String c : deepClasses) {
+                        String p = packagePrefix(c);
+                        if (p != null) map.computeIfAbsent(p + "|" + c.substring(c.lastIndexOf('/') + 1), k -> new ArrayList<>(1)).add(c);
+                    }
+                    deepBySimple = map;
+                }
+                by = deepBySimple;
+            }
+        }
+        List<String> found = by.get(pkg + "|" + internalName.substring(internalName.lastIndexOf('/') + 1));
+        return found != null && found.size() == 1 ? found.get(0) : null;
     }
 }

@@ -2,6 +2,7 @@ package org.kylepitcock.legacyconnector.loader.transform;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -10,12 +11,14 @@ import java.util.Set;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.objectweb.asm.Handle;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
@@ -314,6 +317,45 @@ class SoftLink1201Test implements Opcodes {
         SoftLink1201 s = link(c);
         assertEquals(1, s.apply(c));
         assertTrue(m.tryCatchBlocks.isEmpty());
+    }
+
+    /**
+     * ATM9 (Ars Elemental): {@code EFFECTS.register("venom", VenomEffect::new)} in a registry class's static initialiser, VenomEffect unloadable. The method
+     * reference is still made (the class initialiser runs); only calling the supplier fails.
+     */
+    @Test
+    void methodReferenceToAMissingClassFailsOnlyWhenCalled() throws Exception {
+        ClassNode c = cls("mod/Lazy", "java/lang/Object");
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "make", "()Ljava/util/function/Supplier;", null, null);
+        c.methods.add(m);
+        Handle bsm = new Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;"
+                        + "Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+        m.visitInvokeDynamicInsn("get", "()Ljava/util/function/Supplier;", bsm, Type.getType("()Ljava/lang/Object;"),
+                new Handle(H_NEWINVOKESPECIAL, GONE, "<init>", "()V", false), Type.getType("()L" + GONE + ";"));
+        m.visitInsn(ARETURN);
+        SoftLink1201 s = link(c);
+        assertEquals(1, s.apply(c));
+        assertTrue(s.stats.missingClasses.contains(GONE));
+        InvokeDynamicInsnNode indy = null;
+        for (AbstractInsnNode in : m.instructions) if (in instanceof InvokeDynamicInsnNode i) indy = i;
+        assertTrue(indy != null, "the lambda is still made");
+        Handle target = (Handle) indy.bsmArgs[1];
+        assertEquals("mod/Lazy", target.getOwner());
+        assertEquals(Type.getType("()Ljava/lang/Object;"), indy.bsmArgs[2]);
+        assertTrue(c.methods.stream().anyMatch(x -> x.name.equals(target.getName()) && x.desc.equals(target.getDesc())));
+
+        org.objectweb.asm.ClassWriter w = new org.objectweb.asm.ClassWriter(org.objectweb.asm.ClassWriter.COMPUTE_FRAMES);
+        c.accept(w);
+        byte[] bytes = w.toByteArray();
+        Class<?> k = new ClassLoader(getClass().getClassLoader()) {
+            Class<?> define() {
+                return defineClass("mod.Lazy", bytes, 0, bytes.length);
+            }
+        }.define();
+        java.util.function.Supplier<?> supplier = (java.util.function.Supplier<?>) k.getMethod("make").invoke(null);
+        // the stand-in body calls the runtime's fail(), which only the game has: reaching it proves the call, not the creation, fails
+        assertThrows(NoClassDefFoundError.class, supplier::get);
     }
 
     @Test
