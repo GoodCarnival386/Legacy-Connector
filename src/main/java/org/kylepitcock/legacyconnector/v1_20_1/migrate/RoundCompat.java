@@ -323,8 +323,47 @@ public final class RoundCompat {
                 "block.legacyconnector.banner." + hashName);
     }
 
-    /** {@code Rarity.create(name, color)}: enum constants cannot be added at runtime here, the nearest vanilla rarity stands in. */
+    /** The 1.20.1 names of the rarities the loader declared to NeoForge's enum extender ({@code <MODID>_<NAME>} there). */
+    private static final java.util.Map<net.minecraft.world.item.Rarity, String> LEGACY_RARITY_NAMES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * {@code Rarity.create(name, color)}: the constant the loader declared for this call ({@code EnumExtensions1201}: the mod's {@code <MODID>_<NAME>}, the active
+     * mod's first, else the only extended one with that name); where there is none (a computed name), the nearest vanilla rarity stands in.
+     */
     public static net.minecraft.world.item.Rarity createRarity(String name, net.minecraft.ChatFormatting color) {
+        String suffix = "_" + name.toUpperCase(java.util.Locale.ROOT);
+        String active = null;
+        try {
+            active = net.neoforged.fml.ModLoadingContext.get().getActiveNamespace().toUpperCase(java.util.Locale.ROOT) + suffix;
+        } catch (RuntimeException e) {
+            // no loading context
+        }
+        net.minecraft.world.item.Rarity found = null;
+        int matches = 0;
+        for (net.minecraft.world.item.Rarity r : net.minecraft.world.item.Rarity.values()) {
+            if (r.ordinal() < 4 || !r.name().endsWith(suffix)) continue;
+            if (r.name().equals(active)) {
+                found = r;
+                matches = 1;
+                break;
+            }
+            found = r;
+            matches++;
+        }
+        if (found != null && matches == 1) {
+            LEGACY_RARITY_NAMES.put(found, name);
+            return found;
+        }
+        return nearestRarity(color);
+    }
+
+    /** {@code rarity.name()} / {@code toString()}: a declared rarity answers its 1.20.1 name, which mods build registry names from. */
+    public static String rarityName(net.minecraft.world.item.Rarity rarity) {
+        String legacy = LEGACY_RARITY_NAMES.get(rarity);
+        return legacy != null ? legacy : rarity.name();
+    }
+
+    private static net.minecraft.world.item.Rarity nearestRarity(net.minecraft.ChatFormatting color) {
         return switch (color) {
             case AQUA, BLUE, DARK_AQUA, DARK_BLUE -> net.minecraft.world.item.Rarity.RARE;
             case LIGHT_PURPLE, DARK_PURPLE, RED, DARK_RED -> net.minecraft.world.item.Rarity.EPIC;

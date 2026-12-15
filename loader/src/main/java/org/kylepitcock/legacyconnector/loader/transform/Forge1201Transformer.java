@@ -689,6 +689,8 @@ public final class Forge1201Transformer {
             hierarchy.add(node);
             nodes.add(node);
         }
+        // 1.20.1 enum constants made at run time (Rarity.create): declared to NeoForge's enum extender (written with the mods.toml below)
+        EnumExtensions1201.Found enumExtensions = EnumExtensions1201.scan(nodes);
         Datagen1201.Stats datagen = Datagen1201.apply(nodes);
         if (datagen.classes + datagen.methods > 0) result.notes.add("Data generation code dropped (dead in a running game): " + datagen);
         Mc1201Migration.Counts mc = new Mc1201Migration.Counts();
@@ -1423,6 +1425,13 @@ public final class Forge1201Transformer {
                     cm.appendTail(cleaned);
                     toml = cleaned.toString();
                     toml = plan.rewriteToml(VER, toml, ownIds);
+                }
+                String enumOwner = enumExtensions.isEmpty() ? null : EnumExtensions1201.firstModId(toml);
+                if (enumOwner != null) {
+                    toml = EnumExtensions1201.declare(toml);
+                    outResources.put(EnumExtensions1201.RESOURCE, EnumExtensions1201.bytes(EnumExtensions1201.json(enumOwner, enumExtensions)));
+                    outClasses.put(EnumExtensions1201.holderClass(enumExtensions) + ".class", EnumExtensions1201.holder(enumOwner, enumExtensions));
+                    result.notes.add("Run-time enum constants declared to NeoForge's enum extender: " + EnumExtensions1201.describe(enumOwner, enumExtensions));
                 }
                 outResources.put("META-INF/neoforge.mods.toml", toml.getBytes(StandardCharsets.UTF_8));
                 continue;
