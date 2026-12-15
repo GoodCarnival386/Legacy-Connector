@@ -173,6 +173,16 @@ public final class BuiltinRegistries1192 {
         return registry != null && STAND_INS.get(registry.key()) == registry;
     }
 
+    /** The place of {@code key} in the dependency order of the world generation registries ({@link #KEYS}); other registries come after them all. */
+    static int order(ResourceKey<?> key) {
+        int i = 0;
+        for (ResourceKey<? extends Registry<?>> k : KEYS.values()) {
+            if (k.equals(key)) return i;
+            i++;
+        }
+        return i;
+    }
+
     /** Whether {@code key} is one of 1.19.2's built-in world generation registries (a stand-in exists for it). */
     static boolean isStandInKey(ResourceKey<?> key) {
         return KEYS.containsValue(key);
@@ -295,8 +305,29 @@ public final class BuiltinRegistries1192 {
                 Optional<? extends Registry<?>> registry = world.registry(key);
                 if (registry.isPresent()) target = registry.get();
             }
-            if (target == local && args != null) makePending(args);
+            if (target == local && args != null) {
+                makePending(args);
+                Object reference = referenceBeforeWorld(method, args);
+                if (reference != null) return reference;
+            }
             return call(method, target, args);
+        }
+
+        /**
+         * {@code getHolderOrThrow(key)} before a world exists, of a key no mod registered in code (yet): a reference written by id, as
+         * {@link #referenceLookup} gives. It is what 1.19.2's {@code getOrCreateHolderOrThrow} (rewritten to {@code getHolderOrThrow}) answered for a
+         * key not registered yet, and the key may well be in the world's data (vanilla's {@code minecraft:overworld} noise settings, which the stand-in
+         * does not hold, or a mod's entry whose supplier reads something registered later and is made at common setup). Null for anything else.
+         */
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        private Object referenceBeforeWorld(Method method, Object[] args) {
+            if (!method.getName().equals("getHolderOrThrow") || args.length != 1 || !(args[0] instanceof ResourceKey<?> id)
+                    || !id.registry().equals(key.location())) return null;
+            synchronized (local) {
+                if (local.containsKey((ResourceKey) id)) return null;
+            }
+            LOG.debug("1.19.2 {} {} read by key before it is registered: a reference by id", key.location(), id.location());
+            return Holder.Reference.createStandAlone(local.holderOwner(), (ResourceKey) id);
         }
 
         /**
@@ -371,6 +402,10 @@ public final class BuiltinRegistries1192 {
                     break;
             }
             RegistryAccess world = worldAccess();
+            // before a world exists, the access's own default methods ({@code registryOrThrow}, {@code lookup}, {@code lookupOrThrow}) go through this
+            // proxy's registry(key), which answers the stand-ins: run on the built-in access they asked its registry(key), which has no world
+            // generation registry ("Missing registry: worldgen/configured_feature" for BuiltinRegistries.ACCESS.registryOrThrow(...))
+            if (world == null && method.isDefault()) return InvocationHandler.invokeDefault(proxy, method, args);
             Object result = call(method, world != null ? world : BUILT_IN, args);
             // before a world exists, the world generation registries are the stand-ins
             if (world == null && method.getName().equals("registry") && args != null && args.length == 1 && args[0] instanceof ResourceKey<?> key
