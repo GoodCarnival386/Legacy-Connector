@@ -1515,6 +1515,12 @@ public final class Forge1201Transformer {
         if (AlienEvoResourceCompat1201.ensureAddonResourceRootMarker(outResources)) {
             result.notes.add("AlienEvo: added the 1.21.1 addon resource-root marker for its nonstandard addon/ asset tree");
         }
+        // a 1.18.2 jar (forward stage B): its world generation data to 1.19.2's formats first (Data1182: configured structure features are structures)
+        if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) {
+            DataConverter1201.Stats stats1182 = new DataConverter1201.Stats();
+            outResources = new LinkedHashMap<>(org.kylepitcock.legacyconnector.loader.resource.Data1182.convertAll(outResources, stats1182));
+            if (stats1182.total() > 0) result.notes.add("1.18.2 data converted to the 1.19.2 formats: " + stats1182);
+        }
         // a 1.19.2 jar (forward stage C; per jar, sourceOf/useSourceOf): its data and resource formats to 1.20.1's first (Data1192), then the 1.20.1 conversion below
         if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) {
             DataConverter1201.Stats stats1192 = new DataConverter1201.Stats();

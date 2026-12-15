@@ -115,3 +115,13 @@ net/minecraft/world/entity/decoration/Motive	net/minecraft/world/entity/decorati
 net/minecraft/world/level/block/OreBlock	net/minecraft/world/level/block/DropExperienceBlock	hand
 net/minecraft/commands/synchronization/ArgumentSerializer	org/kylepitcock/legacyconnector/v1_18_2/migrate/ArgumentSerializer1182	hand
 net/minecraft/commands/synchronization/EmptyArgumentSerializer	org/kylepitcock/legacyconnector/v1_18_2/migrate/EmptyArgumentSerializer1182	hand
+# the 1.19 structure rework: 1.18.2 structure features, configured structure features and piece generators are stand-ins over 1.21.1 structures
+net/minecraft/world/level/levelgen/feature/StructureFeature	org/kylepitcock/legacyconnector/v1_18_2/world/structure/StructureFeature1182	hand
+net/minecraft/world/level/levelgen/feature/ConfiguredStructureFeature	org/kylepitcock/legacyconnector/v1_18_2/world/structure/ConfiguredStructureFeature1182	hand
+net/minecraft/world/level/levelgen/structure/pieces/PieceGeneratorSupplier	org/kylepitcock/legacyconnector/v1_18_2/world/structure/PieceGeneratorSupplier1182	hand
+net/minecraft/world/level/levelgen/structure/pieces/PieceGeneratorSupplier$Context	org/kylepitcock/legacyconnector/v1_18_2/world/structure/PieceGeneratorSupplier1182$Context	hand
+net/minecraft/world/level/levelgen/structure/pieces/PieceGenerator	org/kylepitcock/legacyconnector/v1_18_2/world/structure/PieceGenerator1182	hand
+net/minecraft/world/level/levelgen/structure/pieces/PieceGenerator$Context	org/kylepitcock/legacyconnector/v1_18_2/world/structure/PieceGenerator1182$Context	hand
+net/minecraft/world/level/levelgen/structure/PostPlacementProcessor	org/kylepitcock/legacyconnector/v1_18_2/world/structure/PostPlacementProcessor1182	hand
+net/minecraft/world/level/levelgen/feature/configurations/JigsawConfiguration	org/kylepitcock/legacyconnector/v1_18_2/world/structure/JigsawConfiguration1182	hand
+net/minecraft/world/level/levelgen/structure/pools/JigsawPlacement$PieceFactory	org/kylepitcock/legacyconnector/v1_18_2/world/structure/JigsawPlacement1182$PieceFactory	hand

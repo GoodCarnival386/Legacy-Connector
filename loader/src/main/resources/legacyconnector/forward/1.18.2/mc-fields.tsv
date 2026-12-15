@@ -94,3 +94,6 @@ net/minecraft/sounds/SoundEvents	RAID_HORN	Lnet/minecraft/sounds/SoundEvent;	-	L
 net/minecraft/sounds/SoundEvents	RESPAWN_ANCHOR_DEPLETE	Lnet/minecraft/sounds/SoundEvent;	-	Lnet/minecraft/core/Holder$Reference;	value
 net/minecraft/sounds/SoundEvents	UI_BUTTON_CLICK	Lnet/minecraft/sounds/SoundEvent;	-	Lnet/minecraft/core/Holder$Reference;	value
 net/minecraft/sounds/SoundEvents	WIND_CHARGE_BURST	Lnet/minecraft/sounds/SoundEvent;	-	Lnet/minecraft/core/Holder$Reference;	value
+# Forge 1.18.2 structure features: the structure type registry
+legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistries	STRUCTURE_FEATURES	Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;	-	none	org/kylepitcock/legacyconnector/v1_18_2/world/structure/Structures1182.structureFeatures
+legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistries$Keys	STRUCTURE_FEATURES	Lnet/minecraft/resources/ResourceKey;	net/minecraft/core/registries/Registries.STRUCTURE_TYPE	-	-
