@@ -1467,7 +1467,7 @@ public final class Forge1201Transformer {
             if (ownUnit) {
                 int shadowed = dropNativeOwnedData(outResources);
                 if (shadowed > 0) result.notes.add("Side-by-side library: " + shadowed + " data/asset file(s) in the namespace of the installed native build left out (its own 1.21.1 data stays in charge)");
-                int muted = muteMixinsBesideNative(outResources);
+                int muted = muteMixinsBesideNative(outResources, outClasses);
                 if (muted > 0) result.notes.add("Side-by-side library: " + muted + " mixin(s) left out: the installed native build patches the game itself, the copy is there for its classes");
             }
             if (ownUnit) result.notes.add("Side-by-side library: mod id(s) " + ownIds + " load as separate unit(s), packages relocated under " + SideBySide.prefix(sbsVersion()));
@@ -1664,9 +1664,11 @@ public final class Forge1201Transformer {
     /**
      * The mixins of a side-by-side copy whose native build is installed: they would patch the game a second time next to the native build's own mixins and
      * read the copy's state, which the native build never fills (a copy's redstone mixin cast the native build's saved data to the copy's class on
-     * every signal query, and the server stopped on its first neighbour update). The configs stay (mods.toml names them) with empty mixin lists.
+     * every signal query, and the server stopped on its first neighbour update). The configs stay (mods.toml names them) with their accessor mixins only:
+     * an interface of {@code @Accessor}/{@code @Invoker} methods patches nothing, and the copy's own code calls it (SuperMartijn642's core library reads
+     * block properties through one; without it the class load fails as "Illegal classload request for accessor mixin").
      */
-    private int muteMixinsBesideNative(Map<String, byte[]> resources) {
+    private int muteMixinsBesideNative(Map<String, byte[]> resources, Map<String, byte[]> classes) {
         Set<String> installed = org.kylepitcock.legacyconnector.loader.LibraryBridges.installedModernIds();
         if (ownIds.stream().noneMatch(installed::contains)) return 0;
         int muted = 0;
@@ -1679,16 +1681,39 @@ public final class Forge1201Transformer {
             } catch (RuntimeException bad) {
                 continue;
             }
+            String pkg = cfg.get("package") instanceof com.google.gson.JsonPrimitive p ? p.getAsString().replace('.', '/') + "/" : "";
             for (String list : new String[] {"mixins", "client", "server"}) {
                 if (cfg.get(list) instanceof JsonArray a) {
-                    muted += a.size();
-                    cfg.add(list, new JsonArray());
+                    JsonArray kept = new JsonArray();
+                    for (var m : a) {
+                        if (m.isJsonPrimitive() && accessorOnly(classes.get(pkg + m.getAsString().replace('.', '/') + ".class"))) kept.add(m);
+                        else muted++;
+                    }
+                    cfg.add(list, kept);
                 }
             }
             cfg.remove("plugin");
             e.setValue(cfg.toString().getBytes(StandardCharsets.UTF_8));
         }
         return muted;
+    }
+
+    private static final Set<String> ACCESSOR_ANNOTATIONS = Set.of("Lorg/spongepowered/asm/mixin/gen/Accessor;", "Lorg/spongepowered/asm/mixin/gen/Invoker;");
+
+    /** Whether a mixin class is an interface whose every method is an {@code @Accessor} or {@code @Invoker} (it adds members, it changes no code). */
+    static boolean accessorOnly(byte[] bytes) {
+        if (bytes == null) return false;
+        ClassNode node = new ClassNode();
+        new org.objectweb.asm.ClassReader(bytes).accept(node, org.objectweb.asm.ClassReader.SKIP_CODE);
+        if ((node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0 || node.methods.isEmpty()) return false;
+        for (org.objectweb.asm.tree.MethodNode m : node.methods) {
+            boolean accessor = false;
+            for (List<org.objectweb.asm.tree.AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+                if (list != null) for (org.objectweb.asm.tree.AnnotationNode an : list) accessor |= ACCESSOR_ANNOTATIONS.contains(an.desc);
+            }
+            if (!accessor) return false;
+        }
+        return true;
     }
 
     /**
