@@ -26,6 +26,10 @@ public final class ReflectiveAdapters1201 {
         try {
             if (owner == ModConfig.class && "setConfigData".equals(name) && params.length == 1 && params[0] == CommentedConfig.class)
                 return ReflectiveAdapters1201.class.getMethod("setConfigData", ModConfig.class, CommentedConfig.class);
+            // Forge's private ModConfig.fireEvent(IConfigEvent) (Configured fires a config's loading/reloading event through it)
+            if (owner == ModConfig.class && "fireEvent".equals(name) && params.length == 1
+                    && params[0] == legacyconnector.v1_20_1.net.minecraftforge.fml.config.IConfigEvent.class)
+                return ReflectiveAdapters1201.class.getMethod("fireEvent", ModConfig.class, Object.class);
             if (owner == legacyconnector.v1_20_1.net.minecraftforge.fml.config.ConfigFileTypeHandler.class && "setupConfigFile".equals(name) && params.length == 3
                     && params[0] == ModConfig.class && params[1] == Path.class && params[2] == ConfigFormat.class)
                 return ReflectiveAdapters1201.class.getMethod("setupConfigFile", legacyconnector.v1_20_1.net.minecraftforge.fml.config.ConfigFileTypeHandler.class,
@@ -36,10 +40,24 @@ public final class ReflectiveAdapters1201 {
                 return ReflectiveAdapters1201.class.getMethod("emptyHolder", Object.class);
             if (owner == net.neoforged.neoforge.registries.DeferredHolder.class && "updateReference".equals(name) && params.length == 1)
                 return ReflectiveAdapters1201.class.getMethod("updateReference", net.neoforged.neoforge.registries.DeferredHolder.class, Object.class);
+            // Forge 36's private GameData.makeRegistry(key, type, defaultKey), called by reflection to make a defaulted registry of a mod's own
+            if (owner == net.neoforged.neoforge.registries.GameData.class && "makeRegistry".equals(name) && params.length == 3
+                    && params[0] == net.minecraft.resources.ResourceKey.class && params[1] == Class.class && params[2] == String.class)
+                return ReflectiveAdapters1201.class.getMethod("gameDataMakeRegistry", Object.class, net.minecraft.resources.ResourceKey.class, Class.class,
+                        String.class);
         } catch (NoSuchMethodException e) {
             throw new IllegalStateException(e);
         }
         return null;
+    }
+
+    /**
+     * {@code ModConfig.fireEvent(event)} (Forge 1.20.1, private): the config's loading, reloading or unloading event goes to the listeners of the mod that
+     * owns the config, as {@code ModContainer.dispatchConfigEvent} does. Forge's {@code IConfigEvent} is unwrapped to the NeoForge event it stands for.
+     */
+    public static void fireEvent(ModConfig config, Object event) {
+        if (config == null) return;
+        net.neoforged.fml.ModList.get().getModContainerById(config.getModId()).ifPresent(c -> FacadeCompat.dispatchConfigEvent(c, event));
     }
 
     /** The members a marker handed out by {@link #missing} stands for (weak identity keys: each lookup gets its own copy of the marker). */
@@ -100,6 +118,16 @@ public final class ReflectiveAdapters1201 {
      */
     public static void updateReference(net.neoforged.neoforge.registries.DeferredHolder<?, ?> holder, Object registryOrEvent) {
         // bound on access
+    }
+
+    /**
+     * Forge 36's {@code GameData.makeRegistry(key, type, defaultKey)}: a builder with that name, type and default key (Forge also set the largest id
+     * and the wrapper, which every NeoForge registry has). The mod creates it with {@code builder.create()} as usual.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Object gameDataMakeRegistry(Object unused, net.minecraft.resources.ResourceKey<?> key, Class<?> type, String defaultKey) {
+        return legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder.of(key.location()).setType((Class) type)
+                .setDefaultKey(net.minecraft.resources.ResourceLocation.parse(defaultKey));
     }
 
     /** Whether a method came from {@link #find}: it is called with the receiver as its first argument. */

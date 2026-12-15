@@ -43,7 +43,57 @@ class Mixin1201Test implements Opcodes {
     }
 
     @Test
-    void theRealmsOptionsBackgroundAccessorPairCallsItsHelper() {
+    void aStaticAccessorOfARemovedConstantCallsTheHelperWithItsOwnReturnType() {
+        // Cumulus: @Accessor("TEXTURE_LOCATION") static ResourceLocation getTextureLocation() { throw new AssertionError(); } on TabButton
+        ClassNode n = mixin("m/TabButtonAccessor", "net/minecraft/client/gui/components/TabButton");
+        n.access |= ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "m$getTextureLocation", "()Lnet/minecraft/resources/ResourceLocation;", null, null);
+        m.visitTypeInsn(NEW, "java/lang/AssertionError");
+        m.visitInsn(DUP);
+        m.visitMethodInsn(INVOKESPECIAL, "java/lang/AssertionError", "<init>", "()V", false);
+        m.visitInsn(ATHROW);
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+        a.values = new ArrayList<>(List.of("value", "TEXTURE_LOCATION"));
+        m.invisibleAnnotations = new ArrayList<>(List.of(a));
+        n.methods.add(m);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        assertTrue(Mixin1201.standInRemovedStaticMember(m, "net/minecraft/client/gui/components/TabButton", n.name, st));
+        org.objectweb.asm.tree.MethodInsnNode call = null;
+        for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode c) call = c;
+        assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/TabButtonCompat", call.owner);
+        assertEquals("textureLocation", call.name);
+        assertEquals("()Lnet/minecraft/resources/ResourceLocation;", call.desc);
+        assertTrue(m.invisibleAnnotations.isEmpty(), "the accessor annotation is gone");
+    }
+
+    @Test
+    void aStaticSetterAccessorOfASettableRemovedConstantCallsTheSetHelper() {
+        // Cumulus: @Accessor("TEXTURE_LOCATION") static void setTextureLocation(ResourceLocation) on TabButton (a menu theme's tab sheet)
+        ClassNode n = mixin("m/TabButtonAccessor", "net/minecraft/client/gui/components/TabButton");
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "m$setTextureLocation", "(Lnet/minecraft/resources/ResourceLocation;)V", null, null);
+        m.visitInsn(ACONST_NULL);
+        m.visitInsn(ATHROW);
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+        a.values = new ArrayList<>(List.of("value", "TEXTURE_LOCATION"));
+        m.invisibleAnnotations = new ArrayList<>(List.of(a));
+        n.methods.add(m);
+        assertTrue(Mixin1201.standInRemovedStaticMember(m, "net/minecraft/client/gui/components/TabButton", n.name, new Mixin1201.Stats()));
+        org.objectweb.asm.tree.MethodInsnNode call = null;
+        for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode c) call = c;
+        assertEquals("textureLocation", call.name);
+        assertEquals("(Lnet/minecraft/resources/ResourceLocation;)V", call.desc);
+
+        // a setter of a constant without a set helper is left alone
+        MethodNode other = new MethodNode(ACC_PUBLIC | ACC_STATIC, "m$setCriteria", "(Ljava/util/Map;)V", null, null);
+        other.visitInsn(RETURN);
+        AnnotationNode b = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+        b.values = new ArrayList<>(List.of("value", "CRITERIA"));
+        other.invisibleAnnotations = new ArrayList<>(List.of(b));
+        assertFalse(Mixin1201.standInRemovedStaticMember(other, "net/minecraft/advancements/CriteriaTriggers", n.name, new Mixin1201.Stats()));
+    }
+
+    @Test
+    void theRealmsOptionsBackgroundSetterCallsItsSetHelper() {
         // Cumulus: @Accessor("OPTIONS_BACKGROUND") static void cumulus$setOptionsBackground(ResourceLocation) on RealmsPlayerScreen (removed in 1.21.1)
         String screen = "com/mojang/realmsclient/gui/screens/RealmsPlayerScreen";
         ClassNode n = mixin("m/RealmsPlayerScreenAccessor", screen);
@@ -57,17 +107,8 @@ class Mixin1201Test implements Opcodes {
         assertTrue(Mixin1201.standInRemovedStaticMember(m, screen, n.name, new Mixin1201.Stats()));
         org.objectweb.asm.tree.MethodInsnNode call = null;
         for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode c) call = c;
-        assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/MiscCompat", call.owner);
-        assertEquals("realmsOptionsBackground", call.name);
+        assertEquals("setRealmsOptionsBackground", call.name);
         assertEquals("(Lnet/minecraft/resources/ResourceLocation;)V", call.desc);
-
-        // a setter of a removed constant that has no settable helper is left alone
-        MethodNode other = new MethodNode(ACC_PUBLIC | ACC_STATIC, "m$setCriteria", "(Ljava/util/Map;)V", null, null);
-        other.visitInsn(RETURN);
-        AnnotationNode b = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
-        b.values = new ArrayList<>(List.of("value", "CRITERIA"));
-        other.invisibleAnnotations = new ArrayList<>(List.of(b));
-        assertFalse(Mixin1201.standInRemovedStaticMember(other, "net/minecraft/advancements/CriteriaTriggers", n.name, new Mixin1201.Stats()));
     }
 
     @Test

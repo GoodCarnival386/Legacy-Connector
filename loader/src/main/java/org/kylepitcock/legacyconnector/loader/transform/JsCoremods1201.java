@@ -311,8 +311,8 @@ final class JsCoremods1201 {
     /**
      * A script that inserts local loads ({@code new VarInsnNode(...)}) or calls ({@code new MethodInsnNode(...)}) gets {@code coremod-guard.js} appended (the
      * slot-type guard; {@link #guarded(String)} adds the patch-snapshot guard on top): it undoes a patch whose loaded local no longer has the type the patch
-     * hands it as (slot numbers are 1.20.1's), checked against the Minecraft class tree for the game types its descriptors name, and fits an inserted call to
-     * a mod's hook to the layer's stand-in for a 1.20.1 game class (or undoes it when the value is the 1.21.1 class).
+     * hands it as (slot numbers are 1.20.1's), checked against the Minecraft class tree for the game types its descriptors name, and fits an inserted call
+     * to a mod's hook to the layer's stand-in for a 1.20.1 game class (or undoes it when the value is the 1.21.1 class).
      */
     static String typeGuarded(String script) {
         if (!(script.contains("VarInsnNode") || script.contains("MethodInsnNode")) || !script.contains("initializeCoreMod")) return script;

@@ -128,10 +128,14 @@ class Datagen1201Test implements Opcodes {
         method(base, ACC_PUBLIC, "registerRecipe", "(Ljava/util/function/Consumer;)V", null, null);
         ClassNode sub = cls("a/upgrade/Extraction$Factory", "a/api/UpgradeFactory");
         MethodNode ctor = method(sub, ACC_PUBLIC, "<init>", "()V", null, null);
+        // a class implementing only that interface is not judged by the interface's name either (another jar's interface never is)
+        ClassNode provider = cls("a/data/Recipes", "java/lang/Object");
+        provider.interfaces.add(recipes);
+        method(provider, ACC_PUBLIC, "registerRecipe", "(Ljava/util/function/Consumer;)V", null, null);
 
-        Datagen1201.Stats stats = Datagen1201.apply(List.of(base, sub));
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(base, sub, provider));
 
-        assertEquals(0, stats.classes, "another jar's interface is not judged by its name");
+        assertEquals(0, stats.classes, "another jar's interface makes no data generator");
         assertEquals(List.of(recipes), base.interfaces);
         assertTrue(base.methods.contains(create));
         assertEquals(RETURN, ctor.instructions.getFirst().getOpcode(), "the factory's constructor still runs");
@@ -397,5 +401,39 @@ class Datagen1201Test implements Opcodes {
         assertEquals(List.of("r/RegistrateProvider"), provider.interfaces); // a lambda typed as the interface still accepts the shell
         assertTrue(api.interfaces.isEmpty());
         assertTrue(api.methods.isEmpty(), "the shell interface has nothing left to implement");
+    }
+
+    /**
+     * {@code generators.addProvider(TextureProvider::new)} in a mod's constructor: a BiFunction of the data generator and the file helper. The shell lost that
+     * constructor, so the reference points to a stub of the registering class (it links, and builds nothing).
+     */
+    @Test
+    void constructorReferenceHandedToAGeneratorRegistryGetsAStub() {
+        String gen = "net/minecraft/data/DataGenerator";
+        String helper = "net/neoforged/neoforge/common/data/ExistingFileHelper";
+        ClassNode provider = cls("m/datagen/ModTextureProvider", "other/lib/TextureProvider");
+        method(provider, ACC_PUBLIC, "<init>", "(L" + gen + ";L" + helper + ";)V", null, null);
+        ClassNode main = cls("m/ModMain", "java/lang/Object");
+        MethodNode init = new MethodNode(ACC_PUBLIC, "<init>", "()V", null, null);
+        org.objectweb.asm.Handle bootstrap = new org.objectweb.asm.Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+        org.objectweb.asm.Type sam = org.objectweb.asm.Type.getMethodType("(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;");
+        org.objectweb.asm.Type inst = org.objectweb.asm.Type.getMethodType("(L" + gen + ";L" + helper + ";)Lm/datagen/ModTextureProvider;");
+        org.objectweb.asm.tree.InvokeDynamicInsnNode indy = new org.objectweb.asm.tree.InvokeDynamicInsnNode("apply", "()Ljava/util/function/BiFunction;", bootstrap,
+                sam, new org.objectweb.asm.Handle(H_NEWINVOKESPECIAL, "m/datagen/ModTextureProvider", "<init>", "(L" + gen + ";L" + helper + ";)V", false), inst);
+        init.instructions.add(indy);
+        init.instructions.add(new InsnNode(POP));
+        init.instructions.add(new InsnNode(RETURN));
+        main.methods.add(init);
+
+        Datagen1201.apply(List.of(provider, main));
+
+        assertTrue(provider.methods.stream().noneMatch(m -> m.name.equals("<init>")), "the provider's data generation constructor is gone");
+        org.objectweb.asm.Handle impl = (org.objectweb.asm.Handle) indy.bsmArgs[1];
+        assertEquals(H_INVOKESTATIC, impl.getTag());
+        assertEquals("m/ModMain", impl.getOwner());
+        assertTrue(impl.getName().indexOf('<') < 0 && impl.getName().indexOf('>') < 0, "a legal method name: " + impl.getName());
+        assertEquals("(L" + gen + ";L" + helper + ";)Lm/datagen/ModTextureProvider;", impl.getDesc());
+        assertTrue(main.methods.stream().anyMatch(m -> m.name.equals(impl.getName()) && m.desc.equals(impl.getDesc())));
     }
 }

@@ -274,4 +274,144 @@ public final class Render1165 {
     /** {@code ForgeHooksClient.setRenderLayer(layer)}: nothing reads it any more. */
     public static void setRenderLayer(RenderType layer) {
     }
+
+    /** {@code BlockRenderDispatcher.renderBlock(state, pose, buffers, light, overlay, modelData)} (Forge 36): the single-block render with every render type. */
+    public static void renderBlock(net.minecraft.client.renderer.block.BlockRenderDispatcher dispatcher, net.minecraft.world.level.block.state.BlockState state,
+            PoseStack pose, MultiBufferSource buffers, int light, int overlay, net.neoforged.neoforge.client.model.data.ModelData data) {
+        dispatcher.renderSingleBlock(state, pose, buffers, light, overlay, data, null);
+    }
+
+    /** The seed 1.17 added to {@code renderAndDecorateItem(entity, stack, x, y)}: 0, as the game's own overload without a seed passed. */
+    public static int noSeed() {
+        return 0;
+    }
+
+    /** {@code renderAndDecorateItem(entity, stack, x, y)}: 1.17 added a seed (0, as the overload without one passed); drawn as the 1.19.2 layer draws it. */
+    public static void renderAndDecorateItem(Object renderer, LivingEntity entity, ItemStack stack, int x, int y) {
+        org.kylepitcock.legacyconnector.v1_19_2.migrate.Gui1192.renderAndDecorateItem(renderer, entity, stack, x, y, 0);
+    }
+
+    /** {@code ScreenEvent.Init.Post.addListener(widget)} (Forge 36 took a widget, NeoForge any listener). */
+    public static void addListener(net.neoforged.neoforge.client.event.ScreenEvent.Init event, net.minecraft.client.gui.components.AbstractWidget widget) {
+        event.addListener(widget);
+    }
+
+    /** Forge 36 {@code ForgeHooksClient.handlePerspective(model, transform, pose)}: the model's own transform (right hand, as Forge 36 had no hand). */
+    public static net.minecraft.client.resources.model.BakedModel handlePerspective(net.minecraft.client.resources.model.BakedModel model,
+            ItemDisplayContext context, PoseStack pose) {
+        return net.neoforged.neoforge.client.ClientHooks.handleCameraTransforms(pose, model, context, false);
+    }
+
+    /** {@code BlockEntityRenderDispatcher.getFont()}: the game's font. */
+    public static Font dispatcherFont(BlockEntityRenderDispatcher dispatcher) {
+        return Minecraft.getInstance().font;
+    }
+
+    /** {@code LocalPlayer.chat(message)}: a command when it starts with '/', else a chat message. */
+    public static void chat(net.minecraft.client.player.LocalPlayer player, String message) {
+        if (message.startsWith("/")) player.connection.sendCommand(message.substring(1));
+        else player.connection.sendChat(message);
+    }
+
+    /** Forge 36 {@code FMLClientSetupEvent.getMinecraftSupplier()}. */
+    public static Supplier<Minecraft> minecraftSupplier(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
+        return Minecraft::getInstance;
+    }
+
+    /** {@code EntityRenderDispatcher.getFont()}: the game's font. */
+    public static Font entityDispatcherFont(EntityRenderDispatcher dispatcher) {
+        return Minecraft.getInstance().font;
+    }
+
+    // ---- batch 8 ------------------------------------------------------------------------------------------------------------------------------
+
+    /** The root 1.16's {@code new HumanoidModel(scale)} built in code: the humanoid mesh inflated by {@code scale}, 64x32. */
+    public static net.minecraft.client.model.geom.ModelPart humanoidRoot(float scale) {
+        return humanoidRoot(scale, 0.0F, 64, 32);
+    }
+
+    /** {@code new HumanoidModel(scale, yOffset, texWidth, texHeight)}. */
+    public static net.minecraft.client.model.geom.ModelPart humanoidRoot(float scale, float yOffset, int texWidth, int texHeight) {
+        return net.minecraft.client.model.geom.builders.LayerDefinition.create(net.minecraft.client.model.HumanoidModel.createMesh(
+                new net.minecraft.client.model.geom.builders.CubeDeformation(scale), yOffset), texWidth, texHeight).bakeRoot();
+    }
+
+    /** {@code new PlayerModel(scale, slim)}: the player mesh, 64x64. */
+    public static net.minecraft.client.model.geom.ModelPart playerRoot(float scale, boolean slim) {
+        return net.minecraft.client.model.geom.builders.LayerDefinition.create(net.minecraft.client.model.PlayerModel.createMesh(
+                new net.minecraft.client.model.geom.builders.CubeDeformation(scale), slim), 64, 64).bakeRoot();
+    }
+
+    /** {@code new BookModel()}: the enchanting table's book. */
+    public static net.minecraft.client.model.geom.ModelPart bookRoot() {
+        return net.minecraft.client.model.BookModel.createBodyLayer().bakeRoot();
+    }
+
+    /** The baked entity model layers, for layers 1.17 gave them ({@code new ElytraLayer(parent)}). */
+    public static net.minecraft.client.model.geom.EntityModelSet entityModels() {
+        return Minecraft.getInstance().getEntityModels();
+    }
+
+    /** The held-item renderer, for {@code new ItemInHandLayer(parent)}. */
+    public static net.minecraft.client.renderer.ItemInHandRenderer itemInHandRenderer() {
+        return Minecraft.getInstance().getEntityRenderDispatcher().getItemInHandRenderer();
+    }
+
+    private static final ClassValue<java.lang.invoke.MethodHandle> TOOLTIPS = new ClassValue<>() {
+        @Override
+        protected java.lang.invoke.MethodHandle computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null && c != net.minecraft.client.gui.components.AbstractWidget.class; c = c.getSuperclass()) {
+                try {
+                    java.lang.reflect.Method m = c.getDeclaredMethod("renderToolTip", com.mojang.blaze3d.vertex.PoseStack.class, int.class, int.class);
+                    m.setAccessible(true);
+                    return java.lang.invoke.MethodHandles.lookup().unreflect(m);
+                } catch (NoSuchMethodException ignored) {
+                    // not this class: its super
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    return null;
+                }
+            }
+            return null;
+        }
+    };
+
+    /**
+     * {@code widget.renderToolTip(pose, mouseX, mouseY)}: 1.16's tooltip hook, which mods override and screens call for the hovered widget. The
+     * widget's own override runs; the vanilla widgets draw their tooltips themselves since 1.19.3, so for them it does nothing.
+     */
+    public static void renderToolTip(net.minecraft.client.gui.components.AbstractWidget widget, com.mojang.blaze3d.vertex.PoseStack pose, int mouseX, int mouseY) {
+        java.lang.invoke.MethodHandle h = TOOLTIPS.get(widget.getClass());
+        if (h == null) return;
+        try {
+            h.invoke(widget, pose, mouseX, mouseY);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new RuntimeException(t);
+        }
+    }
+
+    /** {@code super.renderToolTip(...)}: 1.16's base widget drew nothing. */
+    public static void noToolTip(Object widget, Object pose, int mouseX, int mouseY) {
+    }
+
+    // ---- batch 9 ------------------------------------------------------------------------------------------------------------------------------
+
+    /** The random a sound takes since 1.19 ({@code new SimpleSoundInstance(...)} built one itself). */
+    public static net.minecraft.util.RandomSource soundRandom() {
+        return net.minecraft.client.resources.sounds.SoundInstance.createUnseededRandom();
+    }
+
+    /** Forge 36 {@code GuiUtils.preItemToolTip(stack)}: remembered the stack for the tooltip events, which carry it themselves now. */
+    public static void preItemToolTip(net.minecraft.world.item.ItemStack stack) {
+    }
+
+    /** Forge 36 {@code GuiUtils.postItemToolTip()}. */
+    public static void postItemToolTip() {
+    }
+
+    /** 1.16 {@code particle.init(pos)}: the tint of the block there, which 1.21's particle takes from its own position. */
+    public static net.minecraft.client.particle.TerrainParticle particleAt(net.minecraft.client.particle.TerrainParticle particle, net.minecraft.core.BlockPos pos) {
+        return particle;
+    }
 }

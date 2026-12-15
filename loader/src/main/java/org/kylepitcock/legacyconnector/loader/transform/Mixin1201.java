@@ -57,13 +57,13 @@ final class Mixin1201 {
         final Map<String, String> instanceStandIns = new java.util.HashMap<>();
         /** instance invokers of a static Minecraft method 1.21.1 dropped: "owner.name+desc" to "helperOwner#helper" (the receiver is dropped at the call site) */
         final Map<String, String> staticInvokers = new java.util.HashMap<>();
-        /** invokers re-declared for the 1.21.1 shape of their target: "owner.name+oldDesc" to the new descriptor and, per new parameter, the old one it takes */
-        final Map<String, Reshaped> reshapedInvokers = new java.util.HashMap<>();
         /**
          * static constructor invokers whose constructor row rewrites the call in place ({@code =args}): "owner.name+desc" of the interface method to the body
          * (original descriptor, the 1.21.1 constructor call) that each calling class gets as a private static bridge ({@link Mixin1201#redirectStandIns})
          */
         final Map<String, MethodNode> ctorStandIns = new java.util.HashMap<>();
+        /** invokers re-declared for the 1.21.1 shape of their target: "owner.name+oldDesc" to the new descriptor and, per new parameter, the old one it takes */
+        final Map<String, Reshaped> reshapedInvokers = new java.util.HashMap<>();
         /** accessors of retyped fields: "owner.name+desc" of the interface method to the field's $get$ / $set$ helper row ({@link #standInRetypedAccessors}) */
         final Map<String, Retyped> retypedAccessors = new java.util.HashMap<>();
         /** member renames applied from the tables (the "renamed" class of the proof) */
@@ -144,6 +144,19 @@ final class Mixin1201 {
         if (mixin == null) return 0;
         st.mixinClasses++;
         List<String> targets = targets(mixin);
+        if (targets.size() == 1) {
+            String moved = retargetMovedMethod(node, mixin, targets.get(0));
+            if (moved == RETARGETED) {
+                st.shadowsRetargeted++;
+                targets = targets(mixin);
+            } else if (moved != null) {
+                // the method moved, but an injector could hook something else in the new method: nothing rather than the wrong local
+                st.dropped.add(node.name + " (" + moved + ")");
+                st.droppedClasses.add(node.name);
+                stripMixinMarker(node);
+                return 1;
+            }
+        }
         st.unusedShadowsRemoved += detachCapabilityProviderSuper(node);
         Ctx ctx = new Ctx(srg, t, targets, st, forge);
         // the refmap's 1.20.1 descriptors of the selectors, read before the strings are rewritten
@@ -322,6 +335,8 @@ final class Mixin1201 {
             "net/minecraft/advancements/CriteriaTriggers.CRITERIA", "criteriaTriggerMap",
             "net/minecraft/advancements/CriteriaTriggers.register", "registerTrigger",
             "net/minecraft/world/level/levelgen/structure/pools/JigsawPlacement.addPieces", "jigsawAddPieces",
+            // 1.21.1's realms player screen has no options background of its own; the constant is answered and can be set (Cumulus's menu themes)
+            "com/mojang/realmsclient/gui/screens/RealmsPlayerScreen.OPTIONS_BACKGROUND", "realmsOptionsBackground",
             // a value with '#' names its own helper class
             "net/minecraft/world/item/ArmorItem.ARMOR_MODIFIER_UUID_PER_TYPE", "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round12Compat#armorModifierUuids");
 
@@ -331,9 +346,7 @@ final class Mixin1201 {
      * the tab sheet for its menu themes; 1.21.1 draws tab buttons from sprites, {@code TabButtonCompat} draws a set sheet the 1.20.1 way).
      */
     static final Map<String, String> REMOVED_STATIC_FIELDS = Map.of(
-            "net/minecraft/client/gui/components/TabButton.TEXTURE_LOCATION", "org/kylepitcock/legacyconnector/v1_20_1/migrate/TabButtonCompat#textureLocation",
-            // 1.21.1's realms player screen has no options background of its own: the value is kept for reads, another one is a counted loss
-            "com/mojang/realmsclient/gui/screens/RealmsPlayerScreen.OPTIONS_BACKGROUND", "org/kylepitcock/legacyconnector/v1_20_1/migrate/MiscCompat#realmsOptionsBackground");
+            "net/minecraft/client/gui/components/TabButton.TEXTURE_LOCATION", "org/kylepitcock/legacyconnector/v1_20_1/migrate/TabButtonCompat#textureLocation");
 
     /** Instance fields of Minecraft 1.20.1 that 1.21.1 removed, read by a mixin accessor interface: "owner.field" to the {@code Round6Compat} helper (takes the instance). */
     private static final Map<String, String> REMOVED_INSTANCE_FIELDS = Map.ofEntries(
@@ -472,6 +485,8 @@ final class Mixin1201 {
      * member that 1.21.1 no longer has cannot apply: Mixin skips the mixin and the call site then fails with {@code NoSuchMethodError getX$mixin$md$...}. For the
      * members in {@link #REMOVED_STATIC_MEMBERS} the annotation is dropped and the body calls the migrate helper, so callers keep working.
      */
+    /** Removed static fields whose static setter accessor ({@code static void set(T)}) has a helper too: the getter's helper with {@code set} in front. */
+    private static final java.util.Set<String> SETTABLE = java.util.Set.of("com/mojang/realmsclient/gui/screens/RealmsPlayerScreen.OPTIONS_BACKGROUND");
 
     static boolean standInRemovedStaticMember(MethodNode m, String target, String mixinClass, Stats st) {
         return standInRemovedStaticMember(m, target, mixinClass, st, null);
@@ -494,14 +509,20 @@ final class Mixin1201 {
         if (a == null) a = find(owner, "Lorg/spongepowered/asm/mixin/gen/Invoker;");
         if (a == null) return false;
         invoker = a.desc.endsWith("Invoker;");
+        boolean setter = !invoker && Type.getArgumentTypes(m.desc).length == 1 && Type.getReturnType(m.desc) == Type.VOID_TYPE;
         String name = null;
         if (a.values != null) for (int i = 0; i + 1 < a.values.size(); i += 2) if ("value".equals(a.values.get(i)) && a.values.get(i + 1) instanceof String s) name = s;
         if (name == null && invoker) name = invokerTargetName(m.name);
         if (name == null) return false;
         String field = invoker ? null : REMOVED_STATIC_FIELDS.get(target + "." + name);
-        if (!invoker && field == null && !m.desc.startsWith("()")) return false;
+        if (!invoker && !setter && field == null && !m.desc.startsWith("()")) return false;
         String helperOwner = "org/kylepitcock/legacyconnector/v1_20_1/migrate/MiscCompat";
         String helper = field != null ? field : REMOVED_STATIC_MEMBERS.get(target + "." + name);
+        if (setter && field == null) {
+            helper = REMOVED_STATIC_MEMBERS.get(target + "." + name);
+            if (helper == null || !SETTABLE.contains(target + "." + name) || helper.contains("#")) return false;
+            helper = "set" + Character.toUpperCase(helper.charAt(0)) + helper.substring(1);
+        }
         if (helper == null && invoker && tables != null && name.equals("<init>")) {
             // a constructor invoker ({@code @Invoker("<init>") static WoodType create(String)}) of a constructor 1.21.1 lacks: the constructor row's factory
             String ctor = m.desc.substring(0, m.desc.indexOf(')') + 1) + "V";
@@ -545,7 +566,7 @@ final class Mixin1201 {
             slot += t.getSize();
         }
         m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, helperOwner,
-                helper, invoker || field != null ? m.desc : "()Ljava/util/Map;", false));
+                helper, invoker || setter || field != null ? m.desc : "()" + Type.getReturnType(m.desc).getDescriptor(), false));
         m.instructions.add(new org.objectweb.asm.tree.InsnNode(Type.getReturnType(m.desc).getOpcode(org.objectweb.asm.Opcodes.IRETURN)));
         m.maxStack = Math.max(slot, 2);
         m.maxLocals = slot;
@@ -785,9 +806,9 @@ final class Mixin1201 {
      * cannot be loaded (Mixin's IllegalClassLoadError), so nothing may reference it.
      */
     static int redirectStandIns(Iterable<ClassNode> nodes, Stats st) {
-        if (st.standIns.isEmpty() && st.instanceStandIns.isEmpty() && st.retypedAccessors.isEmpty() && st.staticInvokers.isEmpty() && st.ctorStandIns.isEmpty() && st.reshapedInvokers.isEmpty()) return 0;
+        if (st.standIns.isEmpty() && st.instanceStandIns.isEmpty() && st.retypedAccessors.isEmpty() && st.staticInvokers.isEmpty() && st.ctorStandIns.isEmpty()
+                && st.reshapedInvokers.isEmpty()) return 0;
         int n = redirectRetypedAccessors(nodes, st);
-        n += redirectReshapedInvokers(nodes, st);
         // constructor invokers rewritten in place: each calling class gets the invoker's body as a private static bridge (the interface cannot be loaded)
         if (!st.ctorStandIns.isEmpty()) for (ClassNode c : nodes) {
             Map<String, String> bridges = new java.util.HashMap<>();
@@ -809,6 +830,7 @@ final class Mixin1201 {
             }
             c.methods.addAll(added);
         }
+        n += redirectReshapedInvokers(nodes, st);
         // instance invokers of a dropped static method: the call drops its receiver through a static bridge of the calling class
         for (ClassNode c : nodes) {
             java.util.Set<String> bridges = new HashSet<>();
@@ -1695,6 +1717,88 @@ final class Mixin1201 {
         if (target.startsWith("net/minecraftforge/")) return true; // mapClass would have moved it to NeoForge or a facade
         if (target.startsWith("net/minecraft/") || target.startsWith("com/mojang/blaze3d/") || target.startsWith("com/mojang/math/")
                 || target.startsWith("net/neoforged/neoforge/")) return !h.isMinecraft(target);
+        return false;
+    }
+
+    /**
+     * A mixin of a method that moved to another class (C rows of mixin-targets.tsv: 1.19 moved the server's resource loading from WorldStem.load to
+     * WorldLoader.load; KubeJS 1.18.2 creates its server script manager from the resource manager stored there): when every injector of the class selects
+     * that method and the class has no shadow, accessor, invoker or overwrite, the class targets the new owner; descriptors of the selectors are dropped
+     * (the method's parameters changed with the move).
+     */
+    /** {@link #retargetMovedMethod}: the class now targets the new owner. */
+    static final String RETARGETED = "retargeted";
+
+    static String retargetMovedMethod(ClassNode node, AnnotationNode mixin, String target) {
+        String[] moved = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.movedMethod(target);
+        if (moved == null) return null;
+        String name = moved[0];
+        String newOwner = moved[1];
+        String storedOnce = moved[2];
+        String newName = moved.length > 3 ? moved[3] : name;
+        List<AnnotationNode> injectors = new ArrayList<>();
+        for (FieldNode f : node.fields) if (hasMemberAnnotation(f.visibleAnnotations) || hasMemberAnnotation(f.invisibleAnnotations)) return null;
+        for (MethodNode m : node.methods) {
+            if (hasMemberAnnotation(m.visibleAnnotations) || hasMemberAnnotation(m.invisibleAnnotations)) return null;
+            for (List<AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+                if (list == null) continue;
+                for (AnnotationNode a : list) {
+                    if (!ours(a.desc) || !(a.desc.contains("/injection/") || a.desc.startsWith("Lcom/llamalad7/mixinextras/injector/"))) continue;
+                    List<?> methods = null;
+                    for (int i = 0; a.values != null && i + 1 < a.values.size(); i += 2) if ("method".equals(a.values.get(i)) && a.values.get(i + 1) instanceof List<?> l) methods = l;
+                    if (methods == null || methods.isEmpty()) return null;
+                    for (Object sel : methods) {
+                        String n = String.valueOf(sel);
+                        int paren = n.indexOf('(');
+                        if (!(paren < 0 ? n : n.substring(0, paren)).equals(name)) return null;
+                    }
+                    // a local the injector reaches must be the one local of its type the new method stores once (the row's type); anything else
+                    // (another type, an ordinal, index or name of the old body, captured locals) could silently hook another local of the new body
+                    String unsafe = localReach(a, m, storedOnce);
+                    if (unsafe != null) return target + "." + name + " moved to " + newOwner + "; " + unsafe + ", so the mixin is left out";
+                    injectors.add(a);
+                }
+            }
+        }
+        if (injectors.isEmpty()) return null;
+        for (AnnotationNode a : injectors) {
+            for (int i = 0; i + 1 < a.values.size(); i += 2) if ("method".equals(a.values.get(i))) a.values.set(i + 1, new ArrayList<>(List.of(newName)));
+        }
+        for (int i = 0; i + 1 < mixin.values.size(); i += 2) {
+            if (!(mixin.values.get(i + 1) instanceof List<?> list)) continue;
+            List<Object> out = new ArrayList<>();
+            for (Object o : list) {
+                if (o instanceof Type ty && ty.getInternalName().equals(target)) out.add(Type.getObjectType(newOwner));
+                else if (o instanceof String str && str.replace('.', '/').equals(target)) out.add(newOwner.replace('/', '.'));
+                else out.add(o);
+            }
+            mixin.values.set(i + 1, out);
+        }
+        return RETARGETED;
+    }
+
+    /** Why an injector's reach into the locals of a moved method is not certain, or null when it is. */
+    private static String localReach(AnnotationNode a, MethodNode handler, String storedOnce) {
+        for (int i = 0; a.values != null && i + 1 < a.values.size(); i += 2) {
+            String key = (String) a.values.get(i);
+            if (key.equals("locals")) return "its injector captures locals";
+            if (a.desc.endsWith("/ModifyVariable;") && (key.equals("ordinal") || key.equals("index") || key.equals("name")))
+                return "its @ModifyVariable selects a local by " + key;
+        }
+        if (a.desc.endsWith("/ModifyVariable;")) {
+            String type = Type.getReturnType(handler.desc).getDescriptor();
+            if (!type.equals(storedOnce)) return "its @ModifyVariable modifies a " + type + ", not the " + storedOnce + " the new method stores once";
+        }
+        return null;
+    }
+
+    /** A shadow, accessor, invoker or overwrite: a member that needs the old target class. */
+    private static boolean hasMemberAnnotation(List<AnnotationNode> list) {
+        if (list == null) return false;
+        for (AnnotationNode a : list) {
+            if (a.desc.equals("Lorg/spongepowered/asm/mixin/Shadow;") || a.desc.equals("Lorg/spongepowered/asm/mixin/Overwrite;")
+                    || a.desc.endsWith("/gen/Accessor;") || a.desc.endsWith("/gen/Invoker;")) return true;
+        }
         return false;
     }
 

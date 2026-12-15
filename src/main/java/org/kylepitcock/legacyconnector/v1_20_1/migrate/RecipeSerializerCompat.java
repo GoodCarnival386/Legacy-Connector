@@ -71,7 +71,7 @@ public final class RecipeSerializerCompat {
      * The 1.20.1 result forms read as the 1.21.1 item stack: {@code {"item": id, "count": n}} becomes {@code {"id": id, "count": n}}, and the bare item name
      * of a single-item recipe (with a sibling {@code "count"}) becomes the same object. NBT of a 1.20.1 result is carried as a custom data component.
      */
-    static JsonObject legacyResult(JsonObject json) {
+    public static JsonObject legacyResult(JsonObject json) {
         JsonElement result = json.get("result");
         if (result == null) return json;
         JsonObject copy = json.deepCopy();

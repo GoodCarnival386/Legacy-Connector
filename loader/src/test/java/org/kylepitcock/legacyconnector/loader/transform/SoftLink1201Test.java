@@ -46,7 +46,7 @@ class SoftLink1201Test implements Opcodes {
     @AfterAll
     static void restore() {
         McMembers1201.setForTests(null);
-        Mc1201Hierarchy.setMinecraftForTests(Map.of());
+        Mc1201Hierarchy.setMinecraftForTests(null);   // the real tree again: later tests of the same JVM read it
     }
 
     private static ClassNode cls(String name, String sup) {

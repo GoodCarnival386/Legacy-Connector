@@ -63,7 +63,6 @@ public final class DataConverter1201 {
     }
 
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
-
     /** The path of {@code minecraft:empty} as a loot table file: 1.21.1 registers that table itself (BuiltInLootTables.EMPTY). */
     static final String BUILTIN_EMPTY_LOOT_TABLE = "data/minecraft/loot_table/empty.json";
 
@@ -469,6 +468,12 @@ public final class DataConverter1201 {
                     converted = List.of(new Out(mapPath(name), e.getValue()));
                 }
                 for (Out o : converted) {
+                    if (o.path().equals(BUILTIN_EMPTY_LOOT_TABLE)) {
+                        // 1.18.2-1.20.1 ignored a pack's minecraft:empty loot table ("Datapack tried to redefine ... ignoring"); 1.21.1 registers its own
+                        // after the pack's tables and throws on the duplicate key, which stops the server's data pack load
+                        stats.add("empty_loot_table_dropped");
+                        continue;
+                    }
                     byte[] previous = out.get(o.path());
                     out.put(o.path(), previous != null && o.path().contains("/tags/") ? mergeTags(previous, o.data()) : o.data());
                 }
@@ -1122,8 +1127,10 @@ public final class DataConverter1201 {
                     r.add("conditions", branch.get("conditions"));
                 }
                 Ctx bc = new Ctx();
+                JsonObject original = keepsOriginal(r) ? r.deepCopy() : null;
                 recipeBody(r, bc);
                 generic(r, bc, false);
+                keepOriginal(r, original, bc);
                 c.categories.addAll(bc.categories);
                 String p = i == 0 ? path : path.substring(0, path.length() - 5) + "_alt" + i + ".json";
                 outs.add(new Out(p, bytes(r)));
@@ -1132,10 +1139,42 @@ public final class DataConverter1201 {
             // a conditional recipe without any usable branch is nothing at all (1.21.1 has no such serializer, so the file would fail to parse)
             return outs;
         }
+        JsonObject original = keepsOriginal(o) ? o.deepCopy() : null;
         recipeBody(o, c);
         generic(o, c, false);
+        keepOriginal(o, original, c);
         outs.add(new Out(path, bytes(o)));
         return outs;
+    }
+
+    /**
+     * The key under which a reshaped recipe of a mod's type keeps its original form. Whether that type's serializer is a 1.21.1 one (a native build of the
+     * mod: it reads the reshaped form and ignores this key) or the hosted legacy mod's own {@code fromJson} (it reads {@code "item"}, {@code processingTime},
+     * a bare result name ...) is not known per jar: the hosted serializer is handed the original ({@code RecipeCompat.legacyView}), the native one the
+     * reshaped recipe. Before, a hosted Create, Productive Bees ... could not read its own recipes (Missing item, expected to find a string).
+     */
+    public static final String ORIGINAL_KEY = "legacyconnector:original";
+
+    /** A recipe of a mod's own type (vanilla's and NeoForge's serializers are always 1.21.1's). */
+    private static boolean keepsOriginal(JsonObject o) {
+        if (!(o.get("type") instanceof JsonPrimitive p) || !p.isString()) return false;
+        String type = p.getAsString();
+        int colon = type.indexOf(':');
+        if (colon <= 0) return false;
+        String ns = type.substring(0, colon);
+        return !ns.equals("minecraft") && !ns.equals("forge") && !ns.equals("neoforge");
+    }
+
+    /** Adds {@code original} (the same value mappings applied, without its conditions, which the reshaped recipe carries) when the conversion reshaped it. */
+    private static void keepOriginal(JsonObject converted, JsonObject original, Ctx c) {
+        if (original == null) return;
+        generic(original, new Ctx(), false);
+        for (String k : new String[] {"conditions", "forge:conditions", "neoforge:conditions"}) original.remove(k);
+        JsonObject compare = converted.deepCopy();
+        compare.remove("neoforge:conditions");
+        if (compare.equals(original)) return;
+        converted.add(ORIGINAL_KEY, original);
+        c.hit("recipe_original_kept");
     }
 
     private static void recipeBody(JsonObject o, Ctx c) {
@@ -1148,7 +1187,10 @@ public final class DataConverter1201 {
         }
         // a mod's wrapper of the shaped recipe (Mekanism's mek_data, Mystical Agriculture's own types) reads the vanilla shape: same conversion as vanilla's
         // (the same for a mod's wrapper of the shapeless recipe: ingredients and a result, which 1.21.1's inherited codec reads as {id,count,components})
-        if (!vanilla && !(o.has("pattern") && o.has("key") && o.has("result")) && !(o.get("ingredients") instanceof JsonArray && o.get("result") instanceof JsonObject)) {
+        // a mod's single-item recipe ({ingredient, result: "name", count}: the vanilla SingleItemRecipe.Serializer a mod's woodcutter or sawmill extends)
+        // is read by 1.21.1's inherited codec as {ingredient, result: {id, count}}, the stonecutting conversion
+        boolean singleItem = !vanilla && o.has("ingredient") && o.get("result") instanceof JsonPrimitive r && r.isString();
+        if (!vanilla && !singleItem && !(o.has("pattern") && o.has("key") && o.has("result")) && !(o.get("ingredients") instanceof JsonArray && o.get("result") instanceof JsonObject)) {
             // a recipe wrapping other recipes (Botania's gog_alternation {base, gog} and nbt_output_wrapper {recipe}) decodes each of them with the
             // 1.21.1 recipe codec: every nested object that is a recipe of its own (a type and a result) is converted like a top-level recipe
             for (String k : new ArrayList<>(o.keySet())) {
@@ -1161,7 +1203,7 @@ public final class DataConverter1201 {
             nbtIngredientsDeep(o, c);
             return;
         }
-        if (!vanilla) type = "minecraft:crafting_shaped";
+        if (!vanilla) type = singleItem ? "minecraft:stonecutting" : "minecraft:crafting_shaped";
         String t = type.startsWith("minecraft:") ? type.substring(10) : type;
         boolean hasResult = o.has("result");
         if (hasResult) {

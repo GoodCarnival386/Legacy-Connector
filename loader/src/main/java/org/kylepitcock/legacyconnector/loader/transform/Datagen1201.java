@@ -474,6 +474,17 @@ final class Datagen1201 {
         return false;
     }
 
+    /** Instance methods of the class whose descriptors name no data generation type, other than a provider's own {@code getName}/{@code run} and Object's. */
+    private static int runtimeMethods(ClassNode n) {
+        int count = 0;
+        for (MethodNode m : n.methods) {
+            if ((m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC | Opcodes.ACC_BRIDGE)) != 0 || m.name.startsWith("<")) continue;
+            if (Set.of("getName", "run", "toString", "hashCode", "equals").contains(m.name) || descriptorUsesDatagen(m.desc)) continue;
+            count++;
+        }
+        return count;
+    }
+
     /**
      * A super class of the game or the loader that the running game uses (a loot modifier, a block, an entity), not one of the data generation packages: a
      * class in a package called datagen that extends one is run time code (a global loot modifier kept next to the providers that write its JSON); its
@@ -481,7 +492,9 @@ final class Datagen1201 {
      */
     static boolean runtimeGameSuper(String sup) {
         if (sup == null) return false;
-        boolean game = sup.startsWith("net/minecraft/") || sup.startsWith("net/minecraftforge/") || sup.startsWith("net/neoforged/") || sup.startsWith("legacyconnector/");
+        // the layer's stand-ins too (org/kylepitcock/legacyconnector/...): a Forge 1.18-and-older loot modifier serializer extends GlobalLootModifierSerializer1182
+        boolean game = sup.startsWith("net/minecraft/") || sup.startsWith("net/minecraftforge/") || sup.startsWith("net/neoforged/") || sup.startsWith("legacyconnector/")
+                || sup.startsWith("org/kylepitcock/legacyconnector/");
         return game && !sup.contains("/data/") && !sup.contains("/datagen/") && !datagenName(sup);
     }
 
@@ -643,7 +656,7 @@ final class Datagen1201 {
             if (c == null || !out.add(c)) continue;
             ClassNode cn = byName.get(c);
             if (cn == null) continue;
-            if (cn.superName != null) todo.push(cn.superName);
+            todo.push(cn.superName);
             if (cn.interfaces != null) for (String i : cn.interfaces) todo.push(i);
         }
         out.add("java/lang/Object");
@@ -651,9 +664,10 @@ final class Datagen1201 {
     }
 
     /**
-     * A method of a normal class that is only reachable from data generation returns the default value. An instance method that returns a type its own
-     * object has returns {@code this}: a fluent builder step that only records a datagen callback (Registrate's {@code lang(...)} and {@code setData}, which
-     * {@code defaultLang()} chains into {@code .defaultSource()}) must keep the chain going; null broke every Registrate fluid in a running game.
+     * A method of a normal class that is only reachable from data generation returns the default value, or the receiver when it is a builder step that
+     * returns its own builder: Registrate's {@code FluidBuilder.defaultLang()} only queues a language entry for data generation (it names
+     * {@code RegistrateLangProvider}), and {@code FluidBuilder.create} chains {@code .defaultLang().defaultSource()...} at run time; a null there failed every
+     * fluid of Ender IO, Create Enchantment Industry and Create Crafts & Additions.
      */
     private static boolean emptyIfDatagen(ClassNode owner, MethodNode m, Map<String, ClassNode> byName, Set<String> datagenClasses) {
         Set<String> jar = byName.keySet();
@@ -687,7 +701,8 @@ final class Datagen1201 {
                 m.instructions.add(new InsnNode(Opcodes.DRETURN));
             }
             case Type.OBJECT, Type.ARRAY -> {
-                boolean self = (m.access & Opcodes.ACC_STATIC) == 0 && ret.getSort() == Type.OBJECT && selfTypes(owner, byName).contains(ret.getInternalName());
+                boolean self = (m.access & Opcodes.ACC_STATIC) == 0 && ret.getSort() == Type.OBJECT
+                        && (isSelfOrSuper(owner, ret.getInternalName(), byName) || selfTypes(owner, byName).contains(ret.getInternalName()));
                 m.instructions.add(self ? new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0) : new InsnNode(Opcodes.ACONST_NULL));
                 m.instructions.add(new InsnNode(Opcodes.ARETURN));
             }
@@ -698,6 +713,14 @@ final class Datagen1201 {
         }
         m.maxStack = 2;
         return true;
+    }
+
+    /** Whether the class or one of its superclasses inside the jar is {@code type} (a builder step returning {@code this}). */
+    private static boolean isSelfOrSuper(ClassNode owner, String type, Map<String, ClassNode> byName) {
+        for (ClassNode c = owner; c != null; c = c.superName == null ? null : byName.get(c.superName)) {
+            if (c.name.equals(type) || type.equals(c.superName)) return true;
+        }
+        return false;
     }
 
     private static boolean descriptorUsesDatagen(String desc) {

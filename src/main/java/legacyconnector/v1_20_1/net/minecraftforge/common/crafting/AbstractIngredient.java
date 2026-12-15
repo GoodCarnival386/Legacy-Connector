@@ -97,6 +97,15 @@ public abstract class AbstractIngredient extends Ingredient {
             return owner;
         }
 
+        /**
+         * The ingredient the codec answers for this custom part: the 1.20.1 ingredient object itself (its own class, which the mod casts to: PneumaticCraft's
+         * {@code FluidIngredient}), not a new vanilla {@code Ingredient} around this bridge (NeoForge's default).
+         */
+        @Override
+        public Ingredient toVanilla() {
+            return owner != null ? owner : ICustomIngredient.super.toVanilla();
+        }
+
         /** The 1.20.1 JSON form of the ingredient, if it has one. */
         public JsonElement toJson() {
             if (owner instanceof AbstractIngredient a) return a.toJson();

@@ -137,6 +137,32 @@ public final class Forge1201Transformer {
     };
 
     private final ShimIndex shim;
+
+    /**
+     * True when no class on the way up from {@code owner} declares {@code getCapability(desc)} (super.getCapability then has nothing to call). An interface
+     * of the layer itself on the way (the migration adds {@code LegacyLeashSource}, the shim's {@code INBTSerializable} ...) is not unknown: it declares the
+     * method only when the shim index says so. Before, such an interface made the answer unknown and the super call stayed, failing with NoSuchMethodError
+     * (a mod entity's super.getCapability of its own abstract parent).
+     */
+    static boolean noCapabilityAbove(Mc1201Hierarchy hierarchy, ShimIndex shim, String owner, String desc, java.util.Set<String> seen) {
+        if (!seen.add(owner)) return true;
+        // Object, and a runtime class of the layer (1.21.1-shaped, a stand-in interface the layer put on the way): no Forge capability method
+        if (owner.equals("java/lang/Object")) return true;
+        if (owner.startsWith("org/kylepitcock/legacyconnector/") && (shim == null || shim.get(owner) == null)) return true;
+        Mc1201Hierarchy.Origin origin = hierarchy.declaredIn(owner, "getCapability", desc);
+        if (origin != Mc1201Hierarchy.Origin.UNKNOWN) return origin == Mc1201Hierarchy.Origin.MINECRAFT;
+        if (!hierarchy.knows(owner)) {
+            if (!owner.startsWith("legacyconnector/") && !owner.startsWith("org/kylepitcock/legacyconnector/")) return false;
+            org.kylepitcock.legacyconnector.loader.shim.ClassInfo info = shim == null ? null : shim.get(owner);
+            if (info == null) return !owner.startsWith("legacyconnector/");   // a runtime class of the layer: 1.21.1-shaped, no Forge capability method
+            if (info.methods.containsKey("getCapability" + desc)) return false;
+            if (info.superName != null && !noCapabilityAbove(hierarchy, shim, info.superName, desc, seen)) return false;
+            for (String i : info.interfaces) if (!noCapabilityAbove(hierarchy, shim, i, desc, seen)) return false;
+            return true;
+        }
+        for (String s : hierarchy.supers(owner)) if (!noCapabilityAbove(hierarchy, shim, s, desc, seen)) return false;
+        return true;
+    }
     /** SRG to Mojang names of the jar being translated: the 1.20.1 table, under it the older table of a jar that starts earlier in the chain. */
     private Map<String, String> srg;
     private final Map<String, String> classRenames;
@@ -931,7 +957,7 @@ public final class Forge1201Transformer {
         java.util.function.BiPredicate<String, String> baseIsMinecraft = (owner, desc) -> {
             if (!nodeByName.containsKey(owner) && !peerNames.contains(owner)) return false;
             // no class of this jar or of the other jars of the set declares it: Minecraft's parent has none either (an unknown class above is no answer)
-            return hierarchy.declaredIn(owner, "getCapability", desc) == Mc1201Hierarchy.Origin.MINECRAFT;
+            return noCapabilityAbove(hierarchy, shim, owner, desc, new java.util.HashSet<>());
         };
         Map<ClassNode, Integer> migrated = new java.util.IdentityHashMap<>();
         ClassShape1201 shape = new ClassShape1201();
@@ -1062,6 +1088,8 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += SubscriberClientMethods.apply(node);
                 // 1.18.2: a mod's own IModelData class (ModelData is one final class since Forge 41)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += ModelData1182Pass.apply(node, hierarchy);
+                // 1.18.2: instanceof IForgeRegistryEntry (erased to Object) asks whether the value is a registry entry
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += ErasedRegistryEntry1182Pass.apply(node);
                 // 1.16.5: block entities get their place in the constructor; 1.16 blocks become EntityBlocks with the 1.17 factory method
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += BlockEntity1165Pass.apply(node, hierarchy);
                 // 1.16.5: renderer constructors take a provider context instead of the dispatcher
@@ -1072,6 +1100,8 @@ public final class Forge1201Transformer {
             Mc1201Migration.Counts changed = Mc1201Migration.apply(node, hierarchy, tables());
             mc.add(changed);
             viaCalls += shape.apply(node, hierarchy);
+            // addGenericListener(filter, lambda): the lambda's event type, which Forge read with typetools (not in NeoForge 1.21.1)
+            viaCalls += GenericListenerType1201.apply(node);
             int forgeBusDefaults = ForgeBusDefault1201.apply(node, hierarchy, shim);
             int containedHandlers = ContainHandlers1201.apply(node, hierarchy, shim);
             int vertexBridges = VertexConsumerBridge1201.apply(node);
@@ -1728,7 +1758,8 @@ public final class Forge1201Transformer {
                 // a manifest may list a config that lives in ANOTHER jar (Cataclysm lists the Lionfish API one): registering it here would register it twice
                 List<String> ownConfigs = new ArrayList<>(mixinConfigs(manifest));
                 ownConfigs.removeIf(c -> !other.containsKey(c));
-                String toml = modsToml(new String(data, StandardCharsets.UTF_8), ownConfigs);
+                String toml = modsToml(new String(data, StandardCharsets.UTF_8), ownConfigs,
+                        manifest == null ? null : manifest.getMainAttributes().getValue("Implementation-Version"));
                 if (!plan.isEmpty()) {
                     for (var c : cfgRename.entrySet()) toml = toml.replace("\"" + c.getKey() + "\"", "\"" + c.getValue() + "\"");
                     // a dependent that lists the library's mixin config in its manifest (Alex's Caves: MixinConfigs=citadel.mixins.json,...) must not register it
@@ -2545,6 +2576,34 @@ public final class Forge1201Transformer {
     }
 
     static String modsToml(String text, List<String> mixinConfigs) {
+        return modsToml(text, mixinConfigs, null);
+    }
+
+    private static final Pattern TOML_PLACEHOLDER = Pattern.compile("\\$\\{([^}]*)}");
+
+    /**
+     * A mod's {@code version} as NeoForge's FML takes it ({@code ^\\d+.*}, checked after {@code ${file.jarVersion}} is filled from the manifest's
+     * {@code Implementation-Version}). Forge 36 to 47 took any string: {@code "v1.1"}, or a build placeholder left unexpanded ({@code "${version}"}),
+     * and FML 4 stops the launch on them. A valid value stays as written; a leading {@code v} goes; anything else gets a {@code 0-} prefix, an empty
+     * one {@code 0.0.0-legacy}.
+     */
+    static String modVersion(String value, String jarVersion) {
+        String v = value;
+        Matcher ph = TOML_PLACEHOLDER.matcher(v);
+        if (ph.find()) {
+            // ${file.jarVersion} is FML's own: valid as it stands when the manifest's version is; a build placeholder left unexpanded
+            // ("${version}") takes the manifest's version too, which the build usually wrote from the same value
+            if (ph.group(1).equals("file.jarVersion") && jarVersion != null && jarVersion.strip().matches("\\d+.*")) return null;
+            v = jarVersion == null ? "" : jarVersion;
+        }
+        v = v.strip();
+        if (v.matches("\\d+.*")) return v.equals(value) ? null : v;
+        if (v.isEmpty()) return "0.0.0-legacy";
+        if (v.matches("[vV]\\d.*")) return v.substring(1);
+        return "0-" + v.replaceAll("[^A-Za-z0-9.+_-]", "_");
+    }
+
+    static String modsToml(String text, List<String> mixinConfigs, String jarVersion) {
         if (text.contains("[dependencies]")) text = expandInlineDependencies(text);
         // Repair dependency table owners for single-mod Forge jars that mistakenly name the owner "examplemod".
         String soleDeclaredModId = soleDeclaredModId(text);
@@ -2585,6 +2644,15 @@ public final class Forge1201Transformer {
             if (m.matches() && m.group(2).equals("loaderVersion")) {
                 out.append(m.group(1)).append("loaderVersion").append(m.group(3)).append("\"[1,)\"\n");
                 continue;
+            }
+            if (m.matches() && m.group(2).equals("version")) {
+                Matcher quoted = Pattern.compile("^([\"'])(.*?)\\1\\s*(#.*)?$").matcher(m.group(4).strip());
+                String fixed = quoted.matches() ? modVersion(quoted.group(2), jarVersion) : null;
+                if (fixed != null) {
+                    out.append(m.group(1)).append("version").append(m.group(3)).append('"').append(fixed.replace("\\", "\\\\").replace("\"", "\\\""))
+                            .append("\" # made valid for NeoForge by Legacy Connector (was ").append(quoted.group(2)).append(")\n");
+                    continue;
+                }
             }
             out.append(line).append('\n');
         }

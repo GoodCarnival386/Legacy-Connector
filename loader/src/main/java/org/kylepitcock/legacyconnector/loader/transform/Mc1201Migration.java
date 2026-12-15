@@ -103,6 +103,7 @@ public final class Mc1201Migration {
         migratePoseEyeHeight(node, h, c);
         swapMobBucketSuper(node);
         swapPathPackSuper(node);
+        swapBiomeSourceSuper(node);
         swapProcessingRecipeSuper(node);
         swapItemPredicateSuper(node, c);
         swapMinMaxBoundsSuper(node);
@@ -136,6 +137,8 @@ public final class Mc1201Migration {
             addContainerItems(node, c);
             addConditionCodec(node, c);
             addSerializerCodec(node, c);
+        } else {
+            addRecipeSerializerInterfaceCodecs(node, c);
         }
         return c;
     }
@@ -340,11 +343,30 @@ public final class Mc1201Migration {
      * A recipe serializer written for 1.20.1 ({@code fromJson}/{@code fromNetwork}/{@code toNetwork}) lacks the {@code codec()} and {@code streamCodec()} of 1.21.1:
      * the class gets both, answered by {@code RecipeCompat} from the legacy methods.
      */
+    /**
+     * A mod's own interface that extends {@code RecipeSerializer} and gives its legacy methods as defaults (Patchouli's {@code BookRecipeSerializer}: the
+     * serializer classes implementing it declare none of {@code fromJson}/{@code fromNetwork} themselves, so they get no codec of their own and the game's
+     * abstract {@code codec()} throws {@code AbstractMethodError}): the interface gets {@code codec()} and {@code streamCodec()} as default methods,
+     * answered by {@code RecipeCompat} like a class's (which finds the interface's default legacy methods).
+     */
+    static void addRecipeSerializerInterfaceCodecs(ClassNode node, Counts c) {
+        if (node.interfaces == null || !node.interfaces.contains("net/minecraft/world/item/crafting/RecipeSerializer")) return;
+        boolean legacyDefaults = node.methods.stream().anyMatch(m -> (m.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_STATIC)) == 0
+                && (m.name.equals("fromJson") && m.desc.startsWith("(Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonObject;)L")
+                    || m.name.equals("fromNetwork") && m.desc.startsWith("(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/network/FriendlyByteBuf;)")));
+        if (!legacyDefaults) return;
+        addRecipeSerializerCodecMethods(node, c);
+    }
+
     private static void addRecipeSerializerCodecs(ClassNode node, Counts c) {
         if (declared(node, "fromNetwork", "(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/network/FriendlyByteBuf;)Lnet/minecraft/world/item/crafting/Recipe;") == null
                 && node.methods.stream().noneMatch(m -> m.name.equals("fromNetwork") && m.desc.startsWith("(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/network/FriendlyByteBuf;)"))
                 // a serializer that only has fromJson of its own and inherits fromNetwork/toNetwork as defaults of a mod interface (Mantle's LoggingRecipeSerializer)
                 && node.methods.stream().noneMatch(m -> m.name.equals("fromJson") && m.desc.startsWith("(Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonObject;)L"))) return;
+        addRecipeSerializerCodecMethods(node, c);
+    }
+
+    private static void addRecipeSerializerCodecMethods(ClassNode node, Counts c) {
         String helper = Mc1201Tables.HELPER_PACKAGE + "RecipeCompat";
         String[][] adds = {{"codec", "()Lcom/mojang/serialization/MapCodec;", "(Ljava/lang/Object;)Lcom/mojang/serialization/MapCodec;"},
                 {"streamCodec", "()Lnet/minecraft/network/codec/StreamCodec;", "(Ljava/lang/Object;)Lnet/minecraft/network/codec/StreamCodec;"}};
@@ -495,6 +517,28 @@ public final class Mc1201Migration {
         for (MethodNode m : node.methods) {
             for (AbstractInsnNode in : m.instructions.toArray()) {
                 if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(pack) && call.name.equals("<init>") && call.desc.equals(desc)) {
+                    call.owner = standIn;
+                    swapped = true;
+                }
+            }
+        }
+        if (swapped) node.superName = standIn;
+    }
+
+    /**
+     * A class extending {@code BiomeSource} and calling its 1.19.2/1.18.2 constructor {@code (Stream)} or {@code (List)} of possible biomes (Blue Skies):
+     * it extends the stand-in {@code LegacyBiomeSource}, which has those constructors and answers 1.19.4's {@code collectPossibleBiomes()} from them.
+     */
+    static void swapBiomeSourceSuper(ClassNode node) {
+        final String source = "net/minecraft/world/level/biome/BiomeSource";
+        final String standIn = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBiomeSource";
+        if (!source.equals(node.superName)) return;
+        boolean swapped = false;
+        for (MethodNode m : node.methods) {
+            if (!m.name.equals("<init>")) continue;
+            for (AbstractInsnNode in : m.instructions.toArray()) {
+                if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(source) && call.name.equals("<init>")
+                        && (call.desc.equals("(Ljava/util/stream/Stream;)V") || call.desc.equals("(Ljava/util/List;)V"))) {
                     call.owner = standIn;
                     swapped = true;
                 }
@@ -963,8 +1007,23 @@ public final class Mc1201Migration {
                     String hd = rule.helperDesc() != null ? rule.helperDesc() : "(L" + rule.owner() + ";" + cd.substring(1);
                     // a client receiver (Minecraft.player.level of a packet class loaded on a server) is typed as the helper's parameter first: the verifier
                     // would load LocalPlayer to check it against Entity, which the dist cleaner refuses on a dedicated server
-                    if (get && f.owner.startsWith("net/minecraft/client/") && hd.startsWith("(L" + rule.owner() + ";") && !f.owner.equals(rule.owner())) {
-                        m.instructions.insertBefore(f, new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, rule.owner()));
+                    org.objectweb.asm.Type[] helperArgs = org.objectweb.asm.Type.getArgumentTypes(hd);
+                    String receiverType = helperArgs.length > 0 && helperArgs[0].getSort() == org.objectweb.asm.Type.OBJECT ? helperArgs[0].getInternalName() : null;
+                    if (f.owner.startsWith("net/minecraft/client/") && receiverType != null && !f.owner.equals(receiverType)) {
+                        if (get) {
+                            m.instructions.insertBefore(f, new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, receiverType));
+                        } else if (f.desc.equals("J") || f.desc.equals("D")) {
+                            // receiver below a two-slot value: v r v -> v r -> cast -> r v r -> r v
+                            m.instructions.insertBefore(f, new InsnNode(Opcodes.DUP2_X1));
+                            m.instructions.insertBefore(f, new InsnNode(Opcodes.POP2));
+                            m.instructions.insertBefore(f, new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, receiverType));
+                            m.instructions.insertBefore(f, new InsnNode(Opcodes.DUP_X2));
+                            m.instructions.insertBefore(f, new InsnNode(Opcodes.POP));
+                        } else {
+                            m.instructions.insertBefore(f, new InsnNode(Opcodes.SWAP));
+                            m.instructions.insertBefore(f, new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, receiverType));
+                            m.instructions.insertBefore(f, new InsnNode(Opcodes.SWAP));
+                        }
                     }
                     m.instructions.set(f, new MethodInsnNode(Opcodes.INVOKESTATIC, rule.helper(), rule.helperName(), hd, false));
                     c.fields++;
@@ -1214,7 +1273,8 @@ public final class Mc1201Migration {
                     d.bsmArgs[i] = new org.objectweb.asm.Handle(tag, hd.getOwner(), rule.helperName(), hd.getDesc(), hd.isInterface());
                     c.calls++;
                 } else if (rule.helperDesc() != null && c.current != null && !ctor && !special
-                        && Type.getReturnType(rule.helperDesc()).equals(Type.getReturnType(hd.getDesc())) && !(tag != Opcodes.H_INVOKESTATIC
+                        && (sameOrCastBack(Type.getReturnType(hd.getDesc()), Type.getReturnType(rule.helperDesc()), h)
+                                || narrowsReturn(h, Type.getReturnType(hd.getDesc()), Type.getReturnType(rule.helperDesc()))) && !(tag != Opcodes.H_INVOKESTATIC
                         && h.declaredIn(hd.getOwner(), hd.getName(), hd.getDesc()) == Origin.MOD)) {
                     // the renamed method also changed its descriptor (FriendlyByteBuf::writeNbt takes a Tag now): the reference goes through a generated method
                     // with the old shape, whose call the rule rewrites like a direct call (not for super::m: a static method cannot make that super call)
@@ -1243,6 +1303,16 @@ public final class Mc1201Migration {
             if (i == 1 && d.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory")) widenCaptured(d, desc);
             c.calls++;
         }
+    }
+
+    /**
+     * Whether a renamed method's new return type still answers its old one: the same type, or a subtype (Registry::getOrCreateHolderOrThrow returned a
+     * Holder, Registry::getHolderOrThrow returns a Holder.Reference), so a trampoline of the old shape can return the new method's value as is.
+     */
+    static boolean narrowsReturn(Mc1201Hierarchy h, Type before, Type now) {
+        if (now.equals(before)) return true;
+        if (before.getSort() != Type.OBJECT || now.getSort() != Type.OBJECT) return false;
+        return before.getInternalName().equals("java/lang/Object") || h.isSubclassOf(now.getInternalName(), before.getInternalName());
     }
 
     /**
@@ -1350,6 +1420,9 @@ public final class Mc1201Migration {
         // signature but answers differently for a translated mod (PuzzlesLib's loader query), on a call made through the library's own class
         boolean nativeTarget = nativeRow && NativeClasses1201.info(call.owner) != null;
         if (call.getOpcode() != Opcodes.INVOKESTATIC && !special && !nativeTarget && h.declaredIn(call.owner, call.name, call.desc) == Origin.MOD) return false;
+        // a static method the mod declares is its own even when an ancestor's instance method has its name and descriptor (Botania's
+        // TileCorporeaIndex.clearCache() met the row of BlockEntity.clearCache(): the redirect left no receiver for the helper, a VerifyError)
+        if (call.getOpcode() == Opcodes.INVOKESTATIC && !nativeTarget && h.isMod(call.owner) && h.declaredIn(call.owner, call.name, call.desc) == Origin.MOD) return false;
         if (special && h.declaredIn(call.owner, call.name, call.desc) == Origin.MOD) return false;
         String hd = rule.helperDesc();
         if (rule.helper().startsWith("=")) {
@@ -1431,12 +1504,25 @@ public final class Mc1201Migration {
      * load both classes to check that the value fits where the old type was passed ({@code ParticleEngine.add(Particle)}), which loads a client class when
      * the common class holding that code (a lambda run on the client only) is linked on a dedicated server. A {@code CHECKCAST} to the old type restores the
      * type the code was compiled against; it is never false (the new type is a subclass) and costs no class loading at verification.
+     * A row may also widen it to a supertype the old type extends or implements (1.16's {@code Screen.addButton} answered the widget, 1.17's
+     * {@code addRenderableWidget} answers a {@code GuiEventListener}): the same cast gives the code back the type it uses, as javac casts a generic result.
      */
+    /**
+     * A trampoline for an in-place row may change the return type only where the direct call's rewrite casts it back ({@link #keepNarrowedReturn}):
+     * {@code this::addButton} (1.16 {@code addButton(AbstractWidget)AbstractWidget}, 1.17 {@code addRenderableWidget(GuiEventListener)GuiEventListener}).
+     */
+    private static boolean sameOrCastBack(Type before, Type after, Mc1201Hierarchy h) {
+        if (before.equals(after)) return true;
+        if (before.getSort() != Type.OBJECT || after.getSort() != Type.OBJECT) return false;
+        String old = before.getInternalName();
+        return h.isMinecraft(old) && (h.isSubclassOf(after.getInternalName(), old) || h.isSubclassOf(old, after.getInternalName()));
+    }
+
     static void keepNarrowedReturn(MethodNode m, MethodInsnNode call, Type before, Mc1201Hierarchy h) {
         Type after = Type.getReturnType(call.desc);
         if (before.getSort() != Type.OBJECT || after.getSort() != Type.OBJECT || before.equals(after)) return;
         String old = before.getInternalName();
-        if (!h.isMinecraft(old) || !h.isSubclassOf(after.getInternalName(), old)) return;
+        if (!h.isMinecraft(old) || !(h.isSubclassOf(after.getInternalName(), old) || h.isSubclassOf(old, after.getInternalName()))) return;
         m.instructions.insert(call, new TypeInsnNode(Opcodes.CHECKCAST, old));
     }
 
@@ -1770,7 +1856,9 @@ public final class Mc1201Migration {
             MethodNode bridge = bridge(node, old, b, callSuper);
             if (bridge == null) continue;
             // Object, Enum, Record (tool tier enums, recipe records) never declare it
-            if (!isInterface && t.superCallNeedsMark(b.owner(), b.oldName(), b.oldDesc(), h) && !node.superName.startsWith("java/")) forwardMarkedSuper(node, bridge, b);
+            // and only when the superclass can have the method: an interface owner (BucketPickup) the superclass does not implement has none
+            if (!isInterface && t.superCallNeedsMark(b.owner(), b.oldName(), b.oldDesc(), h) && !node.superName.startsWith("java/")
+                    && h.mayInherit(node.superName, b.owner())) forwardMarkedSuper(node, bridge, b);
             node.methods.add(bridge);
             c.bridges++;
         }

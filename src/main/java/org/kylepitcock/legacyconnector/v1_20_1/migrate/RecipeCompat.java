@@ -76,7 +76,8 @@ public final class RecipeCompat {
             RecipeHolder<?> holder = existing.get(recipe);
             if (holder == null) {
                 net.minecraft.resources.ResourceLocation id = ownId(recipe);
-                if (id == null) id = BUILT_IDS.get(recipe);
+                if (id == null) id = LegacyRecipeIds.of(recipe);
+                if (id == null) id = KNOWN_IDS.get(recipe);
                 if (id == null) throw new IllegalArgumentException("Cannot replace recipes with an unregistered recipe without an id: " + recipe);
                 holder = new RecipeHolder<>(id, recipe);
             }
@@ -144,19 +145,28 @@ public final class RecipeCompat {
     private static final ThreadLocal<Boolean> IN_OWN_ID = ThreadLocal.withInitial(() -> false);
 
     /**
-     * The id a 1.20.1 recipe was constructed with ({@code new ShapedRecipe(id, ...)}, {@code super(id, category)}): 1.21.1's constructors take no id, so the
-     * migrated constructor call hands it here (mc-calls.tsv, {@code ;RecipeCompat.rememberId}). Weak identity keys: a recipe nobody holds is forgotten.
-     * Recipes a mod builds in code outside a data load (one posted through a library's own recipe-manager event and keyed by {@code getId()}) are held by
-     * no manager yet, so this is the only place their id is.
+     * Ids the layer has seen a recipe under while the manager is not the answer yet (the server's first data load, before it is "current"): the recipes a
+     * legacy mod read from the manager's map ({@code Round6Compat.recipes}) or decoded from JSON ({@code Round6Compat.recipeFromJson}). Weak, by identity.
      */
-    private static final java.util.Map<Object, net.minecraft.resources.ResourceLocation> BUILT_IDS = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+    private static final java.util.Map<Object, net.minecraft.resources.ResourceLocation> KNOWN_IDS = new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
-    /** Post hook of the migrated 1.20.1 recipe constructors: the new recipe and the id its constructor no longer takes. */
-    public static void rememberId(Object recipe, Object id) {
-        if (recipe != null && id instanceof net.minecraft.resources.ResourceLocation rl) BUILT_IDS.put(recipe, rl);
+    /** Remembers the id a recipe was handed out or decoded under (see {@link #getId}). */
+    public static void rememberId(Object recipe, net.minecraft.resources.ResourceLocation id) {
+        if (recipe != null && id != null) KNOWN_IDS.put(recipe, id);
     }
 
-    /** {@code Recipe.getId()}: recipes do not know their id in 1.21.1; it is found through the server's recipe manager (null for a recipe it does not hold). */
+    /**
+     * Post hook of a migrated 1.20.1 recipe super call ({@code super(id, category)} of a {@code CustomRecipe} or {@code SingleItemRecipe} subclass;
+     * mc-calls.tsv {@code ;RecipeCompat.rememberId}): 1.21.1's constructor takes no id, so the one the mod passed is kept for {@link #getId}.
+     */
+    public static void rememberId(Object recipe, Object id) {
+        if (id instanceof net.minecraft.resources.ResourceLocation rl) rememberId(recipe, rl);
+    }
+
+    /**
+     * {@code Recipe.getId()}: recipes do not know their id in 1.21.1; it is found through the server's recipe manager, else an id the layer saw the
+     * recipe under ({@link #rememberId}), else null.
+     */
     public static net.minecraft.resources.ResourceLocation getId(net.minecraft.world.item.crafting.Recipe<?> recipe) {
         // a recipe class that declares its own getId() (1.20.1 recipes carried their id) answers it
         if (!IN_OWN_ID.get()) {
@@ -164,16 +174,20 @@ public final class RecipeCompat {
             try {
                 net.minecraft.resources.ResourceLocation declared = ownId(recipe);
                 if (declared != null) return declared;
+                // a recipe a legacy mod built in code with an id (the 1.21.1 constructor took none)
+                net.minecraft.resources.ResourceLocation built = LegacyRecipeIds.of(recipe);
+                if (built != null) return built;
             } finally {
                 IN_OWN_ID.set(false);
             }
         }
-        net.minecraft.resources.ResourceLocation built = BUILT_IDS.get(recipe);
-        if (built != null) return built;
         net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server != null) {
             for (net.minecraft.world.item.crafting.RecipeHolder<?> h : server.getRecipeManager().getRecipes()) if (h.value() == recipe) return h.id();
         }
+        // a recipe the layer handed out or decoded under an id while the server was not current yet (a legacy mod rebuilding the manager's map: KubeJS)
+        net.minecraft.resources.ResourceLocation known = KNOWN_IDS.get(recipe);
+        if (known != null) return known;
         // a recipe that asks for its own id while its serializer still builds it (Mana and Artifice's pattern registers itself under it): the one being parsed
         net.minecraft.resources.ResourceLocation parsing = PARSING_ID.get();
         if (parsing != null) return parsing;
@@ -256,9 +270,9 @@ public final class RecipeCompat {
     /** {@code RecipeSerializer.fromJson(id, json)} on any serializer: the mod's legacy method, or the codec of a modern serializer. */
     public static Recipe fromJson(net.minecraft.world.item.crafting.RecipeSerializer serializer, net.minecraft.resources.ResourceLocation id, com.google.gson.JsonObject json) {
         var withContext = legacyWithContext(serializer);
-        if (withContext != null) return (Recipe) invoke(withContext, serializer, id, json, net.neoforged.neoforge.common.conditions.ICondition.IContext.EMPTY);
+        if (withContext != null) return (Recipe) invoke(withContext, serializer, id, legacyView(json), net.neoforged.neoforge.common.conditions.ICondition.IContext.EMPTY);
         var m = legacy(serializer, "fromJson", net.minecraft.resources.ResourceLocation.class, com.google.gson.JsonObject.class);
-        if (m != null) return (Recipe) invoke(m, serializer, id, json);
+        if (m != null) return (Recipe) invoke(m, serializer, id, legacyView(json));
         com.mojang.serialization.DataResult<Object> r = serializer.codec().codec().parse(MigrateContext.registries().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE), json);
         return (Recipe) r.getOrThrow(msg -> new com.google.gson.JsonParseException(String.valueOf(msg)));
     }
@@ -374,6 +388,22 @@ public final class RecipeCompat {
         }
     }
 
+    /**
+     * What a legacy serializer reads: the recipe as its mod wrote it, when the data converter reshaped it for a 1.21.1 serializer of that type
+     * ({@code DataConverter1201.ORIGINAL_KEY}); else the recipe itself.
+     */
+    public static com.google.gson.JsonObject legacyView(com.google.gson.JsonObject json) {
+        if (json != null && json.get(ORIGINAL_KEY) instanceof com.google.gson.JsonObject original) {
+            com.google.gson.JsonObject view = original.deepCopy();
+            if (!view.has("type") && json.has("type")) view.add("type", json.get("type"));
+            return view;
+        }
+        return json;
+    }
+
+    /** {@code DataConverter1201.ORIGINAL_KEY} (the loader's class is not on this side). */
+    private static final String ORIGINAL_KEY = "legacyconnector:original";
+
     /** {@code codec()} of a class that declares the legacy serializer methods (added by the translator): the JSON form read through {@code JsonOps}. */
     public static com.mojang.serialization.MapCodec codec(Object serializer) {
         var m = legacy(serializer, "fromJson", net.minecraft.resources.ResourceLocation.class, com.google.gson.JsonObject.class);
@@ -393,13 +423,14 @@ public final class RecipeCompat {
                         String k = ops.getStringValue(p.getFirst()).result().orElse(null);
                         if (k != null) obj.add(k, ops.convertTo(com.mojang.serialization.JsonOps.INSTANCE, p.getSecond()));
                     });
+                    com.google.gson.JsonObject legacyJson = legacyView(obj);
                     Recipe made;
                     if (withContext != null) {
                         // the reload's own condition context (it knows the tags), when the ops carry it
                         var context = net.neoforged.neoforge.common.conditions.ConditionalOps.retrieveContext().decode(ops, input).result().orElse(net.neoforged.neoforge.common.conditions.ICondition.IContext.EMPTY);
-                        made = (Recipe) invoke(withContext, serializer, idForSerializer(), obj, context);
+                        made = (Recipe) invoke(withContext, serializer, idForSerializer(), legacyJson, context);
                     } else {
-                        made = (Recipe) invoke(m, serializer, idForSerializer(), obj);
+                        made = (Recipe) invoke(m, serializer, idForSerializer(), legacyJson);
                     }
                     // 1.20.1 skipped a recipe the serializer returned null for (a condition that does not hold); 1.21.1 would keep a holder of null and crash
                     return made == null ? com.mojang.serialization.DataResult.error(() -> "The recipe serializer returned no recipe") : com.mojang.serialization.DataResult.success(made);

@@ -30,9 +30,10 @@ public abstract class BlockEntityNullStateMixin {
             return;
         }
         BlockEntity self = (BlockEntity) (Object) this;
+        // Forge 36 tiles built while their own type is still being made (the type's supplier reads a holder not yet bound): no type to check against;
         // a 1.20.1 mod's block entity built with an air state as a placeholder (Apotheosis's ApothSpawnerBlock keeps one in a static field for its
         // tooltips): 1.20.1 did not check it, and air is never made a block of the type
-        if (state.isAir() && org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.translatedModOf(self.getClass()) != null) {
+        if (self.getType() == null || state.isAir() && org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.translatedModOf(self.getClass()) != null) {
             ci.cancel();
             return;
         }

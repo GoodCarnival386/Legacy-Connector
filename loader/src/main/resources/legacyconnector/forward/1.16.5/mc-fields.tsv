@@ -15,3 +15,5 @@ net/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher	instance	L
 # 1.17 renamed grass path to dirt path
 net/minecraft/world/level/block/Blocks	GRASS_PATH	Lnet/minecraft/world/level/block/Block;	DIRT_PATH	Lnet/minecraft/world/level/block/Block;	-
 net/minecraft/world/item/Items	GRASS_PATH	Lnet/minecraft/world/item/Item;	DIRT_PATH	Lnet/minecraft/world/item/Item;	-
+# 1.17 moved the cauldron's water level to the water cauldron
+net/minecraft/world/level/block/CauldronBlock	LEVEL	Lnet/minecraft/world/level/block/state/properties/IntegerProperty;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.cauldronLevel

@@ -104,12 +104,17 @@ public final class Mc1201Hierarchy {
         return out;
     }
 
-    /** Test hook: replaces the Minecraft class tree (name to {super, interface...}). */
+    /** Test hook: replaces the Minecraft class tree (name to {super, interface...}); {@code null} goes back to the real tree, read again on next use. */
     static void setMinecraftForTests(Map<String, String[]> classes) {
-        Map<String, McClass> map = new HashMap<>();
-        classes.forEach((k, v) -> map.put(k, new McClass(v[0], java.util.Arrays.copyOfRange(v, 1, v.length))));
-        mc = map;
+        if (classes == null) {
+            mc = null;
+        } else {
+            Map<String, McClass> map = new HashMap<>();
+            classes.forEach((k, v) -> map.put(k, new McClass(v[0], java.util.Arrays.copyOfRange(v, 1, v.length))));
+            mc = map;
+        }
         children = null;
+        mcInterfaces = null;
     }
 
     public boolean isMinecraft(String name) {
@@ -227,6 +232,9 @@ public final class Mc1201Hierarchy {
             Map.entry(MIG + "LegacyImageButton", "net/minecraft/client/gui/components/ImageButton"),
             Map.entry(MIG + "LegacyTextAndImageButton", "net/minecraft/client/gui/components/Button"),
             Map.entry(MIG + "LegacyCheckbox", "net/minecraft/client/gui/components/AbstractButton"),
+            // 1.19.2 (forward stage C): GuiComponent, which 1.19.3 to 1.20 removed, and Button.OnTooltip; nothing above them has call rules
+            Map.entry("org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyGuiComponent", "java/lang/Object"),
+            Map.entry("org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyButtonOnTooltip", "java/lang/Object"),
             // the layer's own class hierarchy: a mod method that merges two of these at a branch target (a tree grower or its mega variant) needs their common
             // super class for the frame; without it the frame said Object and the JVM rejected the next call (VerifyError, Productive Trees). Kept complete
             // by StandInSupers1201Test: every rename target with a super class other than Object or Enum has its entry
@@ -268,10 +276,7 @@ public final class Mc1201Hierarchy {
             Map.entry(MIG + "LegacySimpleCriterionTrigger", "net/minecraft/advancements/critereon/SimpleCriterionTrigger"),
             Map.entry(MIG + "LegacyLootPoolSingletonSerializer", MIG + "LegacyLootEntrySerializer"),
             Map.entry(MIG + "BlueprintCompat$EmptyTrigger", MIG + "LegacySimpleCriterionTrigger"),
-            Map.entry(MIG + "BlueprintCompat$EmptyTrigger$Instance", MIG + "LegacyCriterionInstance"),
-            // 1.19.2 (forward stage C): GuiComponent, which 1.19.3 to 1.20 removed, and Button.OnTooltip; nothing above them has call rules
-            Map.entry("org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyGuiComponent", "java/lang/Object"),
-            Map.entry("org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyButtonOnTooltip", "java/lang/Object"));
+            Map.entry(MIG + "BlueprintCompat$EmptyTrigger$Instance", MIG + "LegacyCriterionInstance"));
 
     /** The super type a stand-in class of the layer is known by here, or null (the completeness test reads it). */
     public static String standInSuper(String name) {

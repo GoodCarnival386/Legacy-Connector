@@ -864,10 +864,10 @@ public final class ForgeApi1201 {
         }
         var entry = new EarlyHolder1201.Entry<Object>(() -> {
             Object value;
-            String[] outerSupplying = SUPPLYING.get();
-            SUPPLYING.set(new String[] {register.getRegistryKey().location().toString(), id.toString()});
             java.util.List<Object> outer = org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.begin();
             boolean failed = true;
+            String[] outerSupplying = SUPPLYING.get();
+            SUPPLYING.set(new String[] {register.getRegistryKey().location().toString(), id.toString()});
             try {
                 value = supplier.get();
                 if (value == null) throw new NullPointerException("The supplier of " + register.getRegistryKey().location() + " entry '" + name + "' returned null");
@@ -877,11 +877,18 @@ public final class ForgeApi1201 {
                 outer = null;
                 value = standIn(register.getRegistryKey(), register.getNamespace() + ":" + name, ex);
             } finally {
-                SUPPLYING.set(outerSupplying);
                 if (!failed) org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.end(outer, false);
+                SUPPLYING.set(outerSupplying);
             }
             if (value instanceof String texture && register.getRegistryKey().equals(net.minecraft.core.registries.Registries.DECORATED_POT_PATTERN)) return legacyCodecValue(register.getRegistryKey(), texture);
-            return value instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> m ? m.codec() : unregistered(register.getRegistryKey().location(), value);
+            // a Forge 1.18.2 loot modifier serializer registered through a DeferredRegister: its map codec, as on the registry event path
+            if (register.getRegistryKey().equals(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS)) {
+                value = org.kylepitcock.legacyconnector.v1_18_2.loot.Loot1182.registryValue(value);
+            }
+            // a host registry of map codecs (1.20.1 held codecs) takes the map codec; a registry a translated mod made for its own codecs keeps the
+            // codec it registered, which the mod's codecs look up by identity (registry.byNameCodec() of a dispatch codec)
+            return value instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> m && !ownRegistryOfTranslatedMod(register.getRegistryKey())
+                    ? m.codec() : unregistered(register.getRegistryKey().location(), value);
         });
         DeferredHolder holder = register.register(name, entry);
         return holder.getClass() == DeferredHolder.class ? new EarlyHolder1201(holder.getKey(), entry) : holder;
@@ -955,6 +962,17 @@ public final class ForgeApi1201 {
         }
     }
 
+    /** A registry made by a translated legacy mod (its namespace is that mod's id): it holds what the mod registers, unchanged. */
+    static boolean ownRegistryOfTranslatedMod(net.minecraft.resources.ResourceKey<?> registryKey) {
+        String ns = registryKey.location().getNamespace();
+        if (ns.equals("minecraft") || ns.equals("neoforge")) return false;
+        try {
+            return org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(ns);
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
     /** True for the host registries whose entries became map codecs (a 1.20.1 mod registers a plain codec there). */
     private static boolean mapCodecRegistry(net.minecraft.resources.ResourceKey<?> key) {
         return key.equals(net.minecraft.core.registries.Registries.BIOME_SOURCE)
@@ -1014,7 +1032,34 @@ public final class ForgeApi1201 {
         }
         org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn("A mod overrides the vanilla entry {} of {} with {}; NeoForge has no registry overrides, the vanilla entry stays",
                 id, registry.key().location(), value.getClass().getName());
+        if (registry.get(id) instanceof net.minecraft.world.level.block.Block vanilla) returnStates(vanilla, value);
         return true;
+    }
+
+    /**
+     * A replacement block may have taken over the vanilla block's states before registering (Placebo's {@code overrideStates}: the states and their
+     * definition name the replacement as their owner, so that the overriding registry entry and the placed states agree). With the override refused,
+     * the states go back to the vanilla block: otherwise every placed vanilla state answers an unregistered block (block entity checks fail, chunk
+     * generation stops on "Invalid block entity").
+     */
+    private static void returnStates(net.minecraft.world.level.block.Block vanilla, Object replacement) {
+        var definition = vanilla.getStateDefinition();
+        if (definition.getOwner() != replacement && vanilla.defaultBlockState().getBlock() != replacement) return;
+        try {
+            java.lang.reflect.Field definitionOwner = net.neoforged.fml.util.ObfuscationReflectionHelper.findField(
+                    net.minecraft.world.level.block.state.StateDefinition.class, "owner");
+            java.lang.reflect.Field stateOwner = net.neoforged.fml.util.ObfuscationReflectionHelper.findField(
+                    net.minecraft.world.level.block.state.StateHolder.class, "owner");
+            if (definitionOwner.get(definition) == replacement) definitionOwner.set(definition, vanilla);
+            for (net.minecraft.world.level.block.state.BlockState state : definition.getPossibleStates()) {
+                if (stateOwner.get(state) == replacement) stateOwner.set(state, vanilla);
+            }
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").info("The states of {} went back to the vanilla block from {}",
+                    net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(vanilla), replacement.getClass().getName());
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn("Could not give the states of {} back to the vanilla block: {}",
+                    net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(vanilla), e.toString());
+        }
     }
 
     /** RegisterEvent also accepts legacy codecs for host registries whose entries became map codecs. */
@@ -1084,6 +1129,22 @@ public final class ForgeApi1201 {
         busAddGenericListener(bus, filter, priority, receiveCancelled, null, handler);
     }
 
+    /** The forms above with the handler's event class, read by the loader from the handler lambda ({@code GenericListenerType1201}). */
+    public static <T extends net.neoforged.bus.api.Event> void busAddGenericListener(net.neoforged.bus.api.IEventBus bus, Class<?> filter, Consumer<T> handler,
+            Class<T> eventClass) {
+        busAddGenericListener(bus, filter, net.neoforged.bus.api.EventPriority.NORMAL, false, eventClass, handler);
+    }
+
+    public static <T extends net.neoforged.bus.api.Event> void busAddGenericListener(net.neoforged.bus.api.IEventBus bus, Class<?> filter,
+            net.neoforged.bus.api.EventPriority priority, Consumer<T> handler, Class<T> eventClass) {
+        busAddGenericListener(bus, filter, priority, false, eventClass, handler);
+    }
+
+    public static <T extends net.neoforged.bus.api.Event> void busAddGenericListener(net.neoforged.bus.api.IEventBus bus, Class<?> filter,
+            net.neoforged.bus.api.EventPriority priority, boolean receiveCancelled, Consumer<T> handler, Class<T> eventClass) {
+        busAddGenericListener(bus, filter, priority, receiveCancelled, eventClass, handler);
+    }
+
     /**
      * The event class a generic listener given without one takes, read from the handler as NeoForge's bus reads it (typetools): a library's own
      * {@code GenericEvent} subclass (a registry event), or the capability attach event when the handler does not say.
@@ -1107,8 +1168,10 @@ public final class ForgeApi1201 {
         // an event the game never posts (Forge 40's missing mappings, listened to on either bus): nothing to listen to
         if (org.kylepitcock.legacyconnector.v1_18_2.migrate.NeverPosted1182.class.isAssignableFrom(type)) return;
         bus.addListener(priority, receiveCancelled, type, (Consumer) (Object event) -> {
-            if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent<?> attach && !filter.isInstance(attach.getObject())) return;
-            if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.IGenericEvent<?> generic && generic.getGenericType() != filter) return;
+            // the attach event is generic too, but its type is the object's own class: filtered by the object, as Forge's type hierarchy did
+            if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent<?> attach) {
+                if (!filter.isInstance(attach.getObject())) return;
+            } else if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.IGenericEvent<?> generic && generic.getGenericType() != filter) return;
             handler.accept((T) event);
         });
     }
@@ -1120,6 +1183,8 @@ public final class ForgeApi1201 {
      */
     public static boolean genericMismatch(Object event, String typeName) {
         if (!(event instanceof legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.IGenericEvent<?> generic)) return false;
+        // the attach event's type is the object's own class, not the declared one: its handlers have their own guard (AttachGuards1201)
+        if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent<?>) return false;
         return !(generic.getGenericType() instanceof Class<?> c && c.getName().equals(typeName));
     }
 

@@ -79,13 +79,13 @@ public final class BuiltinRegistries1192 {
         return standIn(key);
     }
 
-    /** {@code BuiltinRegistries.ACCESS}. */
+    /** {@code BuiltinRegistries.ACCESS} (and {@code RegistryAccess.BUILTIN}'s value): a {@link RegistryAccess.Frozen}, as 1.19.2's was. */
     public static RegistryAccess access() {
         RegistryAccess a = access;
         if (a == null) {
             synchronized (BuiltinRegistries1192.class) {
                 if (access == null) {
-                    access = (RegistryAccess) Proxy.newProxyInstance(RegistryAccess.class.getClassLoader(), new Class<?>[] {RegistryAccess.class}, new AccessHandler());
+                    access = (RegistryAccess) Proxy.newProxyInstance(RegistryAccess.class.getClassLoader(), new Class<?>[] {RegistryAccess.Frozen.class}, new AccessHandler());
                 }
                 a = access;
             }
@@ -112,8 +112,12 @@ public final class BuiltinRegistries1192 {
             } catch (IllegalStateException e) {
                 if (!String.valueOf(e.getMessage()).contains("frozen")) throw e;
                 // Forge's registries were open while mods constructed; NeoForge's are frozen until their RegisterEvent: the entry goes in there, and the
-                // holder binds when it does
-                legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistryWrapper.defer(registry.key(), key.location(), value);
+                // holder binds when it does. After that event (EvilCraft registers its structure piece type once its structure type is registered,
+                // after the piece registry's event) waiting would leave the entry unbound for good, so the registry takes it now
+                if (!legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistryWrapper.deferIfPending(registry.key(), key.location(), value)) {
+                    org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.registerLate(registry, key.location(), value);
+                    return registry.getHolderOrThrow(key);
+                }
                 return net.neoforged.neoforge.registries.DeferredHolder.create((ResourceKey) registry.key(), key.location());
             }
         }
@@ -134,6 +138,26 @@ public final class BuiltinRegistries1192 {
     @SuppressWarnings("unchecked")
     private static <T> MappedRegistry<T> local(ResourceKey<? extends Registry<?>> key) {
         return (MappedRegistry<T>) ((StandInHandler) Proxy.getInvocationHandler(standIn(key))).local;
+    }
+
+    /**
+     * 1.19.2's built-in world generation registries, each with its stand-in. Forge 1.19.2 posted a {@code RegisterEvent} for each of them
+     * ({@code ForgeRegistries.BIOMES} among them); NeoForge 1.21.1 posts none, since they are data now.
+     */
+    /** The ids mods registered in code into the stand-in of {@code key} so far (diagnostics). */
+    public static java.util.Set<ResourceLocation> registeredIds(ResourceKey<? extends Registry<?>> key) {
+        return new java.util.TreeSet<>(local(key).keySet());
+    }
+
+    public static Map<ResourceKey<? extends Registry<?>>, Registry<?>> standIns() {
+        Map<ResourceKey<? extends Registry<?>>, Registry<?>> all = new java.util.LinkedHashMap<>();
+        for (ResourceKey<? extends Registry<?>> key : KEYS.values()) all.put(key, standIn(key));
+        return all;
+    }
+
+    /** Whether {@code registry} is the stand-in of one of 1.19.2's built-in world generation registries. */
+    public static boolean isStandIn(Registry<?> registry) {
+        return registry != null && STAND_INS.get(registry.key()) == registry;
     }
 
     /** Whether {@code key} is one of 1.19.2's built-in world generation registries (a stand-in exists for it). */
@@ -210,6 +234,7 @@ public final class BuiltinRegistries1192 {
     static RegistryAccess worldAccess() {
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server != null) return server.registryAccess();
+        if (net.neoforged.fml.loading.FMLEnvironment.dist == null || !net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return null;
         return ClientAccess.get();
     }
 
@@ -305,6 +330,9 @@ public final class BuiltinRegistries1192 {
                     break;
                 case "toString":
                     if (method.getParameterCount() == 0) return "LegacyBuiltinRegistryAccess";
+                    break;
+                case "freeze":
+                    if (method.getParameterCount() == 0) return proxy;   // already frozen: stays the proxy, which follows the world
                     break;
                 default:
                     break;
@@ -444,6 +472,12 @@ public final class BuiltinRegistries1192 {
 
     private static final java.util.Map<ResourceKey<?>, Registry<?>> LATE = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** For a diagnostic: ", late copy with N entries" when a registry of this name was made late, else "". */
+    static String lateSize(net.minecraft.resources.ResourceLocation name) {
+        Registry<?> late = LATE.get(ResourceKey.createRegistryKey(name));
+        return late == null ? "" : ", late copy with " + late.size() + " entries";
+    }
+
     /**
      * A registry a 1.19.2 mod makes in code after {@code NewRegistryEvent} (Botania's brews, made on first use inside its RegisterEvent handler; 1.19.2 let a
      * mod add a built-in registry until the game froze them): it stays the mod's own registry, which the mod fills and reads as on 1.19.2, but it is not in
@@ -478,12 +512,27 @@ public final class BuiltinRegistries1192 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static <T> Holder<T> reference(ResourceKey<T> key) {
         if (key == null) return null;
+        // read while a world runs (a feature placing, ProcessorLists.EMPTY.value()): the world's bound holder, not a stand-alone one that never gets a value
+        RegistryAccess world = worldAccess();
+        if (world != null) {
+            Optional<? extends Holder<T>> bound = world.lookup((ResourceKey) ResourceKey.createRegistryKey(key.registry()))
+                    .flatMap(lookup -> ((net.minecraft.core.HolderLookup.RegistryLookup<T>) lookup).get(key));
+            if (bound.isPresent()) return bound.get();
+        }
         return (Holder<T>) referenceLookup((ResourceKey) ResourceKey.createRegistryKey(key.registry())).getOrThrow((ResourceKey) key);
     }
 
-    /** A tag of a built-in world generation registry as a holder set made in code (biomes of a structure), written as {@code #tag} when it becomes data. */
+    /**
+     * A tag as a holder set made in code (biomes of a structure, a carver's replaceable blocks), written as {@code #tag} when it becomes data. Its owner
+     * must be the one {@link #dataOps} writes that registry with: the stand-in's for 1.19.2's built-in world generation registries, the game registry's
+     * own for any other (blocks): a set of another owner is "not valid in current registry set" and the object holding it is lost.
+     */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static <T> HolderSet<T> tag(ResourceKey<? extends Registry<T>> registry, net.minecraft.tags.TagKey<T> tag) {
+        if (!KEYS.containsValue(registry)) {
+            Registry<T> builtIn = (Registry<T>) BuiltInRegistries.REGISTRY.get((ResourceKey) registry);
+            if (builtIn != null) return builtIn.getOrCreateTag(tag);
+        }
         return (HolderSet<T>) referenceLookup((ResourceKey) registry).getOrThrow(tag);
     }
 }

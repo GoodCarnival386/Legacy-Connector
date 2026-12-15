@@ -50,7 +50,9 @@ public abstract class RegistryDataLoaderContainmentMixin {
                                                                                          List<RegistryDataLoader.RegistryData<?>> data, Operation<RegistryAccess.Frozen> original) {
         for (int attempt = 0; ; attempt++) {
             try {
-                return original.call(rm, access, data);
+                RegistryAccess.Frozen loaded = original.call(rm, access, data);
+                DataContainment1201.countUnresolvedOptionalTagEntries(rm, loaded, data);
+                return loaded;
             } catch (IllegalStateException e) {
                 if (attempt >= 5 || !DataContainment1201.prepareRetry(rm, data)) throw e;
             }

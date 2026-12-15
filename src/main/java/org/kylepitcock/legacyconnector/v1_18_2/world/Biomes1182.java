@@ -3,6 +3,7 @@ package org.kylepitcock.legacyconnector.v1_18_2.world;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.MapCodec;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -16,6 +17,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.levelgen.GenerationStep;
+import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.world.BiomeModifier;
 import net.neoforged.neoforge.common.world.ModifiableBiomeInfo;
@@ -50,11 +53,37 @@ public final class Biomes1182 {
             } catch (RuntimeException | LinkageError e) {
                 LOG.warn("1.18.2 BiomeLoadingEvent for {} failed: {}", key.get().location(), e.toString());
             }
+            internDirectFeatures(builder.getGenerationSettings());
         }
 
         @Override
         public MapCodec<? extends BiomeModifier> codec() {
             return CODEC;
+        }
+    }
+
+    /** One instance per placed feature value: see {@link #internDirectFeatures}. */
+    private static final Map<PlacedFeature, Holder<PlacedFeature>> DIRECT_FEATURES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Legacy mods add their features to each biome as values (a direct holder made per biome by the same code), so biomes hold equal but
+     * distinct {@link PlacedFeature} records. The generator's feature index keeps one of a set of equal features ({@code FeatureSorter}), while
+     * chunk decoration looks the biome's own instance up by identity: it is missing ("Index -1 out of bounds") and the chunk fails. Every
+     * biome gets the same instance of an equal feature, as registered features are shared by reference.
+     */
+    static void internDirectFeatures(net.neoforged.neoforge.common.world.BiomeGenerationSettingsBuilder generation) {
+        for (GenerationStep.Decoration step : GenerationStep.Decoration.values()) {
+            List<Holder<PlacedFeature>> features = generation.getFeatures(step);
+            for (int i = 0; i < features.size(); i++) {
+                Holder<PlacedFeature> feature = features.get(i);
+                if (feature.kind() != Holder.Kind.DIRECT) continue;
+                try {
+                    Holder<PlacedFeature> shared = DIRECT_FEATURES.computeIfAbsent(feature.value(), v -> feature);
+                    if (shared != feature) features.set(i, shared);
+                } catch (RuntimeException e) {
+                    // a configuration whose equals/hashCode fails keeps its own instance
+                }
+            }
         }
     }
 

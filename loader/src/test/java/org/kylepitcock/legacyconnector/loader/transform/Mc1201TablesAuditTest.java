@@ -248,6 +248,31 @@ class Mc1201TablesAuditTest {
      * stand-in-supers.tsv names every top-level stand-in class mc-classes.tsv renames a 1.20.1 class to, with the super class its source declares
      * (frame merges of two mod classes extending different stand-ins need the stand-ins' own chain).
      */
+    /**
+     * A class is renamed by one row per stage table. The loader keeps the last row it reads, whatever its provenance, so a hand row followed by a
+     * generated row of the same class lost to it (version_index.py emit drops such generated rows; a hand edit must too).
+     */
+    @Test
+    void noClassIsRenamedTwiceInOneTable() throws java.io.IOException {
+        List<String> bad = new ArrayList<>();
+        Path forward = Path.of("src", "main", "resources", "legacyconnector", "forward");
+        try (var stages = Files.list(forward)) {
+            for (Path stage : stages.filter(Files::isDirectory).sorted().toList()) {
+                try (var tables = Files.list(stage)) {
+                    for (Path table : tables.filter(t -> t.getFileName().toString().endsWith("-classes.tsv")).sorted().toList()) {
+                        Set<String> seen = new java.util.HashSet<>();
+                        for (String line : Files.readAllLines(table)) {
+                            if (line.isBlank() || line.startsWith("#")) continue;
+                            String old = line.split("\t", 2)[0];
+                            if (!seen.add(old)) bad.add(forward.relativize(table) + ": " + old);
+                        }
+                    }
+                }
+            }
+        }
+        assertTrue(bad.isEmpty(), "classes renamed by two rows of one table (the later row wins in the loader):\n" + String.join("\n", bad));
+    }
+
     @Test
     void standInSupersMatchTheSources() throws java.io.IOException {
         List<String> bad = standInRowsWrong("1.20.1", List.of("mc-classes.tsv"), "org/kylepitcock/legacyconnector/v1_20_1/migrate/");

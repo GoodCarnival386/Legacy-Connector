@@ -147,4 +147,5 @@ public class PlayMessages$SpawnEntity {
     public FriendlyByteBuf getAdditionalData() {
         return additionalData;
     }
+
 }

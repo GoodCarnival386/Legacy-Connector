@@ -11,3 +11,10 @@ net/minecraftforge/client/extensions/IForgeBakedModel	getParticleTexture(Lnet/mi
 net/minecraftforge/client/model/BakedItemModel$BakedGuiItemModel	getParticleTexture(Lnet/minecraftforge/client/model/data/IModelData;)Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;	getParticleIcon	gen
 net/minecraftforge/client/model/BakedModelWrapper	getParticleTexture(Lnet/minecraftforge/client/model/data/IModelData;)Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;	getParticleIcon	gen
 net/minecraftforge/server/timings/TimeTracker	TILE_ENTITY_UPDATE	BLOCK_ENTITY_UPDATE	gen
+# batch 5: LogicalSidedProvider.INSTANCE answered the same game objects as WORKQUEUE; scan data became a record
+net/minecraftforge/fml/LogicalSidedProvider	INSTANCE	WORKQUEUE	hand
+net/minecraftforge/forgespi/language/ModFileScanData$AnnotationData	getAnnotationType()Lorg/objectweb/asm/Type;	annotationType	hand
+net/minecraftforge/forgespi/language/ModFileScanData$AnnotationData	getClassType()Lorg/objectweb/asm/Type;	clazz	hand
+net/minecraftforge/forgespi/language/ModFileScanData$AnnotationData	getMemberName()Ljava/lang/String;	memberName	hand
+net/minecraftforge/forgespi/language/ModFileScanData$AnnotationData	getAnnotationData()Ljava/util/Map;	annotationData	hand
+net/minecraftforge/forgespi/language/ModFileScanData$AnnotationData	getTargetType()Ljava/lang/annotation/ElementType;	targetType	hand
