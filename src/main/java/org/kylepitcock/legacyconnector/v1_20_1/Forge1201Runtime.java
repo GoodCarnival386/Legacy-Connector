@@ -46,6 +46,21 @@ public final class Forge1201Runtime {
         org.kylepitcock.legacyconnector.v1_20_1.migrate.ArchitecturyNetCompat.install();
         modBus.addListener(Forge1201Runtime::onLoadComplete);
         modBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent e) -> LoadGuard1201.loadingDone());
+        // Forge 1.20.1's ModLoader.hasCompletedState: each native lifecycle event means the states before it are done
+        modBus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) ->
+                legacyconnector.v1_20_1.net.minecraftforge.fml.ModLoader.completed("CONFIG_LOAD"));
+        modBus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) ->
+                legacyconnector.v1_20_1.net.minecraftforge.fml.ModLoader.completed("COMMON_SETUP"));
+        modBus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.fml.event.lifecycle.FMLDedicatedServerSetupEvent e) ->
+                legacyconnector.v1_20_1.net.minecraftforge.fml.ModLoader.completed("COMMON_SETUP"));
+        modBus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.fml.event.lifecycle.InterModEnqueueEvent e) ->
+                legacyconnector.v1_20_1.net.minecraftforge.fml.ModLoader.completed("SIDED_SETUP"));
+        modBus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.fml.event.lifecycle.InterModProcessEvent e) ->
+                legacyconnector.v1_20_1.net.minecraftforge.fml.ModLoader.completed("ENQUEUE_IMC"));
+        modBus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent e) ->
+                legacyconnector.v1_20_1.net.minecraftforge.fml.ModLoader.completed("PROCESS_IMC"));
+        modBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent e) ->
+                legacyconnector.v1_20_1.net.minecraftforge.fml.ModLoader.completed("NETWORK_LOCK"));
         // Forge filled @ObjectHolder fields after each registry's event
         modBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.registries.RegisterEvent e) -> ObjectHolders1201.inject());
         // registries fire one after another for all mods: by a later registry's event the pot patterns of every mod are in
