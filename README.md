@@ -28,7 +28,7 @@
 
 ## About
 
-Legacy Connector loads mods built for **Minecraft 1.7.10, 1.12.2, 1.6.4, 1.5.2, 1.4.7, Forge 1.20.1 and Beta 1.7.3** (1.2.5 and 1.7.2 in alpha) next to
+Legacy Connector loads mods built for **Minecraft 1.7.10, 1.12.2, 1.6.4, 1.5.2, 1.4.7, Forge 1.20.1 and Beta 1.7.3** (plus 1.2.5, 1.7.2, 1.11.2, 1.16.5, 1.17.1, 1.18.2 and 1.19.2 in alpha) next to
 modern NeoForge 1.21.1 mods. Each legacy jar is translated when the game loads and runs as a normal NeoForge mod, the same way
 [Sinytra Connector](https://github.com/Sinytra/Connector) runs Fabric mods on NeoForge. The original jars are never modified.
 
@@ -91,8 +91,9 @@ Don't want a bridge? Turn it off in `config/legacyconnector.properties` with `br
 | 1.2.5 | `mods/1.2.5/` | Alpha | Small ModLoader / early Forge mods, translated to the 1.4.7 layer; the big Forge-era mods are only link-probed, so expect mods that load and then do little ([status and limits](docs/wiki/Legacy-1.2.5.md)) |
 | 1.11.2 | `mods/1.11.2/` | Alpha (started) | Translated as 1.12.2 with the 1.11.2 names, signatures and registration calls on top; offline-checked and server-tested only ([status and limits](docs/wiki/Legacy-1.11.2.md)) |
 | 1.19.2 | `mods/1.19.2/` (or `mods/`) | Alpha (started) | Forge 1.19.2 mods are renamed to 1.20.1 and then run like 1.20.1 mods. 56 of 379 ATM 8 jars pass the offline link check; creative tabs, the GUI API, loot and recipes are not translated yet. A server with seven small 1.19.2 mods starts; not played in a client ([status](docs/wiki/Legacy-1.19.2.md)) |
+| 1.18.2 | `mods/1.18.2/` (or `mods/`) | Alpha (started) | Forge 1.18.2 mods are translated stage by stage up to 1.20.1 (1.19.2), then run like 1.20.1 mods. Tested on a server with All the Mods 7 subsets (`RegistryEvent.Register`, fluids, side-by-side libraries, Architectury 4); not played in a client ([estimate](docs/wiki/Legacy-1.18.2-Estimate.md)) |
+| 1.17.1 | `mods/1.17.1/` (or `mods/`) | Alpha (started) | Forge 1.17.1 mods are translated stage by stage up to 1.20.1 (1.18.2, 1.19.2), then run like 1.20.1 mods. Offline link-checked on 268 jars; not started on a server or played in a client |
 | 1.16.5 | `mods/1.16.5/` (or `mods/`) | Alpha (started) | Forge 1.16.5 mods get Mojang names and are translated stage by stage up to 1.20.1 (1.17.1, 1.18.2, 1.19.2), then run like 1.20.1 mods. 61 of 349 ATM 6 jars pass the offline link check; not started on a server yet, not played in a client ([status](docs/wiki/Legacy-1.16.5.md)) |
-| 1.18.2 | | Planned | Built on top of the 1.20.1 pipeline ([plan](docs/wiki/Legacy-1.16-1.19-Plan.md)) |
 
 Planned in this order, one at a time (maintainer, 2026-12-13): 1.11.2 (started, alpha), then 1.10.2, 1.9.4 and 1.8.9. Not planned: the Alpha/early-Beta jar-mod era.
 
@@ -121,7 +122,7 @@ More detail:
    ```
    mods/
      legacyconnector-<version>.jar
-     1.7.10/   1.12.2/   1.6.4/   1.5.2/   1.4.7/   1.20.1/   1.19.2/   b1.7.3/   1.2.5/   1.7.2/   1.11.2/
+     1.7.10/   1.12.2/   1.6.4/   1.5.2/   1.4.7/   1.20.1/   1.19.2/   1.18.2/   1.17.1/   1.16.5/   b1.7.3/   1.2.5/   1.7.2/   1.11.2/
    ```
 
    Jars you drop into `mods/` itself are moved there on launch (`legacy.autoSortMods=false` turns that off).
@@ -143,7 +144,7 @@ Settings are in `config/legacyconnector.properties`. The file is written with de
 | --- | --- | --- |
 | `mods.skip` | empty | Legacy mod ids to leave out entirely |
 | `bridges.<name>.enabled` | `true` | `false` loads the legacy library (`baubles`, `waila`, `theoneprobe1122`, `nei`, `cofhEnergy`, `patchouli`, `mixinbooter`, `crafttweaker1122`, `avaritia1122`, `betterquesting`, `betterquesting1122`, `hqm`, `gtnhmixins`, `minetweaker1710`, `thaumcraft1710`, `tconstruct1710`, `tconstruct1122`, `forestry`) instead of its modern replacement |
-| `versions.minecraft125`, `versions.minecraft172`, `versions.minecraft1112`, `versions.minecraft1192`, `versions.minecraft1165`, `experimental.forge1201` | `true` | Turn 1.2.5, 1.7.2, 1.11.2, 1.19.2, 1.16.5 or Forge 1.20.1 support off |
+| `versions.minecraft125`, `versions.minecraft172`, `versions.minecraft1112`, `versions.minecraft1192`, `versions.minecraft1182`, `versions.minecraft1171`, `versions.minecraft1165`, `experimental.forge1201` | `true` | Turn 1.2.5, 1.7.2, 1.11.2, 1.19.2, 1.18.2, 1.17.1, 1.16.5 or Forge 1.20.1 support off |
 | `deepLayer.enabled` | `true` | Spread legacy ores down to the modern world bottom (same total per chunk as the original mod) |
 | `legacyBiomeFrequency` | `1.0` | How much overworld land legacy biomes take (`0` = none in new chunks) |
 | `worldgen.modernDimensionTerrain` | `false` | `eligible`: 1.7.10 mod dimensions built on the standard height noise get modern terrain, blended smoothly across biome borders; `true`: every mod dimension (map-driven ones lose their shape); `false`: none ([details](docs/wiki/Mod-Dimensions.md#modern-terrain-for-mod-dimensions)) |
