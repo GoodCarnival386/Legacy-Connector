@@ -991,11 +991,7 @@ net/minecraft/world/item/crafting/ShapedRecipe	assemble	(Lnet/minecraft/world/in
 net/minecraft/world/item/crafting/ShapelessRecipe	assemble	(Lnet/minecraft/world/inventory/CraftingContainer;)Lnet/minecraft/world/item/ItemStack;	Recipes1192	assemble	(Lnet/minecraft/world/item/crafting/Recipe;Lnet/minecraft/world/Container;)Lnet/minecraft/world/item/ItemStack;
 net/minecraft/world/item/crafting/ShapelessRecipe	assemble	(Lnet/minecraft/world/inventory/CraftingContainer;)Lnet/minecraft/world/item/ItemStack;@special	=args	RoundCompat.craftInput@0,org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192.providerFor@0	(Lnet/minecraft/world/item/crafting/CraftingInput;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/world/item/ItemStack;
 net/minecraft/world/item/crafting/CustomRecipe	<init>	(Lnet/minecraft/resources/ResourceLocation;)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192.craftingCategory@0	(Lnet/minecraft/world/item/crafting/CraftingBookCategory;)V
-<<<<<<< HEAD
-# the vanilla special recipes took the id too (a mod's subclass calls their constructor)
-=======
 # the same for the game's own special recipes, which mods extend (super(id) of a RepairItemRecipe subclass)
->>>>>>> maxgamer134/claude/mc1165-data-loaders-5d04c9
 net/minecraft/world/item/crafting/ArmorDyeRecipe	<init>	(Lnet/minecraft/resources/ResourceLocation;)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192.craftingCategory@0	(Lnet/minecraft/world/item/crafting/CraftingBookCategory;)V
 net/minecraft/world/item/crafting/BannerDuplicateRecipe	<init>	(Lnet/minecraft/resources/ResourceLocation;)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192.craftingCategory@0	(Lnet/minecraft/world/item/crafting/CraftingBookCategory;)V
 net/minecraft/world/item/crafting/BookCloningRecipe	<init>	(Lnet/minecraft/resources/ResourceLocation;)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192.craftingCategory@0	(Lnet/minecraft/world/item/crafting/CraftingBookCategory;)V
