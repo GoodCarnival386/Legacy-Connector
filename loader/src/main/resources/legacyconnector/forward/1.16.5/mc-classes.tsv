@@ -12,7 +12,6 @@ net/minecraft/client/gui/screens/achievement/StatsScreen$ItemStatisticsList$Item
 net/minecraft/client/gui/screens/worldselection/EditGameRulesScreen$BooleanRuleEntry$1	net/minecraft/client/gui/screens/worldselection/EditGameRulesScreen$CategoryRuleEntry$1	gen
 net/minecraft/client/multiplayer/ServerAddress	net/minecraft/client/multiplayer/resolver/ServerAddress	gen
 net/minecraft/client/particle/DustParticle$1	net/minecraft/client/particle/DustParticleBase	gen
-net/minecraft/client/renderer/RenderStateShard$AlphaStateShard	net/minecraft/client/renderer/RenderStateShard$ShaderStateShard	gen
 net/minecraft/server/network/TextFilterClient$1	net/minecraft/server/network/TextFilter$1	gen
 net/minecraft/util/IntRange	net/minecraft/world/level/storage/loot/IntRange	gen
 net/minecraft/util/UniformInt	net/minecraft/util/valueproviders/UniformInt	gen
@@ -25,7 +24,6 @@ net/minecraft/world/level/block/TwistingVines	net/minecraft/world/level/block/Tw
 net/minecraft/world/level/block/TwistingVinesPlant	net/minecraft/world/level/block/TwistingVinesPlantBlock	gen
 net/minecraft/world/level/block/WeepingVines	net/minecraft/world/level/block/WeepingVinesBlock	gen
 net/minecraft/world/level/block/WeepingVinesPlant	net/minecraft/world/level/block/WeepingVinesPlantBlock	gen
-net/minecraft/world/level/block/entity/TickableBlockEntity	net/minecraft/world/level/block/entity/TickingBlockEntity	gen
 net/minecraft/world/level/storage/loot/BinomialDistributionGenerator	net/minecraft/world/level/storage/loot/providers/number/BinomialDistributionGenerator	gen
 net/minecraft/world/level/storage/loot/BinomialDistributionGenerator$Serializer	net/minecraft/world/level/storage/loot/providers/number/BinomialDistributionGenerator$Serializer	gen
 net/minecraft/world/level/storage/loot/GsonAdapterFactory$DefaultSerializer	net/minecraft/world/level/storage/loot/GsonAdapterFactory$InlineSerializer	gen
