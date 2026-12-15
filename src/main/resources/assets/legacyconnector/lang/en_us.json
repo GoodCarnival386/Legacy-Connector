@@ -8,6 +8,8 @@
   "legacyconnector.spawn_egg": "%s Spawn Egg",
   "config.jade.plugin_legacyconnector.legacy_waila_blocks": "Legacy mod blocks (Waila)",
   "config.jade.plugin_legacyconnector.legacy_waila_entities": "Legacy mod entities (Waila)",
+  "config.jade.plugin_legacyconnector.legacy_waila_blocks_1122": "Legacy 1.12.2 mod blocks (Waila)",
+  "config.jade.plugin_legacyconnector.legacy_waila_entities_1122": "Legacy 1.12.2 mod entities (Waila)",
   "fml.menu.mods": "Mods",
   "fml.menu.modoptions": "Mod Options...",
   "fml.button.continue": "Continue",

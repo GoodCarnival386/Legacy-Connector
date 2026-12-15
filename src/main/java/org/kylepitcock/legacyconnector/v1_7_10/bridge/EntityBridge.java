@@ -257,6 +257,7 @@ public final class EntityBridge {
             var same = sl.getEntity(entity.mcc$entity.getUUID());
             if (same != null && same != entity.mcc$entity && !same.isRemoved()) entity.mcc$entity.setUUID(java.util.UUID.randomUUID());
         }
+        org.kylepitcock.legacyconnector.core.worldgen.GenerationTraders.deferTrades(target, entity.mcc$entity);
         boolean added = target.addFreshEntity(entity.mcc$entity);
         if (added && target instanceof net.minecraft.world.level.WorldGenLevel region && !(target instanceof ServerLevel)) {
             DeferredGenWrites.entityAdded(region, entity.mcc$entity);

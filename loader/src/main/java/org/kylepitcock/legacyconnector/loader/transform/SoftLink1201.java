@@ -56,6 +56,8 @@ public final class SoftLink1201 implements Opcodes {
         final Set<String> missingClasses = new TreeSet<>();
         final Set<String> missingMethods = new TreeSet<>();
         final Set<String> missingFields = new TreeSet<>();
+        /** Calls and field accesses reconnected to the member that took their place ({@link CallAdapter1201}): symbol, new descriptor, what changed. */
+        final Set<String> adapted = new TreeSet<>();
         int sites;
         /** The subset of the symbols above that a mixin class's handler bodies refer to (kind and symbol as in {@link #symbolList()}). */
         final Set<String> mixinSymbols = new TreeSet<>();
@@ -70,6 +72,7 @@ public final class SoftLink1201 implements Opcodes {
             for (String c : missingClasses) out.add("Soft link: class " + c.replace('/', '.') + " does not exist in 1.21.1; stand-in throws when used");
             for (String m : missingMethods) out.add("Soft link: method " + m.replace('/', '.') + " does not exist in 1.21.1; stand-in returns the receiver (fluent), does nothing (void), answers an empty/zero default (pure query) or throws a named SoftLinkException when called (see Soft link policy)");
             for (String f : missingFields) out.add("Soft link: field " + f.replace('/', '.') + " does not exist in 1.21.1; reads give the default value");
+            for (String a : adapted) out.add("Reconnected: " + a.replace('/', '.'));
             return out;
         }
 
@@ -109,10 +112,43 @@ public final class SoftLink1201 implements Opcodes {
         return false;
     }
 
-    /** A class of the 1.21.1 namespaces that exists neither in the mod nor in Minecraft/NeoForge. */
+    /**
+     * A class of the 1.21.1 namespaces that exists neither in the mod nor in Minecraft/NeoForge, or a class in the packages of an installed native library
+     * that its native build does not have (an add-on written against the library's 1.20.1 API, whose 1.20.1 build is left out for the native one), and that
+     * no other translated jar of the set declares.
+     */
     private boolean missingClass(String name) {
         if (name == null || name.startsWith("[")) return false;
-        return hostName(name) && !mod.containsKey(name) && !McMembers1201.hasClass(name);
+        if (mod.containsKey(name)) return unloadable(name);
+        if (hostName(name)) return !McMembers1201.hasClass(name);
+        if (name.startsWith("java/") || name.startsWith("javax/") || mod.containsKey(name) || hierarchy.knows(name)) return false;
+        return Boolean.FALSE.equals(NativeClasses1201.presence(name));
+    }
+
+    private final Map<String, Boolean> unloadable = new HashMap<>();
+
+    /**
+     * A class of the jar that cannot be loaded because of what it extends: its superclass is missing, is an interface in the native build (Refined Storage
+     * 2 made {@code NetworkNode} an interface; a 1.20.1 add-on's node class extends it: IncompatibleClassChangeError), or is such a class of the jar
+     * itself. It counts as missing for the soft link: its uses in the other classes get stand-ins and the member types naming it are written as
+     * {@code Object}, so reflection over those classes (FML's automatic subscribers) does not try to load it.
+     */
+    private boolean unloadable(String name) {
+        Boolean known = unloadable.get(name);
+        if (known != null) return known;
+        unloadable.put(name, Boolean.FALSE); // a cycle is not a reason
+        ClassNode n = mod.get(name);
+        boolean r = false;
+        if (n != null && n.superName != null && (n.access & ACC_INTERFACE) == 0) {
+            String sup = n.superName;
+            if (mod.containsKey(sup)) r = unloadable(sup);
+            else if (!hierarchy.knows(sup) && !sup.startsWith("java/")) {
+                NativeClasses1201.Info info = hostName(sup) ? null : NativeClasses1201.info(sup);
+                r = missingClass(sup) || (info != null && info.isInterface());
+            }
+        }
+        unloadable.put(name, r);
+        return r;
     }
 
     private boolean missingType(Type t) {
@@ -134,6 +170,7 @@ public final class SoftLink1201 implements Opcodes {
         if (owner == null) return Res.UNKNOWN;
         if (owner.equals("java/lang/Object")) return method && OBJECT_METHODS.contains(key) ? Res.FOUND : Res.MISSING;
         if (!seen.add(owner)) return Res.MISSING;
+        if (owner.startsWith("java/") || owner.startsWith("javax/")) return resolveJdk(owner, key, method);
         ClassNode n = mod.get(owner);
         if (n != null) {
             if (method) {
@@ -143,7 +180,7 @@ public final class SoftLink1201 implements Opcodes {
             }
         } else {
             McMembers1201.Members mm = McMembers1201.get(owner);
-            if (mm == null) return Res.UNKNOWN;
+            if (mm == null) return method ? resolveNative(owner, key, seen) : resolveNativeField(owner, key, seen);
             if ((method ? mm.methods() : mm.fields()).contains(key)) return Res.FOUND;
         }
         Res result = Res.MISSING;
@@ -155,13 +192,165 @@ public final class SoftLink1201 implements Opcodes {
         return result;
     }
 
+    /**
+     * A method of a class of an installed native library: declared there, or by a supertype. Supertypes the native jars do not hold are asked like any other
+     * owner (Minecraft's through its index); a JDK supertype other than {@code Object}, or anything unknown, makes the answer UNKNOWN. Fields are not judged
+     * (the native index keeps methods only).
+     */
+    private Res resolveNative(String owner, String key, Set<String> seen) {
+        NativeClasses1201.Info info = NativeClasses1201.info(owner);
+        if (info == null) return Res.UNKNOWN;
+        if (info.methods().contains(key)) return Res.FOUND;
+        Res result = Res.MISSING;
+        for (String s : info.supers()) {
+            // a JDK supertype (Comparable, Iterable...) is judged by the JDK's own class (resolveJdk)
+            Res r = resolve(s, key, true, seen);
+            if (r == Res.FOUND) return Res.FOUND;
+            if (r == Res.UNKNOWN) result = Res.UNKNOWN;
+        }
+        return result;
+    }
+
+    /**
+     * A member of a JDK class (a supertype of a mod or native library class: {@code Comparable}, {@code Iterable}): the JDK of this launch answers, through
+     * the platform class loader, the class and every supertype included. UNKNOWN only when the class cannot be read there.
+     */
+    private static Res resolveJdk(String owner, String key, boolean method) {
+        Class<?> c;
+        try {
+            c = Class.forName(owner.replace('/', '.'), false, ClassLoader.getPlatformClassLoader());
+        } catch (ClassNotFoundException | LinkageError e) {
+            return Res.UNKNOWN;
+        }
+        Deque<Class<?>> todo = new ArrayDeque<>(List.of(c));
+        Set<Class<?>> seen = new HashSet<>();
+        while (!todo.isEmpty()) {
+            Class<?> k = todo.poll();
+            if (!seen.add(k)) continue;
+            try {
+                if (method) {
+                    for (java.lang.reflect.Method m : k.getDeclaredMethods()) {
+                        if (java.lang.reflect.Modifier.isPrivate(m.getModifiers())) continue;
+                        if ((m.getName() + Type.getMethodDescriptor(m)).equals(key)) return Res.FOUND;
+                    }
+                } else {
+                    for (java.lang.reflect.Field f : k.getDeclaredFields()) {
+                        if (java.lang.reflect.Modifier.isPrivate(f.getModifiers())) continue;
+                        if ((f.getName() + ":" + Type.getDescriptor(f.getType())).equals(key)) return Res.FOUND;
+                    }
+                }
+            } catch (LinkageError | SecurityException e) {
+                return Res.UNKNOWN;
+            }
+            if (k.getSuperclass() != null) todo.add(k.getSuperclass());
+            todo.addAll(List.of(k.getInterfaces()));
+        }
+        return method && OBJECT_METHODS.contains(key) ? Res.FOUND : Res.MISSING;
+    }
+
+    /** A field of a class of an installed native library, declared there or by a supertype; UNKNOWN when the native index has no fields for it. */
+    private Res resolveNativeField(String owner, String key, Set<String> seen) {
+        NativeClasses1201.Info info = NativeClasses1201.info(owner);
+        if (info == null || info.fields() == null) return Res.UNKNOWN;
+        if (info.fields().contains(key)) return Res.FOUND;
+        Res result = Res.MISSING;
+        for (String s : info.supers()) {
+            // a JDK supertype (Comparable, Iterable...) is judged by the JDK's own class (resolveJdk)
+            Res r = resolve(s, key, false, seen);
+            if (r == Res.FOUND) return Res.FOUND;
+            if (r == Res.UNKNOWN) result = Res.UNKNOWN;
+        }
+        return result;
+    }
+
+    // ---- reconnection (CallAdapter1201) ----------------------------------------------------------------------------------------
+
+    /** The 1.21.1 side as the call adapter sees it: methods and fields of Minecraft/NeoForge (member index) and of installed native libraries. */
+    private final CallAdapter1201.Lookup adapterLookup = new CallAdapter1201.Lookup() {
+        @Override
+        public java.util.Collection<String> candidates(String owner, String name) {
+            Set<String> out = new LinkedHashSet<>();
+            Deque<String> todo = new ArrayDeque<>(List.of(owner));
+            Set<String> seen = new HashSet<>();
+            boolean ctor = name.equals("<init>");
+            while (!todo.isEmpty() && seen.size() < 48) {
+                String o = todo.poll();
+                if (o == null || !seen.add(o) || o.equals("java/lang/Object")) continue;
+                McMembers1201.Members mm = McMembers1201.get(o);
+                NativeClasses1201.Info info = mm == null ? NativeClasses1201.info(o) : null;
+                if (mm != null) {
+                    for (String key : mm.methods()) {
+                        if (!key.startsWith(name + "(")) continue;
+                        Boolean st = McMembers1201.isStatic(o, key);
+                        if (st == null) continue;
+                        out.add((st ? "!" : "") + key.substring(name.length()));
+                    }
+                    if (!ctor) todo.addAll(hierarchy.supers(o));
+                } else if (info != null) {
+                    for (String key : info.methods()) {
+                        if (!key.startsWith(name + "(") || !info.callable(key)) continue;
+                        out.add((info.statics().contains(key) ? "!" : "") + key.substring(name.length()));
+                    }
+                    if (!ctor) todo.addAll(info.supers());
+                }
+                if (ctor) break;
+            }
+            return out;
+        }
+
+        @Override
+        public boolean assignable(String from, String to) {
+            if (from == null || to == null) return false;
+            if (from.equals(to)) return true;
+            if (from.startsWith("[") || to.startsWith("[")) return false;
+            if (from.startsWith("java/") && to.startsWith("java/")) {
+                try {
+                    ClassLoader platform = ClassLoader.getPlatformClassLoader();
+                    return Class.forName(to.replace('/', '.'), false, platform).isAssignableFrom(Class.forName(from.replace('/', '.'), false, platform));
+                } catch (ReflectiveOperationException | LinkageError e) {
+                    return false;
+                }
+            }
+            return hierarchy.isSubclassOf(from, to);
+        }
+    };
+
+    /** The descriptor of the one field called {@code name} the owner's 1.21.1 chain declares with another type and the same static-ness, or null. */
+    private String fieldOfOtherType(String owner, String name, String desc, boolean isStatic) {
+        Deque<String> todo = new ArrayDeque<>(List.of(owner));
+        Set<String> seen = new HashSet<>();
+        String found = null;
+        while (!todo.isEmpty() && seen.size() < 48) {
+            String o = todo.poll();
+            if (o == null || !seen.add(o) || o.equals("java/lang/Object")) continue;
+            McMembers1201.Members mm = McMembers1201.get(o);
+            NativeClasses1201.Info info = mm == null ? NativeClasses1201.info(o) : null;
+            Set<String> fields = mm != null ? mm.fields() : info != null ? info.fields() : null;
+            if (fields == null) continue;
+            for (String key : fields) {
+                if (!key.startsWith(name + ":")) continue;
+                if (info != null && (info.hidden().contains(key) || info.statics().contains(key) != isStatic)) continue;
+                String d = key.substring(name.length() + 1);
+                if (d.equals(desc)) return null; // it exists after all
+                if (found != null && !found.equals(d)) return null;
+                found = d;
+            }
+            todo.addAll(mm != null ? hierarchy.supers(o) : info.supers());
+        }
+        return found;
+    }
+
     /** The class does not have the method, whatever it inherits. */
     private boolean methodMissing(String owner, String name, String desc) {
         if (owner.startsWith("[")) return false;
         if (mod.containsKey(owner) && name.equals("<init>")) return false;
         if (name.equals("<init>") || name.equals("<clinit>")) {
+            if (mod.containsKey(owner)) return false;
             McMembers1201.Members mm = McMembers1201.get(owner);
-            return mm != null && !mm.methods().contains(name + desc) && !mod.containsKey(owner);
+            if (mm != null) return !mm.methods().contains(name + desc);
+            if (hostName(owner) || hierarchy.knows(owner)) return false;
+            NativeClasses1201.Info info = NativeClasses1201.info(owner);
+            return info != null && !info.methods().contains(name + desc);
         }
         return resolve(owner, name + desc, true, new HashSet<>()) == Res.MISSING;
     }
@@ -251,6 +440,7 @@ public final class SoftLink1201 implements Opcodes {
             it.remove();
             changes++;
         }
+        lazyBodies.clear();
         for (MethodNode m : node.methods) {
             if (m.instructions == null || m.instructions.size() == 0) continue;
             int c = method(m);
@@ -260,7 +450,135 @@ public final class SoftLink1201 implements Opcodes {
             }
             changes += c;
         }
+        node.methods.addAll(lazyBodies);
+        lazyBodies.clear();
         return changes == 0 ? 0 : terminating ? 2 : 1;
+    }
+
+    /**
+     * Classes added to the jar after this soft link was made (the generated {@code @Mod} entry classes): they are the jar's own, never missing. Without this
+     * an entry class in a package a native library also uses counted as missing and was written as {@code java.lang.Object}, so FML could not load the
+     * mod's main class.
+     */
+    void track(Iterable<ClassNode> nodes) {
+        for (ClassNode n : nodes) mod.putIfAbsent(n.name, n);
+        collides = null;
+        unloadable.clear();
+    }
+
+    private Set<String> collides;
+    /** Classes of the jar whose member types named a missing class (written with {@code Object} in its place). */
+    final Set<String> retyped = new TreeSet<>();
+
+    /**
+     * The view of {@code node} the class file is written from: a missing class left in the types of the class's members (a method parameter, a field) is
+     * written as {@code Object}. Reflection over the class ({@code getDeclaredMethods}: FML's automatic subscribers, the event bus) resolves every member
+     * type and failed with NoClassDefFoundError for the whole class although the instructions using it had stand-ins. Every class of the jar is written the
+     * same way, so calls between them still match. Left alone: mixins (their members name targets), a class whose superclass is missing (it does not load
+     * anyway) and the whole jar when two members of one class would end up with the same name and type.
+     */
+    org.objectweb.asm.ClassVisitor writeView(ClassNode node, org.objectweb.asm.ClassVisitor out) {
+        if (isMixin(node) || missingClass(node.superName) || unloadable(node.name)) return out;
+        if (collides == null) collides = collisions();
+        org.objectweb.asm.commons.Remapper r = retyper();
+        Set<String> keep = collides;
+        boolean selfKept = keep.contains(node.name);
+        if (selfKept) {
+            // this class keeps its member types (two members would become one); references into the other classes still follow them
+            if (node.innerClasses != null) node.innerClasses.removeIf(ic -> missingClass(ic.name) || (ic.outerName != null && missingClass(ic.outerName)));
+            return keepingRemapper(out, r, keep, true);
+        }
+        boolean any = false;
+        for (MethodNode m : node.methods) if (!r.mapMethodDesc(m.desc).equals(m.desc)) any = true;
+        for (FieldNode f : node.fields) if (!r.mapDesc(f.desc).equals(f.desc)) any = true;
+        if (any) retyped.add(node.name);
+        if (node.innerClasses != null) node.innerClasses.removeIf(ic -> missingClass(ic.name) || (ic.outerName != null && missingClass(ic.outerName)));
+        return keepingRemapper(out, r, keep, false);
+    }
+
+    /** Retypes like {@code ClassRemapper}, but member references to the classes in {@code keep} keep their descriptors (and, when {@code self}, the class's own declarations). */
+    private static org.objectweb.asm.ClassVisitor keepingRemapper(org.objectweb.asm.ClassVisitor out, org.objectweb.asm.commons.Remapper r, Set<String> keep, boolean self) {
+        return new org.objectweb.asm.commons.ClassRemapper(out, r) {
+            @Override
+            public org.objectweb.asm.MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                if (!self) return super.visitMethod(access, name, descriptor, signature, exceptions);
+                org.objectweb.asm.MethodVisitor mv = cv.visitMethod(access, name, descriptor, signature, exceptions);
+                return mv == null ? null : createMethodRemapper(mv);
+            }
+
+            @Override
+            public org.objectweb.asm.FieldVisitor visitField(int access, String name, String descriptor, String signature, Object value) {
+                if (!self) return super.visitField(access, name, descriptor, signature, value);
+                return cv.visitField(access, name, descriptor, signature, value);
+            }
+
+            @Override
+            protected org.objectweb.asm.MethodVisitor createMethodRemapper(org.objectweb.asm.MethodVisitor mv) {
+                return new org.objectweb.asm.commons.MethodRemapper(api, mv, remapper) {
+                    @Override
+                    public void visitMethodInsn(int opcode, String owner, String name, String descriptor, boolean isInterface) {
+                        if (keep.contains(owner)) this.mv.visitMethodInsn(opcode, owner, name, descriptor, isInterface);
+                        else super.visitMethodInsn(opcode, owner, name, descriptor, isInterface);
+                    }
+
+                    @Override
+                    public void visitFieldInsn(int opcode, String owner, String name, String descriptor) {
+                        if (keep.contains(owner)) this.mv.visitFieldInsn(opcode, owner, name, descriptor);
+                        else super.visitFieldInsn(opcode, owner, name, descriptor);
+                    }
+                };
+            }
+        };
+    }
+
+    private org.objectweb.asm.commons.Remapper retyper() {
+        return new org.objectweb.asm.commons.Remapper() {
+            @Override
+            public String map(String internalName) {
+                return missingClass(internalName) ? "java/lang/Object" : internalName;
+            }
+        };
+    }
+
+    /**
+     * Classes of the jar that keep their member types: two of their members would end up with the same name and type; mixins and classes that are not
+     * retyped at all (a missing superclass, unloadable) too, so references into them keep matching. A subclass overriding a kept method keeps it too.
+     */
+    private Set<String> collisions() {
+        org.objectweb.asm.commons.Remapper r = retyper();
+        Set<String> out = new HashSet<>();
+        for (ClassNode n : mod.values()) {
+            if (isMixin(n) || missingClass(n.superName) || unloadable(n.name)) {
+                out.add(n.name);
+                continue;
+            }
+            Set<String> seen = new HashSet<>();
+            boolean clash = false;
+            for (MethodNode m : n.methods) if (!seen.add(m.name + r.mapMethodDesc(m.desc))) clash = true;
+            seen.clear();
+            for (FieldNode f : n.fields) if (!seen.add(f.name + ":" + r.mapDesc(f.desc))) clash = true;
+            if (clash) out.add(n.name);
+        }
+        // overrides must keep matching: a class of the jar below or above a kept class keeps its types as well
+        boolean grew = true;
+        while (grew) {
+            grew = false;
+            for (ClassNode n : mod.values()) {
+                if (out.contains(n.name)) continue;
+                boolean linked = n.superName != null && out.contains(n.superName);
+                if (!linked && n.interfaces != null) for (String i : n.interfaces) linked |= out.contains(i);
+                if (linked) {
+                    out.add(n.name);
+                    grew = true;
+                }
+            }
+        }
+        return out;
+    }
+
+    private static boolean isMixin(ClassNode node) {
+        return (node.invisibleAnnotations != null && node.invisibleAnnotations.stream().anyMatch(a -> MIXIN.equals(a.desc)))
+                || (node.visibleAnnotations != null && node.visibleAnnotations.stream().anyMatch(a -> MIXIN.equals(a.desc)));
     }
 
     /** Methods that hold stand-ins ({@code class.name+desc} to the symbols), for the load-path analysis ({@link LoadPath1201}). */
@@ -328,9 +646,17 @@ public final class SoftLink1201 implements Opcodes {
                     gone = true;
                 } else if (hostOrMod(mi.owner) && methodMissing(mi.owner, mi.name, mi.desc)) {
                     String widened = widenedDesc(mi);
+                    CallAdapter1201.Plan plan = widened == null && !mod.containsKey(mi.owner) && !mi.name.equals("<clinit>")
+                            ? CallAdapter1201.plan(mi, adapterLookup) : null;
                     if (widened != null) {
                         // 1.21.1 declares a supertype where 1.20.1 had the subtype (ResourceManager -> ResourceProvider): the same call links
                         mi.desc = widened;
+                        stats.sites++;
+                        changes++;
+                    } else if (plan != null) {
+                        // the method that took its place: arguments and result converted where it stands (CallAdapter1201)
+                        CallAdapter1201.apply(m, mi, plan);
+                        stats.adapted.add("method " + sym + " -> " + mi.name + plan.desc() + " (" + plan.change() + ")");
                         stats.sites++;
                         changes++;
                     } else {
@@ -350,6 +676,20 @@ public final class SoftLink1201 implements Opcodes {
             } else if (in instanceof FieldInsnNode fi) {
                 boolean cls = missingClass(fi.owner) || missingType(Type.getType(fi.desc));
                 if (cls) stats.missingClasses.add(missingClass(fi.owner) ? fi.owner : element(Type.getType(fi.desc)));
+                if (!cls && hostOrMod(fi.owner) && !mod.containsKey(fi.owner) && fieldMissing(fi.owner, fi.name, fi.desc)) {
+                    boolean read = fi.getOpcode() == GETFIELD || fi.getOpcode() == GETSTATIC;
+                    boolean isStatic = fi.getOpcode() == GETSTATIC || fi.getOpcode() == PUTSTATIC;
+                    String nd = fieldOfOtherType(fi.owner, fi.name, fi.desc, isStatic);
+                    CallAdapter1201.Conv conv = nd == null ? null : CallAdapter1201.fieldConv(Type.getType(fi.desc), Type.getType(nd), read, adapterLookup);
+                    if (conv != null) {
+                        String sym = fi.owner + "." + fi.name + ":" + fi.desc;
+                        CallAdapter1201.applyField(m, fi, nd, conv);
+                        stats.adapted.add("field " + sym + " -> " + nd + " (" + conv.name().toLowerCase(java.util.Locale.ROOT) + ")");
+                        stats.sites++;
+                        changes++;
+                        continue;
+                    }
+                }
                 if (cls || (hostOrMod(fi.owner) && fieldMissing(fi.owner, fi.name, fi.desc))) {
                     if (!cls) stats.missingFields.add(fi.owner + "." + fi.name + ":" + fi.desc);
                     repl = field(fi);
@@ -388,7 +728,10 @@ public final class SoftLink1201 implements Opcodes {
                 repl.add(new InsnNode(ACONST_NULL));
             } else if (in instanceof InvokeDynamicInsnNode indy) {
                 String bad = badHandle(indy);
-                if (bad != null) repl = call(bad, indy.desc, false);
+                if (bad != null && lazyLambda(indy, bad)) {
+                    stats.sites++;
+                    changes++;
+                } else if (bad != null) repl = call(bad, indy.desc, false);
             }
             if (repl != null) {
                 m.instructions.insert(in, repl);
@@ -424,7 +767,50 @@ public final class SoftLink1201 implements Opcodes {
     }
 
     private boolean hostOrMod(String owner) {
-        return !owner.startsWith("[") && (mod.containsKey(owner) || McMembers1201.hasClass(owner));
+        if (owner.startsWith("[")) return false;
+        if (mod.containsKey(owner) || McMembers1201.hasClass(owner)) return true;
+        // a class of an installed native library (methods are judged against its jar; fields stay unknown, see resolveNative)
+        return !hostName(owner) && !owner.startsWith("java/") && !hierarchy.knows(owner) && NativeClasses1201.info(owner) != null;
+    }
+
+    /** Stand-in lambda bodies made by {@link #lazyLambda} for the class being changed, added after its methods were walked. */
+    private final List<MethodNode> lazyBodies = new ArrayList<>();
+
+    /**
+     * A lambda or method reference whose target is missing ({@code VenomEffect::new} when {@code VenomEffect} cannot load) is still created; only calling
+     * it throws. Registries hold such suppliers in static initialisers ({@code EFFECTS.register("venom", VenomEffect::new)}): throwing where the lambda is
+     * made failed the whole class initialiser, so every other entry of that class was lost too, while a supplier that throws when the registry calls it
+     * loses only its own entry. Only for {@code LambdaMetafactory} sites whose captured values and interface types all exist; the target becomes a
+     * synthetic static method of this class that fails like any stand-in. Returns false when the site is left to the plain stand-in.
+     */
+    private boolean lazyLambda(InvokeDynamicInsnNode indy, String symbol) {
+        if (current == null || !"java/lang/invoke/LambdaMetafactory".equals(indy.bsm.getOwner()) || indy.bsmArgs.length < 3) return false;
+        if (!(indy.bsmArgs[0] instanceof Type sam) || !(indy.bsmArgs[1] instanceof Handle) || !(indy.bsmArgs[2] instanceof Type inst)) return false;
+        if (missingIn(indy.desc) != null || missingIn(sam.getDescriptor()) != null) return false;
+        for (int i = 3; i < indy.bsmArgs.length; i++) if (indy.bsmArgs[i] instanceof Type t && t.getSort() == Type.METHOD && missingIn(t.getDescriptor()) != null) return false;
+        org.objectweb.asm.commons.Remapper r = retyper();
+        Type instType = Type.getMethodType(r.mapMethodDesc(inst.getDescriptor()));
+        List<Type> params = new ArrayList<>(List.of(Type.getArgumentTypes(indy.desc)));
+        params.addAll(List.of(instType.getArgumentTypes()));
+        Type ret = instType.getReturnType();
+        String desc = Type.getMethodDescriptor(ret, params.toArray(Type[]::new));
+        MethodNode body = new MethodNode(ACC_PRIVATE | ACC_STATIC | ACC_SYNTHETIC, "lc$softLink$" + lazyBodies.size(), desc, null, null);
+        failCall(body.instructions, symbol);
+        switch (ret.getSort()) {
+            case Type.VOID -> body.instructions.add(new InsnNode(RETURN));
+            case Type.LONG -> { body.instructions.add(new InsnNode(LCONST_0)); body.instructions.add(new InsnNode(LRETURN)); }
+            case Type.FLOAT -> { body.instructions.add(new InsnNode(FCONST_0)); body.instructions.add(new InsnNode(FRETURN)); }
+            case Type.DOUBLE -> { body.instructions.add(new InsnNode(DCONST_0)); body.instructions.add(new InsnNode(DRETURN)); }
+            case Type.ARRAY, Type.OBJECT -> { body.instructions.add(new InsnNode(ACONST_NULL)); body.instructions.add(new InsnNode(ARETURN)); }
+            default -> { body.instructions.add(new InsnNode(ICONST_0)); body.instructions.add(new InsnNode(IRETURN)); }
+        }
+        body.maxStack = 2;
+        body.maxLocals = Type.getArgumentsAndReturnSizes(desc) >> 2;
+        lazyBodies.add(body);
+        boolean itf = (current.access & ACC_INTERFACE) != 0;
+        indy.bsmArgs[1] = new Handle(H_INVOKESTATIC, current.name, body.name, desc, itf);
+        indy.bsmArgs[2] = instType;
+        return true;
     }
 
     private String badHandle(InvokeDynamicInsnNode indy) {
@@ -568,20 +954,10 @@ public final class SoftLink1201 implements Opcodes {
         Type t = Type.getType(fi.desc);
         int size = t.getSize();
         switch (fi.getOpcode()) {
-            case GETSTATIC -> {
-                if (fi.owner.startsWith("net/minecraft/tags/") && fi.desc.equals("Lnet/minecraft/tags/TagKey;")) {
-                    // a vanilla tag constant 1.21.1 dropped: the key of the same tag, not a null the mod passes on
-                    l.add(new org.objectweb.asm.tree.LdcInsnNode(fi.owner));
-                    l.add(new org.objectweb.asm.tree.LdcInsnNode(fi.name));
-                    l.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKESTATIC, Mc1201Tables.HELPER_PACKAGE + "TagStandIns1201", "vanillaTag",
-                            "(Ljava/lang/String;Ljava/lang/String;)Lnet/minecraft/tags/TagKey;", false));
-                } else {
-                    l.add(defaultValue(t));
-                }
-            }
+            case GETSTATIC -> readDefault(l, fi, t);
             case GETFIELD -> {
                 l.add(new InsnNode(POP));
-                l.add(defaultValue(t));
+                readDefault(l, fi, t);
             }
             case PUTSTATIC -> l.add(new InsnNode(size == 2 ? POP2 : POP));
             default -> {
@@ -590,6 +966,22 @@ public final class SoftLink1201 implements Opcodes {
             }
         }
         return l;
+    }
+
+    /**
+     * The value a read of a missing field leaves: the type's default, except for a tag key. A missing tag constant (a vanilla one 1.21.1 dropped, or one of a
+     * library class whose native build renamed its tag holder) becomes a key that matches nothing ({@code TagStandIns1201.missingTag}), not a null the
+     * mod passes to {@code ItemStack.is(TagKey)}, which throws.
+     */
+    private static void readDefault(InsnList l, FieldInsnNode fi, Type t) {
+        if (!fi.desc.equals("Lnet/minecraft/tags/TagKey;")) {
+            l.add(defaultValue(t));
+            return;
+        }
+        l.add(new LdcInsnNode(fi.owner));
+        l.add(new LdcInsnNode(fi.name));
+        l.add(new MethodInsnNode(INVOKESTATIC, Mc1201Tables.HELPER_PACKAGE + "TagStandIns1201", "missingTag",
+                "(Ljava/lang/String;Ljava/lang/String;)Lnet/minecraft/tags/TagKey;", false));
     }
 
     private static AbstractInsnNode defaultValue(Type t) {

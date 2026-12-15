@@ -14,6 +14,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * is a block of that type: it is added to the type's blocks ({@link BlockEntityTypeExtraBlocksMixin}), so later {@code isValid} checks
  * (block entity lookups by type, chunk loading) agree.
  *
+ * The block entity's own {@code isValidBlockState} override, which 1.21.1 asks here, is not asked either for such a block.
+ *
  * <p>1.20.1 block entity constructors took a null state without checking it (mods probe a block entity type with {@code type.create(pos, null)} to learn
  * its class or default values); 1.21.1 validates the state in the constructor and throws a NullPointerException. A null state has nothing to validate.
  */
@@ -26,12 +28,15 @@ public abstract class BlockEntityNullStateMixin {
             return;
         }
         BlockEntity self = (BlockEntity) (Object) this;
-        if (self.getType().isValid(state)) return;
         var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
         if (!org.kylepitcock.legacyconnector.api.internal.InPlaceMods.isInPlace(id)) return;
-        ((org.kylepitcock.legacyconnector.util.BlockEntityTypeExtras) self.getType()).legacyconnector$addValidBlock(state.getBlock());
-        org.slf4j.LoggerFactory.getLogger("LegacyConnector/BlockEntities").debug("{} accepted for block entity type {} (1.20.1 did not check)", id,
-                net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(self.getType()));
+        // a block of a 1.20.1 mod: no check in the constructor, as on 1.20.1 (also not the mod's own isValidBlockState override, which 1.20.1
+        // never called there: a wrong one, e.g. naming another type, threw on every placement)
+        if (!self.getType().isValid(state)) {
+            ((org.kylepitcock.legacyconnector.util.BlockEntityTypeExtras) self.getType()).legacyconnector$addValidBlock(state.getBlock());
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/BlockEntities").debug("{} accepted for block entity type {} (1.20.1 did not check)", id,
+                    net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(self.getType()));
+        }
         ci.cancel();
     }
 }

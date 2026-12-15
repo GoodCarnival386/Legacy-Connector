@@ -27,11 +27,129 @@ public final class ForgeApi1201 {
 
     /** {@code ModLoadingContext.get().registerConfig(type, spec)}: NeoForge registers configs on the mod container. */
     public static void registerConfig(net.neoforged.fml.ModLoadingContext ctx, net.neoforged.fml.config.ModConfig.Type type, net.neoforged.fml.config.IConfigSpec spec) {
-        ctx.getActiveContainer().registerConfig(type, spec);
+        legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(ctx).registerConfig(type, spec);
     }
 
     public static void registerConfig(net.neoforged.fml.ModLoadingContext ctx, net.neoforged.fml.config.ModConfig.Type type, net.neoforged.fml.config.IConfigSpec spec, String fileName) {
-        ctx.getActiveContainer().registerConfig(type, spec, fileName);
+        legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(ctx).registerConfig(type, spec, isolatedConfigName(legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(ctx), fileName));
+    }
+
+    /** The suffix of the FML mod id of a 1.20.1 library that runs side by side with its native build ({@code SideBySide}: {@code citadel_l1201}). */
+    static final String ISOLATED_SUFFIX = "_l1201";
+
+    /** The active mod is the side-by-side copy of a library whose native build is installed too. */
+    public static boolean isolated(net.neoforged.fml.ModContainer container) {
+        return container != null && container.getModId().endsWith(ISOLATED_SUFFIX);
+    }
+
+    private static final java.util.Map<String, java.util.concurrent.atomic.AtomicInteger> SKIPPED_GAME_LISTENERS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * A listener a side-by-side copy puts on the game bus while the native build of the same mod is loaded. The copy is there for its classes (translated
+     * addons link against them); its game logic would run a second time next to the native build's, against the native build's objects (the copy's
+     * registry holders resolve to the native entries), and cast them to its own classes. Its mod-bus work (registration, setup, addon entries) stays.
+     * {@code owner} is the listener object or class; the copy's module name is its unit id ({@code <id>_l1201}).
+     */
+    static boolean copyOnGameBus(net.neoforged.bus.api.IEventBus bus, Object owner) {
+        if (bus != net.neoforged.neoforge.common.NeoForge.EVENT_BUS || owner == null) return false;
+        Class<?> c = owner instanceof Class<?> k ? k : owner.getClass();
+        String unit = copyBesideNative(c);
+        if (unit == null) return false;
+        String base = unit.substring(0, unit.length() - ISOLATED_SUFFIX.length());
+        if (SKIPPED_GAME_LISTENERS.computeIfAbsent(unit, u -> new java.util.concurrent.atomic.AtomicInteger()).getAndIncrement() == 0)
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/SideBySide").info("Game-bus listeners of {} left out: the native build of {} runs the game logic", unit, base);
+        return true;
+    }
+
+    private static final java.util.Set<String> COPY_DUPLICATES_LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * The active mod is a side-by-side copy whose native build is installed, and it registers an id directly ({@code Registry.register}, the Forge
+     * registry handle) that is in the registry already: the native build's entry. 1.21.1 refuses the second key ("Adding duplicate key") and the copy's
+     * whole RegisterEvent handler failed; the copy's holders resolve to the native entries anyway, so the native entry stays and the call is skipped.
+     */
+    public static boolean copyDuplicate(net.minecraft.core.Registry<?> registry, ResourceLocation id) {
+        if (registry == null || id == null || !registry.containsKey(id)) return false;
+        var active = legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get());
+        if (!isolated(active)) return false;
+        String unit = active.getModId();
+        String base = unit.substring(0, unit.length() - ISOLATED_SUFFIX.length());
+        if (net.neoforged.fml.ModList.get() == null || !net.neoforged.fml.ModList.get().isLoaded(base)) return false;
+        if (COPY_DUPLICATES_LOGGED.add(unit))
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/SideBySide").info("{} registers ids its native build holds already (first: {} {}): the native entries stay",
+                    unit, registry.key().location(), id);
+        return true;
+    }
+
+    /** A side-by-side unit id ({@code <id>_l1201}) back to the original mod id; any other namespace unchanged. */
+    public static String originalNamespace(String ns) {
+        return ns != null && ns.endsWith(ISOLATED_SUFFIX) && ns.length() > ISOLATED_SUFFIX.length() ? ns.substring(0, ns.length() - ISOLATED_SUFFIX.length()) : ns;
+    }
+
+    /** The unit id ({@code <id>_l1201}) when {@code c} is a class of a side-by-side copy whose native build is installed, else null. */
+    public static String copyBesideNative(Class<?> c) {
+        if (c == null || !c.getName().startsWith("legacyconnector_relocated.")) return null;
+        String unit = c.getModule().getName();
+        if (unit == null || !unit.endsWith(ISOLATED_SUFFIX)) return null;
+        String base = unit.substring(0, unit.length() - ISOLATED_SUFFIX.length());
+        return net.neoforged.fml.ModList.get() != null && net.neoforged.fml.ModList.get().isLoaded(base) ? unit : null;
+    }
+
+    /**
+     * A saved-data name ({@code data/<name>.dat}) the copy chose is the native build's name too: the level kept whichever object came first and the other
+     * build's code cast it to its own class. The copy's data gets the unit suffix; {@code code} is a lambda or object of the copy that tells its module.
+     */
+    public static String isolatedSavedDataName(Object code, String name) {
+        if (name == null || code == null) return name;
+        return copyBesideNative(code instanceof Class<?> k ? k : code.getClass()) != null ? name + ISOLATED_SUFFIX : name;
+    }
+
+    /**
+     * A config file name the mod chose itself ({@code ars_nouveau/glyph_projectile.toml}) is the native build's file name too: FML refuses the second
+     * registration ("config file conflict") and stops the game. The side-by-side copy's file gets the unit suffix ({@code glyph_projectile_l1201.toml}).
+     */
+    public static String isolatedConfigName(net.neoforged.fml.ModContainer container, String fileName) {
+        if (fileName == null || !isolated(container)) return fileName;
+        int dot = fileName.lastIndexOf('.');
+        return dot > fileName.lastIndexOf('/') ? fileName.substring(0, dot) + ISOLATED_SUFFIX + fileName.substring(dot) : fileName + ISOLATED_SUFFIX;
+    }
+
+    /**
+     * A registry the side-by-side copy of a library creates is the native build's registry (same namespace, same name): the copy creating it first made the
+     * native build fail ("Registry with name aether:... was already instantiated once"). The copy is handed the registry of that name once it exists.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static Supplier nativeRegistry(net.minecraft.resources.ResourceLocation name) {
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").info("Legacy Connector: registry {} of a side-by-side library copy is the native build's", name);
+        return () -> {
+            net.minecraft.core.Registry reg = net.minecraft.core.registries.BuiltInRegistries.REGISTRY.get(name);
+            return reg == null ? null : ForgeRegistryWrapper.of(reg);
+        };
+    }
+
+    /**
+     * The config file name of a mod that runs side-by-side next to its native build ({@code ars_nouveau_l1201}): both copies would claim the same explicit file
+     * ({@code ars_nouveau/glyph_projectile.toml}), which NeoForge refuses. The isolated copy gets its own: the base id in the name becomes the copy's id, or the
+     * copy's id is put in front when the name does not contain it. Other mods keep their name.
+     */
+    public static String isolatedConfigName(String modId, String fileName) {
+        if (modId == null || fileName == null) return fileName;
+        var m = java.util.regex.Pattern.compile("(.+)_l\\d{3,4}").matcher(modId);
+        if (!m.matches()) return fileName;
+        String base = m.group(1);
+        var seg = java.util.regex.Pattern.compile("(?<![A-Za-z0-9_])" + java.util.regex.Pattern.quote(base) + "(?![A-Za-z0-9_])").matcher(fileName);
+        return seg.find() ? seg.replaceFirst(java.util.regex.Matcher.quoteReplacement(modId)) : modId + "-" + fileName;
+    }
+
+    /**
+     * Forge's {@code GameData.checkPrefix(name, warnOverrides)} (NeoForge removed it): a registry name without a namespace gets the namespace of the mod
+     * being loaded ("minecraft" outside a mod), as Forge did; one with a namespace keeps it.
+     */
+    public static net.minecraft.resources.ResourceLocation gameDataCheckPrefix(String name, boolean warnOverrides) {
+        int colon = name.lastIndexOf(':');
+        if (colon >= 0) return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(name.substring(0, colon), name.substring(colon + 1));
+        String mod = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod();
+        return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(mod == null ? "minecraft" : mod, name);
     }
 
     // ---- entities ------------------------------------------------------------------------------------------------------------
@@ -65,6 +183,7 @@ public final class ForgeApi1201 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static <T extends net.neoforged.bus.api.Event> void addGuarded(net.neoforged.bus.api.IEventBus bus, net.neoforged.bus.api.EventPriority priority,
             boolean receiveCanceled, java.util.function.Consumer<T> listener) {
+        if (copyOnGameBus(bus, listener)) return;
         Class<?> type = listenerEventType(listener);
         if (type == null) {
             bus.addListener(priority, receiveCanceled, listener);
@@ -161,93 +280,138 @@ public final class ForgeApi1201 {
 
     public static <T extends net.neoforged.bus.api.Event> void addListenerSafe(net.neoforged.bus.api.IEventBus bus, net.neoforged.bus.api.EventPriority priority,
             boolean receiveCanceled, Class<T> type, java.util.function.Consumer<T> listener) {
-        try {
-            bus.addListener(priority, receiveCanceled, type, org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), listener));
-        } catch (IllegalArgumentException e) {
-            if (!wrongBus(e)) throw e;
-            ignoredWrongBus(e);
-        }
+        if (copyOnGameBus(bus, listener)) return;
+        // an abstract event class (rsgauges: PlayerInteractEvent) is spread over its concrete subclasses there, as for the other overloads
+        addListenerSafeTyped(bus, priority, receiveCanceled, listener, type);
     }
 
-    // ---- reflection on fields whose type changed ----
+    // ---- JDK reflection in mod code: Reflect1201 (no game classes; forge-call-rewrites.tsv names it). Kept for jars translated before. ----
 
-    /**
-     * {@code Field.get} in mod code: the three lists of a {@code LootPool} (entries, conditions, functions) were arrays in 1.20.1 and mods add loot to a
-     * table by reading them reflectively; a list is handed out as the array they cast it to.
-     */
     public static Object fieldGet(java.lang.reflect.Field field, Object target) throws IllegalAccessException {
-        Object value = field.get(target);
-        if (value instanceof java.util.List<?> list && field.getDeclaringClass() == net.minecraft.world.level.storage.loot.LootPool.class) {
-            return switch (field.getName()) {
-                case "entries" -> list.toArray(new net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer[0]);
-                case "conditions" -> list.toArray(new net.minecraft.world.level.storage.loot.predicates.LootItemCondition[0]);
-                case "functions" -> list.toArray(new net.minecraft.world.level.storage.loot.functions.LootItemFunction[0]);
-                default -> value;
-            };
-        }
-        return value;
+        return Early1201.fieldGet(field, target);
     }
 
-    /** {@code Field.set} in mod code: the array a mod built for a {@code LootPool} list goes back as a list. */
     public static void fieldSet(java.lang.reflect.Field field, Object target, Object value) throws IllegalAccessException {
-        if (value instanceof Object[] array && field.getType() == java.util.List.class && field.getDeclaringClass() == net.minecraft.world.level.storage.loot.LootPool.class) {
-            value = java.util.List.of(array);
-        }
-        field.set(target, value);
+        Early1201.fieldSet(field, target, value);
     }
 
-    /**
-     * {@code Method.invoke} in mod code: a method a reflective lookup answered with a stand-in of
-     * {@link org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveAdapters1201} is static and takes the receiver as its first argument.
-     */
     public static Object methodInvoke(java.lang.reflect.Method method, Object target, Object... args)
             throws IllegalAccessException, java.lang.reflect.InvocationTargetException {
-        if (org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveAdapters1201.isAdapter(method)) {
-            Object[] all = new Object[(args == null ? 0 : args.length) + 1];
-            all[0] = target;
-            if (args != null) System.arraycopy(args, 0, all, 1, args.length);
-            return method.invoke(null, all);
-        }
-        return method.invoke(target, args);
+        return Early1201.methodInvoke(method, target, args);
     }
 
-    /**
-     * {@code Class.getConstructor} in mod code: a Minecraft constructor that 1.20.1 had public and 1.21.1 made private ({@code ResourceLocation(String,
-     * String)}, replaced by factories) is still handed out to reflective callers, made accessible, instead of a NoSuchMethodException.
-     */
     public static java.lang.reflect.Constructor<?> classGetConstructor(Class<?> owner, Class<?>... types) throws NoSuchMethodException {
-        try {
-            return owner.getConstructor(types);
-        } catch (NoSuchMethodException e) {
-            if (owner.getName().startsWith("net.minecraft.")) {
-                try {
-                    java.lang.reflect.Constructor<?> declared = owner.getDeclaredConstructor(types);
-                    declared.setAccessible(true);
-                    return declared;
-                } catch (NoSuchMethodException | RuntimeException ignored) {
-                    // the constructor is gone, not hidden: the mod gets the failure for what it asked
-                }
-            }
-            throw e;
-        }
+        return Early1201.classGetConstructor(owner, types);
     }
 
-    /** {@code Proxy.newProxyInstance} in mod code: the handler is wrapped (see {@link org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyProxyHandler}). */
     public static Object proxyNewProxyInstance(ClassLoader loader, Class<?>[] interfaces, java.lang.reflect.InvocationHandler handler) {
-        return java.lang.reflect.Proxy.newProxyInstance(loader, interfaces,
-                handler == null ? null : new org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyProxyHandler(handler));
+        return Reflect1201.proxyNewProxyInstance(loader, interfaces, handler);
     }
 
     private static final java.util.Set<String> SKIPPED_REGISTERS =java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /**
      * {@code DeferredRegister.register(bus)} of a library that runs next to its native 1.21.1 build ("side-by-side"): both copies register the library's own
-     * ids ({@code citadel:lectern}), which the registry refuses twice, and the native copy already provides them, so the isolated copy's register is not attached.
+     * ids ({@code citadel:lectern}), which the registry refuses twice. The copy loads after the native build (its mods.toml orders it so), and its register
+     * adds only entries another mod put into it ({@link #addonCallIntoCopy}: an attribute a 1.20.1 addon registers through the library's API) that the native
+     * build does not have. The copy's own entries are the native build's (renamed or removed ones too: no duplicate 1.20.1 content).
      */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static final java.util.Set<net.neoforged.neoforge.registries.DeferredRegister<?>> ATTACHED_REGISTERS =
+            java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+
+    /**
+     * {@code DeferredRegister.register(IEventBus)} of a 1.20.1 mod. Forge attached a register as often as the mod asked (a second attach doubled the
+     * entries and Forge warned about each); NeoForge throws "Cannot register DeferredRegister to more than one event bus" and the mod fails to construct.
+     * The second attach is skipped.
+     */
+    public static void registerOnce(net.neoforged.neoforge.registries.DeferredRegister<?> register, net.neoforged.bus.api.IEventBus bus) {
+        if (!ATTACHED_REGISTERS.add(register)) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registries").info("Deferred register {} of {} attached a second time: skipped (Forge 1.20.1 allowed it)",
+                    register.getRegistryKey().location(), register.getNamespace());
+            return;
+        }
+        register.register(bus);
+    }
+
     public static void skipIsolatedRegister(net.neoforged.neoforge.registries.DeferredRegister<?> register, net.neoforged.bus.api.IEventBus bus) {
-        if (SKIPPED_REGISTERS.add(String.valueOf(register.getNamespace()) + "/" + register.getRegistryKey().location()))
-            org.slf4j.LoggerFactory.getLogger("LegacyConnector/SideBySide").info("Deferred register {} of an isolated library is not attached: the native build registers the same ids",
-                    register.getRegistryKey().location());
+        if (!ATTACHED_REGISTERS.add(register)) return;
+        bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, net.neoforged.neoforge.registries.RegisterEvent.class, event -> {
+            if (!event.getRegistryKey().equals(register.getRegistryKey())) return;
+            net.minecraft.core.Registry<?> registry = event.getRegistry();
+            java.util.Map<net.neoforged.neoforge.registries.DeferredHolder<?, ?>, Supplier<?>> entries = isolatedEntries(register);
+            int added = 0, kept = 0;
+            for (var e : entries.entrySet()) {
+                ResourceLocation id = e.getKey().getId();
+                if (registry.containsKey(id) || !ADDON_ENTRIES.contains(register.getRegistryKey().location() + "|" + id)) {
+                    kept++;
+                    continue;
+                }
+                Supplier<?> supplier = e.getValue();
+                event.register((net.minecraft.resources.ResourceKey) register.getRegistryKey(), id, (Supplier) supplier);
+                added++;
+            }
+            if (added > 0 || SKIPPED_REGISTERS.add(String.valueOf(register.getNamespace()) + "/" + register.getRegistryKey().location()))
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/SideBySide").info(
+                        "Deferred register {} of an isolated library: {} own entr(ies) left to the native build, {} addon entr(ies) added", register.getRegistryKey().location(), kept, added);
+        });
+    }
+
+    /** Entries another mod put into a side-by-side copy's register ({@code registry|id}): the copy registers these when the native build lacks them. */
+    private static final java.util.Set<String> ADDON_ENTRIES = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final String RELOCATED = "legacyconnector_relocated.";
+
+    /**
+     * A register call made by a side-by-side copy's class (relocated package) on behalf of another mod: an addon calling the library's registration API
+     * ({@code PerkAttributes.registerAttribute} of a 1.20.1 addon). Decided by the call stack: the first class that is not the layer's is the copy's, and a
+     * class further up belongs to another mod's module.
+     */
+    private static boolean addonCallIntoCopy() {
+        return StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).walk(frames -> {
+            boolean inCopy = false;
+            String copyModule = null;
+            for (var it = frames.iterator(); it.hasNext(); ) {
+                Class<?> c = it.next().getDeclaringClass();
+                String n = c.getName();
+                if (!inCopy) {
+                    if (n.startsWith("legacyconnector.") || n.startsWith("org.kylepitcock.") || n.startsWith("java.") || n.startsWith("jdk.")) continue;
+                    if (!n.startsWith(RELOCATED)) return false;
+                    inCopy = true;
+                    copyModule = c.getModule().getName();
+                    continue;
+                }
+                if (n.startsWith(RELOCATED) || n.startsWith("legacyconnector.") || n.startsWith("org.kylepitcock.") || n.startsWith("java.") || n.startsWith("jdk.")
+                        || n.startsWith("kotlin.")) continue;
+                String module = c.getModule().getName();
+                if (module == null || module.equals(copyModule) || module.equals("minecraft") || module.equals("neoforge") || module.startsWith("fml")
+                        || module.startsWith("net.neoforged") || module.startsWith("cpw.") || module.equals("legacyconnector")) continue;
+                return true;
+            }
+            return false;
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private static java.util.Map<net.neoforged.neoforge.registries.DeferredHolder<?, ?>, Supplier<?>> isolatedEntries(net.neoforged.neoforge.registries.DeferredRegister<?> register) {
+        try {
+            java.lang.reflect.Field f = net.neoforged.neoforge.registries.DeferredRegister.class.getDeclaredField("entries");
+            f.setAccessible(true);
+            return new java.util.LinkedHashMap<>((java.util.Map<net.neoforged.neoforge.registries.DeferredHolder<?, ?>, Supplier<?>>) f.get(register));
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/SideBySide").warn("Cannot read the entries of deferred register {}: {}", register.getRegistryKey().location(), e.toString());
+            return java.util.Map.of();
+        }
+    }
+
+    /** A register event handler goes through the guarded path, which keeps Forge 1.20.1's register event order (RegisterOrder1201). */
+    private static boolean hasRegisterEventSubscriber(Class<?> type) {
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+            for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
+                if (m.getParameterCount() == 1 && m.getParameterTypes()[0] == net.neoforged.neoforge.registries.RegisterEvent.class
+                        && m.isAnnotationPresent(net.neoforged.bus.api.SubscribeEvent.class)) return true;
+            }
+        }
+        return false;
     }
 
     private static boolean hasSubscriber(Class<?> type) {
@@ -257,21 +421,114 @@ public final class ForgeApi1201 {
         return false;
     }
 
+    /** {@code BusBuilder.setTrackPhases(boolean)}: NeoForge's bus always tracks phases; the builder is unchanged. */
+    public static net.neoforged.bus.api.BusBuilder busBuilderTrackPhases(net.neoforged.bus.api.BusBuilder builder, boolean track) {
+        return builder;
+    }
+
+    /** {@code BusBuilder.useModLauncher()}: NeoForge's bus has no separate mod-launcher mode; the builder is unchanged. */
+    public static net.neoforged.bus.api.BusBuilder busBuilderUseModLauncher(net.neoforged.bus.api.BusBuilder builder) {
+        return builder;
+    }
+
     /** Forge accepted {@code bus.register(obj)} for an object without subscriber methods (a mod registering its main class "just in case"); NeoForge throws. */
     public static void busRegister(net.neoforged.bus.api.IEventBus bus, Object target) {
+        try {
+            busRegister0(bus, target);
+        } catch (RuntimeException | LinkageError e) {
+            // listing the listener's methods resolves every signature: a method typed with a class of the other dist (a client-only particle factory
+            // getter on a dedicated server) fails the whole registration. Its handlers are found in the class file and bound one by one instead.
+            if (!otherDist(e)) throw e;
+            try {
+                bus.unregister(target);
+            } catch (RuntimeException | LinkageError notRegistered) {
+                // nothing was attached
+            }
+            registerFromClassFile(bus, target);
+            onModBus(bus, target);
+        }
+    }
+
+    /** A class of the other physical side: missing ({@code NoClassDefFoundError}) or refused by the dist cleaner. */
+    static boolean otherDist(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause() == t ? null : t.getCause()) {
+            if (t instanceof NoClassDefFoundError) return true;
+            if (t.getMessage() != null && t.getMessage().contains("for invalid dist")) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Registers the {@code @SubscribeEvent} methods of {@code target} (an object: its instance methods; a Class: its static ones) without listing the class's
+     * methods: they are read from the class file and bound with method handles, which resolve only the handler's own signature. A handler whose event class
+     * belongs to the other dist is left out (Forge stripped such {@code @OnlyIn} handlers too).
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static void registerFromClassFile(net.neoforged.bus.api.IEventBus bus, Object target) {
+        boolean isClass = target instanceof Class<?>;
+        Class<?> type = isClass ? (Class<?>) target : target.getClass();
+        org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201");
+        int bound = 0;
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+            for (String[] h : SubscriberScan1201.subscriberMethods(c)) {
+                boolean isStatic = h[2] != null;
+                if (isStatic != isClass) continue;
+                try {
+                    Class<?> eventType = Class.forName(org.objectweb.asm.Type.getArgumentTypes(h[1])[0].getClassName(), false, c.getClassLoader());
+                    if (!net.neoforged.bus.api.Event.class.isAssignableFrom(eventType)) continue;
+                    java.lang.invoke.MethodType mt = java.lang.invoke.MethodType.fromMethodDescriptorString(h[1], c.getClassLoader());
+                    java.lang.invoke.MethodHandles.Lookup lookup = java.lang.invoke.MethodHandles.privateLookupIn(c, java.lang.invoke.MethodHandles.lookup());
+                    java.lang.invoke.MethodHandle mh = isStatic ? lookup.findStatic(c, h[0], mt) : lookup.findVirtual(c, h[0], mt).bindTo(target);
+                    net.neoforged.bus.api.EventPriority priority = h[3] == null ? net.neoforged.bus.api.EventPriority.NORMAL : net.neoforged.bus.api.EventPriority.valueOf(h[3]);
+                    boolean receiveCanceled = "true".equals(h[4]);
+                    java.util.List<Class<? extends net.neoforged.bus.api.Event>> types = java.lang.reflect.Modifier.isAbstract(eventType.getModifiers())
+                            ? concreteEvents((Class<? extends net.neoforged.bus.api.Event>) eventType) : java.util.List.of((Class<? extends net.neoforged.bus.api.Event>) eventType);
+                    for (Class<? extends net.neoforged.bus.api.Event> t : types) {
+                        try {
+                            bus.addListener(priority, receiveCanceled, (Class) t, (java.util.function.Consumer) org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(
+                                    org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), (java.util.function.Consumer) event -> {
+                                try {
+                                    mh.invoke(event);
+                                } catch (RuntimeException | Error ex) {
+                                    throw ex;
+                                } catch (Throwable ex) {
+                                    throw new RuntimeException(ex);
+                                }
+                            }));
+                            bound++;
+                        } catch (IllegalArgumentException ignored) {
+                            // an event of the other bus: Forge never delivered it here either
+                        }
+                    }
+                } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                    if (!otherDist(e) && !(e instanceof ClassNotFoundException)) {
+                        log.warn("Cannot bind event handler {}.{}{}: {}", c.getName(), h[0], h[1], e.toString());
+                    }
+                }
+            }
+        }
+        log.info("Event listener {} has methods typed with classes of the other side; bound {} handler(s) from its class file", type.getName(), bound);
+    }
+
+    private static void busRegister0(net.neoforged.bus.api.IEventBus bus, Object target) {
+        if (copyOnGameBus(bus, target)) return;
         // a config event handler goes through the per-method wrapper (it tolerates the config read at the unload, see registerEachMethod)
         for (java.lang.reflect.Method m : target.getClass().getMethods()) {
             if (m.getParameterCount() == 1 && m.getAnnotation(net.neoforged.bus.api.SubscribeEvent.class) != null
                     && m.getParameterTypes()[0] == net.neoforged.fml.event.config.ModConfigEvent.class) {
                 registerEachMethod(bus, target);
+                onModBus(bus, target);
                 return;
             }
         }
         // an object a translated mod puts on its own mod bus goes through the guarded per-method path: a load-phase handler that throws is contained
         String active = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod();
         if (active != null && org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(active) && !(target instanceof Class<?>)
-                && bus == net.neoforged.fml.ModLoadingContext.get().getActiveContainer().getEventBus() && hasSubscriber(target.getClass())) {
+                && (bus == legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()).getEventBus() || hasRegisterEventSubscriber(target.getClass()))
+                && hasSubscriber(target.getClass())) {
             registerEachMethod(bus, target);
+            // the object is on its mod bus now: a game bus registration of it must not route its mod bus handlers there a second time (registerSplit)
+            onModBus(bus, target);
             return;
         }
         try {
@@ -279,8 +536,14 @@ public final class ForgeApi1201 {
             onModBus(bus, target);
         } catch (IllegalArgumentException e) {
             String message = e.getCause() != null && e.getCause().getMessage() != null ? e.getCause().getMessage() : e.getMessage();
+            // register may have attached the methods it checked before the one it refused; every fallback below registers the methods again, and a handler
+            // left attached twice ran twice per event (a loot table handler added its pool twice: "Attempted to add a duplicate pool", no world loads)
+            try {
+                bus.unregister(target);
+            } catch (RuntimeException notRegistered) {
+                // nothing was attached
+            }
             if (message != null && message.contains("IModBusEvent events are not allowed")) {
-                bus.unregister(target); // register may have attached earlier methods before it reached the mod bus event
                 registerSplit(bus, target);
                 return;
             }
@@ -290,6 +553,12 @@ public final class ForgeApi1201 {
                 return;
             }
             if (message != null && message.contains("Cannot register listeners for abstract class")) {
+                registerEachMethod(bus, target);
+                return;
+            }
+            // Forge's register(Class) took the class's static handlers and ignored its instance ones (Apotheosis registers its client module class, whose
+            // handlers are instance methods it never meant for that call); NeoForge refuses the class. registerEachMethod keeps Forge's choice: statics only.
+            if (message != null && message.contains("to be static")) {
                 registerEachMethod(bus, target);
                 return;
             }
@@ -322,20 +591,34 @@ public final class ForgeApi1201 {
         if (!dists.isEmpty() && !java.util.Arrays.asList(dists.split(",")).contains(dist.name())) return;
         try {
             Class<?> type = Class.forName(className, true, owner.getClassLoader());
-            net.neoforged.bus.api.IEventBus target = bus.equals("MOD") ? net.neoforged.fml.ModLoadingContext.get().getActiveContainer().getEventBus() : net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+            net.neoforged.bus.api.IEventBus target = bus.equals("MOD") ? legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()).getEventBus() : net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+            if (copyOnGameBus(target, type)) return;
             registerEachMethod(target, type);
         } catch (ClassNotFoundException | LinkageError e) {
-            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Subscribers").warn("Subscriber class {} could not be loaded: {}", className, e.toString());
+            // a failed static initializer: its own exception is the one that says why (the class's later uses only say "Could not initialize class")
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Subscribers").warn("Subscriber class {} could not be loaded: {}", className, e.toString(),
+                    e instanceof ExceptionInInitializerError ? e : null);
         }
+    }
+
+    /**
+     * The methods Forge's {@code EventBus.register} looked at. For a {@code Class} (static handlers) Forge took {@code getMethods()}: the public ones only, so a
+     * private method of a common subscriber class may name a client class (a lambda of client-only item properties taking {@code ClientLevel}) and the class
+     * still registered on a dedicated server; {@code getDeclaredMethods()} would load that client class and fail. For an object Forge read the declared methods
+     * of the class and its supertypes.
+     */
+    static java.util.List<java.lang.reflect.Method> listenerCandidates(Class<?> type, boolean isClass) {
+        if (isClass) return java.util.Arrays.asList(type.getMethods());
+        java.util.List<java.lang.reflect.Method> all = new java.util.ArrayList<>();
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) all.addAll(java.util.Arrays.asList(c.getDeclaredMethods()));
+        return all;
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void registerEachMethod(net.neoforged.bus.api.IEventBus bus, Object target) {
         boolean isClass = target instanceof Class<?>;
         Class<?> type = isClass ? (Class<?>) target : target.getClass();
-        java.util.List<java.lang.reflect.Method> all = new java.util.ArrayList<>();
-        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) all.addAll(java.util.Arrays.asList(c.getDeclaredMethods()));
-        for (java.lang.reflect.Method m : all) {
+        for (java.lang.reflect.Method m : listenerCandidates(type, isClass)) {
             net.neoforged.bus.api.SubscribeEvent sub = m.getAnnotation(net.neoforged.bus.api.SubscribeEvent.class);
             if (sub == null || m.getParameterCount() != 1) continue;
             // Forge's EventBus.register(Object) takes the instance methods of an object and the static ones of a Class, never the other kind (a mod that registers its
@@ -407,9 +690,11 @@ public final class ForgeApi1201 {
     public static java.util.List<Class<? extends net.neoforged.bus.api.Event>> concreteEvents(Class<? extends net.neoforged.bus.api.Event> abstractType) {
         return CONCRETE.computeIfAbsent(abstractType, base -> {
             java.util.List<Class<? extends net.neoforged.bus.api.Event>> out = new java.util.ArrayList<>();
+            // the base's own package too: the layer's abstract facade events (TickEvent, RenderGuiOverlayEvent) keep their subclasses beside them
+            String own = base.getPackageName().replace('.', '/') + "/";
             try {
                 for (String n : classNames(base)) {
-                    if (!n.endsWith(".class") || !n.startsWith("net/neoforged/neoforge/event/") && !n.startsWith("net/neoforged/neoforge/client/event/")) continue;
+                    if (!n.endsWith(".class") || !n.startsWith("net/neoforged/neoforge/event/") && !n.startsWith("net/neoforged/neoforge/client/event/") && !n.startsWith(own)) continue;
                     String cn = n.substring(0, n.length() - 6).replace('/', '.');
                     try {
                         Class<?> c = Class.forName(cn, false, base.getClassLoader());
@@ -448,7 +733,7 @@ public final class ForgeApi1201 {
 
     private static net.neoforged.bus.api.IEventBus activeModBus() {
         try {
-            var container = net.neoforged.fml.ModLoadingContext.get().getActiveContainer();
+            var container = legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get());
             return container == null ? null : container.getEventBus();
         } catch (RuntimeException e) {
             return null;
@@ -456,14 +741,16 @@ public final class ForgeApi1201 {
     }
 
     private static synchronized void registerSplit(net.neoforged.bus.api.IEventBus bus, Object target) {
-        net.neoforged.bus.api.IEventBus modBus = net.neoforged.fml.ModLoadingContext.get().getActiveContainer().getEventBus();
+        net.neoforged.bus.api.IEventBus modBus = legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()).getEventBus();
         boolean isClass = target instanceof Class<?>;
         Class<?> type = isClass ? (Class<?>) target : target.getClass();
-        for (java.lang.reflect.Method method : type.getDeclaredMethods()) {
+        for (java.lang.reflect.Method method : isClass ? type.getMethods() : type.getDeclaredMethods()) { // a Class: public only, as Forge (listenerCandidates)
             net.neoforged.bus.api.SubscribeEvent sub = method.getAnnotation(net.neoforged.bus.api.SubscribeEvent.class);
             if (sub == null || method.getParameterCount() != 1 || !net.neoforged.bus.api.Event.class.isAssignableFrom(method.getParameterTypes()[0])) continue;
             boolean isStatic = java.lang.reflect.Modifier.isStatic(method.getModifiers());
-            if (!isStatic && isClass) continue;
+            // Forge's register(Object) took the instance methods only and register(Class) the static ones: a static handler of an object registered as an
+            // instance (the main class, also an @EventBusSubscriber) ran once, through the class ("Duplicate DefaultAttributes entry" when it ran twice)
+            if (isStatic != isClass) continue;
             Class<? extends net.neoforged.bus.api.Event> eventType = (Class<? extends net.neoforged.bus.api.Event>) method.getParameterTypes()[0];
             // Forge posted the overlay registration on the mod bus only, so a handler of it on a game bus object never ran; mods that also
             // register the same object on the mod bus would get their overlays twice (Paojiao134, paojiao-connector).
@@ -482,7 +769,10 @@ public final class ForgeApi1201 {
                     throw new IllegalStateException(ex);
                 }
             };
-            where.addListener(sub.priority(), sub.receiveCanceled(), (Class) eventType, (java.util.function.Consumer) listener);
+            // Forge delivered every subclass's event to a listener of an abstract one (BlockUI's RenderGuiOverlayEvent handler); NeoForge refuses the type
+            java.util.List<Class<? extends net.neoforged.bus.api.Event>> types = java.lang.reflect.Modifier.isAbstract(eventType.getModifiers())
+                    ? concreteEvents(eventType) : java.util.List.of(eventType);
+            for (Class<? extends net.neoforged.bus.api.Event> t : types) where.addListener(sub.priority(), sub.receiveCanceled(), (Class) t, (java.util.function.Consumer) listener);
             if (modEvent) ROUTED.computeIfAbsent(target, k -> new java.util.ArrayList<>()).add(listener);
         }
     }
@@ -493,6 +783,7 @@ public final class ForgeApi1201 {
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static DeferredHolder drRegister(DeferredRegister register, String name, Supplier supplier) {
+        if (addonCallIntoCopy()) ADDON_ENTRIES.add(register.getRegistryKey().location() + "|" + register.getNamespace() + ":" + name);
         // Forge 1.20.1 let a mod replace a built-in entry (a deferred register in the minecraft namespace re-registering minecraft:poison); 1.21.1 refuses
         // ("Adding duplicate key") and the whole RegisterEvent fails. The built-in entry stays and the mod's holder points at it.
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(register.getNamespace(), name);
@@ -505,11 +796,18 @@ public final class ForgeApi1201 {
         }
         var entry = new EarlyHolder1201.Entry<Object>(() -> {
             Object value;
+            java.util.List<Object> outer = org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.begin();
+            boolean failed = true;
             try {
                 value = supplier.get();
                 if (value == null) throw new NullPointerException("The supplier of " + register.getRegistryKey().location() + " entry '" + name + "' returned null");
+                failed = false;
             } catch (RuntimeException | LinkageError ex) {
+                org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.end(outer, true);
+                outer = null;
                 value = standIn(register.getRegistryKey(), register.getNamespace() + ":" + name, ex);
+            } finally {
+                if (!failed) org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.end(outer, false);
             }
             if (value instanceof String texture && register.getRegistryKey().equals(net.minecraft.core.registries.Registries.DECORATED_POT_PATTERN)) return legacyCodecValue(register.getRegistryKey(), texture);
             return value instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> m ? m.codec() : unregistered(register.getRegistryKey().location(), value);
@@ -521,7 +819,8 @@ public final class ForgeApi1201 {
     /**
      * A 1.20.1 registry entry whose constructor fails on 1.21.1 (a vanilla constructor that changed, a feature the host lacks): NeoForge would fail the
      * whole RegisterEvent, roll every registry back and stop the game, and the mod's later entries that read this one would fail too ("unbound value").
-     * A block or an item gets a plain stand-in under its id instead, so the rest of the mod and the pack load; the failure is logged once. Other
+     * A block, an item or a mob effect gets a plain stand-in under its id instead, so the rest of the mod and the pack load; the failure is logged once and
+     * the id is listed in the problems report ({@code stand_in}). Other
      * registries rethrow: no neutral stand-in exists for them.
      */
     static Object standIn(net.minecraft.resources.ResourceKey<?> registry, String id, Throwable why) {
@@ -530,6 +829,8 @@ public final class ForgeApi1201 {
             stub = new net.minecraft.world.level.block.Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of());
         } else if (registry.equals(net.minecraft.core.registries.Registries.ITEM)) {
             stub = new net.minecraft.world.item.Item(new net.minecraft.world.item.Item.Properties());
+        } else if (registry.equals(net.minecraft.core.registries.Registries.MOB_EFFECT)) {
+            stub = new StandInEffect();
         }
         if (stub == null) {
             if (why instanceof RuntimeException r) throw r;
@@ -539,7 +840,18 @@ public final class ForgeApi1201 {
         org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").error(
                 "Legacy Connector: {} entry {} could not be created on 1.21.1, a plain stand-in keeps its id so the rest of the mod loads: {}",
                 registry.location(), id, why.toString(), why);
+        // the player sees missing content, not an error: the report lists every id that is only a stand-in
+        ResourceLocation rl = ResourceLocation.tryParse(id);
+        if (rl != null) org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.STAND_IN, rl,
+                registry.location().getPath() + ": " + why);
         return stub;
+    }
+
+    /** A mob effect that does nothing, in place of one whose class could not be created (it keeps the id, so the mod's other entries register). */
+    private static final class StandInEffect extends net.minecraft.world.effect.MobEffect {
+        StandInEffect() {
+            super(net.minecraft.world.effect.MobEffectCategory.NEUTRAL, 0x808080);
+        }
     }
 
     /**
@@ -590,35 +902,83 @@ public final class ForgeApi1201 {
         if (value instanceof String texture && net.minecraft.core.registries.Registries.DECORATED_POT_PATTERN.equals(key)) {
             return new net.minecraft.world.level.block.entity.DecoratedPotPattern(ResourceLocation.parse(texture));
         }
+        // a Forge 1.18.2 loot modifier serializer (JSON read/write) is registered as its map codec
+        if (net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS.equals(key)) value = org.kylepitcock.legacyconnector.v1_18_2.loot.Loot1182.registryValue(value);
         if (!(value instanceof com.mojang.serialization.Codec<?> codec) || !mapCodecRegistry(key)) return value;
-        return codec instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> wrapped
-                ? wrapped.codec() : com.mojang.serialization.MapCodec.assumeMapUnsafe(codec);
+        if (codec instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> wrapped) return wrapped.codec();
+        // one map codec per legacy codec, so the same codec registered twice is the same entry (see alreadyRegistered)
+        synchronized (MAP_CODECS) {
+            return MAP_CODECS.computeIfAbsent(codec, c -> com.mojang.serialization.MapCodec.assumeMapUnsafe((com.mojang.serialization.Codec<?>) c));
+        }
+    }
+
+    private static final java.util.Map<Object, Object> MAP_CODECS = new java.util.IdentityHashMap<>();
+
+    /**
+     * Forge's registries only warned when a mod registered the same object twice under one name (a {@code DeferredRegister} entry and a
+     * {@code RegisterEvent} handler of the same mod both registering its loot modifier codec); NeoForge's throw "Adding duplicate key". The second
+     * registration of the same object is dropped, as Forge did; a different object under a taken name still fails.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static boolean alreadyRegistered(RegisterEvent event, net.minecraft.resources.ResourceKey key, ResourceLocation id, Object value) {
+        net.minecraft.core.Registry registry = event.getRegistry(key);
+        if (registry == null || !registry.containsKey(id)) return false;
+        if (registry.get(id) != value) return vanillaOverride(registry, id, value);
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn("The object {} has been registered twice for the same name {} ({}); the second registration is ignored, as Forge did",
+                value, id, key.location());
+        return true;
+    }
+
+    /**
+     * A Forge 1.20.1 registry override: a mod registering its own object under a vanilla name replaced the vanilla entry there. NeoForge 1.21.1 has no
+     * overrides ("Adding duplicate key"), so the vanilla entry stays and the mod's object is left out, with a warning; the holder its construction made
+     * is dropped, or the registry refuses to freeze ("Some intrusive holders were not registered"). Only names of the {@code minecraft} namespace count:
+     * a different object under a mod's name still fails, as a conflict between mods.
+     */
+    @SuppressWarnings({"rawtypes"})
+    public static boolean vanillaOverride(net.minecraft.core.Registry registry, ResourceLocation id, Object value) {
+        if (!"minecraft".equals(id.getNamespace()) || !registry.containsKey(id) || registry.get(id) == value) return false;
+        if (registry instanceof net.minecraft.core.MappedRegistry mapped && mapped.unregisteredIntrusiveHolders != null) {
+            mapped.unregisteredIntrusiveHolders.remove(value);
+        }
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn("A mod overrides the vanilla entry {} of {} with {}; NeoForge has no registry overrides, the vanilla entry stays",
+                id, registry.key().location(), value.getClass().getName());
+        return true;
     }
 
     /** RegisterEvent also accepts legacy codecs for host registries whose entries became map codecs. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void registerEventValue(RegisterEvent event, net.minecraft.resources.ResourceKey key, ResourceLocation id, Supplier supplier) {
-        event.register(key, id, () -> {
-            Object value;
-            try {
-                value = supplier.get();
-            } catch (RuntimeException | LinkageError ex) {
-                return standIn(key, String.valueOf(id), ex);
-            }
-            return legacyCodecValue(key, value);
-        });
+        if (!event.getRegistryKey().equals(key)) return; // NeoForge's register does nothing for the other registries either (the supplier is not called)
+        Object value;
+        try {
+            value = legacyCodecValue(key, supplier.get());
+        } catch (RuntimeException | LinkageError ex) {
+            value = standIn(key, String.valueOf(id), ex);
+        }
+        if (alreadyRegistered(event, key, id, value)) return;
+        Object registered = value;
+        event.register(key, id, () -> registered);
     }
 
-    /** {@code RegisterEvent.register(key, helper -> helper.register(id, CODEC))}: the same conversion for values registered through the helper. */
+    /**
+     * {@code RegisterEvent.register(key, helper -> helper.register(id, CODEC))}: the same conversion for values registered through the helper, and Forge's
+     * tolerance of the same object registered twice under one name ({@link #alreadyRegistered}). A consumer that registers nothing at an event NeoForge
+     * posts before the block event (fluids, sound events, attributes; Forge posted those after blocks) is called once more after blocks
+     * ({@link org.kylepitcock.legacyconnector.v1_20_1.RegisterOrder1201#registeredNothing}): a library that fills its fluid queue at the block event
+     * registers the fluids then, as on Forge.
+     */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void registerEventHelper(RegisterEvent event, net.minecraft.resources.ResourceKey key, java.util.function.Consumer consumer) {
-        if (!mapCodecRegistry(key)) {
-            event.register(key, consumer);
-            return;
-        }
         java.util.function.Consumer<RegisterEvent.RegisterHelper> wrapped = helper -> {
-            RegisterEvent.RegisterHelper converting = (id, value) -> helper.register((ResourceLocation) id, legacyCodecValue(key, value));
+            int[] calls = {0};
+            RegisterEvent.RegisterHelper converting = (id, value) -> {
+                calls[0]++;
+                Object converted = legacyCodecValue(key, value);
+                if (!alreadyRegistered(event, key, (ResourceLocation) id, converted)) helper.register((ResourceLocation) id, converted);
+            };
             consumer.accept(converting);
+            if (calls[0] == 0) org.kylepitcock.legacyconnector.v1_20_1.RegisterOrder1201.registeredNothing(key, consumer);
         };
         event.register(key, (java.util.function.Consumer) wrapped);
     }
@@ -653,14 +1013,43 @@ public final class ForgeApi1201 {
         busAddGenericListener(bus, filter, priority, receiveCancelled, null, handler);
     }
 
+    /**
+     * The event class a generic listener given without one takes, read from the handler as NeoForge's bus reads it (typetools): a library's own
+     * {@code GenericEvent} subclass (a registry event), or the capability attach event when the handler does not say.
+     */
+    private static Class<?> genericListenerType(Consumer<?> handler) {
+        try {
+            Class<?> resolver = Class.forName("net.jodah.typetools.TypeResolver", false, net.neoforged.bus.api.IEventBus.class.getClassLoader());
+            Object type = resolver.getMethod("resolveRawArgument", Class.class, Class.class).invoke(null, Consumer.class, handler.getClass());
+            if (type instanceof Class<?> c && net.neoforged.bus.api.Event.class.isAssignableFrom(c) && c != net.neoforged.bus.api.Event.class) return c;
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException ignored) {
+            // no resolver or an unresolvable lambda: the attach event, as before
+        }
+        return legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent.class;
+    }
+
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static <T extends net.neoforged.bus.api.Event> void busAddGenericListener(net.neoforged.bus.api.IEventBus bus, Class<?> filter,
             net.neoforged.bus.api.EventPriority priority, boolean receiveCancelled, Class<T> eventClass, Consumer<T> handler) {
-        Class type = eventClass != null ? eventClass : legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent.class;
+        if (copyOnGameBus(bus, handler)) return;
+        Class type = eventClass != null ? eventClass : genericListenerType(handler);
+        // an event the game never posts (Forge 40's missing mappings, listened to on either bus): nothing to listen to
+        if (org.kylepitcock.legacyconnector.v1_18_2.migrate.NeverPosted1182.class.isAssignableFrom(type)) return;
         bus.addListener(priority, receiveCancelled, type, (Consumer) (Object event) -> {
             if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent<?> attach && !filter.isInstance(attach.getObject())) return;
+            if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.IGenericEvent<?> generic && generic.getGenericType() != filter) return;
             handler.accept((T) event);
         });
+    }
+
+    /**
+     * Whether {@code event} is a Forge generic event of another type than the class named {@code typeName}: the guard the loader puts at the head of an
+     * annotated handler declared for {@code SomeEvent<typeName>} (Forge delivered a generic event only to handlers of its type). By name, so the handler's
+     * type argument is never loaded; any other event (and a generic event without a type, which Forge gave to no filtered handler) is decided as on Forge.
+     */
+    public static boolean genericMismatch(Object event, String typeName) {
+        if (!(event instanceof legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.IGenericEvent<?> generic)) return false;
+        return !(generic.getGenericType() instanceof Class<?> c && c.getName().equals(typeName));
     }
 
     // ---- items --------------------------------------------------------------------------------------------------------------
@@ -736,9 +1125,22 @@ public final class ForgeApi1201 {
     private static final java.util.Map<String, Object> MOD_INSTANCES = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Called at the end of every constructor of a {@code @Mod} class: Forge's {@code ModContainer.getMod()} answered with this object. */
+    /** The instance of a translated mod's main class, under the FML id it loads as (its {@code @Mod} annotation is on the loader's entry class). */
+    public static void rememberModInstance(Object instance, String modId) {
+        if (instance != null && modId != null) MOD_INSTANCES.put(modId, instance);
+    }
+
     public static void rememberModInstance(Object instance) {
         net.neoforged.fml.common.Mod mod = instance.getClass().getAnnotation(net.neoforged.fml.common.Mod.class);
         if (mod != null) MOD_INSTANCES.put(mod.value(), instance);
+    }
+
+    /**
+     * The handler the loader puts around the body of a translated {@code @Mod} constructor: a failure while the game loads is put on that mod
+     * ({@code LoadGuard1201}) and the constructor returns; any other is thrown again.
+     */
+    public static void containModConstruction(Throwable failure, String modId) {
+        org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.containConstruction(modId, failure);
     }
 
     /** {@code ModContainer.getMod()}. */
@@ -772,6 +1174,12 @@ public final class ForgeApi1201 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static DeferredRegister createDeferredOptional(net.minecraft.resources.ResourceKey key, String modid) {
         return DeferredRegister.create(key, modid);
+    }
+
+    /** {@code DeferredRegister.createOptional(registryName, modid)}: the registry named by its id. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static DeferredRegister createDeferredOptional(ResourceLocation registryName, String modid) {
+        return DeferredRegister.create(net.minecraft.resources.ResourceKey.createRegistryKey(registryName), modid);
     }
 
     /** {@code RegistryObject.create(name, registry)}. */
@@ -837,7 +1245,7 @@ public final class ForgeApi1201 {
         return holder.isBound() ? Stream.of(holder.get()) : Stream.empty();
     }
 
-    /** {@code RegisterEvent.getForgeRegistry()}. */
+    /** {@code RegisterEvent.getForgeRegistry()}: the same handle as the {@code ForgeRegistries} constant of that registry, as on Forge ({@code ==} works). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static IForgeRegistry registerEventForgeRegistry(RegisterEvent event) {
         Registry<?> registry = event.getRegistry();
@@ -847,13 +1255,21 @@ public final class ForgeApi1201 {
     /** {@code DeferredRegister.makeRegistry(() -> new RegistryBuilder<T>()...)}: NeoForge's builder is filled from the Forge one when the registry is created. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Supplier makeRegistry(DeferredRegister register, Supplier builder) {
+        if (isolated(legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()))) return nativeRegistry(register.getRegistryKey().location());
+        legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder early = null;
+        try {
+            if (builder.get() instanceof legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder fb && fb.mcc$dataCodec() != null) early = fb;
+        } catch (RuntimeException e) {
+            // a builder that cannot be made yet: made again when NeoForge creates the registry
+        }
+        if (early != null) return dataPackRegistry(register.getRegistryKey(), early);
         net.minecraft.core.Registry reg = register.makeRegistry(b -> {
             legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder fb = (legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder) builder.get();
             net.neoforged.neoforge.registries.RegistryBuilder nb = fb.mcc$toNeo(register.getRegistryKey());
             copy(nb, (net.neoforged.neoforge.registries.RegistryBuilder) b);
         });
         dropIfNeverRegistered(register, reg);
-        return () -> new ForgeRegistryWrapper(reg);
+        return () -> ForgeRegistryWrapper.of(reg);
     }
 
     /**
@@ -865,7 +1281,7 @@ public final class ForgeApi1201 {
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void dropIfNeverRegistered(DeferredRegister register, net.minecraft.core.Registry reg) {
-        net.neoforged.fml.ModContainer container = net.neoforged.fml.ModLoadingContext.get().getActiveContainer();
+        net.neoforged.fml.ModContainer container = legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get());
         net.neoforged.bus.api.IEventBus bus = container == null ? null : container.getEventBus();
         if (bus == null) return;
         bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, net.neoforged.neoforge.registries.ModifyRegistriesEvent.class, (java.util.function.Consumer) event -> {
@@ -980,14 +1396,36 @@ public final class ForgeApi1201 {
     /** {@code NewRegistryEvent.create(forgeBuilder)}. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Supplier newRegistryCreate(net.neoforged.neoforge.registries.NewRegistryEvent event, legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder builder) {
+        if (isolated(legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()))) return nativeRegistry(builder.mcc$name());
+        if (builder.mcc$dataCodec() != null) return dataPackRegistry(net.minecraft.resources.ResourceKey.createRegistryKey(builder.mcc$name()), builder);
         net.minecraft.core.Registry reg = event.create(builder.mcc$toNeo(net.minecraft.resources.ResourceKey.createRegistryKey(builder.mcc$name())));
-        return () -> new ForgeRegistryWrapper(reg);
+        return () -> ForgeRegistryWrapper.of(reg);
     }
 
-    /** A view of a vanilla registry as Forge's handle. */
+    /**
+     * A Forge 1.19.2 data pack registry ({@code RegistryBuilder.dataPackRegistry(codec, networkCodec)}): declared through NeoForge's
+     * {@code DataPackRegistryEvent.NewRegistry} on the mod's bus, where 1.20 Forge and NeoForge declare them. No static registry is built; the handle
+     * answers from the loaded world's registry of that key.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static Supplier dataPackRegistry(net.minecraft.resources.ResourceKey key, legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder builder) {
+        net.neoforged.fml.ModContainer container = net.neoforged.fml.ModLoadingContext.get().getActiveContainer();
+        net.neoforged.bus.api.IEventBus bus = container == null ? null : container.getEventBus();
+        if (bus == null) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").warn("Legacy Connector: data pack registry {} declared outside a mod's construction; left out", key.location());
+        } else {
+            com.mojang.serialization.Codec codec = builder.mcc$dataCodec();
+            com.mojang.serialization.Codec network = builder.mcc$networkCodec();
+            bus.addListener(net.neoforged.neoforge.registries.DataPackRegistryEvent.NewRegistry.class,
+                    (java.util.function.Consumer<net.neoforged.neoforge.registries.DataPackRegistryEvent.NewRegistry>) event -> event.dataPackRegistry(key, codec, network));
+        }
+        return () -> new ForgeRegistryWrapper(key);
+    }
+
+    /** A view of a vanilla registry as Forge's handle: the one handle of a game registry ({@link ForgeRegistryWrapper#of}, mods compare handles by identity). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static IForgeRegistry wrap(Registry<?> registry) {
-        return new ForgeRegistryWrapper((Registry) registry);
+        return ForgeRegistryWrapper.of((Registry) registry);
     }
 
     // ---- registry-aware saving ----------------------------------------------------------------------------------------------
@@ -996,7 +1434,7 @@ public final class ForgeApi1201 {
     public static net.minecraft.core.HolderLookup.Provider registries() {
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server != null) return server.registryAccess();
-        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+        if (net.neoforged.fml.loading.FMLEnvironment.dist != null && net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
             net.minecraft.core.HolderLookup.Provider client = ForgeApiClient1201.registries();
             if (client != null) return client;
         }
@@ -1026,6 +1464,17 @@ public final class ForgeApi1201 {
 
     public static net.minecraft.nbt.CompoundTag tankWrite(net.neoforged.neoforge.fluids.capability.templates.FluidTank tank, net.minecraft.nbt.CompoundTag tag) {
         return tank.writeToNBT(registries(), tag);
+    }
+
+    /** {@code super.readFromNBT(tag)} of a mod's FluidTank subclass: Forge's base read the stack from the tag itself (1.20.1 keys), never virtually. */
+    public static net.neoforged.neoforge.fluids.capability.templates.FluidTank superTankRead(net.neoforged.neoforge.fluids.capability.templates.FluidTank tank, net.minecraft.nbt.CompoundTag tag) {
+        tank.setFluid(fluidLoad(tag));
+        return tank;
+    }
+
+    /** {@code super.writeToNBT(tag)} of a mod's FluidTank subclass: the stack written into the given tag (1.20.1 keys), the tag returned. */
+    public static net.minecraft.nbt.CompoundTag superTankWrite(net.neoforged.neoforge.fluids.capability.templates.FluidTank tank, net.minecraft.nbt.CompoundTag tag) {
+        return fluidWriteToNBT(tank.getFluid(), tag);
     }
 
     public static net.minecraft.nbt.CompoundTag fluidWriteToNBT(net.neoforged.neoforge.fluids.FluidStack stack, net.minecraft.nbt.CompoundTag tag) {
@@ -1094,7 +1543,9 @@ public final class ForgeApi1201 {
 
     public static legacyconnector.v1_20_1.net.minecraftforge.common.util.LazyOptional<net.neoforged.neoforge.fluids.capability.IFluidHandlerItem> fluidUtilItem(
             net.minecraft.world.item.ItemStack stack) {
-        return legacyconnector.v1_20_1.net.minecraftforge.common.util.LazyOptional.ofNullable(stack.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.ITEM));
+        // the item's own initCapabilities provider first, as on Forge: NeoForge's item capabilities are not registered yet in common setup (a mod filling its
+        // creative tab entries there asks a stack for its fluid handler), then whatever NeoForge offers
+        return Caps1201.getCapability(stack, legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER_ITEM);
     }
 
     public static boolean canItemStacksStack(net.minecraft.world.item.ItemStack a, net.minecraft.world.item.ItemStack b) {
@@ -1128,7 +1579,31 @@ public final class ForgeApi1201 {
 
     /** Forge's {@code RecipeBookType.create(name)} (a mod adds its own recipe book tab). */
     public static net.minecraft.world.inventory.RecipeBookType recipeBookTypeCreate(String name) {
-        return org.kylepitcock.legacyconnector.core.LegacyEnums.add(net.minecraft.world.inventory.RecipeBookType.class, name, new Class<?>[0], new Object[0]);
+        net.minecraft.world.inventory.RecipeBookType type = org.kylepitcock.legacyconnector.core.LegacyEnums.add(net.minecraft.world.inventory.RecipeBookType.class, name,
+                new Class<?>[0], new Object[0]);
+        refreshClientRecipeBookTypes();
+        return type;
+    }
+
+    /**
+     * NeoForge's client keeps a copy of {@code RecipeBookType.values()} taken while the client starts, before mods' setup adds types; the client reads the
+     * recipe book settings of a packet with that copy, while the server writes them for every type. A type added later made the client read too few
+     * ("found 2 bytes extra" in the recipe packet, a disconnect): the copy is refreshed after each added type.
+     */
+    private static void refreshClientRecipeBookTypes() {
+        if (!net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return;
+        try {
+            Class<?> hooks = Class.forName("net.neoforged.neoforge.client.ClientHooks");
+            java.lang.reflect.Field types = hooks.getDeclaredField("RECIPE_BOOK_TYPES");
+            types.setAccessible(true);
+            if (types.get(null) == null) return; // not taken yet: the copy will include the new type
+            org.kylepitcock.legacyconnector.core.LegacyEnums.setFailsafeFieldValue(types, null, net.minecraft.world.inventory.RecipeBookType.values());
+            java.lang.reflect.Field cached = hooks.getDeclaredField("cachedFilteredTypes");
+            cached.setAccessible(true);
+            cached.set(null, null);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn("Could not refresh the client's recipe book types: {}", e.toString());
+        }
     }
 
     /** Forge's {@code RecipeBookCategories.create(name, icons...)} (client). */
@@ -1173,7 +1648,7 @@ public final class ForgeApi1201 {
             // the spec locks through the config's ModConfig: a detached one (the active mod's container, no file) serves
             java.lang.reflect.Constructor<?> modConfigCtor = net.neoforged.fml.config.ModConfig.class.getDeclaredConstructors()[0];
             org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.setAccessible(modConfigCtor, true);
-            Object modConfig = modConfigCtor.newInstance(net.neoforged.fml.config.ModConfig.Type.COMMON, spec, net.neoforged.fml.ModLoadingContext.get().getActiveContainer(),
+            Object modConfig = modConfigCtor.newInstance(net.neoforged.fml.config.ModConfig.Type.COMMON, spec, legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()),
                     "legacy-" + System.identityHashCode(spec) + ".toml", new java.util.concurrent.locks.ReentrantLock());
             // a file config the mod built itself (autosave on) would write the corrected values to the same file FML writes for the registered
             // ModConfig: the two writers collide (REPLACE_ATOMIC move denied on Windows, CoFH Core, issue 271). The spec reads a detached copy; FML's own

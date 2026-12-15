@@ -123,9 +123,17 @@ public final class EventBridge1122 {
 
         bus.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> {
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.EntityJoinWorldEvent.class)) return;
-            var view = EntityBridge1122.wrap(e.getEntity());
-            if (view != null && post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.EntityJoinWorldEvent(view, WorldBridge1122.wrap(e.getLevel())))) {
-                e.setCanceled(true);
+            Side side = e.getLevel() instanceof net.minecraft.server.level.ServerLevel
+                    ? Side.SERVER
+                    : e.getLevel().isClientSide() ? Side.CLIENT : null;
+            Side previousSide = legacyconnector.v1_12_2.net.minecraftforge.fml.common.FMLCommonHandler.mcc$enterEffectiveSide(side);
+            try {
+                var view = EntityBridge1122.wrap(e.getEntity());
+                if (view != null && post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.EntityJoinWorldEvent(view, WorldBridge1122.wrap(e.getLevel())))) {
+                    e.setCanceled(true);
+                }
+            } finally {
+                legacyconnector.v1_12_2.net.minecraftforge.fml.common.FMLCommonHandler.mcc$restoreEffectiveSide(previousSide);
             }
         });
         bus.addListener((net.neoforged.neoforge.event.level.LevelEvent.Load e) -> {

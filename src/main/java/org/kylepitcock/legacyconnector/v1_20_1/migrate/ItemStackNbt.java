@@ -33,8 +33,9 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
  *
  * <p>Limits (lossy at the edges, on purpose): {@link #getOrCreateTag} returns the custom data (a live tag that writes through) with the number keys
  * {@code Damage}, {@code RepairCost}, {@code Unbreakable} and {@code CustomModelData} read from and written to their components ({@link LiveItemTag}),
- * {@link #getTag} the same live tag, or, when the stack has compound or list keys that are components now ({@code display}, enchantments, block entity
- * data), a copy with them merged in, so a write to that copy is lost: mods write through {@code getOrCreateTag} or {@code setTag}). Component values are immutable and shared between stack copies, so a stack gets a private copy of its custom data the first time a tag is
+ * {@link #getTag} the same live tag, with the compound or list keys that are components now ({@code display}, enchantments, block entity data) shown
+ * in it: putting or removing one of those keys writes its component, but a write into the nested tag it hands out is not seen (a stack with such keys
+ * and no custom data gets a detached copy, so asking for a tag does not add an empty custom data to it). Component values are immutable and shared between stack copies, so a stack gets a private copy of its custom data the first time a tag is
  * handed out; that copy stays the stack's live tag (1.20.1 code writes {@code stack.getOrCreateTag().putInt(k, stack.getOrCreateTag().getInt(k) + 1)} and
  * expects both calls to give the same object), and {@link #unshareCopy} gives a copied stack its own.</p>
  */
@@ -70,7 +71,9 @@ public final class ItemStackNbt {
             if (data == null) return null;
             return new LiveItemTag(stack, detach(stack, data)); // live: a mod that mutates what hasTag/getTag handed out keeps working
         }
-        if (data != null && onlyNumberKeys(extra)) return new LiveItemTag(stack, detach(stack, data)); // the number keys read through to their components
+        // the number keys read through to their components; the compound keys (a named or enchanted stack) are shown, and a mod's own keys still write
+        // through, as they did into the 1.20.1 tag (weapon experience, settings saved by a menu packet)
+        if (data != null) return new LiveItemTag(stack, detach(stack, data), compoundKeys(extra));
         CompoundTag merged = data == null ? new CompoundTag() : data.copyTag();
         merged.merge(extra);
         return merged;
@@ -160,9 +163,25 @@ public final class ItemStackNbt {
         return tag;
     }
 
-    private static boolean onlyNumberKeys(CompoundTag extra) {
-        for (String key : extra.getAllKeys()) if (!LiveItemTag.isRoutedKey(key)) return false;
-        return true;
+    /** The converted keys that are compounds or lists ({@code display}, enchantments, block entity data); null when there are none. */
+    private static CompoundTag compoundKeys(CompoundTag extra) {
+        CompoundTag out = null;
+        for (String key : extra.getAllKeys()) {
+            if (LiveItemTag.isRoutedKey(key)) continue;
+            if (out == null) out = new CompoundTag();
+            out.put(key, extra.get(key));
+        }
+        return out;
+    }
+
+    /** Writes the compound keys a live tag shows back to their components (the number components are left as they are). */
+    static void writeCompoundKeys(ItemStack stack, CompoundTag shown) {
+        stack.remove(DataComponents.CUSTOM_NAME);
+        stack.remove(DataComponents.LORE);
+        stack.remove(DataComponents.ENCHANTMENTS);
+        stack.remove(DataComponents.STORED_ENCHANTMENTS);
+        stack.remove(DataComponents.BLOCK_ENTITY_DATA);
+        applyCompoundKeys(stack, shown.copy());
     }
 
     /** Custom data instances made live for one stack (weak keys compare by identity). */
@@ -376,6 +395,11 @@ public final class ItemStackNbt {
             stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(tag.getInt("CustomModelData")));
             tag.remove("CustomModelData");
         }
+        applyCompoundKeys(stack, tag);
+    }
+
+    /** Moves {@code display}, the enchantment lists and {@code BlockEntityTag} out of {@code tag} into their components. */
+    private static void applyCompoundKeys(ItemStack stack, CompoundTag tag) {
         if (tag.contains("display", Tag.TAG_COMPOUND)) {
             CompoundTag display = tag.getCompound("display");
             HolderLookup.Provider provider = MigrateContext.provider();

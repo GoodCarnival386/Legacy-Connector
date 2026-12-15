@@ -140,6 +140,42 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
   after the translation. The directory only grows: delete it to reset. To measure the gain: run one suite in worktree A, then the same suite in worktree B (both with the variable set); B logs hits instead of `translated ...` lines.
 - On a Windows desktop (no Docker) `tools/dev/quick-shots.sh` runs the graphical test directly in about a minute (superflat world, short render
   distance, a dozen blocks and items per mod); mods go in `run-screenshots/mods`.
+- **Pack mode (a whole modpack, one command).** `PACK=<mods folder or instance folder> tools/dev/pack-shots.sh` (Windows desktop, no Docker)
+  runs the graphical test on every mod of a pack: a hidden, muted client, a superflat world, 6 blocks and 6 items per mod spread over each mod's
+  registry, then `tools/dev/perf/shot_timeline.py` prints where the time went. Details:
+  - The pack is only read. `tools/dev/pack_sync.py` mirrors its jars (sub folders kept, so `mods/1.20.1/` stays) into `run-pack-<name>/mods`, copying
+    only changed jars (hard links on the same volume), and copies the files of its `config/`, `defaultconfigs/` and `kubejs/` that the game folder lacks.
+    `MC=1.20.1` puts top-level jars that are not NeoForge mods into `mods/1.20.1/` (a plain Forge pack folder). The performance mods of `run-perfmods/`
+    are added unless the pack already has them or a mod they cannot run beside (Embeddium keeps Sodium out; `perfmods_filter.py --skip-present`).
+  - One Gradle run (`writeScreenshotTestLaunch`) writes the client's java command to `build/moddev/screenshotTestLaunch.txt`; every run after that
+    starts java directly with its own heap and `legacyconnector.shot*` properties (`BUILD=1` writes the command again after code changes). It is
+    written with `-PembeddedLibs`: the legacy-era libraries (Scala 2.11...) are read from `build/legacy-libs` as in the release jar, because on the
+    class path they clash with a pack's own copies (`Modules kotori_scala and scala.library export package scala.runtime`).
+  - The world is kept: the first run of a mod set creates `saves/pack-<hash of the mod set>`, later runs open it (`legacyconnector.shotLoadWorld`
+    creates the named world when it does not exist yet). `FRESH_WORLD=1` makes a new one.
+  - The translation cache of the game folder is reused, and the shared cache (`LEGACYCONNECTOR_SHARED_CACHE`, default `~/.cache/legacyconnector/translations`)
+    fills a new game folder or worktree.
+  - Settings: `BLOCKS`/`ITEMS` per mod, `MODS` (only these mod ids), `SKIP` (`shotSkip`), `TOUR`, `RD`, `WORLD`, `SEED`, `SCENARIO`, `WIDTH`/`HEIGHT`, `HEAP`
+    (default 10G; the run does not start unless the heap plus 2 GB is free), `NOPERF=1`, `JVM_EXTRA` (for example a JFR recording), `PACE=fixed`.
+    The client runs below normal priority and without a sound device (`ALSOFT_DRIVERS=null`; the test also sets every volume to zero for the session);
+    it is stopped (by its logged process id only) on a failure marker, after `STALL` seconds without log output or after `MAXRUN` seconds.
+  - **Tick-driven waits** (`legacyconnector.shotPace=ready`, the default for every screenshot test): a step waits until the client has every chunk within
+    the render distance around the camera and every visible section is compiled (three ticks in a row), a showcase until the client has the placed
+    blocks and the camera arrived, an item page until the inventory holds exactly the given items; each with a cap that is logged
+    (`Screenshot wait: ...`). Screenshots are encoded and written off the render thread. `shotPace=fixed` restores the old fixed tick counts (to compare
+    shots of both paces). The watchdog counts 25 minutes from the last screenshot, not from the start, so a long pack run is not cut off.
+  - The shot list is the same in every run of a mod set: each mod's blocks and items are taken in registry id order (a registry's `entrySet()`
+    follows identity hash codes, so the sample used to change from launch to launch), which makes screenshots of two runs comparable.
+  - A test run marks Jade's development-only translation check as done (`compat/jade/JadeDevCheck`): in a development game a missing plugin
+    config translation throws an `AssertionError` when the first screen opens, Minecraft rolls the resource packs back and loads every resource a
+    second time (about 80 s in ATM 9). A production game never runs that check.
+  - Every run tests the whole mod set: the script deletes `.legacyconnector/quarantine.tsv` before each launch, so a mod that failed in the previous
+    run (which a player's game would leave out at the next launch) is loaded and reported again.
+  - ATM 9 (1.20.1, 436 jars, 6 + 6 per mod, about 142 shots): 845 s before, 338 s after on the same desktop; the table is in
+    `docs/agent-notes/atm9-visual-test-speed-2026-12-14.md`.
+- `tools/dev/perf/shot_timeline.py <latest.log>` reads any graphical test log: time to mod construction, title screen, data packs, spawn, first and
+  last shot, the time per shot kind, a resource reload rolled back after an error, recipe parse errors (and the time `StackOverflowError` ones
+  took) and translation cache hits/misses.
 - Headless server probing (no window): `./gradlew runServerSubTest -PautostopTicks=0 -PserverScript=probe -PserverScriptMod=<legacy mod id>` runs a long-lived server that executes
   the `*.js` files dropped into `run-subtest/probe` on the server thread (Nashorn, `core/ServerScript.java`); `tools/dev/server-script.sh -f file.js` submits one and prints the answer
   (globals persist; a function `onTick(n)` runs every tick). `tools/dev/fisk/lib.js` is a library for it: it joins fake clients (a captured connection that answers keep-alives and
@@ -235,7 +271,7 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   with a missing jar is reported as SKIP with the missing fragment, not as a failure. Fragments take `*` and `[`/`]` as wildcards.
 - **Run:** each suite gets a fresh game directory `run-verify/<suite>` (mods copied into `mods/<version>/`, eula and `server.properties` taken from the
   main checkout's `run-subtest` with a free port, no world, no translation cache) and runs `./gradlew runServerSubTest -PsubTestDir=... -PautostopTicks=700`
-  (`AUTOSTOP`, `SUITE_TIMEOUT` override). Only the server of this checkout is killed on a timeout (`verify/kill-server.ps1`).
+  (`AUTOSTOP`, `SUITE_TIMEOUT` override). Only the server of this checkout is killed on a timeout (`verify/kill-server.ps1`).
   Gradle runs once per `verify.sh` call: `./gradlew writeServerSubTestLaunch` builds the game and writes the server's java command
   (`build/moddev/serverSubTestLaunch.txt`), and every suite starts that command in its game directory (a Gradle start per suite cost about 35 s).
   The ticks left after the self tests unfreeze the world run at full speed (`-PautostopSprint`, switch `legacyconnector.autostopSprint`): the same
@@ -290,7 +326,7 @@ On Windows (Git Bash) nothing else is needed: `JAR_ROOT` defaults to the main ch
 `test-mods*`, `test-mods-audit/<version>`, `test-mods-1201-corpus`, `run-servertest/mods`, ...; `ATM9_MODS` falls back to the 1.20.1 corpus folder. Each server start takes one of
 the three shared slots `/tmp/legacyconnector-server.lock[.2|.3]` (`VERIFY_SLOTS` overrides, `VERIFY_NOLOCK=1` skips it) and releases it when the suite ends; the server is stopped by
 `kill-server.ps1` (only the java of this checkout). Set `VERIFY_PORT_BASE` per worker. Baseline numbers depend on which jar versions the picker takes: when a jar name matches several files,
-the first in folder order is used (the NOTE column of `--list`); differences of a few percent in one suite can be a different jar, so compare against a run of the previous release (`git worktree add ../x v0.5.6`) with the same jars.
+the first in folder order is used (the NOTE column of `--list`); differences of a few percent in one suite can be a different jar, so compare against a run of the previous release (`git worktree add ../x v0.5.6`) with the same jars.
 
 ## Re-rating stale rows (`tools/compat/rerate.py`)
 
@@ -809,6 +845,9 @@ Besides the offline resource check above, the layer records broken content while
 | `nbt_failure` | a legacy tile entity or entity threw (or produced a tag the chunk writer rejects) while saving its NBT; the chunk saved normally with that object's last good data | `NbtSaveGuard` (hosts of every version; server) |
 | `dropped_data` | a data pack registry entry (damage type, biome, feature...) of a translated 1.20.1 mod that Minecraft 1.21.1 cannot decode was left out, with the entries that reference it, so that the registry load (and the world) survives; the reason is in the detail | `RegistryDataLoaderContainmentMixin`, `DataContainment1201` |
 | `shader_fallback` | a core shader of a translated 1.20.1 mod was replaced by a no-op program so that the resource reload completes | `ShaderContainmentMixin` |
+| `stand_in` | a block, item or mob effect of a translated 1.20.1 mod could not be created on 1.21.1 and is only a plain stand-in under its id (it does nothing in game; the player sees missing content, not an error); the subject is the id, the detail the registry and the reason | `ForgeApi1201.standIn` |
+| `runtime_error` | an exception thrown in a translated mod's code that is not a missing API (FailureAttribution1201, LoadGuard1201): the mod is kept, not quarantined; the cause may also be another mod or the layer | `FailureAttribution1201`, `LoadGuard1201` |
+| `late_registration` | a hosted mod whose classes native 1.21.1 mods call runs its postInit after every mod's common setup (`LegacyLifecycle`); what it registers there comes after the registries are frozen and is left out; the subject is the id and the registry | `LegacyRegistrar` |
 
 Only plain vanilla-loader models are scanned for textures; models that draw by code (legacy renderers, wrappers) are not asked. Blocks with more than 64 states are sampled.
 
@@ -817,7 +856,7 @@ Section format (one `census` line per mod with registry counts, a `problems` lin
 ```
 Runtime problems (written 2026-11-16T12:00:00; ...)
   census examplemod: blocks=12 blocks_with_model=11 block_entities=2 block_entities_with_renderer=1 entities=3 entities_with_renderer=3 items=30 items_with_model=29
-  problems examplemod: missing_texture=1 missing_model=0 no_item_model=1 no_block_model=1 no_lang_name=0 dropped_recipe=2 nbt_failure=0 dropped_data=0 shader_fallback=0 load_failure=0 total=5
+  problems examplemod: missing_texture=1 missing_model=0 no_item_model=1 no_block_model=1 no_lang_name=0 dropped_recipe=2 nbt_failure=0 dropped_data=0 shader_fallback=0 load_failure=0 runtime_error=0 stand_in=0 late_registration=0 total=5
     missing_texture examplemod:thing#facing=north: a face uses the missing texture
     dropped_recipe examplemod:gizmo: an ingredient cannot be expressed (missing item or empty ore name)
 total: 5 problem(s) in 1 mod(s)

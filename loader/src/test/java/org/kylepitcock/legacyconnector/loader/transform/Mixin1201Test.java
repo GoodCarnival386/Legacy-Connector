@@ -60,6 +60,18 @@ class Mixin1201Test implements Opcodes {
     }
 
     @Test
+    void dottedAtTargetWithWhitespaceMovesItsForgeOwner() {
+        // AE2's early start-up hook: Mixin drops whitespace of a member spec, so "GameData. vanillaSnapshot()V" is a valid target
+        ClassNode n = mixin("m/EarlyMixin", "net/minecraft/server/Bootstrap");
+        MethodNode m = new MethodNode(ACC_PRIVATE, "handler", "()V", null, null);
+        n.methods.add(m);
+        AnnotationNode a = inject(m, "Lorg/spongepowered/asm/mixin/injection/Inject;", "bootStrap", "net/minecraftforge/registries/GameData. vanillaSnapshot()V", 0);
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), new Mixin1201.Stats());
+        AnnotationNode at = (AnnotationNode) ((List<?>) a.values.get(3)).get(0);
+        assertEquals("net/neoforged/neoforge/registries/GameData.vanillaSnapshot()V", at.values.get(3));
+    }
+
+    @Test
     void failHardLocalCaptureBecomesFailSoft() {
         ClassNode n = mixin("m/SkelMixin", "net/minecraft/world/entity/monster/AbstractSkeleton");
         MethodNode m = new MethodNode(ACC_PRIVATE, "handler", "()V", null, null);
@@ -190,13 +202,89 @@ class Mixin1201Test implements Opcodes {
         Mixin1201.redirectStandIns(List.of(n, caller), st);
 
         assertTrue(st.droppedClasses.contains("m/RecipeManagerAccessor"), "the interface keeps no annotation: out of the config");
-        boolean helper = false;
+        boolean viaBridge = false;
         for (var in : use.instructions) {
             assertFalse(in instanceof org.objectweb.asm.tree.TypeInsnNode, "the cast to the stood-in interface goes");
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.getOpcode() == INVOKESTATIC && mi.owner.equals("m/Caller")
+                    && mi.desc.equals("(Ljava/lang/Object;" + type + ")Ljava/util/Map;")) viaBridge = true;
+        }
+        assertTrue(viaBridge, "the call site calls a static bridge of the caller that takes the receiver as it is");
+        MethodNode bridge = caller.methods.stream().filter(m -> m.name.startsWith("lc$invoker$")).findFirst().orElseThrow();
+        boolean cast = false, helper = false;
+        for (var in : bridge.instructions) {
+            if (in instanceof org.objectweb.asm.tree.TypeInsnNode ti && ti.getOpcode() == CHECKCAST && ti.desc.equals(mgr)) cast = true;
             if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.getOpcode() == INVOKESTATIC && mi.name.equals("byType")
                     && mi.desc.equals("(L" + mgr + ";" + type + ")Ljava/util/Map;")) helper = true;
         }
-        assertTrue(helper, "the call site calls the call table's helper with the receiver first");
+        assertTrue(cast, "the bridge casts the receiver to the invoker's target (the call site may hold it as a supertype or Object)");
+        assertTrue(helper, "the bridge calls the call table's helper with the receiver first");
+    }
+
+    /** An instance {@code @Invoker} of a method that was static in 1.20.1 (an {@code @static} row): the call drops the receiver and calls the helper. */
+    @Test
+    void instanceInvokerOfAStaticMethodCallsTheHelperWithoutTheReceiver() {
+        String brewing = "net/minecraft/world/item/alchemy/PotionBrewing";
+        String potion = "Lnet/minecraft/world/item/alchemy/Potion;";
+        String desc = "(" + potion + "Lnet/minecraft/world/item/Item;" + potion + ")V";
+        ClassNode n = mixin("m/BrewingAccessor", brewing);
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode invoker = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "callAddMix", desc, null, null);
+        invoker.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Invoker;")));
+        n.methods.add(invoker);
+        ClassNode caller = new ClassNode();
+        caller.version = V17; caller.access = ACC_PUBLIC; caller.name = "m/Brewer"; caller.superName = "java/lang/Object";
+        MethodNode use = new MethodNode(ACC_PUBLIC | ACC_STATIC, "use", "(L" + brewing + ";" + potion + "Lnet/minecraft/world/item/Item;" + potion + ")V", null, null);
+        use.visitVarInsn(ALOAD, 0);
+        use.visitTypeInsn(CHECKCAST, "m/BrewingAccessor");
+        use.visitVarInsn(ALOAD, 1);
+        use.visitVarInsn(ALOAD, 2);
+        use.visitVarInsn(ALOAD, 3);
+        use.visitMethodInsn(INVOKEINTERFACE, "m/BrewingAccessor", "callAddMix", desc, true);
+        use.visitInsn(RETURN);
+        use.visitMaxs(4, 4);
+        caller.methods.add(use);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        Mixin1201.redirectStandIns(List.of(n, caller), st);
+
+        assertTrue(st.staticInvokers.containsKey("m/BrewingAccessor.callAddMix" + desc), "taken as an invoker of a static method");
+        assertFalse(st.instanceStandIns.containsKey("m/BrewingAccessor.callAddMix" + desc), "not as an instance invoker (no receiver-first helper exists)");
+        MethodNode bridge = caller.methods.stream().filter(m -> m.name.equals("lc$staticInvoker$callAddMix")).findFirst().orElseThrow();
+        assertEquals("(Ljava/lang/Object;" + desc.substring(1), bridge.desc);
+        boolean helper = false;
+        for (var in : bridge.instructions) {
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.getOpcode() == INVOKESTATIC && mi.name.equals("addPotionMix") && mi.desc.equals(desc)) helper = true;
+        }
+        assertTrue(helper, "the bridge calls the helper with the invoker's own arguments");
+    }
+
+    @Test
+    void staticConstructorInvokerOfAConstructorThe121ClassLacksCallsTheRowFactory() {
+        String wood = "net/minecraft/world/level/block/state/properties/WoodType";
+        ClassNode n = mixin("m/WoodTypeAccess", wood);
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode create = new MethodNode(ACC_PUBLIC | ACC_STATIC, "mod_create", "(Ljava/lang/String;)L" + wood + ";", null, null);
+        create.visitTypeInsn(NEW, "java/lang/AssertionError");
+        create.visitInsn(DUP);
+        create.visitMethodInsn(INVOKESPECIAL, "java/lang/AssertionError", "<init>", "()V", false);
+        create.visitInsn(ATHROW);
+        create.visitMaxs(2, 1);
+        AnnotationNode inv = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Invoker;");
+        inv.values = new ArrayList<>(List.of("value", "<init>"));
+        create.invisibleAnnotations = new ArrayList<>(List.of(inv));
+        n.methods.add(create);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.19.2"), st);
+
+        boolean factory = false;
+        for (var in : create.instructions) {
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.getOpcode() == INVOKESTATIC && mi.name.equals("createWoodType")
+                    && mi.owner.equals("org/kylepitcock/legacyconnector/v1_19_2/migrate/Blocks1192")) factory = true;
+        }
+        assertTrue(factory, "the invoker calls the constructor row's factory: " + st.standIns);
+        assertTrue(create.invisibleAnnotations.isEmpty(), "the invoker annotation goes");
     }
 
     @Test
@@ -317,5 +405,324 @@ class Mixin1201Test implements Opcodes {
         String json = "{\"package\":\"x\",\"name\":\"y\"}";
         assertEquals(json, Mixin1201.config(json, Set.of(), null));
         assertTrue(Mixin1201.isMixin(mixin("m/A", "java/lang/Object")));
+    }
+    /**
+     * An accessor interface of ArmorItem whose members 1.21.1 removed or retyped (the static UUID map, the instance modifier multimap with getter and setter):
+     * it leaves its config, and the calls go to the helpers (a class of a mixin package that no config lists cannot be loaded).
+     */
+    @Test
+    void armorAccessorOfRemovedMembersBecomesHelperCalls() {
+        ClassNode n = mixin("m/mixin/ArmorAccessor", "net/minecraft/world/item/ArmorItem");
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode uuids = new MethodNode(ACC_PUBLIC | ACC_STATIC, "m$uuids", "()Ljava/util/EnumMap;", null, null);
+        uuids.instructions.add(new org.objectweb.asm.tree.InsnNode(ACONST_NULL));
+        uuids.instructions.add(new org.objectweb.asm.tree.InsnNode(ARETURN));
+        // as compiled: the accessor annotation is visible, a JetBrains @NotNull stays behind (it must not keep the interface in the config)
+        uuids.visibleAnnotations = new ArrayList<>(List.of(accessor("ARMOR_MODIFIER_UUID_PER_TYPE")));
+        uuids.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/jetbrains/annotations/NotNull;")));
+        MethodNode get = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "m$getMods", "()Lcom/google/common/collect/Multimap;", null, null);
+        get.invisibleAnnotations = new ArrayList<>(List.of(accessor("defaultModifiers")));
+        MethodNode set = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "m$setMods", "(Lcom/google/common/collect/Multimap;)V", null, null);
+        set.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Mutable;"), accessor("defaultModifiers")));
+        n.methods.addAll(List.of(uuids, get, set));
+
+        ClassNode user = new ClassNode();
+        user.version = V17;
+        user.name = "m/item/Armor";
+        user.superName = "java/lang/Object";
+        MethodNode use = new MethodNode(ACC_PUBLIC, "use", "(Ljava/lang/Object;)V", null, null);
+        use.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKESTATIC, "m/mixin/ArmorAccessor", "m$uuids", "()Ljava/util/EnumMap;", true));
+        use.instructions.add(new org.objectweb.asm.tree.InsnNode(POP));
+        use.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        use.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, "m/mixin/ArmorAccessor"));
+        use.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKEINTERFACE, "m/mixin/ArmorAccessor", "m$getMods", "()Lcom/google/common/collect/Multimap;", true));
+        use.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ASTORE, 2));
+        use.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        use.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, "m/mixin/ArmorAccessor"));
+        use.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 2));
+        use.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKEINTERFACE, "m/mixin/ArmorAccessor", "m$setMods", "(Lcom/google/common/collect/Multimap;)V", true));
+        use.instructions.add(new org.objectweb.asm.tree.InsnNode(RETURN));
+        user.methods.add(use);
+
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        Mixin1201.redirectStandIns(List.of(n, user), st);
+
+        assertEquals(Set.of("m/mixin/ArmorAccessor"), st.droppedClasses);
+        List<String> calls = new ArrayList<>();
+        for (var in : use.instructions) {
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) calls.add(mi.owner + "." + mi.name + mi.desc);
+            assertFalse(in instanceof org.objectweb.asm.tree.TypeInsnNode, "no cast to the accessor is left");
+        }
+        assertEquals(List.of("org/kylepitcock/legacyconnector/v1_20_1/migrate/Round12Compat.armorModifierUuids()Ljava/util/EnumMap;",
+                "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round6Compat.armorDefaultModifiers(Ljava/lang/Object;)Lcom/google/common/collect/Multimap;",
+                "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round6Compat.setArmorDefaultModifiers(Ljava/lang/Object;Lcom/google/common/collect/Multimap;)V"), calls);
+    }
+
+    /**
+     * A static {@code @Accessor} getter and {@code @Mutable} setter of a field 1.21.1 removed ({@code TabButton.TEXTURE_LOCATION}, Cumulus Menus): both bodies call
+     * the helper pair with their own descriptors, the interface leaves the config, and call sites go to the helpers.
+     */
+    @Test
+    void staticAccessorPairOfARemovedFieldCallsTheHelperPair() {
+        ClassNode n = mixin("m/mixin/TabButtonAccessor", "net/minecraft/client/gui/components/TabButton");
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        String rl = "Lnet/minecraft/resources/ResourceLocation;";
+        MethodNode get = new MethodNode(ACC_PUBLIC | ACC_STATIC, "m$getTextureLocation", "()" + rl, null, null);
+        get.instructions.add(new org.objectweb.asm.tree.InsnNode(ACONST_NULL));
+        get.instructions.add(new org.objectweb.asm.tree.InsnNode(ARETURN));
+        get.visibleAnnotations = new ArrayList<>(List.of(accessor("TEXTURE_LOCATION")));
+        MethodNode set = new MethodNode(ACC_PUBLIC | ACC_STATIC, "m$setTextureLocation", "(" + rl + ")V", null, null);
+        set.instructions.add(new org.objectweb.asm.tree.InsnNode(RETURN));
+        set.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Mutable;"), accessor("TEXTURE_LOCATION")));
+        n.methods.addAll(List.of(get, set));
+
+        ClassNode user = new ClassNode();
+        user.version = V17;
+        user.name = "m/client/Menus";
+        user.superName = "java/lang/Object";
+        MethodNode use = new MethodNode(ACC_PUBLIC | ACC_STATIC, "swap", "()V", null, null);
+        use.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKESTATIC, "m/mixin/TabButtonAccessor", "m$getTextureLocation", "()" + rl, true));
+        use.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKESTATIC, "m/mixin/TabButtonAccessor", "m$setTextureLocation", "(" + rl + ")V", true));
+        use.instructions.add(new org.objectweb.asm.tree.InsnNode(RETURN));
+        user.methods.add(use);
+
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        Mixin1201.redirectStandIns(List.of(n, user), st);
+
+        assertEquals(Set.of("m/mixin/TabButtonAccessor"), st.droppedClasses);
+        String helper = "org/kylepitcock/legacyconnector/v1_20_1/migrate/TabButtonCompat.textureLocation";
+        for (MethodNode m : List.of(get, set)) {
+            assertTrue(m.visibleAnnotations.isEmpty(), "no accessor or @Mutable is left on " + m.name);
+            List<String> body = new ArrayList<>();
+            for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) body.add(mi.owner + "." + mi.name + mi.desc);
+            assertEquals(List.of(helper + m.desc), body);
+        }
+        List<String> calls = new ArrayList<>();
+        for (var in : use.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) calls.add(mi.owner + "." + mi.name + mi.desc);
+        assertEquals(List.of(helper + "()" + rl, helper + "(" + rl + ")V"), calls);
+    }
+
+    /**
+     * BYG's {@code WoodTypeAccess} (1.19.2): a constructor invoker that 1.21.1 lacks (stood in) beside a {@code register} invoker of a public static method
+     * 1.21.1 still has. Mixin rejects an accessor interface holding a plain static method ("is invalid"), so the register invoker calls the method
+     * directly, the interface leaves the config and both call sites go to their targets.
+     */
+    @Test
+    void remainingStaticInvokerOfAPublicMethodCallsItDirectly() {
+        String wood = "net/minecraft/world/level/block/state/properties/WoodType";
+        ClassNode n = mixin("m/mixin/WoodTypeAccess", wood);
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode create = new MethodNode(ACC_PUBLIC | ACC_STATIC, "m_create", "(Ljava/lang/String;)L" + wood + ";", null, null);
+        create.instructions.add(new org.objectweb.asm.tree.InsnNode(ACONST_NULL));
+        create.instructions.add(new org.objectweb.asm.tree.InsnNode(ARETURN));
+        create.invisibleAnnotations = new ArrayList<>(List.of(invoker("<init>")));
+        MethodNode register = new MethodNode(ACC_PUBLIC | ACC_STATIC, "m_invokeRegister", "(L" + wood + ";)L" + wood + ";", null, null);
+        register.instructions.add(new org.objectweb.asm.tree.InsnNode(ACONST_NULL));
+        register.instructions.add(new org.objectweb.asm.tree.InsnNode(ARETURN));
+        register.invisibleAnnotations = new ArrayList<>(List.of(invoker("register")));
+        n.methods.addAll(List.of(create, register));
+
+        ClassNode user = new ClassNode();
+        user.version = V17;
+        user.name = "m/Woods";
+        user.superName = "java/lang/Object";
+        MethodNode use = new MethodNode(ACC_PUBLIC | ACC_STATIC, "make", "()V", null, null);
+        use.instructions.add(new org.objectweb.asm.tree.LdcInsnNode("m:fir"));
+        use.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKESTATIC, "m/mixin/WoodTypeAccess", create.name, create.desc, true));
+        use.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKESTATIC, "m/mixin/WoodTypeAccess", register.name, register.desc, true));
+        use.instructions.add(new org.objectweb.asm.tree.InsnNode(POP));
+        use.instructions.add(new org.objectweb.asm.tree.InsnNode(RETURN));
+        user.methods.add(use);
+
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.19.2"), st);
+        Mixin1201.redirectStandIns(List.of(n, user), st);
+
+        assertEquals(Set.of("m/mixin/WoodTypeAccess"), st.droppedClasses);
+        assertTrue(register.invisibleAnnotations.isEmpty());
+        List<String> calls = new ArrayList<>();
+        for (var in : use.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) calls.add(mi.owner + "." + mi.name);
+        assertEquals(List.of("org/kylepitcock/legacyconnector/v1_19_2/migrate/Blocks1192.createWoodType", wood + ".register"), calls);
+    }
+
+    /**
+     * A 1.19.2 static constructor invoker {@code @Invoker("<init>") static DoorBlock create(Properties)}: 1.21.1 has only {@code DoorBlock(BlockSetType,
+     * Properties)} and the stage C row rewrites the call in place ({@code =args}). The invoker builds the door itself with the 1.21.1 constructor, the
+     * interface leaves its config, and a caller gets a private static bridge with the same body (the interface cannot be loaded).
+     */
+    @Test
+    void staticConstructorInvokerOfAnInPlaceRowBuildsTheObjectWithThe121Constructor() throws Exception {
+        String door = "net/minecraft/world/level/block/DoorBlock";
+        String props = "Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;";
+        String newCtor = "(Lnet/minecraft/world/level/block/state/properties/BlockSetType;" + props + ")V";
+        String oakSet = "org/kylepitcock/legacyconnector/v1_19_2/migrate/Blocks1192.oakSet(" + props + ")Lnet/minecraft/world/level/block/state/properties/BlockSetType;";
+        ClassNode n = mixin("m/mixin/DoorAccess", door);
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode create = new MethodNode(ACC_PUBLIC | ACC_STATIC, "m_create", "(" + props + ")L" + door + ";", null, null);
+        create.visitTypeInsn(NEW, "java/lang/Error");
+        create.visitInsn(DUP);
+        create.visitMethodInsn(INVOKESPECIAL, "java/lang/Error", "<init>", "()V", false);
+        create.visitInsn(ATHROW);
+        create.visitMaxs(2, 1);
+        create.invisibleAnnotations = new ArrayList<>(List.of(invoker("<init>")));
+        n.methods.add(create);
+
+        ClassNode user = new ClassNode();
+        user.version = V17;
+        user.access = ACC_PUBLIC;
+        user.name = "m/Doors";
+        user.superName = "java/lang/Object";
+        MethodNode use = new MethodNode(ACC_PUBLIC | ACC_STATIC, "make", "(" + props + ")L" + door + ";", null, null);
+        use.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        use.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKESTATIC, "m/mixin/DoorAccess", create.name, create.desc, true));
+        use.instructions.add(new org.objectweb.asm.tree.InsnNode(ARETURN));
+        use.maxStack = 1;
+        use.maxLocals = 1;
+        user.methods.add(use);
+
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.19.2"), st);
+        Mixin1201.redirectStandIns(List.of(n, user), st);
+
+        assertTrue(create.invisibleAnnotations.isEmpty(), "the invoker annotation goes");
+        assertEquals(Set.of("m/mixin/DoorAccess"), st.droppedClasses, "nothing is left for Mixin: the interface leaves its config");
+        assertEquals(List.of(oakSet, door + ".<init>" + newCtor), calls(create), "the invoker builds the door with the 1.21.1 constructor");
+        new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier()).analyze(n.name, create);
+
+        List<String> userCalls = calls(use);
+        assertEquals(1, userCalls.size());
+        assertTrue(userCalls.get(0).startsWith("m/Doors.lc$ctorInvoker$m_create("), "the caller goes to a bridge of its own class: " + userCalls);
+        MethodNode bridge = user.methods.stream().filter(m -> m.name.startsWith("lc$ctorInvoker$")).findFirst().orElseThrow();
+        assertEquals(create.desc, bridge.desc);
+        assertTrue((bridge.access & ACC_STATIC) != 0 && (bridge.access & ACC_PRIVATE) != 0);
+        assertEquals(List.of(oakSet, door + ".<init>" + newCtor), calls(bridge));
+        new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier()).analyze(user.name, bridge);
+        // the bridge class writes without recomputing anything
+        org.objectweb.asm.ClassWriter w = new org.objectweb.asm.ClassWriter(0);
+        user.accept(w);
+        assertTrue(w.toByteArray().length > 0);
+    }
+
+    /**
+     * The same constructor invoker in an interface that also holds an accessor Mixin still applies (BYG's HoeItemAccess: its TILLABLES accessor): the
+     * interface stays in its config, so the stood-in static method leaves it (a plain static method there made Mixin reject the whole class, "is
+     * invalid"), and its callers go to a bridge of their own class.
+     */
+    @Test
+    void stoodInConstructorInvokerLeavesAnInterfaceThatKeepsAnAccessor() throws Exception {
+        String door = "net/minecraft/world/level/block/DoorBlock";
+        String props = "Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;";
+        ClassNode n = mixin("m/mixin/DoorAccess", door);
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode create = new MethodNode(ACC_PUBLIC | ACC_STATIC, "m_create", "(" + props + ")L" + door + ";", null, null);
+        create.visitTypeInsn(NEW, "java/lang/Error");
+        create.visitInsn(DUP);
+        create.visitMethodInsn(INVOKESPECIAL, "java/lang/Error", "<init>", "()V", false);
+        create.visitInsn(ATHROW);
+        create.visitMaxs(2, 1);
+        create.invisibleAnnotations = new ArrayList<>(List.of(invoker("<init>")));
+        n.methods.add(create);
+        MethodNode kept = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "getType", "()Lnet/minecraft/world/level/block/state/properties/BlockSetType;", null, null);
+        kept.invisibleAnnotations = new ArrayList<>(List.of(accessor("type")));
+        n.methods.add(kept);
+
+        ClassNode user = new ClassNode();
+        user.version = V17;
+        user.access = ACC_PUBLIC;
+        user.name = "m/Doors";
+        user.superName = "java/lang/Object";
+        MethodNode use = new MethodNode(ACC_PUBLIC | ACC_STATIC, "make", "(" + props + ")L" + door + ";", null, null);
+        use.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        use.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKESTATIC, "m/mixin/DoorAccess", create.name, create.desc, true));
+        use.instructions.add(new org.objectweb.asm.tree.InsnNode(ARETURN));
+        use.maxStack = 1;
+        use.maxLocals = 1;
+        user.methods.add(use);
+
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.19.2"), st);
+        Mixin1201.redirectStandIns(List.of(n, user), st);
+
+        assertTrue(st.droppedClasses.isEmpty(), "the accessor keeps the interface in its config");
+        assertEquals(List.of(kept), n.methods, "the stood-in static method leaves the interface; the accessor stays");
+        List<String> userCalls = calls(use);
+        assertEquals(1, userCalls.size());
+        assertTrue(userCalls.get(0).startsWith("m/Doors.lc$ctorInvoker$m_create("), "the caller goes to a bridge of its own class: " + userCalls);
+    }
+
+    /**
+     * A 1.19.2 constructor invoker of a PROTECTED constructor ({@code @Invoker("<init>") static LegacySinglePoolElement construct(Either, Holder,
+     * Projection)}): the stage D row adds the liquid settings, and 1.21.1's four-argument constructor is protected too, so the stand-in (and the caller's
+     * bridge) cannot NEW it: it is built through {@code ProtectedAccess1201.construct}, the same vanilla class.
+     */
+    @Test
+    void constructorInvokerOfAProtectedConstructorBuildsTheObjectThroughTheHelper() throws Exception {
+        String element = "net/minecraft/world/level/levelgen/structure/pools/LegacySinglePoolElement";
+        String projection = "Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool$Projection;";
+        String oldArgs = "(Lcom/mojang/datafixers/util/Either;Lnet/minecraft/core/Holder;" + projection + ")";
+        ClassNode n = mixin("m/mixin/ElementAccess", element);
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode create = new MethodNode(ACC_PUBLIC | ACC_STATIC, "construct", oldArgs + "L" + element + ";", null, null);
+        create.visitTypeInsn(NEW, "java/lang/Error");
+        create.visitInsn(DUP);
+        create.visitMethodInsn(INVOKESPECIAL, "java/lang/Error", "<init>", "()V", false);
+        create.visitInsn(ATHROW);
+        create.visitMaxs(2, 3);
+        create.invisibleAnnotations = new ArrayList<>(List.of(invoker("<init>")));
+        n.methods.add(create);
+
+        ClassNode user = new ClassNode();
+        user.version = V17;
+        user.access = ACC_PUBLIC;
+        user.name = "m/Pools";
+        user.superName = "java/lang/Object";
+        MethodNode use = new MethodNode(ACC_PUBLIC | ACC_STATIC, "make", create.desc, null, null);
+        use.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        use.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        use.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 2));
+        use.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKESTATIC, "m/mixin/ElementAccess", create.name, create.desc, true));
+        use.instructions.add(new org.objectweb.asm.tree.InsnNode(ARETURN));
+        use.maxStack = 3;
+        use.maxLocals = 3;
+        user.methods.add(use);
+
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.19.2"), st);
+        Mixin1201.redirectStandIns(List.of(n, user), st);
+
+        assertTrue(create.invisibleAnnotations.isEmpty(), "the invoker annotation goes");
+        String construct = "org/kylepitcock/legacyconnector/v1_20_1/migrate/ProtectedAccess1201.construct(Ljava/lang/Class;Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;";
+        List<String> made = calls(create);
+        assertEquals(construct, made.get(made.size() - 1), "the element is built through the helper: " + made);
+        assertTrue(made.stream().noneMatch(c -> c.startsWith(element + ".<init>")), "no direct call of the protected constructor: " + made);
+        for (var in : create.instructions) assertTrue(in.getOpcode() != NEW, "no NEW is left");
+        new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier()).analyze(n.name, create);
+
+        MethodNode bridge = user.methods.stream().filter(m -> m.name.startsWith("lc$ctorInvoker$")).findFirst().orElseThrow();
+        assertEquals(made, calls(bridge));
+        new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier()).analyze(user.name, bridge);
+        org.objectweb.asm.ClassWriter w = new org.objectweb.asm.ClassWriter(0);
+        user.accept(w);
+        assertTrue(w.toByteArray().length > 0);
+    }
+
+    private static List<String> calls(MethodNode m) {
+        List<String> out = new ArrayList<>();
+        for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) out.add(mi.owner + "." + mi.name + mi.desc);
+        return out;
+    }
+
+    private static AnnotationNode invoker(String name) {
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Invoker;");
+        a.values = new ArrayList<>(List.of("value", name));
+        return a;
+    }
+
+    private static AnnotationNode accessor(String field) {
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+        a.values = new ArrayList<>(List.of("value", field));
+        return a;
     }
 }

@@ -318,4 +318,36 @@ class LegacyItemStackNbt1201Test {
         assertEquals(2, sword.get(DataComponents.CUSTOM_DATA).copyTag().getInt("b"));
         assertEquals(9, sword.getDamageValue());
     }
+
+    @Test
+    void getTagOfANamedStackWritesTheModsKeysThrough() {
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        ItemStackNbt.getOrCreateTag(sword).putInt("level", 1);
+        sword.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Blade"));
+
+        CompoundTag tag = ItemStackNbt.getTag(sword);
+        assertTrue(tag.contains("display", net.minecraft.nbt.Tag.TAG_COMPOUND));
+        assertTrue(tag.getCompound("display").contains("Name"));
+        tag.putInt("level", tag.getInt("level") + 1);
+
+        assertEquals(2, sword.get(DataComponents.CUSTOM_DATA).copyTag().getInt("level"));
+        assertFalse(sword.get(DataComponents.CUSTOM_DATA).copyTag().contains("display"));
+        assertEquals("Blade", sword.getHoverName().getString());
+        assertTrue(tag.copy().contains("display"));
+        assertTrue(tag.toString().contains("display"));
+    }
+
+    @Test
+    void removingAShownKeyClearsItsComponent() {
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        ItemStackNbt.getOrCreateTag(sword).putInt("level", 1);
+        sword.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Blade"));
+        sword.setDamageValue(4);
+
+        ItemStackNbt.getTag(sword).remove("display");
+
+        assertFalse(sword.has(DataComponents.CUSTOM_NAME));
+        assertEquals(4, sword.getDamageValue());
+        assertEquals(1, sword.get(DataComponents.CUSTOM_DATA).copyTag().getInt("level"));
+    }
 }
