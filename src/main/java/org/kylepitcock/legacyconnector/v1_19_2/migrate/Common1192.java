@@ -162,7 +162,7 @@ public final class Common1192 {
      * {@code BuiltInRegistries.createContents}, where the root registry is still writable (a C row of {@code mixin-targets.tsv}). When such a registry
      * still arrives after the root was frozen (a class first initialized later), it is added late, as a fallback: only a registry in a translated mod's
      * namespace, only on the thread that owns the registries (main, server or render thread; never a reload worker), refrozen in all cases, and counted
-     * as a {@code stand_in} problem. Otherwise the mod keeps its registry object alone (a direct holder), counted as {@code dropped_data}: other mods
+     * as a {@code workaround} problem. Otherwise the mod keeps its registry object alone (a direct holder), counted as {@code dropped_data}: other mods
      * cannot look it up.
      */
     public static <T> Holder<T> register(WritableRegistry<T> registry, ResourceKey<T> key, T value, Lifecycle lifecycle) {
@@ -204,7 +204,7 @@ public final class Common1192 {
                 mapped.unfreeze();
                 Holder<T> holder = mapped.register(key, value, info);
                 log.warn("1.19.2 registry {} was made after the registries were frozen; it was added to the root registry late", key.location());
-                org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.STAND_IN,
+                org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.WORKAROUND,
                         key.location(), "registry made after the registries were frozen, added to the root registry late");
                 return holder;
             } catch (RuntimeException e) {
