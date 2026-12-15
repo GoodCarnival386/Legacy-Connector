@@ -9,3 +9,6 @@ net/minecraft/client/gui/components/AbstractWidget	render	(Lcom/mojang/blaze3d/v
 # stage 2 (entities): Entity.positionRider(Entity) is final since 1.20 and calls positionRider(Entity, MoveFunction); a 1.19.2 vehicle's own
 # positionRider(Entity) becomes positionRider$1192 (bridged from the two-argument method in mc-bridges.tsv, its super calls in mc-calls.tsv)
 net/minecraft/world/entity/Entity	positionRider	(Lnet/minecraft/world/entity/Entity;)V	positionRider$1192
+# PackResources.getName() is packId() since 1.19.3: a mod pack class's getName is its packId (else 1.21.1's default packId asks location(), whose
+# generated body asks packId(): a stack overflow on world load, Moonlight's dynamic packs). Calls of it on PackResources: mc-members.tsv.
+net/minecraft/server/packs/PackResources	getName	()Ljava/lang/String;	packId

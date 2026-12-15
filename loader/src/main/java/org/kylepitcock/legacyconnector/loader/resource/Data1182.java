@@ -20,7 +20,9 @@ import java.util.Map;
  *   {@code worldgen/structure/x.json}, {@code adapt_noise} is {@code terrain_adaptation} ({@code beard_thin} when true). A mod's own type keeps its
  *   {@code config} object, which the layer's structure type reads ({@code StructureFeature1182}). The vanilla jigsaw types (village, pillager
  *   outpost, bastion remnant) become {@code minecraft:jigsaw} with the parameters 1.18.2 hard coded for each. A file of another vanilla type is left
- *   out (counted): one structure file the registry cannot read fails the whole world generation data load. Tags of the folder move with it.</li>
+ *   out (counted): one structure file the registry cannot read fails the whole world generation data load. Tags of the folder move with it, their
+ *   entries optional: 1.18.2 loaded worldgen tags apart from the registries and only logged a missing entry, 1.19.3+ loads them with the registry and
+ *   one unbound entry (a structure the mod registered in code) stops the whole load.</li>
  *   <li><b>Structure sets</b>: a {@code concentric_rings} placement has {@code preferred_biomes} since 1.19 (empty: any biome).</li>
  * </ul>
  */
@@ -46,7 +48,7 @@ public final class Data1182 {
             }
             try {
                 if (name.contains(OLD_TAGS)) {
-                    out.put(name.replace(OLD_TAGS, NEW_TAGS), data);
+                    out.put(name.replace(OLD_TAGS, NEW_TAGS), optionalValues(data));
                     stats.add("1182_structure_tag");
                 } else if (name.contains(OLD_DIR)) {
                     byte[] converted = structure(data, stats);
@@ -124,6 +126,26 @@ public final class Data1182 {
         o.addProperty("max_distance_from_center", 80);
         o.addProperty("use_expansion_hack", expansionHack);
         return o;
+    }
+
+    /** A tag file with every value optional ({@code {"id": ..., "required": false}}); other shapes are kept. */
+    static byte[] optionalValues(byte[] data) {
+        JsonElement root = JsonParser.parseString(new String(data, StandardCharsets.UTF_8));
+        if (!root.isJsonObject() || !root.getAsJsonObject().has("values") || !root.getAsJsonObject().get("values").isJsonArray()) return data;
+        JsonArray values = new JsonArray();
+        for (JsonElement v : root.getAsJsonObject().getAsJsonArray("values")) {
+            if (v.isJsonPrimitive()) {
+                JsonObject o = new JsonObject();
+                o.add("id", v);
+                o.addProperty("required", false);
+                values.add(o);
+            } else {
+                if (v.isJsonObject()) v.getAsJsonObject().addProperty("required", false);
+                values.add(v);
+            }
+        }
+        root.getAsJsonObject().add("values", values);
+        return GSON.toJson(root).getBytes(StandardCharsets.UTF_8);
     }
 
     /** A structure set: the concentric rings placement got {@code preferred_biomes} in 1.19. */

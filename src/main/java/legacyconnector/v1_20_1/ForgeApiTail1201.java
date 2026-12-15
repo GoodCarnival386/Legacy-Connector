@@ -195,21 +195,6 @@ public final class ForgeApiTail1201 {
         if (!(receiver instanceof net.neoforged.fml.event.lifecycle.ParallelDispatchEvent event))
             return (java.util.concurrent.CompletableFuture<Void>) otherEnqueueWork(receiver, Runnable.class, work);
         String unit = ForgeApi1201.copyBesideNative(work.getClass());
-        if (unit == null) {
-            // deferred setup of a translated mod: a failure there (a class whose initialiser already failed in the mod's contained construction) is put
-            // on that mod like a failing listener; FML's deferred queue would otherwise stop the whole loading stage
-            String mod = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod();
-            if (!org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guardsWork(mod)) return event.enqueueWork(work);
-            return event.enqueueWork(() -> {
-                try {
-                    work.run();
-                } catch (VirtualMachineError e) {
-                    throw e;
-                } catch (Throwable t) {
-                    org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.containWork(mod, t);
-                }
-            });
-        }
         String mod = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod();
         return event.enqueueWork(() -> {
             try {

@@ -50,6 +50,8 @@ public final class EnumExtensions1201 {
     record Spec(String owner, String name, String desc, int nameArg, int keyArg, String enumName, String ctor, List<String> params) {}
 
     private static final String MIGRATE = "org/kylepitcock/legacyconnector/v1_20_1/migrate/";
+    /** A parameter list given by a method of the layer ({@code (int index, Class<?> type) -> Object}) rather than as constants: the method name is appended. */
+    static final String PLACEHOLDERS_METHOD = "{\"class\": \"" + MIGRATE + "EnumPlaceholders1201\", \"method\": \"";
 
     static final List<Spec> SPECS = List.of(
             new Spec(MIGRATE + "RoundCompat", "createGrassColorModifier",
@@ -70,7 +72,9 @@ public final class EnumExtensions1201 {
                     0, -1, "net/minecraft/world/item/ItemDisplayContext", "(ILjava/lang/String;Ljava/lang/String;)V", List.of("-1", "@name", "null")),
             new Spec(MIGRATE + "ClientCompat", "createArmPose",
                     "(Ljava/lang/String;ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)Lnet/minecraft/client/model/HumanoidModel$ArmPose;",
-                    0, -1, "net/minecraft/client/model/HumanoidModel$ArmPose", "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V", List.of("false", "null")));
+                    0, -1, "net/minecraft/client/model/HumanoidModel$ArmPose", "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+                    // NeoForge's ArmPose constructor refuses a null transformer: the arguments come from a placeholder method instead of constants
+                    List.of(PLACEHOLDERS_METHOD + "armPose\"}")));
 
     /** A declared constant. */
     public record Entry(String enumName, String field, String ctor, List<String> params) {}
@@ -174,10 +178,16 @@ public final class EnumExtensions1201 {
         for (int i = 0; i < entries.size(); i++) {
             Entry e = entries.get(i);
             out.append("    {\"enum\": ").append(quote(e.enumName())).append(", \"name\": ").append(quote(e.field()))
-                    .append(", \"constructor\": ").append(quote(e.ctor())).append(", \"parameters\": [").append(String.join(", ", e.params())).append("]}")
+                    .append(", \"constructor\": ").append(quote(e.ctor())).append(", \"parameters\": ").append(parameters(e.params())).append("}")
                     .append(i + 1 < entries.size() ? ",\n" : "\n");
         }
         return out.append("  ]\n}\n").toString();
+    }
+
+    /** The constants as a JSON array, or a single method reference object as it is. */
+    static String parameters(List<String> params) {
+        if (params.size() == 1 && params.get(0).startsWith("{")) return params.get(0);
+        return "[" + String.join(", ", params) + "]";
     }
 
     private static final Pattern MODS_BLOCK = Pattern.compile("(?m)^\\s*\\[\\[mods\\]\\]\\s*(?:#.*)?$");   // "[[mods]] #mandatory": the template's trailing comment

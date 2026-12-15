@@ -100,6 +100,25 @@ class Stage1182ChainTest {
     }
 
     @Test
+    void resourceCallsBecomeVirtualCallsAndTheOldMethodsMap() {
+        // 1.16 IResource / 1.18.2 Resource were interfaces, 1.19's Resource is a class: open() was an interface call (IncompatibleClassChangeError)
+        for (String source : new String[] {"1.16.5", "1.17.1", "1.18.2"})
+            assertTrue(StageInterfaces.classesOf(source).contains("net/minecraft/server/packs/resources/Resource"), source);
+        MethodInsnNode open = new MethodInsnNode(Opcodes.INVOKEINTERFACE, "net/minecraft/server/packs/resources/Resource", "open", "()Ljava/io/InputStream;", true);
+        assertEquals(1, StageInterfaces.apply(classWith(open), "1.16.5"));
+        assertEquals(Opcodes.INVOKEVIRTUAL, open.getOpcode());
+        assertFalse(open.itf);
+        Mc1201Tables t = Mc1201Tables.forSource("1.16.5");
+        assertEquals("open", t.members.get("net/minecraft/server/packs/resources/Resource.getInputStream()Ljava/io/InputStream;"));
+        assertEquals("sourcePackId", t.members.get("net/minecraft/server/packs/resources/Resource.getSourceName()Ljava/lang/String;"));
+        // 1.16/1.17 BlockStateParser.getTag() gave the id; 1.18 a TagKey (the stand-in has both)
+        assertEquals("getTagId", t.members.get("net/minecraft/commands/arguments/blocks/BlockStateParser.getTag()Lnet/minecraft/resources/ResourceLocation;"));
+        // 1.16 ITagCollectionSupplier was an interface, 1.17 TagContainer (and its stand-in) a class; 1.17.1 jars already call it virtually
+        assertTrue(StageInterfaces.classesOf("1.16.5").contains("org/kylepitcock/legacyconnector/v1_17_1/migrate/TagContainer1171"));
+        assertFalse(StageInterfaces.classesOf("1.17.1").contains("org/kylepitcock/legacyconnector/v1_17_1/migrate/TagContainer1171"));
+    }
+
+    @Test
     void mutableComponentCallsBecomeVirtualCalls() {
         assertTrue(StageInterfaces.classesOf("1.18.2").contains("net/minecraft/network/chat/MutableComponent"));
         assertTrue(StageInterfaces.classesOf("1.19.2").isEmpty());
@@ -148,12 +167,219 @@ class Stage1182ChainTest {
     }
 
     @Test
+    void commandArgumentFactoriesTakeTheRegistrationsBuildContext() {
+        // ATM7 run 69: Curios's command called ItemArgument.item(), which 1.19 gave a CommandBuildContext
+        String helper = "org/kylepitcock/legacyconnector/v1_19_2/migrate/ContextArguments1182";
+        String[][] calls = {
+            {"net/minecraft/commands/arguments/item/ItemArgument", "item"},
+            {"net/minecraft/commands/arguments/item/ItemPredicateArgument", "itemPredicate"},
+            {"net/minecraft/commands/arguments/blocks/BlockStateArgument", "block"},
+            {"net/minecraft/commands/arguments/blocks/BlockPredicateArgument", "blockPredicate"}};
+        MethodInsnNode[] insns = new MethodInsnNode[calls.length];
+        for (int i = 0; i < calls.length; i++) insns[i] = new MethodInsnNode(Opcodes.INVOKESTATIC, calls[i][0], calls[i][1], "()L" + calls[i][0] + ";", false);
+        ClassNode node = classWith(insns);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.18.2"));
+        java.util.List<MethodInsnNode> after = new java.util.ArrayList<>();
+        for (var insn : node.methods.get(0).instructions) if (insn instanceof MethodInsnNode c) after.add(c);
+        for (int i = 0; i < calls.length; i++) {
+            assertEquals(helper + "." + calls[i][1] + "()L" + calls[i][0] + ";", after.get(i).owner + "." + after.get(i).name + after.get(i).desc);
+        }
+    }
+
+    @Test
+    void aModClassDropsAnInterfaceThatBecameAClass() {
+        // ATM7 run 74: a 1.18.2 class implementing Tag.Entry (TagEntry, a class from 1.19 on) failed to load, and with it the mixin naming it
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "mod/CustomEntry";
+        node.superName = "java/lang/Object";
+        node.interfaces = new java.util.ArrayList<>(java.util.List.of("net/minecraft/tags/TagEntry", "java/lang/Runnable"));
+        node.signature = "Ljava/lang/Object;Lnet/minecraft/tags/TagEntry;Ljava/lang/Runnable;";
+        MethodInsnNode call = new MethodInsnNode(Opcodes.INVOKEINTERFACE, "net/minecraft/tags/TagEntry", "getId", "()Lnet/minecraft/resources/ResourceLocation;", true);
+        node.methods.add(classWith(call).methods.get(0));
+        assertTrue(StageInterfaces.classesOf("1.18.2").contains("net/minecraft/tags/TagEntry"));
+        // ATM7 run 75: dpanvil (ElementalCraft) called Resource.open() with invokeinterface ("Found class Resource, but interface was expected")
+        assertTrue(StageInterfaces.classesOf("1.18.2").contains("net/minecraft/server/packs/resources/Resource"));
+        assertEquals(2, StageInterfaces.applyClasses(node, StageInterfaces.classesOf("1.18.2")));
+        assertEquals(java.util.List.of("java/lang/Runnable"), node.interfaces);
+        assertEquals(null, node.signature);
+        assertEquals(Opcodes.INVOKEVIRTUAL, call.getOpcode());
+    }
+
+    @Test
+    void tagBuilderIsTheLoadersEntryList() {
+        // ATM7 run 73: 1.18.2's Tag.Builder is the loader's List<EntryWithSource> (TagBuilder1182), its BuilderEntry is EntryWithSource
+        Mc1201Tables t = Mc1201Tables.forSource("1.18.2");
+        assertEquals("org/kylepitcock/legacyconnector/v1_18_2/migrate/TagBuilder1182", t.classes.get("net/minecraft/tags/Tag$Builder"));
+        assertEquals("net/minecraft/tags/TagLoader$EntryWithSource", t.classes.get("net/minecraft/tags/Tag$BuilderEntry"));
+    }
+
+    @Test
+    void foldedCommandArgumentsReachTheResourceArgumentHelpers() throws Exception {
+        // ATM7 run 72: Supplementaries called EntitySummonArgument.id(); 1.19.3 folded it into ResourceArgument (stage C, shared with 1.19.2 jars).
+        // The class row renames it before the call rows run, so the synthetic call already names ResourceArgument.
+        try (var in = ForwardStage.C_1192.open("mc-classes.tsv")) {
+            String t = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            assertTrue(t.contains("net/minecraft/commands/arguments/EntitySummonArgument\tnet/minecraft/commands/arguments/ResourceArgument"));
+        }
+        MethodInsnNode id = new MethodInsnNode(Opcodes.INVOKESTATIC, "net/minecraft/commands/arguments/ResourceArgument", "id",
+                "()Lnet/minecraft/commands/arguments/ResourceArgument;", false);
+        ClassNode node = classWith(id);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.18.2"));
+        MethodInsnNode after = null;
+        for (var insn : node.methods.get(0).instructions) if (insn instanceof MethodInsnNode c) after = c;
+        assertEquals("org/kylepitcock/legacyconnector/v1_19_2/migrate/Commands1192.summonableEntity", after.owner + "." + after.name);
+    }
+
+    @Test
     void forgeRegistriesFieldsFollowForge41() {
         Map<String, String> chain = Forge1201Transformer.forgeMembers("1.18.2");
         assertEquals("BLOCK_ENTITY_TYPES", chain.get("net/minecraftforge/registries/ForgeRegistries.BLOCK_ENTITIES"));
         assertEquals("MENU_TYPES", chain.get("net/minecraftforge/registries/ForgeRegistries$Keys.CONTAINER_TYPES"));
         assertEquals("java/lang/Object", Forge1201Transformer.forgeClasses("1.18.2").get("net/minecraftforge/registries/IForgeRegistryEntry"));
         assertEquals("java/lang/Object", Forge1201Transformer.forgeClasses("1.18.2").get("net/minecraftforge/registries/ForgeRegistryEntry"));
+    }
+
+    @Test
+    void aSubclassOfTheOldNbtIngredientBuildsOnACustomIngredient() {
+        // ATM7 run 79: Placebo's NBTIngredient extends Forge 40's NBTIngredient and calls super(stack); Ingredient has no (ItemStack) constructor
+        Assumptions.assumeTrue(McMembers1201.get("net/minecraft/util/Mth") != null, "mc-members.index.gz not on the test classpath");
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "x/Nbt";
+        node.superName = "net/minecraftforge/common/crafting/NBTIngredient";
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "<init>", "(Lnet/minecraft/world/item/ItemStack;)V", null, null);
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 1));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, "net/minecraftforge/common/crafting/NBTIngredient", "<init>", "(Lnet/minecraft/world/item/ItemStack;)V", false));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        node.methods.add(m);
+        // the Forge class steps first (1.18.2 -> 1.20.1 Forge names, then the net/minecraftforge -> net/neoforged/neoforge package move), then the migration
+        ClassNode mid = new ClassNode();
+        node.accept(new org.objectweb.asm.commons.ClassRemapper(mid, new org.objectweb.asm.commons.SimpleRemapper(Forge1201Transformer.forgeClasses("1.18.2"))));
+        ClassNode out = new ClassNode();
+        mid.accept(new org.objectweb.asm.commons.ClassRemapper(out, new org.objectweb.asm.commons.SimpleRemapper(Map.of("net/minecraftforge/common/crafting/StrictNBTIngredient", "net/neoforged/neoforge/common/crafting/StrictNBTIngredient"))));
+        assertEquals("net/neoforged/neoforge/common/crafting/StrictNBTIngredient", out.superName);
+        // then mc-classes, in the same remapper as the transformer
+        ClassNode mapped = new ClassNode();
+        out.accept(new org.objectweb.asm.commons.ClassRemapper(mapped, new org.objectweb.asm.commons.SimpleRemapper(Mc1201Tables.forSource("1.18.2").classes)));
+        out = mapped;
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(out);
+        Mc1201Migration.apply(out, h, Mc1201Tables.forSource("1.18.2"));
+        assertEquals("net/minecraft/world/item/crafting/Ingredient", out.superName);
+        List<String> calls = new java.util.ArrayList<>();
+        for (var insn : out.methods.get(0).instructions) if (insn instanceof MethodInsnNode c) calls.add(c.owner + "." + c.name + c.desc);
+        assertTrue(calls.contains("net/minecraft/world/item/crafting/Ingredient.<init>(Lnet/neoforged/neoforge/common/crafting/ICustomIngredient;)V"), calls.toString());
+        assertTrue(calls.stream().anyMatch(c -> c.contains("RoundCompat.strictCustom")), calls.toString());
+    }
+
+    @Test
+    void anOldTreeConfigurationSuperCallGetsAnEmptyRootPlacer() {
+        // ATM7: a mod's TreeConfiguration subclass calls Mojang 1.18.2's 9-argument super constructor; 1.19 put an Optional<RootPlacer> after the foliage placer
+        String s = "Lnet/minecraft/world/level/levelgen/feature/stateproviders/BlockStateProvider;";
+        String tp = "Lnet/minecraft/world/level/levelgen/feature/trunkplacers/TrunkPlacer;";
+        String fp = "Lnet/minecraft/world/level/levelgen/feature/foliageplacers/FoliagePlacer;";
+        String size = "Lnet/minecraft/world/level/levelgen/feature/featuresize/FeatureSize;";
+        String oldDesc = "(" + s + tp + s + fp + s + size + "Ljava/util/List;ZZ)V";
+        String tc = "net/minecraft/world/level/levelgen/feature/configurations/TreeConfiguration";
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "x/Tree";
+        node.superName = tc;
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "<init>", oldDesc, null, null);
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        for (int i = 1; i <= 7; i++) m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, i));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ILOAD, 8));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ILOAD, 9));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, tc, "<init>", oldDesc, false));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        m.maxLocals = 10;
+        m.maxStack = 10;
+        node.methods.add(m);
+        // the class steps first (Forge class renames, then mc-classes), as the transformer runs them, then the migration
+        ClassNode mid = new ClassNode();
+        node.accept(new org.objectweb.asm.commons.ClassRemapper(mid, new org.objectweb.asm.commons.SimpleRemapper(Forge1201Transformer.forgeClasses("1.18.2"))));
+        ClassNode out = new ClassNode();
+        mid.accept(new org.objectweb.asm.commons.ClassRemapper(out, new org.objectweb.asm.commons.SimpleRemapper(Mc1201Tables.forSource("1.18.2").classes)));
+        assertEquals(tc, out.superName);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(out);
+        Mc1201Migration.apply(out, h, Mc1201Tables.forSource("1.18.2"));
+        List<String> calls = new java.util.ArrayList<>();
+        for (var insn : out.methods.get(0).instructions) if (insn instanceof MethodInsnNode c) calls.add(c.owner + "." + c.name + c.desc);
+        assertTrue(calls.contains("java/util/Optional.empty()Ljava/util/Optional;"), calls.toString());
+        assertTrue(calls.contains(tc + ".<init>(" + s + tp + s + fp + "Ljava/util/Optional;" + s + size + "Ljava/util/List;ZZ)V"), calls.toString());
+        assertFalse(calls.contains(tc + ".<init>" + oldDesc), calls.toString());
+    }
+
+    @Test
+    void aSubclassOfTheOldVillagerProfessionCallsTheRecordConstructor() {
+        // ATM7 run 83: PneumaticCraft's profession extends VillagerProfession (a record since 1.19, not final here: access transformer) and calls the
+        // 1.18.2 super(name, PoiType, items, secondaryPoi, sound); it overrides getWorkSound, the record's workSound() now
+        Assumptions.assumeTrue(McMembers1201.get("net/minecraft/util/Mth") != null, "mc-members.index.gz not on the test classpath");
+        String prof = "net/minecraft/world/entity/npc/VillagerProfession";
+        String old = "(Ljava/lang/String;Lnet/minecraft/world/entity/ai/village/poi/PoiType;Lcom/google/common/collect/ImmutableSet;"
+                + "Lcom/google/common/collect/ImmutableSet;Lnet/minecraft/sounds/SoundEvent;)V";
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "x/Profession";
+        node.superName = prof;
+        MethodNode init = new MethodNode(Opcodes.ACC_PUBLIC, "<init>", old, null, null);
+        init.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        for (int i = 1; i <= 5; i++) init.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, i));
+        init.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, prof, "<init>", old, false));
+        init.instructions.add(new InsnNode(Opcodes.RETURN));
+        init.maxLocals = 6;
+        init.maxStack = 6;
+        node.methods.add(init);
+        MethodNode sound = new MethodNode(Opcodes.ACC_PUBLIC, "getWorkSound", "()Lnet/minecraft/sounds/SoundEvent;", null, null);
+        sound.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+        sound.instructions.add(new InsnNode(Opcodes.ARETURN));
+        node.methods.add(sound);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.18.2"));
+        List<String> calls = new java.util.ArrayList<>();
+        for (var insn : init.instructions) if (insn instanceof MethodInsnNode c) calls.add(c.owner.substring(c.owner.lastIndexOf('/') + 1) + "." + c.name + c.desc);
+        assertTrue(calls.contains("VillagerProfession.<init>(Ljava/lang/String;Ljava/util/function/Predicate;Ljava/util/function/Predicate;"
+                + "Lcom/google/common/collect/ImmutableSet;Lcom/google/common/collect/ImmutableSet;Lnet/minecraft/sounds/SoundEvent;)V"), calls.toString());
+        assertEquals(2, calls.stream().filter(c -> c.startsWith("Villagers1182.jobSite")).count(), calls.toString());
+        assertTrue(node.methods.stream().anyMatch(x -> x.name.equals("workSound") && x.desc.equals("()Lnet/minecraft/sounds/SoundEvent;")),
+                "the override answers the record's accessor (bridge)");
+    }
+
+    @Test
+    void anOldRecipeConditionGetsTheContextTest() {
+        // ATM7 run 78: Aquaculture's condition only had Forge 40's test(); NeoForge calls test(IContext) (AbstractMethodError, data pack load failed)
+        Assumptions.assumeTrue(McMembers1201.get("net/minecraft/util/Mth") != null, "mc-members.index.gz not on the test classpath");
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "x/Condition";
+        node.superName = "java/lang/Object";
+        node.interfaces.add("net/neoforged/neoforge/common/conditions/ICondition");
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "test", "()Z", null, null);
+        m.instructions.add(new InsnNode(Opcodes.ICONST_1));
+        m.instructions.add(new InsnNode(Opcodes.IRETURN));
+        node.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.18.2"));
+        MethodNode bridge = node.methods.stream().filter(x -> x.name.equals("test")
+                && x.desc.equals("(Lnet/neoforged/neoforge/common/conditions/ICondition$IContext;)Z")).findFirst().orElse(null);
+        org.junit.jupiter.api.Assertions.assertNotNull(bridge, "test(IContext)");
+        List<String> calls = new java.util.ArrayList<>();
+        for (var insn : bridge.instructions) if (insn instanceof MethodInsnNode c) calls.add(c.owner + "." + c.name + c.desc);
+        assertTrue(calls.contains("x/Condition.test()Z"), calls.toString());
     }
 
     @Test

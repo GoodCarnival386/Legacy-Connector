@@ -48,23 +48,36 @@ public final class BuiltinRegistries1192 {
 
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/1.19.2");
 
-    /** The 1.19.2 field names and the registry keys of 1.21.1. */
-    private static final Map<String, ResourceKey<? extends Registry<?>>> KEYS = Map.ofEntries(
-            Map.entry("DIMENSION_TYPE", Registries.DIMENSION_TYPE),
-            Map.entry("CONFIGURED_CARVER", Registries.CONFIGURED_CARVER),
-            Map.entry("CONFIGURED_FEATURE", Registries.CONFIGURED_FEATURE),
-            Map.entry("PLACED_FEATURE", Registries.PLACED_FEATURE),
-            Map.entry("STRUCTURES", Registries.STRUCTURE),
-            Map.entry("STRUCTURE_SETS", Registries.STRUCTURE_SET),
-            Map.entry("PROCESSOR_LIST", Registries.PROCESSOR_LIST),
-            Map.entry("TEMPLATE_POOL", Registries.TEMPLATE_POOL),
-            Map.entry("BIOME", Registries.BIOME),
-            Map.entry("NOISE", Registries.NOISE),
-            Map.entry("DENSITY_FUNCTION", Registries.DENSITY_FUNCTION),
-            Map.entry("NOISE_GENERATOR_SETTINGS", Registries.NOISE_SETTINGS),
-            Map.entry("WORLD_PRESET", Registries.WORLD_PRESET),
-            Map.entry("FLAT_LEVEL_GENERATOR_PRESET", Registries.FLAT_LEVEL_GENERATOR_PRESET),
-            Map.entry("CHAT_TYPE", Registries.CHAT_TYPE));
+    /**
+     * The 1.19.2 field names and the registry keys of 1.21.1, in the order the world generation register events go out
+     * ({@code RegisterOrder1201}): every registry after the ones its objects refer to (features before the biomes that carry them, biomes and
+     * template pools before the structures that name them, structures before their sets, noises and density functions before the noise settings),
+     * so an object registered at its event finds what it reads by key, as on Forge 1.19.2, where vanilla's bootstrap had filled the registries in
+     * that order. A fixed order: {@code Map.of} iterates in a different order on each start.
+     */
+    private static final Map<String, ResourceKey<? extends Registry<?>>> KEYS = ordered(
+            "DIMENSION_TYPE", Registries.DIMENSION_TYPE,
+            "CONFIGURED_CARVER", Registries.CONFIGURED_CARVER,
+            "CONFIGURED_FEATURE", Registries.CONFIGURED_FEATURE,
+            "PLACED_FEATURE", Registries.PLACED_FEATURE,
+            "BIOME", Registries.BIOME,
+            "PROCESSOR_LIST", Registries.PROCESSOR_LIST,
+            "TEMPLATE_POOL", Registries.TEMPLATE_POOL,
+            "STRUCTURES", Registries.STRUCTURE,
+            "STRUCTURE_SETS", Registries.STRUCTURE_SET,
+            "NOISE", Registries.NOISE,
+            "DENSITY_FUNCTION", Registries.DENSITY_FUNCTION,
+            "NOISE_GENERATOR_SETTINGS", Registries.NOISE_SETTINGS,
+            "WORLD_PRESET", Registries.WORLD_PRESET,
+            "FLAT_LEVEL_GENERATOR_PRESET", Registries.FLAT_LEVEL_GENERATOR_PRESET,
+            "CHAT_TYPE", Registries.CHAT_TYPE);
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, ResourceKey<? extends Registry<?>>> ordered(Object... pairs) {
+        Map<String, ResourceKey<? extends Registry<?>>> out = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < pairs.length; i += 2) out.put((String) pairs[i], (ResourceKey<? extends Registry<?>>) pairs[i + 1]);
+        return java.util.Collections.unmodifiableMap(out);
+    }
 
     private static final Map<ResourceKey<?>, Registry<?>> STAND_INS = new ConcurrentHashMap<>();
     private static volatile RegistryAccess access;
@@ -79,13 +92,13 @@ public final class BuiltinRegistries1192 {
         return standIn(key);
     }
 
-    /** {@code BuiltinRegistries.ACCESS}. */
+    /** {@code BuiltinRegistries.ACCESS} (and {@code RegistryAccess.BUILTIN}'s value): a {@link RegistryAccess.Frozen}, as 1.19.2's was. */
     public static RegistryAccess access() {
         RegistryAccess a = access;
         if (a == null) {
             synchronized (BuiltinRegistries1192.class) {
                 if (access == null) {
-                    access = (RegistryAccess) Proxy.newProxyInstance(RegistryAccess.class.getClassLoader(), new Class<?>[] {RegistryAccess.class}, new AccessHandler());
+                    access = (RegistryAccess) Proxy.newProxyInstance(RegistryAccess.class.getClassLoader(), new Class<?>[] {RegistryAccess.Frozen.class}, new AccessHandler());
                 }
                 a = access;
             }
@@ -114,8 +127,12 @@ public final class BuiltinRegistries1192 {
             } catch (IllegalStateException e) {
                 if (!String.valueOf(e.getMessage()).contains("frozen")) throw e;
                 // Forge's registries were open while mods constructed; NeoForge's are frozen until their RegisterEvent: the entry goes in there, and the
-                // holder binds when it does
-                legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistryWrapper.defer(registry.key(), key.location(), value);
+                // holder binds when it does. After that event (EvilCraft registers its structure piece type once its structure type is registered,
+                // after the piece registry's event) waiting would leave the entry unbound for good, so the registry takes it now
+                if (!legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistryWrapper.deferIfPending(registry.key(), key.location(), value)) {
+                    org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.registerLate(registry, key.location(), value);
+                    return registry.getHolderOrThrow(key);
+                }
                 return net.neoforged.neoforge.registries.DeferredHolder.create((ResourceKey) registry.key(), key.location());
             }
         }
@@ -136,6 +153,36 @@ public final class BuiltinRegistries1192 {
     @SuppressWarnings("unchecked")
     private static <T> MappedRegistry<T> local(ResourceKey<? extends Registry<?>> key) {
         return (MappedRegistry<T>) ((StandInHandler) Proxy.getInvocationHandler(standIn(key))).local;
+    }
+
+    /**
+     * 1.19.2's built-in world generation registries, each with its stand-in. Forge 1.19.2 posted a {@code RegisterEvent} for each of them
+     * ({@code ForgeRegistries.BIOMES} among them); NeoForge 1.21.1 posts none, since they are data now.
+     */
+    /** The ids mods registered in code into the stand-in of {@code key} so far (diagnostics). */
+    public static java.util.Set<ResourceLocation> registeredIds(ResourceKey<? extends Registry<?>> key) {
+        return new java.util.TreeSet<>(local(key).keySet());
+    }
+
+    public static Map<ResourceKey<? extends Registry<?>>, Registry<?>> standIns() {
+        Map<ResourceKey<? extends Registry<?>>, Registry<?>> all = new java.util.LinkedHashMap<>();
+        for (ResourceKey<? extends Registry<?>> key : KEYS.values()) all.put(key, standIn(key));
+        return all;
+    }
+
+    /** Whether {@code registry} is the stand-in of one of 1.19.2's built-in world generation registries. */
+    public static boolean isStandIn(Registry<?> registry) {
+        return registry != null && STAND_INS.get(registry.key()) == registry;
+    }
+
+    /** The place of {@code key} in the dependency order of the world generation registries ({@link #KEYS}); other registries come after them all. */
+    static int order(ResourceKey<?> key) {
+        int i = 0;
+        for (ResourceKey<? extends Registry<?>> k : KEYS.values()) {
+            if (k.equals(key)) return i;
+            i++;
+        }
+        return i;
     }
 
     /** Whether {@code key} is one of 1.19.2's built-in world generation registries (a stand-in exists for it). */
@@ -212,6 +259,7 @@ public final class BuiltinRegistries1192 {
     static RegistryAccess worldAccess() {
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server != null) return server.registryAccess();
+        if (net.neoforged.fml.loading.FMLEnvironment.dist == null || !net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return null;
         return ClientAccess.get();
     }
 
@@ -260,7 +308,49 @@ public final class BuiltinRegistries1192 {
                 Optional<? extends Registry<?>> registry = world.registry(key);
                 if (registry.isPresent()) target = registry.get();
             }
+            if (target == local && args != null) {
+                makePending(args);
+                Object reference = referenceBeforeWorld(method, args);
+                if (reference != null) return reference;
+            }
             return call(method, target, args);
+        }
+
+        /**
+         * {@code getHolderOrThrow(key)} before a world exists, of a key no mod registered in code (yet): a reference written by id, as
+         * {@link #referenceLookup} gives. It is what 1.19.2's {@code getOrCreateHolderOrThrow} (rewritten to {@code getHolderOrThrow}) answered for a
+         * key not registered yet, and the key may well be in the world's data (vanilla's {@code minecraft:overworld} noise settings, which the stand-in
+         * does not hold, or a mod's entry whose supplier reads something registered later and is made at common setup). Null for anything else.
+         */
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        private Object referenceBeforeWorld(Method method, Object[] args) {
+            if (!method.getName().equals("getHolderOrThrow") || args.length != 1 || !(args[0] instanceof ResourceKey<?> id)
+                    || !id.registry().equals(key.location())) return null;
+            synchronized (local) {
+                if (local.containsKey((ResourceKey) id)) return null;
+            }
+            LOG.debug("1.19.2 {} {} read by key before it is registered: a reference by id", key.location(), id.location());
+            return Holder.Reference.createStandAlone(local.holderOwner(), (ResourceKey) id);
+        }
+
+        /**
+         * A lookup by key or id of an entry a mod's deferred register holds but has not made yet ({@link DataRegisters1192}: made on first read):
+         * the entry is made now. On Forge 1.19.2 the register was filled at its registry's event, so a mod that reads its own placed feature by key
+         * while building a biome found it.
+         */
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        private void makePending(Object[] args) {
+            for (Object arg : args) {
+                ResourceKey<?> id = null;
+                if (arg instanceof ResourceKey<?> k && k.registry().equals(key.location())) id = k;
+                else if (arg instanceof ResourceLocation rl) id = ResourceKey.create((ResourceKey) key, rl);
+                if (id == null) continue;
+                boolean present;
+                synchronized (local) {
+                    present = local.containsKey((ResourceKey) id);
+                }
+                if (!present) DataRegisters1192.makePending(id);
+            }
         }
 
         private Holder.Reference<Object> register(ResourceKey<Object> id, Object value) {
@@ -308,10 +398,17 @@ public final class BuiltinRegistries1192 {
                 case "toString":
                     if (method.getParameterCount() == 0) return "LegacyBuiltinRegistryAccess";
                     break;
+                case "freeze":
+                    if (method.getParameterCount() == 0) return proxy;   // already frozen: stays the proxy, which follows the world
+                    break;
                 default:
                     break;
             }
             RegistryAccess world = worldAccess();
+            // before a world exists, the access's own default methods ({@code registryOrThrow}, {@code lookup}, {@code lookupOrThrow}) go through this
+            // proxy's registry(key), which answers the stand-ins: run on the built-in access they asked its registry(key), which has no world
+            // generation registry ("Missing registry: worldgen/configured_feature" for BuiltinRegistries.ACCESS.registryOrThrow(...))
+            if (world == null && method.isDefault()) return InvocationHandler.invokeDefault(proxy, method, args);
             Object result = call(method, world != null ? world : BUILT_IN, args);
             // before a world exists, the world generation registries are the stand-ins
             if (world == null && method.getName().equals("registry") && args != null && args.length == 1 && args[0] instanceof ResourceKey<?> key
@@ -446,6 +543,12 @@ public final class BuiltinRegistries1192 {
 
     private static final java.util.Map<ResourceKey<?>, Registry<?>> LATE = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** For a diagnostic: ", late copy with N entries" when a registry of this name was made late, else "". */
+    static String lateSize(net.minecraft.resources.ResourceLocation name) {
+        Registry<?> late = LATE.get(ResourceKey.createRegistryKey(name));
+        return late == null ? "" : ", late copy with " + late.size() + " entries";
+    }
+
     /**
      * A registry a 1.19.2 mod makes in code after {@code NewRegistryEvent} (Botania's brews, made on first use inside its RegisterEvent handler; 1.19.2 let a
      * mod add a built-in registry until the game froze them): it stays the mod's own registry, which the mod fills and reads as on 1.19.2, but it is not in
@@ -480,12 +583,27 @@ public final class BuiltinRegistries1192 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static <T> Holder<T> reference(ResourceKey<T> key) {
         if (key == null) return null;
+        // read while a world runs (a feature placing, ProcessorLists.EMPTY.value()): the world's bound holder, not a stand-alone one that never gets a value
+        RegistryAccess world = worldAccess();
+        if (world != null) {
+            Optional<? extends Holder<T>> bound = world.lookup((ResourceKey) ResourceKey.createRegistryKey(key.registry()))
+                    .flatMap(lookup -> ((net.minecraft.core.HolderLookup.RegistryLookup<T>) lookup).get(key));
+            if (bound.isPresent()) return bound.get();
+        }
         return (Holder<T>) referenceLookup((ResourceKey) ResourceKey.createRegistryKey(key.registry())).getOrThrow((ResourceKey) key);
     }
 
-    /** A tag of a built-in world generation registry as a holder set made in code (biomes of a structure), written as {@code #tag} when it becomes data. */
+    /**
+     * A tag as a holder set made in code (biomes of a structure, a carver's replaceable blocks), written as {@code #tag} when it becomes data. Its owner
+     * must be the one {@link #dataOps} writes that registry with: the stand-in's for 1.19.2's built-in world generation registries, the game registry's
+     * own for any other (blocks): a set of another owner is "not valid in current registry set" and the object holding it is lost.
+     */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static <T> HolderSet<T> tag(ResourceKey<? extends Registry<T>> registry, net.minecraft.tags.TagKey<T> tag) {
+        if (!KEYS.containsValue(registry)) {
+            Registry<T> builtIn = (Registry<T>) BuiltInRegistries.REGISTRY.get((ResourceKey) registry);
+            if (builtIn != null) return builtIn.getOrCreateTag(tag);
+        }
         return (HolderSet<T>) referenceLookup((ResourceKey) registry).getOrThrow(tag);
     }
 }

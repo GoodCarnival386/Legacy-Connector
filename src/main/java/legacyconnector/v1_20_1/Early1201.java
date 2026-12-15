@@ -42,13 +42,10 @@ public final class Early1201 {
      * table by reading them reflectively; a list is handed out as the array they cast it to.
      */
     /** {@code Item.maxDamage}/{@code maxStackSize} looked up by reflection (names only: this class runs in mixin config plugins). */
-    private static final String REFLECTED_ITEM_FIELDS = "org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectedItemFields1201";
     private static final String REFLECTED_FIELDS_1165 = "org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165";
 
     public static Object fieldGet(java.lang.reflect.Field field, Object target) throws IllegalAccessException {
-        if (field.getDeclaringClass().getName().equals(REFLECTED_ITEM_FIELDS)) {
-            return org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectedItemFields1201.get(field, target);
-        }
+        if (ComponentFields1201.isStandIn(field)) return org.kylepitcock.legacyconnector.v1_20_1.migrate.ItemComponentFields1201.get(field, target);
         if (field.getDeclaringClass().getName().equals(REFLECTED_FIELDS_1165)) {
             return org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.get(field, target);
         }
@@ -76,8 +73,8 @@ public final class Early1201 {
 
     /** {@code Field.set} in mod code: the array a mod built for a {@code LootPool} list goes back as a list. */
     public static void fieldSet(java.lang.reflect.Field field, Object target, Object value) throws IllegalAccessException {
-        if (field.getDeclaringClass().getName().equals(REFLECTED_ITEM_FIELDS)) {
-            org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectedItemFields1201.set(field, target, value);
+        if (ComponentFields1201.isStandIn(field)) {
+            org.kylepitcock.legacyconnector.v1_20_1.migrate.ItemComponentFields1201.set(field, target, value);
             return;
         }
         if (field.getDeclaringClass().getName().equals(REFLECTED_FIELDS_1165)) {
@@ -97,6 +94,21 @@ public final class Early1201 {
             if (value == null || !field.getType().isInstance(value)) return;
         }
         field.set(target, value);
+    }
+
+    /** {@code Field.getInt} in mod code: a stand-in of an item field that became a data component ({@link ComponentFields1201}) reads the component. */
+    public static int fieldGetInt(java.lang.reflect.Field field, Object target) throws IllegalAccessException {
+        if (ComponentFields1201.isStandIn(field)) return org.kylepitcock.legacyconnector.v1_20_1.migrate.ItemComponentFields1201.getInt(field, target);
+        return field.getInt(target);
+    }
+
+    /** {@code Field.setInt} in mod code: a stand-in of an item field that became a data component writes the component. */
+    public static void fieldSetInt(java.lang.reflect.Field field, Object target, int value) throws IllegalAccessException {
+        if (ComponentFields1201.isStandIn(field)) {
+            org.kylepitcock.legacyconnector.v1_20_1.migrate.ItemComponentFields1201.setInt(field, target, value);
+            return;
+        }
+        field.setInt(target, value);
     }
 
     /**
@@ -127,6 +139,31 @@ public final class Early1201 {
     private static Object forgeItemStackCapNBT;
 
     /**
+     * {@code Class.getAnnotation} in mod code. The translator moves a mod's {@code @Mod} annotation from its main class to the generated
+     * {@code <Main>_LcModEntry} FML constructs (ModConstructors1201); a library that reads the annotation of the mod class it was handed (LibX's
+     * {@code ModX}: "Mod class has no @Mod annotation", and the mod registered nothing) gets the entry class's.
+     */
+    public static <A extends java.lang.annotation.Annotation> A classGetAnnotation(Class<?> owner, Class<A> type) {
+        A found = owner.getAnnotation(type);
+        if (found != null || !type.getName().equals("net.neoforged.fml.common.Mod")) return found;
+        Class<?> entry = modEntryOf(owner);
+        return entry == null ? null : entry.getAnnotation(type);
+    }
+
+    /** {@code Class.isAnnotationPresent}, the same way as {@link #classGetAnnotation}. */
+    public static boolean classIsAnnotationPresent(Class<?> owner, Class<? extends java.lang.annotation.Annotation> type) {
+        return classGetAnnotation(owner, type) != null;
+    }
+
+    private static Class<?> modEntryOf(Class<?> owner) {
+        try {
+            return Class.forName(owner.getName() + "_LcModEntry", false, owner.getClassLoader());
+        } catch (ClassNotFoundException | LinkageError e) {
+            return null;
+        }
+    }
+
+    /**
      * {@code Class.getDeclaredField} in mod code. A field Forge 1.20.1 added to a game class that NeoForge 1.21.1 does not have (capabilities became data
      * components) is answered with a static stand-in holding null: an item stack key that reflects {@code ItemStack.capNBT} in its static initializer
      * failed on the first server tick and stopped the server.
@@ -143,6 +180,9 @@ public final class Early1201 {
             // Forge's FluidStack kept its fluid as a Holder.Reference "fluidDelegate"; NeoForge keeps the fluid in "fluid". A mod that rewrites a stack's
             // fluid through it (Phosphophyllite's fluid stack, in its static initializer) gets that field; fieldSet turns the holder it writes into its fluid
             if ("fluidDelegate".equals(name) && owner.getName().equals(FLUID_STACK)) return owner.getDeclaredField("fluid");
+            // Item.maxDamage / maxStackSize are default data components now: a stand-in that fieldGet/fieldSet turn into the component
+            java.lang.reflect.Field component = ComponentFields1201.find(owner, name);
+            if (component != null) return component;
             throw e;
         }
     }
@@ -200,15 +240,6 @@ public final class Early1201 {
         return file.versionString();
     }
 
-    /**
-     * {@code FMLLoader.isProduction()} in a translated jar: true. A legacy jar is always its mod's released build, never a development run of it, whatever
-     * environment hosts it (a NeoForge development run of the layer answered false, which turned on mods' development-only checks: Moonlight's
-     * {@code PlatformHelper.isDev()} and Supplementaries' assertion that a server loads no client config).
-     */
-    public static boolean isProduction() {
-        return true;
-    }
-
     /** {@code FMLLoader.getLaunchHandler()}: the field is private in FML 4. */
     public static net.neoforged.fml.loading.targets.CommonLaunchHandler launchHandler() {
         try {
@@ -218,6 +249,15 @@ public final class Early1201 {
         } catch (ReflectiveOperationException | RuntimeException e) {
             return null;
         }
+    }
+
+    /**
+     * {@code FMLLoader.isProduction()} asked, or {@code FMLEnvironment.production} read, by a legacy mod: always true. A legacy jar is a release build; its "development" branch is for the mod's own
+     * workspace (debug content, extra checks, unlocked tiers) and never what a player gets, also when the host game itself runs from a development
+     * workspace (the layer's own test launches).
+     */
+    public static boolean isProduction() {
+        return true;
     }
 
     /** {@code LoadingModList.getErrors()}: FML 4 keeps issues of every severity. */

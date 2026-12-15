@@ -77,3 +77,9 @@ M	net/minecraft/client/multiplayer/ClientLevel	addEntity	(ILnet/minecraft/world/
 M	net/minecraft/server/level/ServerEntity	sendPairingData	(Lnet/minecraft/server/level/ServerPlayer;Ljava/util/function/Consumer;)V	(Lnet/minecraft/server/level/ServerPlayer;Lnet/neoforged/neoforge/network/bundle/PacketAndPayloadAcceptor;)V	0,MixinTargetCompat.packetSink@1
 # E TAB owner TAB name TAB descriptor [TAB static]: a 1.20.1 method 1.21.1 removed that the layer's mixin (LegacyQueryMethodsMixin) puts back, asked where 1.20.1 asked it (LegacyQueries1201)
 E	net/minecraft/world/item/enchantment/EnchantmentHelper	getFireAspect	(Lnet/minecraft/world/entity/LivingEntity;)I	static
+# C TAB owner TAB method TAB new owner TAB the one local type the new method stores once (MovedMixinTargets1201Test checks it): a method that moved to another class (1.19: the server resource loading of WorldStem.load is WorldLoader.load)
+C	net/minecraft/server/WorldStem	load	net/minecraft/server/WorldLoader	Lnet/minecraft/server/packs/resources/CloseableResourceManager;
+# an optional sixth column names the method in the new owner; "-" as the local type: the new method stores none a @ModifyVariable may reach.
+# 1.19.2's BuiltinRegistries.bootstrap ran while the root registry was writable (mods made their own registries at its end, Repurposed Structures'
+# json conditions); 1.21.1's BuiltInRegistries.createContents is that point (bootStrap freezes right after it)
+C	net/minecraft/data/BuiltinRegistries	bootstrap	net/minecraft/core/registries/BuiltInRegistries	-	createContents

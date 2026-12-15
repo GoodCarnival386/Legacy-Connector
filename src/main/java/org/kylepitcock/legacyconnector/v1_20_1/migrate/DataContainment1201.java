@@ -4,6 +4,7 @@ import java.io.Reader;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -40,13 +41,19 @@ public final class DataContainment1201 {
     /** Elements dropped so far: "registry|id" to the reason. Survives the retries of one load (and later loads, as the data is the same). */
     private static final Map<String, String> DROPPED = new ConcurrentHashMap<>();
     private static volatile Set<String> legacyPacks;
+    /** The data packs {@code GeneratedPack} adds (legacy mod content only). */
+    private static final Set<String> GENERATED_PACKS = Set.of("legacyconnector_legacy_data", "legacyconnector_legacy_recipes");
     /** The error map of the last failed registry load, as logged by {@code RegistryDataLoader.logErrors}. */
     public static final ThreadLocal<Map<ResourceKey<?>, Exception>> LAST_ERRORS = new ThreadLocal<>();
 
     private DataContainment1201() {}
 
-    /** True when the pack id is the resource pack of a translated 1.20.1 mod ({@code mod/<id>}). */
+    /**
+     * True when the pack id is the resource pack of a translated 1.20.1 mod ({@code mod/<id>}), or the layer's generated data pack, whose entries all
+     * come from legacy mods (world generation they registered in code, written as data: a structure set naming a structure that could not be written).
+     */
     public static boolean legacyPack(String sourcePackId) {
+        if (sourcePackId != null && GENERATED_PACKS.contains(sourcePackId)) return true;
         if (sourcePackId == null || !sourcePackId.startsWith("mod/")) return false;
         Set<String> ids = legacyPacks;
         if (ids == null) {
@@ -168,6 +175,79 @@ public final class DataContainment1201 {
             if (id.startsWith("minecraft:") && json.contains("\"" + id.substring(10) + "\"")) return id;
         }
         return null;
+    }
+
+    private static final Set<String> COUNTED_OPTIONAL = ConcurrentHashMap.newKeySet();
+
+    /**
+     * After a successful load: an optional entry of a legacy pack's tag that names nothing in the loaded registry is skipped silently by 1.21.1; it is
+     * counted on the tag's mod ({@code dropped_data}, once per entry), so a converted tag whose entries never came to exist (structures a mod registers in
+     * code, not translated) still shows as a loss.
+     */
+    public static void countUnresolvedOptionalTagEntries(ResourceManager rm, net.minecraft.core.RegistryAccess access, List<RegistryDataLoader.RegistryData<?>> registries) {
+        try {
+            for (var rd : registries) {
+                var registry = access.registry(rd.key()).orElse(null);
+                if (registry == null) continue;
+                FileToIdConverter conv = FileToIdConverter.json(Registries.tagsDirPath(rd.key()));
+                for (var res : conv.listMatchingResources(rm).entrySet()) {
+                    if (!legacyPack(res.getValue().sourcePackId())) continue;
+                    ResourceLocation tag = conv.fileToId(res.getKey());
+                    String text;
+                    try (Reader r = res.getValue().openAsReader()) {
+                        java.io.StringWriter w = new java.io.StringWriter();
+                        r.transferTo(w);
+                        text = w.toString();
+                    } catch (Exception e) {
+                        continue;
+                    }
+                    for (String id : optionalElementIds(text)) {
+                        ResourceLocation loc = ResourceLocation.tryParse(id);
+                        if (loc == null || registry.containsKey(loc)) continue;
+                        String subject = "tags/" + rd.key().location().getPath() + "/" + tag + " -> " + id;
+                        if (!COUNTED_OPTIONAL.add(subject)) continue;
+                        LegacyProblems.record(LegacyProblems.Kind.DROPPED_DATA, tag.getNamespace(), subject,
+                                "optional tag entry names " + id + ", which does not exist (left out of the tag)");
+                    }
+                }
+            }
+        } catch (RuntimeException e) {
+            LOG.debug("Legacy Connector: counting unresolved optional tag entries failed", e);
+        }
+    }
+
+    /**
+     * A tag file of a legacy pack that 1.21.1's {@code TagLoader.load} could not read ("Couldn't read tag list {} from {} in data pack {}", the tag is
+     * skipped, e.g. a custom entry kind of a 1.18.2 library): counted on the mod whose file it is ({@code dropped_data}, once per file), not only logged.
+     * {@code args} are the logger's arguments: tag id, file, pack id, exception. Returns them unchanged.
+     */
+    public static Object[] countUnreadableTag(Object[] args) {
+        try {
+            if (args == null || args.length < 3 || !(args[2] instanceof String pack) || !legacyPack(pack)) return args;
+            String file = String.valueOf(args[1]);
+            if (!COUNTED_OPTIONAL.add("unreadable " + file)) return args;
+            String mod = pack.startsWith("mod/") ? pack.substring(4) : args[0] instanceof ResourceLocation tag ? tag.getNamespace() : pack;
+            String why = args.length > 3 && args[3] instanceof Throwable t ? root(t) : "unreadable";
+            LegacyProblems.record(LegacyProblems.Kind.DROPPED_DATA, mod, file, "tag file left out (1.21.1 cannot read it): " + why);
+        } catch (RuntimeException e) {
+            LOG.debug("Legacy Connector: counting an unreadable tag failed", e);
+        }
+        return args;
+    }
+
+    /** The element ids (not {@code #tags}) a tag file lists as {@code {"id": ..., "required": false}}. */
+    public static List<String> optionalElementIds(String json) {
+        List<String> out = new ArrayList<>();
+        var root = com.google.gson.JsonParser.parseString(json);
+        if (!root.isJsonObject() || !root.getAsJsonObject().has("values") || !root.getAsJsonObject().get("values").isJsonArray()) return out;
+        for (var v : root.getAsJsonObject().getAsJsonArray("values")) {
+            if (!v.isJsonObject()) continue;
+            var o = v.getAsJsonObject();
+            if (!o.has("id") || !o.has("required") || o.get("required").getAsBoolean()) continue;
+            String id = o.get("id").getAsString();
+            if (!id.startsWith("#")) out.add(id);
+        }
+        return out;
     }
 
     public static Map<String, String> droppedForTest() {

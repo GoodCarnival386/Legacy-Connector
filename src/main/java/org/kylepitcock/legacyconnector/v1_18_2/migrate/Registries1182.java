@@ -108,6 +108,31 @@ public final class Registries1182 {
         return key == null ? null : manager.getRegistry(key);
     }
 
+    /**
+     * Forge 1.18.2's {@code RegistryManager.getRegistry(ResourceLocation)}: null for a vanilla registry Forge 40 had no Forge registry for (trunk
+     * placer types, worldgen data, ...), as Forge answered. Libraries choose their path by it: Architectury files such an entry for the vanilla
+     * registry (registered during the block event) and a Forge-backed one for a {@code RegistryEvent.Register} of that type, which 1.18.2 never posted,
+     * so the entry never got registered.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistry managerRegistryByName(
+            legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryManager manager, net.minecraft.resources.ResourceLocation name) {
+        return hadForgeRegistry(name) ? manager.getRegistry(name) : null;
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistry managerRegistryByKey(
+            legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryManager manager, ResourceKey key) {
+        return key == null ? null : managerRegistryByName(manager, key.location());
+    }
+
+    /** Whether Forge 40 had a Forge registry under {@code name}: a {@code minecraft} registry only when its 1.18.2 event was typed; a mod's own always. */
+    static boolean hadForgeRegistry(net.minecraft.resources.ResourceLocation name) {
+        if (name == null) return false;
+        if (!name.getNamespace().equals("minecraft")) return true;
+        return Registry1182.typeOf(ResourceKey.createRegistryKey(name)) != null;
+    }
+
     private static volatile Map<String, ResourceKey<? extends Registry<?>>> built;
 
     /**

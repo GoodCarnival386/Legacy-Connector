@@ -63,6 +63,8 @@ public final class DataConverter1201 {
     }
 
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
+    /** The path of {@code minecraft:empty} as a loot table file: 1.21.1 registers that table itself (BuiltInLootTables.EMPTY). */
+    static final String BUILTIN_EMPTY_LOOT_TABLE = "data/minecraft/loot_table/empty.json";
 
     /** Data folders that became singular in 1.21 (1.20.2 to 1.21 renamed them). */
     private static final Map<String, String> PLURAL_DIRS = Map.of(
@@ -82,6 +84,10 @@ public final class DataConverter1201 {
             Map.entry("forge:swim_speed", "neoforge:swim_speed"),
             Map.entry("forge:block_reach", "minecraft:player.block_interaction_range"),
             Map.entry("forge:entity_reach", "minecraft:player.entity_interaction_range"),
+            // Forge 1.19.2's names of the reach attributes (1.20 renamed them block_reach / entity_reach)
+            Map.entry("forge:reach_distance", "minecraft:player.block_interaction_range"),
+            Map.entry("forge:attack_range", "minecraft:player.entity_interaction_range"),
+            Map.entry("forge:nametag_distance", "neoforge:nametag_distance"),
             Map.entry("generic.movement_speed", "minecraft:generic.movement_speed"),
             // 1.16 renamed the camel case names (mods kept writing them: Forge 1.20.1 read them through the data fixer, 1.21.1 does not); 1.20.5 renamed the horse one
             Map.entry("generic.maxHealth", "minecraft:generic.max_health"), Map.entry("generic.followRange", "minecraft:generic.follow_range"),
@@ -104,6 +110,22 @@ public final class DataConverter1201 {
             "tools/fishing_rods", "tools/fishing_rod", "tools/tridents", "tools/spear", "tools/shears", "tools/shear");
     private static final Set<String> ITEM_PRED_HOLDERS = Set.of("item", "tool", "weapon", "mainhand", "offhand", "head", "chest", "legs", "feet", "held_item");
     private static final JsonPrimitive PATCHOULI_GUIDE = new JsonPrimitive("patchouli:guide_book");
+
+    /**
+     * Whether a mod is installed as its native 1.21.1 build (true) or not (then a legacy build of it, if any, is hosted by the layer). A data
+     * component of a mod's own (not {@code minecraft:}) exists only in its native build: legacy NBT is written as that component only when the
+     * native build is installed; for a hosted legacy build it stays the stack's custom data, which the legacy code reads as the stack's tag.
+     * The answer is recorded for the per-jar translation cache ({@code native-modid}, as the other native-build checks). Tests replace it.
+     */
+    static volatile java.util.function.Predicate<String> nativeBuild = DataConverter1201::nativeBuildInstalled;
+
+    private static boolean nativeBuildInstalled(String modId) {
+        boolean has = org.kylepitcock.legacyconnector.loader.LibraryBridges.installedModernIds().contains(modId);
+        if (org.kylepitcock.legacyconnector.loader.transform.TranslationDeps.active()) {
+            org.kylepitcock.legacyconnector.loader.transform.TranslationDeps.record("native-modid", modId, () -> String.valueOf(has));
+        }
+        return has;
+    }
     private static final Pattern POTION = Pattern.compile("Potion\\s*:\\s*[\"']([^\"']+)[\"']");
     private static final Pattern ENCHANT_ENTRY = Pattern.compile("\\{\\s*(?:id\\s*:\\s*[\"']([^\"']+)[\"']\\s*,\\s*lvl\\s*:\\s*(\\d+)\\s*[sS]?|lvl\\s*:\\s*(\\d+)\\s*[sS]?\\s*,\\s*id\\s*:\\s*[\"']([^\"']+)[\"'])\\s*\\}");
 
@@ -244,6 +266,12 @@ public final class DataConverter1201 {
     /** Converts one resource entry. Apart from binary structure NBT, entries other than data/assets JSON keep their bytes and mapped path. */
     public static List<Out> convert(String path, byte[] data, Stats stats) {
         String np = mapPath(path);
+        // 1.20.1's loot data manager put the built-in empty table over a pack's minecraft:empty, so the file never counted; 1.21.1 registers both and
+        // fails the world load on the duplicate key (Occultism ships one). Dropped: the table stays the built-in empty one, as in 1.20.1
+        if (np.equals(BUILTIN_EMPTY_LOOT_TABLE)) {
+            stats.add("builtin_empty_loot_table");
+            return List.of();
+        }
         boolean dataJson = path.startsWith("data/") && path.endsWith(".json");
         boolean model = path.startsWith("assets/") && path.endsWith(".json") && path.contains("/models/");
         int namespaceEnd = path.startsWith("assets/") ? path.indexOf('/', "assets/".length()) : -1;
@@ -469,6 +497,12 @@ public final class DataConverter1201 {
                     converted = List.of(new Out(mapPath(name), e.getValue()));
                 }
                 for (Out o : converted) {
+                    if (o.path().equals(BUILTIN_EMPTY_LOOT_TABLE)) {
+                        // 1.18.2-1.20.1 ignored a pack's minecraft:empty loot table ("Datapack tried to redefine ... ignoring"); 1.21.1 registers its own
+                        // after the pack's tables and throws on the duplicate key, which stops the server's data pack load
+                        stats.add("empty_loot_table_dropped");
+                        continue;
+                    }
                     byte[] previous = out.get(o.path());
                     out.put(o.path(), previous != null && o.path().contains("/tags/") ? mergeTags(previous, o.data()) : o.data());
                 }
@@ -919,6 +953,15 @@ public final class DataConverter1201 {
                         c.hit("renamed_ids");
                     }
                 }
+                // a map keyed by attribute id ({"forge:reach_distance": [modifiers]}): Forge's attribute ids are renamed (keys of other namespaces stay)
+                for (String k : new ArrayList<>(o.keySet())) {
+                    if (!k.startsWith("forge:")) continue;
+                    String r = mapAttributeId(k);
+                    if (!r.equals(k) && !o.has(r)) {
+                        o.add(r, o.remove(k));
+                        c.hit("attribute_ids");
+                    }
+                }
             }
             wrapIngredientArrays(o, c);
             if (o.has("forge_data")) {
@@ -1122,8 +1165,10 @@ public final class DataConverter1201 {
                     r.add("conditions", branch.get("conditions"));
                 }
                 Ctx bc = new Ctx();
+                JsonObject original = keepsOriginal(r) ? r.deepCopy() : null;
                 recipeBody(r, bc);
                 generic(r, bc, false);
+                keepOriginal(r, original, bc);
                 c.categories.addAll(bc.categories);
                 String p = i == 0 ? path : path.substring(0, path.length() - 5) + "_alt" + i + ".json";
                 outs.add(new Out(p, bytes(r)));
@@ -1132,10 +1177,42 @@ public final class DataConverter1201 {
             // a conditional recipe without any usable branch is nothing at all (1.21.1 has no such serializer, so the file would fail to parse)
             return outs;
         }
+        JsonObject original = keepsOriginal(o) ? o.deepCopy() : null;
         recipeBody(o, c);
         generic(o, c, false);
+        keepOriginal(o, original, c);
         outs.add(new Out(path, bytes(o)));
         return outs;
+    }
+
+    /**
+     * The key under which a reshaped recipe of a mod's type keeps its original form. Whether that type's serializer is a 1.21.1 one (a native build of the
+     * mod: it reads the reshaped form and ignores this key) or the hosted legacy mod's own {@code fromJson} (it reads {@code "item"}, {@code processingTime},
+     * a bare result name ...) is not known per jar: the hosted serializer is handed the original ({@code RecipeCompat.legacyView}), the native one the
+     * reshaped recipe. Before, a hosted Create, Productive Bees ... could not read its own recipes (Missing item, expected to find a string).
+     */
+    public static final String ORIGINAL_KEY = "legacyconnector:original";
+
+    /** A recipe of a mod's own type (vanilla's and NeoForge's serializers are always 1.21.1's). */
+    private static boolean keepsOriginal(JsonObject o) {
+        if (!(o.get("type") instanceof JsonPrimitive p) || !p.isString()) return false;
+        String type = p.getAsString();
+        int colon = type.indexOf(':');
+        if (colon <= 0) return false;
+        String ns = type.substring(0, colon);
+        return !ns.equals("minecraft") && !ns.equals("forge") && !ns.equals("neoforge");
+    }
+
+    /** Adds {@code original} (the same value mappings applied, without its conditions, which the reshaped recipe carries) when the conversion reshaped it. */
+    private static void keepOriginal(JsonObject converted, JsonObject original, Ctx c) {
+        if (original == null) return;
+        generic(original, new Ctx(), false);
+        for (String k : new String[] {"conditions", "forge:conditions", "neoforge:conditions"}) original.remove(k);
+        JsonObject compare = converted.deepCopy();
+        compare.remove("neoforge:conditions");
+        if (compare.equals(original)) return;
+        converted.add(ORIGINAL_KEY, original);
+        c.hit("recipe_original_kept");
     }
 
     private static void recipeBody(JsonObject o, Ctx c) {
@@ -1148,7 +1225,10 @@ public final class DataConverter1201 {
         }
         // a mod's wrapper of the shaped recipe (Mekanism's mek_data, Mystical Agriculture's own types) reads the vanilla shape: same conversion as vanilla's
         // (the same for a mod's wrapper of the shapeless recipe: ingredients and a result, which 1.21.1's inherited codec reads as {id,count,components})
-        if (!vanilla && !(o.has("pattern") && o.has("key") && o.has("result")) && !(o.get("ingredients") instanceof JsonArray && o.get("result") instanceof JsonObject)) {
+        // a mod's single-item recipe ({ingredient, result: "name", count}: the vanilla SingleItemRecipe.Serializer a mod's woodcutter or sawmill extends)
+        // is read by 1.21.1's inherited codec as {ingredient, result: {id, count}}, the stonecutting conversion
+        boolean singleItem = !vanilla && o.has("ingredient") && o.get("result") instanceof JsonPrimitive r && r.isString();
+        if (!vanilla && !singleItem && !(o.has("pattern") && o.has("key") && o.has("result")) && !(o.get("ingredients") instanceof JsonArray && o.get("result") instanceof JsonObject)) {
             // a recipe wrapping other recipes (Botania's gog_alternation {base, gog} and nbt_output_wrapper {recipe}) decodes each of them with the
             // 1.21.1 recipe codec: every nested object that is a recipe of its own (a type and a result) is converted like a top-level recipe
             for (String k : new ArrayList<>(o.keySet())) {
@@ -1161,7 +1241,7 @@ public final class DataConverter1201 {
             nbtIngredientsDeep(o, c);
             return;
         }
-        if (!vanilla) type = "minecraft:crafting_shaped";
+        if (!vanilla) type = singleItem ? "minecraft:stonecutting" : "minecraft:crafting_shaped";
         String t = type.startsWith("minecraft:") ? type.substring(10) : type;
         boolean hasResult = o.has("result");
         if (hasResult) {
@@ -1221,8 +1301,10 @@ public final class DataConverter1201 {
             switch (en.getKey()) {
                 case "item" -> out.add("id", en.getValue());
                 case "nbt" -> {
-                    // Patchouli's guide book names its book in a data component of its own on 1.21.1 (not custom data)
-                    JsonObject comps = PATCHOULI_GUIDE.equals(o.get("item")) ? patchouliBookComponent(en.getValue()) : null;
+                    // Patchouli's guide book names its book in a data component of its own on 1.21.1 (not custom data); a hosted legacy
+                    // Patchouli has no such component and reads the book id from the stack's tag (custom data), as everything below
+                    JsonObject comps = PATCHOULI_GUIDE.equals(o.get("item")) && nativeBuild.test("patchouli")
+                            ? patchouliBookComponent(en.getValue()) : null;
                     if (comps == null) comps = components(en.getValue(), c, o.has("item") && o.get("item").isJsonPrimitive() ? o.get("item").getAsString() : null, true);
                     if (comps.size() > 0) out.add("components", comps);
                     c.hit("recipe_nbt");

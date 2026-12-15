@@ -77,6 +77,25 @@ public final class Materials1192 {
         return BY_PROPERTIES.get(p);
     }
 
+    /**
+     * {@code BlockBehaviour.Properties.material} (a field in 1.19.2; a mod copying a block's properties reads {@code block.properties.material}):
+     * the material the properties were made from, else the material of the registered block that holds these properties ({@link #material}),
+     * else stone (properties of no block yet, made without a material: 1.19.2 had no such properties).
+     */
+    public static LegacyMaterial1192 propertiesMaterial(BlockBehaviour.Properties p) {
+        if (p == null) throw new NullPointerException("material of null properties"); // a field read through null, as in 1.19.2
+        LegacyMaterial1192 m = BY_PROPERTIES.get(p);
+        if (m != null) return m;
+        try {
+            for (Block b : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+                if (b.properties() == p) return material(b);
+            }
+        } catch (RuntimeException ignored) {
+            // the registry is being written: fall through to the default
+        }
+        return LegacyMaterial1192.STONE;
+    }
+
     public static LegacyMaterial1192 getMaterial(BlockBehaviour.BlockStateBase state) {
         return material(state.getBlock());
     }

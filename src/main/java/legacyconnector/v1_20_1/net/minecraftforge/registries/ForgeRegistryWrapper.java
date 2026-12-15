@@ -24,15 +24,38 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 public final class ForgeRegistryWrapper<V> extends ForgeRegistry<V> {
     private final ResourceKey<? extends Registry<V>> key;
     private final Registry<V> fixed;
+    /** How the legacy registry sees the 1.21.1 registry's entries, or null: its entries are the 1.21.1 registry's ({@link ForgeRegistry.View}). */
+    private final View view;
 
     public ForgeRegistryWrapper(Registry<V> registry) {
+        this(registry, (View) null);
+    }
+
+    /**
+     * A legacy registry over a 1.21.1 registry whose entries are of another kind: Forge 1.18.2's {@code STRUCTURE_FEATURES} held structure features,
+     * while 1.21.1's structure type registry holds them next to vanilla's own types, which are none. Listing and lookup answer every entry through the
+     * view (legacy code casts each element to the legacy type).
+     */
+    public ForgeRegistryWrapper(Registry<V> registry, java.util.function.Predicate<Object> visible) {
+        this(registry, View.filter(visible));
+    }
+
+    /** A legacy registry over a 1.21.1 registry seen through {@code view} ({@link ForgeRegistry.View}). */
+    public ForgeRegistryWrapper(Registry<V> registry, View view) {
         this.fixed = registry;
         this.key = registry.key();
+        this.view = view;
     }
 
     public ForgeRegistryWrapper(ResourceKey<? extends Registry<V>> key) {
         this.fixed = null;
         this.key = key;
+        this.view = null;
+    }
+
+    @Override
+    protected View mcc$view() {
+        return view;
     }
 
     /** The one handle per game registry (seeded with the {@link ForgeRegistries} constants, so those are the handles handed out). */
@@ -56,7 +79,16 @@ public final class ForgeRegistryWrapper<V> extends ForgeRegistry<V> {
         } catch (RuntimeException | LinkageError e) {
             game = null;
         }
-        if (game != registry) return new ForgeRegistryWrapper<>(registry);
+        if (game != registry) {
+            // the stand-in of a 1.19.2 world generation registry (its RegisterEvent): Forge's ForgeRegistries.BIOMES handle, which registers into the
+            // stand-in while no world exists
+            if (game == null && org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.isStandIn(registry)) {
+                seed();
+                ForgeRegistryWrapper<?> constant = HANDLES.get(key);
+                if (constant != null && constant.fixed == null) return (ForgeRegistryWrapper<V>) constant;
+            }
+            return new ForgeRegistryWrapper<>(registry);
+        }
         seed();
         ForgeRegistryWrapper<?> handle = HANDLES.computeIfAbsent(key, k -> new ForgeRegistryWrapper<>(registry));
         // a constant built on the key answers from the game registry of that key, which is this one; a stale fixed handle (never expected) is replaced
@@ -122,11 +154,27 @@ public final class ForgeRegistryWrapper<V> extends ForgeRegistry<V> {
         }
     }
 
+    /** The registries whose RegisterEvent went out: an entry registered into one of them later cannot wait for it ({@link #deferIfPending}). */
+    private static final java.util.Set<ResourceKey<? extends Registry<?>>> PASSED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * {@link #defer}, unless the RegisterEvent of {@code registry} already went out: false then, and the caller registers the entry late itself (it
+     * would wait for that event for good). Checked and queued under one lock, so an event that goes out meanwhile still writes the entry.
+     */
+    public static boolean deferIfPending(ResourceKey<? extends Registry<?>> registry, ResourceLocation id, Object value) {
+        synchronized (ForgeRegistry.DEFERRED) {
+            if (PASSED.contains(registry)) return false;
+            defer(registry, id, value);
+            return true;
+        }
+    }
+
     /** Writes the entries a mod registered directly while its registry was frozen (called from the RegisterEvent of that registry). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void flushDeferred(net.neoforged.neoforge.registries.RegisterEvent event) {
         java.util.List<Object[]> list;
         synchronized (DEFERRED) {
+            PASSED.add(event.getRegistryKey());
             list = DEFERRED.remove(event.getRegistryKey());
         }
         if (list == null) return;
@@ -216,7 +264,8 @@ public final class ForgeRegistryWrapper<V> extends ForgeRegistry<V> {
         private Stream<V> values() {
             Registry<V> r = registryOrNull();
             if (r == null) return Stream.empty();
-            return r.getTag(tag).map(HolderSet.Named::stream).orElseGet(Stream::empty).map(Holder::value);
+            Stream<V> raw = r.getTag(tag).map(HolderSet.Named::stream).orElseGet(Stream::empty).map(Holder::value);
+            return view == null ? raw : raw.map(ForgeRegistryWrapper.this::mcc$legacy).filter(java.util.Objects::nonNull);
         }
 
         @Override

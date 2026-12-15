@@ -311,6 +311,12 @@ public final class HolderCompat {
                             default -> "lazy enchantment registry";
                         };
                     }
+                    // a wrapper knows its own id: answered without the registry, which does not exist before the first datapack load (Quark's
+                    // AncientTomesModule lists the enchantments' ids in its static initializer, during mod construction)
+                    if (args != null && args.length == 1 && args[0] instanceof LegacyEnchantment e) {
+                        if (name.equals("getKey")) return e.wrappedId();
+                        if (name.equals("getResourceKey")) return java.util.Optional.of(net.minecraft.resources.ResourceKey.create(Registries.ENCHANTMENT, e.wrappedId()));
+                    }
                     try {
                         java.util.Optional<net.minecraft.core.Registry<Enchantment>> found = MigrateContext.registries().registry(Registries.ENCHANTMENT);
                         if (found.isEmpty()) {
@@ -328,8 +334,6 @@ public final class HolderCompat {
                             ResourceLocation id = idOf(args[0]);
                             if (id != null && name.equals("get")) return LegacyEnchantments.lookupLegacy(id);
                             if (id != null && name.equals("getOptional")) return java.util.Optional.ofNullable(LegacyEnchantments.lookupLegacy(id));
-                            if (name.equals("getKey") && args[0] instanceof LegacyEnchantment e) return e.wrappedId();
-                            if (name.equals("getResourceKey") && args[0] instanceof LegacyEnchantment e) return java.util.Optional.of(net.minecraft.resources.ResourceKey.create(Registries.ENCHANTMENT, e.wrappedId()));
                         }
                         if (args == null && (name.equals("iterator") || name.equals("stream"))) {
                             java.util.List<Object> all = new java.util.ArrayList<>();
@@ -379,5 +383,20 @@ public final class HolderCompat {
 
     public static void gameEvent(Entity source, GameEvent event, Entity cause) {
         source.gameEvent(holder(event), cause);
+    }
+    /**
+     * {@code (Supplier) value} in a translated mod (Mc1201Migration rewrites the cast): Forge's {@code Holder} was a {@code Supplier} ({@code get()}
+     * answered {@code value()}), so 1.19.2/1.20.1 mods kept {@code IForgeRegistry.getDelegate(..)} holders in {@code Supplier} lists and cast them back.
+     * A 1.21.1 holder is not one: it is wrapped in a supplier of its value; anything else is cast as before (a ClassCastException where it was one).
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static java.util.function.Supplier supplier(Object value) {
+        if (value instanceof Holder<?> holder && !(value instanceof java.util.function.Supplier<?>)) return holder::value;
+        return (java.util.function.Supplier) value;
+    }
+
+    /** {@code value instanceof Supplier} in a translated mod: a holder counts, as on Forge (see {@link #supplier}). */
+    public static boolean isSupplier(Object value) {
+        return value instanceof java.util.function.Supplier<?> || value instanceof Holder<?>;
     }
 }

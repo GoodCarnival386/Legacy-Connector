@@ -187,6 +187,11 @@ public final class RoundCompat {
         return net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(true, stack);
     }
 
+    /** Argument producer for {@code super(stack)} in a subclass of the strict NBT ingredient: the custom part of {@link #strictIngredient}. */
+    public static net.neoforged.neoforge.common.crafting.ICustomIngredient strictCustom(ItemStack stack) {
+        return strictIngredient(stack).getCustomIngredient();
+    }
+
     /** {@code PartialNBTIngredient.of(Item, CompoundTag)}: the item whose NBT contains the given tag. */
     public static net.minecraft.world.item.crafting.Ingredient partialIngredient(net.minecraft.world.item.Item item, CompoundTag nbt) {
         return net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(false, net.minecraft.core.component.DataComponents.CUSTOM_DATA,
@@ -196,6 +201,17 @@ public final class RoundCompat {
     public static net.minecraft.world.item.crafting.Ingredient partialIngredient(CompoundTag nbt, net.minecraft.world.level.ItemLike... items) {
         return net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(false, net.minecraft.core.component.DataComponents.CUSTOM_DATA,
                 net.minecraft.world.item.component.CustomData.of(nbt), items);
+    }
+
+    /**
+     * Argument producer for a mod subclass's {@code super(items, nbt)} call to Forge's {@code PartialNBTIngredient} (renamed to Ingredient): the
+     * NeoForge custom ingredient 1.21.1's {@code Ingredient(ICustomIngredient)} takes, matching those items whose data contains the tag.
+     */
+    public static net.neoforged.neoforge.common.crafting.ICustomIngredient partialCustom(java.util.Set<net.minecraft.world.item.Item> items, CompoundTag nbt) {
+        net.minecraft.world.level.ItemLike[] like = items.toArray(net.minecraft.world.level.ItemLike[]::new);
+        // no tag (a stack without data): Forge's partial match of an empty tag accepted any of the items
+        if (nbt == null) return net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(false, net.minecraft.core.component.DataComponentPredicate.EMPTY, like).getCustomIngredient();
+        return partialIngredient(nbt, like).getCustomIngredient();
     }
 
     // ------------------------------------------------------------------ recipe holders (1.21.1 hands out RecipeHolder: id plus recipe)
@@ -312,9 +328,14 @@ public final class RoundCompat {
                 trapdoorClose, trapdoorOpen, plateOff, plateOn, buttonOff, buttonOn);
     }
 
-    /** {@code new PaintingVariant(width, height)}: the texture is named after the variant by 1.21.1; unknown at construction, so the vanilla placeholder. */
+    /**
+     * {@code new PaintingVariant(width, height)}: 1.20.1 drew {@code textures/painting/<id path>.png} of the registered id, which is 1.21.1's asset id. Made by a
+     * deferred register's supplier, the id is that entry's; otherwise unknown, so the vanilla placeholder. The asset id also keeps variants apart: 1.21.1's
+     * variant is a record compared by value, and every same-size placeholder was equal (a map keyed by the mod's variants failed with "Duplicate key").
+     */
     public static net.minecraft.world.entity.decoration.PaintingVariant newPaintingVariant(int width, int height) {
-        return new net.minecraft.world.entity.decoration.PaintingVariant(width, height, ResourceLocation.withDefaultNamespace("kebab"));
+        ResourceLocation id = legacyconnector.v1_20_1.ForgeApi1201.supplyingId(net.minecraft.core.registries.Registries.PAINTING_VARIANT);
+        return new net.minecraft.world.entity.decoration.PaintingVariant(width, height, id != null ? id : ResourceLocation.withDefaultNamespace("kebab"));
     }
 
     /** {@code new BannerPattern(hashname)}: the asset id is the hash name in the layer's namespace. */
@@ -322,6 +343,9 @@ public final class RoundCompat {
         return new net.minecraft.world.level.block.entity.BannerPattern(ResourceLocation.fromNamespaceAndPath("legacyconnector", hashName),
                 "block.legacyconnector.banner." + hashName);
     }
+
+    /** The 1.20.1 names of the rarities declared to NeoForge's enum extender (their constant names there are {@code <MODID>_<NAME>}). */
+    private static final java.util.Map<net.minecraft.world.item.Rarity, String> LEGACY_RARITY_NAMES = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
      * {@code Rarity.create(name, color)}: the constant the jar declared to NeoForge's enum extender (see {@link EnumBind}), given Forge's colour and
@@ -332,9 +356,16 @@ public final class RoundCompat {
         if (declared != null) {
             EnumBind.set(declared, "color", color);
             EnumBind.set(declared, "styleModifier", (java.util.function.UnaryOperator<net.minecraft.network.chat.Style>) style -> style.withColor(color));
+            LEGACY_RARITY_NAMES.put(declared, name);
             return declared;
         }
         return EnumBind.undeclared(net.minecraft.world.item.Rarity.class, name, nearestRarity(color));
+    }
+
+    /** {@code rarity.name()} / {@code toString()}: a declared rarity answers its 1.20.1 name, which mods build registry names from. */
+    public static String rarityName(net.minecraft.world.item.Rarity rarity) {
+        String legacy = LEGACY_RARITY_NAMES.get(rarity);
+        return legacy != null ? legacy : rarity.name();
     }
 
     private static net.minecraft.world.item.Rarity nearestRarity(net.minecraft.ChatFormatting color) {
@@ -395,9 +426,20 @@ public final class RoundCompat {
                 net.minecraft.server.network.CommonListenerCookie.createInitial(player.getGameProfile(), false));
     }
 
-    /** {@code TextColor.parseColor(String)}: a {@code DataResult} now; null for text that is no colour, as before. */
+    /**
+     * {@code TextColor.parseColor(String)}: a {@code DataResult} now; null for text that is no colour, as before. 1.20.1 and older took any hex number
+     * after {@code #} (a mod's data with {@code "#6238757"}, seven digits); 1.21.1 refuses one above {@code 0xFFFFFF}: such a value is taken as before.
+     */
     public static net.minecraft.network.chat.TextColor parseColor(String text) {
-        return net.minecraft.network.chat.TextColor.parseColor(text).result().orElse(null);
+        net.minecraft.network.chat.TextColor color = net.minecraft.network.chat.TextColor.parseColor(text).result().orElse(null);
+        if (color == null && text != null && text.startsWith("#")) {
+            try {
+                color = net.minecraft.network.chat.TextColor.fromRgb(Integer.parseInt(text.substring(1), 16));
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+        return color;
     }
 
     /** {@code EntityType.updateCustomEntityTag(level, player, entity, tag)}: the tag is custom data now. */

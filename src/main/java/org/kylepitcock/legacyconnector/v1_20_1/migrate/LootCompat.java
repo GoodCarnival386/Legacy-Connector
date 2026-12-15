@@ -116,6 +116,30 @@ public final class LootCompat {
         };
     }
 
+    /**
+     * {@code CompositeEntryBase.createSerializer(constructor)}: the serializer of a mod's composite loot entry (children plus conditions, as alternatives,
+     * groups and sequences). 1.21.1's {@code createCodec} reads and writes the same JSON, so the serializer goes through it.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static LegacyLootEntrySerializer compositeSerializer(net.minecraft.world.level.storage.loot.entries.CompositeEntryBase.CompositeEntryConstructor constructor) {
+        MapCodec codec = net.minecraft.world.level.storage.loot.entries.CompositeEntryBase.createCodec(constructor);
+        return new LegacyLootEntrySerializer() {
+            @Override
+            public void serializeCustom(JsonObject json, net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer value,
+                    com.google.gson.JsonSerializationContext context) {
+                JsonElement tree = (JsonElement) codec.codec().encodeStart(JsonOps.INSTANCE, value).resultOrPartial(m -> { throw new JsonParseException(String.valueOf(m)); }).orElseThrow();
+                for (var e : tree.getAsJsonObject().entrySet()) if (!e.getKey().equals("conditions")) json.add(e.getKey(), e.getValue());
+            }
+
+            @Override
+            public net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer deserializeCustom(JsonObject json,
+                    JsonDeserializationContext context, LootItemCondition[] conditions) {
+                return (net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer) codec.codec().parse(JsonOps.INSTANCE, json)
+                        .resultOrPartial(m -> { throw new JsonParseException(String.valueOf(m)); }).orElseThrow();
+            }
+        };
+    }
+
     /** The {@code conditions} array of a loot function JSON, parsed. */
     public static LootItemCondition[] conditions(JsonObject json) {
         List<LootItemCondition> out = new ArrayList<>();
@@ -129,35 +153,6 @@ public final class LootCompat {
     /** The id inside a registry key: a 1.20.1 callback that was given the loot table's {@code ResourceLocation} is now given its {@code ResourceKey}. */
     public static net.minecraft.resources.ResourceLocation keyLocation(net.minecraft.resources.ResourceKey<?> key) {
         return key == null ? null : key.location();
-    }
-
-    /**
-     * {@code CompositeEntryBase.createSerializer(constructor)} (1.20.1): the JSON serializer of a composite loot entry type (alternatives, groups, a mod's
-     * own): {@code children} is the array of child entries and the mod's constructor builds the entry from the children and the conditions, as 1.20.1's
-     * did. 1.21.1 builds such types with {@code createCodec}; the mod's {@code new LootPoolEntryType(serializer)} turns this into a map codec.
-     */
-    public static <T extends net.minecraft.world.level.storage.loot.entries.CompositeEntryBase> LegacyLootEntrySerializer<T> compositeSerializer(net.minecraft.world.level.storage.loot.entries.CompositeEntryBase.CompositeEntryConstructor<T> constructor) {
-        return new LegacyLootEntrySerializer<T>() {
-            @Override
-            public void serializeCustom(JsonObject json, T value, JsonSerializationContext context) {
-                List<net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer> children = LegacyLootFields.list(value, net.minecraft.world.level.storage.loot.entries.CompositeEntryBase.class, "children");
-                com.google.gson.JsonArray array = new com.google.gson.JsonArray();
-                if (children != null) {
-                    for (net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer c : children) net.minecraft.world.level.storage.loot.entries.LootPoolEntries.CODEC.encodeStart(JsonOps.INSTANCE, c).result().ifPresent(array::add);
-                }
-                json.add("children", array);
-            }
-
-            @Override
-            public T deserializeCustom(JsonObject json, JsonDeserializationContext context, LootItemCondition[] conditions) {
-                if (!json.has("children") || !json.get("children").isJsonArray()) throw new JsonParseException("Missing children, expected to find a JsonArray");
-                List<net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer> children = new ArrayList<>();
-                for (JsonElement el : json.getAsJsonArray("children")) {
-                    children.add(net.minecraft.world.level.storage.loot.entries.LootPoolEntries.CODEC.parse(JsonOps.INSTANCE, el).getOrThrow(JsonParseException::new));
-                }
-                return constructor.create(children, java.util.Arrays.asList(conditions));
-            }
-        };
     }
 
     /** A 1.21.1 list of child entries as the array a 1.20.1 {@code CompositeEntryConstructor} lambda takes. */

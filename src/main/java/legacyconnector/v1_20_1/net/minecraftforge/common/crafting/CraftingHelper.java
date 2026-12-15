@@ -9,7 +9,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import legacyconnector.v1_20_1.net.minecraftforge.common.crafting.conditions.IConditionSerializer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -64,7 +63,7 @@ public final class CraftingHelper {
                         });
                         Object parsed = s.parse(obj);
                         if (parsed instanceof AbstractIngredient a) return com.mojang.serialization.DataResult.success((AbstractIngredient.Bridge) a.getCustomIngredient());
-                        if (parsed instanceof net.minecraft.world.item.crafting.Ingredient i) return com.mojang.serialization.DataResult.success(new AbstractIngredient.Bridge(i, s));
+                        if (parsed instanceof net.minecraft.world.item.crafting.Ingredient i) return com.mojang.serialization.DataResult.success(AbstractIngredient.Bridge.adopt(i, s));
                         return com.mojang.serialization.DataResult.error(() -> "The ingredient serializer did not return an ingredient");
                     } catch (RuntimeException e) {
                         return com.mojang.serialization.DataResult.error(() -> String.valueOf(e.getMessage()));
@@ -88,7 +87,7 @@ public final class CraftingHelper {
                 public AbstractIngredient.Bridge decode(net.minecraft.network.RegistryFriendlyByteBuf buf) {
                     Object parsed = ((IIngredientSerializer) s).parse(buf);
                     return parsed instanceof AbstractIngredient a ? (AbstractIngredient.Bridge) a.getCustomIngredient()
-                            : new AbstractIngredient.Bridge((net.minecraft.world.item.crafting.Ingredient) parsed, s);
+                            : AbstractIngredient.Bridge.adopt((net.minecraft.world.item.crafting.Ingredient) parsed, s);
                 }
 
                 @Override
@@ -100,18 +99,45 @@ public final class CraftingHelper {
         });
     }
 
+    /**
+     * Forge 1.20.1's ingredient serializers were a plain map, so mods registered them whenever they liked, often in common setup (after NeoForge froze
+     * its registries). A plain {@code Registry.register} then threw, the type was parked for a register event that had already passed, and every
+     * ingredient of that type became an unbound holder ("Unregistered holder in ... neoforge:ingredient_serializer" when a recipe was written, "Unknown
+     * registry key" when read). {@code registerLate} registers into a frozen registry, like the condition codecs.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
     private static void registerType(ResourceLocation key, net.neoforged.neoforge.common.crafting.IngredientType<?> type) {
+        registerType((net.minecraft.core.Registry) net.neoforged.neoforge.registries.NeoForgeRegistries.INGREDIENT_TYPES, key, type);
+    }
+
+    static <V> void registerType(net.minecraft.core.Registry<V> registry, ResourceLocation key, V type) {
         try {
-            net.minecraft.core.Registry.register(net.neoforged.neoforge.registries.NeoForgeRegistries.INGREDIENT_TYPES, key, type);
+            if (registry.containsKey(key)) {
+                PENDING_TYPES.remove(key);
+                return; // the same id again (Forge's map let a mod overwrite it; the registry refuses a duplicate): the first type stays
+            }
+            org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.registerLate(registry, key, type);
+            PENDING_TYPES.remove(key); // registered now: an earlier attempt parked for the flush must not register it again
         } catch (RuntimeException e) {
-            PENDING_TYPES.put(key, type); // the registry is not open yet (or any more); the register event of the layer retries
+            PENDING_TYPES.put(key, (net.neoforged.neoforge.common.crafting.IngredientType<?>) type); // not registrable now; the layer's register event retries
         }
     }
 
     /** Called when NeoForge opens the ingredient type registry: types a mod registered earlier than that. */
     public static void flushTypes(java.util.function.BiConsumer<ResourceLocation, net.neoforged.neoforge.common.crafting.IngredientType<?>> sink) {
-        PENDING_TYPES.forEach(sink);
-        PENDING_TYPES.clear();
+        flush(PENDING_TYPES, net.neoforged.neoforge.registries.NeoForgeRegistries.INGREDIENT_TYPES::containsKey, sink);
+    }
+
+    /**
+     * Registers what was parked, except ids the registry already holds: a mod that registers a type early (parked) and again once the registry is open (its
+     * own register event handler, which may run before the layer's) registered the same id twice ("Adding duplicate key", the game stops at registry init).
+     */
+    static <V> void flush(Map<ResourceLocation, V> pending, java.util.function.Predicate<ResourceLocation> registered,
+            java.util.function.BiConsumer<ResourceLocation, V> sink) {
+        pending.forEach((key, value) -> {
+            if (!registered.test(key)) sink.accept(key, value);
+        });
+        pending.clear();
     }
 
     /**
@@ -131,6 +157,11 @@ public final class CraftingHelper {
         }
     }
 
+    /** The 1.20.1 serializer a mod registered under {@code key}, or null (layer use: {@code MiscCompat.ingredientFromJson}). */
+    public static IIngredientSerializer<?> mcc$serializer(ResourceLocation key) {
+        return key == null ? null : INGREDIENTS.get(key);
+    }
+
     public static ResourceLocation getID(IIngredientSerializer<?> serializer) {
         for (var e : INGREDIENTS.entrySet()) if (e.getValue() == serializer) return e.getKey();
         return null;
@@ -148,6 +179,7 @@ public final class CraftingHelper {
     public static void registerConditionCodec(ResourceLocation id, com.mojang.serialization.MapCodec<? extends ICondition> codec) {
         try {
             org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.registerLate((net.minecraft.core.Registry) net.neoforged.neoforge.registries.NeoForgeRegistries.CONDITION_SERIALIZERS, id, (Object) codec);
+            PENDING_CONDITIONS.remove(id);
         } catch (RuntimeException e) {
             PENDING_CONDITIONS.put(id, codec); // the registry is not open yet; the layer's register event retries
         }
@@ -155,8 +187,7 @@ public final class CraftingHelper {
 
     /** Called when NeoForge opens the condition serializer registry: serializers a mod registered earlier than that. */
     public static void flushConditions(java.util.function.BiConsumer<ResourceLocation, com.mojang.serialization.MapCodec<? extends ICondition>> sink) {
-        PENDING_CONDITIONS.forEach(sink);
-        PENDING_CONDITIONS.clear();
+        flush(PENDING_CONDITIONS, net.neoforged.neoforge.registries.NeoForgeRegistries.CONDITION_SERIALIZERS::containsKey, sink);
     }
 
     /** The MapCodec of a 1.20.1 condition serializer: the JSON members of the condition object go through {@code read}/{@code write}. */
@@ -232,7 +263,9 @@ public final class CraftingHelper {
     /** NBT given as an SNBT string or as a JSON object. */
     public static CompoundTag getNBT(JsonElement element) {
         try {
-            if (element.isJsonObject()) return (CompoundTag) JsonOps.INSTANCE.convertTo(NbtOps.INSTANCE, element);
+            // Forge parsed a JSON object as SNBT text too: a number without a suffix is an int (through NbtOps it became the smallest type, a
+            // byte, and an NBT ingredient or result never matched what the mod stores)
+            if (element.isJsonObject()) return TagParser.parseTag(element.toString());
             return TagParser.parseTag(net.minecraft.util.GsonHelper.convertToString(element, "nbt"));
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
             throw new JsonSyntaxException("Invalid NBT Entry: " + e);
@@ -271,6 +304,7 @@ public final class CraftingHelper {
     /** An ingredient from JSON (an item, a tag or an array of them); {@code array} said whether an array was allowed. */
     public static net.minecraft.world.item.crafting.Ingredient getIngredient(JsonElement json, boolean array) {
         if (json == null || json.isJsonNull()) throw new JsonSyntaxException("Json cannot be null");
-        return net.minecraft.world.item.crafting.Ingredient.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow(JsonSyntaxException::new);
+        // Forge's NBT ingredients are no 1.21.1 type: MiscCompat reads them as data component ingredients
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.parseIngredient(json, net.minecraft.world.item.crafting.Ingredient.CODEC);
     }
 }

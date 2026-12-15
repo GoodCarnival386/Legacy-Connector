@@ -82,6 +82,10 @@ public final class Registry1182 {
         // ArgumentTypes.register: command argument types into their 1.19 registry
         org.kylepitcock.legacyconnector.v1_18_2.migrate.Arguments1182.install(layerBus);
         org.kylepitcock.legacyconnector.v1_19_2.migrate.DataRegisters1192.install(layerBus);
+        // 1.19.2 command arguments that need the build context of the command registration (Commands1192)
+        org.kylepitcock.legacyconnector.v1_19_2.migrate.Commands1192.install();
+        // names block items without a block (a registry walk in a mod fails on them without an id)
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.BlockItemCheck1201.install(layerBus);
         org.kylepitcock.legacyconnector.v1_18_2.world.structure.Structures1182.install(layerBus);
     }
 
@@ -216,6 +220,27 @@ public final class Registry1182 {
         Class<?> type = typeOf(key);
         ForgeRegistryWrapper registry = new ForgeRegistryWrapper(key);
         Buses1182.postEach(modIds, () -> new RegistryEvent.Register(key.location(), type, registry), "RegistryEvent.Register<" + type.getSimpleName() + ">");
+        if (!AFTER_DISPATCH.isEmpty()) {
+            RegistryEvent.Register done = new RegistryEvent.Register(key.location(), type, registry);
+            for (java.util.function.Consumer<Object> c : AFTER_DISPATCH) {
+                try {
+                    c.accept(done);
+                } catch (RuntimeException | LinkageError ex) {
+                    org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.18.2").warn("After-dispatch hook failed for {}", key.location(), ex);
+                }
+            }
+        }
+    }
+
+    private static final List<java.util.function.Consumer<Object>> AFTER_DISPATCH = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /**
+     * Runs {@code hook} with each 1.18.2 {@code RegistryEvent.Register} once every mod has had it: the point after Forge 40's
+     * {@code GameData.postRegistryEventDispatch}, which libraries hooked with a mixin of their own (dropped here: NeoForge has no such method).
+     * For compat classes only.
+     */
+    public static void afterDispatch(java.util.function.Consumer<Object> hook) {
+        AFTER_DISPATCH.add(hook);
     }
 
     /**

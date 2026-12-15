@@ -198,6 +198,12 @@ public final class Caps1201 {
      * capability again. Forge 1.20.1 also made the game objects providers (stacks, entities, block entities, levels, chunks): handed over
      * as one, such an object answers through the layer's own lookup. Anything else answers nothing.
      */
+    /** {@code o instanceof ICapabilityProvider} as Forge 1.20.1 answered it: a provider, or a game object Forge made one (see {@link #asProvider}). */
+    public static boolean isProvider(Object o) {
+        return o instanceof ICapabilityProvider || o instanceof ItemStack || o instanceof Entity || o instanceof BlockEntity
+                || o instanceof net.minecraft.world.level.Level || o instanceof net.minecraft.world.level.chunk.LevelChunk;
+    }
+
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static ICapabilityProvider asProvider(Object o) {
         if (o == null || o instanceof ICapabilityProvider) return (ICapabilityProvider) o;

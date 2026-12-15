@@ -103,6 +103,7 @@ public final class Mc1201Migration {
         migratePoseEyeHeight(node, h, c);
         swapMobBucketSuper(node);
         swapPathPackSuper(node);
+        swapBiomeSourceSuper(node);
         swapProcessingRecipeSuper(node);
         swapItemPredicateSuper(node, c);
         swapMinMaxBoundsSuper(node);
@@ -136,6 +137,8 @@ public final class Mc1201Migration {
             addContainerItems(node, c);
             addConditionCodec(node, c);
             addSerializerCodec(node, c);
+        } else {
+            addRecipeSerializerInterfaceCodecs(node, c);
         }
         return c;
     }
@@ -216,11 +219,16 @@ public final class Mc1201Migration {
 
     /**
      * A class implementing {@code PackResources} the 1.20.1 way names itself with {@code packId()}; 1.21.1 asks every pack for its
-     * {@code location()} (the server calls it for each data pack when a player joins), so one built from the pack id is added.
+     * {@code location()} (the server calls it for each data pack when a player joins), so one built from the pack id is added. The interface may also
+     * come through one of the mod's own interfaces (KubeJS's {@code ExportablePackResources}); the first class of the chain that implements it gets the
+     * method.
      */
     private static void addPackLocation(ClassNode node, Mc1201Hierarchy h, Counts c) {
         String pack = "net/minecraft/server/packs/PackResources";
-        if (node.interfaces == null || !node.interfaces.contains(pack)) return;
+        if (node.interfaces == null || (node.access & Opcodes.ACC_INTERFACE) != 0) return;
+        boolean implementsPack = false;
+        for (String i : node.interfaces) if (i.equals(pack) || h.isSubclassOf(i, pack)) implementsPack = true;
+        if (!implementsPack) return;
         String desc = "()Lnet/minecraft/server/packs/PackLocationInfo;";
         if (declared(node, "location", desc) != null) return;
         // a Minecraft pack class above it (PathPackResources) brings its own location
@@ -335,11 +343,30 @@ public final class Mc1201Migration {
      * A recipe serializer written for 1.20.1 ({@code fromJson}/{@code fromNetwork}/{@code toNetwork}) lacks the {@code codec()} and {@code streamCodec()} of 1.21.1:
      * the class gets both, answered by {@code RecipeCompat} from the legacy methods.
      */
+    /**
+     * A mod's own interface that extends {@code RecipeSerializer} and gives its legacy methods as defaults (Patchouli's {@code BookRecipeSerializer}: the
+     * serializer classes implementing it declare none of {@code fromJson}/{@code fromNetwork} themselves, so they get no codec of their own and the game's
+     * abstract {@code codec()} throws {@code AbstractMethodError}): the interface gets {@code codec()} and {@code streamCodec()} as default methods,
+     * answered by {@code RecipeCompat} like a class's (which finds the interface's default legacy methods).
+     */
+    static void addRecipeSerializerInterfaceCodecs(ClassNode node, Counts c) {
+        if (node.interfaces == null || !node.interfaces.contains("net/minecraft/world/item/crafting/RecipeSerializer")) return;
+        boolean legacyDefaults = node.methods.stream().anyMatch(m -> (m.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_STATIC)) == 0
+                && (m.name.equals("fromJson") && m.desc.startsWith("(Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonObject;)L")
+                    || m.name.equals("fromNetwork") && m.desc.startsWith("(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/network/FriendlyByteBuf;)")));
+        if (!legacyDefaults) return;
+        addRecipeSerializerCodecMethods(node, c);
+    }
+
     private static void addRecipeSerializerCodecs(ClassNode node, Counts c) {
         if (declared(node, "fromNetwork", "(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/network/FriendlyByteBuf;)Lnet/minecraft/world/item/crafting/Recipe;") == null
                 && node.methods.stream().noneMatch(m -> m.name.equals("fromNetwork") && m.desc.startsWith("(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/network/FriendlyByteBuf;)"))
                 // a serializer that only has fromJson of its own and inherits fromNetwork/toNetwork as defaults of a mod interface (Mantle's LoggingRecipeSerializer)
                 && node.methods.stream().noneMatch(m -> m.name.equals("fromJson") && m.desc.startsWith("(Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonObject;)L"))) return;
+        addRecipeSerializerCodecMethods(node, c);
+    }
+
+    private static void addRecipeSerializerCodecMethods(ClassNode node, Counts c) {
         String helper = Mc1201Tables.HELPER_PACKAGE + "RecipeCompat";
         String[][] adds = {{"codec", "()Lcom/mojang/serialization/MapCodec;", "(Ljava/lang/Object;)Lcom/mojang/serialization/MapCodec;"},
                 {"streamCodec", "()Lnet/minecraft/network/codec/StreamCodec;", "(Ljava/lang/Object;)Lnet/minecraft/network/codec/StreamCodec;"}};
@@ -443,11 +470,13 @@ public final class Mc1201Migration {
     /**
      * A class extending Create's {@code ProcessingRecipe} (an addon's own machine recipe; Create 6 renamed the 1.20.1 class to {@code StandardProcessingRecipe} and
      * made {@code ProcessingRecipe} a generic base with no id): it extends the stand-in {@code LegacyProcessingRecipe}, which has the 1.20.1 constructor and
-     * {@code rollResults()}, instead; the superclass constructor call follows.
+     * {@code rollResults()}, instead; the superclass constructor call follows. Not when the pack's 1.20.1 Create jar is the fallback library: then the
+     * old base classes are there and the stand-ins (built on Create 6's classes) are not usable.
      */
     private static void swapProcessingRecipeSuper(ClassNode node) {
         final String pkg = "com/simibubi/create/content/processing/recipe/";
         final String mig = "org/kylepitcock/legacyconnector/v1_20_1/migrate/";
+        if (Mc1201Tables.ofFallbackLibrary(pkg)) return;
         String standIn, ctorDesc;
         // the pack translates Create itself (no Create 6 installed): its classes and its addons keep Create's own recipe base
         if (Mc1201Tables.ofFallbackLibrary(pkg)) return;
@@ -488,6 +517,28 @@ public final class Mc1201Migration {
         for (MethodNode m : node.methods) {
             for (AbstractInsnNode in : m.instructions.toArray()) {
                 if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(pack) && call.name.equals("<init>") && call.desc.equals(desc)) {
+                    call.owner = standIn;
+                    swapped = true;
+                }
+            }
+        }
+        if (swapped) node.superName = standIn;
+    }
+
+    /**
+     * A class extending {@code BiomeSource} and calling its 1.19.2/1.18.2 constructor {@code (Stream)} or {@code (List)} of possible biomes (Blue Skies):
+     * it extends the stand-in {@code LegacyBiomeSource}, which has those constructors and answers 1.19.4's {@code collectPossibleBiomes()} from them.
+     */
+    static void swapBiomeSourceSuper(ClassNode node) {
+        final String source = "net/minecraft/world/level/biome/BiomeSource";
+        final String standIn = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBiomeSource";
+        if (!source.equals(node.superName)) return;
+        boolean swapped = false;
+        for (MethodNode m : node.methods) {
+            if (!m.name.equals("<init>")) continue;
+            for (AbstractInsnNode in : m.instructions.toArray()) {
+                if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(source) && call.name.equals("<init>")
+                        && (call.desc.equals("(Ljava/util/stream/Stream;)V") || call.desc.equals("(Ljava/util/List;)V"))) {
                     call.owner = standIn;
                     swapped = true;
                 }
@@ -838,6 +889,13 @@ public final class Mc1201Migration {
             next = in.getNext(); // InsnList.set/remove clear the replaced node's links
             if (in instanceof TypeInsnNode ti && ti.getOpcode() == Opcodes.NEW) {
                 news.push(ti);
+            } else if (in instanceof TypeInsnNode ti && (ti.getOpcode() == Opcodes.CHECKCAST || ti.getOpcode() == Opcodes.INSTANCEOF)
+                    && ti.desc.equals("java/util/function/Supplier")) {
+                // Forge's Holder was a Supplier: a getDelegate(..) holder kept in a Supplier list and cast back is one again (HolderCompat.supplier)
+                boolean cast = ti.getOpcode() == Opcodes.CHECKCAST;
+                m.instructions.set(ti, new MethodInsnNode(Opcodes.INVOKESTATIC, "org/kylepitcock/legacyconnector/v1_20_1/migrate/HolderCompat",
+                        cast ? "supplier" : "isSupplier", cast ? "(Ljava/lang/Object;)Ljava/util/function/Supplier;" : "(Ljava/lang/Object;)Z", false));
+                c.calls++;
             } else if (in instanceof MethodInsnNode call) {
                 if (sizesEquipmentSlotSwitchTable(m, call)) continue;
                 if (rewriteSelectionListPosition(call, h)) {
@@ -862,7 +920,7 @@ public final class Mc1201Migration {
                     if (call.getOpcode() == Opcodes.INVOKEVIRTUAL) call.setOpcode(Opcodes.INVOKEINTERFACE);
                     c.calls++;
                 }
-                if (call.getOpcode() == Opcodes.INVOKEINTERFACE && CLASSES_THAT_WERE_INTERFACES.contains(call.owner)) {
+                if (call.getOpcode() == Opcodes.INVOKEINTERFACE && isClassNow(call.owner, h)) {
                     call.setOpcode(Opcodes.INVOKEVIRTUAL);
                     call.itf = false;
                 }
@@ -1016,6 +1074,16 @@ public final class Mc1201Migration {
     private static final java.util.Set<String> CLASSES_THAT_WERE_INTERFACES = java.util.Set.of("software/bernie/geckolib/cache/object/GeoBone", "software/bernie/geckolib/core/animatable/model/CoreGeoBone",
             "software/bernie/geckolib/model/GeoModel", "software/bernie/geckolib/core/animatable/model/CoreGeoModel",
             "software/bernie/geckolib/cache/object/BakedGeoModel", "software/bernie/geckolib/core/animatable/model/CoreBakedGeoModel");
+
+    /**
+     * A library interface of 1.20.1 that is a class in the library's 1.21.1 build, as the pack runs it: the native build, or the class the renamed name
+     * points to. Not when the mod set itself declares the name as an interface: the 1.20.1 library is translated and hosted (no native build installed),
+     * and its own interface calls stay interface calls (GeckoLib 4.8's own CoreGeoBone.updateRotation failed with "Found interface CoreGeoBone, but class
+     * was expected", which failed the first resource reload and made NeoForge run every mod's setup twice).
+     */
+    static boolean isClassNow(String owner, Mc1201Hierarchy h) {
+        return CLASSES_THAT_WERE_INTERFACES.contains(owner) && !Boolean.TRUE.equals(h.isInterface(owner));
+    }
 
     /**
      * A lambda or method reference for a library functional interface whose method changed its parameters (Architectury's {@code ClientGuiEvent.RenderHud}:
@@ -1179,7 +1247,7 @@ public final class Mc1201Migration {
             int tag = hd.getTag();
             // H_INVOKEINTERFACE (9) counts too: Recipe::getId, ItemStack-like interface references are handles of an interface method
             if (tag < Opcodes.H_INVOKEVIRTUAL || tag > Opcodes.H_INVOKEINTERFACE || hd.getOwner().startsWith("[")) continue;
-            if (tag == Opcodes.H_INVOKEINTERFACE && CLASSES_THAT_WERE_INTERFACES.contains(hd.getOwner())) {
+            if (tag == Opcodes.H_INVOKEINTERFACE && isClassNow(hd.getOwner(), h)) {
                 // CoreGeoBone::resetStateChanges: the method reference of an interface that is a class now (a REF_invokeInterface handle on a class fails with "should be CONSTANT_MethodRef")
                 d.bsmArgs[i] = hd = new org.objectweb.asm.Handle(Opcodes.H_INVOKEVIRTUAL, hd.getOwner(), hd.getName(), hd.getDesc(), false);
                 c.calls++;
@@ -1212,7 +1280,8 @@ public final class Mc1201Migration {
                     d.bsmArgs[i] = new org.objectweb.asm.Handle(tag, hd.getOwner(), rule.helperName(), hd.getDesc(), hd.isInterface());
                     c.calls++;
                 } else if (rule.helperDesc() != null && c.current != null && !ctor && !special
-                        && sameOrCastBack(Type.getReturnType(hd.getDesc()), Type.getReturnType(rule.helperDesc()), h) && !(tag != Opcodes.H_INVOKESTATIC
+                        && (sameOrCastBack(Type.getReturnType(hd.getDesc()), Type.getReturnType(rule.helperDesc()), h)
+                                || narrowsReturn(h, Type.getReturnType(hd.getDesc()), Type.getReturnType(rule.helperDesc()))) && !(tag != Opcodes.H_INVOKESTATIC
                         && h.declaredIn(hd.getOwner(), hd.getName(), hd.getDesc()) == Origin.MOD)) {
                     // the renamed method also changed its descriptor (FriendlyByteBuf::writeNbt takes a Tag now): the reference goes through a generated method
                     // with the old shape, whose call the rule rewrites like a direct call (not for super::m: a static method cannot make that super call)
@@ -1241,6 +1310,16 @@ public final class Mc1201Migration {
             if (i == 1 && d.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory")) widenCaptured(d, desc);
             c.calls++;
         }
+    }
+
+    /**
+     * Whether a renamed method's new return type still answers its old one: the same type, or a subtype (Registry::getOrCreateHolderOrThrow returned a
+     * Holder, Registry::getHolderOrThrow returns a Holder.Reference), so a trampoline of the old shape can return the new method's value as is.
+     */
+    static boolean narrowsReturn(Mc1201Hierarchy h, Type before, Type now) {
+        if (now.equals(before)) return true;
+        if (before.getSort() != Type.OBJECT || now.getSort() != Type.OBJECT) return false;
+        return before.getInternalName().equals("java/lang/Object") || h.isSubclassOf(now.getInternalName(), before.getInternalName());
     }
 
     /**
@@ -1470,6 +1549,24 @@ public final class Mc1201Migration {
             if (rule.helper().startsWith("=args:")) call.name = rule.helper().substring("=args:".length());
             return;
         }
+        if (rule.helper().startsWith("=post:")) {
+            // "=post:Class.method": the call takes the new descriptor, and its new result goes through a static helper (new return type to Object) whose
+            // answer is cast to the old return type (1.21.1 trigger factories answer a Criterion where 1.20.1's answered the condition inside it)
+            String token = rule.helper().substring("=post:".length());
+            Type oldReturn = Type.getReturnType(call.desc);
+            if (!rule.helperName().equals("-")) call.name = rule.helperName();
+            call.desc = rule.helperDesc();
+            int dot = token.lastIndexOf('.');
+            String cls = token.substring(0, dot);
+            if (!cls.contains("/")) cls = Mc1201Tables.HELPER_PACKAGE + cls;
+            InsnList after = new InsnList();
+            after.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, token.substring(dot + 1),
+                    "(" + Type.getReturnType(call.desc).getDescriptor() + ")Ljava/lang/Object;", false));
+            after.add(new TypeInsnNode(Opcodes.CHECKCAST, oldReturn.getInternalName()));
+            m.instructions.insert(call, after);
+            m.maxStack += 1;
+            return;
+        }
         if (rule.helper().startsWith("=ret:")) {
             returnAfter(m, call, rule.helper().substring("=ret:".length()));
             if (!rule.helperName().equals("-")) call.name = rule.helperName();
@@ -1663,7 +1760,7 @@ public final class Mc1201Migration {
         m.maxStack += 4;
     }
 
-    private static void rewriteField(MethodNode m, FieldInsnNode f, Field rule) {
+    static void rewriteField(MethodNode m, FieldInsnNode f, Field rule) {
         String newName = rule.newName().equals("-") ? f.name : rule.newName();
         String newOwner = f.owner;
         int ownerDot = newName.lastIndexOf('.');
