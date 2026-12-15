@@ -1,6 +1,7 @@
 # Interfaces of 1.18.2 that are classes from 1.19 on: calls on them get invokevirtual (StageInterfaces.applyClasses). Host names.
+# A second column names the layer class a mod class that implemented the interface extends instead (when it extended nothing else).
 net/minecraft/network/chat/MutableComponent
-# Tag.Entry (an interface with one implementation per entry kind) is the class TagEntry from 1.19 on
-net/minecraft/tags/TagEntry
+# Tag.Entry (an interface with one implementation per entry kind) is the class TagEntry from 1.19 on; a mod's own kind extends LegacyTagEntry1182
+net/minecraft/tags/TagEntry	org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyTagEntry1182
 # Resource (an interface, SimpleResource its implementation) is a class from 1.19 on
 net/minecraft/server/packs/resources/Resource

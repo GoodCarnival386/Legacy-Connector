@@ -191,6 +191,60 @@ class Stage1182ChainTest {
     }
 
     @Test
+    void aModsOwnTagEntryKindExtendsTheLayersTagEntry() {
+        // ATM7: a library's own Tag.Entry kind (a "namespace" entry other mods' tag files use) must reach the 1.21.1 tag loader as a TagEntry
+        String standIn = "org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyTagEntry1182";
+        assertEquals(standIn, StageInterfaces.standInsOf("1.18.2").get("net/minecraft/tags/TagEntry"));
+        assertEquals(standIn, StageInterfaces.standInsOf("1.17.1").get("net/minecraft/tags/TagEntry"));
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "mod/NamespaceEntry";
+        node.superName = "java/lang/Object";
+        node.interfaces = new java.util.ArrayList<>(java.util.List.of("net/minecraft/tags/TagEntry"));
+        MethodNode init = new MethodNode(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+        // super(); this.lock = new Object();
+        init.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        MethodInsnNode superCall = new MethodInsnNode(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+        init.instructions.add(superCall);
+        init.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        init.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.NEW, "java/lang/Object"));
+        init.instructions.add(new InsnNode(Opcodes.DUP));
+        MethodInsnNode newObject = new MethodInsnNode(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+        init.instructions.add(newObject);
+        init.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(Opcodes.PUTFIELD, "mod/NamespaceEntry", "lock", "Ljava/lang/Object;"));
+        init.instructions.add(new InsnNode(Opcodes.RETURN));
+        node.methods.add(init);
+
+        assertTrue(StageInterfaces.apply(node, "1.18.2") >= 3);
+        assertEquals(standIn, node.superName);
+        assertTrue(node.interfaces.isEmpty());
+        assertEquals(standIn, superCall.owner, "super() goes to the stand-in");
+        assertEquals("java/lang/Object", newObject.owner, "a new Object() stays");
+
+        // an interface extending Tag.Entry, or a class with a super class of its own, only drops it (as before)
+        ClassNode itf = new ClassNode();
+        itf.access = Opcodes.ACC_PUBLIC | Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT;
+        itf.name = "mod/EntryKind";
+        itf.superName = "java/lang/Object";
+        itf.interfaces = new java.util.ArrayList<>(java.util.List.of("net/minecraft/tags/TagEntry"));
+        StageInterfaces.apply(itf, "1.18.2");
+        assertEquals("java/lang/Object", itf.superName);
+        assertTrue(itf.interfaces.isEmpty());
+        ClassNode sub = new ClassNode();
+        sub.access = Opcodes.ACC_PUBLIC;
+        sub.name = "mod/SubEntry";
+        sub.superName = "mod/Base";
+        sub.interfaces = new java.util.ArrayList<>(java.util.List.of("net/minecraft/tags/TagEntry"));
+        StageInterfaces.apply(sub, "1.18.2");
+        assertEquals("mod/Base", sub.superName);
+
+        // the entry's tag lookup hands out 1.18.2 Tags: the stand-in of stage A2's row
+        assertEquals("org/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171", Mc1201Tables.forSource("1.18.2").classes.get("net/minecraft/tags/Tag"));
+        assertEquals("org/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171", Mc1201Tables.forSource("1.17.1").classes.get("net/minecraft/tags/Tag"));
+    }
+
+    @Test
     void tagBuilderIsTheLoadersEntryList() {
         // ATM7 run 73: 1.18.2's Tag.Builder is the loader's List<EntryWithSource> (TagBuilder1182), its BuilderEntry is EntryWithSource
         Mc1201Tables t = Mc1201Tables.forSource("1.18.2");

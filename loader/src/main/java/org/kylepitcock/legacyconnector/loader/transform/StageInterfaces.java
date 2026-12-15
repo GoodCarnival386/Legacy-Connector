@@ -26,6 +26,7 @@ import org.objectweb.asm.tree.MethodNode;
 public final class StageInterfaces {
     private static final Map<String, Set<String>> BY_SOURCE = new java.util.concurrent.ConcurrentHashMap<>();
     private static final Map<String, Map<String, String>> SUCCESSORS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<String, Map<String, String>> STAND_INS = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Interfaces that a forward stage turned into classes ({@code mc-uninterfaces.txt}): 1.19 made {@code MutableComponent} a class. */
     private static final String UNINTERFACES = "mc-uninterfaces.txt";
@@ -52,7 +53,7 @@ public final class StageInterfaces {
                         if (in == null) continue;
                         for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
                             String name = l.strip();
-                            if (!name.isEmpty() && !name.startsWith("#")) out.add(name);
+                            if (!name.isEmpty() && !name.startsWith("#")) out.add(name.split("\\s+")[0]);
                         }
                     } catch (IOException e) {
                         throw new IllegalStateException("Corrupt table " + stage.resource(file), e);
@@ -60,6 +61,31 @@ public final class StageInterfaces {
                 }
             }
             return Set.copyOf(out);
+        });
+    }
+
+    /**
+     * For the interfaces that became classes on the way from {@code source}: the layer class a mod class that implemented one extends instead, where
+     * {@code mc-uninterfaces.txt} names one (second column).
+     */
+    static Map<String, String> standInsOf(String source) {
+        return STAND_INS.computeIfAbsent(source, v -> {
+            Map<String, String> out = new java.util.HashMap<>();
+            for (ForwardStage stage : ForwardStage.chainFrom(v)) {
+                try (InputStream in = stage.open(UNINTERFACES)) {
+                    if (in == null) continue;
+                    for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
+                        String line = l.strip();
+                        if (line.isEmpty() || line.startsWith("#")) continue;
+                        String[] cols = line.split("\\s+");
+                        if (cols.length > 2) throw new IllegalStateException("Corrupt line in " + stage.resource(UNINTERFACES) + ": " + line);
+                        if (cols.length == 2) out.put(cols[0], cols[1]);
+                    }
+                } catch (IOException e) {
+                    throw new IllegalStateException("Corrupt table " + stage.resource(UNINTERFACES), e);
+                }
+            }
+            return Map.copyOf(out);
         });
     }
 
@@ -92,7 +118,7 @@ public final class StageInterfaces {
 
     /** Fixes the calls and handles of one class (names already the host's); returns how many changed. */
     static int apply(ClassNode node, String source) {
-        return reparent(node, successors(source)) + apply(node, of(source)) + applyClasses(node, classesOf(source));
+        return reparent(node, successors(source)) + apply(node, of(source)) + applyClasses(node, classesOf(source), standInsOf(source));
     }
 
     /**
@@ -102,13 +128,26 @@ public final class StageInterfaces {
      * A mod class that implemented one of them (1.18.2's {@code Tag.Entry}, now the class {@code TagEntry}) would fail to load ("can not implement ...,
      * because it is not an interface"), and with it every class that only names it (an {@code instanceof} check). The class drops that interface (and its
      * generic signature, which names it): it loads, it is no longer one of them, and code that hands it over as one fails where it does so.
+     * <p>
+     * Where the table names a stand-in for the interface ({@code standIns}) and the class extended nothing else (a class, not an interface), it extends
+     * the stand-in instead, which is a subclass of the new class that calls the class's 1.18.2 methods: it is one of them again
+     * ({@code LegacyTagEntry1182}: a mod's own {@code Tag.Entry} kind is a {@code TagEntry} the 1.21.1 tag loader resolves through the mod's code).
      */
     static int applyClasses(ClassNode node, Set<String> classes) {
+        return applyClasses(node, classes, Map.of());
+    }
+
+    static int applyClasses(ClassNode node, Set<String> classes, Map<String, String> standIns) {
         if (classes.isEmpty()) return 0;
         int n = 0;
-        if (node.interfaces != null && node.interfaces.removeIf(classes::contains)) {
-            node.signature = null;
-            n++;
+        if (node.interfaces != null) {
+            String standIn = null;
+            for (String i : node.interfaces) if (classes.contains(i) && standIns.containsKey(i)) standIn = standIns.get(i);
+            if (node.interfaces.removeIf(classes::contains)) {
+                node.signature = null;
+                n++;
+                if (standIn != null && "java/lang/Object".equals(node.superName) && (node.access & Opcodes.ACC_INTERFACE) == 0) n += extendInstead(node, standIn);
+            }
         }
         for (MethodNode m : node.methods) {
             if (m.instructions == null) continue;
@@ -123,6 +162,33 @@ public final class StageInterfaces {
                         if (!(indy.bsmArgs[i] instanceof Handle h) || !h.isInterface() || !classes.contains(h.getOwner())) continue;
                         int tag = h.getTag() == Opcodes.H_INVOKEINTERFACE ? Opcodes.H_INVOKEVIRTUAL : h.getTag();
                         indy.bsmArgs[i] = new Handle(tag, h.getOwner(), h.getName(), h.getDesc(), false);
+                        n++;
+                    }
+                }
+            }
+        }
+        return n;
+    }
+
+    /**
+     * The class extends {@code standIn} instead of {@code Object}: its constructors' {@code super()} (the {@code Object.<init>} call that is not that of
+     * a {@code new Object()} in the constructor) goes to the stand-in's no-argument constructor.
+     */
+    private static int extendInstead(ClassNode node, String standIn) {
+        node.superName = standIn;
+        int n = 1;
+        for (MethodNode m : node.methods) {
+            if (!m.name.equals("<init>") || m.instructions == null) continue;
+            int pendingNew = 0;
+            for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                if (insn instanceof org.objectweb.asm.tree.TypeInsnNode t && t.getOpcode() == Opcodes.NEW && t.desc.equals("java/lang/Object")) {
+                    pendingNew++;
+                } else if (insn instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals("java/lang/Object")
+                        && call.name.equals("<init>")) {
+                    if (pendingNew > 0) {
+                        pendingNew--;
+                    } else {
+                        call.owner = standIn;
                         n++;
                     }
                 }
