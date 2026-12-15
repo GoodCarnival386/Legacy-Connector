@@ -93,6 +93,25 @@ class Mixin1201Test implements Opcodes {
     }
 
     @Test
+    void theRealmsOptionsBackgroundSetterCallsItsSetHelper() {
+        // Cumulus: @Accessor("OPTIONS_BACKGROUND") static void cumulus$setOptionsBackground(ResourceLocation) on RealmsPlayerScreen (removed in 1.21.1)
+        String screen = "com/mojang/realmsclient/gui/screens/RealmsPlayerScreen";
+        ClassNode n = mixin("m/RealmsPlayerScreenAccessor", screen);
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "cumulus$setOptionsBackground", "(Lnet/minecraft/resources/ResourceLocation;)V", null, null);
+        m.visitInsn(ACONST_NULL);
+        m.visitInsn(ATHROW);
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+        a.values = new ArrayList<>(List.of("value", "OPTIONS_BACKGROUND"));
+        m.invisibleAnnotations = new ArrayList<>(List.of(a));
+        n.methods.add(m);
+        assertTrue(Mixin1201.standInRemovedStaticMember(m, screen, n.name, new Mixin1201.Stats()));
+        org.objectweb.asm.tree.MethodInsnNode call = null;
+        for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode c) call = c;
+        assertEquals("setRealmsOptionsBackground", call.name);
+        assertEquals("(Lnet/minecraft/resources/ResourceLocation;)V", call.desc);
+    }
+
+    @Test
     void srgAndRenamedNamesInAnnotationsAreMoved() {
         ClassNode n = mixin("m/FooMixin", "net/minecraft/world/level/chunk/status/ChunkStatus");
         MethodNode m = new MethodNode(ACC_PRIVATE, "handler", "()V", null, null);

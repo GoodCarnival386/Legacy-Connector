@@ -302,6 +302,8 @@ final class Mixin1201 {
             "net/minecraft/world/level/levelgen/structure/pools/JigsawPlacement.addPieces", "jigsawAddPieces",
             // 1.21.1 draws tab buttons from sprites; the 1.20.1 sheet constant is answered and can be set (Cumulus's menu themes; a setter is in SETTABLE)
             "net/minecraft/client/gui/components/TabButton.TEXTURE_LOCATION", "tabButtonTexture",
+            // 1.21.1's realms player screen has no options background of its own; the constant is answered and can be set (Cumulus's menu themes)
+            "com/mojang/realmsclient/gui/screens/RealmsPlayerScreen.OPTIONS_BACKGROUND", "realmsOptionsBackground",
             // a value with '#' names its own helper class
             "net/minecraft/world/item/ArmorItem.ARMOR_MODIFIER_UUID_PER_TYPE", "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round12Compat#armorModifierUuids");
 
@@ -441,7 +443,8 @@ final class Mixin1201 {
      * members in {@link #REMOVED_STATIC_MEMBERS} the annotation is dropped and the body calls the migrate helper, so callers keep working.
      */
     /** Removed static fields whose static setter accessor ({@code static void set(T)}) has a helper too: the getter's helper with {@code set} in front. */
-    private static final java.util.Set<String> SETTABLE = java.util.Set.of("net/minecraft/client/gui/components/TabButton.TEXTURE_LOCATION");
+    private static final java.util.Set<String> SETTABLE = java.util.Set.of("net/minecraft/client/gui/components/TabButton.TEXTURE_LOCATION",
+            "com/mojang/realmsclient/gui/screens/RealmsPlayerScreen.OPTIONS_BACKGROUND");
 
     static boolean standInRemovedStaticMember(MethodNode m, String target, String mixinClass, Stats st) {
         return standInRemovedStaticMember(m, target, mixinClass, st, null);

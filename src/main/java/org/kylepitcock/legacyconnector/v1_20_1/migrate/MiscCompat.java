@@ -1188,4 +1188,25 @@ public final class MiscCompat {
     public static ResourceLocation tabButtonOverride() {
         return tabButtonOverride;
     }
+
+    /** The 1.20.1 value of {@code RealmsPlayerScreen.OPTIONS_BACKGROUND}, which 1.21.1 removed (its realms screens draw the shared menu background). */
+    public static final ResourceLocation LEGACY_REALMS_OPTIONS_BACKGROUND = ResourceLocation.withDefaultNamespace("textures/gui/options_background.png");
+
+    private static volatile ResourceLocation realmsOptionsBackground = LEGACY_REALMS_OPTIONS_BACKGROUND;
+
+    /** {@code RealmsPlayerScreen.OPTIONS_BACKGROUND} read through a mixin accessor: the value last set, else the 1.20.1 one. */
+    public static ResourceLocation realmsOptionsBackground() {
+        return realmsOptionsBackground;
+    }
+
+    /**
+     * {@code RealmsPlayerScreen.OPTIONS_BACKGROUND = x} through a mixin accessor (Cumulus applies a menu theme's background and the vanilla value back): kept
+     * for reads, but 1.21.1 draws nothing from it, so another background is a loss, counted once on the mod that set it.
+     */
+    public static void setRealmsOptionsBackground(ResourceLocation texture) {
+        realmsOptionsBackground = texture == null ? LEGACY_REALMS_OPTIONS_BACKGROUND : texture;
+        if (texture != null && !LEGACY_REALMS_OPTIONS_BACKGROUND.equals(texture))
+            org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.MIXIN_DROPPED,
+                    texture.getNamespace(), "RealmsPlayerScreen.OPTIONS_BACKGROUND", "1.21.1 realms screens draw the shared menu background; " + texture + " is not shown");
+    }
 }
