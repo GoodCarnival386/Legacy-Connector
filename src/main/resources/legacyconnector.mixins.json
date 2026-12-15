@@ -129,6 +129,7 @@
     "RegistryDataLoaderContainmentMixin",
     "RecipeManagerContextMixin",
     "ReloadableResourcesContextMixin",
+    "ReloadableResourceManagerConcurrentMixin",
     "FireCatchHook1122Mixin",
     "TreeGrowerLegacyMixin",
     "BetaAnimalAiStepMixin",
