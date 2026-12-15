@@ -143,6 +143,33 @@ class DataConverter1201Test {
 
     @Test
     void patchouliGuideKeepsItsBookIdAndExistingConditions() {
+        var before = DataConverter1201.nativeBuild;
+        DataConverter1201.nativeBuild = "patchouli"::equals;
+        try {
+            patchouliGuideAsComponent();
+        } finally {
+            DataConverter1201.nativeBuild = before;
+        }
+    }
+
+    @Test
+    void patchouliGuideStaysCustomDataWhenTheLegacyBuildIsHosted() {
+        var before = DataConverter1201.nativeBuild;
+        DataConverter1201.nativeBuild = id -> false;
+        try {
+            same("""
+                    {"type":"minecraft:crafting_shapeless","ingredients":[{"item":"minecraft:book"}],
+                     "result":{"id":"patchouli:guide_book","components":{"minecraft:custom_data":"{\\"patchouli:book\\":\\"m:guide\\"}"}},
+                     "neoforge:conditions":[{"type":"neoforge:mod_loaded","modid":"patchouli"}]}""",
+                    one("data/m/recipes/guide.json", """
+                            {"type":"minecraft:crafting_shapeless","ingredients":[{"item":"minecraft:book"}],
+                             "result":{"item":"patchouli:guide_book","nbt":{"patchouli:book":"m:guide"}}}""", "data/m/recipe/guide.json"));
+        } finally {
+            DataConverter1201.nativeBuild = before;
+        }
+    }
+
+    private static void patchouliGuideAsComponent() {
         same("""
                 {"type":"minecraft:crafting_shapeless","ingredients":[{"item":"minecraft:book"}],
                  "result":{"id":"patchouli:guide_book","components":{"patchouli:book":"m:guide"}},
@@ -387,6 +414,26 @@ class DataConverter1201Test {
         same("""
                 {"attribute":"minecraft:generic.step_height","other":{"attribute":"minecraft:generic.gravity"},
                  "swim":{"attribute":"neoforge:swim_speed"},"legacy":"minecraft:short_grass"}
+                """, r);
+    }
+
+    @Test
+    void forge1192ReachAttributeIdsAreMigrated() {
+        JsonElement r = one("data/m/affixes/lengthy.json", """
+                {"type":"m:attribute","attribute":"forge:reach_distance","other":{"attribute":"forge:attack_range"}}
+                """, "data/m/affixes/lengthy.json");
+        same("""
+                {"type":"m:attribute","attribute":"minecraft:player.block_interaction_range","other":{"attribute":"minecraft:player.entity_interaction_range"}}
+                """, r);
+    }
+
+    @Test
+    void forgeAttributeIdsAsMapKeysAreMigrated() {
+        JsonElement r = one("data/m/m/spell_properties/a.json", """
+                {"attributes":{"forge:reach_distance":[{"amount":5.0,"operation":"addition"}],"m:own":[]}}
+                """, "data/m/m/spell_properties/a.json");
+        same("""
+                {"attributes":{"minecraft:player.block_interaction_range":[{"amount":5.0,"operation":"addition"}],"m:own":[]}}
                 """, r);
     }
 

@@ -1039,8 +1039,30 @@ public final class ForgeApi1201 {
         }
         org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn("A mod overrides the vanilla entry {} of {} with {}; NeoForge has no registry overrides, the vanilla entry stays",
                 id, registry.key().location(), value.getClass().getName());
-        if (registry.get(id) instanceof net.minecraft.world.level.block.Block vanilla) returnStates(vanilla, value);
+        if (registry.get(id) instanceof net.minecraft.world.level.block.Block vanilla) {
+            returnStates(vanilla, value);
+            synchronized (REFUSED_BLOCK_OVERRIDES) {
+                REFUSED_BLOCK_OVERRIDES.put(vanilla, value);
+            }
+        }
         return true;
+    }
+
+    /** Refused block overrides (vanilla block to the mod's replacement): see {@link #returnRefusedStates}. */
+    private static final java.util.Map<net.minecraft.world.level.block.Block, Object> REFUSED_BLOCK_OVERRIDES = new java.util.IdentityHashMap<>();
+
+    /**
+     * Placebo 1.19.2's {@code registerOverride} registers the replacement first and takes over the vanilla states after (its 1.20.1 build does it
+     * before): at the refusal there is nothing to give back yet, and every placed vanilla state then answered the unregistered replacement (Apotheosis'
+     * enchanting table: "Invalid block entity" stopped a village's chunk). Called after each registry's event, it gives back what was taken since.
+     */
+    public static void returnRefusedStates() {
+        java.util.List<java.util.Map.Entry<net.minecraft.world.level.block.Block, Object>> pairs;
+        synchronized (REFUSED_BLOCK_OVERRIDES) {
+            if (REFUSED_BLOCK_OVERRIDES.isEmpty()) return;
+            pairs = new java.util.ArrayList<>(REFUSED_BLOCK_OVERRIDES.entrySet());
+        }
+        for (var pair : pairs) returnStates(pair.getKey(), pair.getValue());
     }
 
     /**

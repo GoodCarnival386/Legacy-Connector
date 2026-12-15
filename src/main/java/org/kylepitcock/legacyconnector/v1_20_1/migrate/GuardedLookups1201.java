@@ -16,7 +16,8 @@ public final class GuardedLookups1201 {
         try {
             return ObfuscationReflectionHelper.findField(owner, name);
         } catch (ObfuscationReflectionHelper.UnableToFindFieldException e) {
-            Field standIn = ReflectedItemFields1201.standIn(owner, name);
+            // Item.maxDamage / maxStackSize, default data components now: the stand-in the plain lookups also answer (ComponentFields1201)
+            Field standIn = legacyconnector.v1_20_1.ComponentFields1201.find(owner, name);
             if (standIn != null) return standIn;
             throw reported(e, handlers);
         }

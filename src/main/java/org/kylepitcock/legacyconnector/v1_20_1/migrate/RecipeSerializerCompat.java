@@ -85,7 +85,10 @@ public final class RecipeSerializerCompat {
             stack.add("id", stack.remove("item"));
             if (stack.has("nbt")) {
                 JsonObject components = new JsonObject();
-                components.addProperty("minecraft:custom_data", stack.remove("nbt").getAsString());
+                JsonElement nbt = stack.remove("nbt");
+                // SNBT text, or the NBT written as a JSON object (Forge read both)
+                components.addProperty("minecraft:custom_data", nbt.isJsonPrimitive() ? nbt.getAsString()
+                        : legacyconnector.v1_20_1.net.minecraftforge.common.crafting.CraftingHelper.getNBT(nbt).toString());
                 stack.add("components", components);
             }
             copy.add("result", stack);

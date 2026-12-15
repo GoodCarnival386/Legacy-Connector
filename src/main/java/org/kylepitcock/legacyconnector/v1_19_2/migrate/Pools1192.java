@@ -48,6 +48,15 @@ public final class Pools1192 {
         return NAMES.get(pool);
     }
 
+    /**
+     * 1.19.2 {@code Pools.bootstrap(registry)}: registered vanilla's pools into the built-in registry and answered the empty pool. Jigsaw code copied from
+     * vanilla (Structure Gel's jigsaw structures) called it at each structure start only so the pools were there; in 1.21.1 they are the world's data,
+     * already loaded. Answers the registry's empty pool, or null when it has none.
+     */
+    public static Holder<StructureTemplatePool> bootstrap(Registry<StructureTemplatePool> registry) {
+        return registry == null ? null : registry.getHolder(net.minecraft.data.worldgen.Pools.EMPTY).orElse(null);
+    }
+
     /** {@code Pools.register(pool)}: registers the pool under its own name. */
     @SuppressWarnings("unchecked")
     public static Holder<StructureTemplatePool> register(StructureTemplatePool pool) {

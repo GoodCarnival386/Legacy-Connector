@@ -120,6 +120,7 @@ final class Datagen1201 {
         // the world generation "BlockStateProvider" (stateproviders) shares its name with the model data provider
         if (owner.startsWith("net/minecraft/world/level/levelgen/")) return false;
         if (DATAGEN_CLASSES.contains(owner)) return true;
+        if (runtimeClassOfBuilder(owner)) return false;
         if (nameMatches(owner)) return !runtimeTypeOfABuilder(owner);
         for (String p : DATAGEN_PREFIXES) if (owner.startsWith(p)) return true;
         return false;
@@ -155,6 +156,27 @@ final class Datagen1201 {
 
     /** {@code keepAlso}: data generation classes of this jar that the mod set keeps (run-time code of another jar builds a subclass; {@link RuntimeProviders1201#keep}). */
     static Stats apply(List<ClassNode> nodes, java.util.function.Predicate<String> peerSuper, java.util.function.Predicate<String> keepAlso) {
+        return apply(nodes, peerSuper, keepAlso, name -> false);
+    }
+
+    /**
+     * {@code levelgenOutside} answers whether a class outside the jar (another jar of the set, the game) is or extends a world generation class
+     * ({@code net/minecraft/world/level/levelgen/}), for a class of the jar whose super class lives there: such a class is run-time world generation.
+     */
+    static Stats apply(List<ClassNode> nodes, java.util.function.Predicate<String> peerSuper, java.util.function.Predicate<String> keepAlso,
+            java.util.function.Predicate<String> levelgenOutside) {
+        LEVELGEN_OUTSIDE.set(levelgenOutside);
+        try {
+            return applyWith(nodes, peerSuper, keepAlso);
+        } finally {
+            LEVELGEN_OUTSIDE.remove();
+        }
+    }
+
+    /** For {@link #isDatagenClass}: the current {@code apply}'s answer for classes outside the jar (none outside an {@code apply}). */
+    private static final ThreadLocal<java.util.function.Predicate<String>> LEVELGEN_OUTSIDE = ThreadLocal.withInitial(() -> name -> false);
+
+    private static Stats applyWith(List<ClassNode> nodes, java.util.function.Predicate<String> peerSuper, java.util.function.Predicate<String> keepAlso) {
         Stats stats = new Stats();
         if (LoaderFlags.KEEP_DATAGEN.on()) return stats; // diagnostics: measure the unresolved references with the datagen code in place
         Map<String, ClassNode> byName = new java.util.HashMap<>();
@@ -457,11 +479,12 @@ final class Datagen1201 {
     }
 
     private static boolean isDatagenClass(ClassNode n, Set<String> known, Map<String, ClassNode> byName) {
+        java.util.function.Predicate<String> levelgenOutside = LEVELGEN_OUTSIDE.get();
         // by name alone only a class that has a super class to be a provider of (a plain builder or record is used at run time too: AE2's EntropyRecipeBuilder)
         if ((n.access & Opcodes.ACC_INTERFACE) == 0 && nameMatches(n.name)
                 && !"java/lang/Object".equals(n.superName) && !"java/lang/Record".equals(n.superName)
-                && !extendsLevelgen(n, byName) && !runtimeGameSuper(n.superName)) return true;
-        if (datagenSuper(n.superName, known, byName)) return true;
+                && !extendsLevelgen(n, byName, levelgenOutside) && !runtimeGameSuper(n.superName)) return true;
+        if (datagenSuper(n.superName, known, byName) && !extendsLevelgen(n, byName, levelgenOutside)) return true;
         // a class that extends a runtime game class (a block entity, an entity...) is not a data generator because it implements an interface whose NAME looks like one
         // (Immersive Engineering's IEBlockInterfaces.BlockstateProvider, a block state interface of its block entities)
         boolean runtimeSuper = n.superName != null && (n.superName.startsWith("net/minecraft/") || n.superName.startsWith("net/minecraftforge/"))
@@ -499,12 +522,18 @@ final class Datagen1201 {
     }
 
     /** A class whose super chain (through the jar's own classes) reaches a world generation class: a state provider of the mod's trees is not model data generation. */
-    private static boolean extendsLevelgen(ClassNode n, Map<String, ClassNode> byName) {
+    /**
+     * The class extends a world generation class: its name may end in "BlockStateProvider" (a feature's block state provider, not the model data
+     * provider). A super class in another jar of the set is asked through {@code levelgenOutside}: an addon's provider that extends its parent
+     * mod's abstract provider ({@code AbstractSupplierBlockStateProvider} over the game's {@code BlockStateProvider}) was taken for a data
+     * generator, and every configured feature built with it returned null.
+     */
+    private static boolean extendsLevelgen(ClassNode n, Map<String, ClassNode> byName, java.util.function.Predicate<String> levelgenOutside) {
         String sup = n.superName;
         for (int depth = 0; sup != null && depth < 16; depth++) {
             if (sup.startsWith("net/minecraft/world/level/levelgen/")) return true;
             ClassNode next = byName.get(sup);
-            if (next == null) return false;
+            if (next == null) return levelgenOutside.test(sup);
             sup = next.superName;
         }
         return false;
@@ -514,6 +543,22 @@ final class Datagen1201 {
         // a super class of the jar is decided by its own (earlier) verdict; only classes of other jars and of the game are judged by name
         if (name != null && byName.containsKey(name)) return known.contains(name);
         return name != null && (known.contains(name) || datagenName(name));
+    }
+
+    private static final java.util.regex.Pattern BUILDER_RESULT = java.util.regex.Pattern.compile("(?i).*(Result|Finished).*");
+
+    /**
+     * A class of another jar nested in its recipe builder that is no finished-recipe result: a processing recipe's parameter object
+     * ({@code ProcessingRecipeBuilder$ProcessingRecipeParams}) that the recipe's constructor takes at run time. A subclass of it in another mod was
+     * emptied as a data generator (no super class, no methods) and every recipe built with it failed with a VerifyError.
+     */
+    static boolean runtimeClassOfBuilder(String name) {
+        int dollar = name.indexOf('$');
+        if (dollar <= 0 || name.startsWith("net/minecraft/") || name.startsWith("net/neoforged/") || name.startsWith("legacyconnector/")) return false;
+        String outer = name.substring(0, dollar);
+        if (!outer.endsWith("RecipeBuilder") || outer.contains("/datagen/") || outer.contains("/datagens/")) return false;
+        String nested = name.substring(name.lastIndexOf('$') + 1);
+        return !BUILDER_RESULT.matcher(nested).matches() && !nameMatches(nested);
     }
 
     /**

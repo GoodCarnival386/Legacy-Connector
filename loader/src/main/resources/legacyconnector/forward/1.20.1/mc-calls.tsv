@@ -891,6 +891,7 @@ net/minecraft/world/item/crafting/RecipeManager	$get$recipes	()Ljava/util/Map;	R
 net/minecraft/world/item/crafting/RecipeManager	$set$recipes	(Ljava/util/Map;)V	Round6Compat	setRecipes
 net/minecraft/world/item/crafting/RecipeManager	$get$byName	()Ljava/util/Map;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyRecipeMaps	byName
 net/minecraft/world/item/crafting/RecipeManager	fromJson	(Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonObject;)Lnet/minecraft/world/item/crafting/Recipe;	Round6Compat	recipeFromJson	-
+net/minecraft/world/item/crafting/RecipeManager	fromJson	(Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonObject;Lnet/neoforged/neoforge/common/conditions/ICondition$IContext;)Lnet/minecraft/world/item/crafting/Recipe;	Round6Compat	recipeFromJson	-
 net/minecraft/world/level/block/AbstractCauldronBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Ljava/util/Map;)V	=args	0,Round6Compat.interactionMap@1	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Lnet/minecraft/core/cauldron/CauldronInteraction$InteractionMap;)V
 net/minecraft/world/level/block/LayeredCauldronBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Ljava/util/function/Predicate;Ljava/util/Map;)V	=args	Round6Compat.fillingPrecipitation@1,Round6Compat.interactionMap@2,0	(Lnet/minecraft/world/level/biome/Biome$Precipitation;Lnet/minecraft/core/cauldron/CauldronInteraction$InteractionMap;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 net/minecraft/world/entity/EquipmentSlot	byTypeAndIndex	(Lnet/minecraft/world/entity/EquipmentSlot$Type;I)Lnet/minecraft/world/entity/EquipmentSlot;	Round6Compat	slotByTypeAndIndex	-
@@ -1566,6 +1567,8 @@ net/minecraft/world/entity/LivingEntity	eat	(Lnet/minecraft/world/level/Level;Ln
 net/minecraft/world/item/crafting/RecipeType	register	(Ljava/lang/String;)Lnet/minecraft/world/item/crafting/RecipeType;	RecipeCompat	recipeTypeRegister	-
 # Forge's StairBlock.stateSupplier (1.18.2 to 1.20.1) set by reflection: a stair built on air, its base block made later; held and written once blocks exist (StairBases1201)
 net/neoforged/fml/util/ObfuscationReflectionHelper	setPrivateValue	(Ljava/lang/Class;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;)V	StairBases1201	setPrivateValue	-
+# RecipeManager.recipes/byName read by reflection (1.21.1: byType multimap and byName of RecipeHolders): the virtual field views (ReflectiveFields1201; writes: StairBases1201)
+net/neoforged/fml/util/ObfuscationReflectionHelper	getPrivateValue	(Ljava/lang/Class;Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;	ReflectiveFields1201	getPrivateValue	-
 # A legacy mod walking every recipe reaches other mods' recipes whose getIngredients() throws on a null slot: guarded (RecipeCompat.ingredients)
 net/minecraft/world/item/crafting/Recipe	getIngredients	()Lnet/minecraft/core/NonNullList;	RecipeCompat	ingredients	-
 # a mod replacing a vanilla advancement trigger writes the CriteriaTriggers constant (final in 1.21.1): the vanilla trigger stays (MiscCompat)
@@ -1590,3 +1593,22 @@ net/minecraft/client/model/WolfModel	createBodyLayer	()Lnet/minecraft/client/mod
 net/minecraft/world/level/block/ConcretePowderBlock	$get$concrete	()Lnet/minecraft/world/level/block/state/BlockState;	MiscCompat	concretePowderSolid	-
 # LootItem(item, weight, quality, conditions[], functions[]): the super call of a 1.20.1 subclass (GTCEu chest loot); 1.21.1 takes the item as a holder and lists
 net/minecraft/world/level/storage/loot/entries/LootItem	<init>	(Lnet/minecraft/world/item/Item;II[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;[Lnet/minecraft/world/level/storage/loot/functions/LootItemFunction;)V	=args	MiscCompat.itemHolder@0,1,2,Round4Compat.conditionList@3,Round4Compat.functionList@4	(Lnet/minecraft/core/Holder;IILjava/util/List;Ljava/util/List;)V
+# DFU 6 and older (1.20.1 and before): Codec.optionalFieldOf answered empty (or the default) for a present value that failed to parse; DFU 7+ fails the
+# whole record. lenientOptionalFieldOf is the old behaviour (a mod data file with "nbt": "{Damage:0}" for a CompoundTag field loaded, the field left empty)
+com/mojang/serialization/Codec	optionalFieldOf	(Ljava/lang/String;)Lcom/mojang/serialization/MapCodec;	=	lenientOptionalFieldOf
+com/mojang/serialization/Codec	optionalFieldOf	(Ljava/lang/String;Ljava/lang/Object;)Lcom/mojang/serialization/MapCodec;	=	lenientOptionalFieldOf
+com/mojang/serialization/Codec	optionalFieldOf	(Ljava/lang/String;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Lcom/mojang/serialization/MapCodec;	=	lenientOptionalFieldOf
+com/mojang/serialization/Codec	optionalFieldOf	(Ljava/lang/String;Lcom/mojang/serialization/Lifecycle;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Lcom/mojang/serialization/MapCodec;	=	lenientOptionalFieldOf
+com/mojang/serialization/codecs/PrimitiveCodec	optionalFieldOf	(Ljava/lang/String;)Lcom/mojang/serialization/MapCodec;	=	lenientOptionalFieldOf
+com/mojang/serialization/codecs/PrimitiveCodec	optionalFieldOf	(Ljava/lang/String;Ljava/lang/Object;)Lcom/mojang/serialization/MapCodec;	=	lenientOptionalFieldOf
+com/mojang/serialization/codecs/PrimitiveCodec	optionalFieldOf	(Ljava/lang/String;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Lcom/mojang/serialization/MapCodec;	=	lenientOptionalFieldOf
+com/mojang/serialization/codecs/PrimitiveCodec	optionalFieldOf	(Ljava/lang/String;Lcom/mojang/serialization/Lifecycle;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Lcom/mojang/serialization/MapCodec;	=	lenientOptionalFieldOf
+# 1.19.3 to 1.20.4 ExtraCodecs.strictOptionalField: the strict optional field is DFU 7's optionalFieldOf (Round10Compat)
+net/minecraft/util/ExtraCodecs	strictOptionalField	(Lcom/mojang/serialization/Codec;Ljava/lang/String;)Lcom/mojang/serialization/MapCodec;	Round10Compat	strictOptionalField	-
+net/minecraft/util/ExtraCodecs	strictOptionalField	(Lcom/mojang/serialization/Codec;Ljava/lang/String;Ljava/lang/Object;)Lcom/mojang/serialization/MapCodec;	Round10Compat	strictOptionalField	-
+# Advancement.criteria / requirements read and written directly (an access-transformed field; Advancement is the record AdvancementHolder.value() now):
+# a write replaces the record's component in place (mixin AdvancementFieldsAccess), seen by the manager's tree and players' progress (AdvancementCompat)
+net/minecraft/advancements/AdvancementHolder	$get$criteria	()Ljava/util/Map;	AdvancementCompat	getCriteria
+net/minecraft/advancements/AdvancementHolder	$get$requirements	()[[Ljava/lang/String;	AdvancementCompat	getRequirements
+net/minecraft/advancements/AdvancementHolder	$set$criteria	(Ljava/util/Map;)V	AdvancementCompat	setCriteria
+net/minecraft/advancements/AdvancementHolder	$set$requirements	([[Ljava/lang/String;)V	AdvancementCompat	setRequirements

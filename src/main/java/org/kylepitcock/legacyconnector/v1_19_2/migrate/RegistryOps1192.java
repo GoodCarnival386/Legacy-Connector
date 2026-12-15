@@ -29,9 +29,69 @@ import net.minecraft.util.ExtraCodecs;
  * Writing the data writes nothing for the field, as before. Row: forward/1.19.2/mc-calls.tsv.
  */
 public final class RegistryOps1192 {
-    /** 1.19.2 {@code RegistryOps.create(ops, registryAccess)}: 1.19.3 takes a {@code HolderLookup.Provider}, which a registry access is. */
+    /**
+     * 1.19.2 {@code RegistryOps.create(ops, registryAccess)}: 1.19.3 takes a {@code HolderLookup.Provider}, which a registry access is. 1.19.2's
+     * holder set codec read a {@code #tag} through {@code registry.getOrCreateTag}, so any tag name decoded (a tag no pack fills, or whose only
+     * entries are optional and absent, is an empty tag that binds when tags load); 1.19.3's codec asks the lookup's {@code get(TagKey)}, which
+     * answers only tags the registry already holds and fails the whole file with "Missing tag". The lookups here answer a tag the registry does
+     * not hold yet with its {@code getOrCreateTag}, as 1.19.2 did. They are asked anew on each read (not cached), so ops a mod keeps in a static
+     * field follow the access (the built-in registry access stand-in follows the running world).
+     */
     public static <T> net.minecraft.resources.RegistryOps<T> create(com.mojang.serialization.DynamicOps<T> ops, net.minecraft.core.RegistryAccess access) {
-        return net.minecraft.resources.RegistryOps.create(ops, (net.minecraft.core.HolderLookup.Provider) access);
+        return net.minecraft.resources.RegistryOps.create(ops, new TagCreatingLookup(access));
+    }
+
+    /** Registry infos of a registry access whose tag lookups create a tag the registry does not hold yet (1.19.2's {@code getOrCreateTag}). */
+    static final class TagCreatingLookup implements net.minecraft.resources.RegistryOps.RegistryInfoLookup {
+        private final net.minecraft.core.RegistryAccess access;
+
+        TagCreatingLookup(net.minecraft.core.RegistryAccess access) {
+            this.access = access;
+        }
+
+        @Override
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        public <E> Optional<net.minecraft.resources.RegistryOps.RegistryInfo<E>> lookup(ResourceKey<? extends Registry<? extends E>> key) {
+            Optional<? extends Registry<?>> registry = access.registry((ResourceKey) key);
+            if (registry.isEmpty()) {
+                return access.lookup((ResourceKey) key).map(l -> net.minecraft.resources.RegistryOps.RegistryInfo.fromRegistryLookup(
+                        (net.minecraft.core.HolderLookup.RegistryLookup) l));
+            }
+            Registry<E> r = (Registry<E>) registry.get();
+            return Optional.of(new net.minecraft.resources.RegistryOps.RegistryInfo<>(r.holderOwner(), tagCreating(r), r.registryLifecycle()));
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof TagCreatingLookup o && o.access == access;
+        }
+
+        @Override
+        public int hashCode() {
+            return System.identityHashCode(access);
+        }
+    }
+
+    /** The registry's lookup, except that a tag it does not hold yet is created ({@code getOrCreateTag}) instead of missing. */
+    static <E> net.minecraft.core.HolderLookup.RegistryLookup<E> tagCreating(Registry<E> registry) {
+        net.minecraft.core.HolderLookup.RegistryLookup<E> parent = registry.asLookup();
+        return new net.minecraft.core.HolderLookup.RegistryLookup.Delegate<E>() {
+            @Override
+            public net.minecraft.core.HolderLookup.RegistryLookup<E> parent() {
+                return parent;
+            }
+
+            @Override
+            public Optional<net.minecraft.core.HolderSet.Named<E>> get(TagKey<E> tag) {
+                Optional<net.minecraft.core.HolderSet.Named<E>> held = parent.get(tag);
+                return held.isPresent() ? held : Optional.of(registry.getOrCreateTag(tag));
+            }
+
+            @Override
+            public boolean canSerializeIn(net.minecraft.core.HolderOwner<E> owner) {
+                return parent.canSerializeIn(owner);
+            }
+        };
     }
 
     /** 1.19.2 {@code WorldStem.registryAccess()} (a record component then): 1.19.3 keeps layered registries; their composite is the same access. */
