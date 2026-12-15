@@ -150,11 +150,22 @@ public final class Round10Compat {
     }
 
     /**
-     * {@code new OptionalFieldCodec(name, codec)} (DFU 6): DFU 9 adds the {@code lenient} flag. The DFU 6 codec failed on a present but invalid value,
-     * as the strict (non-lenient) one does.
+     * {@code new OptionalFieldCodec(name, codec)} (DFU 6 and older): DFU 7 adds the {@code lenient} flag. The old codec answered empty for a present
+     * value that failed to parse (why 1.19.3 added {@code ExtraCodecs.strictOptionalField}), as the lenient one does; {@code Codec.optionalFieldOf}
+     * calls are renamed to {@code lenientOptionalFieldOf} for the same reason (mc-calls.tsv).
      */
     public static <A> com.mojang.serialization.codecs.OptionalFieldCodec<A> newOptionalFieldCodec(String name, com.mojang.serialization.Codec<A> codec) {
-        return new com.mojang.serialization.codecs.OptionalFieldCodec<>(name, codec, false);
+        return new com.mojang.serialization.codecs.OptionalFieldCodec<>(name, codec, true);
+    }
+
+    /** {@code ExtraCodecs.strictOptionalField(codec, name)} (1.19.3 to 1.20.4): DFU 7's {@code optionalFieldOf} is the strict one now. */
+    public static <A> com.mojang.serialization.MapCodec<java.util.Optional<A>> strictOptionalField(com.mojang.serialization.Codec<A> codec, String name) {
+        return codec.optionalFieldOf(name);
+    }
+
+    /** {@code ExtraCodecs.strictOptionalField(codec, name, fallback)}. */
+    public static <A> com.mojang.serialization.MapCodec<A> strictOptionalField(com.mojang.serialization.Codec<A> codec, String name, A fallback) {
+        return codec.optionalFieldOf(name, fallback);
     }
     /** {@code new FilePackResources(id, file, isBuiltin)}: 1.21.1 describes the pack with a {@code PackLocationInfo} and reads the zip through a shared access. */
     public static net.minecraft.server.packs.FilePackResources newFilePack(String id, java.io.File file, boolean builtin) {

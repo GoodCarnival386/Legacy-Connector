@@ -1568,3 +1568,16 @@ net/minecraft/world/entity/LivingEntity	getEquipmentSlotForItem	(Lnet/minecraft/
 # 1.20.1 BiomeSource.codec() / ChunkGenerator.codec() answered a Codec, 1.20.5 a MapCodec (a call of the old form, an @Invoker of it: EntityCompat)
 net/minecraft/world/level/biome/BiomeSource	codec	()Lcom/mojang/serialization/Codec;	EntityCompat	biomeSourceCodec	-
 net/minecraft/world/level/chunk/ChunkGenerator	codec	()Lcom/mojang/serialization/Codec;	EntityCompat	chunkGeneratorCodec	-
+# DFU 6 and older (1.20.1 and before): Codec.optionalFieldOf answered empty (or the default) for a present value that failed to parse; DFU 7+ fails the
+# whole record. lenientOptionalFieldOf is the old behaviour (a mod data file with "nbt": "{Damage:0}" for a CompoundTag field loaded, the field left empty)
+com/mojang/serialization/Codec	optionalFieldOf	(Ljava/lang/String;)Lcom/mojang/serialization/MapCodec;	=	lenientOptionalFieldOf
+com/mojang/serialization/Codec	optionalFieldOf	(Ljava/lang/String;Ljava/lang/Object;)Lcom/mojang/serialization/MapCodec;	=	lenientOptionalFieldOf
+com/mojang/serialization/Codec	optionalFieldOf	(Ljava/lang/String;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Lcom/mojang/serialization/MapCodec;	=	lenientOptionalFieldOf
+com/mojang/serialization/Codec	optionalFieldOf	(Ljava/lang/String;Lcom/mojang/serialization/Lifecycle;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Lcom/mojang/serialization/MapCodec;	=	lenientOptionalFieldOf
+com/mojang/serialization/codecs/PrimitiveCodec	optionalFieldOf	(Ljava/lang/String;)Lcom/mojang/serialization/MapCodec;	=	lenientOptionalFieldOf
+com/mojang/serialization/codecs/PrimitiveCodec	optionalFieldOf	(Ljava/lang/String;Ljava/lang/Object;)Lcom/mojang/serialization/MapCodec;	=	lenientOptionalFieldOf
+com/mojang/serialization/codecs/PrimitiveCodec	optionalFieldOf	(Ljava/lang/String;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Lcom/mojang/serialization/MapCodec;	=	lenientOptionalFieldOf
+com/mojang/serialization/codecs/PrimitiveCodec	optionalFieldOf	(Ljava/lang/String;Lcom/mojang/serialization/Lifecycle;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Lcom/mojang/serialization/MapCodec;	=	lenientOptionalFieldOf
+# 1.19.3 to 1.20.4 ExtraCodecs.strictOptionalField: the strict optional field is DFU 7's optionalFieldOf (Round10Compat)
+net/minecraft/util/ExtraCodecs	strictOptionalField	(Lcom/mojang/serialization/Codec;Ljava/lang/String;)Lcom/mojang/serialization/MapCodec;	Round10Compat	strictOptionalField	-
+net/minecraft/util/ExtraCodecs	strictOptionalField	(Lcom/mojang/serialization/Codec;Ljava/lang/String;Ljava/lang/Object;)Lcom/mojang/serialization/MapCodec;	Round10Compat	strictOptionalField	-
