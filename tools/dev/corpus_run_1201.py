@@ -719,13 +719,14 @@ def settle_natives(native_of, index, libs, no_lib, ndir):
             return dropped
 
 
-def needed_libs(libs, index):
+def needed_libs(libs, index, pack=False):
     """{library id: slug} of the libraries.tsv libraries the set uses: a jar of the set is one, or names one as a required dependency (declared or found
     in its classes). A player installs those, not the whole table: a native library nothing asks for (Photon, Colorwheel, CraftTweaker beside a pack
-    that ships none of them) would only add its own failures to the run. What those natives need in turn comes in through resolve_native_deps."""
+    that ships none of them) would only add its own failures to the run. What those natives need in turn comes in through resolve_native_deps. In a
+    pack, a library only found in a jar's classes (IE's CraftTweaker integration, guarded by a mod check) is not installed either: the pack decides."""
     used = set()
     for i in index.values():
-        used |= set(i["ids"]) | set(i.get("deps", ()))
+        used |= set(i["ids"]) | set(i.get("deps", ())) - (set(i.get("impl", ())) if pack else set())
     return {lib: slug for lib, slug in libs.items() if lib in used}
 
 
@@ -1249,7 +1250,8 @@ def main():
     icache = json.loads(icache_file.read_text()) if icache_file.exists() else {}
     for p, i in index.items():
         # classes naming a library the jar declares optional are its integration with it (Mekanism's CraftTweaker support), not a need of it
-        i["deps"] |= implicit_deps(p, i["ids"], lib_pk, icache) - i["ids"] - i.get("opt", set())
+        i["impl"] = implicit_deps(p, i["ids"], lib_pk, icache) - i["ids"] - i.get("opt", set()) - i["deps"]
+        i["deps"] |= i["impl"]
     icache_file.write_text(json.dumps(icache, indent=0, sort_keys=True))
     by_id = {}
     for p, i in index.items():
@@ -1333,19 +1335,29 @@ def main():
         # a native build whose packages lack classes other jars of the set use (Balm 4's BalmBlockEntity, Moonlight's PlatformHelper, Create 0.5's
         # AllInteractionBehaviours$BehaviourProvider) cannot serve them: the set's own jar runs translated from the first start
         renames, handled = lib_class_renames()
-        for p in sorted([q for q in native_of if q != LIBS_KEY], key=lambda q: q.name):
-            users = [u for u, i in index.items() if u != p and (i["deps"] & index[p]["ids"])]
-            miss = missing_in_native(p, native_of[p], users, renames, handled) if users else {}
-            if miss:
-                u0 = sorted(miss)[0]
-                native_of.pop(p)
-                pending_notes[p.name] = "native 1.21.1 build lacks classes %s uses (e.g. %s): runs translated" % (u0, miss[u0][0])
-                print("  native build of %s lacks %d classes %d jars of the set use (e.g. %s in %s): runs translated"
-                      % (p.name, len({c for v in miss.values() for c in v}), len(miss), miss[u0][0], u0), flush=True)
-        lib_natives = [j for j in (native_jar(sl, ndir) for sl in sorted(set(needed_libs(libs, index).values()))) if j]
+        checked = set()
+
+        def precheck_mods():
+            """Drops the natives (not yet checked) that lack classes their users need; whether any went."""
+            dropped = False
+            for p in sorted([q for q in native_of if q != LIBS_KEY and q not in checked], key=lambda q: q.name):
+                checked.add(p)
+                users = [u for u, i in index.items() if u != p and (i["deps"] & index[p]["ids"])]
+                miss = missing_in_native(p, native_of[p], users, renames, handled) if users else {}
+                if miss:
+                    u0 = sorted(miss)[0]
+                    native_of.pop(p)
+                    dropped = True
+                    pending_notes[p.name] = "native 1.21.1 build lacks classes %s uses (e.g. %s): runs translated" % (u0, miss[u0][0])
+                    print("  native build of %s lacks %d classes %d jars of the set use (e.g. %s in %s): runs translated"
+                          % (p.name, len({c for v in miss.values() for c in v}), len(miss), miss[u0][0], u0), flush=True)
+            return dropped
+
+        precheck_mods()
+        lib_natives = [j for j in (native_jar(sl, ndir) for sl in sorted(set(needed_libs(libs, index, a.pack).values()))) if j]
         # the same for a libraries.tsv library the set carries as a jar of its own (Balm 4 of a 1.19.2 pack): classes its users need that neither the
         # native build nor a bridge row provides make it a fallback library from the first start
-        for d in sorted(needed_libs(libs, index)):
+        for d in sorted(needed_libs(libs, index, a.pack)):
             own = [q for q, i in index.items() if d in i["ids"]]
             nat = [j for j in lib_natives if d in native_ids(j)]
             if not own or not nat or d in no_lib:
@@ -1362,6 +1374,11 @@ def main():
         native_of[LIBS_KEY] = list(lib_natives)
         resolve_native_deps(native_of, [], index, ndir)
         settle_natives(native_of, index, libs, no_lib, ndir)
+        # natives the dependency resolution brought in (CC:Tweaked as what another native needs) get the same check
+        for _ in range(10):
+            if not precheck_mods():
+                break
+            settle_natives(native_of, index, libs, no_lib, ndir)
         print("native builds used: %d jars" % (len(native_of) - 1), flush=True)
     if not a.include_native:
         import sys
