@@ -448,5 +448,9 @@ class Stage1182ChainTest {
                 + "Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/RegistryBootstrap1192;)Lnet/minecraft/core/Registry;"));
         org.junit.jupiter.api.Assertions.assertNotNull(t.calls.get("net/neoforged/neoforge/common/extensions/IFriendlyByteBufExtension.writeRegistryId(Ljava/lang/Object;)V"));
         assertEquals("net/minecraftforge/resource/PathPackResources", Forge1201Transformer.forgeClasses("1.18.2").get("net/minecraftforge/resource/PathResourcePack"));
+        // a vanilla worldgen Holder constant of 1.18.2/1.19.2 is read as its 1.21.1 key and made a reference (was left null)
+        org.junit.jupiter.api.Assertions.assertNotNull(t.fields.get("net/minecraft/data/worldgen/Carvers.CAVE:Lnet/minecraft/core/Holder;"));
+        assertEquals("org/kylepitcock/legacyconnector/v1_19_2/migrate/DataRegisters1192.register", ForgeApiRewrites1201.table("1.18.2").get(
+                "net/neoforged/neoforge/registries/DeferredRegister.register(Ljava/lang/String;Ljava/util/function/Supplier;)Lnet/neoforged/neoforge/registries/DeferredHolder;"));
     }
 }

@@ -63,6 +63,7 @@ public final class Registry1182 {
         org.kylepitcock.legacyconnector.v1_18_2.world.Biomes1182.install(layerBus);
         // ArgumentTypes.register: command argument types into their 1.19 registry
         org.kylepitcock.legacyconnector.v1_18_2.migrate.Arguments1182.install(layerBus);
+        org.kylepitcock.legacyconnector.v1_19_2.migrate.DataRegisters1192.install(layerBus);
     }
 
     /** The entry class the 1.18.2 event of {@code key} was typed with, or null (no Forge registry in 1.18.2). */

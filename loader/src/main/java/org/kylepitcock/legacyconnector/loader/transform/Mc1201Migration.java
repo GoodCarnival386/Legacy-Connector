@@ -427,6 +427,8 @@ public final class Mc1201Migration {
         final String pkg = "com/simibubi/create/content/processing/recipe/";
         final String mig = "org/kylepitcock/legacyconnector/v1_20_1/migrate/";
         String standIn, ctorDesc;
+        // the pack translates Create itself (no Create 6 installed): its classes and its addons keep Create's own recipe base
+        if (Mc1201Tables.ofFallbackLibrary(pkg)) return;
         if ((pkg + "ProcessingRecipe").equals(node.superName)) {
             standIn = mig + "LegacyProcessingRecipe";
             ctorDesc = "(Lcom/simibubi/create/foundation/recipe/IRecipeTypeInfo;L" + pkg + "ProcessingRecipeParams;)V";
