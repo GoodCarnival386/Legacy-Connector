@@ -3006,6 +3006,88 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals(2, plain.instructions.size());   // not a bridge: unchanged
     }
 
+    /** ATM7 run 104: PneumaticCraft reads 1.18.2's WorldGenRegion.structureFeatureManager field, which 1.21.1 no longer has. */
+    @Test
+    void theRegionsStructureManagerFieldReadGoesToTheHelper() {
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "mod/OilLake";
+        node.superName = "java/lang/Object";
+        String region = "net/minecraft/server/level/WorldGenRegion";
+        String sm = "Lnet/minecraft/world/level/StructureManager;";
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "manager", "(L" + region + ";)" + sm, null, null);
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, region, "structureManager", sm));
+        m.instructions.add(new InsnNode(Opcodes.ARETURN));
+        m.maxStack = 1;
+        m.maxLocals = 1;
+        node.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.18.2"));
+        MethodInsnNode call = (MethodInsnNode) java.util.Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode).findFirst().orElseThrow();
+        assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/RegionStructures1201", call.owner);
+        assertEquals("structureManager", call.name);
+    }
+
+    /** ATM7 run 106: a mod's trunk placer called 1.18.2's static TrunkPlacer.placeLog (an instance method since 1.19) through its own class. */
+    @Test
+    void the1182StaticPlaceLogCallGoesToTheHelper() {
+        String tp = "net/minecraft/world/level/levelgen/feature/trunkplacers/TrunkPlacer";
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "mod/MagicTrunkPlacer";
+        node.superName = tp;
+        String d = "(Lnet/minecraft/world/level/LevelSimulatedReader;Ljava/util/function/BiConsumer;Lnet/minecraft/util/RandomSource;"
+                + "Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/levelgen/feature/configurations/TreeConfiguration;)Z";
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "log", d, null, null);
+        for (int i = 0; i < 5; i++) m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, i));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "mod/MagicTrunkPlacer", "placeLog", d, false));
+        m.instructions.add(new InsnNode(Opcodes.IRETURN));
+        m.maxStack = 5;
+        m.maxLocals = 5;
+        node.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.18.2"));
+        MethodInsnNode call = (MethodInsnNode) java.util.Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode).findFirst().orElseThrow();
+        assertEquals(Opcodes.INVOKESTATIC, call.getOpcode());
+        assertEquals("org/kylepitcock/legacyconnector/v1_18_2/migrate/Trees1182", call.owner);
+        assertEquals("placeLog", call.name);
+        assertEquals(d, call.desc);
+    }
+
+    /** ATM7 run 96: YUNG's API lists the structure starts of a section with 1.18.2's startsForFeature. */
+    @Test
+    void the1182StartsForFeatureCallGoesToTheHelper() {
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "mod/Adaptation";
+        node.superName = "java/lang/Object";
+        String sm = "net/minecraft/world/level/StructureManager";
+        String d = "(Lnet/minecraft/core/SectionPos;Ljava/util/function/Predicate;)Ljava/util/List;";
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "starts", "(L" + sm + ";Lnet/minecraft/core/SectionPos;Ljava/util/function/Predicate;)Ljava/util/List;", null, null);
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 1));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 2));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, sm, "startsForFeature", d, false));
+        m.instructions.add(new InsnNode(Opcodes.ARETURN));
+        m.maxStack = 3;
+        m.maxLocals = 3;
+        node.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.18.2"));
+        MethodInsnNode call = (MethodInsnNode) java.util.Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode).findFirst().orElseThrow();
+        assertEquals(Opcodes.INVOKESTATIC, call.getOpcode());
+        assertEquals("org/kylepitcock/legacyconnector/v1_18_2/world/structure/Structures1182", call.owner);
+        assertEquals("startsForFeature", call.name);
+        assertEquals("(L" + sm + ";" + d.substring(1), call.desc);
+    }
+
     /** ATM7 run 93: Farmer's Delight adds village houses to a pool's templates, a List in 1.18.2 (its access transformer opens the field). */
     @Test
     void aRead1182PoolTemplatesListGetsThePoolsOwnList() {

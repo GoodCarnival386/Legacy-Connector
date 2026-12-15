@@ -279,6 +279,8 @@ public final class Mc1201Tables {
         if (members.isEmpty()) return name;
         String r = members.get(owner + "." + name + desc);
         if (r == null) r = members.get(owner + "." + name + (desc.startsWith(":") ? ":*" : "*"));
+        // a bare name (an @Accessor's explicit value: no descriptor) may name a field
+        if (r == null && desc.equals("*")) r = members.get(owner + "." + name + ":*");
         return r != null ? r : name;
     }
 
