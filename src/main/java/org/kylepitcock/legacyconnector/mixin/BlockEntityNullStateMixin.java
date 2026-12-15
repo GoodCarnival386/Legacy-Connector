@@ -16,6 +16,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *
  * The block entity's own {@code isValidBlockState} override, which 1.21.1 asks here, is not asked either for such a block.
  *
+ * <p>A translated mod's own block entity class constructed with an air state (a placeholder instance in a static field) is not checked either.
+ *
  * <p>1.20.1 block entity constructors took a null state without checking it (mods probe a block entity type with {@code type.create(pos, null)} to learn
  * its class or default values); 1.21.1 validates the state in the constructor and throws a NullPointerException. A null state has nothing to validate.
  */
@@ -28,6 +30,12 @@ public abstract class BlockEntityNullStateMixin {
             return;
         }
         BlockEntity self = (BlockEntity) (Object) this;
+        // a 1.20.1 mod's block entity built with an air state as a placeholder (Apotheosis's ApothSpawnerBlock keeps one in a static field for its
+        // tooltips): 1.20.1 did not check it, and air is never made a block of the type
+        if (state.isAir() && org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.translatedModOf(self.getClass()) != null) {
+            ci.cancel();
+            return;
+        }
         var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
         if (!org.kylepitcock.legacyconnector.api.internal.InPlaceMods.isInPlace(id)) return;
         // a block of a 1.20.1 mod: no check in the constructor, as on 1.20.1 (also not the mod's own isValidBlockState override, which 1.20.1

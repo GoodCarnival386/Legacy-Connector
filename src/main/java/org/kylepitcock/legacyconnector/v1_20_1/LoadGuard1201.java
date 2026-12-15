@@ -215,7 +215,7 @@ public final class LoadGuard1201 {
     private static final Map<String, String> MOD_OF_MODULE = new ConcurrentHashMap<>();
 
     /** The translated mod whose jar holds {@code c}, or null. */
-    static String translatedModOf(Class<?> c) {
+    public static String translatedModOf(Class<?> c) {
         String module = c.getModule().getName();
         if (module == null) return null;
         String mod = MOD_OF_MODULE.computeIfAbsent(module, LoadGuard1201::translatedModOfModule);
