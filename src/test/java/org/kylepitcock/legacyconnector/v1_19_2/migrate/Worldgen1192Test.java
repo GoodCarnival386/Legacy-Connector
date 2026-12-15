@@ -149,4 +149,11 @@ class Worldgen1192Test {
         org.junit.jupiter.api.Assertions.assertEquals("sometreemod", WorldgenData1192.lossOwner(borrowed));
         org.junit.jupiter.api.Assertions.assertEquals("minecraft:no_op", WorldgenData1192.noOp().get("type").getAsString());
     }
+    /** The registry named by an "Unregistered holder in" failure is described; any other message adds nothing. */
+    @org.junit.jupiter.api.Test
+    void anUnregisteredHolderFailureDescribesItsRegistry() {
+        org.junit.jupiter.api.Assertions.assertEquals("", WorldgenData1192.registryState("something else"));
+        String state = WorldgenData1192.registryState("Unregistered holder in ResourceKey[minecraft:root / lctest:nothing]: Direct{x}");
+        org.junit.jupiter.api.Assertions.assertTrue(state.contains("lctest:nothing: not in the game"), state);
+    }
 }

@@ -143,8 +143,8 @@ public final class WorldgenData1192 {
         }
         DataResult<JsonElement> result = encode(codec, other.value());
         if (result.error().isPresent()) {
-            if (WARNED.add(id)) LOG.warn("1.19.2 {} {} registered in code cannot be written as data and is left out of the world registries: {}",
-                    other.registry().location(), id, result.error().get().message());
+            if (WARNED.add(id)) LOG.warn("1.19.2 {} {} registered in code cannot be written as data and is left out of the world registries: {}{}",
+                    other.registry().location(), id, result.error().get().message(), registryState(result.error().get().message()));
             loss(id, other.registry().location().getPath(), "registered in code, cannot be written as data: left out (" + result.error().get().message() + ")");
             return null;
         }
@@ -173,8 +173,12 @@ public final class WorldgenData1192 {
             } catch (RuntimeException e) {
                 // an unbound reference written whole (plain JSON) throws instead of failing
                 // a message-less exception (a NullPointerException inside a codec) names its type and where it was thrown
-                StackTraceElement at = e.getStackTrace().length > 0 ? e.getStackTrace()[0] : null;
-                String message = (e.getMessage() != null ? e.getMessage() : e.toString()) + (at != null && e.getMessage() == null ? " at " + at : "");
+                StringBuilder at = new StringBuilder();
+                if (e.getMessage() == null) {
+                    var trace = e.getStackTrace();
+                    for (int i = 0; i < Math.min(4, trace.length); i++) at.append(i == 0 ? " at " : " < ").append(trace[i]);
+                }
+                String message = (e.getMessage() != null ? e.getMessage() : e.toString()) + at;
                 r = DataResult.error(() -> message);
             }
             if (first == null) first = r;
@@ -209,6 +213,27 @@ public final class WorldgenData1192 {
     private static void loss(ResourceLocation id, String folder, String reason) {
         org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.DROPPED_DATA,
                 lossOwner(id), folder + "/" + id, reason);
+    }
+
+    private static final java.util.regex.Pattern UNREGISTERED_IN = java.util.regex.Pattern.compile("Unregistered holder in ResourceKey\\[minecraft:root / ([a-z0-9_.-]+:[a-z0-9_./-]+)]");
+
+    /**
+     * For an "Unregistered holder in" failure: the state of that registry in the game (entry count, or absent), so a log shows whether the mod's
+     * entries never reached it or the value is another object than the registered one.
+     */
+    static String registryState(String message) {
+        if (message == null) return "";
+        java.util.regex.Matcher m = UNREGISTERED_IN.matcher(message);
+        if (!m.find()) return "";
+        ResourceLocation key = ResourceLocation.tryParse(m.group(1));
+        if (key == null) return "";
+        try {
+            var registry = net.minecraft.core.registries.BuiltInRegistries.REGISTRY.get(key);
+            String late = BuiltinRegistries1192.lateSize(key);
+            return " [registry " + key + ": " + (registry == null ? "not in the game" : registry.size() + " entries " + registry.keySet()) + late + "]";
+        } catch (RuntimeException | LinkageError e) {
+            return "";
+        }
     }
 
     /** {@code minecraft:no_op}: a configured feature that places nothing. */

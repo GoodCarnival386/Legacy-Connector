@@ -448,6 +448,12 @@ public final class BuiltinRegistries1192 {
 
     private static final java.util.Map<ResourceKey<?>, Registry<?>> LATE = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** For a diagnostic: ", late copy with N entries" when a registry of this name was made late, else "". */
+    static String lateSize(net.minecraft.resources.ResourceLocation name) {
+        Registry<?> late = LATE.get(ResourceKey.createRegistryKey(name));
+        return late == null ? "" : ", late copy with " + late.size() + " entries";
+    }
+
     /**
      * A registry a 1.19.2 mod makes in code after {@code NewRegistryEvent} (Botania's brews, made on first use inside its RegisterEvent handler; 1.19.2 let a
      * mod add a built-in registry until the game froze them): it stays the mod's own registry, which the mod fills and reads as on 1.19.2, but it is not in
