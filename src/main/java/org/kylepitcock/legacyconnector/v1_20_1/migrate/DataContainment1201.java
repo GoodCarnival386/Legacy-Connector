@@ -103,14 +103,7 @@ public final class DataContainment1201 {
         if (errors == null) return false;
         Set<String> missing = new HashSet<>();
         for (var d : DROPPED.keySet()) missing.add(d.substring(d.indexOf('|') + 1));
-        for (var e : errors.entrySet()) {
-            Matcher m = KEY.matcher(String.valueOf(e.getValue().getMessage()));
-            // "Unbound values in registry ResourceKey[root / reg]: [ResourceKey[reg / ns:id], ...]": the first key is the registry itself
-            boolean unbound = String.valueOf(e.getValue().getMessage()).startsWith("Unbound values");
-            if (!unbound) continue;
-            m.find();
-            while (m.find()) missing.add(m.group(2));
-        }
+        for (var e : errors.entrySet()) missing.addAll(unboundIds(String.valueOf(e.getValue().getMessage())));
         if (missing.isEmpty()) return false;
         record Entry(ResourceKey<?> key, String text) {}
         List<Entry> candidates = new ArrayList<>();
@@ -146,6 +139,32 @@ public final class DataContainment1201 {
             }
         }
         return any;
+    }
+
+    /**
+     * The ids an "Unbound values in registry ResourceKey[root / reg]: [...]" message lists, or none for another message. 1.21.1 lists plain ids
+     * ({@code [ns:a, ns:b]}); older forms list {@code ResourceKey[reg / ns:id]}: both are read.
+     */
+    public static List<String> unboundIds(String message) {
+        List<String> out = new ArrayList<>();
+        if (message == null || !message.startsWith("Unbound values")) return out;
+        int start = message.indexOf("]: [");
+        if (start < 0) return out;
+        String list = message.substring(start + 4);
+        int end = list.lastIndexOf(']');
+        if (end >= 0) list = list.substring(0, end);
+        Matcher m = KEY.matcher(list);
+        boolean keys = false;
+        while (m.find()) {
+            out.add(m.group(2));
+            keys = true;
+        }
+        if (keys) return out;
+        for (String part : list.split(",")) {
+            String id = part.strip();
+            if (id.indexOf(':') > 0 && id.matches("[a-z0-9_.-]+:[a-z0-9_./-]+")) out.add(id);
+        }
+        return out;
     }
 
     /** The first missing id the JSON text names as a string value ({@code "ns:path"}; ids of the minecraft namespace also unprefixed or as {@code #tag}), else null. */
