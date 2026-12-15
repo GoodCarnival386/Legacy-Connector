@@ -137,6 +137,11 @@ net/neoforged/neoforge/event/entity/living/MobSpawnEvent$PositionCheck	getSpawnR
 net/neoforged/neoforge/event/entity/living/MobSpawnEvent$PositionCheck	getLevel	()Lnet/minecraft/world/level/LevelAccessor;	=	-	()Lnet/minecraft/world/level/ServerLevelAccessor;
 net/neoforged/neoforge/event/entity/living/FinalizeSpawnEvent	getSpawnReason	()Lnet/minecraft/world/entity/MobSpawnType;	=	getSpawnType	-
 net/neoforged/neoforge/event/entity/living/FinalizeSpawnEvent	getLevel	()Lnet/minecraft/world/level/LevelAccessor;	=	-	()Lnet/minecraft/world/level/ServerLevelAccessor;
+# getEntity() was the living entity of LivingEvent; MobSpawnEvent answers its Mob (a living entity: the caller still gets one)
+net/neoforged/neoforge/event/entity/living/MobSpawnEvent	getEntity	()Lnet/minecraft/world/entity/LivingEntity;	=	-	()Lnet/minecraft/world/entity/Mob;
+net/neoforged/neoforge/event/entity/living/MobSpawnEvent$PositionCheck	getEntity	()Lnet/minecraft/world/entity/LivingEntity;	=	-	()Lnet/minecraft/world/entity/Mob;
+net/neoforged/neoforge/event/entity/living/FinalizeSpawnEvent	getEntity	()Lnet/minecraft/world/entity/LivingEntity;	=	-	()Lnet/minecraft/world/entity/Mob;
+net/neoforged/neoforge/event/entity/living/MobDespawnEvent	getEntity	()Lnet/minecraft/world/entity/LivingEntity;	=	-	()Lnet/minecraft/world/entity/Mob;
 net/neoforged/neoforge/event/entity/living/MobSpawnEvent$PositionCheck	isSpawner	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/Events1192	isSpawner	-
 net/neoforged/neoforge/event/entity/living/MobSpawnEvent$PositionCheck	<init>	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/level/LevelAccessor;DDDLnet/minecraft/world/level/BaseSpawner;Lnet/minecraft/world/entity/MobSpawnType;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Events1192	newPositionCheck	-
 # menus: 1.19.3 gave MenuType a FeatureFlagSet (a 1.19.2 menu type was always enabled)
