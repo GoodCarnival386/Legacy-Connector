@@ -23,6 +23,7 @@ import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -35,6 +36,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate;
+import net.minecraft.world.level.levelgen.feature.HugeFungusConfiguration;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -161,6 +164,17 @@ public final class Common1192 {
     /** {@code StructureTemplatePool.getFallback()}: the fallback pool's id (a holder since 1.19.3); {@code minecraft:empty} for an unregistered one. */
     public static ResourceLocation poolFallback(StructureTemplatePool pool) {
         return pool.getFallback().unwrapKey().map(ResourceKey::location).orElse(ResourceLocation.withDefaultNamespace("empty"));
+    }
+
+    /**
+     * {@code new HugeFungusConfiguration(validBase, stem, hat, decor, planted)}: 1.20 added the blocks a fungus may grow through besides replaceable
+     * ones. 1.19.2 let an unplanted fungus replace any plant; the trees' replaceable blocks, saplings and small flowers stand for those (tags, read
+     * when the fungus grows, so nothing is bound while mods load).
+     */
+    public static HugeFungusConfiguration hugeFungus(BlockState validBase, BlockState stem, BlockState hat, BlockState decor, boolean planted) {
+        BlockPredicate plants = BlockPredicate.anyOf(BlockPredicate.matchesTag(BlockTags.REPLACEABLE_BY_TREES), BlockPredicate.matchesTag(BlockTags.SAPLINGS),
+                BlockPredicate.matchesTag(BlockTags.SMALL_FLOWERS));
+        return new HugeFungusConfiguration(validBase, stem, hat, decor, plants, planted);
     }
 
     /** {@code StructureTemplate.load(tag)}: the game's block registry, as 1.19.2 read it. */
