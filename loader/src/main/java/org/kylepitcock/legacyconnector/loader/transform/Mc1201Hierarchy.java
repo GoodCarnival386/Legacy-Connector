@@ -454,6 +454,44 @@ public final class Mc1201Hierarchy {
     }
 
     /**
+     * Whether a supertype of {@code name} (not {@code name} itself) may already implement {@code key} ({@code name+desc}) below the Minecraft type
+     * {@code owner} that declares it abstract: a class of a mod jar (any concrete declaration, bridges the migration added included), of another jar of
+     * the set, of a native library, or a Minecraft/NeoForge class between the two (one that declares the method at all). Unknown types answer true: the
+     * caller must not add the method then. The owner's own (abstract) declaration and everything above it do not count.
+     */
+    public boolean implementedBelow(String name, String owner, String key) {
+        Set<String> seen = new HashSet<>();
+        for (String s : supers(name)) if (implementedBelow(s, owner, key, seen)) return true;
+        return false;
+    }
+
+    private boolean implementedBelow(String name, String owner, String key, Set<String> seen) {
+        if (name == null || !seen.add(name) || name.equals(owner) || name.equals("java/lang/Object")) return false;
+        ClassNode n = mod.get(name);
+        if (n != null) {
+            for (MethodNode m : n.methods) if ((m.name + m.desc).equals(key) && (m.access & Opcodes.ACC_ABSTRACT) == 0) return true;
+        } else if (peers.containsKey(name) && !mc().containsKey(name)) {
+            Integer access = peers.get(name).methods.get(key);
+            if (access != null && (access & Opcodes.ACC_ABSTRACT) == 0) return true;
+        } else if (mc().containsKey(name)) {
+            // a game class between the mod class and the owner: only one that is itself a subtype of the owner can implement its method
+            if (!isSubclassOf(name, owner)) return false;
+            McMembers1201.Members members = McMembers1201.get(name);
+            if (members != null && members.methods().contains(key)) return true;
+        } else if (name.startsWith("java/")) {
+            return false;
+        } else {
+            var library = NativeClasses1201.info(name);
+            if (library == null) return !STAND_IN_SUPERS.containsKey(name);
+            if (library.methods().contains(key)) return true;
+            for (String s : library.supers()) if (implementedBelow(s, owner, key, seen)) return true;
+            return false;
+        }
+        for (String s : supers(name)) if (implementedBelow(s, owner, key, seen)) return true;
+        return false;
+    }
+
+    /**
      * Who declares {@code name+desc} first when looking from {@code owner} upwards: a class of the mod, Minecraft's own tree (the method is not
      * in the mod, the rule table decides) or unknown. Walks only mod classes and stops at the first Minecraft class: whether Minecraft itself has
      * the method is the rule table's knowledge.

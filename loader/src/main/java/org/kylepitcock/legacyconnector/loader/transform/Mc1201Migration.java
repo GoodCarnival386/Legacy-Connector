@@ -128,6 +128,7 @@ public final class Mc1201Migration {
         c.calls += ProtectedCalls1201.apply(node, h);
         c.current = null;
         addBridges(node, h, t, c);
+        addDefaults(node, h, t, c);
         if ((node.access & Opcodes.ACC_INTERFACE) == 0) {
             addPackLocation(node, h, c);
             addScreenBackgroundGate(node, c);
@@ -1887,6 +1888,56 @@ public final class Mc1201Migration {
             node.methods.add(bridge);
             c.bridges++;
         }
+    }
+
+    /**
+     * {@code mc-defaults.tsv}: a concrete class that inherits a method 1.21.1 declares abstract (or that the 1.21.1 superclass no longer implements, as
+     * 1.20.1's did) gets it, answered by the row's static helper with the receiver (as Object) and the parameters. Only when no ancestor between the class
+     * and the row's owner implements it (mod, other jar, native library or game class), the class's chain is fully known, and the method the helper
+     * relies on ({@code requires}) is there. Bridged methods are not in this table: a class that has the 1.20.1 form gets a bridge instead.
+     */
+    static void addDefaults(ClassNode node, Mc1201Hierarchy h, Mc1201Tables t, Counts c) {
+        if ((node.access & (Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT)) != 0 || t.defaults.isEmpty()) return;
+        for (Mc1201Tables.Default d : t.defaults) {
+            if (declared(node, d.name(), d.desc()) != null) continue;
+            if (!h.isSubclassOf(node.name, d.owner()) || h.reachesUnknown(node.name)) continue;
+            if (h.implementedBelow(node.name, d.owner(), d.name() + d.desc())) continue;
+            if (d.requires() != null && !declaresConcrete(node, d.requires()) && !h.implementedBelow(node.name, d.owner(), d.requires())) continue;
+            node.methods.add(defaultMethod(d));
+            c.bridges++;
+        }
+    }
+
+    private static boolean declaresConcrete(ClassNode node, String key) {
+        for (MethodNode m : node.methods) if ((m.name + m.desc).equals(key) && (m.access & Opcodes.ACC_ABSTRACT) == 0) return true;
+        return false;
+    }
+
+    /** {@code helper(this, parameters...)} as the method {@code d.name+d.desc} (types outside the game and the JDK passed as Object). */
+    static MethodNode defaultMethod(Mc1201Tables.Default d) {
+        MethodNode out = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_SYNTHETIC, d.name(), d.desc(), null, null);
+        out.visitVarInsn(Opcodes.ALOAD, 0);
+        StringBuilder desc = new StringBuilder("(Ljava/lang/Object;");
+        int slot = 1;
+        for (Type a : Type.getArgumentTypes(d.desc())) {
+            desc.append(knownType(a) ? a.getDescriptor() : "Ljava/lang/Object;");
+            out.visitVarInsn(a.getOpcode(Opcodes.ILOAD), slot);
+            slot += a.getSize();
+        }
+        Type ret = Type.getReturnType(d.desc());
+        int dot = d.helper().lastIndexOf('.');
+        out.visitMethodInsn(Opcodes.INVOKESTATIC, helperClass(d.helper().substring(0, dot)), d.helper().substring(dot + 1),
+                desc.append(')').append(knownType(ret) || ret.getSort() == Type.VOID ? ret.getDescriptor() : "Ljava/lang/Object;").toString(), false);
+        if (!knownType(ret) && ret.getSort() != Type.VOID) out.visitTypeInsn(Opcodes.CHECKCAST, ret.getInternalName());
+        out.visitInsn(ret.getOpcode(Opcodes.IRETURN));
+        out.maxStack = Math.max(slot, 2) + 1;
+        out.maxLocals = slot;
+        return out;
+    }
+
+    private static boolean knownType(Type a) {
+        return a.getSort() != Type.OBJECT && a.getSort() != Type.ARRAY || a.getSort() == Type.OBJECT && (a.getInternalName().startsWith("net/minecraft/")
+                || a.getInternalName().startsWith("com/mojang/") || a.getInternalName().startsWith("java/") || a.getInternalName().startsWith("net/neoforged/"));
     }
 
     /**
