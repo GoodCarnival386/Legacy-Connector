@@ -226,9 +226,6 @@ public final class SoftLink1201 implements Opcodes {
             } else {
                 for (FieldNode f : n.fields) if ((f.name + ":" + f.desc).equals(key)) return Res.FOUND;
             }
-        } else if (hierarchy.peerDeclares(owner, key, method) != null) {
-            // a class of another legacy jar of the set (GTCEu's nested Registrate: AbstractRegistrate.entry): its own members, then its supertypes below
-            if (hierarchy.peerDeclares(owner, key, method)) return Res.FOUND;
         } else {
             McMembers1201.Members mm = McMembers1201.get(owner);
             if (mm == null && !mixinSupers.containsKey(owner) && !mixinMethods.containsKey(owner))
@@ -239,6 +236,11 @@ public final class SoftLink1201 implements Opcodes {
             } else if ((method ? mm.methods() : mm.fields()).contains(key)) return Res.FOUND;
         }
         Res result = Res.MISSING;
+        if (n == null && McMembers1201.get(owner) == null && NativeClasses1201.info(owner) == null) {
+            // a class neither Minecraft nor a native library holds, that a mixin of the jar targets (GTCEu's mixin on its nested Registrate's AbstractRegistrate):
+            // another legacy jar's class, whose members are not known here; what the mixin adds is checked first, then the answer is unknown, never missing
+            result = Res.UNKNOWN;
+        }
         if (method && mixinMethods.getOrDefault(owner, Set.of()).contains(key)) return Res.FOUND;
         for (String s : mixinSupers.getOrDefault(owner, Set.of())) {
             Res r = resolve(s, key, method, seen);

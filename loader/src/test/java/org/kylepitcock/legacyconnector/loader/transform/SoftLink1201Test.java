@@ -78,11 +78,13 @@ class SoftLink1201Test implements Opcodes {
     }
 
     @Test
-    void methodsInheritedFromAnotherLegacyJarLink() {
-        // GTCEu's GTRegistrate extends Registrate's AbstractRegistrate (a nested jar of the set): entry(...) is declared there
-        ClassNode base = cls("lib/AbstractReg", "java/lang/Object");
-        base.methods.add(new MethodNode(ACC_PUBLIC, "entry", "(Ljava/lang/String;)Ljava/lang/Object;", null, null));
+    void membersInheritedFromAnotherLegacyJarAreNeverJudgedMissing() {
+        // GTCEu: GTRegistrate extends its nested Registrate's AbstractRegistrate, which a mixin of GTCEu targets; merequester: a part reads AE2's
+        // inherited static MODEL_BASE. The peer records list only the members migration tables name, so neither member is known here: both stay.
         ClassNode sub = cls("mod/GTReg", "lib/AbstractReg");
+        ClassNode mixin = cls("mod/mixin/RegMixin", "java/lang/Object");
+        mixin.visitAnnotation("Lorg/spongepowered/asm/mixin/Mixin;", false).visitArray("value").visit(null, Type.getObjectType("lib/AbstractReg"));
+        ClassNode part = cls("mod/Part", "lib/DisplayPart");
         ClassNode c = cls("mod/User2", "java/lang/Object");
         MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "run", "(Lmod/GTReg;)V", null, null);
         c.methods.add(m);
@@ -90,15 +92,17 @@ class SoftLink1201Test implements Opcodes {
         m.instructions.add(new org.objectweb.asm.tree.LdcInsnNode("x"));
         m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, "mod/GTReg", "entry", "(Ljava/lang/String;)Ljava/lang/Object;", false));
         m.instructions.add(new InsnNode(POP));
-        m.instructions.add(new VarInsnNode(ALOAD, 0));
-        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, "mod/GTReg", "absent", "()V", false));
+        m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETSTATIC, "mod/Part", "MODEL_BASE", "Ljava/lang/Object;"));
+        m.instructions.add(new InsnNode(POP));
         m.instructions.add(new InsnNode(RETURN));
-        Mc1201Hierarchy h = new Mc1201Hierarchy().peers(java.util.Map.of(base.name, org.kylepitcock.legacyconnector.loader.shim.ClassInfo.of(base)));
-        h.add(sub);
-        h.add(c);
-        new SoftLink1201(List.of(sub, c), h).apply(c);
-        assertTrue(has(m, INVOKEVIRTUAL, "entry"), "the other jar declares it");
-        assertFalse(has(m, INVOKEVIRTUAL, "absent"), "neither declares it");
+        java.util.Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> peers = new java.util.HashMap<>();
+        peers.put("lib/AbstractReg", new org.kylepitcock.legacyconnector.loader.shim.ClassInfo("lib/AbstractReg", "java/lang/Object", List.of(), ACC_PUBLIC));
+        peers.put("lib/DisplayPart", new org.kylepitcock.legacyconnector.loader.shim.ClassInfo("lib/DisplayPart", "java/lang/Object", List.of(), ACC_PUBLIC));
+        Mc1201Hierarchy h = new Mc1201Hierarchy().peers(peers);
+        for (ClassNode n : List.of(sub, mixin, part, c)) h.add(n);
+        new SoftLink1201(List.of(sub, mixin, part, c), h).apply(c);
+        assertTrue(has(m, INVOKEVIRTUAL, "entry"), "a mixin-targeted peer class answers unknown, not missing");
+        assertTrue(has(m, GETSTATIC, null), "an inherited static field of a peer class stays");
     }
 
     @Test
