@@ -109,7 +109,7 @@ public final class Registry1182 {
 
     private static void post(RegisterEvent e, Collection<String> modIds) {
         // stairs whose base block was a supplier (Forge's stateSupplier): the blocks exist once the block registry had its event
-        if (!e.getRegistryKey().equals(Registries.BLOCK)) org.kylepitcock.legacyconnector.v1_18_2.migrate.StairBases1182.resolvePending();
+        if (!e.getRegistryKey().equals(Registries.BLOCK)) org.kylepitcock.legacyconnector.v1_20_1.migrate.StairBases1201.resolvePending();
         ResourceKey<? extends Registry<?>> key = e.getRegistryKey();
         if (typeOf(key) == null) return;
         List<ResourceKey<? extends Registry<?>>> release = null;

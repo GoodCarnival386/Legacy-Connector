@@ -1,4 +1,4 @@
-package org.kylepitcock.legacyconnector.v1_18_2.migrate;
+package org.kylepitcock.legacyconnector.v1_20_1.migrate;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -11,18 +11,18 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Forge 1.18.2 (to 1.20.1) stairs could take their base block as a supplier, kept in the private field {@code stateSupplier} and read when first needed;
+ * Forge 1.18.2 to 1.20.1 stairs could take their base block as a supplier, kept in the private field {@code stateSupplier} and read when first needed;
  * mods built a stair on air and set that field by reflection ({@code ObfuscationReflectionHelper.setPrivateValue}) when the base block was not made yet.
  * 1.21.1 stairs keep the base in two final fields. Such a supplier is held here and written into them once the block registry has had its event (the
  * next register event), when the base block exists; until then the stair behaves as on air, as Forge's did before its first read.
  */
-public final class StairBases1182 {
-    private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/1.18.2");
+public final class StairBases1201 {
+    private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Forge1201");
     private static final List<Object[]> PENDING = new ArrayList<>();
 
-    private StairBases1182() {}
+    private StairBases1201() {}
 
-    /** {@code ObfuscationReflectionHelper.setPrivateValue(cls, instance, value, name)} of a 1.18.2 mod. */
+    /** {@code ObfuscationReflectionHelper.setPrivateValue(cls, instance, value, name)} of a translated mod (stage D row: 1.20.1 and older). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void setPrivateValue(Class cls, Object instance, Object value, String name) {
         if ("stateSupplier".equals(name) && instance instanceof StairBlock stair && value instanceof Supplier<?> supplier) {
