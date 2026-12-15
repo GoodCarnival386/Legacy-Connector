@@ -16,7 +16,14 @@ started on a server yet**: every number below is the offline link check.
 - its `minecraft` range contains a 1.16 version and no 1.17 or later one (`[1.16.5,1.17)`, `1.16.5`);
 - it has no range (or a wide one) and needs Forge 32 to 36, unless its classes use Mojang-named packages (1.17 and later);
 - nothing settles it and its classes use MCP class names that only 1.16 has (`net/minecraft/entity/player/PlayerEntity`, `net/minecraft/tileentity/TileEntity`, ...),
-  or the file sits in `mods/1.16.5/`.
+  or the file sits in `mods/1.16.5/`;
+- otherwise (Forge 28 to 31 with no range, an open range such as `[1.16.1,)`): its classes use MCP names at all (`net/minecraft/item/`,
+  `net/minecraft/entity/`, `com/mojang/blaze3d/matrix/`, ...) and no Mojang ones. A `mods.toml` jar with MCP names is 1.13 to 1.16, never the
+  1.20.1 it used to be assumed; 1.16.5 is the only one of those the layer hosts. An explicit 1.15 or older range stays refused.
+
+1.16 MCP has one class in a package Mojang's names also use, `net/minecraft/world/level/ColorResolver`: it is no evidence of a 1.17+ jar (Patchouli,
+Biomes O' Plenty and Structurize reference it and were taken for 1.18.2 jars). Jars of the Scala language provider (`modLoader="scorge"`: ProjectRed,
+and CB Multipart, which needs it) are not hosted: the layer has no Scorge.
 
 Forge 37 and later, or a range naming only other versions, is not 1.16, and neither is a jar whose classes reference Mojang-named (1.17+) packages.
 Only real references count (class entries and member descriptors in the constant pool): 1.16 mixins name their targets in strings, some in Mojang's
@@ -58,6 +65,8 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 | Rendering | `RenderSystem` fixed-function colour, texture, matrix (on the model-view stack) and lighting calls; `BufferBuilder.begin(int, VertexFormat)` with a shader picked by format; `ItemRenderer.renderStatic/getModel` with the level and seed 1.17 added; renderer registration (`ClientRegistry.bindTileEntityRenderer`, `RenderingRegistry.registerEntityRenderingHandler`) through vanilla's `BlockEntityRenderers`/`EntityRenderers`; item renderers given with `Item.Properties.setISTER` through `RegisterClientExtensionsEvent`; `new ItemStackTileEntityRenderer()` | `Render1165`, `ClientRegistry1165`, `RenderingRegistry1165`, `IRenderFactory1165`, `Isters1165`, `Client1165` |
 | Render types | a `CompositeState` a 1.16 mod builds gets a shader chosen by the vertex format it is created with (entity and block formats: the translucent shaders); the GL draw mode becomes `VertexFormat.Mode` (`RenderType.create`, `new RenderType(...)`, `mode()`); the removed alpha, shade-model, diffuse-lighting and fog shards stand in as shards that do nothing (1.17 moved them into shaders) | `RenderTypes1165`, `AlphaStateShard1165` and the three others, `mc-fields.tsv` |
 | Model parts | a part built in code (`new ModelRenderer(model, u, v)`, `addBox`, `texOffs`, `setTexSize`, `addChild`, `mirror`; `Model.texWidth/texHeight`) is a 1.21.1 `ModelPart` made with a mutable cube list and child map; the texture offset, size and mirror flag the next box uses are kept beside it | `Parts1165` |
+| Removed and reshaped API (batch 4) | `BlockEntityRenderDispatcher.instance`, `Minecraft.getItemInHandRenderer`, Forge 36's `GuiUtils.drawHoveringText` (the vanilla tooltip at the caller's pose), `MinecraftForgeClient.getRenderLayer` (null: not known) and `ForgeHooksClient.setRenderLayer`, `DeferredWorkQueue.runLater` (runs at once), `ForgeHooks.getBurnTime(stack)`, `CollisionContext.getEntity`, `DyeColor.getColorValue`, `RegistryAccess.createRegistry`, `ChunkMap.getPlayers` (a stream), `knockback(float, ...)`, `distSqr(x, y, z, useCenter)`, `DustParticleOptions(r, g, b, scale)`, the 1.16 slot packet (state id 0: the client's next click gets a full resync), `isOnGround`, `BlockState.getLightValue`, `menu.slots`, `MutableBlockPos.setX/Y/Z`, `Blocks.GRASS_PATH` | `Misc1165`, `Render1165`, `mc-calls.tsv`, `mc-fields.tsv`, `forge-call-rewrites.tsv` |
+| Renamed overrides (batch 4) | `getPickBlock` -> `getCloneItemStack`, `removedByPlayer` -> `onDestroyedByPlayer`, the durability bar (`showDurabilityBar`, `getDurabilityForDisplay`, `getRGBDurabilityForDisplay` -> `isBarVisible`, `getBarWidth`, `getBarColor`), `causeFallDamage(float, float)` (a fall damage source): a bridge per override, calls through helpers, super calls to Forge 36's default | `mc-bridges.tsv`, `Misc1165` |
 | Saved data | `WorldSavedData(String)`: the name is kept beside the object (`set(data)` stores under it); `computeIfAbsent(Supplier, String)` and `get(Supplier, String)` call the mod's own `load(CompoundTag)` through 1.21.1's `SavedData.Factory` | `Saved1165` |
 | Menus and slots | `AbstractContainerMenu.clicked` and `Slot.onTake` returned a stack until 1.17: calls get it from a helper, a mod's override answers the new void method (bridge), and a `super` call keeps the call and pushes the old value after it (`=ret:` rows) | `Misc1165`, `mc-bridges.tsv` |
 | Model loader | Forge 37 renamed `ModelLoader` to `ForgeModelBakery` | `forge-classes.tsv` |
@@ -98,6 +107,8 @@ survey indexes FML when the FML loader jar is among the targets (it used to coun
 | Second batch (renderers, capabilities, extension points, ISTER, small API breaks; FML now indexed) | 21 | 6 | **27 (7.7%)** |
 | Third batch (render types, saved data, menus, FML class moves, recognition by class references) | 42 | 13 | **55 (15.7%)** |
 | Model parts, generated Forge 36 -> 37 class table, stage A2 merged (block entity save and update packet, Forge 37 -> 38 moves, decorators, structures) | 45 | 16 | **61 of 349 (17.5%)** |
+| A2 tag rows merged | 46 | 18 | **64 of 349 (18.3%)** |
+| Batch 4 (removed and reshaped API, renamed overrides) and recognition of jars with lax metadata | 50 | 22 | **72 of 349 (20.6%)** |
 
 ## Testing
 

@@ -46,7 +46,10 @@ public final class Mc1165Jars {
      *   <li>a {@code minecraft} range that contains a 1.16 version and no 1.17 or later one ({@code [1.16.5,1.17)}, {@code 1.16.5});</li>
      *   <li>Forge 37 or later, or a range that names only other versions: not 1.16;</li>
      *   <li>Forge 32 to 36 (the Forge of 1.16.1 to 1.16.5) with no range or a wide one, unless the classes use Mojang-named packages (1.17 and later);</li>
-     *   <li>otherwise: classes that use MCP class names only 1.16 has ({@link #classEvidence}), or the file sitting in {@code mods/1.16.5/}.</li>
+     *   <li>otherwise: classes that use MCP class names only 1.16 has ({@link #classEvidence}), then classes that use MCP names at all and no
+     *       Mojang ones ({@link #mcpNames}: a {@code mods.toml} jar with MCP names is 1.13 to 1.16, never 1.17+; jars that declare Forge 28 to 31 or an
+     *       open range such as {@code [1.16.1,)} are hosted as 1.16.5, the only one of them the layer has), or the file sitting in
+     *       {@code mods/1.16.5/}.</li>
      * </ol>
      */
     static String evidence(ZipFile zip, Path path, String mc, int forgeMajor) throws IOException {
@@ -64,6 +67,8 @@ public final class Mc1165Jars {
         }
         String classes = classEvidence(zip);
         if (classes != null) return classes;
+        String mcp = mcpNames(zip);
+        if (mcp != null) return "classes use MCP names (" + mcp.replace('/', '.') + "...), so the jar was built for Minecraft 1.16 or earlier";
         if (wide && forgeMajor < 0 && inFolder(path) && mojangApi(zip) == null) return "the file is in mods/" + FOLDER + "/";
         return null;
     }
@@ -106,9 +111,43 @@ public final class Mc1165Jars {
         for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
             String refs = ClassRefs.of(zip, en.nextElement());
             if (refs == null) continue;
-            for (String p : MOJANG_PACKAGES) if (refs.contains(p)) return p;
+            String p = mojangIn(refs);
+            if (p != null) return p;
         }
         return null;
+    }
+
+    /** MCP classes that sit in a package that also exists under Mojang's names: no evidence of a 1.17+ jar. */
+    private static final java.util.Set<String> MCP_IN_MOJANG_PACKAGES = java.util.Set.of("net/minecraft/world/level/ColorResolver");
+
+    /** The first Mojang-named (1.17+) package of a class's references ({@link ClassRefs}), or null. */
+    static String mojangIn(String refs) {
+        for (String p : MOJANG_PACKAGES) {
+            for (int at = refs.indexOf(p); at >= 0; at = refs.indexOf(p, at + 1)) {
+                int end = at + p.length();
+                while (end < refs.length() && (Character.isJavaIdentifierPart(refs.charAt(end)) || refs.charAt(end) == '/')) end++;
+                if (!MCP_IN_MOJANG_PACKAGES.contains(refs.substring(at, end))) return p;
+            }
+        }
+        return null;
+    }
+
+    /** MCP-only packages (1.13 to 1.16 Forge names; Mojang's names put these classes elsewhere). */
+    static final String[] MCP_PACKAGES = {
+            "net/minecraft/entity/", "net/minecraft/item/", "net/minecraft/block/", "net/minecraft/tileentity/", "net/minecraft/util/math/",
+            "net/minecraft/util/text/", "net/minecraft/inventory/container/", "net/minecraft/world/World\n", "net/minecraft/world/World;", "net/minecraft/world/IWorld",
+            "com/mojang/blaze3d/matrix/"};
+
+    /** The first MCP-only package the jar's classes reference, or null (also when any class references a Mojang-named package). */
+    static String mcpNames(ZipFile zip) throws IOException {
+        String found = null;
+        for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
+            String refs = ClassRefs.of(zip, en.nextElement());
+            if (refs == null) continue;
+            if (mojangIn(refs) != null) return null;
+            if (found == null) for (String p : MCP_PACKAGES) if (refs.contains(p)) { found = p; break; }
+        }
+        return found;
     }
 
     /** Report text naming the first 1.16-only MCP class the jar's classes use, or null (also when a class references a Mojang-named package; see {@link #mojangApi}). */
@@ -117,7 +156,7 @@ public final class Mc1165Jars {
         for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
             String refs = ClassRefs.of(zip, en.nextElement());
             if (refs == null) continue;
-            for (String p : MOJANG_PACKAGES) if (refs.contains(p)) return null;
+            if (mojangIn(refs) != null) return null;
             if (found == null) {
                 for (String marker : MCP_116) {
                     if (refs.contains(marker)) {

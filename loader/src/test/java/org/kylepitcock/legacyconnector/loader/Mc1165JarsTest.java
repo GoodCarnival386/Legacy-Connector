@@ -122,6 +122,27 @@ class Mc1165JarsTest {
     }
 
     @Test
+    void mcpNamesWithLaxMetadataAre1165() throws IOException {
+        // Forge 28 and no minecraft range (a 1.16 jar that never raised its bounds): MCP names say 1.16 or earlier, never the assumed 1.20.1
+        assertEquals(LegacyVersion.V1_16_5, inspect(jar("lax.jar", toml("[28,)", null, null), "net/minecraft/entity/player/PlayerEntity")).sourceVersion);
+        // an open range that also contains later versions
+        assertEquals(LegacyVersion.V1_16_5, inspect(jar("open.jar", toml("[31,)", "[31,)", "[1.16.1,)"), "net/minecraft/item/ItemStack")).sourceVersion);
+        // an explicit 1.15 range stays refused
+        assertNotEquals(LegacyVersion.V1_16_5, sourceOf(inspect(jar("old.jar", toml("[31,)", "[31,)", "[1.15.2]"), "net/minecraft/item/ItemStack"))));
+    }
+
+    @Test
+    void colorResolverIsNoMojangName() {
+        // 1.16 MCP has net/minecraft/world/level/ColorResolver: the one MCP class in a Mojang-named package
+        assertEquals(null, Mc1165Jars.mojangIn("net/minecraft/world/level/ColorResolver\n(Lnet/minecraft/world/level/ColorResolver;)I\n"));
+        assertEquals("net/minecraft/world/level/", Mc1165Jars.mojangIn("net/minecraft/world/level/ColorResolver\nnet/minecraft/world/level/Level\n"));
+    }
+
+    private static LegacyVersion sourceOf(LegacyJar jar) {
+        return jar == null ? null : jar.sourceVersion;
+    }
+
+    @Test
     void switchOff() throws IOException {
         System.setProperty(LoaderFlags.MC1165.property(), "false");
         try {
