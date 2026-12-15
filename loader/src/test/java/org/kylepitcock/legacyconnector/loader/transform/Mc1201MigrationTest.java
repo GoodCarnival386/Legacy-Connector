@@ -2287,6 +2287,26 @@ class Mc1201MigrationTest implements Opcodes {
         for (var in : m.instructions) assertFalse(in instanceof FieldInsnNode f && f.name.equals("renderChunksInFrustum"), "field access left");
     }
 
+    /** Forge's three-argument RecipeSerializer.fromJson(id, json, context) goes to the recipe helper with the context (1.21.1 has no such method). */
+    @Test
+    void recipeSerializerFromJsonWithContextGoesToTheRecipeHelper() {
+        String serializer = "net/minecraft/world/item/crafting/RecipeSerializer";
+        String desc = "(Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonObject;Lnet/neoforged/neoforge/common/conditions/ICondition$IContext;)Lnet/minecraft/world/item/crafting/Recipe;";
+        ClassNode c = cls("test/Reader", "java/lang/Object");
+        MethodNode m = method(c, ACC_PUBLIC, "read", "(L" + serializer + ";)V");
+        m.instructions.add(new VarInsnNode(ALOAD, 1));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKEINTERFACE, serializer, "fromJson", desc, true));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(RETURN));
+        apply(c);
+        MethodInsnNode call = find(m, MIGRATE + "RecipeCompat", "fromJson");
+        assertNotNull(call);
+        assertEquals("(L" + serializer + ";" + desc.substring(1), call.desc);
+    }
+
     /** A codec subclass's DFU 6 super(name, codec) keeps its super call and gets the lenient flag (true: DFU 6 answered empty for an invalid value), as does a plain new. */
     @Test
     void optionalFieldCodecSuperConstructorGetsTheLenientFlag() {

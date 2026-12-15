@@ -324,6 +324,7 @@ net/minecraft/world/level/saveddata/maps/MapItemSavedData	addDecoration	(Lorg/ky
 net/minecraft/world/item/BucketItem	getFluid	()Lnet/minecraft/world/level/material/Fluid;	MiscCompat	bucketFluid	-
 net/minecraft/world/effect/MobEffectInstance	save	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;	MiscCompat	saveEffect	-
 net/minecraft/world/item/crafting/RecipeSerializer	fromJson	(Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonObject;)Lnet/minecraft/world/item/crafting/Recipe;	RecipeCompat	fromJson	-
+net/minecraft/world/item/crafting/RecipeSerializer	fromJson	(Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonObject;Lnet/neoforged/neoforge/common/conditions/ICondition$IContext;)Lnet/minecraft/world/item/crafting/Recipe;	RecipeCompat	fromJson	-
 net/minecraft/world/item/crafting/RecipeSerializer	fromNetwork	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/network/FriendlyByteBuf;)Lnet/minecraft/world/item/crafting/Recipe;	RecipeCompat	fromNetwork	-
 net/minecraft/world/item/crafting/RecipeSerializer	toNetwork	(Lnet/minecraft/network/FriendlyByteBuf;Lnet/minecraft/world/item/crafting/Recipe;)V	RecipeCompat	toNetwork	-
 # --- advancement triggers and predicates
