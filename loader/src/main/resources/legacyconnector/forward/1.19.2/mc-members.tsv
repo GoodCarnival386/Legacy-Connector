@@ -125,3 +125,4 @@ net/minecraft/world/level/dimension/LevelStem	typeHolder	()Lnet/minecraft/core/H
 net/minecraft/world/level/lighting/DynamicGraphMinFixedPoint$1	val$minQueueSize	:I	val$minMapSize	gen
 net/minecraft/world/level/pathfinder/FlyNodeEvaluator	getNode	(III)Lnet/minecraft/world/level/pathfinder/Node;	findAcceptedNode	gen
 net/minecraft/world/level/pathfinder/SwimNodeEvaluator	getNode	(III)Lnet/minecraft/world/level/pathfinder/Node;	findAcceptedNode	gen
+net/minecraft/server/packs/PackResources	getName	()Ljava/lang/String;	packId	hand
