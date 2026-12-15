@@ -184,4 +184,22 @@ class Datagen1201Test implements Opcodes {
         assertEquals("net/neoforged/neoforge/common/loot/LootModifier", modifier.superName);
         assertEquals("java/lang/Object", provider.superName);
     }
+
+    @Test
+    void aShellKeepsTheJarsOwnShellInterfaces() {
+        // Registrate: interface RegistrateProvider extends DataProvider; class RegistrateItemModelProvider extends ItemModelProvider implements RegistrateProvider
+        ClassNode api = cls("r/RegistrateProvider", "java/lang/Object");
+        api.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        api.interfaces.add("net/minecraft/data/DataProvider");
+        method(api, ACC_PUBLIC | ACC_ABSTRACT, "getSide", "()Ljava/lang/Object;", null, null).instructions.clear();
+        ClassNode provider = cls("r/RegistrateItemModelProvider", "net/neoforged/neoforge/client/model/generators/ItemModelProvider");
+        provider.interfaces.add("r/RegistrateProvider");
+        provider.interfaces.add("net/minecraft/data/DataProvider");
+
+        Datagen1201.apply(List.of(api, provider));
+
+        assertEquals(List.of("r/RegistrateProvider"), provider.interfaces); // a lambda typed as the interface still accepts the shell
+        assertTrue(api.interfaces.isEmpty());
+        assertTrue(api.methods.isEmpty(), "the shell interface has nothing left to implement");
+    }
 }
