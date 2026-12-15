@@ -510,6 +510,43 @@ class Mixin1201Test implements Opcodes {
      * 1.21.1 still has. Mixin rejects an accessor interface holding a plain static method ("is invalid"), so the register invoker calls the method
      * directly, the interface leaves the config and both call sites go to their targets.
      */
+    /** ATM7 run 88: an instance @Accessor of a field 1.21.1 still has with the same descriptor but other elements (FallbackResourceManager.fallbacks) reads through its $get$ row. */
+    @Test
+    void instanceAccessorOfARetypedListFieldReadsThroughItsRow() {
+        String target = "net/minecraft/server/packs/resources/FallbackResourceManager";
+        ClassNode n = mixin("m/mixin/NamespaceAccess", target);
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode get = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "m_getFallbacks", "()Ljava/util/List;", null, null);
+        AnnotationNode acc = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+        acc.values = new ArrayList<>(List.of("value", "fallbacks"));
+        get.invisibleAnnotations = new ArrayList<>(List.of(acc));
+        n.methods.add(get);
+        ClassNode user = new ClassNode();
+        user.version = V17;
+        user.name = "m/Packs";
+        user.superName = "java/lang/Object";
+        MethodNode use = new MethodNode(ACC_PUBLIC | ACC_STATIC, "packs", "(Ljava/lang/Object;)Ljava/util/List;", null, null);
+        use.visitVarInsn(ALOAD, 0);
+        use.visitTypeInsn(CHECKCAST, "m/mixin/NamespaceAccess");
+        use.visitMethodInsn(INVOKEINTERFACE, "m/mixin/NamespaceAccess", "m_getFallbacks", "()Ljava/util/List;", true);
+        use.visitInsn(ARETURN);
+        use.visitMaxs(1, 1);
+        user.methods.add(use);
+
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.18.2"), st);
+        Mixin1201.redirectStandIns(List.of(n, user), st);
+
+        assertTrue(get.invisibleAnnotations.isEmpty(), "the accessor leaves Mixin");
+        MethodNode bridge = user.methods.stream().filter(x -> x.name.startsWith("lc$invoker$")).findFirst().orElseThrow();
+        boolean helper = false;
+        for (var in : bridge.instructions) {
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.getOpcode() == INVOKESTATIC
+                    && mi.owner.equals("org/kylepitcock/legacyconnector/v1_19_2/migrate/PackResources1192") && mi.name.equals("fallbacks")) helper = true;
+        }
+        assertTrue(helper, "the bridge calls the row's helper");
+    }
+
     /** ATM7 run 82: an instance @Accessor of a trade field 1.20.5 folded into an ItemCost (EmeraldForItems.item) calls the $get$ row's helper. */
     @Test
     void instanceAccessorOfAFieldWithAGetRowCallsItsHelper() {
