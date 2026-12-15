@@ -16,6 +16,14 @@ public final class Early1201 {
 
     /** {@code Holder.value()} of a holder, reached reflectively (no game class is named here); any other value unchanged. */
     private static Object holderValue(Object value) {
+        // Forge 1.18.2's IRegistryDelegate (a mod's own delegate object; the layer's RegistryDelegate1182 is a Supplier): the entry it stands for
+        if (value instanceof java.util.function.Supplier<?> delegate) {
+            try {
+                return delegate.get();
+            } catch (RuntimeException e) {
+                return value;
+            }
+        }
         for (Class<?> c = value.getClass(); c != null; c = c.getSuperclass()) {
             for (Class<?> i : c.getInterfaces()) {
                 if (!i.getName().equals("net.minecraft.core.Holder")) continue;
@@ -66,6 +74,8 @@ public final class Early1201 {
         if (value != null && field.getName().equals("fluid") && field.getDeclaringClass().getName().equals(FLUID_STACK)
                 && field.getType().getName().equals(FLUID) && !field.getType().isInstance(value)) {
             value = holderValue(value);
+            // a delegate whose entry is not set yet: the stack keeps the fluid it has
+            if (value == null || !field.getType().isInstance(value)) return;
         }
         field.set(target, value);
     }
