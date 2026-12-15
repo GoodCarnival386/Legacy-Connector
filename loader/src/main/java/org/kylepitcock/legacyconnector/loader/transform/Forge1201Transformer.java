@@ -1508,7 +1508,9 @@ public final class Forge1201Transformer {
                 try {
                     ClassWriter writer = hierarchy.frameWriter();
                     node.accept(soft == null ? writer : soft.writeView(node, writer));
-                    bytes = writer.toByteArray();
+                    // computed frames keep dead locals with merged types (a dead ClientLevel/ServerLevel pattern variable typed Level): the verifier then
+                    // loads ClientLevel on a dedicated server. Dead locals become TOP, as in javac's frames
+                    bytes = DeadLocalFrames.clean(writer.toByteArray());
                 } catch (RuntimeException ex) {
                     result.notes.add("Frames of " + node.name + " could not be recomputed (" + ex + "); the class keeps the old ones and may fail to verify");
                     ClassWriter writer = new ClassWriter(0);
