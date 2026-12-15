@@ -35,7 +35,10 @@ public final class LegacySmithingSerializer1192 implements RecipeSerializer<Smit
     private LegacySmithingSerializer1192() {
     }
 
-    /** Registers the serializer as {@code minecraft:smithing} (only when in-place Forge mods are hosted). */
+    /**
+     * Registers the serializer as {@code minecraft:smithing} while the in-place Forge pipeline is on ({@code experimental.forge1201}, on by default). Not keyed
+     * by the mods found: the recipe serializer registry is synced, and a client with a client-only legacy mod would otherwise hold an entry the server lacks.
+     */
     public static void register(IEventBus modBus) {
         modBus.addListener((RegisterEvent e) -> e.register(Registries.RECIPE_SERIALIZER, helper -> helper.register(ID, INSTANCE)));
     }
