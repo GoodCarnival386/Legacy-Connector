@@ -19,6 +19,8 @@ public final class Buses1182 {
 
     private Buses1182() {}
 
+    private static final java.util.Set<String> STACKED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     /** {@code event} makes a fresh event per mod (a handler may cancel or fill it). */
     public static void postEach(Collection<String> modIds, Supplier<? extends Event> event, String what) {
         ModLoadingContext context = ModLoadingContext.get();
@@ -27,6 +29,9 @@ public final class Buses1182 {
             for (String id : modIds) {
                 ModContainer c = ModList.get().getModContainerById(id).orElse(null);
                 if (c == null || c.getEventBus() == null) continue;
+                // what a handler built before it failed (contained here or by the load guard) never registers: orphans, left out at the freeze
+                java.util.List<Object> outer = org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.begin();
+                boolean failed = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.failed().containsKey(id);
                 try {
                     context.setActiveContainer(c);
                     c.getEventBus().post(event.get());
@@ -35,8 +40,14 @@ public final class Buses1182 {
                 } catch (RuntimeException | Error ex) {
                     // also plain errors (a mod's mixin accessor whose target is gone: IllegalClassLoadError; a registry assertion): one mod's
                     // handler must not stop the others'
-                    LOG.warn("{} failed in its {} handler: {}", id, what, ex.toString());
+                    failed = true;
+                    // the stack once per mod (a mod fails in every registry's event the same way): which of its classes or which layer call broke
+                    if (STACKED.add(id)) LOG.warn("{} failed in its {} handler", id, what, ex);
+                    else LOG.warn("{} failed in its {} handler: {}", id, what, ex.toString());
                     org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.recordContained(id, what, ex);
+                } finally {
+                    failed |= org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.failed().containsKey(id);
+                    org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.end(outer, failed);
                 }
             }
         } finally {

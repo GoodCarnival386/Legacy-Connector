@@ -2,6 +2,9 @@
 # (the stand-ins of org/kylepitcock/legacyconnector/v1_18_2/migrate included); helpers live in that package.
 # owner TAB name TAB descriptor TAB helper class TAB helper method [TAB helper descriptor]
 
+# biome sources: 1.19 took the seed out of the end's source (BiomePresets1192 of stage C makes it)
+net/minecraft/world/level/biome/TheEndBiomeSource	<init>	(Lnet/minecraft/core/Registry;J)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/BiomePresets1192	theEnd	(Lnet/minecraft/core/Registry;J)Lnet/minecraft/world/level/biome/TheEndBiomeSource;
+
 # chat: Component.getContents() answered the literal text; sendMessage(Component, UUID) became sendSystemMessage(Component)
 net/minecraft/network/chat/Component	getContents	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Chat1182	contents	(Lnet/minecraft/network/chat/Component;)Ljava/lang/String;
 net/minecraft/commands/CommandSource	sendMessage	(Lnet/minecraft/network/chat/Component;Ljava/util/UUID;)V	=pop	sendSystemMessage	(Lnet/minecraft/network/chat/Component;)V
@@ -109,3 +112,8 @@ net/minecraft/world/level/levelgen/carver/CanyonCarverConfiguration	<init>	(FLne
 net/minecraft/world/entity/ai/village/poi/PoiType	<init>	(Ljava/lang/String;Ljava/util/Set;II)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	poiType	-
 net/minecraft/world/entity/npc/VillagerProfession	<init>	(Ljava/lang/String;Lnet/minecraft/world/entity/ai/village/poi/PoiType;Lcom/google/common/collect/ImmutableSet;Lcom/google/common/collect/ImmutableSet;Lnet/minecraft/sounds/SoundEvent;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	villagerProfession	-
 net/minecraft/world/entity/ai/village/poi/PoiType	registerBlockStates	(Lnet/minecraft/world/entity/ai/village/poi/PoiType;)Lnet/minecraft/world/entity/ai/village/poi/PoiType;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	registerBlockStates
+# Forge 1.18.2 CraftingHelper forms without the array flag / the condition context (Misc1182)
+legacyconnector/v1_20_1/net/minecraftforge/common/crafting/CraftingHelper	getIngredient	(Lcom/google/gson/JsonElement;)Lnet/minecraft/world/item/crafting/Ingredient;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	getIngredient	-
+legacyconnector/v1_20_1/net/minecraftforge/common/crafting/CraftingHelper	processConditions	(Lcom/google/gson/JsonObject;Ljava/lang/String;)Z	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	processConditions	-
+# Forge 1.18.2's public RegistryObject.updateReference(IForgeRegistry) (Registrate, CoFH): a DeferredHolder binds when read (Misc1182)
+net/neoforged/neoforge/registries/DeferredHolder	updateReference	(Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	updateReference	-

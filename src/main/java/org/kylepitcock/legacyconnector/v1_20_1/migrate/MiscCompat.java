@@ -787,6 +787,14 @@ public final class MiscCompat {
         return builder.build().fixer();
     }
 
+    /**
+     * {@code DataFixerBuilder.buildOptimized(Executor)} (Datafixer Upper 5, Minecraft 1.19.2 and older): 8 builds a result and optimises only the type
+     * references named. The fixer works unoptimised (its rules are built on first use), so it is returned as built.
+     */
+    public static com.mojang.datafixers.DataFixer buildOptimized(com.mojang.datafixers.DataFixerBuilder builder, java.util.concurrent.Executor executor) {
+        return builder.build().fixer();
+    }
+
     /** Minecraft 1.20.1's data version. */
     static final int DATA_VERSION_1201 = 3465;
 
@@ -1063,7 +1071,11 @@ public final class MiscCompat {
         // ModList does not exist yet when a mod registers from Minecraft's bootstrap (a mixin into Bootstrap.bootStrap): no active mod then
         net.neoforged.fml.ModContainer active = net.neoforged.fml.ModList.get() == null ? null : legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get());
         if (active != null && legacyconnector.v1_20_1.ForgeApi1201.isolated(active)) return trigger;   // its own class: the native one may be another type
-        return (net.minecraft.advancements.CriterionTrigger) registerLate(registry, ResourceLocation.parse(name), trigger);
+        ResourceLocation id = ResourceLocation.parse(name);
+        // a replacement of a vanilla trigger (Forge allowed it after removing the vanilla one from CRITERIA): the vanilla trigger stays, as for every
+        // registry override (ForgeApi1201.vanillaOverride); the mod's trigger is returned unregistered
+        if (legacyconnector.v1_20_1.ForgeApi1201.vanillaOverride(registry, id, trigger)) return trigger;
+        return (net.minecraft.advancements.CriterionTrigger) registerLate(registry, id, trigger);
     }
 
     /**
@@ -1086,6 +1098,21 @@ public final class MiscCompat {
      * over it; {@code put} registers late (the registry may be frozen), the rest reads the registry.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
+    /** {@code CriteriaTriggers.INVENTORY_CHANGED = trigger} (a mod replacing the vanilla trigger): the vanilla trigger stays, see {@link #registerTrigger}. */
+    public static void keepInventoryChangedTrigger(net.minecraft.advancements.critereon.InventoryChangeTrigger trigger) {
+        keptVanillaTrigger("inventory_changed", trigger);
+    }
+
+    /** {@code CriteriaTriggers.ENCHANTED_ITEM = trigger}: as {@link #keepInventoryChangedTrigger}. */
+    public static void keepEnchantedItemTrigger(net.minecraft.advancements.critereon.EnchantedItemTrigger trigger) {
+        keptVanillaTrigger("enchanted_item", trigger);
+    }
+
+    private static void keptVanillaTrigger(String name, Object trigger) {
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn("A mod replaces the vanilla advancement trigger minecraft:{} with {}; NeoForge has no registry overrides, the vanilla trigger stays",
+                name, trigger == null ? null : trigger.getClass().getName());
+    }
+
     public static java.util.Map<ResourceLocation, net.minecraft.advancements.CriterionTrigger<?>> criteriaTriggerMap() {
         net.minecraft.core.Registry<net.minecraft.advancements.CriterionTrigger<?>> registry = BuiltInRegistries.TRIGGER_TYPES;
         return new java.util.AbstractMap<>() {
@@ -1096,6 +1123,10 @@ public final class MiscCompat {
             }
             @Override public net.minecraft.advancements.CriterionTrigger<?> get(Object key) {
                 return key instanceof ResourceLocation id ? registry.get(id) : null;
+            }
+            /** Removing a trigger (to replace a vanilla one): registries keep their entries, so the trigger stays; the replacement is refused later. */
+            @Override public net.minecraft.advancements.CriterionTrigger<?> remove(Object key) {
+                return get(key);
             }
             @Override public boolean containsKey(Object key) {
                 return key instanceof ResourceLocation id && registry.containsKey(id);

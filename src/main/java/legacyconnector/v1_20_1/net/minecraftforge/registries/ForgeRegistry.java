@@ -152,9 +152,19 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
 
     @SuppressWarnings("unchecked")
     public void register(ResourceLocation k, V value) {
+        // a side-by-side copy registering in its installed native build's namespace: the native build registers its own entry (it may come later)
+        if (org.kylepitcock.legacyconnector.v1_20_1.SideBySideRegistry1201.leaveOut(k)) return;
         // a plain Codec for a registry whose entries are MapCodecs now (global loot modifier serializers registered through the forge registry handle)
         value = (V) legacyconnector.v1_20_1.ForgeApi1201.legacyCodecValue(mcc$key(), value);
-        if (mcc$registry() instanceof WritableRegistry<V> w) {
+        Registry<V> registry;
+        try {
+            registry = mcc$registry();
+        } catch (IllegalStateException noWorld) {
+            // a registry Forge 1.19.2 and older let mods fill in code (ForgeRegistries.BIOMES) and 1.21.1 reads from data: the entry becomes a data file
+            if (org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.registerData(mcc$key(), k, value)) return;
+            throw noWorld;
+        }
+        if (registry instanceof WritableRegistry<V> w) {
             // Forge's registry ignores the same object registered twice under one name (a mod registers the menu types its add-ons build, the add-on does too)
             if (w.containsKey(k) && w.get(k) == value) return;
             // a Forge override of a vanilla entry: NeoForge has none, the vanilla entry stays

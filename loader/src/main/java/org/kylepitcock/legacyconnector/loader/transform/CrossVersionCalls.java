@@ -42,6 +42,11 @@ import org.objectweb.asm.tree.analysis.BasicValue;
  * <li>a constructor's call of such a parent's constructor converts its arguments in place.</li>
  * </ul>
  * Calls whose descriptors hold no game types link as they are and are not touched.
+ *
+ * <p>The caller may also be a native 1.21.1 mod ({@link #applyNative}, see {@link NativeCrossCalls}): a mod written for the 1.21.1 release of a library
+ * whose names stayed the same, given the library's hosted 1.12.2 or 1.7.10 jar. Its game types are the plain modern classes
+ * ({@code net/minecraft/world/level/Level}), mapped to the other version's by {@link #MODERN_TO_LEGACY} (the pairs the runtime's
+ * {@code CrossVersion} registrations convert).
  */
 public final class CrossVersionCalls {
     static final String CALLS = "org/kylepitcock/legacyconnector/core/crossversion/CrossCalls";
@@ -69,6 +74,53 @@ public final class CrossVersionCalls {
             "net/minecraft/tileentity/TileEntity", "net/minecraft/world/level/block/entity/BlockEntity",
             "net/minecraftforge/fluids/FluidStack", "net/neoforged/neoforge/fluids/FluidStack");
 
+    /**
+     * For a native caller: each family's class for a modern game type, as its jars name it (the counterparts the runtime's {@code CrossVersion1122} and
+     * {@code CrossVersion1710} registrations convert). A type with no counterpart in a family is not converted there.
+     */
+    private static final Map<LegacyVersion, Map<String, String>> MODERN_TO_LEGACY = Map.of(
+            LegacyVersion.V1_12_2, Map.ofEntries(
+                    Map.entry("net/minecraft/world/item/ItemStack", "net/minecraft/item/ItemStack"),
+                    Map.entry("net/minecraft/world/item/Item", "net/minecraft/item/Item"),
+                    Map.entry("net/minecraft/world/level/block/Block", "net/minecraft/block/Block"),
+                    Map.entry("net/minecraft/world/level/block/state/BlockState", "net/minecraft/block/state/IBlockState"),
+                    Map.entry("net/minecraft/world/level/Level", "net/minecraft/world/World"),
+                    Map.entry("net/minecraft/world/entity/Entity", "net/minecraft/entity/Entity"),
+                    Map.entry("net/minecraft/world/entity/player/Player", "net/minecraft/entity/player/EntityPlayer"),
+                    Map.entry("net/minecraft/nbt/CompoundTag", "net/minecraft/nbt/NBTTagCompound"),
+                    Map.entry("net/neoforged/neoforge/fluids/FluidStack", "net/minecraftforge/fluids/FluidStack"),
+                    Map.entry("net/minecraft/world/level/block/entity/BlockEntity", "net/minecraft/tileentity/TileEntity"),
+                    Map.entry("net/minecraft/core/BlockPos", "net/minecraft/util/math/BlockPos"),
+                    Map.entry("net/minecraft/world/phys/Vec3", "net/minecraft/util/math/Vec3d"),
+                    Map.entry("net/minecraft/world/phys/AABB", "net/minecraft/util/math/AxisAlignedBB"),
+                    Map.entry("net/minecraft/core/Direction", "net/minecraft/util/EnumFacing"),
+                    Map.entry("net/minecraft/world/InteractionHand", "net/minecraft/util/EnumHand"),
+                    Map.entry("net/minecraft/resources/ResourceLocation", "net/minecraft/util/ResourceLocation"),
+                    Map.entry("net/minecraft/world/effect/MobEffectInstance", "net/minecraft/potion/PotionEffect"),
+                    Map.entry("net/minecraft/world/phys/HitResult", "net/minecraft/util/math/RayTraceResult")),
+            LegacyVersion.V1_7_10, Map.ofEntries(
+                    Map.entry("net/minecraft/world/item/ItemStack", "net/minecraft/item/ItemStack"),
+                    Map.entry("net/minecraft/world/item/Item", "net/minecraft/item/Item"),
+                    Map.entry("net/minecraft/world/level/block/Block", "net/minecraft/block/Block"),
+                    Map.entry("net/minecraft/world/level/Level", "net/minecraft/world/World"),
+                    Map.entry("net/minecraft/world/entity/Entity", "net/minecraft/entity/Entity"),
+                    Map.entry("net/minecraft/world/entity/player/Player", "net/minecraft/entity/player/EntityPlayer"),
+                    Map.entry("net/minecraft/nbt/CompoundTag", "net/minecraft/nbt/NBTTagCompound"),
+                    Map.entry("net/neoforged/neoforge/fluids/FluidStack", "net/minecraftforge/fluids/FluidStack"),
+                    Map.entry("net/minecraft/world/level/block/entity/BlockEntity", "net/minecraft/tileentity/TileEntity"),
+                    Map.entry("net/minecraft/core/BlockPos", "net/minecraft/util/ChunkCoordinates"),
+                    Map.entry("net/minecraft/world/phys/Vec3", "net/minecraft/util/Vec3"),
+                    Map.entry("net/minecraft/world/phys/AABB", "net/minecraft/util/AxisAlignedBB"),
+                    Map.entry("net/minecraft/core/Direction", "net/minecraftforge/common/util/ForgeDirection"),
+                    Map.entry("net/minecraft/resources/ResourceLocation", "net/minecraft/util/ResourceLocation"),
+                    Map.entry("net/minecraft/world/effect/MobEffectInstance", "net/minecraft/potion/PotionEffect"),
+                    Map.entry("net/minecraft/world/phys/HitResult", "net/minecraft/util/MovingObjectPosition")));
+    /** A native caller's game types: every modern class above, as a descriptor ({@code Lnet/minecraft/world/level/Level;}). */
+    private static final String[] MODERN_OWN = MODERN_TO_LEGACY.values().stream().flatMap(m -> m.keySet().stream()).distinct().sorted()
+            .map(c -> "L" + c + ";").toArray(String[]::new);
+    private static final List<String> VIEWED_MODERN = List.of("net/minecraft/world/item/Item", "net/minecraft/world/level/block/Block",
+            "net/minecraft/world/level/block/entity/BlockEntity", "net/minecraft/world/entity/Entity");
+
     /** What one class's rewrite did. */
     public record Result(int calls, int bridges, int superConstructors, int skipped, int checks) {
         public boolean changed() {
@@ -82,6 +134,10 @@ public final class CrossVersionCalls {
     private final Hierarchy hierarchy;
     private final ShimIndex shim;
     private final String[] own;
+    /** The caller is a native 1.21.1 class (or one translated in place): its game types are the modern ones, {@link #MODERN_TO_LEGACY}. */
+    private final boolean modern;
+    /** The family whose names {@link #plain} gives a native caller's descriptor in (the other version's parents being bridged). */
+    private LegacyVersion plainFamily;
     private final Map<String, LegacyVersion> ancestorFamilies = new HashMap<>();
     private final List<MethodNode> helpers = new ArrayList<>();
     private final CrossVersionFit.Classes foreign;
@@ -102,7 +158,8 @@ public final class CrossVersionCalls {
         this.owners = owners;
         this.hierarchy = hierarchy;
         this.shim = shim;
-        this.own = new String[] {"L" + version.linkPrefix(), "L" + version.shimPrefix(), "L" + version.synthPrefix()};
+        this.modern = version == LegacyVersion.V1_20_1;
+        this.own = modern ? MODERN_OWN : new String[] {"L" + version.linkPrefix(), "L" + version.shimPrefix(), "L" + version.synthPrefix()};
     }
 
     /**
@@ -113,6 +170,20 @@ public final class CrossVersionCalls {
             java.util.function.BiFunction<LegacyVersion, String, String> linkDesc) {
         if (fit.owners().isEmpty() || version == LegacyVersion.V1_20_1) return new Result(0, 0, 0, 0, 0);
         CrossVersionCalls c = new CrossVersionCalls(node, version, fit, hierarchy, shim, linkDesc);
+        c.run();
+        return new Result(c.calls, c.bridges, c.superConstructors, c.skipped, c.checks);
+    }
+
+    /**
+     * The same rewrite for a class of a native 1.21.1 mod (or of a jar translated in place to 1.21.1) that calls, extends or implements classes only a
+     * hosted 1.12.2 or 1.7.10 jar holds: its modern game types are converted to that version's at each call and in each bridge.
+     *
+     * @param fit the hosted families' classes ({@link CrossVersionFit#forNative})
+     */
+    public static Result applyNative(ClassNode node, CrossVersionFit.Result fit, Hierarchy hierarchy, ShimIndex shim,
+            java.util.function.BiFunction<LegacyVersion, String, String> linkDesc) {
+        if (fit.owners().isEmpty()) return new Result(0, 0, 0, 0, 0);
+        CrossVersionCalls c = new CrossVersionCalls(node, LegacyVersion.V1_20_1, fit, hierarchy, shim, linkDesc);
         c.run();
         return new Result(c.calls, c.bridges, c.superConstructors, c.skipped, c.checks);
     }
@@ -457,6 +528,10 @@ public final class CrossVersionCalls {
     }
 
     private boolean viewed(String cls) {
+        if (modern) {
+            for (String v : VIEWED_MODERN) if (cls.equals(v) || hierarchy.isSubclassOf(cls, v)) return true;
+            return false;
+        }
         if (!ownTypes("L" + cls)) return false;
         for (String v : VIEWED) if (cls.equals(version.linkPrefix() + v) || hierarchy.isSubclassOf(cls, version.linkPrefix() + v)) return true;
         return false;
@@ -719,6 +794,7 @@ public final class CrossVersionCalls {
      */
     private void addShapeBridges(List<MethodNode> original, Set<String> declared, LegacyVersion fam) {
         if (classVersion() < Opcodes.V1_7 || (node.access & Opcodes.ACC_INTERFACE) != 0) return;
+        plainFamily = fam;
         List<ClassNode> parents = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         collectForeign(node.superName, parents, seen);
@@ -783,6 +859,11 @@ public final class CrossVersionCalls {
 
     /** A descriptor with this version's link prefixes taken off, as a jar holds it. */
     private String plain(String desc) {
+        if (modern) {
+            Map<String, String> names = plainFamily == null ? Map.of() : MODERN_TO_LEGACY.getOrDefault(plainFamily, Map.of());
+            for (var e : names.entrySet()) desc = desc.replace("L" + e.getKey() + ";", "L" + e.getValue() + ";");
+            return desc;
+        }
         for (String p : own) desc = desc.replace(p, "L");
         return desc;
     }
@@ -889,6 +970,10 @@ public final class CrossVersionCalls {
 
     /** The class at the same place in {@code fam}'s shim (or its modern equivalent for 1.20.1), or null. */
     private String counterpart(String internal, LegacyVersion fam) {
+        if (modern) {
+            String legacy = MODERN_TO_LEGACY.getOrDefault(fam.family(), Map.of()).get(internal);
+            return legacy != null && shim.contains(fam.linkPrefix() + legacy) ? fam.linkPrefix() + legacy : null;
+        }
         String rel = null;
         for (String p : new String[] {version.linkPrefix(), version.shimPrefix()}) {
             if (internal.startsWith(p)) {

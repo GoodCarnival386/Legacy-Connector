@@ -84,6 +84,7 @@ net/minecraftforge/event/RegistryEvent$MissingMappings$Mapping	org/kylepitcock/l
 net/minecraftforge/event/RegistryEvent$MissingMappings$Action	org/kylepitcock/legacyconnector/v1_18_2/migrate/MissingMappings1182$Action	hand
 net/minecraftforge/event/RegistryEvent$IdMappingEvent	org/kylepitcock/legacyconnector/v1_18_2/migrate/IdMapping1182	hand
 net/minecraftforge/event/RegistryEvent$IdMappingEvent$ModRemapping	org/kylepitcock/legacyconnector/v1_18_2/migrate/IdMapping1182$ModRemapping	hand
+net/minecraftforge/common/world/ForgeWorldPreset	org/kylepitcock/legacyconnector/v1_18_2/world/ForgeWorldPreset1182	hand
 net/minecraftforge/common/crafting/NBTIngredient	net/minecraftforge/common/crafting/StrictNBTIngredient	hand
 net/minecraftforge/client/gui/ScrollPanel	net/minecraftforge/client/gui/widget/ScrollPanel	gen
 net/minecraftforge/client/model/ModelDataManager	net/minecraftforge/client/model/data/ModelDataManager	gen
@@ -189,3 +190,5 @@ net/minecraftforge/client/model/ModelLoaderRegistry$ExpandedBlockModelDeserializ
 net/minecraftforge/resource/PathResourcePack	net/minecraftforge/resource/PathPackResources	hand
 # NeoForge dropped the structure spawn list event (structure modifiers): the layer posts its stand-in per 1.18.2 structure feature
 net/minecraftforge/event/world/StructureSpawnListGatherEvent	org/kylepitcock/legacyconnector/v1_18_2/world/structure/StructureSpawnListGatherEvent1182	hand
+# Forge 1.18.2's effect icon renderer (Forge 1.19: IClientMobEffectExtensions): a stand-in so effect classes holding one load on both sides
+net/minecraftforge/client/EffectRenderer	org/kylepitcock/legacyconnector/v1_18_2/client/EffectRenderer1182	hand

@@ -806,43 +806,8 @@ public class World implements IBlockAccess {
         return org.kylepitcock.legacyconnector.v1_7_10.bridge.GenerationFarReads.state(region, mcc$readPos(x, y, z));
     }
 
-    /**
-     * A block read of a generator inside the chunks it may touch (the generation region's centre and its neighbours): the state, read
-     * with one thread-local lookup for the deep pass instead of the general path's eight (own state, region binding, deep shift, read
-     * position, ore split); {@code null} when the general path must answer (another level, a far read, an own-state read). Legacy
-     * populators read thousands of blocks per chunk (Artifice's cave check, Gany's Surface's surface scan): these lookups were a fifth of
-     * the generation workers' time. {@code legacy[0]}: the legacy answer the deep pass gives without reading (1 air above its top, 2
-     * stone above its band), else 0.
-     */
-    private BlockState mcc$nearGenState(int x, int y, int z, int[] legacy) {
-        if (!(lvl() instanceof net.minecraft.server.level.WorldGenRegion region) || MCC_OWN_ACTIVE.get() != 0) return null;
-        var center = region.getCenter();
-        int cx = x >> 4, cz = z >> 4;
-        if (Math.abs(cx - center.x) > 1 || Math.abs(cz - center.z) > 1 || !region.hasChunk(cx, cz)) return null;
-        int[] deep = DEEP_PASSES.get() == 0 ? null : DEEP_SHIFT.get();
-        int modernY = y;
-        legacy[0] = 0;
-        if (deep != null) {
-            if (mcc$aboveLegacyTop(y)) { legacy[0] = 1; return Blocks.AIR.defaultBlockState(); }
-            if (y + deep[0] >= deep[1]) { legacy[0] = 2; return Blocks.STONE.defaultBlockState(); }
-            modernY = y + deep[0];
-        }
-        BlockState state = region.getChunk(cx, cz).getBlockState(new BlockPos(x, modernY, z));
-        // ore generators replace stone; the deep layer is deepslate (as the general path)
-        if (state.is(Blocks.DEEPSLATE) && (deep != null || y < 0 && mcc$oreVeinBelowZero(y))) return Blocks.STONE.defaultBlockState();
-        return state;
-    }
-
     @Override
     public Block getBlock(int x, int y, int z) {
-        int[] legacy = new int[1];
-        BlockState near = mcc$nearGenState(x, y, z, legacy);
-        if (near != null) {
-            if (legacy[0] == 1) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.air;
-            if (legacy[0] == 2) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone;
-            if (mcc$bedrockFloor(x, y, z, near)) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.bedrock;
-            return BlockBridge.legacyBlock(near);
-        }
         BlockState own = ownState(x, y, z);
         if (own != null) return BlockBridge.legacyBlock(own);
         int under = mcc$underWorld(y);
@@ -852,8 +817,8 @@ public class World implements IBlockAccess {
         if (mcc$aboveDeepLayer(y)) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone;
         BlockState offThread = far != null ? far : mcc$offThreadState(x, y, z);
         BlockState state = offThread != null ? offThread : lvl().getBlockState(mcc$readPos(x, y, z));
-        // Ore generators replace stone; the deep layer is deepslate.
-        if (state.is(Blocks.DEEPSLATE) && (inDeepPass() || mcc$oreVeinBelowZero(y))) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone;
+        // Ore generators replace stone; the deep layer is deepslate and tuff.
+        if (mcc$isDeepslateHost(state) && (inDeepPass() || mcc$oreVeinBelowZero(y))) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone;
         if (mcc$bedrockFloor(x, y, z, state)) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.bedrock;
         return BlockBridge.legacyBlock(state);
     }
@@ -915,9 +880,6 @@ public class World implements IBlockAccess {
 
     @Override
     public int getBlockMetadata(int x, int y, int z) {
-        int[] legacy = new int[1];
-        BlockState near = mcc$nearGenState(x, y, z, legacy);
-        if (near != null) return legacy[0] != 0 ? 0 : BlockBridge.legacyMeta(near);
         BlockState own = ownState(x, y, z);
         if (own != null) return BlockBridge.legacyMeta(own);
         if (mcc$underWorld(y) != 0) return 0;
@@ -948,10 +910,11 @@ public class World implements IBlockAccess {
         if (!(lvl() instanceof net.minecraft.server.level.WorldGenRegion r) || inDeepPass() && p.getY() >= deepCross()) return;
         // The shifted pass keeps ore writes only ({@link #mcc$splitDrops}), but past the region the block it would replace is unknown, so that
         // filter cannot run: a structure generator's second (shifted) run queued its air, stairs, chest and tile entity again after the normal
-        // run's, and the repeat replaced the filled chests by empty ones (Advanced Lightsabers' Sith tomb). Only plain full blocks, which
-        // is what an ore is, are queued by it.
+        // run's, and the repeat replaced the filled chests by empty ones (Advanced Lightsabers' Sith tomb). Only plain full blocks that are
+        // ores are queued by it: any other full block a generator spills past its region (a cloud in the sky) was queued again by every
+        // shifted run, each copy a fixed distance lower and cut off at the region's edge.
         if (shiftedPass() && (state == null || state.isAir() || state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock
-                || !state.isCollisionShapeFullBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO))) return;
+                || !state.isCollisionShapeFullBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO) || !mcc$oreLike(state))) return;
         Runnable write = state != null ? () -> org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.block(r.getLevel(), p, state)
                 : () -> org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.meta(r.getLevel(), p, meta);
         // part of what the generator run builds (a locatable legacy structure, LegacyGeneratorStructures)
@@ -960,13 +923,38 @@ public class World implements IBlockAccess {
         write.run();
     }
 
-    /** An ore placed into deepslate (or over a deepslate ore) becomes the ore's deepslate variant. */
-    private BlockState deepslateOre(BlockState state, BlockPos p) {
-        if (!(state.getBlock() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter) && inDeepPass()) {
-            // vanilla ores placed by legacy generators (CoFHWorld, Galacticraft...) into deepslate use the deepslate variant
+    /** An ore as the shifted pass keeps it: tagged as one ({@code c:ores}), or a legacy block of rock (1.7.10 ores are; mods do not all tag theirs). */
+    private static boolean mcc$oreLike(BlockState state) {
+        if (state.is(net.neoforged.neoforge.common.Tags.Blocks.ORES)) return true;
+        Block legacy = BlockBridge.rawLegacyBlock(state);
+        return legacy != null && legacy.getMaterial() == legacyconnector.v1_7_10.net.minecraft.block.material.Material.rock;
+    }
+
+    /** Whether {@code state} is a deep-layer rock host (deepslate, tuff, or any block in {@code deepslate_ore_replaceables}). */
+    private static boolean mcc$isDeepslateHost(BlockState state) {
+        return state.is(Blocks.DEEPSLATE) || state.is(Blocks.TUFF) || state.is(net.minecraft.tags.BlockTags.DEEPSLATE_ORE_REPLACEABLES);
+    }
+
+    /** Whether {@code state} is a deep-layer rock host or an already-placed deepslate ore (mod or vanilla). */
+    private static boolean mcc$isDeepslateOrDeepOre(BlockState state) {
+        if (mcc$isDeepslateHost(state)) return true;
+        if (state.getBlock() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter a && a.isDeepVariant()) return true;
+        var key = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        return "minecraft".equals(key.getNamespace()) && key.getPath().startsWith("deepslate_") && key.getPath().endsWith("_ore");
+    }
+
+    /**
+     * An ore placed into deepslate/tuff (or over a deepslate ore), or generated anywhere below {@code y = 0}, becomes the ore's deepslate
+     * variant so stone ore variants never spawn below {@code y = 0}.
+     */
+    public static BlockState mcc$deepslateOre(LevelAccessor level, BlockState state, BlockPos p, boolean worldgen) {
+        if (state == null || level == null) return state;
+        boolean belowZero = worldgen && p.getY() < 0;
+        if (!(state.getBlock() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter)) {
+            // vanilla ores placed by legacy generators below y=0 or into deepslate/tuff use the deepslate variant
             var key = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
             if ("minecraft".equals(key.getNamespace()) && key.getPath().endsWith("_ore") && !key.getPath().startsWith("deepslate_")
-                    && lvl().getBlockState(p).is(Blocks.DEEPSLATE)) {
+                    && (belowZero || mcc$isDeepslateOrDeepOre(level.getBlockState(p)))) {
                 var twin = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(
                         net.minecraft.resources.ResourceLocation.withDefaultNamespace("deepslate_" + key.getPath()));
                 if (twin.isPresent()) return twin.get().defaultBlockState();
@@ -977,12 +965,18 @@ public class World implements IBlockAccess {
         var twin = a.familyBase().deepVariant(); // a flattened subtype block shares its base's twin
         if (twin == null) return state;
         int meta = org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.metaOf(state);
-        // an ore sharing its block with machines (Applied Energistics' world block): only the values without a tile entity are rock
+        // an ore sharing its block with machines: only the values without a tile entity are rock
         if (a instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyEntityHost && ((Block) a.legacy()).hasTileEntity(meta)) return state;
-        BlockState current = lvl().getBlockState(p);
-        boolean deep = current.is(Blocks.DEEPSLATE) || org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.sameFamily(current.getBlock(), twin.block());
+        if (belowZero) return twin.stateForMeta(meta);
+        BlockState current = level.getBlockState(p);
+        boolean deep = mcc$isDeepslateOrDeepOre(current)
+                || org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.sameFamily(current.getBlock(), twin.block());
         return deep ? twin.stateForMeta(meta) : state;
+    }
 
+    private BlockState deepslateOre(BlockState state, BlockPos p) {
+        LevelAccessor level = lvl();
+        return mcc$deepslateOre(level, state, p, inDeepPass() || level instanceof net.minecraft.server.level.WorldGenRegion);
     }
 
     /**
@@ -1009,18 +1003,22 @@ public class World implements IBlockAccess {
     }
 
     public boolean setBlock(int x, int y, int z, Block block, int meta, int flags) {
+        // this thread's level (or generation region) and deep pass, looked up once: every write asked for them again, a thread-local
+        // lookup each, in legacy generators' tight loops
+        LevelAccessor genLevel = lvl();
+        boolean genDeep = inDeepPass();
         BlockState asked = BlockBridge.toModern(block, meta);
         BlockPos p = pos(x, y, z);
         // an addon's replacement of this block's placement (LegacyBlocks.onLegacyPlace); null placed nothing
-        BlockState state = org.kylepitcock.legacyconnector.api.internal.LegacyPlacements.placed(lvl(), p, asked);
+        BlockState state = org.kylepitcock.legacyconnector.api.internal.LegacyPlacements.placed(genLevel, p, asked);
         if (state == null) return false;
         // the block whose generation callback runs below: the replacement's when the addon placed another block
         Block placedBlock = state.getBlock() == asked.getBlock() ? block : BlockBridge.rawLegacyBlock(state);
         if (outsideRegion(p)) {
             // the deep pass drops what lies above its band (the normal pass built it); a generator asking for the tile entity of
             // the block it just placed there gets a stand-in, as for the deep pass's other refused writes
-            if (inDeepPass()) mcc$deepRefused(p, state);
-            org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(inDeepPass() ? org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_DEEP_BAND : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DEFERRED);
+            if (genDeep) mcc$deepRefused(p, state);
+            org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(genDeep ? org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_DEEP_BAND : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DEFERRED);
             deferOutsideRegion(p, state, -1);
             return false;
         }
@@ -1029,23 +1027,23 @@ public class World implements IBlockAccess {
             mcc$deepRefused(p, state);
             return false;
         }
-        if (inDeepPass()) DEEP_KEPT.set(Boolean.TRUE);
+        if (genDeep) DEEP_KEPT.set(Boolean.TRUE);
         state = deepslateOre(state, p);
-        if (!org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(lvl(), p, state)) {
+        if (!org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(genLevel, p, state)) {
             org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_STRUCTURE_GUARD);
             return false; // into a modern structure
         }
         state = mcc$pairDoorHalves(p, state);
         // a waterloggable block written into water holds it (a generator's stairs in the sea, a mod's ladder placed underwater), as modern placement does
-        state = org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyWaterlogging.inWater(state, lvl(), p);
+        state = org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyWaterlogging.inWater(state, genLevel, p);
         // 1.7.10 (Chunk.func_150807_a) did nothing and returned false for the block and metadata already there. The modern call would get the
         // same answer, but under NeoForge's block snapshot capture (bone meal, item use) it adds a snapshot and removes it again with a linear
         // search, so a generator rewriting its own blocks (a huge tree laying leaves over leaves) turned quadratic and stalled the server.
-        if (!(lvl() instanceof net.minecraft.server.level.WorldGenRegion) && lvl().getBlockState(p) == state) return false;
+        if (!(genLevel instanceof net.minecraft.server.level.WorldGenRegion) && genLevel.getBlockState(p) == state) return false;
         TileEntityBridge.beforeBlockChange(this, p);
         TileEntityBridge.beforeSetBlock(this, p, state);
         if (connectsToNeighbours(state)) {
-            if (lvl() instanceof net.minecraft.server.level.WorldGenRegion region) {
+            if (genLevel instanceof net.minecraft.server.level.WorldGenRegion region) {
                 // Neighbours may still be missing; the game fixes the shape when the chunk is finished, as for structures.
                 BlockState replaced = region.getBlockState(p);
                 boolean placed = region.setBlock(p, state, flags);
@@ -1056,11 +1054,11 @@ public class World implements IBlockAccess {
                 org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(placed ? (state.isAir() ? org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.APPLIED_AIR : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.APPLIED) : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_UNCHANGED);
                 return placed;
             }
-            state = net.minecraft.world.level.block.Block.updateFromNeighbourShapes(state, lvl(), p);
+            state = net.minecraft.world.level.block.Block.updateFromNeighbourShapes(state, genLevel, p);
         }
-        BlockState before = lvl() instanceof net.minecraft.server.level.WorldGenRegion ? lvl().getBlockState(p) : null;
-        boolean placed = lvl().setBlock(p, state, flags);
-        if (placed && lvl() instanceof net.minecraft.server.level.WorldGenRegion region) {
+        BlockState before = genLevel instanceof net.minecraft.server.level.WorldGenRegion ? genLevel.getBlockState(p) : null;
+        boolean placed = genLevel.setBlock(p, state, flags);
+        if (placed && genLevel instanceof net.minecraft.server.level.WorldGenRegion region) {
             mcc$fixSnowy(region, p, before, state);
             mcc$tickGeneratedFluid(region, p, state);
             ensureGeneratedBlockEntity(region, p, state);
@@ -1325,12 +1323,13 @@ public class World implements IBlockAccess {
         if (level instanceof net.minecraft.server.level.WorldGenRegion region) {
             if (!region.hasChunk(x >> 4, z >> 4)) return region.getSeaLevel();
             BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-            boolean noLeaves = type == Heightmap.Types.MOTION_BLOCKING_NO_LEAVES;
+            boolean floor = type == Heightmap.Types.OCEAN_FLOOR;
+            boolean noLeaves = floor || type == Heightmap.Types.MOTION_BLOCKING_NO_LEAVES;
             for (int y = region.getMaxBuildHeight() - 1; y >= region.getMinBuildHeight(); y--) {
                 var state = region.getBlockState(p.set(x, y, z));
                 if (state.isAir()) continue;
                 if (noLeaves && state.is(net.minecraft.tags.BlockTags.LEAVES)) continue;
-                if (state.blocksMotion() || !state.getFluidState().isEmpty()) return y + 1;
+                if (state.blocksMotion() || !floor && !state.getFluidState().isEmpty()) return y + 1;
             }
             return region.getMinBuildHeight();
         }
@@ -1341,6 +1340,16 @@ public class World implements IBlockAccess {
             if (!mcc$mayLoadChunks(sl)) return sl.getSeaLevel();
             sl.getChunk(x >> 4, z >> 4);
         }
+        if (type == Heightmap.Types.OCEAN_FLOOR) {
+            // down from the top of the column (a client level keeps no ocean floor heightmap): the first block that blocks movement and is no leaves
+            int min = level.getMinBuildHeight();
+            BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+            for (int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1; y >= min; y--) {
+                var state = level.getBlockState(p.set(x, y, z));
+                if (state.blocksMotion() && !state.is(net.minecraft.tags.BlockTags.LEAVES)) return y + 1;
+            }
+            return min;
+        }
         return level.getHeight(type, x, z);
     }
 
@@ -1349,7 +1358,9 @@ public class World implements IBlockAccess {
     }
 
     public int getTopSolidOrLiquidBlock(int x, int z) {
-        return surface(x, z, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES);
+        // 1.7.10 went down to the first block that blocks movement and is no leaves or foliage: despite the name, through water and lava, so
+        // under the sea the answer is one above the sea floor (sea-floor features and the vanilla sand, clay and gravel patches go there)
+        return surface(x, z, Heightmap.Types.OCEAN_FLOOR);
     }
 
     public int getPrecipitationHeight(int x, int z) {
@@ -1576,7 +1587,7 @@ public class World implements IBlockAccess {
 
     public void markTileEntityChunkModified(int x, int y, int z, TileEntity te) {
         Level level = mcc$liveLevel();
-        if (level != null) level.blockEntityChanged(pos(x, y, z));
+        if (level != null) org.kylepitcock.legacyconnector.core.ChunkSaveMarks.markIfLoaded(level, pos(x, y, z)); // 1.7.10: loaded chunks only, never waits
     }
 
     public void notifyBlocksOfNeighborChange(int x, int y, int z, Block block) {
@@ -1993,8 +2004,8 @@ public class World implements IBlockAccess {
         try {
             // only the generator's biome source and sampler are read, no chunk
             if (mcc$levelObject() instanceof net.minecraft.server.level.ServerLevel sl) {
-                var cache = sl.getChunkSource();
-                return cache.getGenerator().getBiomeSource().getNoiseBiome(x >> 2, y >> 2, z >> 2, cache.randomState().sampler());
+                // remembered per cell, as 1.7.10's BiomeCache answered repeated reads (see GeneratorBiomeCache)
+                return org.kylepitcock.legacyconnector.core.worldgen.GeneratorBiomeCache.biome(sl, x >> 2, y >> 2, z >> 2);
             }
         } catch (RuntimeException e) {
             // fall through

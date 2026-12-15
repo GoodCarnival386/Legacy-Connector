@@ -168,7 +168,8 @@ public final class CoremodClientSites {
 
     /** {@link CoremodSites.Client#CAMERA_END}: the rotations the hook draws are taken as roll, yaw and pitch of the camera. */
     private static void onCameraAngles(net.neoforged.neoforge.client.event.ViewportEvent.ComputeCameraAngles e) {
-        if (!CoremodSites.Client.CAMERA_END.active() || cameraFailures > 5 || e.getCamera().getEntity() != net.minecraft.client.Minecraft.getInstance().player) return;
+        var player = net.minecraft.client.Minecraft.getInstance().player;
+        if (!CoremodSites.Client.CAMERA_END.active() || cameraFailures > 5 || e.getCamera().getEntity() != player || player == null || player.isSpectator()) return;
         com.mojang.blaze3d.vertex.PoseStack scratch = new com.mojang.blaze3d.vertex.PoseStack();
         RenderContext.beginWorld(scratch, null, 0, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
         try {
@@ -188,7 +189,7 @@ public final class CoremodClientSites {
 
     /** EntityPlayerSP.onLivingUpdate right after the keyboard was read: hooks see (and may change) the player's movement input. */
     private static void onMovementInput(MovementInputUpdateEvent e) {
-        if (!(e.getEntity() instanceof LocalPlayer local) || !CoremodSites.Client.MOVEMENT_INPUT.active()) return;
+        if (!(e.getEntity() instanceof LocalPlayer local) || local.isSpectator() || !CoremodSites.Client.MOVEMENT_INPUT.active()) return;
         if (!(EntityBridge.wrap(local) instanceof legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP view)) return;
         var in = e.getInput();
         var legacy = view.movementInput;

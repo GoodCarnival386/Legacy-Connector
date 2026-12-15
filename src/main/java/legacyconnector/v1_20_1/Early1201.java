@@ -16,6 +16,14 @@ public final class Early1201 {
 
     /** {@code Holder.value()} of a holder, reached reflectively (no game class is named here); any other value unchanged. */
     private static Object holderValue(Object value) {
+        // Forge 1.18.2's IRegistryDelegate (a mod's own delegate object; the layer's RegistryDelegate1182 is a Supplier): the entry it stands for
+        if (value instanceof java.util.function.Supplier<?> delegate) {
+            try {
+                return delegate.get();
+            } catch (RuntimeException e) {
+                return value;
+            }
+        }
         for (Class<?> c = value.getClass(); c != null; c = c.getSuperclass()) {
             for (Class<?> i : c.getInterfaces()) {
                 if (!i.getName().equals("net.minecraft.core.Holder")) continue;
@@ -42,6 +50,23 @@ public final class Early1201 {
         }
         Object value = field.get(target);
         if (value instanceof java.util.List<?> list && field.getDeclaringClass().getName().equals(LOOT_POOL)) return LootPoolArrays1201.toArray(field.getName(), list, value);
+        if (field.getName().equals("delegate") && field.getDeclaringClass().getName().startsWith(GUAVA_MEMOIZER) && target != null) return memoizerDelegate(field, target, value);
+        return value;
+    }
+
+    private static final String GUAVA_MEMOIZER = "com.google.common.base.Suppliers$";
+
+    /**
+     * The {@code delegate} of a Guava memoizing supplier, read by a mod that wraps it (it then sets its own delegate around the old one). Guava 31
+     * (Forge 1.18.2 to 1.20.1) kept the original there; Guava 32 replaces it with a sentinel that throws once the value is computed, and calls a new
+     * delegate again. A computed memoizer answers a supplier of its value, so the mod's wrapper adds to the value instead of failing.
+     */
+    private static Object memoizerDelegate(java.lang.reflect.Field field, Object target, Object value) {
+        // the sentinel is a lambda of Guava's own class (Suppliers$NonSerializableMemoizingSupplier$$Lambda); an original delegate is the game's or a mod's
+        if (value != null && value.getClass().getName().startsWith(GUAVA_MEMOIZER) && target instanceof com.google.common.base.Supplier<?> memoizer) {
+            Object computed = memoizer.get();
+            return (com.google.common.base.Supplier<Object>) () -> computed;
+        }
         return value;
     }
 
@@ -59,6 +84,9 @@ public final class Early1201 {
         if (value != null && field.getName().equals("fluid") && field.getDeclaringClass().getName().equals(FLUID_STACK)
                 && field.getType().getName().equals(FLUID) && !field.getType().isInstance(value)) {
             value = holderValue(value);
+            // a holder not bound yet (a library's own Holder.Reference, bound to its fluid later, written before the stack's setFluid): Forge kept
+            // the delegate apart from the fluid; NeoForge's stack has the fluid alone, which the mod sets right after, so there is nothing to write
+            if (value == null || !field.getType().isInstance(value)) return;
         }
         field.set(target, value);
     }
@@ -69,7 +97,11 @@ public final class Early1201 {
      */
     public static Object methodInvoke(java.lang.reflect.Method method, Object target, Object... args)
             throws IllegalAccessException, java.lang.reflect.InvocationTargetException {
-        if (method.getDeclaringClass().getName().equals("org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveAdapters1201")) {
+        if (Reflect1201.isAdapter(method)) {
+            String missing = org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveAdapters1201.missingSymbol(method);
+            if (missing != null) {
+                throw new java.lang.reflect.InvocationTargetException(org.kylepitcock.legacyconnector.v1_20_1.migrate.SoftLink1201Runtime.unresolved(missing));
+            }
             Object[] all = new Object[(args == null ? 0 : args.length) + 1];
             all[0] = target;
             if (args != null) System.arraycopy(args, 0, all, 1, args.length);
@@ -158,6 +190,15 @@ public final class Early1201 {
             if ("neoforge".equals(mod.getModId())) return legacyconnector.v1_20_1.net.minecraftforge.versions.forge.ForgeVersion.FORGE_VERSION;
         }
         return file.versionString();
+    }
+
+    /**
+     * {@code FMLLoader.isProduction()} in a translated jar: true. A legacy jar is always its mod's released build, never a development run of it, whatever
+     * environment hosts it (a NeoForge development run of the layer answered false, which turned on mods' development-only checks: Moonlight's
+     * {@code PlatformHelper.isDev()} and Supplementaries' assertion that a server loads no client config).
+     */
+    public static boolean isProduction() {
+        return true;
     }
 
     /** {@code FMLLoader.getLaunchHandler()}: the field is private in FML 4. */

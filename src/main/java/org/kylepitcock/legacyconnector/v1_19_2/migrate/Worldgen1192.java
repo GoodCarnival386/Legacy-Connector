@@ -74,6 +74,20 @@ public final class Worldgen1192 {
      * biome calls ({@code BiomeDefaultFeatures.addDripstone}, which name vanilla features by key since 1.19.3) get references by key from the
      * built-in registry stand-ins, written by id when the biome becomes data ({@link BuiltinRegistries1192#referenceLookup}).
      */
+    /** {@code StructureSets.register(key, set)} (1.19.2's built-in structure sets): the set becomes data under its id, as BuiltinRegistries.register. */
+    @SuppressWarnings("unchecked")
+    public static Holder<net.minecraft.world.level.levelgen.structure.StructureSet> registerStructureSet(
+            net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.structure.StructureSet> key, net.minecraft.world.level.levelgen.structure.StructureSet set) {
+        return BuiltinRegistries1192.register((net.minecraft.core.Registry<net.minecraft.world.level.levelgen.structure.StructureSet>) BuiltinRegistries1192.registry("STRUCTURE_SETS"), key, set);
+    }
+
+    /** {@code StructureSets.register(key, structure, placement)} (1.19.2). */
+    public static Holder<net.minecraft.world.level.levelgen.structure.StructureSet> registerStructureSet(
+            net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.structure.StructureSet> key,
+            Holder<net.minecraft.world.level.levelgen.structure.Structure> structure, net.minecraft.world.level.levelgen.structure.placement.StructurePlacement placement) {
+        return registerStructureSet(key, new net.minecraft.world.level.levelgen.structure.StructureSet(structure, placement));
+    }
+
     public static BiomeGenerationSettings.Builder newGenerationBuilder() {
         return new BiomeGenerationSettings.Builder(BuiltinRegistries1192.referenceLookup(net.minecraft.core.registries.Registries.PLACED_FEATURE),
                 BuiltinRegistries1192.referenceLookup(net.minecraft.core.registries.Registries.CONFIGURED_CARVER));
@@ -220,5 +234,18 @@ public final class Worldgen1192 {
     /** {@code new Biome.ClimateSettings(precipitation, temperature, modifier, downfall)}: rain and snow both mean "has precipitation". */
     public static Biome.ClimateSettings climateSettings(Biome.Precipitation precipitation, float temperature, Biome.TemperatureModifier modifier, float downfall) {
         return new Biome.ClimateSettings(precipitation != Biome.Precipitation.NONE, temperature, modifier, downfall);
+    }
+
+    /**
+     * 1.19.2's private {@code Structures.structure(TagKey<Biome>, spawns, step, terrain)} (reached through mixin invokers): the settings of a structure that
+     * generates in a biome tag. 1.19.3 took the biomes as a holder set and 1.21.1 dropped the helper; the settings hold the tag as a named set, written by its
+     * id when the structure becomes data, as 1.19.2 wrote it.
+     */
+    public static net.minecraft.world.level.levelgen.structure.Structure.StructureSettings structureSettings(
+            net.minecraft.tags.TagKey<net.minecraft.world.level.biome.Biome> biomes,
+            java.util.Map<net.minecraft.world.entity.MobCategory, net.minecraft.world.level.levelgen.structure.StructureSpawnOverride> spawns,
+            net.minecraft.world.level.levelgen.GenerationStep.Decoration step, net.minecraft.world.level.levelgen.structure.TerrainAdjustment terrain) {
+        return new net.minecraft.world.level.levelgen.structure.Structure.StructureSettings(
+                BuiltinRegistries1192.tag(net.minecraft.core.registries.Registries.BIOME, biomes), spawns, step, terrain);
     }
 }

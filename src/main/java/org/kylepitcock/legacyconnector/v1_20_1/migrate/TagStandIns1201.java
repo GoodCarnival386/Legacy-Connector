@@ -140,6 +140,27 @@ public final class TagStandIns1201 {
         return TagKey.create((net.minecraft.resources.ResourceKey) registry, ResourceLocation.withDefaultNamespace(field.toLowerCase(java.util.Locale.ROOT)));
     }
 
+    /**
+     * Any tag constant that is gone in 1.21.1, also of a library class whose native 1.21.1 build dropped or renamed its tag holder: the vanilla key
+     * ({@link #vanillaTag}) where the owner is a vanilla tag class, otherwise a key of the layer's own namespace that no data fills, so every test
+     * against it is false. A null in its place threw from {@code ItemStack.is(TagKey)} in the mod's event handler and failed the event for everyone
+     * (every right click on a block, for a right-click handler). The registry is guessed from the names; a test of another registry's holder is false
+     * just the same. Reached from {@code SoftLink1201} for a missing static or instance field of type {@code TagKey}.
+     */
+    public static TagKey missingTag(String owner, String field) {
+        TagKey vanilla = vanillaTag(owner, field);
+        if (vanilla != null) return vanilla;
+        String simple = owner.substring(owner.lastIndexOf('/') + 1).replace('$', '/');
+        String probe = (simple + " " + field).toLowerCase(java.util.Locale.ROOT);
+        net.minecraft.resources.ResourceKey<? extends net.minecraft.core.Registry<?>> registry = probe.contains("block") ? Registries.BLOCK
+                : probe.contains("fluid") ? Registries.FLUID
+                : probe.contains("entit") ? Registries.ENTITY_TYPE
+                : probe.contains("biome") ? Registries.BIOME
+                : Registries.ITEM;
+        String path = "missing/" + (simple + "/" + field).toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9/._-]", "_");
+        return TagKey.create((net.minecraft.resources.ResourceKey) registry, ResourceLocation.fromNamespaceAndPath("legacyconnector", path));
+    }
+
     public static TagKey isWater() {
         return TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("c", "is_water"));
     }

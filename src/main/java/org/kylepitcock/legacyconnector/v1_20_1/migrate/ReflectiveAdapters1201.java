@@ -47,6 +47,43 @@ public final class ReflectiveAdapters1201 {
         return null;
     }
 
+    /** The members a marker handed out by {@link #missing} stands for (weak identity keys: each lookup gets its own copy of the marker). */
+    private static final java.util.Map<Method, String> MISSING = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+    private static final java.util.Set<String> MISSING_LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** The marker method: never called ({@code Early1201.methodInvoke} throws for it first). */
+    public static void missingMember() {
+        throw new IllegalStateException("missing member marker called directly");
+    }
+
+    /**
+     * A reflective lookup of a Minecraft or NeoForge member 1.21.1 no longer has: like a direct call to such a member (soft-linked), the lookup
+     * succeeds and the call fails. On Forge the lookup found the member; a mod that looks up several members in one static initializer (and calls
+     * only some, guarded) failed whole on the first missing one. The answer is a marker; {@code Method.invoke} of it throws
+     * {@link SoftLinkException} wrapped in an {@code InvocationTargetException}, as a failing call would.
+     */
+    public static Method missing(Class<?> owner, String name, Class<?>... params) {
+        StringBuilder symbol = new StringBuilder(owner.getName()).append('.').append(name).append('(');
+        for (int i = 0; params != null && i < params.length; i++) symbol.append(i == 0 ? "" : ",").append(params[i].getName());
+        symbol.append(')');
+        Method marker;
+        try {
+            marker = ReflectiveAdapters1201.class.getMethod("missingMember");
+        } catch (NoSuchMethodException e) {
+            throw new IllegalStateException(e);
+        }
+        String s = symbol.toString();
+        MISSING.put(marker, s);
+        if (MISSING_LOGGED.add(s)) org.slf4j.LoggerFactory.getLogger("LegacyConnector/SoftLink").warn(
+                "Reflective lookup of {}: missing in 1.21.1, the lookup succeeds and a call fails", s);
+        return marker;
+    }
+
+    /** The member a marker from {@link #missing} stands for, or null when {@code m} is not one. */
+    public static String missingSymbol(Method m) {
+        return m.getDeclaringClass() == ReflectiveAdapters1201.class && m.getName().equals("missingMember") ? MISSING.getOrDefault(m, "?") : null;
+    }
+
     /** Made on first use: a holder tries to bind when it is built, which reads the registries (this class also serves the early config lookups). */
     private static final class EmptyHolder {
         static final net.neoforged.neoforge.registries.DeferredHolder<Object, Object> INSTANCE = net.neoforged.neoforge.registries.DeferredHolder.create(

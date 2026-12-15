@@ -9,6 +9,9 @@ import java.util.List;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.Handle;
+import org.objectweb.asm.Type;
+import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
@@ -169,5 +172,58 @@ class Random1182PassTest {
         for (AbstractInsnNode i : code(viaTable.methods.get(0))) if (i instanceof MethodInsnNode c && c.name.equals("hurt")) call = c;
         assertNotNull(call);
         assertEquals(converted, call.desc);
+    }
+
+    private static final String PRED = "net/minecraft/world/entity/SpawnPlacements$SpawnPredicate";
+    private static final String PRED_OLD = "(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/world/entity/MobSpawnType;Lnet/minecraft/core/BlockPos;" + R + ")Z";
+    private static final Handle METAFACTORY = new Handle(Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+            "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+
+    private static InvokeDynamicInsnNode spawnPredicate(ClassNode n, Handle impl) {
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "init", "()V", null, null);
+        InvokeDynamicInsnNode indy = new InvokeDynamicInsnNode("test", "()L" + PRED + ";", METAFACTORY,
+                Type.getMethodType(PRED_OLD), impl, Type.getMethodType(PRED_OLD));
+        m.instructions.add(indy);
+        m.instructions.add(new InsnNode(Opcodes.POP));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        n.methods.add(m);
+        return indy;
+    }
+
+    @Test
+    void aHostMethodReferenceIntoAHostInterfaceTakesTheRandomSourceForms() {
+        needIndex();
+        ClassNode n = cls("x/Mod", "java/lang/Object");
+        String old = "(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/world/entity/MobSpawnType;Lnet/minecraft/core/BlockPos;" + R + ")Z";
+        InvokeDynamicInsnNode indy = spawnPredicate(n, new Handle(Opcodes.H_INVOKESTATIC, "net/minecraft/world/entity/animal/Animal", "checkAnimalSpawnRules", old, false));
+        assertEquals(1, apply(n));
+        assertEquals(old.replace(R, S), ((Handle) indy.bsmArgs[1]).getDesc());
+        assertEquals(PRED_OLD.replace(R, S), ((Type) indy.bsmArgs[0]).getDescriptor());
+        assertEquals(1, n.methods.size()); // types line up: no method in between
+    }
+
+    @Test
+    void aModLambdaWithRandomIntoAHostInterfaceGetsAConvertingMethod() {
+        needIndex();
+        ClassNode n = cls("x/Mod", "java/lang/Object");
+        MethodNode own = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC, "lambda$init$0", PRED_OLD, null, null);
+        own.instructions.add(new InsnNode(Opcodes.ICONST_1));
+        own.instructions.add(new InsnNode(Opcodes.IRETURN));
+        n.methods.add(own);
+        InvokeDynamicInsnNode indy = spawnPredicate(n, new Handle(Opcodes.H_INVOKESTATIC, "x/Mod", "lambda$init$0", PRED_OLD, false));
+        assertEquals(1, apply(n));
+        Handle impl = (Handle) indy.bsmArgs[1];
+        assertEquals("x/Mod", impl.getOwner());
+        assertTrue(impl.getName().startsWith("lambda$random1182$"), impl.getName());
+        assertEquals(PRED_OLD.replace(R, S), impl.getDesc());
+        assertEquals(PRED_OLD.replace(R, S), ((Type) indy.bsmArgs[2]).getDescriptor());
+        MethodNode between = n.methods.stream().filter(x -> x.name.equals(impl.getName())).findFirst().orElseThrow();
+        boolean converts = false, calls = false;
+        for (AbstractInsnNode i : code(between)) {
+            if (i instanceof MethodInsnNode c && c.owner.equals(H) && c.name.equals("random")) converts = true;
+            if (i instanceof MethodInsnNode c && c.name.equals("lambda$init$0") && c.desc.equals(PRED_OLD)) calls = true;
+        }
+        assertTrue(converts && calls);
+        n.accept(new ClassWriter(ClassWriter.COMPUTE_MAXS));
     }
 }

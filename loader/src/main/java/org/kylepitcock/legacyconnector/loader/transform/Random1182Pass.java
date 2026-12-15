@@ -2,6 +2,7 @@ package org.kylepitcock.legacyconnector.loader.transform;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.objectweb.asm.Handle;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
@@ -9,6 +10,8 @@ import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.InvokeDynamicInsnNode;
+import org.objectweb.asm.tree.TypeInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
@@ -23,7 +26,10 @@ import org.objectweb.asm.tree.VarInsnNode;
  *   <li>a field ({@code entity.random}, {@code level.random}, {@code Mth.RANDOM}): read as the {@code RandomSource} it is, converted for the mod; a write
  *       converts the other way;</li>
  *   <li>an override ({@code animateTick(..., Random)} of a block, {@code getQuads(..., Random)} of a model): the class gets the host-shaped method,
- *       which converts and calls the mod's.</li>
+ *       which converts and calls the mod's;</li>
+ *   <li>a lambda or method reference: a host functional interface ({@code SpawnPlacements.SpawnPredicate}) is called with a {@code RandomSource}, a host
+ *       method ({@code Animal::checkAnimalSpawnRules}) wants one; where what the interface passes and what the method takes differ, the class gets a
+ *       synthetic static method in between that converts.</li>
  * </ul>
  * Conversions go through {@code Random1182} of the runtime, whose views unwrap instead of nesting. A member the mod (or a jar of its set) declares
  * itself keeps its signature.
@@ -49,6 +55,7 @@ final class Random1182Pass {
      */
     static int apply(ClassNode node, Mc1201Hierarchy h, java.util.Set<String> rewritten) {
         int n = 0;
+        List<MethodNode> added = new ArrayList<>();
         for (MethodNode m : node.methods) {
             if (m.instructions == null || m.instructions.size() == 0) continue;
             for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; ) {
@@ -57,12 +64,114 @@ final class Random1182Pass {
                     if (convertCall(m, call, h, rewritten)) n++;
                 } else if (insn instanceof FieldInsnNode f && f.desc.equals(RANDOM)) {
                     if (convertField(m, f, h)) n++;
+                } else if (insn instanceof InvokeDynamicInsnNode indy && lambda(indy)) {
+                    if (convertLambda(node, indy, h, added)) n++;
                 }
                 insn = next;
             }
         }
+        node.methods.addAll(added);
         n += bridges(node, h);
         return n;
+    }
+
+    private static boolean lambda(InvokeDynamicInsnNode indy) {
+        return indy.bsm != null && indy.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory") && indy.bsmArgs.length >= 3
+                && indy.bsmArgs[0] instanceof Type && indy.bsmArgs[1] instanceof Handle && indy.bsmArgs[2] instanceof Type;
+    }
+
+    /**
+     * A lambda or method reference whose interface or implementation names {@code Random} where the host has {@code RandomSource}: the interface's
+     * types follow the host interface, the implementation the host method, and a synthetic static method converts between them where they differ.
+     */
+    private static boolean convertLambda(ClassNode node, InvokeDynamicInsnNode indy, Mc1201Hierarchy h, List<MethodNode> added) {
+        Type sam = (Type) indy.bsmArgs[0];
+        Handle impl = (Handle) indy.bsmArgs[1];
+        Type inst = (Type) indy.bsmArgs[2];
+        if (!sam.getDescriptor().contains(RANDOM) && !impl.getDesc().contains(RANDOM)) return false;
+        String iface = Type.getReturnType(indy.desc).getInternalName();
+        boolean hostSam = sam.getDescriptor().contains(RANDOM) && h.declaredIn(iface, indy.name, sam.getDescriptor()) != Mc1201Hierarchy.Origin.MOD
+                && hostDeclaring(iface, indy.name + sam.getDescriptor().replace(RANDOM, SOURCE), false, h) != null;
+        String implDesc = impl.getDesc();
+        boolean hostImpl = implDesc.contains(RANDOM) && h.declaredIn(impl.getOwner(), impl.getName(), implDesc) != Mc1201Hierarchy.Origin.MOD
+                && hostDeclaring(impl.getOwner(), impl.getName() + implDesc.replace(RANDOM, SOURCE), false, h) != null;
+        if (!hostSam && !hostImpl) return false;
+        Type newSam = hostSam ? Type.getMethodType(sam.getDescriptor().replace(RANDOM, SOURCE)) : sam;
+        Type newInst = hostSam ? Type.getMethodType(inst.getDescriptor().replace(RANDOM, SOURCE)) : inst;
+        String target = hostImpl ? implDesc.replace(RANDOM, SOURCE) : implDesc;
+        // what the factory passes: the captured values, then the interface method's arguments (as instantiated)
+        List<Type> given = new ArrayList<>(List.of(Type.getArgumentTypes(indy.desc)));
+        given.addAll(List.of(newInst.getArgumentTypes()));
+        int kind = impl.getTag();
+        boolean instance = kind == Opcodes.H_INVOKEVIRTUAL || kind == Opcodes.H_INVOKEINTERFACE || kind == Opcodes.H_INVOKESPECIAL;
+        List<Type> wanted = new ArrayList<>();
+        if (instance) wanted.add(Type.getObjectType(impl.getOwner()));
+        wanted.addAll(List.of(Type.getArgumentTypes(target)));
+        Type wantedRet = kind == Opcodes.H_NEWINVOKESPECIAL ? Type.getObjectType(impl.getOwner()) : Type.getReturnType(target);
+        Type givenRet = newInst.getReturnType();
+        if (given.size() != wanted.size()) return false;
+        boolean differs = !wantedRet.equals(givenRet) && pair(wantedRet, givenRet);
+        for (int i = 0; i < given.size(); i++) {
+            Type g = given.get(i), w = wanted.get(i);
+            if (g.equals(w)) continue;
+            if (pair(g, w)) differs = true;
+            else if (g.getSort() < Type.ARRAY || w.getSort() < Type.ARRAY) return false; // primitives and boxing: left to the factory as they were
+        }
+        if (!wantedRet.equals(givenRet) && !pair(wantedRet, givenRet) && givenRet.getSort() != Type.VOID
+                && (wantedRet.getSort() < Type.ARRAY || givenRet.getSort() < Type.ARRAY)) return false;
+        Handle newImpl = new Handle(kind, impl.getOwner(), impl.getName(), target, impl.isInterface());
+        if (differs) {
+            // the synthetic method in between: takes what the factory passes, converts, calls the implementation
+            String desc = Type.getMethodDescriptor(givenRet, given.toArray(new Type[0]));
+            String name = "lambda$random1182$" + added.size();
+            for (int i = added.size(); declares(node, name, desc) || declares(added, name, desc); i++) name = "lambda$random1182$" + i;
+            MethodNode b = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC, name, desc, null, null);
+            InsnList il = b.instructions;
+            if (kind == Opcodes.H_NEWINVOKESPECIAL) {
+                il.add(new TypeInsnNode(Opcodes.NEW, impl.getOwner()));
+                il.add(new InsnNode(Opcodes.DUP));
+            }
+            int slot = 0;
+            for (int i = 0; i < given.size(); i++) {
+                Type g = given.get(i), w = wanted.get(i);
+                il.add(new VarInsnNode(g.getOpcode(Opcodes.ILOAD), slot));
+                slot += g.getSize();
+                if (g.getDescriptor().equals(SOURCE) && w.getDescriptor().equals(RANDOM)) il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "random", TO_RANDOM, false));
+                else if (g.getDescriptor().equals(RANDOM) && w.getDescriptor().equals(SOURCE)) il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "source", TO_SOURCE, false));
+                else if (!g.equals(w) && w.getSort() >= Type.ARRAY) il.add(new TypeInsnNode(Opcodes.CHECKCAST, w.getInternalName()));
+            }
+            int op = switch (kind) {
+                case Opcodes.H_INVOKESTATIC -> Opcodes.INVOKESTATIC;
+                case Opcodes.H_INVOKEINTERFACE -> Opcodes.INVOKEINTERFACE;
+                case Opcodes.H_INVOKESPECIAL, Opcodes.H_NEWINVOKESPECIAL -> Opcodes.INVOKESPECIAL;
+                default -> Opcodes.INVOKEVIRTUAL;
+            };
+            il.add(new MethodInsnNode(op, impl.getOwner(), impl.getName(), target, impl.isInterface()));
+            if (givenRet.getSort() == Type.VOID) {
+                if (wantedRet.getSort() != Type.VOID) il.add(new InsnNode(wantedRet.getSize() == 2 ? Opcodes.POP2 : Opcodes.POP));
+            } else if (wantedRet.getDescriptor().equals(RANDOM) && givenRet.getDescriptor().equals(SOURCE)) {
+                il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "source", TO_SOURCE, false));
+            } else if (wantedRet.getDescriptor().equals(SOURCE) && givenRet.getDescriptor().equals(RANDOM)) {
+                il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "random", TO_RANDOM, false));
+            } else if (!wantedRet.equals(givenRet)) {
+                il.add(new TypeInsnNode(Opcodes.CHECKCAST, givenRet.getInternalName()));
+            }
+            il.add(new InsnNode(givenRet.getOpcode(Opcodes.IRETURN)));
+            b.maxLocals = slot;
+            b.maxStack = slot + 3;
+            added.add(b);
+            newImpl = new Handle(Opcodes.H_INVOKESTATIC, node.name, name, desc, (node.access & Opcodes.ACC_INTERFACE) != 0);
+        }
+        indy.bsmArgs[0] = newSam;
+        indy.bsmArgs[1] = newImpl;
+        indy.bsmArgs[2] = newInst;
+        return true;
+    }
+
+    /** Random and RandomSource, either way round. */
+    private static boolean pair(Type a, Type b) {
+        String x = a.getDescriptor(), y = b.getDescriptor();
+        return x.equals(RANDOM) && y.equals(SOURCE) || x.equals(SOURCE) && y.equals(RANDOM);
     }
 
     /** The host class on the way up from {@code owner} that declares {@code nameAndDesc} (a method {@code name+desc} or a field {@code name:desc}), or null. */

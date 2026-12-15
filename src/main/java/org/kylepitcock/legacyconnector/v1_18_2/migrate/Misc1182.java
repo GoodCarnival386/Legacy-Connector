@@ -148,4 +148,24 @@ public final class Misc1182 {
     public static java.util.UUID[] armorModifierUuids() {
         return ARMOR_UUIDS.clone();
     }
+
+    /** Forge 1.18.2's {@code CraftingHelper.getIngredient(json)}: an array was a compound ingredient (1.20.1's {@code getIngredient(json, true)}). */
+    /**
+     * Forge 1.18.2's public {@code RegistryObject.updateReference(IForgeRegistry)} (Registrate and CoFH call it after registering): Forge pushed the value
+     * into the object; a {@code DeferredHolder} looks its value up when first read, so there is nothing to push.
+     */
+    public static void updateReference(net.neoforged.neoforge.registries.DeferredHolder<?, ?> holder,
+            legacyconnector.v1_20_1.net.minecraftforge.registries.IForgeRegistry<?> registry) {
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveAdapters1201.updateReference(holder, registry);
+    }
+
+    public static net.minecraft.world.item.crafting.Ingredient getIngredient(com.google.gson.JsonElement json) {
+        return legacyconnector.v1_20_1.net.minecraftforge.common.crafting.CraftingHelper.getIngredient(json, true);
+    }
+
+    /** Forge 1.18.2's {@code CraftingHelper.processConditions(json, member)}: conditions had no context then (tag conditions read the loaded tags). */
+    public static boolean processConditions(com.google.gson.JsonObject json, String member) {
+        return legacyconnector.v1_20_1.net.minecraftforge.common.crafting.CraftingHelper.processConditions(json, member,
+                net.neoforged.neoforge.common.conditions.ICondition.IContext.TAGS_INVALID);
+    }
 }

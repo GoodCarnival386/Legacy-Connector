@@ -33,6 +33,8 @@ public final class Arguments1182 {
     /** {@code ArgumentTypes.register(String, Class, ArgumentSerializer)}; 1.18.2 read the name as a resource location ("minecraft:" without a namespace). */
     public static synchronized void register(String name, Class<?> type, ArgumentSerializer1182<?> serializer) {
         ResourceLocation id = ResourceLocation.parse(name);
+        // a side-by-side copy's argument types (registered later under the layer): the native build registers its own
+        if (org.kylepitcock.legacyconnector.v1_20_1.SideBySideRegistry1201.leaveOut(id)) return;
         if (registered) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector").warn("1.18.2 command argument type {} registered after the registries froze; left out", id);
             return;

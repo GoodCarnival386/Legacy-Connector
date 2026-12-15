@@ -123,7 +123,7 @@ public final class ForgeApi1201 {
         org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").info("Legacy Connector: registry {} of a side-by-side library copy is the native build's", name);
         return () -> {
             net.minecraft.core.Registry reg = net.minecraft.core.registries.BuiltInRegistries.REGISTRY.get(name);
-            return reg == null ? null : new ForgeRegistryWrapper(reg);
+            return reg == null ? null : ForgeRegistryWrapper.of(reg);
         };
     }
 
@@ -796,11 +796,18 @@ public final class ForgeApi1201 {
         }
         var entry = new EarlyHolder1201.Entry<Object>(() -> {
             Object value;
+            java.util.List<Object> outer = org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.begin();
+            boolean failed = true;
             try {
                 value = supplier.get();
                 if (value == null) throw new NullPointerException("The supplier of " + register.getRegistryKey().location() + " entry '" + name + "' returned null");
+                failed = false;
             } catch (RuntimeException | LinkageError ex) {
+                org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.end(outer, true);
+                outer = null;
                 value = standIn(register.getRegistryKey(), register.getNamespace() + ":" + name, ex);
+            } finally {
+                if (!failed) org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.end(outer, false);
             }
             if (value instanceof String texture && register.getRegistryKey().equals(net.minecraft.core.registries.Registries.DECORATED_POT_PATTERN)) return legacyCodecValue(register.getRegistryKey(), texture);
             // a Forge 1.18.2 loot modifier serializer registered through a DeferredRegister: its map codec, as on the registry event path
@@ -816,7 +823,8 @@ public final class ForgeApi1201 {
     /**
      * A 1.20.1 registry entry whose constructor fails on 1.21.1 (a vanilla constructor that changed, a feature the host lacks): NeoForge would fail the
      * whole RegisterEvent, roll every registry back and stop the game, and the mod's later entries that read this one would fail too ("unbound value").
-     * A block or an item gets a plain stand-in under its id instead, so the rest of the mod and the pack load; the failure is logged once. Other
+     * A block, an item or a mob effect gets a plain stand-in under its id instead, so the rest of the mod and the pack load; the failure is logged once and
+     * the id is listed in the problems report ({@code stand_in}). Other
      * registries rethrow: no neutral stand-in exists for them.
      */
     static Object standIn(net.minecraft.resources.ResourceKey<?> registry, String id, Throwable why) {
@@ -825,6 +833,8 @@ public final class ForgeApi1201 {
             stub = new net.minecraft.world.level.block.Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of());
         } else if (registry.equals(net.minecraft.core.registries.Registries.ITEM)) {
             stub = new net.minecraft.world.item.Item(new net.minecraft.world.item.Item.Properties());
+        } else if (registry.equals(net.minecraft.core.registries.Registries.MOB_EFFECT)) {
+            stub = new StandInEffect();
         }
         if (stub == null) {
             if (why instanceof RuntimeException r) throw r;
@@ -834,7 +844,18 @@ public final class ForgeApi1201 {
         org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").error(
                 "Legacy Connector: {} entry {} could not be created on 1.21.1, a plain stand-in keeps its id so the rest of the mod loads: {}",
                 registry.location(), id, why.toString(), why);
+        // the player sees missing content, not an error: the report lists every id that is only a stand-in
+        ResourceLocation rl = ResourceLocation.tryParse(id);
+        if (rl != null) org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.STAND_IN, rl,
+                registry.location().getPath() + ": " + why);
         return stub;
+    }
+
+    /** A mob effect that does nothing, in place of one whose class could not be created (it keeps the id, so the mod's other entries register). */
+    private static final class StandInEffect extends net.minecraft.world.effect.MobEffect {
+        StandInEffect() {
+            super(net.minecraft.world.effect.MobEffectCategory.NEUTRAL, 0x808080);
+        }
     }
 
     /**
@@ -946,16 +967,22 @@ public final class ForgeApi1201 {
 
     /**
      * {@code RegisterEvent.register(key, helper -> helper.register(id, CODEC))}: the same conversion for values registered through the helper, and Forge's
-     * tolerance of the same object registered twice under one name ({@link #alreadyRegistered}).
+     * tolerance of the same object registered twice under one name ({@link #alreadyRegistered}). A consumer that registers nothing at an event NeoForge
+     * posts before the block event (fluids, sound events, attributes; Forge posted those after blocks) is called once more after blocks
+     * ({@link org.kylepitcock.legacyconnector.v1_20_1.RegisterOrder1201#registeredNothing}): a library that fills its fluid queue at the block event
+     * registers the fluids then, as on Forge.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void registerEventHelper(RegisterEvent event, net.minecraft.resources.ResourceKey key, java.util.function.Consumer consumer) {
         java.util.function.Consumer<RegisterEvent.RegisterHelper> wrapped = helper -> {
+            int[] calls = {0};
             RegisterEvent.RegisterHelper converting = (id, value) -> {
+                calls[0]++;
                 Object converted = legacyCodecValue(key, value);
                 if (!alreadyRegistered(event, key, (ResourceLocation) id, converted)) helper.register((ResourceLocation) id, converted);
             };
             consumer.accept(converting);
+            if (calls[0] == 0) org.kylepitcock.legacyconnector.v1_20_1.RegisterOrder1201.registeredNothing(key, consumer);
         };
         event.register(key, (java.util.function.Consumer) wrapped);
     }
@@ -1102,9 +1129,22 @@ public final class ForgeApi1201 {
     private static final java.util.Map<String, Object> MOD_INSTANCES = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Called at the end of every constructor of a {@code @Mod} class: Forge's {@code ModContainer.getMod()} answered with this object. */
+    /** The instance of a translated mod's main class, under the FML id it loads as (its {@code @Mod} annotation is on the loader's entry class). */
+    public static void rememberModInstance(Object instance, String modId) {
+        if (instance != null && modId != null) MOD_INSTANCES.put(modId, instance);
+    }
+
     public static void rememberModInstance(Object instance) {
         net.neoforged.fml.common.Mod mod = instance.getClass().getAnnotation(net.neoforged.fml.common.Mod.class);
         if (mod != null) MOD_INSTANCES.put(mod.value(), instance);
+    }
+
+    /**
+     * The handler the loader puts around the body of a translated {@code @Mod} constructor: a failure while the game loads is put on that mod
+     * ({@code LoadGuard1201}) and the constructor returns; any other is thrown again.
+     */
+    public static void containModConstruction(Throwable failure, String modId) {
+        org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.containConstruction(modId, failure);
     }
 
     /** {@code ModContainer.getMod()}. */
@@ -1209,7 +1249,7 @@ public final class ForgeApi1201 {
         return holder.isBound() ? Stream.of(holder.get()) : Stream.empty();
     }
 
-    /** {@code RegisterEvent.getForgeRegistry()}. */
+    /** {@code RegisterEvent.getForgeRegistry()}: the same handle as the {@code ForgeRegistries} constant of that registry, as on Forge ({@code ==} works). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static IForgeRegistry registerEventForgeRegistry(RegisterEvent event) {
         Registry<?> registry = event.getRegistry();
@@ -1233,7 +1273,7 @@ public final class ForgeApi1201 {
             copy(nb, (net.neoforged.neoforge.registries.RegistryBuilder) b);
         });
         dropIfNeverRegistered(register, reg);
-        return () -> new ForgeRegistryWrapper(reg);
+        return () -> ForgeRegistryWrapper.of(reg);
     }
 
     /**
@@ -1363,7 +1403,7 @@ public final class ForgeApi1201 {
         if (isolated(legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()))) return nativeRegistry(builder.mcc$name());
         if (builder.mcc$dataCodec() != null) return dataPackRegistry(net.minecraft.resources.ResourceKey.createRegistryKey(builder.mcc$name()), builder);
         net.minecraft.core.Registry reg = event.create(builder.mcc$toNeo(net.minecraft.resources.ResourceKey.createRegistryKey(builder.mcc$name())));
-        return () -> new ForgeRegistryWrapper(reg);
+        return () -> ForgeRegistryWrapper.of(reg);
     }
 
     /**
@@ -1386,10 +1426,10 @@ public final class ForgeApi1201 {
         return () -> new ForgeRegistryWrapper(key);
     }
 
-    /** A view of a vanilla registry as Forge's handle. */
+    /** A view of a vanilla registry as Forge's handle: the one handle of a game registry ({@link ForgeRegistryWrapper#of}, mods compare handles by identity). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static IForgeRegistry wrap(Registry<?> registry) {
-        return new ForgeRegistryWrapper((Registry) registry);
+        return ForgeRegistryWrapper.of((Registry) registry);
     }
 
     // ---- registry-aware saving ----------------------------------------------------------------------------------------------

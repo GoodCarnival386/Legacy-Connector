@@ -5,6 +5,8 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.core.MappedRegistry;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * A Forge 1.20.1 mod may construct items and blocks while it is constructed (static initializers such as AE2's {@code AEItems}) and register them
@@ -39,5 +41,11 @@ public abstract class MappedRegistryIntrusiveHolderMixin {
             if (fresh && ((MappedRegistry<?>) (Object) this).frozen) org.kylepitcock.legacyconnector.util.LegacyCallers.noteBuilt(key);
             return holder;
         }
+    }
+
+    /** Notes the object for {@link org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201} while a deferred entry's supplier runs. */
+    @Inject(method = "createIntrusiveHolder", at = @At("HEAD"), require = 0)
+    private void legacyconnector$noteBuilt(Object value, CallbackInfoReturnable<?> ci) {
+        org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.noteHolder(value);
     }
 }

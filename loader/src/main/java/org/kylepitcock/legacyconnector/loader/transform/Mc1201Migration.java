@@ -122,6 +122,7 @@ public final class Mc1201Migration {
             rewriteBody(tramp, h, t, c);
         }
         c.trampolines.clear();
+        castBridgeReturns(node);
         // calls to methods 1.21.1 made protected, on objects that are not the caller's own class
         c.calls += ProtectedCalls1201.apply(node, h);
         c.current = null;
@@ -137,6 +138,27 @@ public final class Mc1201Migration {
             addSerializerCodec(node, c);
         }
         return c;
+    }
+
+    /**
+     * A javac bridge method returns what the specific method returns, as its own (wider) return type. When that type is a 1.20.1 class the layer renamed to
+     * a stand-in of the migrate package ({@code AbstractCriterionTriggerInstance} became {@code LegacyCriterionInstance}), the specific method may return a
+     * vanilla class that extended it in 1.20.1 but does not extend the stand-in (a mod trigger extending {@code InventoryChangeTrigger} returns its
+     * {@code TriggerInstance}): the class failed to verify. The bridge casts its result, so the class loads; a call through the bridge with such a value
+     * fails there, as the value cannot serve as the stand-in.
+     */
+    static void castBridgeReturns(ClassNode node) {
+        for (MethodNode m : node.methods) {
+            if ((m.access & Opcodes.ACC_BRIDGE) == 0 || m.instructions == null) continue;
+            Type ret = Type.getReturnType(m.desc);
+            if (ret.getSort() != Type.OBJECT || !ret.getInternalName().startsWith("org/kylepitcock/legacyconnector/v1_20_1/migrate/")) continue;
+            for (AbstractInsnNode in = m.instructions.getFirst(); in != null; in = in.getNext()) {
+                if (in.getOpcode() != Opcodes.ARETURN) continue;
+                AbstractInsnNode prev = in.getPrevious();
+                if (prev instanceof org.objectweb.asm.tree.TypeInsnNode cast && cast.getOpcode() == Opcodes.CHECKCAST && cast.desc.equals(ret.getInternalName())) continue;
+                m.instructions.insertBefore(in, new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, ret.getInternalName()));
+            }
+        }
     }
 
     /**
@@ -536,9 +558,24 @@ public final class Mc1201Migration {
         for (MethodNode m : node.methods) if (clientOnly(m)) marked = true;
         if (!marked || !reachesLayerType(node.name, h)) return;
         for (MethodNode m : node.methods) {
-            if (!clientOnly(m) || (m.access & Opcodes.ACC_STATIC) != 0 || namesClientClass(m) || usesClientClass(m)) continue;
+            if (!clientOnly(m) || (m.access & Opcodes.ACC_STATIC) != 0 || namesClientClass(m) || usesClientClass(m) || namesModClass(m, h)) continue;
             m.visibleAnnotations.removeIf(a -> a.desc.equals("Lnet/neoforged/api/distmarker/OnlyIn;"));
         }
+    }
+
+    /**
+     * Whether the signature of {@code m} names a class of the mod: it may be one of the mod's own client-only classes (an item's
+     * {@code @OnlyIn(CLIENT) CustomRenderer createItemRenderer()}), which the verifier loads with the class on a server. The methods the layer reads
+     * ({@code ArmorMaterial.getName}) take and return game and Java types only.
+     */
+    private static boolean namesModClass(MethodNode m, Mc1201Hierarchy h) {
+        java.util.List<Type> types = new java.util.ArrayList<>(java.util.Arrays.asList(Type.getArgumentTypes(m.desc)));
+        types.add(Type.getReturnType(m.desc));
+        for (Type t : types) {
+            while (t.getSort() == Type.ARRAY) t = t.getElementType();
+            if (t.getSort() == Type.OBJECT && h.isMod(t.getInternalName())) return true;
+        }
+        return false;
     }
 
     private static boolean clientOnly(MethodNode m) {
@@ -1415,6 +1452,15 @@ public final class Mc1201Migration {
         String old = before.getInternalName();
         if (!h.isMinecraft(old) || !(h.isSubclassOf(after.getInternalName(), old) || h.isSubclassOf(old, after.getInternalName()))) return;
         m.instructions.insert(call, new TypeInsnNode(Opcodes.CHECKCAST, old));
+    }
+
+    /**
+     * The in-place rewrite of one call by a {@code =} row ({@code =args}, {@code =swap}, {@code =pop}, ...), exactly as {@code rewriteBody} applies it, for code
+     * generated after the class was migrated (a constructor invoker stood in by {@code Mixin1201}). {@code =args} spills to fresh locals from
+     * {@code m.maxLocals} and raises it; the caller sets {@code maxStack}.
+     */
+    static void rewriteInPlace(MethodNode m, MethodInsnNode call, Call rule) {
+        inPlace(m, call, rule);
     }
 
     private static void inPlace(MethodNode m, MethodInsnNode call, Call rule) {

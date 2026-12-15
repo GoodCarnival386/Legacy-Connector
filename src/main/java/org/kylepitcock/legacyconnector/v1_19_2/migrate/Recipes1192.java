@@ -26,6 +26,17 @@ public final class Recipes1192 {
     private Recipes1192() {
     }
 
+    /**
+     * Forge 43's {@code CraftingHelper.getIngredient(JsonElement)}, which 1.19.3 replaced by {@code getIngredient(JsonElement, boolean allowEmpty)}: the one-argument
+     * method refused an empty array ("Item array cannot be empty, at least one item must be defined"), so it is the two-argument one with empty arrays refused.
+     */
+    public static Ingredient getIngredient(com.google.gson.JsonElement json) {
+        if (json != null && json.isJsonArray() && json.getAsJsonArray().isEmpty()) {
+            throw new com.google.gson.JsonSyntaxException("Item array cannot be empty, at least one item must be defined");
+        }
+        return legacyconnector.v1_20_1.net.minecraftforge.common.crafting.CraftingHelper.getIngredient(json, false);
+    }
+
     /** The registries a 1.19.2 recipe call did not pass: those the layer last saw (the server's, or the client's connection). */
     public static RegistryAccess access() {
         return MigrateContext.registries();

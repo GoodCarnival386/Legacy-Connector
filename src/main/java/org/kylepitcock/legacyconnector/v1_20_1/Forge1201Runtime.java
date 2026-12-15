@@ -1,6 +1,7 @@
 package org.kylepitcock.legacyconnector.v1_20_1;
 
 import org.kylepitcock.legacyconnector.core.flags.Flags;
+import java.util.Map;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
@@ -53,6 +54,13 @@ public final class Forge1201Runtime {
         org.kylepitcock.legacyconnector.v1_18_2.Registry1182.install(modBus, modIds);
         // Forge 36's RegistryEvent.NewRegistry (forward stage A1): mods make their own registries during NeoForge's NewRegistryEvent
         org.kylepitcock.legacyconnector.v1_16_5.migrate.Registry1165.install(modBus, modIds);
+        // stairs whose base block (Forge's private stateSupplier, set by reflection) and liquid blocks whose fluid was a supplier: written once it answers
+        modBus.addListener((net.neoforged.neoforge.registries.RegisterEvent e) -> {
+            if (!e.getRegistryKey().equals(net.minecraft.core.registries.Registries.BLOCK)) {
+                org.kylepitcock.legacyconnector.v1_20_1.migrate.StairBases1201.resolvePending();
+                org.kylepitcock.legacyconnector.v1_20_1.migrate.LiquidBlocks1201.resolvePending();
+            }
+        });
         modBus.addListener((net.neoforged.neoforge.registries.RegisterEvent e) -> legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistryWrapper.flushDeferred(e));
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments::onNewRegistry);
         org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyComponents.COMPONENTS.register(modBus);
@@ -143,6 +151,25 @@ public final class Forge1201Runtime {
             modIds = ids = java.util.Collections.unmodifiableSet(read);
         }
         return ids;
+    }
+
+    private static volatile Map<String, String> sources;
+
+    /**
+     * The Minecraft version a translated mod was made for: "1.20.1", or the older version of a jar hosted through the 1.20.1 pipeline (1.16.5 to 1.19.2), as
+     * the loader recorded it. Messages name the version the user installed.
+     */
+    public static String sourceVersion(String modId) {
+        Map<String, String> s = sources;
+        if (s == null) {
+            Map<String, String> read = new java.util.HashMap<>();
+            for (String e : Flags.FORGE1201_SOURCES.get("").split(",")) {
+                int eq = e.indexOf('=');
+                if (eq > 0) read.put(e.substring(0, eq), e.substring(eq + 1));
+            }
+            sources = s = java.util.Collections.unmodifiableMap(read);
+        }
+        return s.getOrDefault(modId, "1.20.1");
     }
 
     // ---- tick events ------------------------------------------------------------------------------------------------------

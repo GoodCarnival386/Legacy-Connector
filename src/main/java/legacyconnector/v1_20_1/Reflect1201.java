@@ -21,6 +21,14 @@ import java.util.List;
 public final class Reflect1201 {
     private static final String LOOT_POOL = "net.minecraft.world.level.storage.loot.LootPool";
     private static final String ADAPTERS = "org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveAdapters1201";
+    /** the stand-ins of 1.19.2-only members (forward stage C), called the same way */
+    private static final String ADAPTERS_1192 = "org.kylepitcock.legacyconnector.v1_19_2.migrate.ReflectiveAdapters1192";
+
+    /** Whether a method came from a stand-in class: static, the receiver first. Compared by name, so no adapter class loads early. */
+    public static boolean isAdapter(Method method) {
+        String n = method.getDeclaringClass().getName();
+        return ADAPTERS.equals(n) || ADAPTERS_1192.equals(n);
+    }
 
     private Reflect1201() {}
 
@@ -62,7 +70,9 @@ public final class Reflect1201 {
      * {@link org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveAdapters1201} is static and takes the receiver as its first argument.
      */
     public static Object methodInvoke(Method method, Object target, Object... args) throws IllegalAccessException, InvocationTargetException {
-        if (ADAPTERS.equals(method.getDeclaringClass().getName())) {
+        if (isAdapter(method)) {
+            String missing = org.kylepitcock.legacyconnector.v1_20_1.migrate.ReflectiveAdapters1201.missingSymbol(method);
+            if (missing != null) throw new InvocationTargetException(org.kylepitcock.legacyconnector.v1_20_1.migrate.SoftLink1201Runtime.unresolved(missing));
             Object[] all = new Object[(args == null ? 0 : args.length) + 1];
             all[0] = target;
             if (args != null) System.arraycopy(args, 0, all, 1, args.length);

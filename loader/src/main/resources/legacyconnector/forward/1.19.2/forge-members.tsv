@@ -44,3 +44,5 @@ net/minecraftforge/client/event/RegisterParticleProvidersEvent	register(Lnet/min
 
 
 # ==================================================================================================== end
+# Forge 43 still had the deprecated MessageBuilder.consumer (network thread; the handler enqueues its own work), gone in 1.19.3: consumerNetworkThread
+net/minecraftforge/network/simple/SimpleChannel$MessageBuilder	consumer	consumerNetworkThread	hand

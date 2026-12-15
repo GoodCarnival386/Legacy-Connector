@@ -24,7 +24,7 @@ import org.objectweb.asm.tree.TypeInsnNode;
  * providers), so keeping the code only produces unresolved references. This pass takes it out of the translated classes:
  * <ul>
  *   <li>a class that is a data provider (extends or implements a {@code net.minecraft.data}, model-generator or NeoForge data class, or a jar class that already is
- *       one, or is nested in one) becomes an empty shell: no fields, no interfaces, constructors that do nothing (a registration may build one, as Registrate's
+ *       one, or is nested in one) becomes an empty shell: no fields, no interfaces but the jar's own shells, constructors that do nothing (a registration may build one, as Registrate's
  *       {@code blockstate(new Gen()::generate)} does, and only data generation calls it; a shell under another class of the jar throws, it has no plain super
  *       constructor to call);</li>
  *   <li>a method reference to an instance method of a shell (gone with the shell's methods) points to a generated method of the referring class that does nothing;</li>
@@ -134,7 +134,7 @@ final class Datagen1201 {
         try {
         for (ClassNode n : nodes) {
             if (datagen.contains(n.name)) {
-                shell(n, byName.keySet());
+                shell(n, byName.keySet(), datagen);
                 stats.classes++;
             }
             Set<String> self = selfTypes(n, byName);
@@ -217,7 +217,7 @@ final class Datagen1201 {
     }
 
     /** A provider class turns into a shell: nothing to link, nothing to run. */
-    private static void shell(ClassNode n, Set<String> jar) {
+    private static void shell(ClassNode n, Set<String> jar, Set<String> datagen) {
         n.signature = null;
         // the jar's own interfaces stay (shells too, or plain mod interfaces): a lambda typed with one and returning the shell is linked when its class
         // initialises, even if only data generation calls it (Registrate's ProviderType: RegistrateItemModelProvider as a RegistrateProvider, or
