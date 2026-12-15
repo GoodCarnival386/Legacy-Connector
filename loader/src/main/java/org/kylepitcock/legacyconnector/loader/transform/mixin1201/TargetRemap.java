@@ -31,8 +31,10 @@ import org.objectweb.asm.tree.VarInsnNode;
  * M  owner  name  oldDescriptor  newDescriptor  argmap
  * A  owner  name  oldDescriptor  newName  newDescriptor
  * R  owner  oldName  newName       (a method 1.21.1 renamed; with no M row the selector just takes the new name, the descriptor must be unchanged; applies to subclasses)
- * C  owner  name  newOwner        (a method that moved to another class, 1.19 WorldStem.load to WorldLoader.load: a mixin whose only target is owner and
- *                                   whose injectors all select name, without shadows, accessors or overwrites, targets newOwner instead)
+ * C  owner  name  newOwner  localType   (a method that moved to another class, 1.19 WorldStem.load to WorldLoader.load: a mixin whose only target is owner
+ *                                   and whose injectors all select name, without shadows, accessors or overwrites, targets newOwner instead. localType: the
+ *                                   one local type the new method stores exactly once (checked against the 1.21.1 bytecode by MovedMixinTargets1201Test); a
+ *                                   @ModifyVariable of another type, or with an ordinal, index or name, could hook another local: that mixin is dropped)
  * </pre>
  * argmap: one token per old parameter, comma separated: an index into the new parameters, {@code Class.method@N} (static helper of the migrate package taking
  * new parameter N and answering the old parameter) or {@code Class.method@} (static helper with no argument). The callback parameter of the handler follows
@@ -162,8 +164,8 @@ public final class TargetRemap {
                     RENAMED.put(f[1] + "." + f[2], f[3].trim());
                     continue;
                 }
-                if (f[0].equals("C") && f.length >= 4) {
-                    MOVED.put(f[1], new String[] {f[2].trim(), f[3].trim()});
+                if (f[0].equals("C") && f.length >= 5) {
+                    MOVED.put(f[1], new String[] {f[2].trim(), f[3].trim(), f[4].trim()});
                     continue;
                 }
                 if (f[0].equals("E") && f.length >= 4) {
@@ -182,7 +184,7 @@ public final class TargetRemap {
 
     private static final Map<String, String[]> MOVED = new HashMap<>();
 
-    /** A C row for a mixin target class: {method name, new owner}, or null. */
+    /** A C row for a mixin target class: {method name, new owner, the local type the new method stores once}, or null. */
     public static synchronized String[] movedMethod(String owner) {
         load();
         return MOVED.get(owner);
