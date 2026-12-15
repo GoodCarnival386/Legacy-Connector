@@ -15,13 +15,29 @@ import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList;
  * 1.18.2 / 1.19.2's {@code MultiNoiseBiomeSource.Preset.biomeSource(Registry<Biome>)} (forward stage C): 1.19.4 moved the presets to
  * {@code MultiNoiseBiomeSourceParameterList.Preset} and builds the source from a parameter list over a biome lookup. Mods call it to list the biomes of
  * the overworld or nether preset (biome dictionaries). Vanilla biomes are data driven in 1.21.1 and need not be in the registry the mod passes: a key it
- * lacks gets a stand-alone holder of that key, so the source still names every biome of the preset.
+ * lacks gets a stand-alone holder of that key, so the source still names every biome of the preset. The end's source ({@code new
+ * TheEndBiomeSource(registry)}, with a seed in 1.18.2; {@code TheEndBiomeSource.create(lookup)} since 1.19.3) is made the same way.
  */
 public final class BiomePresets1192 {
     private BiomePresets1192() {}
 
     public static MultiNoiseBiomeSource biomeSource(MultiNoiseBiomeSourceParameterList.Preset preset, Registry<Biome> registry) {
-        HolderGetter<Biome> biomes = new HolderGetter<>() {
+        return MultiNoiseBiomeSource.createFromList(new MultiNoiseBiomeSourceParameterList(preset, lookup(registry)).parameters());
+    }
+
+    /** {@code new TheEndBiomeSource(registry)} (1.19.2). */
+    public static net.minecraft.world.level.biome.TheEndBiomeSource theEnd(Registry<Biome> registry) {
+        return net.minecraft.world.level.biome.TheEndBiomeSource.create(lookup(registry));
+    }
+
+    /** {@code new TheEndBiomeSource(registry, seed)} (1.18.2; the seed went to the noise router in 1.19). */
+    public static net.minecraft.world.level.biome.TheEndBiomeSource theEnd(Registry<Biome> registry, long seed) {
+        return theEnd(registry);
+    }
+
+    /** The biomes of {@code registry}, a stand-alone holder for a key it lacks. */
+    static HolderGetter<Biome> lookup(Registry<Biome> registry) {
+        return new HolderGetter<>() {
             @Override
             public Optional<Holder.Reference<Biome>> get(ResourceKey<Biome> key) {
                 Optional<Holder.Reference<Biome>> found = registry == null ? Optional.empty() : registry.getHolder(key);
@@ -34,6 +50,5 @@ public final class BiomePresets1192 {
                 return registry == null ? Optional.empty() : registry.getTag(tag);
             }
         };
-        return MultiNoiseBiomeSource.createFromList(new MultiNoiseBiomeSourceParameterList(preset, biomes).parameters());
     }
 }
