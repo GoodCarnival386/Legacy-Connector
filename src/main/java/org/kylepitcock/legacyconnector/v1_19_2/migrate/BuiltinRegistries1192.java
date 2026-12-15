@@ -396,6 +396,20 @@ public final class BuiltinRegistries1192 {
         return (net.minecraft.core.DefaultedRegistry<T>) registry;
     }
 
+    /**
+     * {@code Registry.registerSimple(key, lifecycle, bootstrap)} (1.19.2, private): the same registry; the lifecycle (stable or experimental) only marked
+     * 1.19.2's world-generation settings, and a registry made in code here is a NeoForge registry of its own.
+     */
+    public static <T> Registry<T> registerSimple(ResourceKey<? extends Registry<T>> key, com.mojang.serialization.Lifecycle lifecycle, RegistryBootstrap1192<T> bootstrap) {
+        return registerSimple(key, bootstrap);
+    }
+
+    /** {@code Registry.registerDefaulted(key, defaultId, lifecycle, bootstrap)} (1.19.2, private): as {@link #registerSimple(ResourceKey, com.mojang.serialization.Lifecycle, RegistryBootstrap1192)}. */
+    public static <T> net.minecraft.core.DefaultedRegistry<T> registerDefaulted(ResourceKey<? extends Registry<T>> key, String defaultId,
+            com.mojang.serialization.Lifecycle lifecycle, RegistryBootstrap1192<T> bootstrap) {
+        return registerDefaulted(key, defaultId, bootstrap);
+    }
+
     /** {@code Registry.registerSimple(key, bootstrap)} (1.19.2, private): as {@link #registerDefaulted}, without a default entry. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static <T> Registry<T> registerSimple(ResourceKey<? extends Registry<T>> key, RegistryBootstrap1192<T> bootstrap) {
