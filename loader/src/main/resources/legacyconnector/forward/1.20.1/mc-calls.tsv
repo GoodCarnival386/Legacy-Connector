@@ -1552,6 +1552,8 @@ net/minecraft/world/entity/LivingEntity	eat	(Lnet/minecraft/world/level/Level;Ln
 net/minecraft/world/item/crafting/RecipeType	register	(Ljava/lang/String;)Lnet/minecraft/world/item/crafting/RecipeType;	RecipeCompat	recipeTypeRegister	-
 # Forge's StairBlock.stateSupplier (1.18.2 to 1.20.1) set by reflection: a stair built on air, its base block made later; held and written once blocks exist (StairBases1201)
 net/neoforged/fml/util/ObfuscationReflectionHelper	setPrivateValue	(Ljava/lang/Class;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;)V	StairBases1201	setPrivateValue	-
+# RecipeManager.recipes/byName read by reflection (1.21.1: byType multimap and byName of RecipeHolders): the virtual field views (ReflectiveFields1201; writes: StairBases1201)
+net/neoforged/fml/util/ObfuscationReflectionHelper	getPrivateValue	(Ljava/lang/Class;Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;	ReflectiveFields1201	getPrivateValue	-
 # A legacy mod walking every recipe reaches other mods' recipes whose getIngredients() throws on a null slot: guarded (RecipeCompat.ingredients)
 net/minecraft/world/item/crafting/Recipe	getIngredients	()Lnet/minecraft/core/NonNullList;	RecipeCompat	ingredients	-
 # a mod replacing a vanilla advancement trigger writes the CriteriaTriggers constant (final in 1.21.1): the vanilla trigger stays (MiscCompat)
