@@ -59,6 +59,7 @@
     "VillagerBookTradeHookGame1122bMixin",
     "ActiveProfilerGame1122Mixin",
     "AnvilMenuGame1122Mixin",
+    "GameDataRegisterGuardMixin",
     "BedBlockGame1122Mixin",
     "ChestStackLimitGame1122Mixin",
     "EnchantmentGame1122Mixin",

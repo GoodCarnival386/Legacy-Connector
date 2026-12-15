@@ -97,6 +97,32 @@ public final class LoadGuard1201 {
         fail(mod, event == null ? "?" : event.getClass().getSimpleName(), t);
     }
 
+    /**
+     * NeoForge's {@code ModLoader.postEventWrapContainerInModOrder} for the registry events: each mod in order, as the active container. A handler of a
+     * translated mod that throws there (its {@code DeferredRegister}, a scanned subscriber: the handlers the other guards do not reach) would stop the
+     * event for every mod after it, and the game then rolls every registry back to vanilla. While the game loads, such a failure is put on its mod (log,
+     * problems, quarantine) and the next mod still gets the event; a failure of any other mod stops the start as before.
+     */
+    public static void postInModOrder(Event event) {
+        ModLoadingContext context = ModLoadingContext.get();
+        net.neoforged.fml.ModList.get().forEachModInOrder(container -> {
+            context.setActiveContainer(container);
+            try {
+                if (event instanceof IModBusEvent) container.acceptEvent((Event & IModBusEvent) event);
+            } catch (RuntimeException | LinkageError t) {
+                String mod = container.getModId();
+                if (loadingDone || !enabled() || !Forge1201Runtime.modIds().contains(mod)) throw t;
+                fail(mod, event.getClass().getSimpleName(), t);
+            }
+            context.setActiveContainer(null);
+        });
+    }
+
+    /** Whether {@link #postInModOrder} replaces NeoForge's loop: translated mods are hosted and containment is on. */
+    public static boolean containsRegisterEvents() {
+        return enabled() && !loadingDone && !Forge1201Runtime.modIds().isEmpty();
+    }
+
     private static boolean enabled() {
         return !Flags.NO_LOAD_CONTAINMENT.on();
     }
