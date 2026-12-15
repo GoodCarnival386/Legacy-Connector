@@ -43,4 +43,46 @@ final class StructureFeatureRead1182Pass {
         }
         return n;
     }
+
+    /**
+     * After the call migration: a cast to the stand-in whose value goes straight on into a call that takes a plain {@code Structure} (as argument or
+     * receiver, 1.19's {@code StructureManager.getStartForStructure}) only needs a {@code Structure}; the value came from a structure registry or holder
+     * (PneumaticCraft walks a structure tag), where vanilla's and native mods' structures are not the stand-in, so the cast threw for them. Between the
+     * cast and the call only plain pushes of the call's later arguments may come; any other use keeps the cast. Returns the casts relaxed.
+     */
+    static int relaxCasts(ClassNode node) {
+        if (node.name.startsWith("org/kylepitcock/")) return 0;
+        int n = 0;
+        for (MethodNode m : node.methods) {
+            if (m.instructions == null) continue;
+            for (AbstractInsnNode in = m.instructions.getFirst(); in != null; in = in.getNext()) {
+                if (!(in instanceof TypeInsnNode cast) || cast.getOpcode() != Opcodes.CHECKCAST || !cast.desc.equals(STAND_IN)) continue;
+                int pushed = 0;
+                AbstractInsnNode next = cast.getNext();
+                while (next != null && (next.getOpcode() < 0 || isPlainPush(next.getOpcode()))) {
+                    if (next.getOpcode() >= 0) pushed++;
+                    next = next.getNext();
+                }
+                if (!(next instanceof MethodInsnNode call)) continue;
+                org.objectweb.asm.Type[] args = org.objectweb.asm.Type.getArgumentTypes(call.desc);
+                String needed;
+                if (pushed < args.length) {
+                    org.objectweb.asm.Type t = args[args.length - 1 - pushed];
+                    needed = t.getSort() == org.objectweb.asm.Type.OBJECT ? t.getInternalName() : null;
+                } else if (pushed == args.length && call.getOpcode() != Opcodes.INVOKESTATIC) {
+                    needed = call.owner;   // the receiver
+                } else {
+                    needed = null;
+                }
+                if (needed == null || !(needed.equals(STRUCTURE) || needed.equals("java/lang/Object"))) continue;
+                cast.desc = STRUCTURE;
+                n++;
+            }
+        }
+        return n;
+    }
+
+    private static boolean isPlainPush(int op) {
+        return op >= Opcodes.ACONST_NULL && op <= Opcodes.ALOAD || op == Opcodes.GETSTATIC;
+    }
 }

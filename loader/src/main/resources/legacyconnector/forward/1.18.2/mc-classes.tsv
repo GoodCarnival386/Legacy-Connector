@@ -129,3 +129,4 @@ net/minecraft/world/level/levelgen/structure/pieces/PieceGenerator$Context	org/k
 net/minecraft/world/level/levelgen/structure/PostPlacementProcessor	org/kylepitcock/legacyconnector/v1_18_2/world/structure/PostPlacementProcessor1182	hand
 net/minecraft/world/level/levelgen/feature/configurations/JigsawConfiguration	org/kylepitcock/legacyconnector/v1_18_2/world/structure/JigsawConfiguration1182	hand
 net/minecraft/world/level/levelgen/structure/pools/JigsawPlacement$PieceFactory	org/kylepitcock/legacyconnector/v1_18_2/world/structure/JigsawPlacement1182$PieceFactory	hand
+net/minecraft/world/level/chunk/FeatureAccess	net/minecraft/world/level/chunk/StructureAccess	hand
