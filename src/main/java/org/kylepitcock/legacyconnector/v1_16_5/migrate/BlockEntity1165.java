@@ -157,4 +157,24 @@ public final class BlockEntity1165 {
         if (fromBlock != null || !(be instanceof TickableBlockEntity1165)) return fromBlock;
         return (BlockEntityTicker<T>) TICKER;
     }
+
+    /** {@code be.handleUpdateTag(state, tag)}: 1.21.1 reads it with the registries (the state is the block entity's own since 1.17). */
+    public static void handleUpdateTag(BlockEntity be, BlockState state, CompoundTag tag) {
+        be.handleUpdateTag(tag, provider(be));
+    }
+
+    /** {@code BlockEntity.loadStatic(state, tag)}: the place comes from the tag since 1.17. */
+    public static BlockEntity loadStatic(BlockState state, CompoundTag tag) {
+        return BlockEntity.loadStatic(BlockEntity.getPosFromTag(tag), state, tag, MigrateContext.provider());
+    }
+
+    /** {@code be.getUpdatePacket()} called from outside: 1.21.1 types it as any packet; a 1.16 caller expects the block entity data packet. */
+    public static net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket updatePacket(BlockEntity be) {
+        return be.getUpdatePacket() instanceof net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket p ? p : null;
+    }
+
+    /** {@code super.getUpdatePacket()} of a 1.16 block entity: 1.16's own answered none. */
+    public static net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket noUpdatePacket(Object be) {
+        return null;
+    }
 }

@@ -34,7 +34,8 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 
 - **Names.** `:loader:genSrgMojang1165` (a default build table, never committed) joins MCPConfig's 1.16.5 `joined.tsrg` with Mojang's official 1.16.5
   mappings: every `func_`/`field_` id gets its 1.16.5 Mojang name and every MCP class its Mojang class (`mc-classes.tsv` next to the table). After this
-  step the jar looks like a 1.17-style jar of 1.16.5's API.
+  step the jar looks like a 1.17-style jar of 1.16.5's API. An obfuscated name may end in `_` (`as_`), so its id ends in two (`func_231175_as__`,
+  `shouldCloseOnEsc`); the table reads such ids too (until 2026-12-15 it skipped them, and about 250 calls of the ATM 6 jars kept their ids).
 - **Stage A1.** `ForwardStage.A1_1165`, tables in `loader/src/main/resources/legacyconnector/forward/1.16.5/`, helpers in
   `org.kylepitcock.legacyconnector.v1_16_5.migrate`. `ForwardStage.chainFrom("1.16.5")` is A1, A2, B, C, D; the tables compose as for the other
   stages (calls, fields and lambdas of the earliest stage win; class and member renames chain).
@@ -70,6 +71,8 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 | Registries, resources, loot numbers (batch 5) | Forge 36's `RegistryEvent.NewRegistry` is posted to the hosted mods during NeoForge's `NewRegistryEvent`, and `RegistryBuilder.create()` makes the registry in that event (`Registry1165`); `ISelectiveResourceReloadListener`, `IResourceType`, `VanillaResourceType`, `ReloadRequirements` are stand-ins (a full reload passes every type, as Forge 36 did outside `refreshResources`); the loot ranges (`RandomIntGenerator`, `RandomValueBounds`, `ConstantIntValue`) are 1.17's number providers, and `getInt(Random)`/`getFloat(Random)` draw as 1.16 drew | `Registry1165`, `NewRegistry1165`, `SelectiveReloadListener1165`, `Misc1165` |
 | Block entities, structure boxes, buckets (batch 5) | `setPosition`, `level.setBlockEntity(pos, be)`, `chunk.setBlockEntity(pos, be)` and `setLevelAndPosition` move the block entity (the layer's access transformer opens `worldPosition`); `new BlockEntityType(supplier, blocks, type)`; the box corners `x0`...`z1` (opened too), `new BoundingBox(a, b)`, copies, `createProper`, `expand`, `move`, `getUnknownBox`, `getCenter`; `BucketPickup.takeLiquid` (calls and overrides; an override answers its fluid's bucket) | `Misc1165`, `BlockEntity1165`, `mc-members.tsv`, `mc-bridges.tsv`, `accesstransformer.cfg` |
 | Smaller leftovers (batch 5) | `LogicalSidedProvider.INSTANCE` (= `WORKQUEUE`), scan data getters (a record since Forge 37), `ModList.getModFileById`, `getFontRenderer` (Forge 36's default: none), `Model.accept` (vanilla's did nothing), `renderBlock(..., modelData)`, `renderAndDecorateItem(entity, stack, x, y)`, `handlePerspective` (calls and overrides -> `applyTransform`), `BakedModel.getParticleTexture`, `BlockState.removedByPlayer`, `Item.getItem`, `distSqr(position, center)`, `chunkSource.generator`, `ScreenEvent.Init.addListener(widget)` | `Misc1165`, `Render1165`, `Parts1165` |
+| Block and block entity reshapes (batch 6) | overrides of `stepOn(level, pos, entity)` and `fallOn(level, pos, entity, distance)` (1.17 added the state), `handleUpdateTag(state, tag)` and `getUpdatePacket()` (typed as the block entity data packet) get bridges, so the game calls them; their calls and super calls are adapted; `loadStatic(state, tag)`, `createTileEntity(state, world)`, `spawnAfterBreak`, `blockEntityChanged(pos, be)`, `markUnsaved`, `IForgeBlock.getBlock`, `IForgeItemStack.getStack` | `BlockEntity1165`, `Misc1165`, `mc-bridges.tsv` |
+| Smaller reshapes (batch 6) | `LootTable.getRandomItems(context)` (a list), `Level.getEntities(type, box, filter)`, `serverLevel.getEntities()` (a stream), `UniformInt.fixed`, `new TargetingConditions()` (1.17's combat conditions), `entity.maxUpStep` (1.20.5: the step height attribute; only living entities can set it), `chunkSource.isEntityTickingChunk` (a ticking server chunk), `server.registryAccess()` | `Misc1165` |
 | Saved data | `WorldSavedData(String)`: the name is kept beside the object (`set(data)` stores under it); `computeIfAbsent(Supplier, String)` and `get(Supplier, String)` call the mod's own `load(CompoundTag)` through 1.21.1's `SavedData.Factory` | `Saved1165` |
 | Menus and slots | `AbstractContainerMenu.clicked` and `Slot.onTake` returned a stack until 1.17: calls get it from a helper, a mod's override answers the new void method (bridge), and a `super` call keeps the call and pushes the old value after it (`=ret:` rows) | `Misc1165`, `mc-bridges.tsv` |
 | Model loader | Forge 37 renamed `ModelLoader` to `ForgeModelBakery` | `forge-classes.tsv` |
@@ -113,6 +116,7 @@ survey indexes FML when the FML loader jar is among the targets (it used to coun
 | A2 tag rows merged | 46 | 18 | **64 of 349 (18.3%)** |
 | Batch 4 (removed and reshaped API, renamed overrides) and recognition of jars with lax metadata | 50 | 22 | **72 of 349 (20.6%)** |
 | Batch 5 (registries, resource listeners, loot numbers, block entity places, structure boxes, buckets) | 51 | 23 | **74 of 349 (21.2%)** |
+| Batch 6 (1.16 ids whose obfuscated name ends in `_`, block and block entity override bridges, loot table drops) | 53 | 27 | **80 of 349 (22.9%)** |
 
 ## Testing
 

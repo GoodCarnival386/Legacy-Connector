@@ -397,4 +397,61 @@ public final class Misc1165 {
     public static net.minecraft.world.level.levelgen.structure.BoundingBox copy(net.minecraft.world.level.levelgen.structure.BoundingBox b) {
         return new net.minecraft.world.level.levelgen.structure.BoundingBox(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ());
     }
+
+    // ---- batch 6 ------------------------------------------------------------------------------------------------------------------------------
+
+    /** {@code table.getRandomItems(context)}: the drops as a list (1.21.1 hands them to a consumer, split to stack size as before). */
+    public static java.util.List<ItemStack> randomItems(net.minecraft.world.level.storage.loot.LootTable table, net.minecraft.world.level.storage.loot.LootContext context) {
+        java.util.List<ItemStack> out = new java.util.ArrayList<>();
+        table.getRandomItems(context, out::add);
+        return out;
+    }
+
+    /** Forge 36 {@code block.createTileEntity(state, world)}: the block's own block entity, without a place yet (origin; the world sets the real one). */
+    public static net.minecraft.world.level.block.entity.BlockEntity createTileEntity(Block block, BlockState state, BlockGetter world) {
+        return block instanceof EntityBlock entity ? entity.newBlockEntity(BlockPos.ZERO, state) : null;
+    }
+
+    /** The block state at a place, for calls 1.17 gave the state to ({@code stepOn}). */
+    public static BlockState stateAt(Level level, BlockPos pos) {
+        return level.getBlockState(pos);
+    }
+
+    /** {@code UniformInt.fixed(value)}: a range of one value. */
+    public static net.minecraft.util.valueproviders.UniformInt fixed(int value) {
+        return net.minecraft.util.valueproviders.UniformInt.of(value, value);
+    }
+
+    /** Forge 36 {@code IForgeBlock.getBlock()} / {@code IForgeItemStack.getStack()} and the like: the object itself. */
+    public static Object self(Object o) {
+        return o;
+    }
+
+    /** {@code entity.maxUpStep} (1.20.5: the step height attribute). */
+    public static float maxUpStep(Entity entity) {
+        return entity.maxUpStep();
+    }
+
+    /** {@code entity.maxUpStep = height}: the base step height of a living entity (other entities have none to set). */
+    public static void setMaxUpStep(Entity entity, float height) {
+        if (entity instanceof LivingEntity living) {
+            var attribute = living.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT);
+            if (attribute != null) attribute.setBaseValue(height);
+        }
+    }
+
+    /** {@code new TargetingConditions()} (1.16 {@code EntityPredicate}): 1.17's combat conditions, which the plain constructor was. */
+    public static net.minecraft.world.entity.ai.targeting.TargetingConditions targeting() {
+        return net.minecraft.world.entity.ai.targeting.TargetingConditions.forCombat();
+    }
+
+    /** {@code serverLevel.getEntities()} (a stream until 1.17). */
+    public static Stream<Entity> entities(net.minecraft.server.level.ServerLevel level) {
+        return java.util.stream.StreamSupport.stream(level.getAllEntities().spliterator(), false);
+    }
+
+    /** {@code chunkSource.isEntityTickingChunk(pos)}: a server chunk that ticks; a client one always did. */
+    public static boolean isEntityTickingChunk(net.minecraft.world.level.chunk.ChunkSource source, ChunkPos pos) {
+        return !(source instanceof net.minecraft.server.level.ServerChunkCache cache) || cache.isPositionTicking(pos.toLong());
+    }
 }
