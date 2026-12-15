@@ -1181,7 +1181,10 @@ public final class DataConverter1201 {
         }
         // a mod's wrapper of the shaped recipe (Mekanism's mek_data, Mystical Agriculture's own types) reads the vanilla shape: same conversion as vanilla's
         // (the same for a mod's wrapper of the shapeless recipe: ingredients and a result, which 1.21.1's inherited codec reads as {id,count,components})
-        if (!vanilla && !(o.has("pattern") && o.has("key") && o.has("result")) && !(o.get("ingredients") instanceof JsonArray && o.get("result") instanceof JsonObject)) {
+        // a mod's single-item recipe ({ingredient, result: "name", count}: the vanilla SingleItemRecipe.Serializer a mod's woodcutter or sawmill extends)
+        // is read by 1.21.1's inherited codec as {ingredient, result: {id, count}}, the stonecutting conversion
+        boolean singleItem = !vanilla && o.has("ingredient") && o.get("result") instanceof JsonPrimitive r && r.isString();
+        if (!vanilla && !singleItem && !(o.has("pattern") && o.has("key") && o.has("result")) && !(o.get("ingredients") instanceof JsonArray && o.get("result") instanceof JsonObject)) {
             // a recipe wrapping other recipes (Botania's gog_alternation {base, gog} and nbt_output_wrapper {recipe}) decodes each of them with the
             // 1.21.1 recipe codec: every nested object that is a recipe of its own (a type and a result) is converted like a top-level recipe
             for (String k : new ArrayList<>(o.keySet())) {
@@ -1194,7 +1197,7 @@ public final class DataConverter1201 {
             nbtIngredientsDeep(o, c);
             return;
         }
-        if (!vanilla) type = "minecraft:crafting_shaped";
+        if (!vanilla) type = singleItem ? "minecraft:stonecutting" : "minecraft:crafting_shaped";
         String t = type.startsWith("minecraft:") ? type.substring(10) : type;
         boolean hasResult = o.has("result");
         if (hasResult) {

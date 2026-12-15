@@ -549,6 +549,15 @@ class DataConverter1201Test {
     }
 
     @Test
+    void modSingleItemRecipeGetsTheStonecuttingResult() {
+        JsonObject o = one("data/m/recipes/w.json", """
+                {"type":"m:woodcutting","ingredient":{"tag":"minecraft:oak_logs"},"result":"minecraft:oak_stairs","count":2}""", "data/m/recipe/w.json").getAsJsonObject();
+        same("{\"id\":\"minecraft:oak_stairs\",\"count\":2}", o.get("result"));
+        assertFalse(o.has("count"));
+        same("\"minecraft:oak_stairs\"", o.getAsJsonObject(DataConverter1201.ORIGINAL_KEY).get("result"));
+    }
+
+    @Test
     void vanillaAndUnchangedModRecipesKeepNoOriginal() {
         JsonObject vanilla = one("data/m/recipes/v.json", """
                 {"type":"minecraft:crafting_shaped","pattern":["A"],"key":{"A":{"item":"m:a"}},"result":{"item":"m:b"}}""", "data/m/recipe/v.json").getAsJsonObject();
