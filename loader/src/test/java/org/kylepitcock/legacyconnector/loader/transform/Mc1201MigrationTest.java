@@ -2967,6 +2967,31 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals(2, plain.instructions.size());   // not a bridge: unchanged
     }
 
+    /** ATM7 run 104: PneumaticCraft reads 1.18.2's WorldGenRegion.structureFeatureManager field, which 1.21.1 no longer has. */
+    @Test
+    void theRegionsStructureManagerFieldReadGoesToTheHelper() {
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "mod/OilLake";
+        node.superName = "java/lang/Object";
+        String region = "net/minecraft/server/level/WorldGenRegion";
+        String sm = "Lnet/minecraft/world/level/StructureManager;";
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "manager", "(L" + region + ";)" + sm, null, null);
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, region, "structureManager", sm));
+        m.instructions.add(new InsnNode(Opcodes.ARETURN));
+        m.maxStack = 1;
+        m.maxLocals = 1;
+        node.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.18.2"));
+        MethodInsnNode call = (MethodInsnNode) java.util.Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode).findFirst().orElseThrow();
+        assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/RegionStructures1201", call.owner);
+        assertEquals("structureManager", call.name);
+    }
+
     /** ATM7 run 96: YUNG's API lists the structure starts of a section with 1.18.2's startsForFeature. */
     @Test
     void the1182StartsForFeatureCallGoesToTheHelper() {

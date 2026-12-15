@@ -1739,3 +1739,5 @@ net/minecraft/world/level/CommonLevelAccessor	getBiomeManager	()Lnet/minecraft/w
 net/minecraft/world/level/CommonLevelAccessor	getBiome	(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/core/Holder;	RegionBiomes1201	biome	(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/core/Holder;
 net/minecraft/server/level/WorldGenRegion	getBiomeManager	()Lnet/minecraft/world/level/biome/BiomeManager;	RegionBiomes1201	biomeManager	(Lnet/minecraft/world/level/LevelReader;)Lnet/minecraft/world/level/biome/BiomeManager;
 net/minecraft/server/level/WorldGenRegion	getBiome	(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/core/Holder;	RegionBiomes1201	biome	(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/core/Holder;
+# WorldGenRegion's own StructureManager field (1.18.2: structureFeatureManager) is gone in 1.21.1: the level's manager seen from the region
+net/minecraft/server/level/WorldGenRegion	$get$structureManager	()Lnet/minecraft/world/level/StructureManager;	RegionStructures1201	structureManager	-
