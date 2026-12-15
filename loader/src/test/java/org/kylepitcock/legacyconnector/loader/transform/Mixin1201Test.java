@@ -66,6 +66,32 @@ class Mixin1201Test implements Opcodes {
     }
 
     @Test
+    void aStaticSetterAccessorOfASettableRemovedConstantCallsTheSetHelper() {
+        // Cumulus: @Accessor("TEXTURE_LOCATION") static void setTextureLocation(ResourceLocation) on TabButton (a menu theme's tab sheet)
+        ClassNode n = mixin("m/TabButtonAccessor", "net/minecraft/client/gui/components/TabButton");
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "m$setTextureLocation", "(Lnet/minecraft/resources/ResourceLocation;)V", null, null);
+        m.visitInsn(ACONST_NULL);
+        m.visitInsn(ATHROW);
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+        a.values = new ArrayList<>(List.of("value", "TEXTURE_LOCATION"));
+        m.invisibleAnnotations = new ArrayList<>(List.of(a));
+        n.methods.add(m);
+        assertTrue(Mixin1201.standInRemovedStaticMember(m, "net/minecraft/client/gui/components/TabButton", n.name, new Mixin1201.Stats()));
+        org.objectweb.asm.tree.MethodInsnNode call = null;
+        for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode c) call = c;
+        assertEquals("setTabButtonTexture", call.name);
+        assertEquals("(Lnet/minecraft/resources/ResourceLocation;)V", call.desc);
+
+        // a setter of a constant without a set helper is left alone
+        MethodNode other = new MethodNode(ACC_PUBLIC | ACC_STATIC, "m$setCriteria", "(Ljava/util/Map;)V", null, null);
+        other.visitInsn(RETURN);
+        AnnotationNode b = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+        b.values = new ArrayList<>(List.of("value", "CRITERIA"));
+        other.invisibleAnnotations = new ArrayList<>(List.of(b));
+        assertFalse(Mixin1201.standInRemovedStaticMember(other, "net/minecraft/advancements/CriteriaTriggers", n.name, new Mixin1201.Stats()));
+    }
+
+    @Test
     void srgAndRenamedNamesInAnnotationsAreMoved() {
         ClassNode n = mixin("m/FooMixin", "net/minecraft/world/level/chunk/status/ChunkStatus");
         MethodNode m = new MethodNode(ACC_PRIVATE, "handler", "()V", null, null);

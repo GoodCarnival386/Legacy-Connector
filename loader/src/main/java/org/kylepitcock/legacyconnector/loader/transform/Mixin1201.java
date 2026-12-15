@@ -294,7 +294,7 @@ final class Mixin1201 {
             "net/minecraft/advancements/CriteriaTriggers.CRITERIA", "criteriaTriggerMap",
             "net/minecraft/advancements/CriteriaTriggers.register", "registerTrigger",
             "net/minecraft/world/level/levelgen/structure/pools/JigsawPlacement.addPieces", "jigsawAddPieces",
-            // 1.21.1 draws tab buttons from sprites; the 1.20.1 texture constant is still answered (Cumulus's menu tabs read it)
+            // 1.21.1 draws tab buttons from sprites; the 1.20.1 sheet constant is answered and can be set (Cumulus's menu themes; a setter is in SETTABLE)
             "net/minecraft/client/gui/components/TabButton.TEXTURE_LOCATION", "tabButtonTexture",
             // a value with '#' names its own helper class
             "net/minecraft/world/item/ArmorItem.ARMOR_MODIFIER_UUID_PER_TYPE", "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round12Compat#armorModifierUuids");
@@ -379,6 +379,9 @@ final class Mixin1201 {
      * member that 1.21.1 no longer has cannot apply: Mixin skips the mixin and the call site then fails with {@code NoSuchMethodError getX$mixin$md$...}. For the
      * members in {@link #REMOVED_STATIC_MEMBERS} the annotation is dropped and the body calls the migrate helper, so callers keep working.
      */
+    /** Removed static fields whose static setter accessor ({@code static void set(T)}) has a helper too: the getter's helper with {@code set} in front. */
+    private static final java.util.Set<String> SETTABLE = java.util.Set.of("net/minecraft/client/gui/components/TabButton.TEXTURE_LOCATION");
+
     static boolean standInRemovedStaticMember(MethodNode m, String target, String mixinClass, Stats st) {
         return standInRemovedStaticMember(m, target, mixinClass, st, null);
     }
@@ -400,13 +403,18 @@ final class Mixin1201 {
         if (a == null) a = find(owner, "Lorg/spongepowered/asm/mixin/gen/Invoker;");
         if (a == null) return false;
         invoker = a.desc.endsWith("Invoker;");
-        if (!invoker && !m.desc.startsWith("()")) return false;
+        boolean setter = !invoker && Type.getArgumentTypes(m.desc).length == 1 && Type.getReturnType(m.desc) == Type.VOID_TYPE;
+        if (!invoker && !setter && !m.desc.startsWith("()")) return false;
         String name = null;
         if (a.values != null) for (int i = 0; i + 1 < a.values.size(); i += 2) if ("value".equals(a.values.get(i)) && a.values.get(i + 1) instanceof String s) name = s;
         if (name == null && invoker) name = invokerTargetName(m.name);
         if (name == null) return false;
         String helperOwner = "org/kylepitcock/legacyconnector/v1_20_1/migrate/MiscCompat";
         String helper = REMOVED_STATIC_MEMBERS.get(target + "." + name);
+        if (setter) {
+            if (helper == null || !SETTABLE.contains(target + "." + name) || helper.contains("#")) return false;
+            helper = "set" + Character.toUpperCase(helper.charAt(0)) + helper.substring(1);
+        }
         if (helper == null && invoker && tables != null) {
             Mc1201Tables.Call rule = tables.calls.get(target + "." + name + m.desc);
             if (rule == null || rule.helper().startsWith("=") || rule.helperDesc() != null && !rule.helperDesc().equals(m.desc)) return false;
@@ -430,7 +438,7 @@ final class Mixin1201 {
             slot += t.getSize();
         }
         m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, helperOwner,
-                helper, invoker ? m.desc : "()" + Type.getReturnType(m.desc).getDescriptor(), false));
+                helper, invoker || setter ? m.desc : "()" + Type.getReturnType(m.desc).getDescriptor(), false));
         m.instructions.add(new org.objectweb.asm.tree.InsnNode(Type.getReturnType(m.desc).getOpcode(org.objectweb.asm.Opcodes.IRETURN)));
         m.maxStack = Math.max(slot, 2);
         m.maxLocals = slot;

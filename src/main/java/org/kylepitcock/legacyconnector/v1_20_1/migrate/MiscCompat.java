@@ -1041,14 +1041,6 @@ public final class MiscCompat {
      * over it; {@code put} registers late (the registry may be frozen), the rest reads the registry.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    /**
-     * {@code TabButton.TEXTURE_LOCATION} (read through a mixin accessor): 1.21.1 draws tab buttons from GUI sprites and has no such constant; the 1.20.1
-     * location is answered (a texture 1.21.1's own assets no longer ship, so a mod blitting it directly draws the missing texture).
-     */
-    public static ResourceLocation tabButtonTexture() {
-        return ResourceLocation.withDefaultNamespace("textures/gui/tab_button.png");
-    }
-
     public static java.util.Map<ResourceLocation, net.minecraft.advancements.CriterionTrigger<?>> criteriaTriggerMap() {
         net.minecraft.core.Registry<net.minecraft.advancements.CriterionTrigger<?>> registry = BuiltInRegistries.TRIGGER_TYPES;
         return new java.util.AbstractMap<>() {
@@ -1171,5 +1163,29 @@ public final class MiscCompat {
     /** A library mixin accessor {@code getEntityRenderDispatcher()} that is applied to Minecraft: the Minecraft member itself. */
     public static net.minecraft.client.renderer.entity.EntityRenderDispatcher minecraftEntityRenderDispatcher(Object minecraft) {
         return net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher();
+    }
+
+    /** The 1.20.1 location of the tab-button sheet ({@code TabButton.TEXTURE_LOCATION}); 1.21.1 draws vanilla's tabs from the {@code widget/tab*} sprites. */
+    public static final ResourceLocation LEGACY_TAB_BUTTON_TEXTURE = ResourceLocation.withDefaultNamespace("textures/gui/tab_button.png");
+
+    /** A sheet a mod set through a static accessor (a menu theme's tabs), or null: vanilla's sprites. Read by {@code TabButtonLegacyTexture1201Mixin}. */
+    private static volatile ResourceLocation tabButtonOverride;
+
+    /** {@code TabButton.TEXTURE_LOCATION} read through a mixin accessor: the sheet a mod set, else the 1.20.1 location (which stands for vanilla's own tabs). */
+    public static ResourceLocation tabButtonTexture() {
+        ResourceLocation o = tabButtonOverride;
+        return o != null ? o : LEGACY_TAB_BUTTON_TEXTURE;
+    }
+
+    /**
+     * {@code TabButton.TEXTURE_LOCATION = x} through a mixin accessor (Cumulus applies a menu theme's tab sheet, and the vanilla value back): another sheet is
+     * drawn with 1.20.1's layout; the 1.20.1 location (vanilla's own art) returns to 1.21.1's sprites, so nothing draws a texture 1.21.1 no longer ships.
+     */
+    public static void setTabButtonTexture(ResourceLocation texture) {
+        tabButtonOverride = texture == null || LEGACY_TAB_BUTTON_TEXTURE.equals(texture) ? null : texture;
+    }
+
+    public static ResourceLocation tabButtonOverride() {
+        return tabButtonOverride;
     }
 }

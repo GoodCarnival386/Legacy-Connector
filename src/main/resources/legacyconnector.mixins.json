@@ -312,6 +312,7 @@
   "client": [
     "AbstractTextureLegacyFilterMixin",
     "ChatComponentEarly1201Mixin",
+    "TabButtonLegacyTexture1201Mixin",
     "ClientHooksArmorTextureMixin",
     "ShaderContainmentMixin",
     "ProgramLegacyGlslMixin",
