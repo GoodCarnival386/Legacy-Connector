@@ -36,6 +36,23 @@ public final class Early1201 {
     public static Object fieldGet(java.lang.reflect.Field field, Object target) throws IllegalAccessException {
         Object value = field.get(target);
         if (value instanceof java.util.List<?> list && field.getDeclaringClass().getName().equals(LOOT_POOL)) return LootPoolArrays1201.toArray(field.getName(), list, value);
+        if (field.getName().equals("delegate") && field.getDeclaringClass().getName().startsWith(GUAVA_MEMOIZER) && target != null) return memoizerDelegate(field, target, value);
+        return value;
+    }
+
+    private static final String GUAVA_MEMOIZER = "com.google.common.base.Suppliers$";
+
+    /**
+     * The {@code delegate} of a Guava memoizing supplier, read by a mod that wraps it (it then sets its own delegate around the old one). Guava 31
+     * (Forge 1.18.2 to 1.20.1) kept the original there; Guava 32 replaces it with a sentinel that throws once the value is computed, and calls a new
+     * delegate again. A computed memoizer answers a supplier of its value, so the mod's wrapper adds to the value instead of failing.
+     */
+    private static Object memoizerDelegate(java.lang.reflect.Field field, Object target, Object value) {
+        // the sentinel is a lambda of Guava's own class (Suppliers$NonSerializableMemoizingSupplier$$Lambda); an original delegate is the game's or a mod's
+        if (value != null && value.getClass().getName().startsWith(GUAVA_MEMOIZER) && target instanceof com.google.common.base.Supplier<?> memoizer) {
+            Object computed = memoizer.get();
+            return (com.google.common.base.Supplier<Object>) () -> computed;
+        }
         return value;
     }
 
