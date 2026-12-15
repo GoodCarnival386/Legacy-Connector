@@ -49,6 +49,12 @@ public final class ServerResources1165 {
         return org.kylepitcock.legacyconnector.v1_17_1.migrate.Tags1171.tagManager(server());
     }
 
+    /** 1.16 {@code getLootTables()}: the reload's loot tables (or the running server's). */
+    public org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyLootData getLootTables() {
+        return resources != null ? org.kylepitcock.legacyconnector.v1_20_1.migrate.Round11Compat.reloadableLootData(resources)
+                : org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.getLootData(server());
+    }
+
     public void close() {
     }
 }

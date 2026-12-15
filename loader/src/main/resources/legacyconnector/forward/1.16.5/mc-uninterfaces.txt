@@ -2,3 +2,4 @@
 # IChunk: an interface until 1.17 made ChunkAccess an abstract class (a chunk load listener calling getPos/getStatus on it)
 net/minecraft/world/level/chunk/ChunkAccess
 net/minecraft/server/packs/resources/ReloadableResourceManager
+org/kylepitcock/legacyconnector/v1_17_1/migrate/TagContainer1171

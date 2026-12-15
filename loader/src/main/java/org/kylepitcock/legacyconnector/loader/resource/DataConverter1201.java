@@ -355,6 +355,11 @@ public final class DataConverter1201 {
                 stats.add("registry_tag_shaped");
                 return List.of();
             }
+            if (np.contains("/worldgen/noise_settings/") && root.isJsonObject() && NoiseSettings1165.isOld(root.getAsJsonObject())) {
+                // 1.16/1.17 noise configuration: no exact 1.21 form; a look-alike router, reported as an approximation
+                root = NoiseSettings1165.approximate(root.getAsJsonObject());
+                c.hit("noise_settings_approximated");
+            }
             if (np.contains("/worldgen/") || dir.equals("dimension_type")) worldgenShapes(root, c);
             if (np.contains("/lithostitched/worldgen_modifier/") && root.isJsonObject()) modLoadedPredicate(root.getAsJsonObject(), c);
             // a tag file with "replace": "false" (a string; 1.20.1 read it leniently) is a boolean in 1.21

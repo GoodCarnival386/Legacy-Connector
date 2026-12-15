@@ -326,6 +326,14 @@ class DataConverter1201Test {
     }
 
     @Test
+    void setContentsWithoutATypeGetsTheContainerComponent() {
+        String s = one("data/m/loot_tables/blocks/b.json", "{\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"m:b\","
+                + "\"functions\":[{\"function\":\"minecraft:set_contents\",\"entries\":[{\"type\":\"minecraft:dynamic\",\"name\":\"minecraft:contents\"}]}]}]}]}",
+                "data/m/loot_table/blocks/b.json").toString();
+        assertTrue(s.contains("\"component\":\"minecraft:container\""), s);
+    }
+
+    @Test
     void oldDimensionTypeGetsHeightAndATagInfiniburn() {
         JsonObject o = one("data/m/dimension_type/d.json", "{\"logical_height\":128,\"infiniburn\":\"minecraft:infiniburn_overworld\"}", "data/m/dimension_type/d.json")
                 .getAsJsonObject();
