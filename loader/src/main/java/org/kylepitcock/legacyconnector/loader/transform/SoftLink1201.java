@@ -116,9 +116,36 @@ public final class SoftLink1201 implements Opcodes {
      */
     private boolean missingClass(String name) {
         if (name == null || name.startsWith("[")) return false;
-        if (hostName(name)) return !mod.containsKey(name) && !McMembers1201.hasClass(name);
+        if (mod.containsKey(name)) return unloadable(name);
+        if (hostName(name)) return !McMembers1201.hasClass(name);
         if (name.startsWith("java/") || name.startsWith("javax/") || mod.containsKey(name) || hierarchy.knows(name)) return false;
         return Boolean.FALSE.equals(NativeClasses1201.presence(name));
+    }
+
+    private final Map<String, Boolean> unloadable = new HashMap<>();
+
+    /**
+     * A class of the jar that cannot be loaded because of what it extends: its superclass is missing, is an interface in the native build (Refined Storage
+     * 2 made {@code NetworkNode} an interface; a 1.20.1 add-on's node class extends it: IncompatibleClassChangeError), or is such a class of the jar
+     * itself. It counts as missing for the soft link: its uses in the other classes get stand-ins and the member types naming it are written as
+     * {@code Object}, so reflection over those classes (FML's automatic subscribers) does not try to load it.
+     */
+    private boolean unloadable(String name) {
+        Boolean known = unloadable.get(name);
+        if (known != null) return known;
+        unloadable.put(name, Boolean.FALSE); // a cycle is not a reason
+        ClassNode n = mod.get(name);
+        boolean r = false;
+        if (n != null && n.superName != null && (n.access & ACC_INTERFACE) == 0) {
+            String sup = n.superName;
+            if (mod.containsKey(sup)) r = unloadable(sup);
+            else if (!hierarchy.knows(sup) && !sup.startsWith("java/")) {
+                NativeClasses1201.Info info = hostName(sup) ? null : NativeClasses1201.info(sup);
+                r = missingClass(sup) || (info != null && info.isInterface());
+            }
+        }
+        unloadable.put(name, r);
+        return r;
     }
 
     private boolean missingType(Type t) {
@@ -303,6 +330,7 @@ public final class SoftLink1201 implements Opcodes {
     void track(Iterable<ClassNode> nodes) {
         for (ClassNode n : nodes) mod.putIfAbsent(n.name, n);
         descriptorsSafe = null;
+        unloadable.clear();
     }
 
     private Boolean descriptorsSafe;
@@ -317,7 +345,7 @@ public final class SoftLink1201 implements Opcodes {
      * anyway) and the whole jar when two members of one class would end up with the same name and type.
      */
     org.objectweb.asm.ClassVisitor writeView(ClassNode node, org.objectweb.asm.ClassVisitor out) {
-        if (isMixin(node) || missingClass(node.superName)) return out;
+        if (isMixin(node) || missingClass(node.superName) || unloadable(node.name)) return out;
         if (descriptorsSafe == null) descriptorsSafe = noCollisions();
         if (!descriptorsSafe) return out;
         org.objectweb.asm.commons.Remapper r = retyper();
@@ -333,7 +361,7 @@ public final class SoftLink1201 implements Opcodes {
         return new org.objectweb.asm.commons.Remapper() {
             @Override
             public String map(String internalName) {
-                return !mod.containsKey(internalName) && missingClass(internalName) ? "java/lang/Object" : internalName;
+                return missingClass(internalName) ? "java/lang/Object" : internalName;
             }
         };
     }

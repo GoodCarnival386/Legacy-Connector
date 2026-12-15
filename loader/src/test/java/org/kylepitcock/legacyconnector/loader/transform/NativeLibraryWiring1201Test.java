@@ -42,9 +42,9 @@ class NativeLibraryWiring1201Test implements Opcodes {
         Path jar = dir.resolve("native-libmod.jar");
         try (OutputStream o = Files.newOutputStream(jar); ZipOutputStream z = new ZipOutputStream(o)) {
             for (String name : List.of(LIB + "common/items/data/ArmorPerkHolder", LIB + "api/Present", LIB + "a/Holder", LIB + "b/Holder",
-                    LIB + "entity/Summon", LIB + "entity/Wolf", LIB + "entity/Vex")) {
+                    LIB + "entity/Summon", LIB + "entity/Wolf", LIB + "entity/Vex", LIB + "api/NodeIface")) {
                 ClassWriter cw = new ClassWriter(0);
-                cw.visit(V17, ACC_PUBLIC, name, null, name.endsWith("Wolf") || name.endsWith("Vex") ? LIB + "entity/Summon" : "java/lang/Object", null);
+                cw.visit(V17, name.endsWith("Iface") ? ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT : ACC_PUBLIC, name, null, name.endsWith("Wolf") || name.endsWith("Vex") ? LIB + "entity/Summon" : "java/lang/Object", null);
                 MethodVisitor mv = cw.visitMethod(ACC_PUBLIC, "<init>", "()V", null, null);
                 mv.visitEnd();
                 mv = cw.visitMethod(ACC_PUBLIC, "kept", "()V", null, null);
@@ -216,5 +216,39 @@ class NativeLibraryWiring1201Test implements Opcodes {
         new org.objectweb.asm.ClassReader(w.toByteArray()).accept(out, 0);
         assertEquals(LIB + "addon/Main_LcModEntry", out.name);
         assertEquals("()L" + LIB + "addon/Main_LcModEntry;", out.methods.get(0).desc);
+    }
+
+    @Test
+    void aModClassExtendingANativeInterfaceCountsAsMissing(@TempDir Path dir) throws Exception {
+        NativeClasses1201.setJars(List.of(nativeJar(dir)));
+        ClassNode node = new ClassNode();
+        node.version = V17;
+        node.access = ACC_PUBLIC;
+        node.name = "addon/CraftingNode";
+        node.superName = LIB + "api/NodeIface"; // a class in 1.20.1, an interface in the native build
+        ClassNode events = new ClassNode();
+        events.version = V17;
+        events.access = ACC_PUBLIC;
+        events.name = "addon/Events";
+        events.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "on", "(Laddon/CraftingNode;)V", null, null);
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxLocals = 1;
+        events.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        h.add(events);
+        SoftLink1201 s = new SoftLink1201(List.of(node, events), h);
+        s.apply(events);
+        ClassWriter w = new ClassWriter(0);
+        events.accept(s.writeView(events, w));
+        ClassNode out = new ClassNode();
+        new org.objectweb.asm.ClassReader(w.toByteArray()).accept(out, 0);
+        assertEquals("(Ljava/lang/Object;)V", out.methods.get(0).desc, "the class that cannot load is not named where reflection would load it");
+        ClassWriter w2 = new ClassWriter(0);
+        node.accept(s.writeView(node, w2));
+        ClassNode self = new ClassNode();
+        new org.objectweb.asm.ClassReader(w2.toByteArray()).accept(self, 0);
+        assertEquals("addon/CraftingNode", self.name, "the class itself keeps its name");
     }
 }

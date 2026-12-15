@@ -29,7 +29,11 @@ public final class NativeClasses1201 {
     private NativeClasses1201() {}
 
     /** What a native jar says about one of its classes: direct supertypes (super class first) and declared {@code name + descriptor}. */
-    public record Info(List<String> supers, Set<String> methods) {}
+    public record Info(List<String> supers, Set<String> methods, boolean isInterface) {
+        public Info(List<String> supers, Set<String> methods) {
+            this(supers, methods, false);
+        }
+    }
 
     private static volatile List<Path> jars = List.of();
     private static volatile Map<String, Path> index;
@@ -94,7 +98,7 @@ public final class NativeClasses1201 {
         if (i == null) return "-";
         List<String> m = new ArrayList<>(i.methods());
         Collections.sort(m);
-        return Integer.toHexString((String.join(",", i.supers()) + "|" + String.join(",", m)).hashCode()) + ":" + i.supers().size() + ":" + m.size();
+        return Integer.toHexString((String.join(",", i.supers()) + "|" + String.join(",", m) + (i.isInterface() ? "|I" : "")).hashCode()) + ":" + i.supers().size() + ":" + m.size();
     }
 
     /** The current answer to a recorded question of kind {@code native-info}, {@code native-presence} or {@code native-libpkg}; null for another kind. */
@@ -119,10 +123,12 @@ public final class NativeClasses1201 {
             if (e == null) return null;
             List<String> supers = new ArrayList<>(3);
             Set<String> methods = new HashSet<>();
+            boolean[] iface = {false};
             try (InputStream in = zip.getInputStream(e)) {
                 new ClassReader(in).accept(new ClassVisitor(Opcodes.ASM9) {
                     @Override
                     public void visit(int version, int access, String name, String signature, String superName, String[] interfaces) {
+                        iface[0] = (access & Opcodes.ACC_INTERFACE) != 0;
                         if (superName != null) supers.add(superName);
                         if (interfaces != null) Collections.addAll(supers, interfaces);
                     }
@@ -134,7 +140,7 @@ public final class NativeClasses1201 {
                     }
                 }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
             }
-            Info info = new Info(List.copyOf(supers), Set.copyOf(methods));
+            Info info = new Info(List.copyOf(supers), Set.copyOf(methods), iface[0]);
             CLASSES.put(internalName, info);
             return info;
         } catch (IOException | RuntimeException ignored) {
