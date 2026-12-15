@@ -23,6 +23,8 @@ public final class NoiseRouters1192 {
 
     /** {@code ObfuscationReflectionHelper.findMethod} of a 1.19.2 jar: the 1.19.2 router methods resolve here, everything else as for 1.20.1. */
     public static Method findMethod(Class<?> clazz, String name, Class<?>... params) {
+        Method adapter = ReflectiveAdapters1192.find(clazz, name, params == null ? new Class<?>[0] : params);
+        if (adapter != null) return adapter;
         if (clazz == NoiseRouterData.class && params != null && params.length > 0 && params[0] == Registry.class) {
             try {
                 return NoiseRouters1192.class.getMethod(name, params);
