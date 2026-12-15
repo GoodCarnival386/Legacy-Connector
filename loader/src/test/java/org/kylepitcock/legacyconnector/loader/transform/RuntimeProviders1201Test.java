@@ -261,4 +261,21 @@ class RuntimeProviders1201Test implements Opcodes {
 
         assertTrue(stats.kept.isEmpty(), stats.kept.toString());
     }
+
+    @Test
+    void aDataGenerationClassThatKeptCodeUsesIsKept() {
+        // GTCEu: RuntimeBlockStateProvider's constructor hands RuntimeExistingFileHelper.INSTANCE (an ExistingFileHelper) to its super constructor
+        ClassNode helper = cls("gt/data/RuntimeExistingFileHelper", "net/neoforged/neoforge/common/data/ExistingFileHelper");
+        helper.fields.add(new org.objectweb.asm.tree.FieldNode(ACC_PUBLIC | ACC_STATIC | ACC_FINAL, "INSTANCE", "Lgt/data/RuntimeExistingFileHelper;", null, null));
+        ClassNode runtime = provider("gt/data/RuntimeBlockStateProvider", BSP);
+        MethodNode init = find(runtime, "<init>");
+        init.instructions.insertBefore(init.instructions.getFirst(), new org.objectweb.asm.tree.FieldInsnNode(GETSTATIC, helper.name, "INSTANCE", "L" + helper.name + ";"));
+        init.instructions.insert(init.instructions.getFirst(), new InsnNode(POP));
+        ClassNode plugin = builder("gt/kjs/Plugin", "<clinit>", "()V", "gt/data/RuntimeBlockStateProvider");
+
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(helper, runtime, plugin), s -> false, s -> false);
+
+        assertTrue(stats.kept.contains(helper.name), stats.kept.toString());
+        assertEquals("net/neoforged/neoforge/common/data/ExistingFileHelper", helper.superName, "not a shell");
+    }
 }

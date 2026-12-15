@@ -160,7 +160,7 @@ final class Datagen1201 {
             VIEW.remove();
         }
         for (String c : candidates) if (!keep.contains(c) && keepAlso.test(c)) keep.add(c);
-        keep = superClosure(keep, byName, candidates);
+        keep = expandKept(keep, byName, candidates, null);
         Set<String> datagen = keep.isEmpty() ? candidates : datagenClasses(nodes, byName, keep);
         stats.kept.addAll(keep);
         stats.shells.addAll(datagen);
@@ -241,6 +241,43 @@ final class Datagen1201 {
         if (keep.contains(name)) return true;
         for (int d = name.lastIndexOf('$'); d > 0; d = name.lastIndexOf('$', d - 1)) if (keep.contains(name.substring(0, d))) return true;
         return false;
+    }
+
+    /**
+     * {@code keep} with what its code needs at run time, to a fixed point: the super classes and interfaces of the jar that are data generation classes
+     * ({@code candidates}), and the candidates the kept classes' own code uses (a field read, a call, a {@code NEW}, a cast: GTCEu's
+     * {@code RuntimeBlockStateProvider} hands {@code RuntimeExistingFileHelper.INSTANCE} to its super constructor). {@code external}, when not null, also
+     * collects data generation classes of other jars (by name) that the kept code uses.
+     */
+    private static Set<String> expandKept(Set<String> keep, Map<String, ClassNode> byName, Set<String> candidates, Set<String> external) {
+        Set<String> out = superClosure(keep, byName, candidates);
+        boolean changed = true;
+        while (changed) {
+            changed = false;
+            Set<String> used = new HashSet<>();
+            for (ClassNode n : byName.values()) {
+                if (!keptOrNested(n.name, out)) continue;
+                for (MethodNode m : n.methods) {
+                    if (m.instructions == null) continue;
+                    for (AbstractInsnNode in : m.instructions) {
+                        String owner = null;
+                        if (in instanceof MethodInsnNode mi) owner = mi.owner;
+                        else if (in instanceof FieldInsnNode fi) owner = fi.owner;
+                        else if (in instanceof TypeInsnNode ti) owner = ti.desc;
+                        if (owner == null || owner.startsWith("[") || out.contains(owner)) continue;
+                        if (candidates.contains(owner)) used.add(owner);
+                        else if (external != null && !byName.containsKey(owner) && !owner.startsWith("net/minecraft/") && !owner.startsWith("net/neoforged/") && datagenName(owner)) external.add(owner);
+                    }
+                }
+            }
+            if (!used.isEmpty()) {
+                Set<String> grown = new HashSet<>(out);
+                grown.addAll(used);
+                out = superClosure(grown, byName, candidates);
+                changed = true;
+            }
+        }
+        return out;
     }
 
     /** {@code keep} with the super classes and interfaces of the jar that are data generation classes ({@code candidates}). */
@@ -324,7 +361,14 @@ final class Datagen1201 {
         List<String> out = new ArrayList<>();
         VIEW.set(new JarView(byName.keySet(), candidates));
         try {
-            for (String c : runtimeConstructed(nodes, candidates)) out.add("N " + c);
+            Set<String> seed = new HashSet<>();
+            Set<String> external = new java.util.TreeSet<>();
+            for (String c : runtimeConstructed(nodes, candidates)) {
+                if (byName.containsKey(c)) seed.add(c);
+                else external.add(c);
+            }
+            external.addAll(seed.isEmpty() ? Set.of() : expandKept(seed, byName, candidates, external));
+            for (String c : external) out.add("N " + c);
         } finally {
             VIEW.remove();
         }
@@ -384,8 +428,8 @@ final class Datagen1201 {
                 if (!byName.containsKey(i) && !known.contains(i) && !DATAGEN_CLASSES.contains(i) && !i.startsWith("net/minecraft/") && runtimeMethods(n) >= 2) continue;
                 // ... nor does it make a class whose super class is a run-time class (Industrial Foregoing's IFCustomItem extends Titanium's BasicItem and
                 // implements IRecipeProvider: every item of the mod is one)
-                if (!byName.containsKey(i) && !known.contains(i) && !DATAGEN_CLASSES.contains(i) && !i.startsWith("net/minecraft/")
-                        && n.superName != null && !"java/lang/Object".equals(n.superName) && !datagenSuper(n.superName, known, byName)) continue;
+                if (!byName.containsKey(i) && !known.contains(i) && !DATAGEN_CLASSES.contains(i) && !i.startsWith("net/minecraft/") && !i.startsWith("net/neoforged/")
+                        && n.superName != null && !n.superName.startsWith("java/") && !datagenSuper(n.superName, known, byName)) continue;
                 return true;
             }
         }
