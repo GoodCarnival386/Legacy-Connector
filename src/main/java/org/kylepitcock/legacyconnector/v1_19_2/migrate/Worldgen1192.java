@@ -74,6 +74,20 @@ public final class Worldgen1192 {
      * biome calls ({@code BiomeDefaultFeatures.addDripstone}, which name vanilla features by key since 1.19.3) get references by key from the
      * built-in registry stand-ins, written by id when the biome becomes data ({@link BuiltinRegistries1192#referenceLookup}).
      */
+    /** {@code StructureSets.register(key, set)} (1.19.2's built-in structure sets): the set becomes data under its id, as BuiltinRegistries.register. */
+    @SuppressWarnings("unchecked")
+    public static Holder<net.minecraft.world.level.levelgen.structure.StructureSet> registerStructureSet(
+            net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.structure.StructureSet> key, net.minecraft.world.level.levelgen.structure.StructureSet set) {
+        return BuiltinRegistries1192.register((net.minecraft.core.Registry<net.minecraft.world.level.levelgen.structure.StructureSet>) BuiltinRegistries1192.registry("STRUCTURE_SETS"), key, set);
+    }
+
+    /** {@code StructureSets.register(key, structure, placement)} (1.19.2). */
+    public static Holder<net.minecraft.world.level.levelgen.structure.StructureSet> registerStructureSet(
+            net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.structure.StructureSet> key,
+            Holder<net.minecraft.world.level.levelgen.structure.Structure> structure, net.minecraft.world.level.levelgen.structure.placement.StructurePlacement placement) {
+        return registerStructureSet(key, new net.minecraft.world.level.levelgen.structure.StructureSet(structure, placement));
+    }
+
     public static BiomeGenerationSettings.Builder newGenerationBuilder() {
         return new BiomeGenerationSettings.Builder(BuiltinRegistries1192.referenceLookup(net.minecraft.core.registries.Registries.PLACED_FEATURE),
                 BuiltinRegistries1192.referenceLookup(net.minecraft.core.registries.Registries.CONFIGURED_CARVER));
