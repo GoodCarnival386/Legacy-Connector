@@ -505,6 +505,13 @@ public final class BuiltinRegistries1192 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static <T> Holder<T> reference(ResourceKey<T> key) {
         if (key == null) return null;
+        // read while a world runs (a feature placing, ProcessorLists.EMPTY.value()): the world's bound holder, not a stand-alone one that never gets a value
+        RegistryAccess world = worldAccess();
+        if (world != null) {
+            Optional<? extends Holder<T>> bound = world.lookup((ResourceKey) ResourceKey.createRegistryKey(key.registry()))
+                    .flatMap(lookup -> ((net.minecraft.core.HolderLookup.RegistryLookup<T>) lookup).get(key));
+            if (bound.isPresent()) return bound.get();
+        }
         return (Holder<T>) referenceLookup((ResourceKey) ResourceKey.createRegistryKey(key.registry())).getOrThrow((ResourceKey) key);
     }
 
