@@ -19,7 +19,7 @@ import net.minecraft.resources.ResourceLocation;
 /** Forge 1.20.1's concrete registry class (mods cast {@code ForgeRegistries.X} to it for the numeric ids). The facade is {@link ForgeRegistryWrapper}. */
 public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
     public int getID(V value) {
-        return mcc$registry().getId(value);
+        return mcc$registry().getId(mcc$raw(value));
     }
 
     public int getID(ResourceLocation key) {
@@ -27,7 +27,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
     }
 
     public V getValue(int id) {
-        return mcc$registry().byId(id);
+        return mcc$legacy(mcc$registry().byId(id));
     }
 
     public ResourceLocation getKey(int id) {
@@ -51,18 +51,21 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
 
     // Forge's ForgeRegistry declares the queries itself: mixins that shadow or inject into them (getValues, getKey, isEmpty) look for them in this class
     public boolean containsKey(ResourceLocation k) {
-        if (mcc$visible() != null) return getValue(k) != null;
+        if (mcc$view() != null) return getValue(k) != null;
         Registry<V> r = mcc$registryOrNull();
         return r != null && r.containsKey(k);
     }
 
     public boolean containsValue(V value) {
         Registry<V> r = mcc$registryOrNull();
-        return r != null && r.getKey(value) != null && r.containsKey(r.getKey(value)) && (mcc$visible() == null || mcc$visible().test(value));
+        if (r == null || value == null) return false;
+        V raw = mcc$raw(value);
+        ResourceLocation id = r.getKey(raw);
+        return id != null && r.containsKey(id) && (mcc$view() == null || mcc$legacy(raw) != null);
     }
 
     public boolean isEmpty() {
-        if (mcc$visible() != null) return getValues().isEmpty();
+        if (mcc$view() != null) return getValues().isEmpty();
         Registry<V> r = mcc$registryOrNull();
         return r == null || r.keySet().isEmpty();
     }
@@ -70,7 +73,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
     public V getValue(ResourceLocation k) {
         Registry<V> r = mcc$registryOrNull();
         V v = r == null ? null : r.get(k);
-        if (v != null && mcc$visible() != null && !mcc$visible().test(v)) return null;
+        if (v != null && mcc$view() != null) return mcc$legacy(v);
         if (v == null && ((Object) getRegistryKey()) == org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY) {
             // a vanilla or native enchantment: data-driven in 1.21.1, read from the registries of the running reload (recipes parse before any server exists)
             @SuppressWarnings("unchecked")
@@ -82,7 +85,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
 
     public ResourceLocation getKey(V value) {
         Registry<V> r = mcc$registryOrNull();
-        ResourceLocation id = r == null ? null : r.getKey(value);
+        ResourceLocation id = r == null || value == null ? null : r.getKey(mcc$raw(value));
         // a wrapper of a data-driven (vanilla or native) enchantment is not an entry of the legacy registry: its own id answers
         if (id == null && value instanceof org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantment e) return e.wrappedId();
         return id;
@@ -95,34 +98,45 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
 
     public Optional<ResourceKey<V>> getResourceKey(V value) {
         Registry<V> r = mcc$registryOrNull();
-        return r == null ? Optional.empty() : r.getResourceKey(value);
+        return r == null || value == null ? Optional.empty() : r.getResourceKey(mcc$raw(value));
     }
 
     public Set<ResourceLocation> getKeys() {
         Registry<V> r = mcc$registryOrNull();
         if (r == null) return Set.of();
-        if (mcc$visible() == null) return Collections.unmodifiableSet(r.keySet());
+        if (mcc$view() == null) return Collections.unmodifiableSet(r.keySet());
         Set<ResourceLocation> out = new java.util.LinkedHashSet<>();
-        for (var e : r.entrySet()) if (mcc$visible().test(e.getValue())) out.add(e.getKey().location());
+        for (var e : r.entrySet()) if (mcc$legacy(e.getValue()) != null) out.add(e.getKey().location());
         return Collections.unmodifiableSet(out);
     }
 
     public Collection<V> getValues() {
         Registry<V> r = mcc$registryOrNull();
         if (r == null) return java.util.List.of();
-        java.util.function.Predicate<Object> visible = mcc$visible();
-        return visible == null ? r.stream().collect(Collectors.toList()) : r.stream().filter(visible).collect(Collectors.toList());
+        if (mcc$view() == null) return r.stream().collect(Collectors.toList());
+        return r.stream().map(this::mcc$legacy).filter(java.util.Objects::nonNull).collect(Collectors.toList());
     }
 
     public Set<Map.Entry<ResourceKey<V>, V>> getEntries() {
         Registry<V> r = mcc$registryOrNull();
         Map<ResourceKey<V>, V> out = new LinkedHashMap<>();
-        if (r != null) for (var e : r.entrySet()) if (mcc$visible() == null || mcc$visible().test(e.getValue())) out.put(e.getKey(), e.getValue());
+        if (r != null) {
+            for (var e : r.entrySet()) {
+                V v = mcc$legacy(e.getValue());
+                if (v != null) out.put(e.getKey(), v);
+            }
+        }
         return Collections.unmodifiableSet(out.entrySet());
     }
 
     public Codec<V> getCodec() {
-        return mcc$registry().byNameCodec();
+        Codec<V> codec = mcc$registry().byNameCodec();
+        if (mcc$view() == null) return codec;
+        return codec.flatXmap(raw -> {
+            V v = mcc$legacy(raw);
+            return v != null ? com.mojang.serialization.DataResult.success(v)
+                    : com.mojang.serialization.DataResult.error(() -> "Not an entry of " + getRegistryName() + ": " + raw);
+        }, legacy -> com.mojang.serialization.DataResult.success(mcc$raw(legacy)));
     }
 
     public Optional<Holder.Reference<V>> getHolder(ResourceKey<V> k) {
@@ -143,11 +157,49 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
     }
 
     /**
-     * The entries this legacy registry holds, or null for all of the 1.21.1 registry: a legacy registry narrower than the registry it lives in (Forge
-     * 1.18.2's {@code STRUCTURE_FEATURES} in 1.21.1's structure type registry). The queries apply it here, in the methods mods' mixins target.
+     * A legacy registry whose entries are not the 1.21.1 registry's own objects, or narrower than it: Forge 1.18.2's {@code STRUCTURE_FEATURES} lives in
+     * 1.21.1's structure type registry, whose vanilla types are no 1.18.2 structure features. {@link #legacy} answers the legacy registry's entry for an
+     * entry of the 1.21.1 registry (itself, a view of it, or null when the legacy registry has none); {@link #raw} the 1.21.1 entry behind a legacy one.
+     * Both must be O(1): mods look names up by the thousand.
      */
-    protected java.util.function.Predicate<Object> mcc$visible() {
+    public interface View {
+        Object legacy(Object raw);
+
+        Object raw(Object legacy);
+
+        /** A legacy registry narrower than the 1.21.1 registry: the entries {@code visible} accepts, as themselves. */
+        static View filter(java.util.function.Predicate<Object> visible) {
+            return new View() {
+                @Override
+                public Object legacy(Object raw) {
+                    return visible.test(raw) ? raw : null;
+                }
+
+                @Override
+                public Object raw(Object legacy) {
+                    return legacy;
+                }
+            };
+        }
+    }
+
+    /** The view of this legacy registry, or null: its entries are the 1.21.1 registry's. The queries apply it here, in the methods mods' mixins target. */
+    protected View mcc$view() {
         return null;
+    }
+
+    /** The legacy registry's entry for an entry of the 1.21.1 registry (null when it holds none). */
+    @SuppressWarnings("unchecked")
+    protected final V mcc$legacy(Object raw) {
+        View view = mcc$view();
+        return raw == null || view == null ? (V) raw : (V) view.legacy(raw);
+    }
+
+    /** The 1.21.1 registry's entry behind a legacy entry. */
+    @SuppressWarnings("unchecked")
+    protected final V mcc$raw(Object legacy) {
+        View view = mcc$view();
+        return legacy == null || view == null ? (V) legacy : (V) view.raw(legacy);
     }
 
     /** The registry's key, also while a data-driven registry has no world to answer from. */
@@ -171,6 +223,8 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V> {
     public void register(ResourceLocation k, V value) {
         // a side-by-side copy registering in its installed native build's namespace: the native build registers its own entry (it may come later)
         if (org.kylepitcock.legacyconnector.v1_20_1.SideBySideRegistry1201.leaveOut(k)) return;
+        // a view of a 1.21.1 entry registers that entry
+        value = mcc$raw(value);
         // a plain Codec for a registry whose entries are MapCodecs now (global loot modifier serializers registered through the forge registry handle)
         value = (V) legacyconnector.v1_20_1.ForgeApi1201.legacyCodecValue(mcc$key(), value);
         Registry<V> registry;

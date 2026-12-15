@@ -880,18 +880,25 @@ public final class ForgeApi1201 {
                 if (!failed) org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.end(outer, false);
                 SUPPLYING.set(outerSupplying);
             }
-            if (value instanceof String texture && register.getRegistryKey().equals(net.minecraft.core.registries.Registries.DECORATED_POT_PATTERN)) return legacyCodecValue(register.getRegistryKey(), texture);
-            // a Forge 1.18.2 loot modifier serializer registered through a DeferredRegister: its map codec, as on the registry event path
-            if (register.getRegistryKey().equals(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS)) {
-                value = org.kylepitcock.legacyconnector.v1_18_2.loot.Loot1182.registryValue(value);
-            }
-            // a host registry of map codecs (1.20.1 held codecs) takes the map codec; a registry a translated mod made for its own codecs keeps the
-            // codec it registered, which the mod's codecs look up by identity (registry.byNameCodec() of a dispatch codec)
-            return value instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> m && !ownRegistryOfTranslatedMod(register.getRegistryKey())
-                    ? m.codec() : unregistered(register.getRegistryKey().location(), value);
+            return deferredValue(register.getRegistryKey(), value);
         });
         DeferredHolder holder = register.register(name, entry);
         return holder.getClass() == DeferredHolder.class ? new EarlyHolder1201(holder.getKey(), entry) : holder;
+    }
+
+    /** The value a deferred register's entry supplied, as the 1.21.1 registry holds it (see {@link #drRegister}). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static Object deferredValue(net.minecraft.resources.ResourceKey registryKey, Object value) {
+        if (value instanceof String texture && registryKey.equals(net.minecraft.core.registries.Registries.DECORATED_POT_PATTERN)) return legacyCodecValue(registryKey, texture);
+        // a Forge 1.18.2 loot modifier serializer (JSON read/write) is registered as its map codec, as on the registry's own register path
+        if (net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS.equals(registryKey)) {
+            Object converted = org.kylepitcock.legacyconnector.v1_18_2.loot.Loot1182.registryValue(value);
+            if (converted != value) return converted;
+        }
+        // a host registry of map codecs (1.20.1 held codecs) takes the map codec; a registry a translated mod made for its own codecs keeps the
+        // codec it registered, which the mod's codecs look up by identity (registry.byNameCodec() of a dispatch codec)
+        return value instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> m && !ownRegistryOfTranslatedMod(registryKey)
+                ? m.codec() : unregistered(registryKey.location(), value);
     }
 
     /**

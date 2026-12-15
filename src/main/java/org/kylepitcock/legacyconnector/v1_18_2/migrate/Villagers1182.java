@@ -22,6 +22,11 @@ public final class Villagers1182 {
         return BuiltInRegistries.POINT_OF_INTEREST_TYPE.getOrThrow(key);
     }
 
+    /** {@code PoiType.getBlockStates(block)} (private static in 1.18.2, on {@code PoiTypes} from 1.19): every state of the block. */
+    public static Set<net.minecraft.world.level.block.state.BlockState> blockStates(net.minecraft.world.level.block.Block block) {
+        return com.google.common.collect.ImmutableSet.copyOf(block.getStateDefinition().getPossibleStates());
+    }
+
     /** {@code new PoiType(name, states, maxTickets, validRange)}: the name comes from the registry entry since 1.19. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static PoiType newPoiType(String name, Set states, int maxTickets, int validRange) {

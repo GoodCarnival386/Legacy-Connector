@@ -227,6 +227,81 @@ class Stage1182ChainTest {
     }
 
     @Test
+    void aSubclassOfTheOldNbtIngredientBuildsOnACustomIngredient() {
+        // ATM7 run 79: Placebo's NBTIngredient extends Forge 40's NBTIngredient and calls super(stack); Ingredient has no (ItemStack) constructor
+        Assumptions.assumeTrue(McMembers1201.get("net/minecraft/util/Mth") != null, "mc-members.index.gz not on the test classpath");
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "x/Nbt";
+        node.superName = "net/minecraftforge/common/crafting/NBTIngredient";
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "<init>", "(Lnet/minecraft/world/item/ItemStack;)V", null, null);
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 1));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, "net/minecraftforge/common/crafting/NBTIngredient", "<init>", "(Lnet/minecraft/world/item/ItemStack;)V", false));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        node.methods.add(m);
+        // the Forge class steps first (1.18.2 -> 1.20.1 Forge names, then the net/minecraftforge -> net/neoforged/neoforge package move), then the migration
+        ClassNode mid = new ClassNode();
+        node.accept(new org.objectweb.asm.commons.ClassRemapper(mid, new org.objectweb.asm.commons.SimpleRemapper(Forge1201Transformer.forgeClasses("1.18.2"))));
+        ClassNode out = new ClassNode();
+        mid.accept(new org.objectweb.asm.commons.ClassRemapper(out, new org.objectweb.asm.commons.SimpleRemapper(Map.of("net/minecraftforge/common/crafting/StrictNBTIngredient", "net/neoforged/neoforge/common/crafting/StrictNBTIngredient"))));
+        assertEquals("net/neoforged/neoforge/common/crafting/StrictNBTIngredient", out.superName);
+        // then mc-classes, in the same remapper as the transformer
+        ClassNode mapped = new ClassNode();
+        out.accept(new org.objectweb.asm.commons.ClassRemapper(mapped, new org.objectweb.asm.commons.SimpleRemapper(Mc1201Tables.forSource("1.18.2").classes)));
+        out = mapped;
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(out);
+        Mc1201Migration.apply(out, h, Mc1201Tables.forSource("1.18.2"));
+        assertEquals("net/minecraft/world/item/crafting/Ingredient", out.superName);
+        List<String> calls = new java.util.ArrayList<>();
+        for (var insn : out.methods.get(0).instructions) if (insn instanceof MethodInsnNode c) calls.add(c.owner + "." + c.name + c.desc);
+        assertTrue(calls.contains("net/minecraft/world/item/crafting/Ingredient.<init>(Lnet/neoforged/neoforge/common/crafting/ICustomIngredient;)V"), calls.toString());
+        assertTrue(calls.stream().anyMatch(c -> c.contains("RoundCompat.strictCustom")), calls.toString());
+    }
+
+    @Test
+    void anOldTreeConfigurationSuperCallGetsAnEmptyRootPlacer() {
+        // ATM7: a mod's TreeConfiguration subclass calls Mojang 1.18.2's 9-argument super constructor; 1.19 put an Optional<RootPlacer> after the foliage placer
+        String s = "Lnet/minecraft/world/level/levelgen/feature/stateproviders/BlockStateProvider;";
+        String tp = "Lnet/minecraft/world/level/levelgen/feature/trunkplacers/TrunkPlacer;";
+        String fp = "Lnet/minecraft/world/level/levelgen/feature/foliageplacers/FoliagePlacer;";
+        String size = "Lnet/minecraft/world/level/levelgen/feature/featuresize/FeatureSize;";
+        String oldDesc = "(" + s + tp + s + fp + s + size + "Ljava/util/List;ZZ)V";
+        String tc = "net/minecraft/world/level/levelgen/feature/configurations/TreeConfiguration";
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "x/Tree";
+        node.superName = tc;
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "<init>", oldDesc, null, null);
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        for (int i = 1; i <= 7; i++) m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, i));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ILOAD, 8));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ILOAD, 9));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, tc, "<init>", oldDesc, false));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        m.maxLocals = 10;
+        m.maxStack = 10;
+        node.methods.add(m);
+        // the class steps first (Forge class renames, then mc-classes), as the transformer runs them, then the migration
+        ClassNode mid = new ClassNode();
+        node.accept(new org.objectweb.asm.commons.ClassRemapper(mid, new org.objectweb.asm.commons.SimpleRemapper(Forge1201Transformer.forgeClasses("1.18.2"))));
+        ClassNode out = new ClassNode();
+        mid.accept(new org.objectweb.asm.commons.ClassRemapper(out, new org.objectweb.asm.commons.SimpleRemapper(Mc1201Tables.forSource("1.18.2").classes)));
+        assertEquals(tc, out.superName);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(out);
+        Mc1201Migration.apply(out, h, Mc1201Tables.forSource("1.18.2"));
+        List<String> calls = new java.util.ArrayList<>();
+        for (var insn : out.methods.get(0).instructions) if (insn instanceof MethodInsnNode c) calls.add(c.owner + "." + c.name + c.desc);
+        assertTrue(calls.contains("java/util/Optional.empty()Ljava/util/Optional;"), calls.toString());
+        assertTrue(calls.contains(tc + ".<init>(" + s + tp + s + fp + "Ljava/util/Optional;" + s + size + "Ljava/util/List;ZZ)V"), calls.toString());
+        assertFalse(calls.contains(tc + ".<init>" + oldDesc), calls.toString());
+    }
+
+    @Test
     void anOldRecipeConditionGetsTheContextTest() {
         // ATM7 run 78: Aquaculture's condition only had Forge 40's test(); NeoForge calls test(IContext) (AbstractMethodError, data pack load failed)
         Assumptions.assumeTrue(McMembers1201.get("net/minecraft/util/Mth") != null, "mc-members.index.gz not on the test classpath");
