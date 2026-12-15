@@ -76,12 +76,13 @@ public final class PackResources1192 {
         return () -> root.getRootResource(name);
     }
 
-    /** The 1.21.1 {@code listResources}: every id the pack's {@code getResources} lists, each opened through the pack. */
+    /** The 1.21.1 {@code listResources}: every id the pack's {@code getResources} lists, each opened through the pack's (1.21.1) getResource. */
     public static void list(Object self, PackType type, String namespace, String path, PackResources.ResourceOutput out) {
         Collection<ResourceLocation> ids = ((Listing) self).getResources(type, namespace, path, id -> true);
         if (ids == null) return;
+        PackResources pack = (PackResources) self;
         for (ResourceLocation id : ids) {
-            IoSupplier<InputStream> supplier = self instanceof Open open ? () -> open.getResource(type, id) : null;
+            IoSupplier<InputStream> supplier = pack.getResource(type, id);
             if (supplier != null) out.accept(id, supplier);
         }
     }
