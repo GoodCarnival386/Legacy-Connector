@@ -23,6 +23,12 @@ public abstract class MappedRegistryUnregisteredReportMixin {
     @Shadow private Map<Object, Holder.Reference<Object>> unregisteredIntrusiveHolders;
     @Shadow @Final private ResourceKey<?> key;
 
+    /** Who built each object of a built-in registry while mods load: a translated mod's object of a vanilla class (a plain item) is still put on it. */
+    @Inject(method = "createIntrusiveHolder", at = @At("RETURN"), require = 0)
+    private void legacyconnector$noteBuilder(Object value, CallbackInfoReturnable<?> ci) {
+        org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.noteBuilt(value);
+    }
+
     @Inject(method = "freeze", at = @At("HEAD"), require = 0)
     private void legacyconnector$nameUnregistered(CallbackInfoReturnable<?> ci) {
         Map<Object, Holder.Reference<Object>> pending = unregisteredIntrusiveHolders;

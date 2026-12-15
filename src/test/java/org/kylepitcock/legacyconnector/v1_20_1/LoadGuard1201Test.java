@@ -24,7 +24,7 @@ class LoadGuard1201Test {
         Object ofMod = new StringBuilder("translated");
         Object ofNative = new java.util.ArrayList<>();
         java.util.Set<Object> drop = LoadGuard1201.containUnregistered("minecraft:block", java.util.List.of(ofMod, ofNative),
-                c -> c == StringBuilder.class ? "somemod" : null);
+                o -> o == ofMod ? "somemod" : null);
         org.junit.jupiter.api.Assertions.assertEquals(1, drop.size());
         org.junit.jupiter.api.Assertions.assertTrue(drop.contains(ofMod));
         org.junit.jupiter.api.Assertions.assertTrue(LoadGuard1201.failed().get("somemod").contains("built and never registered"));

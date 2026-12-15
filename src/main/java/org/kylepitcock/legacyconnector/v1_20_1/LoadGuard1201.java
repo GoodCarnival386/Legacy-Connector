@@ -167,16 +167,16 @@ public final class LoadGuard1201 {
      */
     public static java.util.Set<Object> containUnregistered(String registry, java.util.Collection<Object> pending) {
         if (Forge1201Runtime.modIds().isEmpty()) return java.util.Set.of();
-        return containUnregistered(registry, pending, LoadGuard1201::translatedModOf);
+        return containUnregistered(registry, pending, LoadGuard1201::builderOf);
     }
 
-    static java.util.Set<Object> containUnregistered(String registry, java.util.Collection<Object> pending, java.util.function.Function<Class<?>, String> modOf) {
+    static java.util.Set<Object> containUnregistered(String registry, java.util.Collection<Object> pending, java.util.function.Function<Object, String> modOf) {
         java.util.Set<Object> drop = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         if (loadingDone || !enabled()) return drop;
         Map<String, java.util.List<String>> byMod = new java.util.LinkedHashMap<>();
         for (Object value : pending) {
             if (value == null) continue;
-            String mod = modOf.apply(value.getClass());
+            String mod = modOf.apply(value);
             if (mod == null) continue;
             drop.add(value);
             java.util.List<String> names = byMod.computeIfAbsent(mod, k -> new java.util.ArrayList<>());
@@ -185,6 +185,31 @@ public final class LoadGuard1201 {
         byMod.forEach((mod, names) -> fail(mod, "registration (" + registry + ")",
                 new IllegalStateException("built and never registered, left out of the registry: " + names)));
         return drop;
+    }
+
+    private static final Map<Object, String> BUILT_BY = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private static final StackWalker WALKER = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
+
+    /**
+     * A built-in registry made a holder for a new object (every block, item, ... does in its constructor): while mods load, the translated mod whose code
+     * built it is remembered, so an object of a vanilla class ({@code new Item(...)}) that never gets registered is put on that mod at the freeze.
+     */
+    public static void noteBuilt(Object value) {
+        if (value == null || loadingDone || !enabled() || Forge1201Runtime.modIds().isEmpty()) return;
+        String mod = WALKER.walk(frames -> frames.map(f -> f.getDeclaringClass()).filter(c -> !isPlatform(c.getName())).map(LoadGuard1201::translatedModOf)
+                .filter(java.util.Objects::nonNull).findFirst().orElse(null));
+        if (mod != null) BUILT_BY.put(value, mod);
+    }
+
+    private static boolean isPlatform(String n) {
+        return n.startsWith("java.") || n.startsWith("jdk.") || n.startsWith("sun.") || n.startsWith("net.minecraft.") || n.startsWith("net.neoforged.")
+                || n.startsWith("org.kylepitcock.") || n.startsWith("legacyconnector.") || n.startsWith("com.mojang.");
+    }
+
+    /** The translated mod an object belongs to: its class's jar, else the mod whose code built it ({@link #noteBuilt}). */
+    static String builderOf(Object value) {
+        String mod = translatedModOf(value.getClass());
+        return mod != null ? mod : BUILT_BY.get(value);
     }
 
     private static final Map<String, String> MOD_OF_MODULE = new ConcurrentHashMap<>();
