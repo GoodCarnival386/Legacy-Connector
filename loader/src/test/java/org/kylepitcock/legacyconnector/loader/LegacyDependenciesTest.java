@@ -140,7 +140,7 @@ class LegacyDependenciesTest {
         assertEquals(2, problems.size());
 
         var issue = LegacyDependencies.missingDependencyIssue(problems.get(0), te);
-        assertEquals(net.neoforged.fml.ModLoadingIssue.Severity.ERROR, issue.severity());
+        assertEquals(net.neoforged.fml.ModLoadingIssue.Severity.WARNING, issue.severity());
         assertEquals("fml.modloadingissue.missingdependency", issue.translationKey());
         assertEquals("codechickenlib", issue.translationArgs().get(0));
         assertEquals("Thermal Expansion", issue.translationArgs().get(1));
@@ -150,7 +150,7 @@ class LegacyDependenciesTest {
         assertEquals(te.path, issue.affectedPath());
 
         var bridgedIssue = LegacyDependencies.missingDependencyIssue(problems.get(1), te);
-        assertEquals(net.neoforged.fml.ModLoadingIssue.Severity.ERROR, bridgedIssue.severity());
+        assertEquals(net.neoforged.fml.ModLoadingIssue.Severity.WARNING, bridgedIssue.severity());
         assertEquals("Baubles", bridgedIssue.translationArgs().get(0));
         assertEquals(java.util.Optional.of("Provided on 1.21.1 by curios (install curios)"), bridgedIssue.translationArgs().get(4));
 

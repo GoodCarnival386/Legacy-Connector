@@ -187,11 +187,15 @@ public final class LegacyDependencies {
     }
 
     /**
-     * Builds NeoForge's standard {@code fml.modloadingissue.missingdependency} error issue:
+     * Builds NeoForge's standard {@code fml.modloadingissue.missingdependency} issue as a {@code WARNING}:
      * {@code Mod {1} requires {0} {2,vr} / Currently, {0} is not installed / Reason for the dependency: {4}}.
+     *
+     * <p>Severity is {@code WARNING} rather than {@code ERROR}: NeoForge still opens {@code LoadingErrorScreen} with every missing
+     * dependency listed (plus a Proceed button for the rest of the pack), whereas {@code ERROR} skips mod setup and causes client mods
+     * whose {@code buildInitialScreens} hooks expect setup to have run to crash before {@code LoadingErrorScreen} can even open.
      */
     public static ModLoadingIssue missingDependencyIssue(String depId, String ownerMod, String rangeSpec, String reason, Path affectedPath) {
-        ModLoadingIssue issue = ModLoadingIssue.error("fml.modloadingissue.missingdependency",
+        ModLoadingIssue issue = ModLoadingIssue.warning("fml.modloadingissue.missingdependency",
                 depId,
                 ownerMod,
                 parseVersionRange(rangeSpec),
