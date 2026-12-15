@@ -1364,4 +1364,9 @@ public final class MiscCompat {
     public static net.minecraft.world.level.block.state.BlockState concretePowderSolid(net.minecraft.world.level.block.ConcretePowderBlock block) {
         return block.concrete.defaultBlockState();
     }
+
+    /** An item where 1.21.1 takes its registry holder (the {@code LootItem} constructor). */
+    public static net.minecraft.core.Holder<net.minecraft.world.item.Item> itemHolder(net.minecraft.world.item.Item item) {
+        return item.builtInRegistryHolder();
+    }
 }

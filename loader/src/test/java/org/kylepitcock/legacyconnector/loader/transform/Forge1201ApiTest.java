@@ -391,6 +391,20 @@ class Forge1201ApiTest {
         assertFalse(node.interfaces.contains(ForgeApiRewrites1201.PROVIDER));
     }
 
+    /** GTCEu's IComponentItem: the items take initCapabilities as the interface's default method and declare none, so the interface is marked. */
+    @Test
+    void anInterfaceWithADefaultInitCapabilitiesGetsTheInitInterface() {
+        ClassNode node = new ClassNode();
+        node.name = "my/ComponentItemLike";
+        node.access = Opcodes.ACC_PUBLIC | Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT;
+        node.superName = "java/lang/Object";
+        node.methods.add(new MethodNode(Opcodes.ACC_PUBLIC, "initCapabilities", ForgeApiRewrites1201.INIT_CAPABILITIES_DESC, null, null));
+        node.methods.add(new MethodNode(Opcodes.ACC_PUBLIC, "getCapability", ForgeApiRewrites1201.GET_CAPABILITY_DESC, null, null));
+        assertTrue(ForgeApiRewrites1201.markProviders(node));
+        assertTrue(node.interfaces.contains(ForgeApiRewrites1201.INIT_CAPABILITIES));
+        assertFalse(node.interfaces.contains(ForgeApiRewrites1201.PROVIDER), "providers stay classes");
+    }
+
     @Test
     void attachCapabilitiesHandlerWithATypeArgumentGetsAGuard() {
         ClassNode node = new ClassNode();

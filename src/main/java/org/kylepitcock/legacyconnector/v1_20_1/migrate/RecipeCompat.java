@@ -76,6 +76,8 @@ public final class RecipeCompat {
             RecipeHolder<?> holder = existing.get(recipe);
             if (holder == null) {
                 net.minecraft.resources.ResourceLocation id = ownId(recipe);
+                if (id == null) id = LegacyRecipeIds.of(recipe);
+                if (id == null) id = KNOWN_IDS.get(recipe);
                 if (id == null) throw new IllegalArgumentException("Cannot replace recipes with an unregistered recipe without an id: " + recipe);
                 holder = new RecipeHolder<>(id, recipe);
             }
@@ -154,6 +156,14 @@ public final class RecipeCompat {
     }
 
     /**
+     * Post hook of a migrated 1.20.1 recipe super call ({@code super(id, category)} of a {@code CustomRecipe} or {@code SingleItemRecipe} subclass;
+     * mc-calls.tsv {@code ;RecipeCompat.rememberId}): 1.21.1's constructor takes no id, so the one the mod passed is kept for {@link #getId}.
+     */
+    public static void rememberId(Object recipe, Object id) {
+        if (id instanceof net.minecraft.resources.ResourceLocation rl) rememberId(recipe, rl);
+    }
+
+    /**
      * {@code Recipe.getId()}: recipes do not know their id in 1.21.1; it is found through the server's recipe manager, else an id the layer saw the
      * recipe under ({@link #rememberId}), else null.
      */
@@ -216,7 +226,7 @@ public final class RecipeCompat {
         return id != null ? id : UNKNOWN_ID;
     }
 
-    private static final net.minecraft.resources.ResourceLocation UNKNOWN_ID = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "unknown");
+    static final net.minecraft.resources.ResourceLocation UNKNOWN_ID = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "unknown");
 
     private static java.lang.reflect.Method legacy(Object serializer, String name, Class<?>... params) {
         try {

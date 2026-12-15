@@ -12,7 +12,7 @@ import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.TypeInsnNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
-/** A former subclass of Forge's StrictNBTIngredient (now naming Ingredient(ItemStack)) moves onto LegacyStrictNBTIngredient; other Ingredient users stay. */
+/** Former subclasses of Forge's StrictNBTIngredient and PartialNBTIngredient (now naming Ingredient) move onto their legacy parents; other Ingredient users stay. */
 class StrictIngredientSubclass1201Test {
     private static ClassNode subclass(String name, String ctorDesc) {
         ClassNode n = new ClassNode();
@@ -44,5 +44,17 @@ class StrictIngredientSubclass1201Test {
             if (in instanceof MethodInsnNode mi && mi.getOpcode() == INVOKESPECIAL) assertEquals(StrictIngredientSubclass1201.LEGACY, mi.owner, m.name);
         }
         assertEquals(StrictIngredientSubclass1201.INGREDIENT, other.superName, "an ingredient subclass of another shape is left alone");
+    }
+
+    @Test
+    void aPartialNbtSubclassGetsItsOwnLegacyParent() {
+        ClassNode nbt = subclass("m/NbtIngredient", StrictIngredientSubclass1201.PARTIAL_CTOR);
+
+        assertEquals(1, StrictIngredientSubclass1201.apply(List.of(nbt)));
+
+        assertEquals(StrictIngredientSubclass1201.LEGACY_PARTIAL, nbt.superName);
+        for (MethodNode m : nbt.methods) for (var in : m.instructions) {
+            if (in instanceof MethodInsnNode mi && mi.getOpcode() == INVOKESPECIAL) assertEquals(StrictIngredientSubclass1201.LEGACY_PARTIAL, mi.owner, m.name);
+        }
     }
 }

@@ -121,7 +121,43 @@ public final class LoadGuard1201 {
                 link ? "it uses something 1.21.1 lacks" : "not a missing API", t);
     }
 
+    /**
+     * Mod-bus events whose handlers only add to a collection (pack finders, registrations of renderers, colors, layers, attributes, capabilities...). A
+     * handler that throws there loses only its own mod's additions, so after loading too (AddPackFindersEvent is posted again on every world creation) a
+     * translated mod's failure is put on the mod (runtime error, with the event name) and the event goes on. Every other mod-bus event still rethrows
+     * after loading: a half-done handler there can leave shared state inconsistent. Nested event types are listed by their binary name.
+     */
+    static final java.util.Set<String> ADDITIVE_MOD_EVENTS = java.util.Set.of(
+            "net.neoforged.neoforge.event.AddPackFindersEvent",
+            "net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent",
+            "net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent",
+            "net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent",
+            "net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent",
+            "net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent",
+            "net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent",
+            "net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent",
+            "net.neoforged.neoforge.client.event.RegisterColorHandlersEvent",
+            "net.neoforged.neoforge.client.event.RegisterEntitySpectatorShadersEvent",
+            "net.neoforged.neoforge.client.event.RegisterGuiLayersEvent",
+            "net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent",
+            "net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent",
+            "net.neoforged.neoforge.client.event.RegisterMenuScreensEvent",
+            "net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent",
+            "net.neoforged.neoforge.client.event.RegisterShadersEvent",
+            "net.neoforged.neoforge.client.event.EntityRenderersEvent",
+            "net.neoforged.neoforge.client.event.ModelEvent$RegisterAdditional");
+
+    static boolean additiveModEvent(Class<?> type) {
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) if (ADDITIVE_MOD_EVENTS.contains(c.getName())) return true;
+        return false;
+    }
+
     static <T extends Event> Consumer<T> legacyListener(String modId, Consumer<T> listener, boolean containLoadFailures) {
+        return legacyListener(modId, listener, containLoadFailures, () -> loadingDone, LoadGuard1201::additiveModEvent);
+    }
+
+    static <T extends Event> Consumer<T> legacyListener(String modId, Consumer<T> listener, boolean containLoadFailures, java.util.function.BooleanSupplier loaded,
+            java.util.function.Predicate<Class<?>> additive) {
         return event -> {
             // Forge 1.20.1 never emitted equipment changes for the new BODY slot.
             if (event instanceof LivingEquipmentChangeEvent change && !legacyEquipmentSlot(change.getSlot())) return;
@@ -139,8 +175,10 @@ public final class LoadGuard1201 {
             } catch (VirtualMachineError e) {
                 throw e;
             } catch (Throwable t) {
-                if (!containLoadFailures || loadingDone || !(event instanceof IModBusEvent)) sneaky(t);
-                fail(modId, event.getClass().getSimpleName(), t);
+                if (!containLoadFailures || !(event instanceof IModBusEvent)) sneaky(t);
+                else if (!loaded.getAsBoolean()) fail(modId, event.getClass().getSimpleName(), t);
+                else if (additive.test(event.getClass())) failGame(modId, event.getClass().getSimpleName(), t, true);
+                else sneaky(t);
             }
         };
     }
@@ -158,6 +196,11 @@ public final class LoadGuard1201 {
      */
     public static void contain(Object event, Throwable t) {
         String mod = activeMod();
+        if (loadingDone && !(t instanceof VirtualMachineError) && enabled() && mod != null && Forge1201Runtime.modIds().contains(mod)
+                && event instanceof IModBusEvent && additiveModEvent(event.getClass())) {
+            failGame(mod, event.getClass().getSimpleName(), t, true);
+            return;
+        }
         if (t instanceof VirtualMachineError || loadingDone || !enabled() || mod == null || !Forge1201Runtime.modIds().contains(mod)) {
             sneaky(t);
             return;

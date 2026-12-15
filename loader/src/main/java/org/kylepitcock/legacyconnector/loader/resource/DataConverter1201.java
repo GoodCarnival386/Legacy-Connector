@@ -63,8 +63,8 @@ public final class DataConverter1201 {
     }
 
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
-    /** The built-in empty loot table, which data packs cannot redefine. */
-    private static final String EMPTY_LOOT_TABLE = "data/minecraft/loot_table/empty.json";
+    /** The path of {@code minecraft:empty} as a loot table file: 1.21.1 registers that table itself (BuiltInLootTables.EMPTY). */
+    static final String BUILTIN_EMPTY_LOOT_TABLE = "data/minecraft/loot_table/empty.json";
 
     /** Data folders that became singular in 1.21 (1.20.2 to 1.21 renamed them). */
     private static final Map<String, String> PLURAL_DIRS = Map.of(
@@ -246,10 +246,10 @@ public final class DataConverter1201 {
     /** Converts one resource entry. Apart from binary structure NBT, entries other than data/assets JSON keep their bytes and mapped path. */
     public static List<Out> convert(String path, byte[] data, Stats stats) {
         String np = mapPath(path);
-        // a pack's own minecraft:empty loot table: 1.20.1 and older ignored it with an error ("Datapack tried to redefine minecraft:empty loot table,
-        // ignoring"); 1.21.1 registers the built-in one next to the pack's and the whole reload fails on the duplicate key
-        if (np.equals(EMPTY_LOOT_TABLE)) {
-            stats.add("loot_table_redefines_empty");
+        // 1.20.1's loot data manager put the built-in empty table over a pack's minecraft:empty, so the file never counted; 1.21.1 registers both and
+        // fails the world load on the duplicate key (Occultism ships one). Dropped: the table stays the built-in empty one, as in 1.20.1
+        if (np.equals(BUILTIN_EMPTY_LOOT_TABLE)) {
+            stats.add("builtin_empty_loot_table");
             return List.of();
         }
         boolean dataJson = path.startsWith("data/") && path.endsWith(".json");
@@ -468,7 +468,7 @@ public final class DataConverter1201 {
                     converted = List.of(new Out(mapPath(name), e.getValue()));
                 }
                 for (Out o : converted) {
-                    if (o.path().equals(EMPTY_LOOT_TABLE)) {
+                    if (o.path().equals(BUILTIN_EMPTY_LOOT_TABLE)) {
                         // 1.18.2-1.20.1 ignored a pack's minecraft:empty loot table ("Datapack tried to redefine ... ignoring"); 1.21.1 registers its own
                         // after the pack's tables and throws on the duplicate key, which stops the server's data pack load
                         stats.add("empty_loot_table_dropped");

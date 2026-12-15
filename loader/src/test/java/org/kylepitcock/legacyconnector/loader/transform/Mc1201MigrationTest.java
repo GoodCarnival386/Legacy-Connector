@@ -69,6 +69,25 @@ class Mc1201MigrationTest implements Opcodes {
         return h;
     }
 
+    /** KubeJS: GeneratedResourcePack implements ExportablePackResources, the mod's own interface over PackResources; 1.21.1's location() was abstract. */
+    @Test
+    void aPackClassThatImplementsPackResourcesThroughItsOwnInterfaceGetsALocation() {
+        ClassNode exportable = new ClassNode();
+        exportable.version = V17; exportable.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT; exportable.name = "m/ExportablePack";
+        exportable.superName = "java/lang/Object"; exportable.interfaces = new java.util.ArrayList<>(List.of("net/minecraft/server/packs/PackResources"));
+        ClassNode base = new ClassNode();
+        base.version = V17; base.access = ACC_PUBLIC | ACC_ABSTRACT; base.name = "m/GeneratedPack"; base.superName = "java/lang/Object";
+        base.interfaces = new java.util.ArrayList<>(List.of("m/ExportablePack"));
+        ClassNode server = new ClassNode();
+        server.version = V17; server.access = ACC_PUBLIC; server.name = "m/ServerPack"; server.superName = "m/GeneratedPack";
+        server.interfaces = new java.util.ArrayList<>();
+        apply(exportable, base, server);
+        String desc = "()Lnet/minecraft/server/packs/PackLocationInfo;";
+        assertNotNull(findDeclared(base, "location", desc), "the class that implements it gets location()");
+        assertNull(findDeclared(exportable, "location", desc), "interfaces are left alone");
+        assertNull(findDeclared(server, "location", desc), "its subclass inherits it");
+    }
+
     private static Mc1201Migration.Counts apply(ClassNode... nodes) {
         Mc1201Hierarchy h = new Mc1201Hierarchy();
         for (ClassNode n : nodes) h.add(n);
@@ -933,6 +952,24 @@ class Mc1201MigrationTest implements Opcodes {
         verify(itf);
     }
 
+    /** LibX's AllLootEntry: compose(children[]) of 1.20.1 is bridged from 1.21.1's abstract compose(List). */
+    @Test
+    void aCompositeLootEntryComposesFromTheListOf1211() {
+        String composable = "Lnet/minecraft/world/level/storage/loot/entries/ComposableEntryContainer;";
+        ClassNode entry = cls("test/AllLootEntry", "net/minecraft/world/level/storage/loot/entries/CompositeEntryBase");
+        MethodNode old = method(entry, ACC_PUBLIC, "compose", "([" + composable + ")" + composable);
+        old.instructions.add(new InsnNode(ACONST_NULL));
+        old.instructions.add(new InsnNode(ARETURN));
+        old.maxStack = 1;
+        old.maxLocals = 2;
+        assertEquals(1, apply(entry).bridges);
+        MethodNode bridge = findDeclared(entry, "compose", "(Ljava/util/List;)" + composable);
+        assertNotNull(bridge);
+        assertNotNull(find(bridge, MIGRATE + "Round4Compat", "composableArray"));
+        assertEquals("([" + composable + ")" + composable, find(bridge, entry.name, "compose").desc);
+        verify(entry);
+    }
+
     @Test
     void recipeDefaultsSupplyModernMethodsToImplementationsInOtherJars() {
         String recipe = "net/minecraft/world/item/crafting/Recipe";
@@ -1692,8 +1729,8 @@ class Mc1201MigrationTest implements Opcodes {
         apply(c);
         MethodInsnNode sup = find(init, custom, "<init>");
         assertEquals("(L" + cat + ";)V", sup.desc);
-        assertEquals(POP, sup.getPrevious().getOpcode());
-        assertEquals(SWAP, sup.getPrevious().getPrevious().getOpcode());
+        // the id is not lost: it goes to RecipeCompat.rememberId once the super constructor ran (getId() of the recipe answers it)
+        assertNotNull(find(init, MIGRATE + "RecipeCompat", "rememberId"));
     }
 
     @Test
@@ -2761,6 +2798,59 @@ class Mc1201MigrationTest implements Opcodes {
             assertTrue(method.instructions.indexOf(hook) > method.instructions.indexOf(ctor), "the hook runs after the constructor");
         }
         assertEquals(1, stackAt(user, m, ARETURN), "the new item, once");
+        assertEquals(0, stackAt(sub, init, RETURN));
+    }
+
+    @Test
+    void aRecipeConstructorThatLostItsIdHandsItToTheIdHook() throws Exception {
+        // 1.20.1 new ShapedRecipe(id, group, category, w, h, ingredients, result) and a CustomRecipe subclass's super(id, category): 1.21.1 takes no id,
+        // so the id is kept for getId(): a new recipe hands it to LegacyRecipeIds before the constructor runs (the recipe binds it while it is built), a
+        // subclass's super call hands it to RecipeCompat.rememberId once the super constructor ran
+        String shaped = "net/minecraft/world/item/crafting/ShapedRecipe";
+        String custom = "net/minecraft/world/item/crafting/CustomRecipe";
+        String rl = "Lnet/minecraft/resources/ResourceLocation;";
+        String cat = "Lnet/minecraft/world/item/crafting/CraftingBookCategory;";
+        String list = "Lnet/minecraft/core/NonNullList;";
+        String stack = "Lnet/minecraft/world/item/ItemStack;";
+        ClassNode user = cls("test/Recipes", "java/lang/Object");
+        MethodNode m = method(user, ACC_PUBLIC | ACC_STATIC, "make", "(" + rl + cat + list + stack + ")L" + shaped + ";");
+        m.instructions.add(new TypeInsnNode(NEW, shaped));
+        m.instructions.add(new InsnNode(DUP));
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.LdcInsnNode(""));
+        m.instructions.add(new VarInsnNode(ALOAD, 1));
+        m.instructions.add(new InsnNode(ICONST_3));
+        m.instructions.add(new InsnNode(ICONST_3));
+        m.instructions.add(new VarInsnNode(ALOAD, 2));
+        m.instructions.add(new VarInsnNode(ALOAD, 3));
+        m.instructions.add(new MethodInsnNode(INVOKESPECIAL, shaped, "<init>", "(" + rl + "Ljava/lang/String;" + cat + "II" + list + stack + ")V", false));
+        m.instructions.add(new InsnNode(ARETURN));
+        m.maxStack = 9;
+        m.maxLocals = 4;
+        ClassNode sub = cls("test/DyeRecipe", custom);
+        MethodNode init = method(sub, ACC_PUBLIC, "<init>", "(" + rl + cat + ")V");
+        init.instructions.add(new VarInsnNode(ALOAD, 0));
+        init.instructions.add(new VarInsnNode(ALOAD, 1));
+        init.instructions.add(new VarInsnNode(ALOAD, 2));
+        init.instructions.add(new MethodInsnNode(INVOKESPECIAL, custom, "<init>", "(" + rl + cat + ")V", false));
+        init.instructions.add(new InsnNode(RETURN));
+        init.maxStack = 3;
+        init.maxLocals = 3;
+
+        apply(user, sub);
+
+        MethodInsnNode ctor = find(m, shaped, "<init>");
+        assertEquals("(Ljava/lang/String;" + cat + "Lnet/minecraft/world/item/crafting/ShapedRecipePattern;" + stack + ")V", ctor.desc);
+        MethodInsnNode superCall = find(init, custom, "<init>");
+        assertEquals("(" + cat + ")V", superCall.desc);
+        MethodInsnNode group = find(m, MIGRATE + "LegacyRecipeIds", "group");
+        assertNotNull(group);
+        assertTrue(m.instructions.indexOf(group) < m.instructions.indexOf(ctor), "the id is handed over before the constructor");
+        MethodInsnNode hook = find(init, MIGRATE + "RecipeCompat", "rememberId");
+        assertNotNull(hook);
+        assertEquals("(Ljava/lang/Object;Ljava/lang/Object;)V", hook.desc);
+        assertTrue(init.instructions.indexOf(hook) > init.instructions.indexOf(superCall), "the hook runs after the constructor");
+        assertEquals(1, stackAt(user, m, ARETURN), "the new recipe, once");
         assertEquals(0, stackAt(sub, init, RETURN));
     }
 

@@ -94,4 +94,30 @@ class LoadGuard1201Test {
         assertTrue(!LoadGuard1201.containedGameEvent(ListenerEvent.class));
         assertTrue(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.count("gamemod", org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.RUNTIME_ERROR) >= 2, "counted on the mod (once per event)");
     }
+
+    public static final class AdditiveModEvent extends Event implements net.neoforged.fml.event.IModBusEvent {}
+    public static final class OtherModEvent extends Event implements net.neoforged.fml.event.IModBusEvent {}
+
+    @Test
+    void additiveModBusFailuresAfterLoadingAreContainedAndOthersRethrown() {
+        Consumer<Event> throwing = event -> { throw new IllegalStateException("handler broke"); };
+        java.util.function.Predicate<Class<?>> additive = c -> c == AdditiveModEvent.class;
+
+        LoadGuard1201.legacyListener("additivemod", throwing, true, () -> true, additive).accept(new AdditiveModEvent());
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+                () -> LoadGuard1201.legacyListener("additivemod", throwing, true, () -> true, additive).accept(new OtherModEvent()), "not additive: rethrown");
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+                () -> LoadGuard1201.legacyListener("additivemod", throwing, false, () -> true, additive).accept(new AdditiveModEvent()), "containment off");
+        assertTrue(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.count("additivemod", org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.RUNTIME_ERROR) >= 1);
+
+        assertTrue(LoadGuard1201.additiveModEvent(net.neoforged.neoforge.event.AddPackFindersEvent.class));
+        assertTrue(LoadGuard1201.additiveModEvent(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block.class), "subclasses count");
+        assertTrue(LoadGuard1201.additiveModEvent(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers.class));
+        assertTrue(LoadGuard1201.additiveModEvent(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional.class));
+        assertTrue(!LoadGuard1201.additiveModEvent(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult.class), "edits shared models: rethrown");
+        assertTrue(!LoadGuard1201.additiveModEvent(net.neoforged.fml.event.config.ModConfigEvent.Reloading.class));
+        for (String name : LoadGuard1201.ADDITIVE_MOD_EVENTS) {
+            org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> Class.forName(name, false, LoadGuard1201Test.class.getClassLoader()), name);
+        }
+    }
 }

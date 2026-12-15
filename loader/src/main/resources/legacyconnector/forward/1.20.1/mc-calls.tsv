@@ -156,7 +156,7 @@ net/minecraft/world/food/FoodProperties	getEffects	()Ljava/util/List;	MiscCompat
 com/mojang/blaze3d/vertex/VertexConsumer	defaultColor	(IIII)V	MiscCompat	defaultColor	-
 com/mojang/blaze3d/vertex/VertexConsumer	unsetDefaultColor	()V	MiscCompat	unsetDefaultColor	-
 net/minecraft/client/resources/DefaultPlayerSkin	getDefaultSkin	(Ljava/util/UUID;)Lnet/minecraft/resources/ResourceLocation;	ClientCompat	getDefaultSkin	-
-net/minecraft/world/item/crafting/CustomRecipe	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/world/item/crafting/CraftingBookCategory;)V	=swappop	<init>	(Lnet/minecraft/world/item/crafting/CraftingBookCategory;)V
+net/minecraft/world/item/crafting/CustomRecipe	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/world/item/crafting/CraftingBookCategory;)V	=args	1;RecipeCompat.rememberId@0	(Lnet/minecraft/world/item/crafting/CraftingBookCategory;)V
 net/minecraft/world/entity/LivingEntity	getMobType	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobType;	MiscCompat	getMobType	-
 net/minecraft/server/MinecraftServer	getLootData	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData;	MiscCompat	getLootData	-
 net/minecraft/core/Registry	register	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;Ljava/lang/Object;)Ljava/lang/Object;	MiscCompat	registerLate	-
@@ -798,7 +798,7 @@ net/minecraft/world/item/crafting/ShapedRecipe	patternFromJson	(Lcom/google/gson
 net/minecraft/world/item/crafting/ShapedRecipe	keyFromJson	(Lcom/google/gson/JsonObject;)Ljava/util/Map;	RecipeSerializerCompat	keyFromJson
 net/minecraft/world/item/crafting/ShapedRecipe	shrink	([Ljava/lang/String;)[Ljava/lang/String;	RecipeSerializerCompat	shrink
 net/minecraft/world/item/crafting/ShapedRecipe	dissolvePattern	([Ljava/lang/String;Ljava/util/Map;II)Lnet/minecraft/core/NonNullList;	RecipeSerializerCompat	dissolvePattern
-net/minecraft/world/item/crafting/SingleItemRecipe	<init>	(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/item/crafting/RecipeSerializer;Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;)V	=args	0,1,3,4,5	(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/item/crafting/RecipeSerializer;Ljava/lang/String;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;)V
+net/minecraft/world/item/crafting/SingleItemRecipe	<init>	(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/item/crafting/RecipeSerializer;Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;)V	=args	0,1,3,4,5;RecipeCompat.rememberId@2	(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/item/crafting/RecipeSerializer;Ljava/lang/String;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;)V
 net/minecraft/world/level/storage/loot/entries/LootPoolSingletonContainer	<init>	(II[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;[Lnet/minecraft/world/level/storage/loot/functions/LootItemFunction;)V	=args	0,1,Round4Compat.conditionList@2,Round4Compat.functionList@3	(IILjava/util/List;Ljava/util/List;)V
 net/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer	<init>	([Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;)V	=args	Round4Compat.conditionList@0	(Ljava/util/List;)V
 net/minecraft/world/item/ItemStack	hideTooltipPart	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyTooltipPart;)V	Round4Compat	hideTooltipPart
@@ -1588,3 +1588,5 @@ java/lang/Class	isAnnotationPresent	(Ljava/lang/Class;)Z	ModAnnotationCompat	isA
 net/minecraft/client/model/WolfModel	createBodyLayer	()Lnet/minecraft/client/model/geom/builders/LayerDefinition;	ClientCompat	wolfBodyLayer
 # ConcretePowderBlock.concrete: the solid BlockState in 1.20.1, the Block in 1.21.1 (Create reads it through an accessor for its washing recipes)
 net/minecraft/world/level/block/ConcretePowderBlock	$get$concrete	()Lnet/minecraft/world/level/block/state/BlockState;	MiscCompat	concretePowderSolid	-
+# LootItem(item, weight, quality, conditions[], functions[]): the super call of a 1.20.1 subclass (GTCEu chest loot); 1.21.1 takes the item as a holder and lists
+net/minecraft/world/level/storage/loot/entries/LootItem	<init>	(Lnet/minecraft/world/item/Item;II[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;[Lnet/minecraft/world/level/storage/loot/functions/LootItemFunction;)V	=args	MiscCompat.itemHolder@0,1,2,Round4Compat.conditionList@3,Round4Compat.functionList@4	(Lnet/minecraft/core/Holder;IILjava/util/List;Ljava/util/List;)V
