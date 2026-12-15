@@ -156,9 +156,21 @@ public final class Common1192 {
         return () -> (RegistryAccess.Frozen) BuiltinRegistries1192.access();
     }
 
-    /** {@code WritableRegistry.register(key, value, lifecycle)}: the lifecycle as registration info. */
+    /**
+     * {@code WritableRegistry.register(key, value, lifecycle)}: the lifecycle as registration info. A mod that adds a registry of its own to the root
+     * registry while the server starts (Repurposed Structures' json conditions; the root was writable then in 1.19.2) finds it frozen in 1.21.1: the
+     * mod keeps its registry object (a direct holder), only the root does not list it.
+     */
     public static <T> Holder<T> register(WritableRegistry<T> registry, ResourceKey<T> key, T value, Lifecycle lifecycle) {
-        return registry.register(key, value, new RegistrationInfo(Optional.empty(), lifecycle));
+        try {
+            return registry.register(key, value, new RegistrationInfo(Optional.empty(), lifecycle));
+        } catch (IllegalStateException e) {
+            if (registry != net.minecraft.core.registries.BuiltInRegistries.REGISTRY || !(value instanceof net.minecraft.core.Registry<?>)) throw e;
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn(
+                    "1.19.2 registry {} is made after the registries were frozen; it works for the mod that made it but is not listed in the root registry",
+                    key.location());
+            return Holder.direct(value);
+        }
     }
 
     /** {@code new NoiseBasedChunkGenerator(structureSets, noises, biomeSource, settings)}: the generator needs only the last two since 1.19.3. */
