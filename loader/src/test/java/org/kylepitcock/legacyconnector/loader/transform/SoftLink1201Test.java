@@ -78,6 +78,40 @@ class SoftLink1201Test implements Opcodes {
     }
 
     @Test
+    void methodsTheJarsOwnMixinAddsToAGameClassLink() {
+        // KubeJS style: a mixin on Sub implements the mod's interface, whose default method the mod calls on a Sub receiver
+        ClassNode iface = cls("mod/core/SubKJS", "java/lang/Object");
+        iface.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode dflt = new MethodNode(ACC_PUBLIC, "kjs$getId", "()Ljava/lang/String;", null, null);
+        dflt.visitInsn(ACONST_NULL);
+        dflt.visitInsn(ARETURN);
+        iface.methods.add(dflt);
+        ClassNode mixin = cls("mod/mixin/SubMixin", "java/lang/Object");
+        mixin.interfaces.add(iface.name);
+        mixin.visitAnnotation("Lorg/spongepowered/asm/mixin/Mixin;", false).visitArray("value").visit(null, Type.getObjectType(SUB));
+        MethodNode own = new MethodNode(ACC_PUBLIC, "kjs$self", "()Ljava/lang/Object;", null, null);
+        own.visitInsn(ACONST_NULL);
+        own.visitInsn(ARETURN);
+        mixin.methods.add(own);
+        ClassNode c = cls("mod/User", "java/lang/Object");
+        MethodNode m = method(c);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, SUB, "kjs$getId", "()Ljava/lang/String;", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, SUB, "kjs$self", "()Ljava/lang/Object;", false));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, SUB, "kjs$absent", "()V", false));
+        m.instructions.add(new InsnNode(RETURN));
+        SoftLink1201 s = link(iface, mixin, c);
+        s.apply(c);
+        assertTrue(has(m, INVOKEVIRTUAL, "kjs$getId"), "the interface the mixin adds has it");
+        assertTrue(has(m, INVOKEVIRTUAL, "kjs$self"), "the mixin declares it");
+        assertFalse(has(m, INVOKEVIRTUAL, "kjs$absent"), "nothing adds it");
+    }
+
+    @Test
     void handlerOfAMissingEventIsDropped() {
         ClassNode c = cls("mod/H", "java/lang/Object");
         MethodNode h = new MethodNode(ACC_PUBLIC | ACC_STATIC, "onColor", "(L" + GONE + ";)V", null, null);
