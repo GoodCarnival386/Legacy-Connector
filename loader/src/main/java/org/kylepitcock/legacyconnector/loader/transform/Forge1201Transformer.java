@@ -288,8 +288,48 @@ public final class Forge1201Transformer {
         if (name == null || name.startsWith("java/") || name.startsWith("[") || own.contains(name) || name.startsWith("legacyconnector_relocated/")) return null;
         if (currentPeers != null && currentPeers.containsKey(name)) return null;
         String moved = NativeClasses1201.moved(name);
-        if (moved != null) movedNative.put(name, moved);
+        if (moved == null) return null;
+        // the old use says whether the jar expects a class or an interface; a native class of the other kind (Refined Storage 2's NetworkNode is an
+        // interface, 1.20.1 add-ons extend the class) is not the same type: the references stay and get soft-link stand-ins
+        Boolean iface = usedAsInterface.get(name);
+        NativeClasses1201.Info info = iface == null ? null : NativeClasses1201.info(moved);
+        if (info != null && info.isInterface() != iface) {
+            kindChanged.add(name);
+            return null;
+        }
+        movedNative.put(name, moved);
         return moved;
+    }
+
+    /** How the jar uses classes it does not declare: TRUE as an interface (implements, invokeinterface), FALSE as a class (extends, new, invokevirtual). */
+    private final Map<String, Boolean> usedAsInterface = new HashMap<>();
+    /** Classes a native library declares under another package, but as the other kind (class vs interface): not relinked. */
+    private final Set<String> kindChanged = new java.util.TreeSet<>();
+
+    static void collectUses(byte[] classBytes, Map<String, Boolean> out) {
+        new ClassReader(classBytes).accept(new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+            @Override
+            public void visit(int version, int access, String name, String signature, String superName, String[] interfaces) {
+                if (superName != null) out.putIfAbsent(superName, Boolean.FALSE);
+                if (interfaces != null) for (String i : interfaces) out.putIfAbsent(i, Boolean.TRUE);
+            }
+
+            @Override
+            public org.objectweb.asm.MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                return new org.objectweb.asm.MethodVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                    @Override
+                    public void visitTypeInsn(int opcode, String type) {
+                        if (opcode == org.objectweb.asm.Opcodes.NEW) out.putIfAbsent(type, Boolean.FALSE);
+                    }
+
+                    @Override
+                    public void visitMethodInsn(int opcode, String owner, String name, String descriptor, boolean isInterface) {
+                        if (opcode == org.objectweb.asm.Opcodes.INVOKEINTERFACE) out.putIfAbsent(owner, Boolean.TRUE);
+                        else if (opcode == org.objectweb.asm.Opcodes.INVOKEVIRTUAL) out.putIfAbsent(owner, Boolean.FALSE);
+                    }
+                };
+            }
+        }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
     }
 
     /** A class name in the packages of an installed native library (not Minecraft, NeoForge or the JDK). */
@@ -606,6 +646,15 @@ public final class Forge1201Transformer {
             }
         }
         ownClasses = new HashSet<>(classes.keySet());
+        usedAsInterface.clear();
+        kindChanged.clear();
+        for (byte[] b : classes.values()) {
+            try {
+                collectUses(b, usedAsInterface);
+            } catch (RuntimeException ignored) {
+                // an unreadable class is reported where it is read for translation
+            }
+        }
         ownIds = new HashSet<>();
         for (var m : jar.mods) ownIds.add(m.modernId());
         planNestedCopies(jar, other, result);
@@ -1181,6 +1230,8 @@ public final class Forge1201Transformer {
             result.notes.add("AlienEvo GeckoLib 4.8 MolangParser calls migrated to GeckoLib 4.9 MathParser/Variable, including the roll_since MathFunction factory; the special default/-default animation reset token is pre-registered as a neutral zero transform offset: "
                     + alienEvoMolangCompatChanges + " compatibility rewrite(s)");
         }
+        if (!kindChanged.isEmpty()) result.notes.add("Native library classes this mod names that the native build declares elsewhere as the other kind (class vs interface), left to the soft link: "
+                + String.join(", ", kindChanged.stream().limit(6).map(x -> x.replace('/', '.')).toList()) + (kindChanged.size() > 6 ? ", ..." : ""));
         if (!movedNative.isEmpty()) {
             StringBuilder sb = new StringBuilder("Native library classes this mod names under an old package relinked to where the installed native build has them: "
                     + movedNative.size() + " (");

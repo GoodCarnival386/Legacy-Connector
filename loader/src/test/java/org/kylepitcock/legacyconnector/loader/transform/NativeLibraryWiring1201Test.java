@@ -251,4 +251,65 @@ class NativeLibraryWiring1201Test implements Opcodes {
         new org.objectweb.asm.ClassReader(w2.toByteArray()).accept(self, 0);
         assertEquals("addon/CraftingNode", self.name, "the class itself keeps its name");
     }
+
+    @Test
+    void theOldUseSaysClassOrInterface() {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(V17, ACC_PUBLIC, "addon/Node", null, LIB + "api/NetworkNode", new String[] {LIB + "api/IGrid"});
+        MethodVisitor mv = cw.visitMethod(ACC_PUBLIC | ACC_STATIC, "run", "()V", null, null);
+        mv.visitTypeInsn(NEW, LIB + "api/Made");
+        mv.visitMethodInsn(INVOKEINTERFACE, LIB + "api/INetwork", "tick", "()V", true);
+        mv.visitMethodInsn(INVOKEVIRTUAL, LIB + "api/Thing", "tick", "()V", false);
+        mv.visitInsn(RETURN);
+        mv.visitMaxs(1, 0);
+        mv.visitEnd();
+        cw.visitEnd();
+        java.util.Map<String, Boolean> uses = new java.util.HashMap<>();
+        Forge1201Transformer.collectUses(cw.toByteArray(), uses);
+        assertEquals(Boolean.FALSE, uses.get(LIB + "api/NetworkNode"), "extends: a class");
+        assertEquals(Boolean.TRUE, uses.get(LIB + "api/IGrid"), "implements: an interface");
+        assertEquals(Boolean.FALSE, uses.get(LIB + "api/Made"));
+        assertEquals(Boolean.TRUE, uses.get(LIB + "api/INetwork"));
+        assertEquals(Boolean.FALSE, uses.get(LIB + "api/Thing"));
+    }
+
+    @Test
+    void aCollidingClassKeepsItsTypesAndTheOthersAreStillRetyped(@TempDir Path dir) throws Exception {
+        NativeClasses1201.setJars(List.of(nativeJar(dir)));
+        ClassNode over = new ClassNode();
+        over.version = V17;
+        over.access = ACC_PUBLIC;
+        over.name = "addon/Overloads";
+        over.superName = "java/lang/Object";
+        for (String t : List.of("api/Gone", "api/AlsoGone")) {
+            MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "on", "(L" + LIB + t + ";)V", null, null);
+            m.instructions.add(new InsnNode(RETURN));
+            m.maxLocals = 1;
+            over.methods.add(m);
+        }
+        ClassNode events = new ClassNode();
+        events.version = V17;
+        events.access = ACC_PUBLIC;
+        events.name = "addon/Events";
+        events.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "handle", "(L" + LIB + "api/Gone;)V", null, null);
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, "addon/Overloads", "on", "(L" + LIB + "api/Gone;)V"));
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxLocals = 1;
+        m.maxStack = 1;
+        events.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(over);
+        h.add(events);
+        SoftLink1201 s = new SoftLink1201(List.of(over, events), h);
+        ClassWriter w = new ClassWriter(0);
+        events.accept(s.writeView(events, w));
+        ClassNode out = new ClassNode();
+        new org.objectweb.asm.ClassReader(w.toByteArray()).accept(out, 0);
+        assertEquals("(Ljava/lang/Object;)V", out.methods.get(0).desc, "the subscriber class is retyped");
+        MethodInsnNode call = null;
+        for (AbstractInsnNode in : out.methods.get(0).instructions) if (in instanceof MethodInsnNode mi) call = mi;
+        assertEquals("(L" + LIB + "api/Gone;)V", call.desc, "the call into the colliding class keeps its types");
+    }
 }

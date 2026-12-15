@@ -329,11 +329,11 @@ public final class SoftLink1201 implements Opcodes {
      */
     void track(Iterable<ClassNode> nodes) {
         for (ClassNode n : nodes) mod.putIfAbsent(n.name, n);
-        descriptorsSafe = null;
+        collides = null;
         unloadable.clear();
     }
 
-    private Boolean descriptorsSafe;
+    private Set<String> collides;
     /** Classes of the jar whose member types named a missing class (written with {@code Object} in its place). */
     final Set<String> retyped = new TreeSet<>();
 
@@ -346,15 +346,56 @@ public final class SoftLink1201 implements Opcodes {
      */
     org.objectweb.asm.ClassVisitor writeView(ClassNode node, org.objectweb.asm.ClassVisitor out) {
         if (isMixin(node) || missingClass(node.superName) || unloadable(node.name)) return out;
-        if (descriptorsSafe == null) descriptorsSafe = noCollisions();
-        if (!descriptorsSafe) return out;
+        if (collides == null) collides = collisions();
         org.objectweb.asm.commons.Remapper r = retyper();
+        Set<String> keep = collides;
+        boolean selfKept = keep.contains(node.name);
+        if (selfKept) {
+            // this class keeps its member types (two members would become one); references into the other classes still follow them
+            if (node.innerClasses != null) node.innerClasses.removeIf(ic -> missingClass(ic.name) || (ic.outerName != null && missingClass(ic.outerName)));
+            return keepingRemapper(out, r, keep, true);
+        }
         boolean any = false;
         for (MethodNode m : node.methods) if (!r.mapMethodDesc(m.desc).equals(m.desc)) any = true;
         for (FieldNode f : node.fields) if (!r.mapDesc(f.desc).equals(f.desc)) any = true;
         if (any) retyped.add(node.name);
         if (node.innerClasses != null) node.innerClasses.removeIf(ic -> missingClass(ic.name) || (ic.outerName != null && missingClass(ic.outerName)));
-        return new org.objectweb.asm.commons.ClassRemapper(out, r);
+        return keepingRemapper(out, r, keep, false);
+    }
+
+    /** Retypes like {@code ClassRemapper}, but member references to the classes in {@code keep} keep their descriptors (and, when {@code self}, the class's own declarations). */
+    private static org.objectweb.asm.ClassVisitor keepingRemapper(org.objectweb.asm.ClassVisitor out, org.objectweb.asm.commons.Remapper r, Set<String> keep, boolean self) {
+        return new org.objectweb.asm.commons.ClassRemapper(out, r) {
+            @Override
+            public org.objectweb.asm.MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                if (!self) return super.visitMethod(access, name, descriptor, signature, exceptions);
+                org.objectweb.asm.MethodVisitor mv = cv.visitMethod(access, name, descriptor, signature, exceptions);
+                return mv == null ? null : createMethodRemapper(mv);
+            }
+
+            @Override
+            public org.objectweb.asm.FieldVisitor visitField(int access, String name, String descriptor, String signature, Object value) {
+                if (!self) return super.visitField(access, name, descriptor, signature, value);
+                return cv.visitField(access, name, descriptor, signature, value);
+            }
+
+            @Override
+            protected org.objectweb.asm.MethodVisitor createMethodRemapper(org.objectweb.asm.MethodVisitor mv) {
+                return new org.objectweb.asm.commons.MethodRemapper(api, mv, remapper) {
+                    @Override
+                    public void visitMethodInsn(int opcode, String owner, String name, String descriptor, boolean isInterface) {
+                        if (keep.contains(owner)) this.mv.visitMethodInsn(opcode, owner, name, descriptor, isInterface);
+                        else super.visitMethodInsn(opcode, owner, name, descriptor, isInterface);
+                    }
+
+                    @Override
+                    public void visitFieldInsn(int opcode, String owner, String name, String descriptor) {
+                        if (keep.contains(owner)) this.mv.visitFieldInsn(opcode, owner, name, descriptor);
+                        else super.visitFieldInsn(opcode, owner, name, descriptor);
+                    }
+                };
+            }
+        };
     }
 
     private org.objectweb.asm.commons.Remapper retyper() {
@@ -366,16 +407,40 @@ public final class SoftLink1201 implements Opcodes {
         };
     }
 
-    private boolean noCollisions() {
+    /**
+     * Classes of the jar that keep their member types: two of their members would end up with the same name and type; mixins and classes that are not
+     * retyped at all (a missing superclass, unloadable) too, so references into them keep matching. A subclass overriding a kept method keeps it too.
+     */
+    private Set<String> collisions() {
         org.objectweb.asm.commons.Remapper r = retyper();
+        Set<String> out = new HashSet<>();
         for (ClassNode n : mod.values()) {
-            if (isMixin(n)) continue;
+            if (isMixin(n) || missingClass(n.superName) || unloadable(n.name)) {
+                out.add(n.name);
+                continue;
+            }
             Set<String> seen = new HashSet<>();
-            for (MethodNode m : n.methods) if (!seen.add(m.name + r.mapMethodDesc(m.desc))) return false;
+            boolean clash = false;
+            for (MethodNode m : n.methods) if (!seen.add(m.name + r.mapMethodDesc(m.desc))) clash = true;
             seen.clear();
-            for (FieldNode f : n.fields) if (!seen.add(f.name + ":" + r.mapDesc(f.desc))) return false;
+            for (FieldNode f : n.fields) if (!seen.add(f.name + ":" + r.mapDesc(f.desc))) clash = true;
+            if (clash) out.add(n.name);
         }
-        return true;
+        // overrides must keep matching: a class of the jar below or above a kept class keeps its types as well
+        boolean grew = true;
+        while (grew) {
+            grew = false;
+            for (ClassNode n : mod.values()) {
+                if (out.contains(n.name)) continue;
+                boolean linked = n.superName != null && out.contains(n.superName);
+                if (!linked && n.interfaces != null) for (String i : n.interfaces) linked |= out.contains(i);
+                if (linked) {
+                    out.add(n.name);
+                    grew = true;
+                }
+            }
+        }
+        return out;
     }
 
     private static boolean isMixin(ClassNode node) {
