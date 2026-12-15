@@ -1900,9 +1900,13 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     /** The version folders under mods/ that Legacy Connector scans (a legacy jar belongs in the one named after its Minecraft version). */
     private static final java.util.Set<String> VERSION_FOLDERS = java.util.Set.of("1.2.5", "1.4.7", "1.5.2", "1.6.4", "1.7.10", "1.12.2", "1.11.2", "1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1", "b1.7.3");
 
-    /** {@code legacy.autoSortMods} (default true): legacy jars found directly in mods/ are moved into mods/<minecraft version>/ on launch. */
+    /**
+     * {@code legacy.autoSortMods} (default false): legacy jars found directly in mods/ are moved into mods/<minecraft version>/ on launch.
+     * Off by default: a pack's files are its own (a launcher's instance, an update tool or a pack's checksums expect them where they were
+     * shipped), and a legacy jar loads from mods/ itself as well.
+     */
     private static boolean autoSortMods(Path modsDir) {
-        return !"false".equalsIgnoreCase(LibraryBridges.readConfig(modsDir).getProperty("legacy.autoSortMods", "true").trim());
+        return "true".equalsIgnoreCase(LibraryBridges.readConfig(modsDir).getProperty("legacy.autoSortMods", "false").trim());
     }
 
     /**
@@ -1921,7 +1925,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             }
             Files.createDirectories(dir);
             Files.move(jar, target);
-            LOG.info("Legacy Connector: moved {} (a Minecraft {} mod) into mods/{}/ (legacy.autoSortMods=false turns this off)", jar.getFileName(), version.id(), version.id());
+            LOG.info("Legacy Connector: moved {} (a Minecraft {} mod) into mods/{}/ (legacy.autoSortMods=true asked for this)", jar.getFileName(), version.id(), version.id());
             return target;
         } catch (IOException | RuntimeException e) {
             LOG.warn("Legacy Connector: could not move {} into mods/{}/ ({}); it is loaded from where it is. Move it there yourself.", jar.getFileName(), version.id(), e.toString());

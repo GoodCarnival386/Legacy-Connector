@@ -184,9 +184,9 @@ public final class LegacyConfig {
             # Scales the land legacy mod biomes take in the overworld (1.0 is about their 1.7.10 share, 0.5 half as much, 0 none).
             legacyBiomeFrequency = 1.0
 
-            # Legacy mods (Minecraft 1.4.7 to 1.12.2 and Forge 1.20.1 jars) found directly in mods/ are moved into mods/<version>/ on
-            # launch (read by the loader at startup).
-            legacy.autoSortMods = true
+            # true moves legacy mods (Minecraft 1.4.7 to 1.12.2 and Forge 1.20.1 jars) found directly in mods/ into mods/<version>/ on
+            # launch (read by the loader at startup). Off by default: the files of a pack stay where it ships them, and they load from mods/ too.
+            legacy.autoSortMods = false
             # Forge 1.20.1 mods are remapped in place and loaded as NeoForge mods (alpha; read by the loader at startup).
             experimental.forge1201 = true
             # Minecraft 1.2.5 mods (mods/1.2.5/; ModLoader and early Forge, translated to the 1.4.7 layer; alpha). false leaves such jars alone
