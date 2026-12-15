@@ -62,6 +62,10 @@ public enum LoaderFlags {
     SIDE_BY_SIDE_LIBRARIES("legacyconnector.sideBySideLibraries", Type.STRING, "unset", Category.COMPAT, "true or false: side-by-side library versions on or off, wins over the config key."),
     /** Directory of a translation cache shared by several game directories or worktrees (read through on a local miss, published to after a translation); env LEGACYCONNECTOR_SHARED_CACHE is the fallback. */
     SHARED_CACHE("legacyconnector.sharedCache", Type.PATH, "unset", Category.PERF, "Directory of a translation cache shared by several game directories or worktrees (read through on a local miss, published to after a translation); env LEGACYCONNECTOR_SHARED_CACHE is the fallback."),
+    /** Days an unused shared cache entry is kept (0 = no age limit). */
+    SHARED_CACHE_DAYS("legacyconnector.sharedCacheDays", Type.INT, "14", Category.PERF, "Days a shared translation cache entry is kept after it was last published or read (0 = no age limit); pruned at most once a day, in the background."),
+    /** Size cap of the shared cache in GiB (0 = no cap). */
+    SHARED_CACHE_MAX_GB("legacyconnector.sharedCacheMaxGb", Type.INT, "20", Category.PERF, "Size cap of the shared translation cache in GiB (0 = no cap): past it the least recently used entries go first, down to 90% of the cap."),
     /** Threads translating jars at once (0 = automatic). */
     TRANSLATION_DEPS("legacyconnector.translationDeps", Type.TOGGLE, "true", Category.PERF, "Cached 1.20.1 translations are kept per mod: each records which classes of the other mods (and of the native 1.21.1 mods) it looked up, and is reused while those answers stay the same, so adding or removing a mod re-translates only the mods that used it. false keys every translation on the whole mod set again."),
     TRANSLATION_THREADS("legacyconnector.translationThreads", Type.INT, "0", Category.PERF, "Threads translating jars at once (0 = automatic: the cores but two, one per 768 MB of heap, at most 10; the largest jars start first)."),
