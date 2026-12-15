@@ -140,6 +140,11 @@ public final class BuiltinRegistries1192 {
      * 1.19.2's built-in world generation registries, each with its stand-in. Forge 1.19.2 posted a {@code RegisterEvent} for each of them
      * ({@code ForgeRegistries.BIOMES} among them); NeoForge 1.21.1 posts none, since they are data now.
      */
+    /** The ids mods registered in code into the stand-in of {@code key} so far (diagnostics). */
+    public static java.util.Set<ResourceLocation> registeredIds(ResourceKey<? extends Registry<?>> key) {
+        return new java.util.TreeSet<>(local(key).keySet());
+    }
+
     public static Map<ResourceKey<? extends Registry<?>>, Registry<?>> standIns() {
         Map<ResourceKey<? extends Registry<?>>, Registry<?>> all = new java.util.LinkedHashMap<>();
         for (ResourceKey<? extends Registry<?>> key : KEYS.values()) all.put(key, standIn(key));

@@ -150,6 +150,14 @@ public final class RegisterOrder1201 {
                 if (p.container() != null) context.setActiveContainer(before);
             }
         }
+        if (!events.isEmpty()) {
+            try {
+                var biomes = org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.registeredIds(Registries.BIOME);
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").info("1.19.2 biomes registered in code after the world generation events: {}", biomes.size());
+            } catch (RuntimeException | LinkageError e) {
+                // diagnostics only
+            }
+        }
     }
 
     private static volatile List<RegisterEvent> dataEvents;
