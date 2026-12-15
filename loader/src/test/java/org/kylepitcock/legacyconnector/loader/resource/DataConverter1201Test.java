@@ -381,6 +381,26 @@ class DataConverter1201Test {
     }
 
     @Test
+    void forge1192ReachAttributeIdsAreMigrated() {
+        JsonElement r = one("data/m/affixes/lengthy.json", """
+                {"type":"m:attribute","attribute":"forge:reach_distance","other":{"attribute":"forge:attack_range"}}
+                """, "data/m/affixes/lengthy.json");
+        same("""
+                {"type":"m:attribute","attribute":"minecraft:player.block_interaction_range","other":{"attribute":"minecraft:player.entity_interaction_range"}}
+                """, r);
+    }
+
+    @Test
+    void forgeAttributeIdsAsMapKeysAreMigrated() {
+        JsonElement r = one("data/m/m/spell_properties/a.json", """
+                {"attributes":{"forge:reach_distance":[{"amount":5.0,"operation":"addition"}],"m:own":[]}}
+                """, "data/m/m/spell_properties/a.json");
+        same("""
+                {"attributes":{"minecraft:player.block_interaction_range":[{"amount":5.0,"operation":"addition"}],"m:own":[]}}
+                """, r);
+    }
+
+    @Test
     void unwrapsSingleComponentArraysOnlyForPalladiumNameChangeAbilities() {
         JsonElement migrated = one("data/alienevo_aliens/palladium/powers/example.json", """
                 {"abilities":{
