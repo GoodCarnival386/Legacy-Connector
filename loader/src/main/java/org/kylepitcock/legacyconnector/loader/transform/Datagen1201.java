@@ -246,7 +246,8 @@ final class Datagen1201 {
     /**
      * Lambda method references whose implementation is an instance method of a shell ({@code new Gen()::generate}, handed to a builder that calls it only in
      * data generation): the shell has no instance methods left, so linking the reference would fail. It points to a new method of this class instead, taking
-     * the captured values and the interface's parameters and returning the default value.
+     * the captured values and the interface's parameters and returning the default value. So does a constructor reference to a shell constructor that was
+     * dropped.
      */
     private static int retargetShellReferences(ClassNode n, Set<String> datagen) {
         int count = 0;
@@ -257,12 +258,18 @@ final class Datagen1201 {
                 if (!(insn instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode d) || !d.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory")
                         || d.bsmArgs.length < 3 || !(d.bsmArgs[1] instanceof org.objectweb.asm.Handle impl) || !(d.bsmArgs[2] instanceof Type instantiated)) continue;
                 int tag = impl.getTag();
-                if (tag == Opcodes.H_INVOKESTATIC || tag == Opcodes.H_NEWINVOKESPECIAL) continue;
-                // the method may be the shell's own or one it inherited from a library class (Registrate's SpecialBlockStateGen.generate): the bound receiver
-                // (the first captured value) is a shell either way, and no longer a subtype of the library class
-                Type[] captured = Type.getArgumentTypes(d.desc);
-                boolean shellReceiver = captured.length > 0 && captured[0].getSort() == Type.OBJECT && datagen.contains(captured[0].getInternalName());
-                if (!datagen.contains(impl.getOwner()) && !shellReceiver) continue;
+                if (tag == Opcodes.H_INVOKESTATIC) continue;
+                if (tag == Opcodes.H_NEWINVOKESPECIAL) {
+                    // a constructor reference to a shell whose constructor took data generation types (Provider::new handed to a generator registry as a
+                    // BiFunction of the data generator and the file helper): that constructor is gone, so the reference would fail to link where it is made
+                    if (!datagen.contains(impl.getOwner()) || !descriptorUsesDatagen(impl.getDesc())) continue;
+                } else {
+                    // the method may be the shell's own or one it inherited from a library class (Registrate's SpecialBlockStateGen.generate): the bound receiver
+                    // (the first captured value) is a shell either way, and no longer a subtype of the library class
+                    Type[] captured = Type.getArgumentTypes(d.desc);
+                    boolean shellReceiver = captured.length > 0 && captured[0].getSort() == Type.OBJECT && datagen.contains(captured[0].getInternalName());
+                    if (!datagen.contains(impl.getOwner()) && !shellReceiver) continue;
+                }
                 StringBuilder desc = new StringBuilder("(");
                 for (Type t : Type.getArgumentTypes(d.desc)) desc.append(t.getDescriptor());
                 for (Type t : instantiated.getArgumentTypes()) desc.append(t.getDescriptor());

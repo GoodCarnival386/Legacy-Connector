@@ -193,6 +193,39 @@ class Datagen1201Test implements Opcodes {
         assertEquals("(Lm/datagen/HalfGen;Lother/lib/Ctx;Lother/lib/Prov;)V", impl.getDesc());
         assertTrue(blocks.methods.stream().anyMatch(m -> m.name.equals(impl.getName()) && m.desc.equals(impl.getDesc())));
     }
+    /**
+     * {@code generators.addProvider(TextureProvider::new)} in a mod's constructor: a BiFunction of the data generator and the file helper. The shell lost that
+     * constructor, so the reference points to a stub of the registering class (it links, and builds nothing).
+     */
+    @Test
+    void constructorReferenceToADroppedShellConstructorGetsAStub() {
+        String gen = "net/minecraft/data/DataGenerator";
+        String helper = "net/neoforged/neoforge/common/data/ExistingFileHelper";
+        ClassNode provider = cls("m/datagen/ModTextureProvider", "other/lib/TextureProvider");
+        method(provider, ACC_PUBLIC, "<init>", "(L" + gen + ";L" + helper + ";)V", null, null);
+        ClassNode main = cls("m/ModMain", "java/lang/Object");
+        MethodNode init = new MethodNode(ACC_PUBLIC, "<init>", "()V", null, null);
+        org.objectweb.asm.Handle bootstrap = new org.objectweb.asm.Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+        org.objectweb.asm.Type sam = org.objectweb.asm.Type.getMethodType("(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;");
+        org.objectweb.asm.Type inst = org.objectweb.asm.Type.getMethodType("(L" + gen + ";L" + helper + ";)Lm/datagen/ModTextureProvider;");
+        org.objectweb.asm.tree.InvokeDynamicInsnNode indy = new org.objectweb.asm.tree.InvokeDynamicInsnNode("apply", "()Ljava/util/function/BiFunction;", bootstrap,
+                sam, new org.objectweb.asm.Handle(H_NEWINVOKESPECIAL, "m/datagen/ModTextureProvider", "<init>", "(L" + gen + ";L" + helper + ";)V", false), inst);
+        init.instructions.add(indy);
+        init.instructions.add(new InsnNode(POP));
+        init.instructions.add(new InsnNode(RETURN));
+        main.methods.add(init);
+
+        Datagen1201.apply(List.of(provider, main));
+
+        assertTrue(provider.methods.stream().noneMatch(m -> m.name.equals("<init>")), "the provider's data generation constructor is gone");
+        org.objectweb.asm.Handle impl = (org.objectweb.asm.Handle) indy.bsmArgs[1];
+        assertEquals(H_INVOKESTATIC, impl.getTag());
+        assertEquals("m/ModMain", impl.getOwner());
+        assertEquals("(L" + gen + ";L" + helper + ";)Lm/datagen/ModTextureProvider;", impl.getDesc());
+        assertTrue(main.methods.stream().anyMatch(m -> m.name.equals(impl.getName()) && m.desc.equals(impl.getDesc())));
+    }
+
     /** A global loot modifier kept in a package called datagen extends a run time class: it stays code (its codec is read when the data packs load). */
     @Test
     void runtimeClassInADatagenPackageStays() {
