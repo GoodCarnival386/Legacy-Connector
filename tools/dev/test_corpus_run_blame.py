@@ -112,3 +112,13 @@ class DisplacingNativesTest(unittest.TestCase):
             self.assertEqual({"attributefix"}, no_lib)
             self.assertEqual([balm], native_of[cr.LIBS_KEY])
             self.assertEqual([], cr.drop_unstartable_libs(native_of, libs, no_lib, nd))   # settled
+
+    def test_only_the_libraries_the_set_ships_or_needs_are_installed(self):
+        libs = {"balm": "balm", "photon": "photon-editor", "colorwheel": "colorwheel", "crafttweaker": "crafttweaker", "kotlinforforge": "kotlin-for-forge"}
+        index = {
+            "balm.jar": {"ids": {"balm"}, "deps": set()},                          # the pack ships the library
+            "cooking.jar": {"ids": {"cookingforblockheads"}, "deps": {"balm"}},
+            "kotlinmod.jar": {"ids": {"km"}, "deps": {"kotlinforforge"}},          # needed, not shipped
+            "botania.jar": {"ids": {"botania"}, "deps": set()},                     # CraftTweaker is only optional there: not in deps
+        }
+        self.assertEqual({"balm": "balm", "kotlinforforge": "kotlin-for-forge"}, cr.needed_libs(libs, index))
