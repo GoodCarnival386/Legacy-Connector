@@ -16,6 +16,11 @@ public final class BiomeTerrain1165 {
     private static final Map<Object, float[]> PENDING = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<Biome, float[]> BUILT = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<String, float[]> BY_ID = new ConcurrentHashMap<>();
+    // the configured surface builder a biome built in code was given (BiomeGenerationSettings.Builder.surfaceBuilder), for LegacySurfaceRule1165
+    private static final Map<Object, Object> PENDING_SURFACE = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Object, Object> SETTINGS_SURFACE = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Biome, Object> BUILT_SURFACE = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<String, Object> SURFACE_BY_ID = new ConcurrentHashMap<>();
 
     private BiomeTerrain1165() {}
 
@@ -36,7 +41,25 @@ public final class BiomeTerrain1165 {
         Biome biome = builder.build();
         float[] terrain = PENDING.get(builder);
         if (terrain != null) BUILT.put(biome, terrain.clone());
+        Object surface = SETTINGS_SURFACE.get(biome.getGenerationSettings());
+        if (surface != null) BUILT_SURFACE.put(biome, surface);
         return biome;
+    }
+
+    /** 1.16 {@code BiomeGenerationSettings.Builder.surfaceBuilder(surface)} (a {@code ConfiguredSurfaceBuilder1165}). */
+    public static void surfaceBuilder(Object generationBuilder, Object surface) {
+        PENDING_SURFACE.put(generationBuilder, surface);
+    }
+
+    /** {@code BiomeGenerationSettings.Builder.build()} (every legacy jar's, through the 1.19.2 stage): the settings keep the builder's surface. */
+    public static void settingsBuilt(Object generationBuilder, Object settings) {
+        Object surface = PENDING_SURFACE.get(generationBuilder);
+        if (surface != null) SETTINGS_SURFACE.put(settings, surface);
+    }
+
+    /** The configured surface builder (a {@code ConfiguredSurfaceBuilder1165}) the biome {@code id} was built with in code, or null. */
+    public static Object surface(String id) {
+        return SURFACE_BY_ID.get(id);
     }
 
     /** A biome object registered under {@code id} (any registration path of the layer): its recorded terrain, if any, gets the id. */
@@ -44,6 +67,8 @@ public final class BiomeTerrain1165 {
         if (!(value instanceof Biome biome)) return;
         float[] terrain = BUILT.get(biome);
         if (terrain != null) BY_ID.put(id.toString(), terrain);
+        Object surface = BUILT_SURFACE.get(biome);
+        if (surface != null) SURFACE_BY_ID.put(id.toString(), surface);
     }
 
     public static float depth(String id) {

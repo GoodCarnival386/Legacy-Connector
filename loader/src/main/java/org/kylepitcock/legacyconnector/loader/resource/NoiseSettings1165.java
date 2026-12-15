@@ -264,12 +264,26 @@ final class NoiseSettings1165 {
                 Biome b = materials.get(g.getKey());
                 JsonObject rule = SurfaceRules1165.rule(b.builder(), b.top(), b.under(), b.underwater(), seaLevel);
                 if (rule == null) continue;
+                if (b.builder() != null && !b.builder().startsWith("minecraft:")) {
+                    // a mod's builder: its own code lays the surface at run time; the default pattern with its blocks if it cannot
+                    JsonObject own = legacyRule(old, defaultBlock, seaLevel);
+                    own.addProperty("builder", b.builder());
+                    own.add("top", b.top());
+                    own.add("under", b.under());
+                    own.add("underwater", b.underwater());
+                    JsonArray both = new JsonArray();
+                    both.add(own);
+                    both.add(rule);
+                    rule = sequence(both);
+                }
                 JsonObject is = new JsonObject();
                 is.addProperty("type", "minecraft:biome");
                 is.add("biome_is", g.getValue());
                 rules.add(condition(is, rule));
                 surfaces = true;
             }
+            // biomes built in code: the builder their code gave them, at run time (no rule answers for a biome that has none)
+            if (ctx.biomes().stream().anyMatch(b -> !b.known())) rules.add(legacyRule(old, defaultBlock, seaLevel));
         }
         if (!surfaces && defaultBlock != null && defaultBlock.has("Name") && "minecraft:stone".equals(defaultBlock.get("Name").getAsString())) {
             JsonObject onFloor = stoneDepth(0, false);
@@ -285,6 +299,16 @@ final class NoiseSettings1165 {
         sequence.addProperty("type", "minecraft:sequence");
         sequence.add("sequence", rules);
         return sequence;
+    }
+
+    /** The layer's rule that runs a 1.16 surface builder's code (runtime {@code LegacySurfaceRule1165}). */
+    private static JsonObject legacyRule(JsonObject old, JsonObject defaultBlock, int seaLevel) {
+        JsonObject o = new JsonObject();
+        o.addProperty("type", "legacyconnector:surface_builder_1165");
+        o.add("default_block", defaultBlock != null ? defaultBlock : block("minecraft:stone"));
+        o.add("default_fluid", old.get("default_fluid") instanceof JsonObject f ? state(f) : block("minecraft:water"));
+        o.addProperty("sea_level", seaLevel);
+        return o;
     }
 
     private static JsonObject aboveWater() {

@@ -123,6 +123,19 @@ class NoiseSettings1165Test {
     }
 
     @Test
+    void aModsOwnSurfaceBuilderRunsAtRunTimeWithTheDefaultPatternBehind() {
+        Map<String, byte[]> m = jar("{\"type\":\"minecraft:fixed\",\"biome\":\"m:sandy\"}");
+        m.put("data/m/worldgen/biome/sandy.json", ("{\"depth\":0.1,\"scale\":0.2,\"surface_builder\":{\"type\":\"m:plateau\",\"config\":{"
+                + "\"top_material\":{\"Name\":\"minecraft:podzol\"},\"under_material\":{\"Name\":\"minecraft:dirt\"},"
+                + "\"underwater_material\":{\"Name\":\"minecraft:gravel\"}}}}").getBytes(StandardCharsets.UTF_8));
+        String settings = new String(NoiseSettings1165.applyAll(m, new DataConverter1201.Stats()).get("data/m/worldgen/noise_settings/other.json"),
+                StandardCharsets.UTF_8);
+        assertTrue(settings.contains("\"type\":\"legacyconnector:surface_builder_1165\",\"default_block\""), settings);
+        assertTrue(settings.contains("\"builder\":\"m:plateau\""), settings);
+        assertTrue(settings.indexOf("m:plateau") < settings.indexOf("minecraft:stone_depth"), settings);   // fallback pattern after it
+    }
+
+    @Test
     void aBiomeBuiltInCodeGetsItsHeightAtRunTime() {
         Map<String, byte[]> m = jar("{\"type\":\"minecraft:fixed\",\"biome\":\"m:from_code\"}");
         DataConverter1201.Stats stats = new DataConverter1201.Stats();
@@ -131,6 +144,9 @@ class NoiseSettings1165Test {
         assertTrue(settings.contains("legacyconnector:terrain_1165"), settings);
         assertTrue(settings.contains("\"biomes\":[{\"biome\":\"m:from_code\"}]"), settings);   // no depth or scale: read at run time
         assertEquals(1, stats.counts.get("noise_settings_biome_terrain_from_code"));
+        // and its surface from the builder its code gave it
+        assertTrue(settings.contains("legacyconnector:surface_builder_1165"), settings);
+        assertFalse(settings.contains("\"builder\""), settings);
     }
 
     @Test

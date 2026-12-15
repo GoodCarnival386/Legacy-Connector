@@ -113,7 +113,10 @@ public final class Worldgen1192 {
 
     /** {@code Builder.build()} (now inherited from the plain builder). */
     public static BiomeGenerationSettings build(BiomeGenerationSettings.Builder builder) {
-        return builder.build();
+        BiomeGenerationSettings settings = builder.build();
+        // a 1.16 biome's surface builder goes with its settings (BiomeTerrain1165)
+        org.kylepitcock.legacyconnector.v1_16_5.world.BiomeTerrain1165.settingsBuilt(builder, settings);
+        return settings;
     }
 
     /**

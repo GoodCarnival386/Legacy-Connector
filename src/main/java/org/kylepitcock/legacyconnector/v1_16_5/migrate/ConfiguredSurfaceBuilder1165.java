@@ -29,9 +29,12 @@ public final class ConfiguredSurfaceBuilder1165 {
         this.name = name;
     }
 
-    /** {@code ConfiguredSurfaceBuilders.<name>} of 1.16: the default builder; the config of the same name where 1.16 had one, else grass. */
+    /** {@code ConfiguredSurfaceBuilders.<name>} of 1.16: the builder of that name (else the default one), with the config of that name (else grass). */
     public static ConfiguredSurfaceBuilder1165 named(String name) {
-        return NAMED.computeIfAbsent(name, n -> new ConfiguredSurfaceBuilder1165(SurfaceBuilder1165.DEFAULT, configNamed(n), n));
+        return NAMED.computeIfAbsent(name, n -> {
+            SurfaceBuilder1165 builder = SurfaceBuilder1165.vanilla(n);
+            return new ConfiguredSurfaceBuilder1165(builder != null ? builder : SurfaceBuilder1165.DEFAULT, configNamed(n), n);
+        });
     }
 
     private static SurfaceBuilderConfiguration1165 configNamed(String name) {
@@ -48,8 +51,12 @@ public final class ConfiguredSurfaceBuilder1165 {
         return config;
     }
 
-    /** 1.16 {@code BiomeGenerationSettings.Builder.surfaceBuilder(...)}: the dimension's surface rules give the surface now. */
+    /**
+     * 1.16 {@code BiomeGenerationSettings.Builder.surfaceBuilder(...)}: remembered for the biome built from these settings
+     * ({@code BiomeTerrain1165}), whose column the layer's surface rule then builds with it.
+     */
     public static BiomeGenerationSettings.Builder surfaceBuilder(BiomeGenerationSettings.Builder builder, ConfiguredSurfaceBuilder1165 surface) {
+        org.kylepitcock.legacyconnector.v1_16_5.world.BiomeTerrain1165.surfaceBuilder(builder, surface);
         return builder;
     }
 
