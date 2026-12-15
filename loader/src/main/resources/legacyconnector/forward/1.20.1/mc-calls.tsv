@@ -1543,3 +1543,12 @@ net/minecraft/network/FriendlyByteBuf	readGameProfileProperties	()Lcom/mojang/au
 com/mojang/serialization/codecs/OptionalFieldCodec	<init>	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)V	Round10Compat	newOptionalFieldCodec
 # a subclass of Forge's strict NBT ingredient (1.18.2 NBTIngredient, ATM7: Placebo) calls its (ItemStack) constructor, keyed by the mapped owner (mc-classes: StrictNBTIngredient -> Ingredient, which never had that constructor): 1.21.1 builds the Ingredient on a data component ingredient
 net/minecraft/world/item/crafting/Ingredient	<init>	(Lnet/minecraft/world/item/ItemStack;)V	=args	RoundCompat.strictCustom@0	(Lnet/neoforged/neoforge/common/crafting/ICustomIngredient;)V
+# 1.20.5 folded the vanilla trade listings' item fields into ItemCost / ItemStack / SuspiciousStewEffects: reads of the 1.20.1 fields (and mixin accessors of them)
+net/minecraft/world/entity/npc/VillagerTrades$EmeraldForItems	$get$item	()Lnet/minecraft/world/item/Item;	VillagerTradeFields1201	emeraldForItemsItem	(Ljava/lang/Object;)Lnet/minecraft/world/item/Item;
+net/minecraft/world/entity/npc/VillagerTrades$EmeraldForItems	$get$cost	()I	VillagerTradeFields1201	emeraldForItemsCost	(Ljava/lang/Object;)I
+net/minecraft/world/entity/npc/VillagerTrades$ItemsAndEmeraldsToItems	$get$fromItem	()Lnet/minecraft/world/item/ItemStack;	VillagerTradeFields1201	toItemsFromItem	(Ljava/lang/Object;)Lnet/minecraft/world/item/ItemStack;
+net/minecraft/world/entity/npc/VillagerTrades$ItemsAndEmeraldsToItems	$get$fromCount	()I	VillagerTradeFields1201	toItemsFromCount	(Ljava/lang/Object;)I
+net/minecraft/world/entity/npc/VillagerTrades$ItemsAndEmeraldsToItems	$get$toCount	()I	VillagerTradeFields1201	toItemsToCount	(Ljava/lang/Object;)I
+net/minecraft/world/entity/npc/VillagerTrades$ItemsForEmeralds	$get$numberOfItems	()I	VillagerTradeFields1201	forEmeraldsNumberOfItems	(Ljava/lang/Object;)I
+net/minecraft/world/entity/npc/VillagerTrades$SuspiciousStewForEmerald	$get$effect	()Lnet/minecraft/world/effect/MobEffect;	VillagerTradeFields1201	stewEffect	(Ljava/lang/Object;)Lnet/minecraft/world/effect/MobEffect;
+net/minecraft/world/entity/npc/VillagerTrades$SuspiciousStewForEmerald	$get$duration	()I	VillagerTradeFields1201	stewDuration	(Ljava/lang/Object;)I

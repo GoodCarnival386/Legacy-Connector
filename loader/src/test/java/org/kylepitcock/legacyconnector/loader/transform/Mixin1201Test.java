@@ -3,6 +3,7 @@ package org.kylepitcock.legacyconnector.loader.transform;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -509,6 +510,48 @@ class Mixin1201Test implements Opcodes {
      * 1.21.1 still has. Mixin rejects an accessor interface holding a plain static method ("is invalid"), so the register invoker calls the method
      * directly, the interface leaves the config and both call sites go to their targets.
      */
+    /** ATM7 run 82: an instance @Accessor of a trade field 1.20.5 folded into an ItemCost (EmeraldForItems.item) calls the $get$ row's helper. */
+    @Test
+    void instanceAccessorOfAFieldWithAGetRowCallsItsHelper() {
+        String trade = "net/minecraft/world/entity/npc/VillagerTrades$EmeraldForItems";
+        ClassNode n = mixin("m/mixin/EmeraldForItemsAccess", trade);
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode get = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "m_getItem", "()Lnet/minecraft/world/item/Item;", null, null);
+        AnnotationNode acc = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+        acc.values = new ArrayList<>(List.of("value", "item"));
+        get.invisibleAnnotations = new ArrayList<>(List.of(acc));
+        n.methods.add(get);
+
+        ClassNode user = new ClassNode();
+        user.version = V17;
+        user.name = "m/Trades";
+        user.superName = "java/lang/Object";
+        MethodNode use = new MethodNode(ACC_PUBLIC | ACC_STATIC, "item", "(Ljava/lang/Object;)Lnet/minecraft/world/item/Item;", null, null);
+        use.visitVarInsn(ALOAD, 0);
+        use.visitTypeInsn(CHECKCAST, "m/mixin/EmeraldForItemsAccess");
+        use.visitMethodInsn(INVOKEINTERFACE, "m/mixin/EmeraldForItemsAccess", "m_getItem", "()Lnet/minecraft/world/item/Item;", true);
+        use.visitInsn(ARETURN);
+        use.visitMaxs(1, 1);
+        user.methods.add(use);
+
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.18.2"), st);
+        Mixin1201.redirectStandIns(List.of(n, user), st);
+
+        assertTrue(get.invisibleAnnotations.isEmpty(), "the accessor leaves Mixin");
+        for (var in : use.instructions) {
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals("m/mixin/EmeraldForItemsAccess")) fail("the dropped interface is still called");
+        }
+        // the call goes to a static bridge of the calling class (it takes the receiver as the code held it), which calls the row's helper
+        MethodNode bridge = user.methods.stream().filter(x -> x.name.startsWith("lc$invoker$")).findFirst().orElseThrow();
+        boolean helper = false;
+        for (var in : bridge.instructions) {
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.getOpcode() == INVOKESTATIC
+                    && mi.owner.equals("org/kylepitcock/legacyconnector/v1_20_1/migrate/VillagerTradeFields1201") && mi.name.equals("emeraldForItemsItem")) helper = true;
+        }
+        assertTrue(helper, "the bridge calls the row's helper");
+    }
+
     /** A static getter @Accessor of a field a stage's mc-fields row moved (1.18.2 PoiType.ARMORER, 1.19 PoiTypes.ARMORER key): it reads the row's form. */
     @Test
     void staticAccessorOfAMovedFieldReadsItThroughTheFieldRow() {

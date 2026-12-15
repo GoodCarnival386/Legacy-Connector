@@ -199,7 +199,7 @@ final class Mixin1201 {
         if (targets.size() == 1 && (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0) {
             boolean instanceStoodIn = false;
             List<MethodNode> stoodIn = new ArrayList<>();
-            for (MethodNode m : node.methods) if (standInRemovedInstanceAccessor(m, targets.get(0), node.name, st) || standInRemovedInstanceInvoker(m, targets.get(0), node.name, st, t, h)) stoodIn.add(m);
+            for (MethodNode m : node.methods) if (standInRemovedInstanceAccessor(m, targets.get(0), node.name, st, t) || standInRemovedInstanceInvoker(m, targets.get(0), node.name, st, t, h)) stoodIn.add(m);
             instanceStoodIn = !stoodIn.isEmpty();
             // the stood-in method must leave the interface: an abstract method without @Accessor makes Mixin treat the rest as a plain interface mixin, which cannot target a class
             if (instanceStoodIn) node.methods.removeAll(stoodIn);
@@ -365,6 +365,14 @@ final class Mixin1201 {
      * to the migrate helper directly ({@link #redirectStandIns}), the cast included.
      */
     static boolean standInRemovedInstanceAccessor(MethodNode m, String target, String mixinClass, Stats st) {
+        return standInRemovedInstanceAccessor(m, target, mixinClass, st, null);
+    }
+
+    /**
+     * Also an accessor of a field that the stages' call tables rewrite ({@code $get$field} / {@code $set$field} rows of mc-calls.tsv, helper taking the
+     * receiver first) when neither hand list has it: its call sites call that helper, exactly as a plain read or write of the field is rewritten.
+     */
+    static boolean standInRemovedInstanceAccessor(MethodNode m, String target, String mixinClass, Stats st, Mc1201Tables tables) {
         boolean setter = m.desc.endsWith(")V") && Type.getArgumentTypes(m.desc).length == 1;
         if ((m.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) == 0 || (m.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0 || !(m.desc.startsWith("()") || setter)) return false;
         List<AnnotationNode> owner = m.invisibleAnnotations;
@@ -380,6 +388,14 @@ final class Mixin1201 {
         }
         if (name == null) return false;
         String helper = (setter ? REMOVED_INSTANCE_FIELD_SETTERS : REMOVED_INSTANCE_FIELDS).get(target + "." + name);
+        if (helper == null && tables != null) {
+            Mc1201Tables.Call rule = tables.calls.get(target + (setter ? ".$set$" : ".$get$") + name + m.desc);
+            if (rule != null && !rule.helper().startsWith("=")) {
+                String helperOwner = rule.helper().contains("/") ? rule.helper() : Mc1201Tables.HELPER_PACKAGE + rule.helper();
+                String hd = rule.helperDesc() != null ? rule.helperDesc() : "(L" + target + ";" + m.desc.substring(1);
+                helper = helperOwner + "|" + rule.helperName() + "|" + hd;
+            }
+        }
         if (helper == null) return false;
         owner.remove(a);
         st.instanceStandIns.put(mixinClass + "." + m.name + m.desc, helper);
