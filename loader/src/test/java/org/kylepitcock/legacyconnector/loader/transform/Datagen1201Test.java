@@ -98,6 +98,27 @@ class Datagen1201Test implements Opcodes {
         assertTrue(mod.methods.contains(normal));
     }
 
+    /**
+     * Registrate's {@code FluidBuilder.defaultLang()} only queues a data generation entry, but {@code create} chains {@code .defaultLang().defaultSource()} at
+     * run time: an emptied builder step returns the builder, not null (an NPE failed every fluid of the mods using it). Other emptied methods return null.
+     */
+    @Test
+    void anEmptiedBuilderStepReturnsItsBuilder() {
+        ClassNode base = cls("m/AbstractBuilder", "java/lang/Object");
+        ClassNode builder = cls("m/FluidBuilder", "m/AbstractBuilder");
+        MethodNode own = method(builder, ACC_PUBLIC, "defaultLang", "()Lm/FluidBuilder;", "net/minecraft/data/recipes/ShapelessRecipeBuilder", "shapeless");
+        MethodNode inherited = method(builder, ACC_PUBLIC, "lang", "()Lm/AbstractBuilder;", "net/minecraft/data/recipes/ShapelessRecipeBuilder", "shapeless");
+        MethodNode other = method(builder, ACC_PUBLIC, "name", "()Ljava/lang/String;", "net/minecraft/data/recipes/ShapelessRecipeBuilder", "shapeless");
+        MethodNode factory = method(builder, ACC_PUBLIC | ACC_STATIC, "make", "()Lm/FluidBuilder;", "net/minecraft/data/recipes/ShapelessRecipeBuilder", "shapeless");
+
+        Datagen1201.apply(List.of(base, builder));
+
+        assertEquals(ALOAD, own.instructions.getFirst().getOpcode());
+        assertEquals(ALOAD, inherited.instructions.getFirst().getOpcode());
+        assertEquals(ACONST_NULL, other.instructions.getFirst().getOpcode());
+        assertEquals(ACONST_NULL, factory.instructions.getFirst().getOpcode(), "a static method has no receiver");
+    }
+
     @Test
     void queryingDatagenModeDoesNotEmptyRuntimeFactory() {
         ClassNode mod = cls("m/RegistryFactory", "java/lang/Object");
