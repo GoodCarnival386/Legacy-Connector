@@ -20,6 +20,7 @@
     "OreFeatureEmulationMixin",
     "ScatteredOreFeatureEmulationMixin",
     "RecipeManagerEmulationMixin",
+    "LootModifierListMissingEntryMixin",
     "ModLoadedConditionLegacyMixin",
     "MinecraftServerLevelAliasMixin",
     "AdvancementAnnouncementAchievementMixin",
