@@ -1742,7 +1742,7 @@ public final class Mc1201Migration {
         m.maxStack += 4;
     }
 
-    private static void rewriteField(MethodNode m, FieldInsnNode f, Field rule) {
+    static void rewriteField(MethodNode m, FieldInsnNode f, Field rule) {
         String newName = rule.newName().equals("-") ? f.name : rule.newName();
         String newOwner = f.owner;
         int ownerDot = newName.lastIndexOf('.');
