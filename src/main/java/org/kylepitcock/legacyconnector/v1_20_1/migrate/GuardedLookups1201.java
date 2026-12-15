@@ -16,6 +16,9 @@ public final class GuardedLookups1201 {
         try {
             return ObfuscationReflectionHelper.findField(owner, name);
         } catch (ObfuscationReflectionHelper.UnableToFindFieldException e) {
+            // Item.maxDamage / maxStackSize became default data components: the stand-in field, as for an unguarded lookup (Round7Compat.findField)
+            Field component = legacyconnector.v1_20_1.ComponentFields1201.find(owner, name);
+            if (component != null) return component;
             throw reported(e, handlers);
         }
     }
