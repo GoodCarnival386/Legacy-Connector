@@ -311,6 +311,7 @@
     "ArgumentTypeInfosValidateMixin"
   ],
   "client": [
+    "MinecraftReloadFailureMixin",
     "AbstractTextureLegacyFilterMixin",
     "ChatComponentEarly1201Mixin",
     "TabButtonLegacyTexture1201Mixin",
