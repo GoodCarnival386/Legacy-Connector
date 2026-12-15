@@ -185,6 +185,10 @@ public final class NativeLibraries1201 {
     public static LibraryBridges.Bridge replacing(LegacyJar jar, Set<String> modernIds) {
         if (isolated.contains(jar)) return null; // loaded side by side with the native build (SideBySidePlanner)
         if (jar.version != LegacyVersion.V1_20_1 || jar.mods.isEmpty()) return null;
+        if (replacedByNative.contains(jar)) {   // a content mod whose native build is installed (SideBySidePlanner.nativeWins)
+            String id = jar.mods.get(0).legacyId;
+            return new LibraryBridges.Bridge(id, "", id.toLowerCase(Locale.ROOT), "native1201");
+        }
         for (LegacyModDecl m : jar.mods) {
             String id = m.legacyId.toLowerCase(Locale.ROOT);
             if (!table().containsKey(id) || !modernIds.contains(id)) return null;
@@ -219,6 +223,19 @@ public final class NativeLibraries1201 {
             }
         }
         return roots;
+    }
+
+    private static volatile Set<LegacyJar> replacedByNative = Set.of();
+
+    /** The 1.20.1 content mods left out for their installed native build ({@code SideBySidePlanner.nativeWins}). */
+    static void setReplacedByNative(Set<LegacyJar> jars) {
+        Set<LegacyJar> s = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        s.addAll(jars);
+        replacedByNative = s;
+    }
+
+    static boolean replacedByNative(LegacyJar jar) {
+        return replacedByNative.contains(jar);
     }
 
     /** A table library nested in a mod jar: its mod ids and the package roots of its classes. */

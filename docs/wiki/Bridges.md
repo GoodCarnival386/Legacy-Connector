@@ -183,6 +183,11 @@ version's copy. For every version the layer decides, in this order:
    `<id>_l1201` (its `jarjar/metadata.json` artifact gets the same suffix) and the enclosing mod's references link to it. Report:
    `Nested x.jar runs side by side as [...]: the installed native build lacks classes this mod uses (e.g. ...)`. Example: a 1.20.1 mod that bundles Infiniverse
    1.0 next to a native mod that bundles Infiniverse 2.0 (which dropped `UnregisterDimensionEvent`).
+   **Only libraries run as a second copy.** A 1.20.1 jar that is not a library of the table (`libraries.tsv`) and whose native 1.21.1 build is installed
+   is left out for that build: a mod hosted twice would put the same blocks, items and recipe types into the game twice. Its dependents link against the
+   native build, and members that build lacks are reported as soft links. Report: `left out: the pack has this mod twice, ... Remove one of the two copies
+   from the mods folder`, naming the content the copy has (`LibraryState1201.content`: registry use such as `DeferredRegister`, or files under `data/` or `assets/` other
+   than `assets/<ns>/lang/`). `experimental.sideBySideLibraries.include` keeps a jar as a unit.
 2. **Side by side** (`experimental.sideBySideLibraries`, default on): when the native API cannot be bridged (rows marked `sideBySide` in `libraries.tsv`,
    no table library carries the marker since 2026-12-13: Citadel did, but has mixins and entity data and is bridged to the native build now) or another legacy version holds the same mod id (CodeChickenLib for 1.7.10 and 1.12.2), the legacy copy runs as an isolated unit next to
    the other one. Report: `side-by-side: citadel loads as citadel_l1201 next to its other copy ..., packages [...] relocated under ...`.
