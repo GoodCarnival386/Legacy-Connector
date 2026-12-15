@@ -1453,7 +1453,11 @@ def main():
                     # a native build (or a library copy) that is part of no seed failed by itself (a client-only native on this dedicated server): it
                     # is not its dependents' failure; leave it out of the following starts
                     skipped_natives.add(mid)
-                    print("  left out from here on: %s (%s)" % (mid, cause[:160]), flush=True)
+                    if client_only(rd, mid, cause):
+                        # a client mod: a dedicated server of its own version refuses it the same way; only a client test says whether it works
+                        print("  client-only, not on this server from here on (needs a client test): %s (%s)" % (mid, cause[:120]), flush=True)
+                    else:
+                        print("  left out from here on: %s (%s)" % (mid, cause[:160]), flush=True)
                     newdrop.add(None)
                     continue
                 if jp is None:
