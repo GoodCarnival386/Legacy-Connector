@@ -185,4 +185,36 @@ class NativeLibraryWiring1201Test implements Opcodes {
         assertEquals("(L" + LIB + "api/Gone;)V", out.methods.get(0).desc);
         assertTrue(s.retyped.isEmpty());
     }
+
+    @Test
+    void aClassAddedToTheJarLaterIsNeverWrittenAsObject(@TempDir Path dir) throws Exception {
+        NativeClasses1201.setJars(List.of(nativeJar(dir)));
+        ClassNode main = new ClassNode();
+        main.version = V17;
+        main.access = ACC_PUBLIC;
+        main.name = LIB + "addon/Main";
+        main.superName = "java/lang/Object";
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(main);
+        SoftLink1201 s = new SoftLink1201(List.of(main), h);
+        // the generated entry class, in a package of the native library (its first three segments), added after the soft link was made
+        ClassNode entry = new ClassNode();
+        entry.version = V17;
+        entry.access = ACC_PUBLIC;
+        entry.name = LIB + "addon/Main_LcModEntry";
+        entry.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "make", "()L" + LIB + "addon/Main_LcModEntry;", null, null);
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new InsnNode(ARETURN));
+        m.maxStack = 1;
+        entry.methods.add(m);
+        s.track(List.of(main, entry));
+        s.apply(entry);
+        ClassWriter w = new ClassWriter(0);
+        entry.accept(s.writeView(entry, w));
+        ClassNode out = new ClassNode();
+        new org.objectweb.asm.ClassReader(w.toByteArray()).accept(out, 0);
+        assertEquals(LIB + "addon/Main_LcModEntry", out.name);
+        assertEquals("()L" + LIB + "addon/Main_LcModEntry;", out.methods.get(0).desc);
+    }
 }

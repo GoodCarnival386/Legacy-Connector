@@ -1132,6 +1132,7 @@ public final class Forge1201Transformer {
             migrated.put(entry, 1);
         }
         // the soft link runs when every class of the jar has been migrated: references to the mod's own members are judged by their final declarations
+        if (soft != null) soft.track(nodes);
         for (ClassNode node : nodes) {
             org.kylepitcock.legacyconnector.loader.transform.compat.JadeProviderCompat1201.apply(node);
             if (org.kylepitcock.legacyconnector.loader.transform.compat.CraftTweakerNativeMethods1201.apply(node) > 0) crafttweakerNativeMethods++;

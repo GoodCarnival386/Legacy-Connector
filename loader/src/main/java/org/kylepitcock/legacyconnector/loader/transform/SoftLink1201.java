@@ -295,6 +295,16 @@ public final class SoftLink1201 implements Opcodes {
         return changes == 0 ? 0 : terminating ? 2 : 1;
     }
 
+    /**
+     * Classes added to the jar after this soft link was made (the generated {@code @Mod} entry classes): they are the jar's own, never missing. Without this
+     * an entry class in a package a native library also uses counted as missing and was written as {@code java.lang.Object}, so FML could not load the
+     * mod's main class.
+     */
+    void track(Iterable<ClassNode> nodes) {
+        for (ClassNode n : nodes) mod.putIfAbsent(n.name, n);
+        descriptorsSafe = null;
+    }
+
     private Boolean descriptorsSafe;
     /** Classes of the jar whose member types named a missing class (written with {@code Object} in its place). */
     final Set<String> retyped = new TreeSet<>();
@@ -323,7 +333,7 @@ public final class SoftLink1201 implements Opcodes {
         return new org.objectweb.asm.commons.Remapper() {
             @Override
             public String map(String internalName) {
-                return missingClass(internalName) ? "java/lang/Object" : internalName;
+                return !mod.containsKey(internalName) && missingClass(internalName) ? "java/lang/Object" : internalName;
             }
         };
     }
