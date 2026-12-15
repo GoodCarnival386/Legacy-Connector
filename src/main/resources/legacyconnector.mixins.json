@@ -127,6 +127,7 @@
     "MappedRegistryLazyViewMixin",
     "MappedRegistryNullTagMixin",
     "WorldGenRegionFarBiomeMixin",
+    "RegistryDataSizeMixin",
     "ItemStackOversizedResultMixin",
     "RegistryDataLoaderContainmentMixin",
     "RecipeManagerContextMixin",
