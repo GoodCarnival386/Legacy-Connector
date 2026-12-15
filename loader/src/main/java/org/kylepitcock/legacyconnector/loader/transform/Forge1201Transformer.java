@@ -1524,6 +1524,9 @@ public final class Forge1201Transformer {
             DataConverter1201.Stats stats1182 = new DataConverter1201.Stats();
             outResources = new LinkedHashMap<>(org.kylepitcock.legacyconnector.loader.resource.Data1182.convertAll(outResources, stats1182));
             if (stats1182.total() > 0) result.notes.add("1.18.2 data converted to the 1.19.2 formats: " + stats1182);
+            // the entry classes of the registries the jar builds (DeferredRegister.create(Class, modid) is answered from them)
+            byte[] registryTypes = RegistryTypes1182.scan(outClasses.values());
+            if (registryTypes != null) outResources.put(RegistryTypes1182.RESOURCE, registryTypes);
         }
         // a 1.19.2 jar (forward stage C; per jar, sourceOf/useSourceOf): its data and resource formats to 1.20.1's first (Data1192), then the 1.20.1 conversion below
         if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) {

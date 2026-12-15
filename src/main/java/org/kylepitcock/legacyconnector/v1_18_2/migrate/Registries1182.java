@@ -29,6 +29,7 @@ public final class Registries1182 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static DeferredRegister create(Class<?> type, String modid) {
         ResourceKey key = keyOf(type);
+        if (key == null) key = built(type);
         if (key == null) {
             throw new IllegalStateException("Legacy Connector: no registry for entries of " + type.getName() + " (DeferredRegister.create(Class, \"" + modid
                     + "\") of Forge 1.18.2; a mod's own registry is known once its makeRegistry(Class, ...) ran)");
@@ -40,6 +41,7 @@ public final class Registries1182 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static net.neoforged.neoforge.registries.DeferredHolder holder(net.minecraft.resources.ResourceLocation name, Class<?> type, String modid) {
         ResourceKey key = keyOf(type);
+        if (key == null) key = built(type);
         if (key == null) throw new IllegalStateException("Legacy Connector: no registry for entries of " + type.getName() + " (RegistryObject.of of Forge 1.18.2)");
         return net.neoforged.neoforge.registries.DeferredHolder.create(key, name);
     }
@@ -56,6 +58,44 @@ public final class Registries1182 {
             legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryManager manager, Class<?> type) {
         ResourceKey key = keyOf(type);
         return key == null ? null : manager.getRegistry(key);
+    }
+
+    private static volatile Map<String, ResourceKey<? extends Registry<?>>> built;
+
+    /**
+     * The registry a jar builds for entries of {@code type} (or a super class), as the loader read it from the jar's {@code RegistryBuilder} chain
+     * ({@code META-INF/legacyconnector/registry-types-1182.tsv}): Forge 1.18.2 let a mod ask for the register before the registry existed.
+     */
+    static ResourceKey<? extends Registry<?>> built(Class<?> type) {
+        Map<String, ResourceKey<? extends Registry<?>>> b = built;
+        if (b == null) {
+            synchronized (Registries1182.class) {
+                if (built == null) built = readBuilt();
+                b = built;
+            }
+        }
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+            ResourceKey<? extends Registry<?>> key = b.get(c.getName());
+            if (key != null) return key;
+        }
+        return null;
+    }
+
+    private static Map<String, ResourceKey<? extends Registry<?>>> readBuilt() {
+        Map<String, ResourceKey<? extends Registry<?>>> out = new ConcurrentHashMap<>();
+        for (net.neoforged.neoforgespi.language.IModFileInfo info : net.neoforged.fml.ModList.get().getModFiles()) {
+            java.nio.file.Path p = info.getFile().findResource("META-INF", "legacyconnector", "registry-types-1182.tsv");
+            if (!java.nio.file.Files.isRegularFile(p)) continue;
+            try {
+                for (String line : java.nio.file.Files.readAllLines(p)) {
+                    String[] f = line.split("\t");
+                    if (f.length == 2) out.putIfAbsent(f[0], ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.parse(f[1])));
+                }
+            } catch (java.io.IOException | RuntimeException e) {
+                // a damaged table only loses its answers
+            }
+        }
+        return out;
     }
 
     /** The registry whose entries are {@code type}: exactly that class first, then the closest registered super class. */
