@@ -52,6 +52,7 @@ configurations {
 
 dependencies {
     compileOnly("net.neoforged.fancymodloader:loader:4.0.45") { transitive = false }
+    compileOnly "org.apache.maven:maven-artifact:3.8.5"
     compileOnly("cpw.mods:securejarhandler:3.0.8") { transitive = false }
     compileOnly("cpw.mods:modlauncher:11.0.5") { transitive = false }
     // the legacy-style early loading window (earlywindow/LegacySplashWindow) draws through FML's early display

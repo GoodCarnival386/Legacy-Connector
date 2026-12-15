@@ -112,6 +112,12 @@ class Forge1201HoldbacksTest {
         assertNull(out.get(onLegacy));
         assertNull(out.get(clientOnly), "a CLIENT dependency does not count on a dedicated server");
         assertNotNull(Forge1201Holdbacks.unmetRequired(all, j -> true, Set.of("nativemod"), j -> Set.of(), true).get(clientOnly));
+
+        Map<LegacyJar, Forge1201Holdbacks.Missing> details = Forge1201Holdbacks.unmetRequiredDetails(all, j -> true, Set.of("nativemod"), j -> Set.of(), false);
+        assertEquals("oculus", details.get(addon).depId());
+        assertFalse(details.get(addon).transitive(), "direct missing dependency is reported on the Forge error screen");
+        assertEquals("shaderaddon", details.get(onAddon).depId());
+        assertTrue(details.get(onAddon).transitive(), "transitive holdback does not clutter the error screen");
     }
 
     @Test
