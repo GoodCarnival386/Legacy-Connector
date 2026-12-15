@@ -37,7 +37,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate;
-import net.minecraft.world.level.levelgen.feature.HugeFungusConfiguration;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -167,14 +166,13 @@ public final class Common1192 {
     }
 
     /**
-     * {@code new HugeFungusConfiguration(validBase, stem, hat, decor, planted)}: 1.20 added the blocks a fungus may grow through besides replaceable
-     * ones. 1.19.2 let an unplanted fungus replace any plant; the trees' replaceable blocks, saplings and small flowers stand for those (tags, read
-     * when the fungus grows, so nothing is bound while mods load).
+     * The replaceable-blocks predicate 1.20 added to {@code HugeFungusConfiguration} (its 1.19.2 constructor, also a mod subclass's super call, gets
+     * it inserted before {@code planted}). 1.19.2 let an unplanted fungus replace any plant; the trees' replaceable blocks, saplings and small flowers
+     * stand for those (tags, read when the fungus grows, so nothing is bound while mods load).
      */
-    public static HugeFungusConfiguration hugeFungus(BlockState validBase, BlockState stem, BlockState hat, BlockState decor, boolean planted) {
-        BlockPredicate plants = BlockPredicate.anyOf(BlockPredicate.matchesTag(BlockTags.REPLACEABLE_BY_TREES), BlockPredicate.matchesTag(BlockTags.SAPLINGS),
+    public static BlockPredicate fungusReplaceable(boolean planted) {
+        return BlockPredicate.anyOf(BlockPredicate.matchesTag(BlockTags.REPLACEABLE_BY_TREES), BlockPredicate.matchesTag(BlockTags.SAPLINGS),
                 BlockPredicate.matchesTag(BlockTags.SMALL_FLOWERS));
-        return new HugeFungusConfiguration(validBase, stem, hat, decor, plants, planted);
     }
 
     /** {@code StructureTemplate.load(tag)}: the game's block registry, as 1.19.2 read it. */
