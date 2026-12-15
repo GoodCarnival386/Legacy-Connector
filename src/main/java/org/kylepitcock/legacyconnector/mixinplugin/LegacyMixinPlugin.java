@@ -206,6 +206,21 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         return cl == null ? LegacyMixinPlugin.class.getClassLoader() : cl;
     }
 
+    /**
+     * The dropped entries of a {@code mixin-dropped.txt}: every line after the summary line, except the neutralised members (they still answer) and
+     * the closing note about absent classes.
+     */
+    static java.util.List<String> droppedEntries(String text) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        String[] lines = text.split("\\R");
+        for (int i = 1; i < lines.length; i++) {
+            String l = lines[i].trim();
+            if (l.isEmpty() || l.startsWith("neutralised ") || l.matches("\\d+ member\\(s\\)/class\\(es\\) mention .*")) continue;
+            out.add(l);
+        }
+        return out;
+    }
+
     private static final class Extension implements IExtension {
         private final ConcurrentHashMap<String, Boolean> legacyRoots = new ConcurrentHashMap<>();
         private final ConcurrentHashMap<String, List<String>> pendingChecks = new ConcurrentHashMap<>();
@@ -335,6 +350,10 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                     int nl = text.indexOf((char) 10);
                     org.kylepitcock.legacyconnector.core.degraded.Degraded.note(org.kylepitcock.legacyconnector.core.degraded.Degraded.Category.MIXIN, owner,
                             "mixin injections dropped at translation", nl < 0 ? text : text.substring(0, nl));
+                    // every dropped injection, injection point and mixin class is also a loss of that mod in the problems report (one place for all drops)
+                    for (String entry : LegacyMixinPlugin.droppedEntries(text))
+                        org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.MIXIN_DROPPED,
+                                owner, entry, "dropped at translation");
                 }
             } catch (IOException | RuntimeException | LinkageError ignored) {
                 // diagnostics only
