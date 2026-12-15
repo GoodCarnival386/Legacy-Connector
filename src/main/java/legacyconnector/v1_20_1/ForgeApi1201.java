@@ -118,7 +118,7 @@ public final class ForgeApi1201 {
         org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").info("Legacy Connector: registry {} of a side-by-side library copy is the native build's", name);
         return () -> {
             net.minecraft.core.Registry reg = net.minecraft.core.registries.BuiltInRegistries.REGISTRY.get(name);
-            return reg == null ? null : new ForgeRegistryWrapper(reg);
+            return reg == null ? null : ForgeRegistryWrapper.of(reg);
         };
     }
 
@@ -1247,7 +1247,7 @@ public final class ForgeApi1201 {
             copy(nb, (net.neoforged.neoforge.registries.RegistryBuilder) b);
         });
         dropIfNeverRegistered(register, reg);
-        return () -> new ForgeRegistryWrapper(reg);
+        return () -> ForgeRegistryWrapper.of(reg);
     }
 
     /**
@@ -1376,13 +1376,13 @@ public final class ForgeApi1201 {
     public static Supplier newRegistryCreate(net.neoforged.neoforge.registries.NewRegistryEvent event, legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder builder) {
         if (isolated(legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()))) return nativeRegistry(builder.mcc$name());
         net.minecraft.core.Registry reg = event.create(builder.mcc$toNeo(net.minecraft.resources.ResourceKey.createRegistryKey(builder.mcc$name())));
-        return () -> new ForgeRegistryWrapper(reg);
+        return () -> ForgeRegistryWrapper.of(reg);
     }
 
     /** A view of a vanilla registry as Forge's handle. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static IForgeRegistry wrap(Registry<?> registry) {
-        return new ForgeRegistryWrapper((Registry) registry);
+        return ForgeRegistryWrapper.of((Registry) registry);
     }
 
     // ---- registry-aware saving ----------------------------------------------------------------------------------------------

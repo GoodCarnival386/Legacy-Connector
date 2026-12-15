@@ -25,14 +25,33 @@ public final class ForgeRegistryWrapper<V> extends ForgeRegistry<V> {
     private final ResourceKey<? extends Registry<V>> key;
     private final Registry<V> fixed;
 
+    /**
+     * One wrapper per registry, as Forge had one {@code IForgeRegistry} per registry: mods compare them by identity. Placebo posts its registry events only
+     * when {@code event.getForgeRegistry() == ForgeRegistries.ITEMS}; a new wrapper per call never matched, so every registration made through those
+     * events (Apotheosis's potion items, ...) was silently skipped. The first wrapper made for a key (the {@code ForgeRegistries} constant) is the one.
+     */
+    private static final java.util.concurrent.ConcurrentHashMap<ResourceKey<?>, ForgeRegistryWrapper<?>> CANONICAL = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The wrapper of a registry: the same object for every call with that registry's key. */
+    @SuppressWarnings("unchecked")
+    public static <V> ForgeRegistryWrapper<V> of(Registry<V> registry) {
+        java.util.Objects.requireNonNull(ForgeRegistries.ITEMS); // the ForgeRegistries constants are made first, so they are the canonical ones
+        ForgeRegistryWrapper<?> known = CANONICAL.get(registry.key());
+        if (known != null) return (ForgeRegistryWrapper<V>) known;
+        new ForgeRegistryWrapper<>(registry);
+        return (ForgeRegistryWrapper<V>) CANONICAL.get(registry.key());
+    }
+
     public ForgeRegistryWrapper(Registry<V> registry) {
         this.fixed = registry;
         this.key = registry.key();
+        CANONICAL.putIfAbsent(key, this);
     }
 
     public ForgeRegistryWrapper(ResourceKey<? extends Registry<V>> key) {
         this.fixed = null;
         this.key = key;
+        CANONICAL.putIfAbsent(key, this);
     }
 
     @Override
