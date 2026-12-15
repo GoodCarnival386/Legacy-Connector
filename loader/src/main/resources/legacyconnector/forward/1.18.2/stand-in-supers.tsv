@@ -28,3 +28,13 @@ org/kylepitcock/legacyconnector/v1_18_2/migrate/MissingMappings1182	legacyconnec
 org/kylepitcock/legacyconnector/v1_18_2/migrate/IdMapping1182	net/neoforged/bus/api/Event
 org/kylepitcock/legacyconnector/v1_18_2/migrate/ArgumentSerializer1182	java/lang/Object
 org/kylepitcock/legacyconnector/v1_18_2/migrate/EmptyArgumentSerializer1182	java/lang/Object
+org/kylepitcock/legacyconnector/v1_18_2/world/structure/StructureFeature1182	java/lang/Object
+org/kylepitcock/legacyconnector/v1_18_2/world/structure/ConfiguredStructureFeature1182	net/minecraft/world/level/levelgen/structure/Structure
+org/kylepitcock/legacyconnector/v1_18_2/world/structure/PieceGeneratorSupplier1182	java/lang/Object
+org/kylepitcock/legacyconnector/v1_18_2/world/structure/PieceGeneratorSupplier1182$Context	java/lang/Record
+org/kylepitcock/legacyconnector/v1_18_2/world/structure/PieceGenerator1182	java/lang/Object
+org/kylepitcock/legacyconnector/v1_18_2/world/structure/PieceGenerator1182$Context	java/lang/Record
+org/kylepitcock/legacyconnector/v1_18_2/world/structure/PostPlacementProcessor1182	java/lang/Object
+org/kylepitcock/legacyconnector/v1_18_2/world/structure/JigsawConfiguration1182	java/lang/Object
+org/kylepitcock/legacyconnector/v1_18_2/world/structure/JigsawPlacement1182$PieceFactory	java/lang/Object
+org/kylepitcock/legacyconnector/v1_18_2/world/structure/StructureSpawnListGatherEvent1182	net/neoforged/bus/api/Event

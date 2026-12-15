@@ -69,3 +69,6 @@ net/minecraft/world/item/crafting/UpgradeRecipe	net/minecraft/world/item/craftin
 net/minecraft/world/item/crafting/UpgradeRecipe$Serializer	net/minecraft/world/item/crafting/SmithingTransformRecipe$Serializer	hand
 # 1.19.3 renamed WaterLilyBlockItem (same constructor)
 net/minecraft/world/item/WaterLilyBlockItem	net/minecraft/world/item/PlaceOnWaterBlockItem	hand
+# 1.19.3 dropped the pack constructor: a repository source makes its packs itself (Packs1192)
+net/minecraft/server/packs/repository/Pack$PackConstructor	org/kylepitcock/legacyconnector/v1_19_2/migrate/PackConstructor1192	hand
+net/minecraft/server/packs/repository/RepositorySource	org/kylepitcock/legacyconnector/v1_19_2/migrate/RepositorySource1192	hand

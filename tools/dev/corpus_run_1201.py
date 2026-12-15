@@ -707,6 +707,16 @@ def settle_natives(native_of, index, libs, no_lib, ndir):
             return dropped
 
 
+def needed_libs(libs, index):
+    """{library id: slug} of the libraries.tsv libraries the set uses: a jar of the set is one, or names one as a required dependency (declared or found
+    in its classes). A player installs those, not the whole table: a native library nothing asks for (Photon, Colorwheel, CraftTweaker beside a pack
+    that ships none of them) would only add its own failures to the run. What those natives need in turn comes in through resolve_native_deps."""
+    used = set()
+    for i in index.values():
+        used |= set(i["ids"]) | set(i.get("deps", ()))
+    return {lib: slug for lib, slug in libs.items() if lib in used}
+
+
 def served_libs(libs, no_lib, ndir):
     """The libraries.tsv (and language) mod ids whose pack jar runs as the library's native build: it exists and did not fall back."""
     return frozenset(d for d in set(libs) | set(LANG_NATIVES) if d not in no_lib and native_jar(libs.get(d) or LANG_NATIVES[d], ndir))
@@ -1230,7 +1240,7 @@ def main():
                 else:
                     print("  no startable native build of %s (%s): runs translated" % (p.name, row["slug"]), flush=True)
         nlook.save()
-        lib_natives = [j for j in (native_jar(sl, ndir) for sl in set(libs.values())) if j]
+        lib_natives = [j for j in (native_jar(sl, ndir) for sl in sorted(set(needed_libs(libs, index).values()))) if j]
         native_of[LIBS_KEY] = list(lib_natives)
         resolve_native_deps(native_of, [], index, ndir)
         settle_natives(native_of, index, libs, no_lib, ndir)
