@@ -2548,6 +2548,33 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals(2, plain.instructions.size());   // not a bridge: unchanged
     }
 
+    /** ATM7 run 90: Repurposed Structures' pool merger builds its RegistryOps from a RegistryAccess (the 1.18/1.19.2 form). */
+    @Test
+    void theOldRegistryOpsFactoryCallsTheProviderOne() {
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "mod/PoolMerger";
+        node.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "ops", "(Lcom/mojang/serialization/DynamicOps;Lnet/minecraft/core/RegistryAccess;)Ljava/lang/Object;", null, null);
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 1));
+        MethodInsnNode call = new MethodInsnNode(Opcodes.INVOKESTATIC, "net/minecraft/resources/RegistryOps", "create",
+                "(Lcom/mojang/serialization/DynamicOps;Lnet/minecraft/core/RegistryAccess;)Lnet/minecraft/resources/RegistryOps;", false);
+        m.instructions.add(call);
+        m.instructions.add(new InsnNode(Opcodes.ARETURN));
+        m.maxStack = 2;
+        m.maxLocals = 2;
+        node.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.19.2"));
+        MethodInsnNode now = (MethodInsnNode) java.util.Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode).findFirst().orElseThrow();
+        assertEquals("net/minecraft/resources/RegistryOps", now.owner);
+        assertEquals("create", now.name);
+        assertEquals("(Lcom/mojang/serialization/DynamicOps;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/resources/RegistryOps;", now.desc);
+    }
+
     @Test
     void a1192PackClassesGetNameBecomesItsPackId() {
         ClassNode node = new ClassNode();
