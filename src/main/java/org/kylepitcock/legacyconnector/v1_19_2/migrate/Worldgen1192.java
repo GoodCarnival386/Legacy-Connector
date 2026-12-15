@@ -225,4 +225,17 @@ public final class Worldgen1192 {
         return new net.minecraft.world.level.levelgen.structure.Structure.StructureSettings(
                 BuiltinRegistries1192.tag(net.minecraft.core.registries.Registries.BIOME, biomes), spawns, step, terrain);
     }
+
+    /**
+     * {@code new DiskConfiguration(state, radius, halfHeight, targets)} (until 1.19.2): 1.19.3 takes a rule based state provider and a target predicate,
+     * as Mojang converted its own disks: the state everywhere, on blocks whose block is one of the targets'.
+     */
+    public static net.minecraft.world.level.levelgen.feature.configurations.DiskConfiguration diskConfiguration(net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.util.valueproviders.IntProvider radius, int halfHeight, java.util.List<net.minecraft.world.level.block.state.BlockState> targets) {
+        java.util.List<net.minecraft.world.level.block.Block> blocks = new java.util.ArrayList<>();
+        for (net.minecraft.world.level.block.state.BlockState t : targets) if (!blocks.contains(t.getBlock())) blocks.add(t.getBlock());
+        return new net.minecraft.world.level.levelgen.feature.configurations.DiskConfiguration(
+                net.minecraft.world.level.levelgen.feature.stateproviders.RuleBasedBlockStateProvider.simple(net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider.simple(state)),
+                net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate.matchesBlocks(blocks), radius, halfHeight);
+    }
 }
