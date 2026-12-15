@@ -469,6 +469,9 @@ net/minecraft/nbt/NbtUtils	writeGameProfile	(Lnet/minecraft/nbt/CompoundTag;Lcom
 net/minecraft/nbt/NbtUtils	readGameProfile	(Lnet/minecraft/nbt/CompoundTag;)Lcom/mojang/authlib/GameProfile;	RoundCompat	readGameProfile	-
 net/minecraft/world/item/crafting/Ingredient	of	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/crafting/Ingredient;	RoundCompat	strictIngredient	-
 net/minecraft/world/item/crafting/Ingredient	of	(Lnet/minecraft/world/item/Item;Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/item/crafting/Ingredient;	RoundCompat	partialIngredient	-
+# Forge's NBT ingredients (renamed to Ingredient) subclassed by mods: their super(...) call becomes Ingredient(ICustomIngredient)
+net/minecraft/world/item/crafting/Ingredient	<init>	(Ljava/util/Set;Lnet/minecraft/nbt/CompoundTag;)V	=args	RoundCompat.partialCustom@0+1	(Lnet/neoforged/neoforge/common/crafting/ICustomIngredient;)V
+net/minecraft/world/item/crafting/Ingredient	<init>	(Lnet/minecraft/world/item/ItemStack;)V	=args	RoundCompat.strictCustom@0	(Lnet/neoforged/neoforge/common/crafting/ICustomIngredient;)V
 net/minecraft/world/item/crafting/Ingredient	of	(Lnet/minecraft/nbt/CompoundTag;[Lnet/minecraft/world/level/ItemLike;)Lnet/minecraft/world/item/crafting/Ingredient;	RoundCompat	partialIngredient	-
 net/minecraft/server/packs/repository/Pack	readMetaAndCreate	(Ljava/lang/String;Lnet/minecraft/network/chat/Component;ZLorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyResourcesSupplier;Lnet/minecraft/server/packs/PackType;Lnet/minecraft/server/packs/repository/Pack$Position;Lnet/minecraft/server/packs/repository/PackSource;)Lnet/minecraft/server/packs/repository/Pack;	RoundCompat	readMetaAndCreate	-
 net/minecraft/server/packs/PathPackResources	<init>	(Ljava/lang/String;Ljava/nio/file/Path;Z)V	RoundCompat	newPathPack	-

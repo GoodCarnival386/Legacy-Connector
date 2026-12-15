@@ -198,6 +198,19 @@ public final class RoundCompat {
                 net.minecraft.world.item.component.CustomData.of(nbt), items);
     }
 
+    /**
+     * Argument producer for a mod subclass's {@code super(items, nbt)} call to Forge's {@code PartialNBTIngredient} (renamed to Ingredient): the
+     * NeoForge custom ingredient 1.21.1's {@code Ingredient(ICustomIngredient)} takes, matching those items whose data contains the tag.
+     */
+    public static net.neoforged.neoforge.common.crafting.ICustomIngredient partialCustom(java.util.Set<net.minecraft.world.item.Item> items, CompoundTag nbt) {
+        return partialIngredient(nbt, items.toArray(net.minecraft.world.level.ItemLike[]::new)).getCustomIngredient();
+    }
+
+    /** Argument producer for a mod subclass's {@code super(stack)} call to Forge's {@code StrictNBTIngredient}: the item with exactly its data. */
+    public static net.neoforged.neoforge.common.crafting.ICustomIngredient strictCustom(ItemStack stack) {
+        return strictIngredient(stack).getCustomIngredient();
+    }
+
     // ------------------------------------------------------------------ recipe holders (1.21.1 hands out RecipeHolder: id plus recipe)
 
     static final ResourceLocation UNKNOWN_RECIPE = ResourceLocation.fromNamespaceAndPath("legacyconnector", "unknown");
