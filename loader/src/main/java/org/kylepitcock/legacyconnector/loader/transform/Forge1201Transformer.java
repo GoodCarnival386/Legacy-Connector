@@ -691,7 +691,7 @@ public final class Forge1201Transformer {
         }
         // 1.20.1 enum constants made at run time (Rarity.create): declared to NeoForge's enum extender (written with the mods.toml below)
         EnumExtensions1201.Found enumExtensions = EnumExtensions1201.scan(nodes);
-        Datagen1201.Stats datagen = Datagen1201.apply(nodes);
+        Datagen1201.Stats datagen = Datagen1201.apply(nodes, hierarchy::isExtensiblePeer);
         if (datagen.classes + datagen.methods > 0) result.notes.add("Data generation code dropped (dead in a running game): " + datagen);
         Mc1201Migration.Counts mc = new Mc1201Migration.Counts();
         Mixin1201.Stats mixinStats = new Mixin1201.Stats();

@@ -81,6 +81,23 @@ class Datagen1201Test implements Opcodes {
     }
 
     @Test
+    void aShellKeepsASuperClassOfAnotherModJar() {
+        // GTCEu's GTBlockstateProvider extends Registrate's RegistrateBlockstateProvider (a shell in Registrate's own jar that still implements
+        // RegistrateProvider); a lambda in GregTechDatagen, run at run time, returns it as a RegistrateProvider
+        String registrateBase = "lib/providers/RegistrateBlockstateProvider";
+        ClassNode provider = cls("a/provider/ModBlockstateProvider", registrateBase);
+        provider.methods.add(new MethodNode(ACC_PUBLIC, "<init>", "()V", null, null));
+        ClassNode other = cls("a/provider/ModLangProvider", "net/minecraft/data/DataProvider$Thing");
+        other.interfaces.add("net/minecraft/data/DataProvider");
+
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(provider, other), registrateBase::equals);
+        assertEquals(2, stats.classes, "both are providers");
+
+        assertEquals(registrateBase, provider.superName, "another mod jar's class stays the super class");
+        assertEquals("java/lang/Object", other.superName, "a game class is still dropped");
+    }
+
+    @Test
     void aRunTimeClassImplementingAnotherJarsRecipeProviderInterfaceIsKept() {
         // Industrial Foregoing's ConveyorUpgradeFactory implements Titanium's IRecipeProvider (it contributes the upgrade's recipe) and is the run-time factory
         // of every conveyor upgrade; its subclasses are constructed in a static initializer

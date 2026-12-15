@@ -120,6 +120,13 @@ public final class Mc1201Hierarchy {
         return mod.containsKey(name);
     }
 
+    /** A non-final class of another mod jar (a peer, not a game class): a class of this jar may keep it as its super class. */
+    public boolean isExtensiblePeer(String name) {
+        var p = peers.get(name);
+        return p != null && !mc().containsKey(name) && (p.access & org.objectweb.asm.Opcodes.ACC_FINAL) == 0
+                && (p.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0;
+    }
+
     /** Resolve a protected Entity data field without intercepting a hiding field declared by a mod. */
     boolean inheritsEntityData(String owner, String name, String desc) {
         while (owner != null) {

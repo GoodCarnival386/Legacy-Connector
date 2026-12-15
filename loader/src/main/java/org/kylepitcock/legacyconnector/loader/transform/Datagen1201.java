@@ -122,6 +122,15 @@ final class Datagen1201 {
 
     /** Applies the pass to all classes of a jar. */
     static Stats apply(List<ClassNode> nodes) {
+        return apply(nodes, s -> false);
+    }
+
+    /**
+     * {@code peerSuper}: super classes of another mod jar a shell keeps (that jar's own pass made a shell of a provider base too, and it keeps its type, as
+     * Registrate's {@code RegistrateBlockstateProvider implements RegistrateProvider}): a lambda that builds the provider still type-checks (GTCEu's
+     * {@code GregTechDatagen}, run at run time, failed with LambdaConversionException when its {@code GTBlockstateProvider} shell extended Object).
+     */
+    static Stats apply(List<ClassNode> nodes, java.util.function.Predicate<String> peerSuper) {
         Stats stats = new Stats();
         if (LoaderFlags.KEEP_DATAGEN.on()) return stats; // diagnostics: measure the unresolved references with the datagen code in place
         Map<String, ClassNode> byName = new java.util.HashMap<>();
@@ -142,7 +151,7 @@ final class Datagen1201 {
         try {
         for (ClassNode n : nodes) {
             if (datagen.contains(n.name)) {
-                shell(n, byName.keySet(), datagen);
+                shell(n, byName.keySet(), datagen, peerSuper);
                 stats.classes++;
             }
             for (MethodNode m : n.methods) if (emptyIfDatagen(n, m, byName, datagen)) stats.methods++;
@@ -227,7 +236,7 @@ final class Datagen1201 {
     }
 
     /** A provider class turns into a shell: nothing to link, nothing to run. */
-    private static void shell(ClassNode n, Set<String> jar, Set<String> datagen) {
+    private static void shell(ClassNode n, Set<String> jar, Set<String> datagen, java.util.function.Predicate<String> peerSuper) {
         n.signature = null;
         // the jar's own shell interfaces stay (they have no instance methods left to implement): a type check against one still passes, as the
         // return-type check of a lambda that builds the provider (Registrate's ProviderType: RegistrateItemModelProvider is a RegistrateProvider)
@@ -245,7 +254,7 @@ final class Datagen1201 {
         // nested classes stay nest members of this host: a shell nest member keeps its static helpers, and its private ones are reached from the host (Mantle's MantleTags.Blocks.init)
         if (n.nestMembers != null) n.nestMembers = new ArrayList<>(n.nestMembers.stream().filter(jar::contains).toList());
         // the super class becomes Object unless it is another class of the jar (which is a shell too, or kept as it was)
-        if (n.superName != null && !jar.contains(n.superName) && !n.superName.equals("java/lang/Record")) n.superName = "java/lang/Object";
+        if (n.superName != null && !jar.contains(n.superName) && !n.superName.equals("java/lang/Record") && !peerSuper.test(n.superName)) n.superName = "java/lang/Object";
         List<MethodNode> kept = new ArrayList<>();
         for (MethodNode m : n.methods) {
             if ((m.access & Opcodes.ACC_STATIC) != 0) {
