@@ -905,6 +905,10 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     .filter(j -> skipReason(j) == null && LibraryBridges.replacing(j, bridges) == null && LibraryBridges.obsoleteReason(j) == null)
                     .flatMap(j -> j.mods.stream()).map(LegacyModDecl::fmlId).toList());
             Map<LegacyJar, String> outcomes = new LinkedHashMap<>();
+            // the translation-time audits run beside the translations (a big pack's audits took seconds of this thread, one jar after the
+            // other); their text joins each jar's outcome once every jar is translated, in the same place of the report as before
+            Map<LegacyJar, java.util.concurrent.CompletableFuture<org.kylepitcock.legacyconnector.loader.audit.AuditSidecar.Loaded>> audits =
+                    new LinkedHashMap<>();
             List<Path> translated = new ArrayList<>();
             java.util.Set<Path> ownerKeeping = new java.util.HashSet<>(); // 1.4.7 jars: Forestry (and Binnie's mods) look their own jar up by file
             Set<Path> keep = new HashSet<>(libraryKeep);
@@ -1149,7 +1153,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     demand.computeIfAbsent(jar.version, v -> new SynthDemand()).merge(SynthDemand.read(demandFile));
                     if (shared != null && !proofScratch.containsKey(jar) && Files.exists(out) && Files.exists(demandFile)) {
                         String key = sharedKey(jar, modSet.get(jar.version));
-                        if (shared.publish(key, sharedParts(out))) LOG.info("Legacy Connector: {} published to the shared cache ({})", jar.fileName(), key.substring(key.length() - 12));
+                        String name = jar.fileName(), shortKey = key.substring(key.length() - 12);
+                        shared.publishLater(key, sharedParts(out), () -> LOG.info("Legacy Connector: {} published to the shared cache ({})", name, shortKey));
                     }
                     keep.add(out);
                     keep.add(linkReport);
@@ -1157,15 +1162,13 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     keep.add(riskFile);
                     keep.add(depsFile(out));
                     // the translation-time audit (docs/wiki/Diagnostics.md): bytecode of this jar against the shim's liveness index; cached beside the translation
-                    String auditText = "";
                     if (!"false".equalsIgnoreCase(LoaderFlags.AUDIT.get())) {
                         Path auditFile = out.resolveSibling(out.getFileName() + ".audit.json");
-                        var audit = org.kylepitcock.legacyconnector.loader.audit.AuditSidecar.ensure(out, auditFile, jar, index, liveness);
-                        if (audit != null) {
-                            auditText = audit.text();
-                            AUDIT_SIDECARS.put(jar, audit.whole());
-                            keep.add(auditFile);
-                        }
+                        keep.add(auditFile);
+                        Path auditOf = out;
+                        LegacyJar auditJar = jar;
+                        audits.put(jar, java.util.concurrent.CompletableFuture.supplyAsync(
+                                () -> org.kylepitcock.legacyconnector.loader.audit.AuditSidecar.ensure(auditOf, auditFile, auditJar, index, liveness), AUDIT_POOL));
                     }
                     RiskyMods.Summary risk = RiskyMods.read(riskFile);
                     if (risk != null) risky.add(RiskyMods.entry(jar, risk));
@@ -1184,7 +1187,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                             LoaderFlags.MISSING_DEPENDENCIES.set(lines + (jar.mods.isEmpty() ? "" : jar.mods.get(0).legacyId) + "\t" + message + "\n");
                         }
                     }
-                    outcomes.put(jar, sideBySideNotes.getOrDefault(jar, "") + dependencyNotes.getOrDefault(jar, "") + (Files.exists(linkReport) ? Files.readString(linkReport) : "  (cached, no link report)\n") + auditText);
+                    outcomes.put(jar, sideBySideNotes.getOrDefault(jar, "") + dependencyNotes.getOrDefault(jar, "") + (Files.exists(linkReport) ? Files.readString(linkReport) : "  (cached, no link report)\n"));
                     translated.add(out);
                     if (captureThaumcraftFix) proofOwners.put(jar.path, out);
                     if (jar.version != null && jar.version.flatNames()) ownerKeeping.add(out);
@@ -1207,6 +1210,12 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             }
             progress.close();
             pool.close();
+            for (var e : audits.entrySet()) {
+                var audit = e.getValue().join();
+                if (audit == null) continue;
+                outcomes.computeIfPresent(e.getKey(), (jar, text) -> text + audit.text());
+                AUDIT_SIDECARS.put(e.getKey(), audit.whole());
+            }
             for (var e : coremods.entrySet()) {
                 String timing = e.getValue().timingSummary(5);
                 if (!timing.isEmpty()) LOG.info("Legacy Connector: legacy coremod transformers ({} API) this launch: {}", e.getKey().id(), timing);
@@ -1215,7 +1224,10 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             // every jar is translated: the coremod changes (a before and an after tree of each class a coremod touched, about 15k
             // ClassNodes and 230 MB in a 35-mod pack) are not read again and must not stay for the game's life
             org.kylepitcock.legacyconnector.loader.transform.CoremodAdditionMixins.clear();
-            if (shared != null) LOG.info("Legacy Connector: {}", shared.summary());
+            if (shared != null) {
+                LOG.info("Legacy Connector: {}", shared.summary());
+                shared.pruneLater();
+            }
 
             // providers that take classes from the user's copy of a legacy mod: the copy is translated (never loaded as a mod) and the listed
             // classes go into a copy of the provider jar, which loads in its place
@@ -1412,29 +1424,38 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         org.kylepitcock.legacyconnector.loader.transform.PeerClasses out = new org.kylepitcock.legacyconnector.loader.transform.PeerClasses();
         // Scan member signatures using original names of all available providers; otherwise a
         // peer's return type can be remapped to an optional shim even though the real API is present.
-        Set<String> owned = new HashSet<>();
         // every version (it was 1.12.2 only): a 1.7.10 ProjectRed Base scanned without the real CodeChickenLib's class names had its
         // MCDataOutput return types mapped to the shim copy, and the jars calling it were linked against that descriptor (NoSuchMethodError)
+        // Replaced or skipped libraries never provide peer classes at runtime, for any version.
+        List<LegacyJar> providers = new ArrayList<>();
         for (LegacyJar jar : legacy) {
             if (jar.version != version || skipReason(jar) != null || LibraryBridges.replacing(jar, bridges) != null
                     || LibraryBridges.obsoleteReason(jar) != null) continue;
+            providers.add(jar);
+        }
+        TranslationPool.heartbeat();
+        // the jars are read in parallel (each scan reads its own jar); the results are added in the jars' order, as one after the other did
+        Set<String> owned = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        providers.parallelStream().forEach(jar -> {
             try {
-                TranslationPool.heartbeat();
                 owned.addAll(transformer.originalClassNames(jar));
             } catch (IOException | RuntimeException e) {
                 LOG.debug("Legacy Connector: could not read peer class names in {}", jar.fileName(), e);
             }
-        }
-        for (LegacyJar jar : legacy) {
-            if (jar.version != version || skipReason(jar) != null) continue;
-            // Replaced or skipped libraries never provide peer classes at runtime, for any version.
-            if (LibraryBridges.replacing(jar, bridges) != null || LibraryBridges.obsoleteReason(jar) != null) continue;
-            TranslationPool.heartbeat();
+        });
+        TranslationPool.heartbeat();
+        Set<String> ownedView = java.util.Collections.unmodifiableSet(owned);
+        List<List<ClassInfo>> scanned = providers.parallelStream().map(jar -> {
             try {
-                out.add(transformer.scan(jar, owned));
+                return transformer.scan(jar, ownedView);
             } catch (IOException | RuntimeException e) {
                 LOG.debug("Legacy Connector: could not scan {}", jar.fileName(), e);
+                return null;
             }
+        }).toList();
+        TranslationPool.heartbeat();
+        for (List<ClassInfo> s : scanned) {
+            if (s != null) out.add(s);
         }
         return out.classes();
     }
@@ -2361,6 +2382,14 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     private static byte[] indexDigest;
     /** The cached audit of each translated jar (see {@code AuditSidecar}); {@link #writeReport} puts them into {@code logs/legacyconnector-audit.json}. */
     private static final Map<LegacyJar, com.google.gson.JsonObject> AUDIT_SIDECARS = new java.util.concurrent.ConcurrentHashMap<>();
+    /** The translation-time audits (each reads one translated jar; at most half the cores, beside the translation pool). */
+    private static final java.util.concurrent.ExecutorService AUDIT_POOL = java.util.concurrent.Executors.newFixedThreadPool(
+            Math.max(1, Runtime.getRuntime().availableProcessors() / 2), r -> {
+                Thread t = new Thread(r, "legacyconnector-audit");
+                t.setDaemon(true);
+                t.setPriority(Thread.NORM_PRIORITY - 1);
+                return t;
+            });
     private static byte[] runtimeDigest;
     /** Digest of the loader's own jar: any change to the translator re-translates, without manual version bumps. */
     private static final byte[] LOADER_DIGEST = loaderDigest();
