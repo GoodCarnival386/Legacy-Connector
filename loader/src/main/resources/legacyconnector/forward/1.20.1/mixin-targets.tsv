@@ -77,3 +77,5 @@ M	net/minecraft/client/multiplayer/ClientLevel	addEntity	(ILnet/minecraft/world/
 M	net/minecraft/server/level/ServerEntity	sendPairingData	(Lnet/minecraft/server/level/ServerPlayer;Ljava/util/function/Consumer;)V	(Lnet/minecraft/server/level/ServerPlayer;Lnet/neoforged/neoforge/network/bundle/PacketAndPayloadAcceptor;)V	0,MixinTargetCompat.packetSink@1
 # E TAB owner TAB name TAB descriptor [TAB static]: a 1.20.1 method 1.21.1 removed that the layer's mixin (LegacyQueryMethodsMixin) puts back, asked where 1.20.1 asked it (LegacyQueries1201)
 E	net/minecraft/world/item/enchantment/EnchantmentHelper	getFireAspect	(Lnet/minecraft/world/entity/LivingEntity;)I	static
+# C TAB owner TAB method TAB new owner: a method that moved to another class (1.19: the server resource loading of WorldStem.load is WorldLoader.load)
+C	net/minecraft/server/WorldStem	load	net/minecraft/server/WorldLoader
