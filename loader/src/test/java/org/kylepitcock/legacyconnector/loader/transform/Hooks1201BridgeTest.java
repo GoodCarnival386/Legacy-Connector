@@ -77,6 +77,35 @@ class Hooks1201BridgeTest implements Opcodes {
     }
 
     @Test
+    void anEatOverrideAnswersTheThreeArgumentMethodAndItsSuperCallKeepsGoingUp() {
+        String level = "Lnet/minecraft/world/level/Level;";
+        String old = "(" + level + "L" + STACK + ";)L" + STACK + ";";
+        String now = "(" + level + "L" + STACK + ";Lnet/minecraft/world/food/FoodProperties;)L" + STACK + ";";
+        ClassNode node = cls("test/FakePlayer", LIVING);
+        MethodNode eat = method(node, ACC_PUBLIC, "eat", old);
+        eat.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        eat.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        eat.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 2));
+        eat.instructions.add(new MethodInsnNode(INVOKESPECIAL, LIVING, "eat", old, false));
+        eat.instructions.add(new InsnNode(ARETURN));
+        eat.maxStack = 3;
+        eat.maxLocals = 3;
+        apply(node);
+        // LivingEntity.eat(Level, ItemStack) is final in 1.21.1: the override is set aside, the three-argument method calls it
+        assertNull(declared(node, "eat", old));
+        assertEquals("mcc$disabled$eat", eat.name);
+        MethodNode bridge = bridge(node, "eat", now, "mcc$disabled$eat");
+        assertEquals(old, call(bridge, node.name, "mcc$disabled$eat").desc);
+        // its super call goes to the super class's three-argument method (never back through the bridge), with the food the final method asks for
+        MethodInsnNode sup = call(eat, LIVING, "eat");
+        assertEquals(INVOKESPECIAL, sup.getOpcode());
+        assertEquals(now, sup.desc);
+        MethodInsnNode food = call(eat, MIGRATE + "MiscCompat", "foodOf");
+        assertNotNull(food);
+        assertEquals("(L" + LIVING + ";L" + STACK + ";)Lnet/minecraft/world/food/FoodProperties;", food.desc);
+    }
+
+    @Test
     void getUseDurationGainsTheUserParameterTheOldMethodDoesNotTake() {
         ClassNode node = overriding("net/minecraft/world/item/Item", "getUseDuration", "(L" + STACK + ";)I", IRETURN);
         apply(node);
@@ -115,6 +144,54 @@ class Hooks1201BridgeTest implements Opcodes {
         MethodInsnNode helper = call(bridge, MIGRATE + "OverrideHooks1201", "itemAttributes");
         assertNotNull(helper);
         assertEquals("(Ljava/lang/Object;L" + STACK + ";)Lnet/minecraft/world/item/component/ItemAttributeModifiers;", helper.desc);
+    }
+
+    @Test
+    void stackAttributeOverrideStaysCallableAndItsSuperCallDoesNotReenterIt() {
+        String desc = "(Lnet/minecraft/world/entity/EquipmentSlot;L" + STACK + ";)Lcom/google/common/collect/Multimap;";
+        ClassNode node = cls("test/StackAttributes", "net/minecraft/world/item/Item");
+        MethodNode old = method(node, ACC_PUBLIC, "getAttributeModifiers", desc);
+        old.instructions.add(new VarInsnNode(ALOAD, 0));
+        old.instructions.add(new VarInsnNode(ALOAD, 1));
+        old.instructions.add(new VarInsnNode(ALOAD, 2));
+        old.instructions.add(new MethodInsnNode(INVOKESPECIAL, node.superName, old.name, desc, false));
+        old.instructions.add(new InsnNode(ARETURN));
+        MethodNode query = method(node, ACC_PUBLIC | ACC_STATIC, "query", "(L" + node.name + ";" + desc.substring(1));
+        query.instructions.add(new VarInsnNode(ALOAD, 0));
+        query.instructions.add(new VarInsnNode(ALOAD, 1));
+        query.instructions.add(new VarInsnNode(ALOAD, 2));
+        query.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, node.name, old.name, desc, false));
+        query.instructions.add(new InsnNode(ARETURN));
+
+        apply(node);
+
+        assertTrue(node.interfaces.contains(MIGRATE + "LegacyStackAttributeSource"));
+        assertNotNull(declared(node, "getAttributeModifiers", desc));
+        assertNotNull(call(old, MIGRATE + "MiddleCompat", "superAttributeModifiers"));
+        assertNull(call(old, MIGRATE + "MiddleCompat", "getAttributeModifiers"));
+        assertNotNull(call(query, node.name, "getAttributeModifiers"));
+    }
+
+    @Test
+    void legacyItemColorRegistrationsUseTheOpaqueHandlerAdapter() {
+        String desc = "(Lnet/minecraft/client/color/item/ItemColor;[Lnet/minecraft/world/level/ItemLike;)V";
+        for (String owner : new String[]{"net/minecraft/client/color/item/ItemColors",
+                "net/neoforged/neoforge/client/event/RegisterColorHandlersEvent$Item"}) {
+            ClassNode node = cls("test/Colors", "java/lang/Object");
+            MethodNode register = method(node, ACC_PUBLIC | ACC_STATIC, "register", "(L" + owner + ";" + desc.substring(1));
+            register.instructions.add(new VarInsnNode(ALOAD, 0));
+            register.instructions.add(new VarInsnNode(ALOAD, 1));
+            register.instructions.add(new VarInsnNode(ALOAD, 2));
+            register.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, owner, "register", desc, false));
+            register.instructions.add(new InsnNode(RETURN));
+
+            apply(node);
+
+            MethodInsnNode adapter = call(register, MIGRATE + "ClientCompat", "registerItemColor");
+            assertNotNull(adapter);
+            assertEquals(INVOKESTATIC, adapter.getOpcode());
+            assertEquals("(L" + owner + ";" + desc.substring(1), adapter.desc);
+        }
     }
 
     @Test

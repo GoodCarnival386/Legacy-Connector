@@ -26,6 +26,7 @@ public class LegacyItemAdapter extends net.minecraft.world.item.Item implements 
     private final boolean customName;
     private final boolean customRarity;
     private final boolean customBookEnchant;
+    private final boolean customRecordUse;
 
     public LegacyItemAdapter(Item legacy, int meta, Properties properties) {
         super(properties);
@@ -35,6 +36,11 @@ public class LegacyItemAdapter extends net.minecraft.world.item.Item implements 
         this.customRarity = LegacyBlockAdapter.overrides(legacy, "getRarity", legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class);
         this.customBookEnchant = LegacyBlockAdapter.overrides(legacy, "isBookEnchantable", legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class,
                 legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class);
+        this.customRecordUse = legacy instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemRecord
+                && LegacyBlockAdapter.overrides(legacy, "onItemUse", legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class,
+                        legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class,
+                        legacyconnector.v1_7_10.net.minecraft.world.World.class, int.class, int.class, int.class, int.class,
+                        float.class, float.class, float.class);
     }
 
     @Override
@@ -54,7 +60,14 @@ public class LegacyItemAdapter extends net.minecraft.world.item.Item implements 
 
     @Override
     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
-        return ItemCallbacks.useOn(legacy, context, true);
+        InteractionResult first = ItemCallbacks.useOn(legacy, context, true);
+        if (first != InteractionResult.PASS || !customRecordUse
+                || !context.getLevel().getBlockState(context.getClickedPos()).is(net.minecraft.world.level.block.Blocks.JUKEBOX)
+                || context.getLevel().getBlockState(context.getClickedPos()).getValue(net.minecraft.world.level.block.JukeboxBlock.HAS_RECORD)) {
+            return first;
+        }
+        // The modern jukebox consumes playable items before useOn; legacy record overrides must get the click first.
+        return ItemCallbacks.useOn(legacy, context, false);
     }
 
     @Override

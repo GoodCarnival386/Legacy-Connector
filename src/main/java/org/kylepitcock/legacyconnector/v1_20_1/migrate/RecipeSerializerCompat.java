@@ -32,11 +32,39 @@ public final class RecipeSerializerCompat {
     private RecipeSerializerCompat() {}
 
     // ------------------------------------------------------------------ the codec pair behind a serializer
+    //
+    // These methods are what a mod's super.fromJson / super.fromNetwork / super.toNetwork lands on, so the codec pair must be the VANILLA class's own,
+    // never serializer.codec() / streamCodec(): on a mod subclass those are the translator's overrides (RecipeCompat.codec / streamCodec), which call
+    // the mod's fromJson again, and that calls super.fromJson again, until a StackOverflowError (Dank Storage's upgrade, LaserIO's card clearing and
+    // Corail Woodcutter's recipes were lost that way, at about half a second each on every data pack load).
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static Object readJson(RecipeSerializer serializer, JsonObject json) {
-        com.mojang.serialization.DataResult<Object> r = serializer.codec().codec().parse(MigrateContext.registries().createSerializationContext(JsonOps.INSTANCE), legacyResult(json));
+    private static Object readJson(com.mojang.serialization.MapCodec codec, JsonObject json) {
+        com.mojang.serialization.DataResult<Object> r = codec.codec().parse(MigrateContext.registries().createSerializationContext(JsonOps.INSTANCE), legacyResult(json));
         return r.getOrThrow(msg -> new JsonParseException(String.valueOf(msg)));
+    }
+
+    /** The codec a {@code SingleItemRecipe.Serializer} built from its own recipe factory (an instance field of the vanilla class, not the virtual {@code codec()}). */
+    private static com.mojang.serialization.MapCodec singleCodec(SingleItemRecipe.Serializer<?> s) {
+        return vanillaField(s, com.mojang.serialization.MapCodec.class);
+    }
+
+    private static StreamCodec singleStreamCodec(SingleItemRecipe.Serializer<?> s) {
+        return vanillaField(s, StreamCodec.class);
+    }
+
+    private static <T> T vanillaField(SingleItemRecipe.Serializer<?> s, Class<T> type) {
+        for (java.lang.reflect.Field f : SingleItemRecipe.Serializer.class.getDeclaredFields()) {
+            if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || !type.isAssignableFrom(f.getType())) continue;
+            try {
+                f.setAccessible(true);
+                Object v = f.get(s);
+                if (type.isInstance(v)) return type.cast(v);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                throw new IllegalStateException("SingleItemRecipe.Serializer has no readable " + type.getSimpleName() + " field", e);
+            }
+        }
+        throw new IllegalStateException("SingleItemRecipe.Serializer has no " + type.getSimpleName() + " field");
     }
 
     /**
@@ -66,66 +94,66 @@ public final class RecipeSerializerCompat {
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static Object readNetwork(RecipeSerializer serializer, FriendlyByteBuf buf) {
+    private static Object readNetwork(StreamCodec codec, FriendlyByteBuf buf) {
         RegistryFriendlyByteBuf reg = Round3Compat.registryBuffer(buf);
         int before = reg.readerIndex();
-        Object recipe = ((StreamCodec) serializer.streamCodec()).decode(reg);
+        Object recipe = codec.decode(reg);
         // the bytes were copied when the buffer was not registry-aware: the caller's buffer has to move on too
         if (reg != buf) buf.readerIndex(buf.readerIndex() + (reg.readerIndex() - before));
         return recipe;
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static void writeNetwork(RecipeSerializer serializer, FriendlyByteBuf buf, Object recipe) {
+    private static void writeNetwork(StreamCodec codec, FriendlyByteBuf buf, Object recipe) {
         if (buf instanceof RegistryFriendlyByteBuf reg) {
-            ((StreamCodec) serializer.streamCodec()).encode(reg, recipe);
+            codec.encode(reg, recipe);
             return;
         }
         RegistryFriendlyByteBuf out = new RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), MigrateContext.registries());
-        ((StreamCodec) serializer.streamCodec()).encode(out, recipe);
+        codec.encode(out, recipe);
         buf.writeBytes(out);
     }
 
-    // ------------------------------------------------------------------ ShapedRecipe.Serializer
+    // ------------------------------------------------------------------ ShapedRecipe.Serializer (its codecs are constants: the registered instance's)
 
     public static ShapedRecipe shapedFromJson(ShapedRecipe.Serializer s, ResourceLocation id, JsonObject json) {
-        return (ShapedRecipe) readJson(s, json);
+        return (ShapedRecipe) readJson(RecipeSerializer.SHAPED_RECIPE.codec(), json);
     }
 
     public static ShapedRecipe shapedFromNetwork(ShapedRecipe.Serializer s, ResourceLocation id, FriendlyByteBuf buf) {
-        return (ShapedRecipe) readNetwork(s, buf);
+        return (ShapedRecipe) readNetwork(RecipeSerializer.SHAPED_RECIPE.streamCodec(), buf);
     }
 
     public static void shapedToNetwork(ShapedRecipe.Serializer s, FriendlyByteBuf buf, ShapedRecipe recipe) {
-        writeNetwork(s, buf, recipe);
+        writeNetwork(RecipeSerializer.SHAPED_RECIPE.streamCodec(), buf, recipe);
     }
 
-    // ------------------------------------------------------------------ ShapelessRecipe.Serializer
+    // ------------------------------------------------------------------ ShapelessRecipe.Serializer (constants too)
 
     public static ShapelessRecipe shapelessFromJson(ShapelessRecipe.Serializer s, ResourceLocation id, JsonObject json) {
-        return (ShapelessRecipe) readJson(s, json);
+        return (ShapelessRecipe) readJson(RecipeSerializer.SHAPELESS_RECIPE.codec(), json);
     }
 
     public static ShapelessRecipe shapelessFromNetwork(ShapelessRecipe.Serializer s, ResourceLocation id, FriendlyByteBuf buf) {
-        return (ShapelessRecipe) readNetwork(s, buf);
+        return (ShapelessRecipe) readNetwork(RecipeSerializer.SHAPELESS_RECIPE.streamCodec(), buf);
     }
 
     public static void shapelessToNetwork(ShapelessRecipe.Serializer s, FriendlyByteBuf buf, ShapelessRecipe recipe) {
-        writeNetwork(s, buf, recipe);
+        writeNetwork(RecipeSerializer.SHAPELESS_RECIPE.streamCodec(), buf, recipe);
     }
 
-    // ------------------------------------------------------------------ SingleItemRecipe.Serializer
+    // ------------------------------------------------------------------ SingleItemRecipe.Serializer (codecs built per instance from its factory)
 
     public static SingleItemRecipe singleFromJson(SingleItemRecipe.Serializer<?> s, ResourceLocation id, JsonObject json) {
-        return (SingleItemRecipe) readJson(s, json);
+        return (SingleItemRecipe) readJson(singleCodec(s), json);
     }
 
     public static SingleItemRecipe singleFromNetwork(SingleItemRecipe.Serializer<?> s, ResourceLocation id, FriendlyByteBuf buf) {
-        return (SingleItemRecipe) readNetwork(s, buf);
+        return (SingleItemRecipe) readNetwork(singleStreamCodec(s), buf);
     }
 
     public static void singleToNetwork(SingleItemRecipe.Serializer<?> s, FriendlyByteBuf buf, SingleItemRecipe recipe) {
-        writeNetwork(s, buf, recipe);
+        writeNetwork(singleStreamCodec(s), buf, recipe);
     }
 
     // ------------------------------------------------------------------ ShapedRecipe statics (1.20.1 JSON helpers, same rules as vanilla 1.20.1)

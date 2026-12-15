@@ -179,7 +179,7 @@ public final class FacadeCompat {
             }
         }
         if (owner == null) {
-            net.neoforged.fml.ModContainer active = net.neoforged.fml.ModLoadingContext.get().getActiveContainer();
+            net.neoforged.fml.ModContainer active = legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get());
             owner = legacyconnector.v1_20_1.net.minecraftforge.fml.config.LegacyModConfig.detachedModConfig(net.neoforged.fml.config.ModConfig.Type.COMMON, spec, active,
                     (active == null ? "legacy" : active.getModId()) + "-" + Integer.toHexString(System.identityHashCode(spec)) + ".toml");
         }

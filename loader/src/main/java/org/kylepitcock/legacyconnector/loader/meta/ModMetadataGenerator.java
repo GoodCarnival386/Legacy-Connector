@@ -68,9 +68,13 @@ public final class ModMetadataGenerator {
             sb.append("description=").append(q(mod.description == null ? "" : mod.description)).append("\n\n");
 
             dependency(sb, mod.fmlId(), RUNTIME_MOD_ID, true, "AFTER");
+            // a side-by-side copy of a mod whose native build is installed loads after that build: its registers add only what the native one left free
+            String base = LegacyModDecl.toFmlId(mod.modernId());
+            if (jar.version == org.kylepitcock.legacyconnector.loader.LegacyVersion.V1_20_1 && !base.equals(mod.fmlId()) && mod.fmlId().equals(base + "_l1201"))
+                dependency(sb, mod.fmlId(), base, false, "AFTER");
             for (LegacyModDecl.Dependency dep : mod.parsedDependencies()) {
                 if (dep.isPlatform()) continue;
-                String target = org.kylepitcock.legacyconnector.loader.SideBySide.current().newId(jar.version, LegacyModDecl.toFmlId(LegacyModDecl.toModernId(dep.legacyId())));
+                String target = org.kylepitcock.legacyconnector.loader.SideBySide.current().newId(org.kylepitcock.legacyconnector.loader.SideBySide.unitVersion(jar), LegacyModDecl.toFmlId(LegacyModDecl.toModernId(dep.legacyId())));
                 if (target.equals(mod.fmlId())) continue;
                 // Dependencies between mods of the same jar are implicit; FML rejects self-file cycles badly.
                 if (ids.contains(target) && !dep.required()) continue;

@@ -75,7 +75,7 @@ public final class RoundCompat {
 
     /** {@code BuiltInRegistries.PAINTING_VARIANT}: a data registry in 1.21.1 (no static field); read before a world exists, the view asks the registry on each call. */
     public static net.minecraft.core.DefaultedRegistry<?> paintingVariants() {
-        return defaultedView(() -> MigrateContext.registries().registryOrThrow(net.minecraft.core.registries.Registries.PAINTING_VARIANT),
+        return defaultedView(() -> MigrateContext.registryOrVanilla(net.minecraft.core.registries.Registries.PAINTING_VARIANT),
                 net.minecraft.core.registries.Registries.PAINTING_VARIANT, "kebab");
     }
 
@@ -94,8 +94,13 @@ public final class RoundCompat {
                             default -> "registry view " + key.location();
                         };
                     }
+                    net.minecraft.core.Registry<?> real = registry.get();
                     try {
-                        return method.invoke(registry.get(), args);
+                        if (method.getDeclaringClass().isInstance(real)) return method.invoke(real, args);
+                        // a plain registry (the vanilla entries before a world exists): the same method of Registry, with the default entry for an unknown id
+                        Object value = net.minecraft.core.Registry.class.getMethod(method.getName(), method.getParameterTypes()).invoke(real, args);
+                        if (value == null && method.getName().equals("get") && method.getReturnType() == Object.class) return real.get(def);
+                        return value;
                     } catch (java.lang.reflect.InvocationTargetException e) {
                         throw e.getCause();
                     }
@@ -219,14 +224,37 @@ public final class RoundCompat {
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static java.util.Optional cachedGetRecipeFor(net.minecraft.world.item.crafting.RecipeManager.CachedCheck check, net.minecraft.world.Container container,
             net.minecraft.world.level.Level level) {
-        return ((java.util.Optional<net.minecraft.world.item.crafting.RecipeHolder>) check.getRecipeFor(BridgeHelpers.input(container), level))
+        return ((java.util.Optional<net.minecraft.world.item.crafting.RecipeHolder>) check.getRecipeFor(BridgeHelpers.input(checkType(check), container), level))
                 .map(net.minecraft.world.item.crafting.RecipeHolder::value);
+    }
+
+    private static final java.util.Map<Class<?>, java.util.Optional<java.lang.reflect.Field>> CHECK_TYPE = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The recipe type a cached check was made for ({@code createCheck(type)} keeps it in a field of the check), or null when it holds none. */
+    private static net.minecraft.world.item.crafting.RecipeType<?> checkType(Object check) {
+        java.util.Optional<java.lang.reflect.Field> f = CHECK_TYPE.computeIfAbsent(check.getClass(), c -> {
+            for (java.lang.reflect.Field field : c.getDeclaredFields()) {
+                if (!net.minecraft.world.item.crafting.RecipeType.class.isAssignableFrom(field.getType())) continue;
+                try {
+                    field.setAccessible(true);
+                    return java.util.Optional.of(field);
+                } catch (RuntimeException e) {
+                    return java.util.Optional.empty();
+                }
+            }
+            return java.util.Optional.empty();
+        });
+        try {
+            return f.isPresent() ? (net.minecraft.world.item.crafting.RecipeType<?>) f.get().get(check) : null;
+        } catch (IllegalAccessException | RuntimeException e) {
+            return null;
+        }
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static net.minecraft.core.NonNullList<ItemStack> getRemainingItemsFor(net.minecraft.world.item.crafting.RecipeManager manager,
             net.minecraft.world.item.crafting.RecipeType type, net.minecraft.world.Container container, net.minecraft.world.level.Level level) {
-        return manager.getRemainingItemsFor(type, BridgeHelpers.input(container), level);
+        return manager.getRemainingItemsFor(type, BridgeHelpers.input(type, container), level);
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -295,8 +323,21 @@ public final class RoundCompat {
                 "block.legacyconnector.banner." + hashName);
     }
 
-    /** {@code Rarity.create(name, color)}: enum constants cannot be added at runtime here, the nearest vanilla rarity stands in. */
+    /**
+     * {@code Rarity.create(name, color)}: the constant the jar declared to NeoForge's enum extender (see {@link EnumBind}), given Forge's colour and
+     * style (the text colour); a rarity whose name was not a constant falls back to the nearest vanilla one, reported.
+     */
     public static net.minecraft.world.item.Rarity createRarity(String name, net.minecraft.ChatFormatting color) {
+        net.minecraft.world.item.Rarity declared = EnumBind.declared(net.minecraft.world.item.Rarity.class, name);
+        if (declared != null) {
+            EnumBind.set(declared, "color", color);
+            EnumBind.set(declared, "styleModifier", (java.util.function.UnaryOperator<net.minecraft.network.chat.Style>) style -> style.withColor(color));
+            return declared;
+        }
+        return EnumBind.undeclared(net.minecraft.world.item.Rarity.class, name, nearestRarity(color));
+    }
+
+    private static net.minecraft.world.item.Rarity nearestRarity(net.minecraft.ChatFormatting color) {
         return switch (color) {
             case AQUA, BLUE, DARK_AQUA, DARK_BLUE -> net.minecraft.world.item.Rarity.RARE;
             case LIGHT_PURPLE, DARK_PURPLE, RED, DARK_RED -> net.minecraft.world.item.Rarity.EPIC;
@@ -320,13 +361,24 @@ public final class RoundCompat {
     /** {@code Codec.dispatch*}'s subtype codec function: 1.20.1 returned a {@code Codec}, 1.21.1 wants the {@code MapCodec} (same erased descriptor). */
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static java.util.function.Function mapCodecs(java.util.function.Function codecs) {
+        return k -> toMapCodec(codecs.apply(k));
+    }
+
+    /** {@code Codec.partialDispatch}'s subtype function: a {@code DataResult} of the subtype's codec, a {@code MapCodec} in 1.21.1 (same erased descriptor). */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static java.util.function.Function mapCodecResults(java.util.function.Function codecs) {
         return k -> {
-            Object c = codecs.apply(k);
-            if (c instanceof com.mojang.serialization.MapCodec) return c;
-            if (c instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> m) return m.codec();
-            if (c instanceof com.mojang.serialization.Codec cc) return com.mojang.serialization.MapCodec.assumeMapUnsafe(cc);
-            return c;
+            Object r = codecs.apply(k);
+            return r instanceof com.mojang.serialization.DataResult d ? d.map(RoundCompat::toMapCodec) : r;
         };
+    }
+
+    @SuppressWarnings({"rawtypes"})
+    private static Object toMapCodec(Object c) {
+        if (c instanceof com.mojang.serialization.MapCodec) return c;
+        if (c instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> m) return m.codec();
+        if (c instanceof com.mojang.serialization.Codec cc) return com.mojang.serialization.MapCodec.assumeMapUnsafe(cc);
+        return c;
     }
 
     /** {@code new SmithingTemplateItem(5 components, 2 icon lists)}: 1.21.1 only adds the (empty) feature flag varargs. */
@@ -449,7 +501,7 @@ public final class RoundCompat {
         }, (tag, provider) -> {
             MigrateContext.remember(provider);
             return loader.apply(tag);
-        }, null), name);
+        }, null), legacyconnector.v1_20_1.ForgeApi1201.isolatedSavedDataName(loader, name));
     }
 
     public static void saveSavedData(net.minecraft.world.level.saveddata.SavedData data, java.io.File file) {
@@ -512,8 +564,14 @@ public final class RoundCompat {
         return net.minecraft.server.network.CommonListenerCookie.createInitial(player.getGameProfile(), false);
     }
 
-    /** {@code Rarity.create(name, styleModifier)}: the colour the modifier gives a plain style picks the nearest vanilla rarity. */
+    /** {@code Rarity.create(name, styleModifier)}: the declared constant with the mod's style modifier (Forge's colour for it: black), as on Forge. */
     public static net.minecraft.world.item.Rarity createRarityStyled(String name, java.util.function.UnaryOperator<net.minecraft.network.chat.Style> modifier) {
+        net.minecraft.world.item.Rarity declared = EnumBind.declared(net.minecraft.world.item.Rarity.class, name);
+        if (declared != null) {
+            EnumBind.set(declared, "color", net.minecraft.ChatFormatting.BLACK);
+            EnumBind.set(declared, "styleModifier", modifier);
+            return declared;
+        }
         net.minecraft.network.chat.TextColor color = modifier.apply(net.minecraft.network.chat.Style.EMPTY).getColor();
         net.minecraft.ChatFormatting nearest = net.minecraft.ChatFormatting.WHITE;
         if (color != null) {
@@ -528,15 +586,26 @@ public final class RoundCompat {
                 }
             }
         }
-        return createRarity(name, nearest);
+        return EnumBind.undeclared(net.minecraft.world.item.Rarity.class, name, nearestRarity(nearest));
     }
 
-    // ---- Forge enum extension ({@code Enum.create(...)}): constants cannot be added at runtime, the nearest vanilla one stands in ----
+    // ---- Forge enum extension ({@code Enum.create(...)}): the constants the jar declared to NeoForge's enum extender, given the mod's arguments
+    // (EnumBind); without a declaration (a computed name) the nearest vanilla constant stands in, reported as an error ----
 
-    /** {@code MobCategory.create(name, key, max, friendly, persistent, despawn)}: friendly persistent mobs count as creatures, friendly ones as ambient, the rest as monsters. */
+    /** {@code MobCategory.create(name, key, max, friendly, persistent, despawn)}: the declared category with the mod's serialized name, cap and rules. */
     public static net.minecraft.world.entity.MobCategory createMobCategory(String name, String key, int max, boolean friendly, boolean persistent, int despawn) {
-        return friendly ? (persistent ? net.minecraft.world.entity.MobCategory.CREATURE : net.minecraft.world.entity.MobCategory.AMBIENT)
-                : net.minecraft.world.entity.MobCategory.MONSTER;
+        net.minecraft.world.entity.MobCategory declared = EnumBind.declared(net.minecraft.world.entity.MobCategory.class, name);
+        if (declared != null) {
+            EnumBind.set(declared, "name", key);
+            EnumBind.set(declared, "max", max);
+            EnumBind.set(declared, "isFriendly", friendly);
+            EnumBind.set(declared, "isPersistent", persistent);
+            EnumBind.set(declared, "despawnDistance", despawn);
+            return declared;
+        }
+        return EnumBind.undeclared(net.minecraft.world.entity.MobCategory.class, name,
+                friendly ? (persistent ? net.minecraft.world.entity.MobCategory.CREATURE : net.minecraft.world.entity.MobCategory.AMBIENT)
+                        : net.minecraft.world.entity.MobCategory.MONSTER);
     }
 
     /** {@code SpawnPlacements.Type}-style custom placement: a placement type that asks the predicate. */
@@ -550,16 +619,71 @@ public final class RoundCompat {
     /** Placement types made with {@code SpawnPlacements.Type.create(name, ...)}: {@code Type.valueOf(name)} finds them again. */
     static final java.util.Map<String, net.minecraft.world.entity.SpawnPlacementType> CUSTOM_PLACEMENTS = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** {@code Raid.RaiderType.create(name, type, waveCounts)}: the declared raider type with the mod's entity type and wave counts. */
+    @SuppressWarnings("unchecked")
     public static net.minecraft.world.entity.raid.Raid.RaiderType createRaiderType(String name, net.minecraft.world.entity.EntityType<?> type, int[] counts) {
-        return net.minecraft.world.entity.raid.Raid.RaiderType.VINDICATOR;
+        net.minecraft.world.entity.raid.Raid.RaiderType declared = EnumBind.declared(net.minecraft.world.entity.raid.Raid.RaiderType.class, name);
+        if (declared != null) {
+            EnumBind.set(declared, "entityType", type);
+            EnumBind.set(declared, "entityTypeSupplier", (java.util.function.Supplier<net.minecraft.world.entity.EntityType<?>>) () -> type);
+            EnumBind.set(declared, "spawnsPerWaveBeforeBonus", counts);
+            return declared;
+        }
+        return EnumBind.undeclared(net.minecraft.world.entity.raid.Raid.RaiderType.class, name, net.minecraft.world.entity.raid.Raid.RaiderType.VINDICATOR);
     }
 
+    /** {@code PathType.create(name, malus)} ({@code BlockPathTypes} in 1.20.1): the declared path type with the mod's malus. */
     public static net.minecraft.world.level.pathfinder.PathType createPathType(String name, float malus) {
-        return malus < 0 ? net.minecraft.world.level.pathfinder.PathType.BLOCKED : net.minecraft.world.level.pathfinder.PathType.OPEN;
+        // NeoForge 1.21.1 does not let PathType be extended (no enum extension, no other hook for a new path type): the vanilla type that stands for
+        // "some other block" with the same default malus, so a mob without its own malus for it paths around it as the mod's type made it do
+        net.minecraft.world.level.pathfinder.PathType standIn = PATH_STAND_INS.get(malus);
+        if (standIn == null) {
+            standIn = net.minecraft.world.level.pathfinder.PathType.OPEN;
+            for (var t : net.minecraft.world.level.pathfinder.PathType.values()) {
+                if (Math.abs(t.getMalus() - malus) < Math.abs(standIn.getMalus() - malus)) standIn = t;
+            }
+        }
+        if (PATH_WARNED.add(name)) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.20.1").warn("Path type {} (malus {}) cannot be added in NeoForge 1.21.1; {} (malus {}) stands in for it",
+                    name, malus, standIn, standIn.getMalus());
+        }
+        return standIn;
     }
 
+    /** The vanilla path types that mean "another kind of block" for each default malus (BREACH, DAMAGE_FIRE: the only ones with theirs). */
+    private static final java.util.Map<Float, net.minecraft.world.level.pathfinder.PathType> PATH_STAND_INS = java.util.Map.of(
+            -1.0F, net.minecraft.world.level.pathfinder.PathType.DAMAGE_OTHER,
+            0.0F, net.minecraft.world.level.pathfinder.PathType.OPEN,
+            4.0F, net.minecraft.world.level.pathfinder.PathType.BREACH,
+            8.0F, net.minecraft.world.level.pathfinder.PathType.DANGER_OTHER,
+            16.0F, net.minecraft.world.level.pathfinder.PathType.DAMAGE_FIRE);
+    private static final java.util.Set<String> PATH_WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * {@code GrassColorModifier.create(constantName, serializedName, modifier)}: the declared modifier with the mod's serialized name (biome files name it)
+     * and its colour function, which {@code modifyColor} calls.
+     */
+    public static net.minecraft.world.level.biome.BiomeSpecialEffects.GrassColorModifier createGrassColorModifier(String name, String serializedName,
+            net.minecraft.world.level.biome.BiomeSpecialEffects.GrassColorModifier.ColorModifier modifier) {
+        var declared = EnumBind.declared(net.minecraft.world.level.biome.BiomeSpecialEffects.GrassColorModifier.class, name);
+        if (declared != null) {
+            EnumBind.set(declared, "name", serializedName);
+            EnumBind.set(declared, "delegate", modifier);
+            return declared;
+        }
+        return EnumBind.undeclared(net.minecraft.world.level.biome.BiomeSpecialEffects.GrassColorModifier.class, name,
+                net.minecraft.world.level.biome.BiomeSpecialEffects.GrassColorModifier.NONE);
+    }
+
+    /** {@code ItemDisplayContext.create(name, serializedName, fallback)}: the declared context with the mod's id and fallback (models without it use the fallback's transform). */
     public static net.minecraft.world.item.ItemDisplayContext createDisplayContext(String name, ResourceLocation id, net.minecraft.world.item.ItemDisplayContext parent) {
-        return parent != null ? parent : net.minecraft.world.item.ItemDisplayContext.NONE;
+        net.minecraft.world.item.ItemDisplayContext declared = EnumBind.declared(net.minecraft.world.item.ItemDisplayContext.class, name);
+        if (declared != null) {
+            EnumBind.set(declared, "name", id.toString());
+            EnumBind.set(declared, "fallback", (java.util.function.Supplier<net.minecraft.world.item.ItemDisplayContext>) () -> parent);
+            return declared;
+        }
+        return EnumBind.undeclared(net.minecraft.world.item.ItemDisplayContext.class, name, parent != null ? parent : net.minecraft.world.item.ItemDisplayContext.NONE);
     }
 
     /** The (empty) feature flag varargs of a constructor 1.21.1 gave one (the constructor call keeps its other arguments). */

@@ -55,12 +55,22 @@ public final class Audit1201 {
 
     /** {@code original}: the jar as shipped (SRG member names); {@code translated}: what the layer wrote. Either may be absent (null): the kinds that need it are skipped. */
     public static TranslationAudit.Result run(Path original, Path translated, ShimLiveness live, AuditAllowlist allow) throws IOException {
+        return run(original, translated, live, allow, ForwardStage.sourceVersion());
+    }
+
+    /** The audit of a jar of {@code source} (1.19.2 jars: names and tables of their whole stage chain, as {@link Forge1201Transformer} read them). */
+    public static TranslationAudit.Result run(Path original, Path translated, ShimLiveness live, AuditAllowlist allow, String source) throws IOException {
         TranslationAudit.Result r = new TranslationAudit.Result();
-        Mc1201Tables t = Mc1201Tables.get();
+        Mc1201Tables t = Mc1201Tables.forSource(source);
         if (translated != null) scanTranslated(translated, live, r);
-        if (original != null) scanOriginal(original, t, r);
+        if (original != null) scanOriginal(original, t, SrgMojangTable.loadChain(source), r);
         if (allow != null) allow.apply(r);
         return r;
+    }
+
+    /** The stage chain the translator reads a jar with ({@link Forge1201Transformer#sourceOf}). */
+    public static String sourceOf(org.kylepitcock.legacyconnector.loader.LegacyJar jar) {
+        return Forge1201Transformer.sourceOf(jar);
     }
 
     // ---------------------------------------------------------------- original jar
@@ -73,7 +83,7 @@ public final class Audit1201 {
         return b.toString();
     }
 
-    private static void scanOriginal(Path jar, Mc1201Tables t, TranslationAudit.Result r) throws IOException {
+    private static void scanOriginal(Path jar, Mc1201Tables t, Map<String, String> srg, TranslationAudit.Result r) throws IOException {
         Map<String, ClassNode> own = new HashMap<>();
         try (ZipFile zip = new ZipFile(jar.toFile())) {
             for (var en = zip.entries(); en.hasMoreElements();) {
@@ -93,7 +103,6 @@ public final class Audit1201 {
             }
         }
         Mc1201Hierarchy h = new Mc1201Hierarchy();
-        Map<String, String> srg = SrgMojangTable.load();
         Map<String, Set<String>> ancestorCache = new HashMap<>();
         for (ClassNode c : own.values()) {
             r.classes++;

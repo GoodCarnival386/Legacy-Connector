@@ -1,6 +1,7 @@
 package org.kylepitcock.legacyconnector.v1_20_1;
 
 import org.kylepitcock.legacyconnector.core.flags.Flags;
+import java.util.Map;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
@@ -32,20 +33,32 @@ import org.slf4j.LoggerFactory;
  */
 public final class Forge1201Runtime {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Forge1201");
-    private static Set<String> modIds = Set.of();
+    private static volatile Set<String> modIds;
 
     private Forge1201Runtime() {
     }
 
     public static void init(IEventBus modBus) {
-        modIds = new HashSet<>(Arrays.asList(Flags.FORGE1201_MODS.get("").split(",")));
-        modIds.remove("");
+        Set<String> modIds = modIds();
         LOG.info("Forge 1.20.1 facades active for {} mod(s): {}", modIds.size(), modIds);
         modBus.addListener(Forge1201Runtime::onRegisterCapabilities);
+        // packets of 1.20.1 Architectury mods to clients whose ids the server never declared
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.ArchitecturyNetCompat.install();
         modBus.addListener(Forge1201Runtime::onLoadComplete);
         modBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent e) -> LoadGuard1201.loadingDone());
         // Forge filled @ObjectHolder fields after each registry's event
         modBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.registries.RegisterEvent e) -> ObjectHolders1201.inject());
+        // registries fire one after another for all mods: by a later registry's event the pot patterns of every mod are in
+        modBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.registries.RegisterEvent e) -> org.kylepitcock.legacyconnector.v1_20_1.migrate.PotPatterns1201.fix());
+        // Forge 1.18.2's RegistryEvent.Register<T> for jars hosted through forward stage B (before the deferred entries and holders of the same registry)
+        org.kylepitcock.legacyconnector.v1_18_2.Registry1182.install(modBus, modIds);
+        // stairs whose base block (Forge's private stateSupplier, set by reflection) and liquid blocks whose fluid was a supplier: written once it answers
+        modBus.addListener((net.neoforged.neoforge.registries.RegisterEvent e) -> {
+            if (!e.getRegistryKey().equals(net.minecraft.core.registries.Registries.BLOCK)) {
+                org.kylepitcock.legacyconnector.v1_20_1.migrate.StairBases1201.resolvePending();
+                org.kylepitcock.legacyconnector.v1_20_1.migrate.LiquidBlocks1201.resolvePending();
+            }
+        });
         modBus.addListener((net.neoforged.neoforge.registries.RegisterEvent e) -> legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistryWrapper.flushDeferred(e));
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments::onNewRegistry);
         org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyComponents.COMPONENTS.register(modBus);
@@ -64,6 +77,8 @@ public final class Forge1201Runtime {
         org.kylepitcock.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments::contribute);
         // music discs: a jukebox_song data pack entry per legacy RecordItem plus the item's default jukebox_playable component
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyJukeboxSongs::onModifyDefaultComponents);
+        // the main-hand modifiers 1.20.1 swords and tools set in their constructors: the item's default attribute_modifiers component
+        modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyItemModifiers::onModifyDefaultComponents);
         org.kylepitcock.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyJukeboxSongs::contribute);
         org.kylepitcock.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylepitcock.legacyconnector.v1_20_1.migrate.DungeonMobs1201::contribute);
         org.kylepitcock.legacyconnector.core.pack.GeneratedPack.addLateContributor(org.kylepitcock.legacyconnector.v1_20_1.migrate.LenientData1201::contribute);
@@ -97,7 +112,7 @@ public final class Forge1201Runtime {
         int items = 0;
         int entities = 0;
         int blockEntities = 0;
-        for (String id : new java.util.TreeSet<>(modIds)) {
+        for (String id : new java.util.TreeSet<>(modIds())) {
             int b = count(BuiltInRegistries.BLOCK, id);
             int i = count(BuiltInRegistries.ITEM, id);
             int e = count(BuiltInRegistries.ENTITY_TYPE, id);
@@ -112,8 +127,8 @@ public final class Forge1201Runtime {
         // complete means every translated mod constructed and registered; tools/dev/verify/verify.py reads this line as mods_loaded_1201 / mods_failed_1201
         int contained = LoadGuard1201.failedCount();
         if (contained > 0) LOG.error("Legacy 1.20.1 mods whose load-phase handlers threw (contained, left out on the next launch): {}", LoadGuard1201.failed());
-        LOG.info("Legacy 1.20.1 mods: {} loaded, {} failed", modIds.size() - contained, contained);
-        LOG.info("1.20.1 content registered: {} blocks, {} items, {} entity types, {} block entity types in {} mod(s){}", blocks, items, entities, blockEntities, modIds.size(), sb);
+        LOG.info("Legacy 1.20.1 mods: {} loaded, {} failed", modIds().size() - contained, contained);
+        LOG.info("1.20.1 content registered: {} blocks, {} items, {} entity types, {} block entity types in {} mod(s){}", blocks, items, entities, blockEntities, modIds().size(), sb);
     }
 
     private static int count(net.minecraft.core.Registry<?> registry, String namespace) {
@@ -122,8 +137,37 @@ public final class Forge1201Runtime {
         return n;
     }
 
+    /**
+     * The translated 1.20.1 mods. Read from the loader's flag on first use, not in {@link #init}: mods are constructed in parallel, and one that registers
+     * listeners before this mod's constructor ran must already count as translated (its handlers get the load guard and Forge's register order).
+     */
     public static Set<String> modIds() {
-        return modIds;
+        Set<String> ids = modIds;
+        if (ids == null) {
+            Set<String> read = new HashSet<>(Arrays.asList(Flags.FORGE1201_MODS.get("").split(",")));
+            read.remove("");
+            modIds = ids = java.util.Collections.unmodifiableSet(read);
+        }
+        return ids;
+    }
+
+    private static volatile Map<String, String> sources;
+
+    /**
+     * The Minecraft version a translated mod was made for: "1.20.1", or the older version of a jar hosted through the 1.20.1 pipeline (1.16.5 to 1.19.2), as
+     * the loader recorded it. Messages name the version the user installed.
+     */
+    public static String sourceVersion(String modId) {
+        Map<String, String> s = sources;
+        if (s == null) {
+            Map<String, String> read = new java.util.HashMap<>();
+            for (String e : Flags.FORGE1201_SOURCES.get("").split(",")) {
+                int eq = e.indexOf('=');
+                if (eq > 0) read.put(e.substring(0, eq), e.substring(eq + 1));
+            }
+            sources = s = java.util.Collections.unmodifiableMap(read);
+        }
+        return s.getOrDefault(modId, "1.20.1");
     }
 
     // ---- tick events ------------------------------------------------------------------------------------------------------

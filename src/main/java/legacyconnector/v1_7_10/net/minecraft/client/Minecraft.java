@@ -242,9 +242,13 @@ public class Minecraft {
         return camera == null ? null : (legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase) EntityBridge.wrap(camera);
     }
 
-    /** Mods move the camera by setting it (Thermal Dynamics' duct transport). */
+    /**
+     * Mods move the camera by setting it (Thermal Dynamics' duct transport). A camera entity the mod built itself without a world has no
+     * modern entity: it gets a client-only stand-in that follows its position and rotation ({@code LegacyViewEntities}).
+     */
     public static void mcc$set$renderViewEntity(Minecraft m, legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity) {
-        var modern = entity == null ? null : entity.mcc$entity;
+        net.minecraft.world.entity.Entity modern = entity == null ? null : entity.mcc$entity;
+        if (modern == null && entity != null) modern = org.kylepitcock.legacyconnector.v1_7_10.client.LegacyViewEntities.view(entity);
         mc().setCameraEntity(modern != null ? modern : org.kylepitcock.legacyconnector.v1_7_10.client.ClientPlayers.local());
     }
 
