@@ -330,6 +330,34 @@ class Forge1201ApiTest {
     }
 
     @Test
+    void staticCallThroughAModSubclassReachesTheRuleOfTheMinecraftClass() {
+        // a ShapedRecipe subclass calls the inherited 1.20.1 static itemStackFromJson(json) unqualified: javac names the subclass as the owner
+        String desc = "(Lcom/google/gson/JsonObject;)Lnet/minecraft/world/item/ItemStack;";
+        ClassNode strict = new ClassNode();
+        strict.name = "my/StrictShapedRecipe";
+        strict.superName = "net/minecraft/world/item/crafting/ShapedRecipe";
+        ClassNode node = with(new MethodInsnNode(Opcodes.INVOKESTATIC, "my/StrictShapedRecipe", "itemStackFromJson", desc, false));
+        assertEquals(1, ForgeApiRewrites1201.apply(node, java.util.Set.<String>of()::contains, (o, d) -> false, new Mc1201Hierarchy().add(strict).add(node)));
+        MethodInsnNode call = firstCall(node);
+        assertEquals(Opcodes.INVOKESTATIC, call.getOpcode());
+        assertEquals("legacyconnector/v1_20_1/ForgeApi1201", call.owner);
+        assertEquals("itemStackFromJson", call.name);
+        assertEquals(desc, call.desc);
+    }
+
+    @Test
+    void staticMethodTheModSubclassDeclaresItselfIsLeftAlone() {
+        String desc = "(Lcom/google/gson/JsonObject;)Lnet/minecraft/world/item/ItemStack;";
+        ClassNode own = new ClassNode();
+        own.name = "my/OwnShapedRecipe";
+        own.superName = "net/minecraft/world/item/crafting/ShapedRecipe";
+        own.methods.add(new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "itemStackFromJson", desc, null, null));
+        ClassNode node = with(new MethodInsnNode(Opcodes.INVOKESTATIC, "my/OwnShapedRecipe", "itemStackFromJson", desc, false));
+        assertEquals(0, ForgeApiRewrites1201.apply(node, java.util.Set.<String>of()::contains, (o, d) -> false, new Mc1201Hierarchy().add(own).add(node)));
+        assertEquals("my/OwnShapedRecipe", firstCall(node).owner);
+    }
+
+    @Test
     void getCapabilityOfAModClassThatDeclaresItWithOneArgumentIsLeftAlone() {
         // Thermal Dynamics' Grid answers getCapability(cap) itself and is no provider: NeoForge's lookup knows nothing of it (the duct had no energy capability)
         String desc = "(" + CAP + ")" + LAZY;
