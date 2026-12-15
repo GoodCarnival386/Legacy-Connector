@@ -57,3 +57,4 @@ net/minecraft/world/level/levelgen/structure/StructureStart	org/kylepitcock/lega
 net/minecraft/world/level/levelgen/structure/NoiseAffectingStructureStart	org/kylepitcock/legacyconnector/v1_17_1/world/structure/NoiseAffectingStructureStart1171	hand
 net/minecraft/world/level/levelgen/feature/configurations/StructureFeatureConfiguration	org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureFeatureConfiguration1171	hand
 net/minecraft/world/level/levelgen/StructureSettings	org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureSettings1171	hand
+net/minecraft/tags/SetTag	org/kylepitcock/legacyconnector/v1_17_1/migrate/SetTag1171	hand

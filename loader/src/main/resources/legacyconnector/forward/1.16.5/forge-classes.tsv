@@ -157,3 +157,5 @@ net/minecraftforge/resource/ISelectiveResourceReloadListener	org/kylepitcock/leg
 net/minecraftforge/resource/IResourceType	org/kylepitcock/legacyconnector/v1_16_5/migrate/ResourceType1165	hand
 net/minecraftforge/resource/VanillaResourceType	org/kylepitcock/legacyconnector/v1_16_5/migrate/VanillaResourceType1165	hand
 net/minecraftforge/resource/ReloadRequirements	org/kylepitcock/legacyconnector/v1_16_5/migrate/ReloadRequirements1165	hand
+# Forge 36 EnderTeleportEvent: NeoForge's teleport event (its ender subclass is what 1.16 posted)
+net/minecraftforge/event/entity/living/EnderTeleportEvent	net/neoforged/neoforge/event/entity/EntityTeleportEvent	hand

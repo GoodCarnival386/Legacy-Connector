@@ -14,7 +14,10 @@ import net.neoforged.bus.api.ICancellableEvent;
  */
 public class RenderGameOverlay1182 extends Event {
     public enum ElementType {
-        ALL, LAYER, BOSSINFO, TEXT, CHAT, PLAYER_LIST, DEBUG
+        ALL, LAYER, BOSSINFO, TEXT, CHAT, PLAYER_LIST, DEBUG,
+        // Forge 36 and 37 (1.16, 1.17): one event pair per vanilla HUD element, posted around the matching GUI layers (GuiEvents1182)
+        HELMET, PORTAL, CROSSHAIRS, BOSSHEALTH, ARMOR, HEALTH, FOOD, AIR, HOTBAR, EXPERIENCE, HEALTHMOUNT, JUMPBAR, POTION_ICONS, SUBTITLES, FPS_GRAPH,
+        VIGNETTE
     }
 
     private final PoseStack poseStack;

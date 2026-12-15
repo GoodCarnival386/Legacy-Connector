@@ -322,4 +322,76 @@ public final class Render1165 {
     public static Font entityDispatcherFont(EntityRenderDispatcher dispatcher) {
         return Minecraft.getInstance().font;
     }
+
+    // ---- batch 8 ------------------------------------------------------------------------------------------------------------------------------
+
+    /** The root 1.16's {@code new HumanoidModel(scale)} built in code: the humanoid mesh inflated by {@code scale}, 64x32. */
+    public static net.minecraft.client.model.geom.ModelPart humanoidRoot(float scale) {
+        return humanoidRoot(scale, 0.0F, 64, 32);
+    }
+
+    /** {@code new HumanoidModel(scale, yOffset, texWidth, texHeight)}. */
+    public static net.minecraft.client.model.geom.ModelPart humanoidRoot(float scale, float yOffset, int texWidth, int texHeight) {
+        return net.minecraft.client.model.geom.builders.LayerDefinition.create(net.minecraft.client.model.HumanoidModel.createMesh(
+                new net.minecraft.client.model.geom.builders.CubeDeformation(scale), yOffset), texWidth, texHeight).bakeRoot();
+    }
+
+    /** {@code new PlayerModel(scale, slim)}: the player mesh, 64x64. */
+    public static net.minecraft.client.model.geom.ModelPart playerRoot(float scale, boolean slim) {
+        return net.minecraft.client.model.geom.builders.LayerDefinition.create(net.minecraft.client.model.PlayerModel.createMesh(
+                new net.minecraft.client.model.geom.builders.CubeDeformation(scale), slim), 64, 64).bakeRoot();
+    }
+
+    /** {@code new BookModel()}: the enchanting table's book. */
+    public static net.minecraft.client.model.geom.ModelPart bookRoot() {
+        return net.minecraft.client.model.BookModel.createBodyLayer().bakeRoot();
+    }
+
+    /** The baked entity model layers, for layers 1.17 gave them ({@code new ElytraLayer(parent)}). */
+    public static net.minecraft.client.model.geom.EntityModelSet entityModels() {
+        return Minecraft.getInstance().getEntityModels();
+    }
+
+    /** The held-item renderer, for {@code new ItemInHandLayer(parent)}. */
+    public static net.minecraft.client.renderer.ItemInHandRenderer itemInHandRenderer() {
+        return Minecraft.getInstance().getEntityRenderDispatcher().getItemInHandRenderer();
+    }
+
+    private static final ClassValue<java.lang.invoke.MethodHandle> TOOLTIPS = new ClassValue<>() {
+        @Override
+        protected java.lang.invoke.MethodHandle computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null && c != net.minecraft.client.gui.components.AbstractWidget.class; c = c.getSuperclass()) {
+                try {
+                    java.lang.reflect.Method m = c.getDeclaredMethod("renderToolTip", com.mojang.blaze3d.vertex.PoseStack.class, int.class, int.class);
+                    m.setAccessible(true);
+                    return java.lang.invoke.MethodHandles.lookup().unreflect(m);
+                } catch (NoSuchMethodException ignored) {
+                    // not this class: its super
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    return null;
+                }
+            }
+            return null;
+        }
+    };
+
+    /**
+     * {@code widget.renderToolTip(pose, mouseX, mouseY)}: 1.16's tooltip hook, which mods override and screens call for the hovered widget. The
+     * widget's own override runs; the vanilla widgets draw their tooltips themselves since 1.19.3, so for them it does nothing.
+     */
+    public static void renderToolTip(net.minecraft.client.gui.components.AbstractWidget widget, com.mojang.blaze3d.vertex.PoseStack pose, int mouseX, int mouseY) {
+        java.lang.invoke.MethodHandle h = TOOLTIPS.get(widget.getClass());
+        if (h == null) return;
+        try {
+            h.invoke(widget, pose, mouseX, mouseY);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new RuntimeException(t);
+        }
+    }
+
+    /** {@code super.renderToolTip(...)}: 1.16's base widget drew nothing. */
+    public static void noToolTip(Object widget, Object pose, int mouseX, int mouseY) {
+    }
 }

@@ -561,4 +561,17 @@ public final class Misc1165 {
     public static java.util.Set<net.minecraft.resources.ResourceLocation> fluidTags(net.minecraft.world.level.material.Fluid fluid) {
         return fluid.builtInRegistryHolder().tags().map(net.minecraft.tags.TagKey::location).collect(java.util.stream.Collectors.toSet());
     }
+
+    // ---- batch 8 ------------------------------------------------------------------------------------------------------------------------------
+
+    /** Forge 36 {@code new EnderTeleportEvent(entity, x, y, z, damage)}: NeoForge's ender teleport event (it has no damage). */
+    public static net.neoforged.neoforge.event.entity.EntityTeleportEvent enderTeleport(net.minecraft.world.entity.LivingEntity entity,
+            double x, double y, double z, float damage) {
+        return new net.neoforged.neoforge.event.entity.EntityTeleportEvent.EnderEntity(entity, x, y, z);
+    }
+
+    /** Forge 36 {@code EnderTeleportEvent.getEntityLiving()}: the teleporting entity when it is a living one. */
+    public static net.minecraft.world.entity.LivingEntity teleportingEntity(net.neoforged.neoforge.event.entity.EntityTeleportEvent event) {
+        return event.getEntity() instanceof net.minecraft.world.entity.LivingEntity living ? living : null;
+    }
 }

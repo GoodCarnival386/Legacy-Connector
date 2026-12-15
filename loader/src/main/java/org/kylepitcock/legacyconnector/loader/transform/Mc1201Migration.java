@@ -1377,12 +1377,14 @@ public final class Mc1201Migration {
      * load both classes to check that the value fits where the old type was passed ({@code ParticleEngine.add(Particle)}), which loads a client class when
      * the common class holding that code (a lambda run on the client only) is linked on a dedicated server. A {@code CHECKCAST} to the old type restores the
      * type the code was compiled against; it is never false (the new type is a subclass) and costs no class loading at verification.
+     * A row may also widen it to a supertype the old type extends or implements (1.16's {@code Screen.addButton} answered the widget, 1.17's
+     * {@code addRenderableWidget} answers a {@code GuiEventListener}): the same cast gives the code back the type it uses, as javac casts a generic result.
      */
     static void keepNarrowedReturn(MethodNode m, MethodInsnNode call, Type before, Mc1201Hierarchy h) {
         Type after = Type.getReturnType(call.desc);
         if (before.getSort() != Type.OBJECT || after.getSort() != Type.OBJECT || before.equals(after)) return;
         String old = before.getInternalName();
-        if (!h.isMinecraft(old) || !h.isSubclassOf(after.getInternalName(), old)) return;
+        if (!h.isMinecraft(old) || !(h.isSubclassOf(after.getInternalName(), old) || h.isSubclassOf(old, after.getInternalName()))) return;
         m.instructions.insert(call, new TypeInsnNode(Opcodes.CHECKCAST, old));
     }
 

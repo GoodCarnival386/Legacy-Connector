@@ -31,3 +31,4 @@ org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureStart1171	java/
 org/kylepitcock/legacyconnector/v1_17_1/world/structure/NoiseAffectingStructureStart1171	org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureStart1171
 org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureFeatureConfiguration1171	java/lang/Object
 org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureSettings1171	java/lang/Object
+org/kylepitcock/legacyconnector/v1_17_1/migrate/SetTag1171	java/lang/Object
