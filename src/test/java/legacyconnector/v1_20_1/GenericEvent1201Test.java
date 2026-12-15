@@ -43,4 +43,18 @@ class GenericEvent1201Test {
         bus.post(new RegEvent<>(Integer.class, "integer"));
         assertEquals(List.of("string"), got);
     }
+    /** A listener for the attach event typed as GenericEvent (the bus cannot read a method reference's type): it gets the attach events of its type. */
+    @Test
+    void anAttachEventReachesAGenericEventListenerFilteredByItsObject() {
+        IEventBus bus = BusBuilder.builder().build();
+        List<Object> got = new ArrayList<>();
+        ForgeApi1201.<GenericEvent<?>>busAddGenericListener(bus, CharSequence.class, EventPriority.NORMAL, false,
+                (Class) legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent.class,
+                e -> got.add(((legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent<?>) e).getObject()));
+        bus.post(new legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent<>("text"));
+        bus.post(new legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent<>(7));
+        assertEquals(List.of("text"), got);
+        assertFalse(ForgeApi1201.genericMismatch(new legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent<>("text"), "java.lang.Integer"),
+                "attach handlers have their own guard");
+    }
 }

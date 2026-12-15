@@ -1031,8 +1031,10 @@ public final class ForgeApi1201 {
         // an event the game never posts (Forge 40's missing mappings, listened to on either bus): nothing to listen to
         if (org.kylepitcock.legacyconnector.v1_18_2.migrate.NeverPosted1182.class.isAssignableFrom(type)) return;
         bus.addListener(priority, receiveCancelled, type, (Consumer) (Object event) -> {
-            if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent<?> attach && !filter.isInstance(attach.getObject())) return;
-            if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.IGenericEvent<?> generic && generic.getGenericType() != filter) return;
+            // the attach event is generic too, but its type is the object's own class: filtered by the object, as Forge's type hierarchy did
+            if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent<?> attach) {
+                if (!filter.isInstance(attach.getObject())) return;
+            } else if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.IGenericEvent<?> generic && generic.getGenericType() != filter) return;
             handler.accept((T) event);
         });
     }
@@ -1044,6 +1046,8 @@ public final class ForgeApi1201 {
      */
     public static boolean genericMismatch(Object event, String typeName) {
         if (!(event instanceof legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.IGenericEvent<?> generic)) return false;
+        // the attach event's type is the object's own class, not the declared one: its handlers have their own guard (AttachGuards1201)
+        if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent<?>) return false;
         return !(generic.getGenericType() instanceof Class<?> c && c.getName().equals(typeName));
     }
 
