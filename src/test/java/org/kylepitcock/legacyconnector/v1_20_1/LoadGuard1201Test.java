@@ -18,6 +18,18 @@ import org.junit.jupiter.api.Test;
 class LoadGuard1201Test {
     public static final class ListenerEvent extends Event {}
 
+    /** A registry freezing with objects of a translated mod's failed registration drops those (put on the mod) and keeps everyone else's for vanilla. */
+    @Test
+    void unregisteredObjectsOfATranslatedModAreLeftOutAndTheRestKeepVanillasFailure() {
+        Object ofMod = new StringBuilder("translated");
+        Object ofNative = new java.util.ArrayList<>();
+        java.util.Set<Object> drop = LoadGuard1201.containUnregistered("minecraft:block", java.util.List.of(ofMod, ofNative),
+                c -> c == StringBuilder.class ? "somemod" : null);
+        org.junit.jupiter.api.Assertions.assertEquals(1, drop.size());
+        org.junit.jupiter.api.Assertions.assertTrue(drop.contains(ofMod));
+        org.junit.jupiter.api.Assertions.assertTrue(LoadGuard1201.failed().get("somemod").contains("built and never registered"));
+    }
+
     @Test
     void nonEventTypeFallsBackToInferredListenerRegistration() {
         var bus = BusBuilder.builder().build();

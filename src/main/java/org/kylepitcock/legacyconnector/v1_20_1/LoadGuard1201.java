@@ -159,6 +159,56 @@ public final class LoadGuard1201 {
         fail(mod, "@EventBusSubscriber class " + className, t);
     }
 
+    /**
+     * A registry freezes with objects that were built and never registered (vanilla fails the whole start with "Some intrusive holders were not
+     * registered"). Objects whose class belongs to a translated mod are the trace of a registration that failed and was contained (the mod's register
+     * handler threw before it registered them): they are left out of the freeze and put on that mod as a runtime error, the mod is kept. Returns the
+     * objects to drop; the rest keep vanilla's failure. Nothing is dropped for a native mod, after loading or with containment off.
+     */
+    public static java.util.Set<Object> containUnregistered(String registry, java.util.Collection<Object> pending) {
+        if (Forge1201Runtime.modIds().isEmpty()) return java.util.Set.of();
+        return containUnregistered(registry, pending, LoadGuard1201::translatedModOf);
+    }
+
+    static java.util.Set<Object> containUnregistered(String registry, java.util.Collection<Object> pending, java.util.function.Function<Class<?>, String> modOf) {
+        java.util.Set<Object> drop = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        if (loadingDone || !enabled()) return drop;
+        Map<String, java.util.List<String>> byMod = new java.util.LinkedHashMap<>();
+        for (Object value : pending) {
+            if (value == null) continue;
+            String mod = modOf.apply(value.getClass());
+            if (mod == null) continue;
+            drop.add(value);
+            java.util.List<String> names = byMod.computeIfAbsent(mod, k -> new java.util.ArrayList<>());
+            if (names.size() < 10) names.add(value.getClass().getName());
+        }
+        byMod.forEach((mod, names) -> fail(mod, "registration (" + registry + ")",
+                new IllegalStateException("built and never registered, left out of the registry: " + names)));
+        return drop;
+    }
+
+    private static final Map<String, String> MOD_OF_MODULE = new ConcurrentHashMap<>();
+
+    /** The translated mod whose jar holds {@code c}, or null. */
+    static String translatedModOf(Class<?> c) {
+        String module = c.getModule().getName();
+        if (module == null) return null;
+        String mod = MOD_OF_MODULE.computeIfAbsent(module, LoadGuard1201::translatedModOfModule);
+        return mod.isEmpty() ? null : mod;
+    }
+
+    private static String translatedModOfModule(String module) {
+        try {
+            for (var file : net.neoforged.fml.ModList.get().getModFiles()) {
+                if (!module.equals(file.moduleName())) continue;
+                for (var info : file.getMods()) if (Forge1201Runtime.modIds().contains(info.getModId())) return info.getModId();
+            }
+        } catch (RuntimeException e) {
+            // no mod list yet: not attributable
+        }
+        return "";
+    }
+
     @SuppressWarnings("unchecked")
     private static <E extends Throwable> void sneaky(Throwable t) throws E {
         throw (E) t;

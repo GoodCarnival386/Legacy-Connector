@@ -15,7 +15,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * Vanilla's freeze fails with "Some intrusive holders were not registered: [Reference{null=[unregistered]}]", naming neither the registry nor the object.
  * A block, item or entity type a mod built and never registered (a 1.20.1 mod's static field outside its deferred register, an entry of a skipped
  * register) is named here first, with its class, so the report says which mod it is. Objects of a side-by-side library copy's relocated classes are
- * dropped (see the inject); everything else keeps vanilla's failure.
+ * dropped (see the inject), and so are a translated 1.20.1 mod's, put on that mod ({@code LoadGuard1201.containUnregistered}); everything else keeps
+ * vanilla's failure.
  */
 @Mixin(MappedRegistry.class)
 public abstract class MappedRegistryUnregisteredReportMixin {
@@ -37,6 +38,14 @@ public abstract class MappedRegistryUnregisteredReportMixin {
         if (!dropped.isEmpty())
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/SideBySide").warn("Registry {}: {} object(s) a side-by-side library copy built and never registered are dropped: {}",
                     key.location(), dropped.size(), dropped);
+        if (pending.isEmpty()) return;
+        // objects of a translated 1.20.1 mod whose registration failed and was contained: put on that mod instead of failing every mod's start
+        java.util.Set<Object> contained = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.containUnregistered(key.location().toString(), pending.keySet());
+        if (!contained.isEmpty()) {
+            pending.keySet().removeIf(contained::contains);
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").warn("Registry {}: {} object(s) of translated mods built and never registered are left out",
+                    key.location(), contained.size());
+        }
         if (pending.isEmpty()) return;
         java.util.List<String> names = new java.util.ArrayList<>();
         for (Object value : pending.keySet()) {
