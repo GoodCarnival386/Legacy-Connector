@@ -1015,6 +1015,7 @@ net/minecraft/world/entity/projectile/AbstractHurtingProjectile	$set$zPower	(D)V
 net/minecraft/world/level/pathfinder/PathType	getDanger	()Lnet/minecraft/world/level/pathfinder/PathType;	Round10Compat	pathDanger
 net/minecraft/world/item/SmithingTemplateItem	createArmorTrimTemplate	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/world/item/SmithingTemplateItem;	Round10Compat	armorTrimTemplate
 net/minecraft/commands/arguments/selector/EntitySelectorParser	<init>	(Lcom/mojang/brigadier/StringReader;)V	Round10Compat	newSelectorParser
+net/minecraft/commands/arguments/selector/EntitySelector	<init>	(IZZLjava/util/function/Predicate;Lnet/minecraft/advancements/critereon/MinMaxBounds$Doubles;Ljava/util/function/Function;Lnet/minecraft/world/phys/AABB;Ljava/util/function/BiConsumer;ZLjava/lang/String;Ljava/util/UUID;Lnet/minecraft/world/entity/EntityType;Z)V	Round10Compat	newEntitySelector
 net/minecraft/server/packs/FilePackResources	<init>	(Ljava/lang/String;Ljava/io/File;Z)V	Round10Compat	newFilePack
 net/minecraft/client/gui/screens/inventory/BookViewScreen$BookAccess	<init>	(Lnet/minecraft/world/item/ItemStack;)V	Round10ClientCompat	bookAccess
 net/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen	setToolTip	(Ljava/util/List;)V	Round10ClientCompat	setToolTip
@@ -1170,6 +1171,7 @@ net/minecraft/client/renderer/entity/layers/RenderLayer	coloredCutoutModelCopyLa
 net/minecraft/world/level/levelgen/structure/templatesystem/rule/blockentity/AppendLoot	<init>	(Lnet/minecraft/resources/ResourceLocation;)V	=args	Round11Compat.lootTableKey@0	(Lnet/minecraft/resources/ResourceKey;)V
 net/minecraft/world/level/block/BrushableBlock	<init>	(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundEvent;)V	=args	0,2,3,1	(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 net/neoforged/fml/util/ObfuscationReflectionHelper	findMethod	(Ljava/lang/Class;Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;	Round7Compat	findMethod	(Ljava/lang/Class;Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;
+net/neoforged/fml/util/ObfuscationReflectionHelper	findField	(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/reflect/Field;	Round7Compat	findField	(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/reflect/Field;
 net/minecraft/client/renderer/RenderBuffers	$get$fixedBuffers	()Ljava/util/SortedMap;	FixedBuffersView	of	(Lnet/minecraft/client/renderer/RenderBuffers;)Ljava/util/SortedMap;
 # round 13 (2026-11-21): ATM 9 re-measure, see Round13Compat
 net/minecraft/world/entity/monster/CrossbowAttackMob	shootCrossbowProjectile	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/projectile/Projectile;F)V	Round13Compat	shootCrossbowProjectile	(Lnet/minecraft/world/entity/monster/CrossbowAttackMob;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/projectile/Projectile;F)V
@@ -1507,3 +1509,8 @@ net/minecraft/client/gui/screens/advancements/AdvancementWidget	$get$advancement
 net/minecraft/world/entity/ai/attributes/AttributeModifier	<init>	(Ljava/util/UUID;Ljava/util/function/Supplier;DLnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation;)V	HolderCompat	newModifier2
 # A legacy mod walking every recipe reaches other mods' recipes whose getIngredients() throws on a null slot: guarded (RecipeCompat.ingredients)
 net/minecraft/world/item/crafting/Recipe	getIngredients	()Lnet/minecraft/core/NonNullList;	RecipeCompat	ingredients	-
+net/neoforged/neoforgespi/language/ModFileScanData	getTargets	()Ljava/util/Map;	Round10Compat	scanTargets
+net/minecraft/network/FriendlyByteBuf	writeGameProfile	(Lcom/mojang/authlib/GameProfile;)V	Round10Compat	writeGameProfile
+net/minecraft/network/FriendlyByteBuf	readGameProfile	()Lcom/mojang/authlib/GameProfile;	Round10Compat	readGameProfile
+net/minecraft/network/FriendlyByteBuf	writeGameProfileProperties	(Lcom/mojang/authlib/properties/PropertyMap;)V	Round10Compat	writeGameProfileProperties
+net/minecraft/network/FriendlyByteBuf	readGameProfileProperties	()Lcom/mojang/authlib/properties/PropertyMap;	Round10Compat	readGameProfileProperties
