@@ -639,7 +639,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             Map<LegacyJar, String> sideBySideNotes = Map.of();
             {
                 SideBySidePlanner.Result sbs = SideBySidePlanner.plan(legacy, forge1201Enabled(modsDir) ? LibraryBridges.installedModernIds() : Set.of(),
-                        LibraryBridges.readConfig(modsDir), crossVersionUnits);
+                        LibraryBridges.readConfig(modsDir), crossVersionUnits, j -> LibraryBridges.bridgedBy(j, bridges) != null);
                 SideBySide.setCurrent(sbs.plan());
                 sideBySideNotes = sbs.notes();
                 for (String line : sbs.notes().values()) LOG.info("Legacy Connector:{}", line.stripTrailing());

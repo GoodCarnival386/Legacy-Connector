@@ -152,6 +152,16 @@ class SideBySideTest {
     }
 
     @Test
+    void aJarALibraryBridgeReplacesIsNeverPlannedSideBySide(@TempDir Path dir) throws IOException {
+        // the locator leaves a bridged jar out (its API calls go to the native build); a unit would rename its dependents' requirements to an id nothing provides
+        LegacyJar citadel = legacy(jar(dir, "citadel.jar", "com/github/alexthe666/citadel/Citadel.class"), LegacyVersion.V1_20_1, "citadel");
+        SideBySidePlanner.Result r = SideBySidePlanner.plan(List.of(citadel), Set.of("citadel"), includeCitadel(), List.of(), j -> j == citadel);
+        assertNull(r.plan().unit(LegacyVersion.V1_20_1, "citadel"));
+        assertEquals("citadel", citadel.mods.get(0).fmlId());
+        NativeLibraries1201.setIsolated(Set.of());
+    }
+
+    @Test
     void configSwitchAndOverrides(@TempDir Path dir) throws IOException {
         LegacyJar citadel = legacy(jar(dir, "citadel.jar", "com/github/alexthe666/citadel/Citadel.class"), LegacyVersion.V1_20_1, "citadel");
         LegacyJar curios = legacy(jar(dir, "curios.jar", "top/theillusivec4/curios/Curios.class"), LegacyVersion.V1_20_1, "curios");

@@ -16,6 +16,14 @@ public final class Early1201 {
 
     /** {@code Holder.value()} of a holder, reached reflectively (no game class is named here); any other value unchanged. */
     private static Object holderValue(Object value) {
+        // Forge 1.18.2's IRegistryDelegate (a mod's own delegate object; the layer's RegistryDelegate1182 is a Supplier): the entry it stands for
+        if (value instanceof java.util.function.Supplier<?> delegate) {
+            try {
+                return delegate.get();
+            } catch (RuntimeException e) {
+                return value;
+            }
+        }
         for (Class<?> c = value.getClass(); c != null; c = c.getSuperclass()) {
             for (Class<?> i : c.getInterfaces()) {
                 if (!i.getName().equals("net.minecraft.core.Holder")) continue;
@@ -36,6 +44,23 @@ public final class Early1201 {
     public static Object fieldGet(java.lang.reflect.Field field, Object target) throws IllegalAccessException {
         Object value = field.get(target);
         if (value instanceof java.util.List<?> list && field.getDeclaringClass().getName().equals(LOOT_POOL)) return LootPoolArrays1201.toArray(field.getName(), list, value);
+        if (field.getName().equals("delegate") && field.getDeclaringClass().getName().startsWith(GUAVA_MEMOIZER) && target != null) return memoizerDelegate(field, target, value);
+        return value;
+    }
+
+    private static final String GUAVA_MEMOIZER = "com.google.common.base.Suppliers$";
+
+    /**
+     * The {@code delegate} of a Guava memoizing supplier, read by a mod that wraps it (it then sets its own delegate around the old one). Guava 31
+     * (Forge 1.18.2 to 1.20.1) kept the original there; Guava 32 replaces it with a sentinel that throws once the value is computed, and calls a new
+     * delegate again. A computed memoizer answers a supplier of its value, so the mod's wrapper adds to the value instead of failing.
+     */
+    private static Object memoizerDelegate(java.lang.reflect.Field field, Object target, Object value) {
+        // the sentinel is a lambda of Guava's own class (Suppliers$NonSerializableMemoizingSupplier$$Lambda); an original delegate is the game's or a mod's
+        if (value != null && value.getClass().getName().startsWith(GUAVA_MEMOIZER) && target instanceof com.google.common.base.Supplier<?> memoizer) {
+            Object computed = memoizer.get();
+            return (com.google.common.base.Supplier<Object>) () -> computed;
+        }
         return value;
     }
 
@@ -49,9 +74,8 @@ public final class Early1201 {
         if (value != null && field.getName().equals("fluid") && field.getDeclaringClass().getName().equals(FLUID_STACK)
                 && field.getType().getName().equals(FLUID) && !field.getType().isInstance(value)) {
             value = holderValue(value);
-            // a holder not bound yet (Phosphophyllite's own Holder.Reference, bound to its fluid later, written before the stack's setFluid): Forge kept
-            // the delegate apart from the fluid; NeoForge's stack has the fluid alone, which the mod sets right after, so there is nothing to write
-            if (!field.getType().isInstance(value)) return;
+            // a delegate/holder not bound yet (written before the stack's setFluid): NeoForge's stack has the fluid alone, so keep what it has
+            if (value == null || !field.getType().isInstance(value)) return;
         }
         field.set(target, value);
     }

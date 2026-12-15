@@ -189,3 +189,5 @@ net/minecraftforge/client/model/ModelLoaderRegistry$ExpandedBlockModelDeserializ
 net/minecraftforge/resource/PathResourcePack	net/minecraftforge/resource/PathPackResources	hand
 # NeoForge dropped the structure spawn list event (structure modifiers): the layer posts its stand-in per 1.18.2 structure feature
 net/minecraftforge/event/world/StructureSpawnListGatherEvent	org/kylepitcock/legacyconnector/v1_18_2/world/structure/StructureSpawnListGatherEvent1182	hand
+# Forge 1.18.2's effect icon renderer (Forge 1.19: IClientMobEffectExtensions): a stand-in so effect classes holding one load on both sides
+net/minecraftforge/client/EffectRenderer	org/kylepitcock/legacyconnector/v1_18_2/client/EffectRenderer1182	hand

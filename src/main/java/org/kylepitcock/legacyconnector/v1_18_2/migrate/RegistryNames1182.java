@@ -39,7 +39,9 @@ public final class RegistryNames1182 {
                 Method m = type.getMethod("getRegistryName");
                 if (Modifier.isStatic(m.getModifiers()) || m.getReturnType() != ResourceLocation.class) return Optional.empty();
                 return Optional.of(m);
-            } catch (NoSuchMethodException | SecurityException e) {
+            } catch (NoSuchMethodException | RuntimeException | LinkageError e) {
+                // getMethod resolves every public method's signature: a block with a client-only method (a RenderType getter) cannot be
+                // looked at on a dedicated server ("Attempted to load class ... for invalid dist"); it has no own getRegistryName for us then
                 return Optional.empty();
             }
         }
@@ -114,10 +116,30 @@ public final class RegistryNames1182 {
         return setRegistryName(entry, ResourceLocation.fromNamespaceAndPath(namespace, path));
     }
 
-    /** {@code entry.getRegistryType()}: the class the registry was declared for; the object's own class is the closest answer the layer has. */
+    /**
+     * {@code entry.getRegistryType()}: the class the entry's registry was declared for ({@code Block} for every block: Forge's
+     * {@code ForgeRegistryEntry<Block>}), which mods compare with {@code IForgeRegistry.getRegistrySuperType()} to pick a registry for an entry
+     * (LibX's registration registers only entries whose type equals the event's registry type). The most specific 1.18.2 registry class the object
+     * is an instance of; the object's own class when it belongs to none.
+     */
     public static Class<?> getRegistryType(Object entry) {
-        return entry.getClass();
+        return registryTypeOf(entry.getClass());
     }
+
+    static Class<?> registryTypeOf(Class<?> type) {
+        return REGISTRY_TYPE.get(type);
+    }
+
+    private static final ClassValue<Class<?>> REGISTRY_TYPE = new ClassValue<>() {
+        @Override
+        protected Class<?> computeValue(Class<?> type) {
+            Class<?> best = null;
+            for (Class<?> candidate : org.kylepitcock.legacyconnector.v1_18_2.Registry1182.registryTypes()) {
+                if (candidate.isAssignableFrom(type) && (best == null || best.isAssignableFrom(candidate))) best = candidate;
+            }
+            return best != null ? best : type;
+        }
+    };
 
     /** {@code ResourceKey.getRegistryName()}: the name of the registry the key belongs to ({@code registry()} since 1.19). */
     public static ResourceLocation keyRegistryName(ResourceKey<?> key) {

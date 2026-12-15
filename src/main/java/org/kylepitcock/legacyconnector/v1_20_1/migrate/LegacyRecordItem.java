@@ -26,6 +26,19 @@ public class LegacyRecordItem extends Item {
         this(analogOutput, () -> sound, properties, ticks(lengthInSeconds));
     }
 
+    /** Length given to a record of Forge 1.18.2, whose constructors took none (the game read it from nothing: a disc played until its sound ended). */
+    public static final int LENGTH_1182_TICKS = 180 * 20;
+
+    /** Forge 1.18.2's {@code RecordItem(int, SoundEvent, Properties)}: no length, the usual disc length stands in. */
+    public LegacyRecordItem(int analogOutput, SoundEvent sound, Item.Properties properties) {
+        this(analogOutput, () -> sound, properties, LENGTH_1182_TICKS);
+    }
+
+    /** Forge 1.18.2's {@code RecordItem(int, Supplier<SoundEvent>, Properties)}. */
+    public LegacyRecordItem(int analogOutput, Supplier<SoundEvent> sound, Item.Properties properties) {
+        this(analogOutput, sound, properties, LENGTH_1182_TICKS);
+    }
+
     /** Seconds of a record to ticks (a library constructor that passed the vanilla length in seconds: {@code lib-calls.tsv}). */
     public static int ticks(int lengthInSeconds) {
         return lengthInSeconds * 20;

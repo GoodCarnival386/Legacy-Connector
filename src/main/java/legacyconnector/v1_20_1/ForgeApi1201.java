@@ -796,11 +796,18 @@ public final class ForgeApi1201 {
         }
         var entry = new EarlyHolder1201.Entry<Object>(() -> {
             Object value;
+            java.util.List<Object> outer = org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.begin();
+            boolean failed = true;
             try {
                 value = supplier.get();
                 if (value == null) throw new NullPointerException("The supplier of " + register.getRegistryKey().location() + " entry '" + name + "' returned null");
+                failed = false;
             } catch (RuntimeException | LinkageError ex) {
+                org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.end(outer, true);
+                outer = null;
                 value = standIn(register.getRegistryKey(), register.getNamespace() + ":" + name, ex);
+            } finally {
+                if (!failed) org.kylepitcock.legacyconnector.v1_20_1.StandInOrphans1201.end(outer, false);
             }
             if (value instanceof String texture && register.getRegistryKey().equals(net.minecraft.core.registries.Registries.DECORATED_POT_PATTERN)) return legacyCodecValue(register.getRegistryKey(), texture);
             return value instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> m ? m.codec() : unregistered(register.getRegistryKey().location(), value);
@@ -821,6 +828,8 @@ public final class ForgeApi1201 {
             stub = new net.minecraft.world.level.block.Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of());
         } else if (registry.equals(net.minecraft.core.registries.Registries.ITEM)) {
             stub = new net.minecraft.world.item.Item(new net.minecraft.world.item.Item.Properties());
+        } else if (registry.equals(net.minecraft.core.registries.Registries.MOB_EFFECT)) {
+            stub = new StandInEffect();
         }
         if (stub == null) {
             if (why instanceof RuntimeException r) throw r;
@@ -831,6 +840,13 @@ public final class ForgeApi1201 {
                 "Legacy Connector: {} entry {} could not be created on 1.21.1, a plain stand-in keeps its id so the rest of the mod loads: {}",
                 registry.location(), id, why.toString(), why);
         return stub;
+    }
+
+    /** A mob effect that does nothing, in place of one whose class could not be created (it keeps the id, so the mod's other entries register). */
+    private static final class StandInEffect extends net.minecraft.world.effect.MobEffect {
+        StandInEffect() {
+            super(net.minecraft.world.effect.MobEffectCategory.NEUTRAL, 0x808080);
+        }
     }
 
     /**
