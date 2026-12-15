@@ -103,6 +103,16 @@ public final class Biomes1182 {
                 Object value;
                 try {
                     value = feature.value();
+                    if (value instanceof PlacedFeature placed && placed.feature().isBound() && placed.feature().value() == null) {
+                        // a placed feature made from a configured feature that was not there yet (a null legacy field): it can never place, and
+                        // every chunk of the biome fails on it
+                        it.remove();
+                        dropped++;
+                        if (WARNED.add("empty:" + biome + step))
+                            LOG.warn("1.18.2 biome loading: {} lists a placed feature without a configured feature in step {} (placement {}); it was dropped",
+                                    biome, step, placementText(placed));
+                        continue;
+                    }
                     if (seen.add(value)) continue;
                 } catch (RuntimeException e) {
                     continue; // unbound or a configuration whose equals/hashCode fails: left as it is
@@ -115,6 +125,17 @@ public final class Biomes1182 {
             }
         }
         return dropped;
+    }
+
+    /** The placement modifiers' classes of a placed feature, for the log (they name the mod that made it). */
+    private static String placementText(PlacedFeature placed) {
+        try {
+            List<String> out = new java.util.ArrayList<>();
+            for (Object m : placed.placement()) out.add(m == null ? "null" : m.getClass().getName());
+            return out.toString();
+        } catch (RuntimeException e) {
+            return "?";
+        }
     }
 
     /** A placed feature's registry name, else its configured feature's key or feature type, for the log; never throws (a legacy holder may be unbound). */

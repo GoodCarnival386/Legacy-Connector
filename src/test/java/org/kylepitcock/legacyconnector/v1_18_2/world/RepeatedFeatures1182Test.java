@@ -55,15 +55,15 @@ class RepeatedFeatures1182Test {
         assertEquals(1, g.getFeatures(GenerationStep.Decoration.VEGETAL_DECORATION).size(), "the same feature in another step stays");
     }
 
-    /** ATM7 run 98: a repeated legacy feature whose configured feature holder has no value; naming it for the log must not throw. */
+    /** ATM7 runs 98 and 100: a legacy placed feature whose configured feature holder has no value; dropping it must not throw. */
     @Test
-    void aRepeatWithoutAConfiguredFeatureIsDroppedToo() {
+    void aPlacedFeatureWithoutAConfiguredFeatureIsDropped() {
         BiomeGenerationSettingsBuilder g = new BiomeGenerationSettingsBuilder(BiomeGenerationSettings.EMPTY);
         Holder<PlacedFeature> empty = Holder.direct(new PlacedFeature(Holder.direct(null), List.of()));
         g.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, empty);
         g.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, placed(5));
         g.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, empty);
-        assertEquals(1, Biomes1182.dropRepeatedFeatures(ResourceLocation.withDefaultNamespace("test"), g));
-        assertEquals(2, g.getFeatures(GenerationStep.Decoration.UNDERGROUND_ORES).size());
+        assertEquals(2, Biomes1182.dropRepeatedFeatures(ResourceLocation.withDefaultNamespace("test"), g));
+        assertEquals(1, g.getFeatures(GenerationStep.Decoration.UNDERGROUND_ORES).size(), "both copies go: it can never place (ATM7 run 100)");
     }
 }
