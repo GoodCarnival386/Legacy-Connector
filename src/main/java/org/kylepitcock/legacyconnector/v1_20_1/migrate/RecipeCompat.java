@@ -142,7 +142,21 @@ public final class RecipeCompat {
 
     private static final ThreadLocal<Boolean> IN_OWN_ID = ThreadLocal.withInitial(() -> false);
 
-    /** {@code Recipe.getId()}: recipes do not know their id in 1.21.1; it is found through the server's recipe manager (null for a recipe it does not hold). */
+    /**
+     * Ids the layer has seen a recipe under while the manager is not the answer yet (the server's first data load, before it is "current"): the recipes a
+     * legacy mod read from the manager's map ({@code Round6Compat.recipes}) or decoded from JSON ({@code Round6Compat.recipeFromJson}). Weak, by identity.
+     */
+    private static final java.util.Map<Object, net.minecraft.resources.ResourceLocation> KNOWN_IDS = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    /** Remembers the id a recipe was handed out or decoded under (see {@link #getId}). */
+    public static void rememberId(Object recipe, net.minecraft.resources.ResourceLocation id) {
+        if (recipe != null && id != null) KNOWN_IDS.put(recipe, id);
+    }
+
+    /**
+     * {@code Recipe.getId()}: recipes do not know their id in 1.21.1; it is found through the server's recipe manager, else an id the layer saw the
+     * recipe under ({@link #rememberId}), else null.
+     */
     public static net.minecraft.resources.ResourceLocation getId(net.minecraft.world.item.crafting.Recipe<?> recipe) {
         // a recipe class that declares its own getId() (1.20.1 recipes carried their id) answers it
         if (!IN_OWN_ID.get()) {
@@ -161,6 +175,9 @@ public final class RecipeCompat {
         if (server != null) {
             for (net.minecraft.world.item.crafting.RecipeHolder<?> h : server.getRecipeManager().getRecipes()) if (h.value() == recipe) return h.id();
         }
+        // a recipe the layer handed out or decoded under an id while the server was not current yet (a legacy mod rebuilding the manager's map: KubeJS)
+        net.minecraft.resources.ResourceLocation known = KNOWN_IDS.get(recipe);
+        if (known != null) return known;
         // a recipe that asks for its own id while its serializer still builds it (Mana and Artifice's pattern registers itself under it): the one being parsed
         net.minecraft.resources.ResourceLocation parsing = PARSING_ID.get();
         if (parsing != null) return parsing;

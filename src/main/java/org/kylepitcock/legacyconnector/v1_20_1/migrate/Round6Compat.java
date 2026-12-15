@@ -141,6 +141,14 @@ public final class Round6Compat {
         for (Object byId : map.values()) {
             for (Object e : ((java.util.Map<ResourceLocation, net.minecraft.world.item.crafting.Recipe<?>>) byId).entrySet()) {
                 java.util.Map.Entry<ResourceLocation, net.minecraft.world.item.crafting.Recipe<?>> entry = (java.util.Map.Entry) e;
+                if (entry.getKey() == null || entry.getValue() == null) {
+                    // a recipe a mod put in without an id (its getId() found none): 1.21.1 cannot hold it; counted, the others still load
+                    Object r = entry.getValue();
+                    org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.DROPPED_RECIPE,
+                            org.kylepitcock.legacyconnector.core.problems.LegacyProblems.OTHER, "recipe without id: " + (r == null ? "null" : r.getClass().getName()),
+                            "a mod put a recipe into the recipe manager's map without an id; left out");
+                    continue;
+                }
                 holders.add(new net.minecraft.world.item.crafting.RecipeHolder(entry.getKey(), entry.getValue()));
             }
         }
@@ -157,7 +165,11 @@ public final class Round6Compat {
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         net.minecraft.core.HolderLookup.Provider registries = server != null ? server.registryAccess() : MigrateContext.provider();
         var ops = net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, registries);
-        return net.minecraft.world.item.crafting.Recipe.CODEC.parse(ops, RecipeSerializerCompat.legacyResult(json)).getOrThrow(msg -> new com.google.gson.JsonParseException(id + ": " + msg));
+        net.minecraft.world.item.crafting.Recipe<?> recipe = net.minecraft.world.item.crafting.Recipe.CODEC.parse(ops, RecipeSerializerCompat.legacyResult(json))
+                .getOrThrow(msg -> new com.google.gson.JsonParseException(id + ": " + msg));
+        // the recipe answers getId() with this id while the data load runs (a mod collecting recipes by id: KubeJS)
+        RecipeCompat.rememberId(recipe, id);
+        return recipe;
     }
 
     /** Argument producer for the cauldron constructors: 1.20.1 passed the plain item map, 1.21.1 a named interaction map. */
