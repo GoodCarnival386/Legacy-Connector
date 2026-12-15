@@ -60,6 +60,7 @@
     "ActiveProfilerGame1122Mixin",
     "AnvilMenuGame1122Mixin",
     "GameDataRegisterGuardMixin",
+    "LiquidBlockDeferredFluidMixin",
     "RegisterEventSideBySideMixin",
     "EntityAttributeCreationSideBySideMixin",
     "BedBlockGame1122Mixin",

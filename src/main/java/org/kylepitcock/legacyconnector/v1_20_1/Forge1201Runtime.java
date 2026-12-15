@@ -51,9 +51,12 @@ public final class Forge1201Runtime {
         modBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.registries.RegisterEvent e) -> org.kylepitcock.legacyconnector.v1_20_1.migrate.PotPatterns1201.fix());
         // Forge 1.18.2's RegistryEvent.Register<T> for jars hosted through forward stage B (before the deferred entries and holders of the same registry)
         org.kylepitcock.legacyconnector.v1_18_2.Registry1182.install(modBus, modIds);
-        // stairs whose base block was a supplier (Forge's private stateSupplier, set by reflection): written once the block registry had its event
+        // stairs whose base block (Forge's private stateSupplier, set by reflection) and liquid blocks whose fluid was a supplier: written once it answers
         modBus.addListener((net.neoforged.neoforge.registries.RegisterEvent e) -> {
-            if (!e.getRegistryKey().equals(net.minecraft.core.registries.Registries.BLOCK)) org.kylepitcock.legacyconnector.v1_20_1.migrate.StairBases1201.resolvePending();
+            if (!e.getRegistryKey().equals(net.minecraft.core.registries.Registries.BLOCK)) {
+                org.kylepitcock.legacyconnector.v1_20_1.migrate.StairBases1201.resolvePending();
+                org.kylepitcock.legacyconnector.v1_20_1.migrate.LiquidBlocks1201.resolvePending();
+            }
         });
         modBus.addListener((net.neoforged.neoforge.registries.RegisterEvent e) -> legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistryWrapper.flushDeferred(e));
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantments::onNewRegistry);

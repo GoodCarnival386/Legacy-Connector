@@ -21,6 +21,9 @@ import net.neoforged.neoforge.registries.RegisterEvent;
  * data driven ones) get no event, as on Forge.
  */
 public final class Registry1182 {
+    /** Forge 40's {@code forge:world_types} (entry class {@code ForgeWorldPreset}). */
+    static final ResourceKey<Registry<Object>> WORLD_TYPES =
+            ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("forge", "world_types"));
     private static final Map<ResourceKey<?>, Class<?>> TYPES = new HashMap<>();
 
     static {
@@ -51,6 +54,12 @@ public final class Registry1182 {
         TYPES.put(Registries.TREE_DECORATOR_TYPE, net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType.class);
         TYPES.put(Registries.PAINTING_VARIANT, net.minecraft.world.entity.decoration.PaintingVariant.class);
         TYPES.put(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, org.kylepitcock.legacyconnector.v1_18_2.loot.GlobalLootModifierSerializer1182.class);
+        // Forge 40's world type registry: no registry in 1.21.1, only the last legacy event (afterRegisterEvents)
+        // 1.18.2's structure features are structure types of 1.21.1 (ForgeRegistries.STRUCTURE_FEATURES, Structures1182)
+        TYPES.put(Registries.STRUCTURE_TYPE, org.kylepitcock.legacyconnector.v1_18_2.world.structure.StructureFeature1182.class);
+        // biomes: data in 1.21.1, no RegisterEvent; their legacy event goes out at the end, into the 1.19.2 built-in registry stand-in (data pack files)
+        TYPES.put(Registries.BIOME, net.minecraft.world.level.biome.Biome.class);
+        TYPES.put(WORLD_TYPES, org.kylepitcock.legacyconnector.v1_18_2.world.ForgeWorldPreset1182.class);
         TYPES.put(legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistries.Keys.ENCHANTMENTS,
                 org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantment.class);
     }
@@ -59,6 +68,7 @@ public final class Registry1182 {
 
     /** Hooks the event into the layer's mod bus; {@code modIds} are the hosted Forge mods (1.18.2 jars among them). */
     public static void install(IEventBus layerBus, Collection<String> modIds) {
+        installedModIds = List.copyOf(modIds);
         layerBus.addListener((RegisterEvent e) -> post(e, modIds));
         // Forge 40 fluid attributes become fluid types, registered after the fluids
         layerBus.addListener(org.kylepitcock.legacyconnector.v1_18_2.fluids.Fluids1182::register);
@@ -89,27 +99,24 @@ public final class Registry1182 {
     }
 
     /**
-     * Registries NeoForge fires before blocks whose 1.18.2 event comes after the block event, in Forge 40's order (blocks, items, then the rest by name).
-     * 1.18.2 code cannot rely on these entries at block construction, since Forge 40 had none then. Only the legacy event moves: deferred registers and
-     * native mods keep NeoForge's order, and the registries stay open until every event has been posted. Fluids are not among them: NeoForge's
-     * {@code LiquidBlock} takes the fluid itself, so mods whose fluid blocks take a supplier (Create's Registrate, Cyclops Core) need their fluids
-     * registered first; see {@link #LATE_FLUIDS} for the other kind.
+     * Registries NeoForge fires before blocks whose 1.18.2 event comes after the block event, in Forge 40's order (blocks, items, then the rest by name;
+     * the held ones are released right after the block event, before items, which build buckets of the fluids). 1.18.2 code cannot rely on these
+     * entries at block construction, since Forge 40 had none then, and libraries take the block event as the first one (Cyclops Core refuses entries
+     * after "its registration event"). A liquid block built on a fluid supplier gets its fluid once that answers ({@code LiquidBlocks1201}).
+     * Only the legacy event moves: deferred registers and native mods keep NeoForge's order, and the registries stay open until every event has been posted.
      */
     static final List<ResourceKey<? extends Registry<?>>> AFTER_BLOCKS_IN_FORGE_40 =
-            List.of(Registries.ATTRIBUTE, Registries.MOB_EFFECT, Registries.SOUND_EVENT);
+            List.of(Registries.ATTRIBUTE, Registries.FLUID, Registries.MOB_EFFECT, Registries.SOUND_EVENT);
 
     private static final List<ResourceKey<? extends Registry<?>>> HELD = new ArrayList<>();
-    /**
-     * Mods whose fluid event registered nothing. A 1.18.2 mod may build its fluids at the block event and register them at the fluid event, which
-     * Forge 40 fired later (Phosphophyllite's annotation registry); these mods get the fluid event once more after the block event. A mod that
-     * registered fluids at the first event is not asked again, so no handler builds its fluids twice.
-     */
-    private static final List<String> LATE_FLUIDS = new ArrayList<>();
     private static boolean blocksPosted;
 
     private static void post(RegisterEvent e, Collection<String> modIds) {
-        // stairs whose base block was a supplier (Forge's stateSupplier): the blocks exist once the block registry had its event
-        if (!e.getRegistryKey().equals(Registries.BLOCK)) org.kylepitcock.legacyconnector.v1_20_1.migrate.StairBases1201.resolvePending();
+        // stairs whose base block and liquid blocks whose fluid was a supplier: written once what they wait for is registered
+        if (!e.getRegistryKey().equals(Registries.BLOCK)) {
+            org.kylepitcock.legacyconnector.v1_20_1.migrate.StairBases1201.resolvePending();
+            org.kylepitcock.legacyconnector.v1_20_1.migrate.LiquidBlocks1201.resolvePending();
+        }
         ResourceKey<? extends Registry<?>> key = e.getRegistryKey();
         if (typeOf(key) == null) return;
         List<ResourceKey<? extends Registry<?>>> release = null;
@@ -119,44 +126,82 @@ public final class Registry1182 {
                 return;
             }
         }
-        if (key.equals(Registries.FLUID) && !blocksPosted) {
-            postFluidsNoting(modIds);
-        } else {
-            postLegacy(key, modIds);
-        }
-        List<String> lateFluids = null;
+        postLegacy(key, modIds);
         synchronized (HELD) {
             if (key.equals(Registries.BLOCK) && !blocksPosted) {
                 blocksPosted = true;
                 release = new ArrayList<>(HELD);
                 HELD.clear();
-                lateFluids = new ArrayList<>(LATE_FLUIDS);
-                LATE_FLUIDS.clear();
             }
         }
         if (release == null) return;
-        if (!lateFluids.isEmpty()) {
-            int before = net.minecraft.core.registries.BuiltInRegistries.FLUID.size();
-            postLegacy(Registries.FLUID, lateFluids);
-            int added = net.minecraft.core.registries.BuiltInRegistries.FLUID.size() - before;
-            if (added > 0) org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.18.2")
-                    .info("1.18.2 fluids built at the block event: {} registered at the fluid event posted after it (Forge 40's order)", added);
-        }
         release.sort(Comparator.comparingInt(AFTER_BLOCKS_IN_FORGE_40::indexOf));
         for (ResourceKey<? extends Registry<?>> held : release) postLegacy(held, modIds);
     }
 
-    /** The fluid event in NeoForge's place, mod by mod, noting the mods that registered no fluid ({@link #LATE_FLUIDS}). */
-    private static void postFluidsNoting(Collection<String> modIds) {
-        List<String> late = new ArrayList<>();
-        for (String id : modIds) {
-            int before = net.minecraft.core.registries.BuiltInRegistries.FLUID.size();
-            postLegacy(Registries.FLUID, List.of(id));
-            if (net.minecraft.core.registries.BuiltInRegistries.FLUID.size() == before) late.add(id);
-        }
+    private static volatile List<String> installedModIds;
+    private static boolean worldTypesPosted;
+
+    /**
+     * After NeoForge's last registry event (registries still open): the {@code RegistryEvent.Register<ForgeWorldPreset>} Forge 40 posted last, which
+     * libraries take as "every registry had its event". The registry behind it is the layer's own and empty; world types registered there are reported.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void afterRegisterEvents() {
+        List<String> modIds = installedModIds;
+        if (modIds == null) return;
         synchronized (HELD) {
-            LATE_FLUIDS.addAll(late);
+            if (worldTypesPosted) return;
+            worldTypesPosted = true;
         }
+        postBiomes(modIds);
+        ResourceKey key = WORLD_TYPES;
+        net.minecraft.core.MappedRegistry<Object> own = new net.minecraft.core.MappedRegistry<>(key, com.mojang.serialization.Lifecycle.stable());
+        ForgeRegistryWrapper registry = new ForgeRegistryWrapper(own);
+        Buses1182.postEach(modIds, () -> new RegistryEvent.Register(key.location(), org.kylepitcock.legacyconnector.v1_18_2.world.ForgeWorldPreset1182.class, registry),
+                "RegistryEvent.Register<ForgeWorldPreset>");
+        if (own.size() == 0) return;
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.18.2")
+                .warn("1.18.2 world types registered: {}; world presets are data pack entries in 1.21.1, these are not offered", own.keySet());
+        // the losses report, per mod
+        for (Object id : own.keySet()) {
+            net.minecraft.resources.ResourceLocation rl = (net.minecraft.resources.ResourceLocation) id;
+            org.kylepitcock.legacyconnector.core.degraded.Degraded.note(org.kylepitcock.legacyconnector.core.degraded.Degraded.Category.LEGACY_CALL,
+                    rl.getNamespace(), "world_type " + rl,
+                    "world type " + rl + " (Forge 40 world type registry): world presets are data pack entries in 1.21.1, it is not offered in world creation");
+        }
+    }
+
+    /** Forge 40's {@code RegistryEvent.Register<Biome>}: the biomes become data pack files through the 1.19.2 built-in registry stand-in. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void postBiomes(Collection<String> modIds) {
+        Registry standIn = org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.registry("BIOME");
+        ForgeRegistryWrapper registry = new ForgeRegistryWrapper(standIn);
+        int before = standIn.size();
+        Buses1182.postEach(modIds, () -> new RegistryEvent.Register(Registries.BIOME.location(), net.minecraft.world.level.biome.Biome.class, registry),
+                "RegistryEvent.Register<Biome>");
+        int added = standIn.size() - before;
+        if (added > 0) org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.18.2").info("1.18.2 biomes registered at their registry event: {} (written as data)", added);
+    }
+
+    private static final java.util.Set<String> UNTYPED_NOTED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * A 1.18.2 mod asked for the entry class of a registry the layer has no 1.18.2 event for ({@code getRegistrySuperType()}): what it keys by that
+     * class (a library filing entries per registry, Cyclops Core) may never be registered, so it goes into the losses report, once per mod and registry.
+     */
+    public static void untyped(ResourceKey<?> key) {
+        String mod;
+        try {
+            mod = net.neoforged.fml.ModLoadingContext.get().getActiveNamespace();
+        } catch (RuntimeException | LinkageError e) {
+            mod = "?";
+        }
+        if (mod == null || "minecraft".equals(mod) || !UNTYPED_NOTED.add(mod + " " + key.location())) return;
+        String registry = key.location().toString();
+        org.kylepitcock.legacyconnector.core.degraded.Degraded.note(org.kylepitcock.legacyconnector.core.degraded.Degraded.Category.LEGACY_CALL, mod,
+                "untyped registry " + registry, "registry " + registry + " has no 1.18.2 registry event in the layer: entries the mod files for it"
+                        + " by its entry class (getRegistrySuperType answered Object) may never be registered");
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

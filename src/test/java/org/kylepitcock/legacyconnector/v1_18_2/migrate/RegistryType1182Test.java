@@ -24,4 +24,14 @@ class RegistryType1182Test {
     void anObjectOfNoRegistryAnswersItsOwnClass() {
         assertEquals(String.class, RegistryNames1182.registryTypeOf(String.class));
     }
+
+    @Test
+    void worldgenRegistriesAndForgeWorldTypesAreTyped() {
+        // Cyclops Core files entries by getRegistrySuperType(): biomes, structure features and Forge 40's world types each answer their own class
+        assertEquals(net.minecraft.world.level.biome.Biome.class, org.kylepitcock.legacyconnector.v1_18_2.Registry1182.typeOf(net.minecraft.core.registries.Registries.BIOME));
+        assertEquals(org.kylepitcock.legacyconnector.v1_18_2.world.structure.StructureFeature1182.class,
+                org.kylepitcock.legacyconnector.v1_18_2.Registry1182.typeOf(net.minecraft.core.registries.Registries.STRUCTURE_TYPE));
+        assertEquals(org.kylepitcock.legacyconnector.v1_18_2.world.ForgeWorldPreset1182.class, org.kylepitcock.legacyconnector.v1_18_2.Registry1182.typeOf(
+                net.minecraft.resources.ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("forge", "world_types"))));
+    }
 }
