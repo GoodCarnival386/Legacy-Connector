@@ -24,13 +24,17 @@ public final class RegionBiomes1201 {
         BiomeManager manager = level.getBiomeManager();
         if (!(level instanceof WorldGenRegion region)) return manager;
         return manager.withDifferentSource((x, y, z) -> {
-            // a chunk the region holds can still be refused (held at an earlier status than the read wants): the biome source answers then too
-            if (region.hasChunk(QuartPos.toSection(x), QuartPos.toSection(z))) {
+            // a chunk the region holds at the biomes status or later answers itself; one held earlier (getChunk would refuse it with a crash report, not
+            // something to build per read) or outside the region comes from the biome source
+            int cx = QuartPos.toSection(x), cz = QuartPos.toSection(z);
+            if (region.hasChunk(cx, cz)) {
+                net.minecraft.world.level.chunk.ChunkAccess chunk;
                 try {
-                    return region.getNoiseBiome(x, y, z);
-                } catch (IllegalStateException refused) {
-                    // falls through to the biome source
+                    chunk = region.getChunk(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.EMPTY, false);
+                } catch (RuntimeException refused) {
+                    chunk = null;
                 }
+                if (chunk != null && chunk.getPersistedStatus().isOrAfter(net.minecraft.world.level.chunk.status.ChunkStatus.BIOMES)) return chunk.getNoiseBiome(x, y, z);
             }
             ServerChunkCache chunks = region.getLevel().getChunkSource();
             return chunks.getGenerator().getBiomeSource().getNoiseBiome(x, y, z, chunks.randomState().sampler());
