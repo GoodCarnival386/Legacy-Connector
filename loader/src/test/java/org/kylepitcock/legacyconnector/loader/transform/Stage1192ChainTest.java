@@ -136,8 +136,9 @@ class Stage1192ChainTest {
 
     /** ATM7 run 91: Repurposed Structures' own registry extends 1.18.2's abstract WritableRegistry and implements all of it. */
     @Test
-    void aClassExtendingWritableRegistryBecomesAMappedRegistryWithoutItsOwnStorageMethods() {
-        String old = "net/minecraft/core/WritableRegistry", now = "net/minecraft/core/MappedRegistry";
+    void aClassExtendingRegistryBecomesAMappedRegistryWithoutItsOwnStorageMethods() {
+        // WritableRegistry has its own successor (LegacyWritableRegistry1192, which keeps a mod's 1.19.2 register override); the abstract Registry has this one
+        String old = "net/minecraft/core/Registry", now = "net/minecraft/core/MappedRegistry";
         assertEquals(now, StageInterfaces.successors("1.19.2").get(old));
         ClassNode node = new ClassNode();
         node.version = Opcodes.V17;
