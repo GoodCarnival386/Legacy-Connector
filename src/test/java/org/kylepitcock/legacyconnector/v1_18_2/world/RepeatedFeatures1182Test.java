@@ -54,4 +54,16 @@ class RepeatedFeatures1182Test {
         assertSame(c, ores.get(2));
         assertEquals(1, g.getFeatures(GenerationStep.Decoration.VEGETAL_DECORATION).size(), "the same feature in another step stays");
     }
+
+    /** ATM7 run 98: a repeated legacy feature whose configured feature holder has no value; naming it for the log must not throw. */
+    @Test
+    void aRepeatWithoutAConfiguredFeatureIsDroppedToo() {
+        BiomeGenerationSettingsBuilder g = new BiomeGenerationSettingsBuilder(BiomeGenerationSettings.EMPTY);
+        Holder<PlacedFeature> empty = Holder.direct(new PlacedFeature(Holder.direct(null), List.of()));
+        g.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, empty);
+        g.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, placed(5));
+        g.addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, empty);
+        assertEquals(1, Biomes1182.dropRepeatedFeatures(ResourceLocation.withDefaultNamespace("test"), g));
+        assertEquals(2, g.getFeatures(GenerationStep.Decoration.UNDERGROUND_ORES).size());
+    }
 }

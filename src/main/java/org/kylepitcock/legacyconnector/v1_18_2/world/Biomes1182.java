@@ -109,12 +109,27 @@ public final class Biomes1182 {
                 }
                 it.remove();
                 dropped++;
-                String name = feature.unwrapKey().map(k -> k.location().toString()).orElseGet(() -> String.valueOf(((PlacedFeature) value).feature().value().feature()));
+                String name = featureName(feature, (PlacedFeature) value);
                 if (WARNED.add("repeat:" + name))
                     LOG.warn("1.18.2 biome loading: {} lists feature {} twice in step {}; the repeat was dropped", biome, name, step);
             }
         }
         return dropped;
+    }
+
+    /** A placed feature's registry name, else its configured feature's key or feature type, for the log; never throws (a legacy holder may be unbound). */
+    private static String featureName(Holder<PlacedFeature> feature, PlacedFeature value) {
+        try {
+            var key = feature.unwrapKey();
+            if (key.isPresent()) return key.get().location().toString();
+            var configured = value.feature();
+            var ck = configured.unwrapKey();
+            if (ck.isPresent()) return ck.get().location().toString();
+            var cf = configured.value();
+            return cf == null ? "a placed feature without a configured feature" : String.valueOf(net.minecraft.core.registries.BuiltInRegistries.FEATURE.getKey(cf.feature()));
+        } catch (RuntimeException e) {
+            return "a direct placed feature";
+        }
     }
 
     /** Registers the modifier's codec and puts one instance of it into the generated data pack. */
