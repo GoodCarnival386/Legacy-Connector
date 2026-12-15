@@ -33,10 +33,15 @@ public final class ServerResources1165 {
         return resources != null ? resources.getAdvancements() : server().getAdvancements();
     }
 
-    /** The running server's resource manager (null while the first data packs load, before there is a server). */
+    /**
+     * The running server's resources as 1.16's reloadable manager: a mod may cast it and register a data loader on it, which then joins every later
+     * data reload ({@link LateReloadListeners1165}).
+     */
     public ResourceManager getResourceManager() {
-        MinecraftServer s = server();
-        return s != null ? s.getResourceManager() : null;
+        return new LateReloadListeners1165(() -> {
+            MinecraftServer s = server();
+            return s != null ? s.getResourceManager() : null;
+        });
     }
 
     public void close() {
