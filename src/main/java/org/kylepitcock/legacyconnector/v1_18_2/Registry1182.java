@@ -60,7 +60,10 @@ public final class Registry1182 {
         // biomes: data in 1.21.1, no RegisterEvent; their legacy event goes out at the end, into the 1.19.2 built-in registry stand-in (data pack files)
         TYPES.put(Registries.BIOME, net.minecraft.world.level.biome.Biome.class);
         TYPES.put(WORLD_TYPES, org.kylepitcock.legacyconnector.v1_18_2.world.ForgeWorldPreset1182.class);
-        TYPES.put(legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistries.Keys.ENCHANTMENTS,
+        // Keep this key independent of ForgeRegistries.Keys: initializing that nested class reaches
+        // LegacyEnchantments.REGISTRY and creates its RegistryBuilder during this late registry
+        // event, after NeoForge's NewRegistryEvent has already fired.
+        TYPES.put(ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "legacy_enchantment")),
                 org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantment.class);
     }
 

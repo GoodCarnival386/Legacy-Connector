@@ -225,6 +225,7 @@ public final class LegacyConnector {
         modBus.addListener(EventPriority.LOWEST, LegacyLifecycle::onRegister);
         modBus.addListener(LegacyLifecycle::onCommonSetup);
         modBus.addListener(LegacyLifecycle::onLoadComplete);
+        modBus.addListener(LegacyLifecycle::onInterModEnqueue);
         modBus.addListener(GeneratedPack::onAddPackFinders);
         modBus.addListener(org.kylepitcock.legacyconnector.core.pack.GameResourcesFolderPack::onAddPackFinders);
         modBus.addListener(org.kylepitcock.legacyconnector.v1_7_10.LegacyModPacks::onAddPackFinders);

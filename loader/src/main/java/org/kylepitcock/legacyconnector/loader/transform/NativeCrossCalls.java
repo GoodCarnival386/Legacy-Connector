@@ -5,12 +5,10 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -42,16 +40,58 @@ import org.slf4j.LoggerFactory;
  *
  * <p>Limits: an API whose names changed between the releases is not matched (the call still fails, now at link time with the member named); a
  * subclass of a rewritten native class gets no bridges of its own; values typed {@code Object} or as a collection are passed unconverted.
- * Jar-in-Jar libraries of native mods are not scanned.
+ * Jar-in-Jar jars of native mods are scanned too (a mod shipped as a thin jar around its real one), two levels deep.
  */
 public final class NativeCrossCalls {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/NativeCrossCalls");
     private static final String CACHE = "native-cross-calls.txt";
 
-    private record State(CrossVersionFit.Result fit, ShimIndex shim, BiFunction<LegacyVersion, String, String> linkDesc, Map<String, Path> targets) {}
+    /** A jar of native classes: a file of the mods folder, or a Jar-in-Jar jar inside one ({@code nested}: entry paths, outermost first). */
+    record Unit(Path file, List<String> nested) {
+        String key() {
+            try {
+                return file.toAbsolutePath() + "|" + Files.size(file) + "|" + Files.getLastModifiedTime(file).toMillis() + (nested.isEmpty() ? "" : "!" + String.join("!", nested));
+            } catch (IOException e) {
+                return null;
+            }
+        }
+
+        String label() {
+            return nested.isEmpty() ? file.getFileName().toString() : file.getFileName() + "!" + nested.get(nested.size() - 1);
+        }
+
+        /** Every entry of the unit (name and bytes), in jar order. */
+        void each(java.util.function.BiConsumer<String, byte[]> visit) throws IOException {
+            if (nested.isEmpty()) {
+                try (ZipFile zip = new ZipFile(file.toFile())) {
+                    var en = zip.entries();
+                    while (en.hasMoreElements()) {
+                        ZipEntry e = en.nextElement();
+                        if (e.isDirectory()) continue;
+                        try (InputStream in = zip.getInputStream(e)) {
+                            visit.accept(e.getName(), in.readAllBytes());
+                        }
+                    }
+                }
+                return;
+            }
+            byte[] bytes;
+            try (ZipFile zip = new ZipFile(file.toFile())) {
+                ZipEntry e = zip.getEntry(nested.get(0));
+                if (e == null) return;
+                try (InputStream in = zip.getInputStream(e)) {
+                    bytes = in.readAllBytes();
+                }
+            }
+            for (int i = 1; i < nested.size() && bytes != null; i++) bytes = entry(bytes, nested.get(i));
+            if (bytes != null) entries(bytes, visit);
+        }
+    }
+
+    private record State(CrossVersionFit.Result fit, ShimIndex shim, BiFunction<LegacyVersion, String, String> linkDesc, Map<String, Unit> targets) {}
 
     private static volatile State state;
-    private static final Map<Path, Map<String, ClassInfo>> PEERS = new ConcurrentHashMap<>();
+    private static final Map<Unit, Map<String, ClassInfo>> PEERS = new ConcurrentHashMap<>();
     private static final AtomicInteger REWRITTEN = new AtomicInteger();
 
     private NativeCrossCalls() {}
@@ -63,48 +103,104 @@ public final class NativeCrossCalls {
      */
     public static void prepare(List<LegacyJar> hosted, List<Path> candidates, ShimIndex shim, BiFunction<LegacyVersion, String, String> linkDesc, Path cacheDir) {
         state = null;
-        List<Path> natives = new ArrayList<>();
-        Set<String> nativePackages = new HashSet<>();
+        called = Set.of();
+        List<Unit> natives = new ArrayList<>();
+        Set<String> nativePackages = ConcurrentHashMap.newKeySet();
         for (Path p : candidates) {
             try (ZipFile zip = new ZipFile(p.toFile())) {
-                if (zip.getEntry("META-INF/neoforge.mods.toml") == null) continue;
+                // a native mod, or a thin native jar that only carries its real one as Jar-in-Jar (no metadata of its own); a legacy jar has
+                // Forge's mods.toml or mcmod.info instead
+                boolean thin = zip.getEntry("META-INF/jarjar/metadata.json") != null && zip.getEntry("META-INF/mods.toml") == null
+                        && zip.getEntry("mcmod.info") == null;
+                if (zip.getEntry("META-INF/neoforge.mods.toml") == null && !thin) continue;
                 if (zip.getEntry("org/kylepitcock/legacyconnector/LegacyConnector.class") != null) continue; // the layer's own runtime
-                natives.add(p);
-                var en = zip.entries();
-                while (en.hasMoreElements()) {
-                    String n = en.nextElement().getName();
-                    int slash = n.lastIndexOf('/');
-                    if (n.endsWith(".class") && slash > 0 && !n.startsWith("META-INF/")) nativePackages.add(n.substring(0, slash));
-                }
             } catch (IOException | RuntimeException e) {
-                // not a readable jar: FML reports it
+                continue; // not a readable jar: FML reports it
             }
+            collect(new Unit(p, List.of()), natives, nativePackages);
         }
         if (natives.isEmpty()) return;
-        CrossVersionFit.Result fit = CrossVersionFit.forNative(hosted, nativePackages);
+        ClassLoader game = NativeCrossCalls.class.getClassLoader();
+        // a class the game's own class path holds (a library a legacy jar bundles a copy of, such as JNA) is that library's, not the hosted jar's
+        CrossVersionFit.Result fit = CrossVersionFit.forNative(hosted, nativePackages, c -> game != null && game.getResource(c + ".class") != null);
         if (fit.owners().isEmpty()) return;
         String fingerprint = Integer.toHexString(new TreeMap<>(fit.owners()).hashCode());
         Path cacheFile = cacheDir == null ? null : cacheDir.resolve(CACHE);
         Map<String, List<String>> cached = readCache(cacheFile, fingerprint);
         Map<String, List<String>> found = new ConcurrentHashMap<>();
-        natives.parallelStream().forEach(jar -> {
-            String key = cacheKey(jar);
+        natives.parallelStream().forEach(u -> {
+            String key = u.key();
             List<String> hit = key == null ? null : cached.get(key);
-            found.put(key == null ? jar.toString() : key, hit != null ? hit : scan(jar, fit.owners().keySet()));
+            found.put(key == null ? u.toString() : key, hit != null ? hit : scan(u, fit.owners().keySet()));
         });
         writeCache(cacheFile, fingerprint, found);
-        Map<String, Path> targets = new HashMap<>();
+        Map<String, Unit> targets = new HashMap<>();
         Map<String, Integer> perJar = new TreeMap<>();
-        for (Path jar : natives) {
-            String key = cacheKey(jar);
-            List<String> classes = found.getOrDefault(key == null ? jar.toString() : key, List.of());
-            for (String c : classes) targets.put(c.replace('/', '.'), jar);
-            if (!classes.isEmpty()) perJar.put(jar.getFileName().toString(), classes.size());
+        Set<String> named = new HashSet<>();
+        for (Unit u : natives) {
+            String key = u.key();
+            List<String> classes = new ArrayList<>();
+            for (String c : found.getOrDefault(key == null ? u.toString() : key, List.of())) {
+                if (c.startsWith("@")) named.add(c.substring(1));
+                else classes.add(c);
+            }
+            for (String c : classes) targets.put(c.replace('/', '.'), u);
+            if (!classes.isEmpty()) perJar.put(u.label(), classes.size());
         }
         if (targets.isEmpty()) return;
+        // the hosted mods these classes call: their postInit waits for the native mods' common setup (the runtime's LegacyLifecycle)
+        Set<String> calledMods = new java.util.TreeSet<>();
+        for (String c : named) {
+            LegacyJar j = fit.classes().jarOf(c);
+            if (j != null) for (var m : j.mods) if (m.legacyId != null) calledMods.add(m.legacyId.toLowerCase(java.util.Locale.ROOT));
+        }
+        called = Set.copyOf(calledMods);
         state = new State(fit, shim, linkDesc, Collections.unmodifiableMap(targets));
         LOG.info("Legacy Connector: {} classes of native mods call classes of hosted legacy jars; their game objects are converted at those calls: {}",
                 targets.size(), perJar);
+        if (!called.isEmpty()) LOG.info("Legacy Connector: native mods call {}; their postInit runs after the native mods' common setup", called);
+    }
+
+    private static volatile Set<String> called = Set.of();
+
+    /** The legacy ids (lower case) of the hosted mods whose classes native mods call; empty when none (or before {@link #prepare}). */
+    public static Set<String> calledMods() {
+        return called;
+    }
+
+    /** Adds {@code u} and the Jar-in-Jar jars inside it (two levels) to {@code out}, and the packages their classes are in to {@code packages}. */
+    private static void collect(Unit u, List<Unit> out, Set<String> packages) {
+        out.add(u);
+        List<String> inner = new ArrayList<>();
+        try {
+            u.each((n, b) -> {
+                int slash = n.lastIndexOf('/');
+                if (n.endsWith(".class") && slash > 0 && !n.startsWith("META-INF/")) packages.add(n.substring(0, slash));
+                else if (n.startsWith("META-INF/jarjar/") && n.endsWith(".jar")) inner.add(n);
+            });
+        } catch (IOException | RuntimeException e) {
+            LOG.debug("Legacy Connector: could not read {}: {}", u.label(), e.toString());
+        }
+        if (u.nested().size() >= 2) return;
+        for (String n : inner) {
+            List<String> path = new ArrayList<>(u.nested());
+            path.add(n);
+            collect(new Unit(u.file(), List.copyOf(path)), out, packages);
+        }
+    }
+
+    /** The bytes of one entry of a jar held in memory, or null. */
+    private static byte[] entry(byte[] jar, String name) throws IOException {
+        try (var in = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(jar))) {
+            for (ZipEntry e; (e = in.getNextEntry()) != null; ) if (e.getName().equals(name)) return in.readAllBytes();
+        }
+        return null;
+    }
+
+    private static void entries(byte[] jar, java.util.function.BiConsumer<String, byte[]> visit) throws IOException {
+        try (var in = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(jar))) {
+            for (ZipEntry e; (e = in.getNextEntry()) != null; ) if (!e.isDirectory()) visit.accept(e.getName(), in.readAllBytes());
+        }
     }
 
     /** The binary names ({@code a.b.C}) of the native classes to rewrite; empty when none (or before {@link #prepare}). */
@@ -117,9 +213,9 @@ public final class NativeCrossCalls {
     public static boolean rewrite(ClassNode node) {
         State s = state;
         if (s == null) return false;
-        Path jar = s.targets().get(node.name.replace('/', '.'));
-        if (jar == null) return false;
-        Hierarchy hierarchy = new Hierarchy(s.shim(), NativeCrossCalls.class.getClassLoader(), peers(jar), LegacyVersion.V1_20_1);
+        Unit unit = s.targets().get(node.name.replace('/', '.'));
+        if (unit == null) return false;
+        Hierarchy hierarchy = new Hierarchy(s.shim(), NativeCrossCalls.class.getClassLoader(), peers(unit), LegacyVersion.V1_20_1);
         hierarchy.addLocal(ClassInfo.of(node));
         CrossVersionCalls.Result r;
         try {
@@ -135,30 +231,33 @@ public final class NativeCrossCalls {
         return true;
     }
 
-    /** The internal names of {@code jar}'s classes whose constant pool names one of {@code hosted}. */
-    static List<String> scan(Path jar, Set<String> hosted) {
+    /**
+     * The internal names of the unit's classes whose constant pool names one of {@code hosted}, sorted, then the hosted classes they name, each
+     * prefixed with {@code @}.
+     */
+    static List<String> scan(Unit unit, Set<String> hosted) {
         List<String> out = new ArrayList<>();
-        try (ZipFile zip = new ZipFile(jar.toFile())) {
-            var en = zip.entries();
-            while (en.hasMoreElements()) {
-                ZipEntry e = en.nextElement();
-                String n = e.getName();
-                if (!n.endsWith(".class") || n.startsWith("META-INF/") || n.equals("module-info.class")) continue;
-                byte[] b;
-                try (InputStream in = zip.getInputStream(e)) {
-                    b = in.readAllBytes();
-                }
-                if (namesAny(b, hosted)) out.add(n.substring(0, n.length() - ".class".length()));
-            }
+        Set<String> named = new java.util.TreeSet<>();
+        try {
+            unit.each((n, b) -> {
+                if (!n.endsWith(".class") || n.startsWith("META-INF/") || n.endsWith("module-info.class")) return;
+                if (named(b, hosted, named)) out.add(n.substring(0, n.length() - ".class".length()));
+            });
         } catch (IOException | RuntimeException e) {
-            LOG.debug("Legacy Connector: could not scan {} for calls into hosted legacy classes: {}", jar, e.toString());
+            LOG.debug("Legacy Connector: could not scan {} for calls into hosted legacy classes: {}", unit.label(), e.toString());
         }
         Collections.sort(out);
+        for (String c : named) out.add("@" + c);
         return out;
     }
 
-    /** Whether the class file's constant pool has a class entry (or a descriptor) naming one of {@code hosted}. */
     static boolean namesAny(byte[] classFile, Set<String> hosted) {
+        return named(classFile, hosted, new HashSet<>());
+    }
+
+    /** Whether the class file's constant pool has a class entry (or a descriptor) naming one of {@code hosted}. */
+    static boolean named(byte[] classFile, Set<String> hosted, Set<String> out) {
+        boolean any = false;
         ClassReader r;
         try {
             r = new ClassReader(classFile);
@@ -178,66 +277,53 @@ public final class NativeCrossCalls {
                     if (l < 0) continue;
                     name = name.substring(l + 1, name.length() - 1);
                 }
-                if (hosted.contains(name)) return true;
+                if (hosted.contains(name)) {
+                    out.add(name);
+                    any = true;
+                }
             } else if (tag == 12) { // CONSTANT_NameAndType: a field or method typed with a hosted class
                 String desc = r.readUTF8(off + 2, buf);
-                if (desc != null && descNames(desc, hosted)) return true;
+                if (desc != null) any |= descNames(desc, hosted, out);
             }
         }
-        return false;
+        return any;
     }
 
-    private static boolean descNames(String desc, Set<String> hosted) {
+    private static boolean descNames(String desc, Set<String> hosted, Set<String> out) {
+        boolean any = false;
         for (int i = desc.indexOf('L'); i >= 0; i = desc.indexOf('L', i + 1)) {
             int end = desc.indexOf(';', i);
-            if (end < 0) return false;
-            if (hosted.contains(desc.substring(i + 1, end))) return true;
+            if (end < 0) return any;
+            String c = desc.substring(i + 1, end);
+            if (hosted.contains(c)) {
+                out.add(c);
+                any = true;
+            }
             i = end;
         }
-        return false;
+        return any;
     }
 
-    /** The native jar's classes as hierarchy peers, read on demand (only {@code get} and {@code containsKey} are asked). */
-    private static Map<String, ClassInfo> peers(Path jar) {
-        return PEERS.computeIfAbsent(jar, j -> new AbstractMap<>() {
-            private final Map<String, java.util.Optional<ClassInfo>> read = new ConcurrentHashMap<>();
-
-            @Override
-            public ClassInfo get(Object key) {
-                if (!(key instanceof String name)) return null;
-                return read.computeIfAbsent(name, n -> {
-                    try (ZipFile zip = new ZipFile(j.toFile())) {
-                        ZipEntry e = zip.getEntry(n + ".class");
-                        if (e == null) return java.util.Optional.empty();
+    /** The unit's classes (declarations only) as hierarchy peers, read once per unit that has a class to rewrite. */
+    private static Map<String, ClassInfo> peers(Unit unit) {
+        return PEERS.computeIfAbsent(unit, u -> {
+            Map<String, ClassInfo> out = new HashMap<>();
+            try {
+                u.each((n, b) -> {
+                    if (!n.endsWith(".class") || n.startsWith("META-INF/")) return;
+                    try {
                         ClassNode c = new ClassNode();
-                        try (InputStream in = zip.getInputStream(e)) {
-                            new ClassReader(in.readAllBytes()).accept(c, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-                        }
-                        return java.util.Optional.of(ClassInfo.of(c));
-                    } catch (IOException | RuntimeException ex) {
-                        return java.util.Optional.empty();
+                        new ClassReader(b).accept(c, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+                        out.put(c.name, ClassInfo.of(c));
+                    } catch (RuntimeException notAClass) {
+                        // skipped
                     }
-                }).orElse(null);
+                });
+            } catch (IOException | RuntimeException e) {
+                LOG.debug("Legacy Connector: could not read {}: {}", u.label(), e.toString());
             }
-
-            @Override
-            public boolean containsKey(Object key) {
-                return get(key) != null;
-            }
-
-            @Override
-            public Set<Entry<String, ClassInfo>> entrySet() {
-                throw new UnsupportedOperationException("native jar classes are read one at a time");
-            }
+            return out;
         });
-    }
-
-    private static String cacheKey(Path jar) {
-        try {
-            return jar.toAbsolutePath() + "|" + Files.size(jar) + "|" + Files.getLastModifiedTime(jar).toMillis();
-        } catch (IOException e) {
-            return null;
-        }
     }
 
     /** Cache file: a fingerprint line, then per jar {@code key\tclass,class,...}. */
