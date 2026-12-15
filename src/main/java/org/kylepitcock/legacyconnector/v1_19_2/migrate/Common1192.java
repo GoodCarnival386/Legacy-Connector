@@ -147,8 +147,24 @@ public final class Common1192 {
         return () -> (RegistryAccess.Frozen) BuiltinRegistries1192.access();
     }
 
-    /** {@code WritableRegistry.register(key, value, lifecycle)}: the lifecycle as registration info. */
+    private static final java.util.Set<ResourceKey<?>> LATE_ROOT_ENTRIES = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * {@code WritableRegistry.register(key, value, lifecycle)}: the lifecycle as registration info. 1.18.2 never froze the root registry, so a mod could
+     * add a registry of its own to it at any time (Repurposed Structures does when a class first loads at server start); 1.21.1 freezes it after loading
+     * and syncs it to clients. A late entry for the frozen root stays outside it: the mod gets a holder of its own object (logged once per key); a lookup of
+     * the key in the root does not find it. Any other frozen registry throws as before.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
     public static <T> Holder<T> register(WritableRegistry<T> registry, ResourceKey<T> key, T value, Lifecycle lifecycle) {
+        if ((Object) registry == net.minecraft.core.registries.BuiltInRegistries.REGISTRY && registry instanceof net.minecraft.core.MappedRegistry<T> mapped
+                && mapped.frozen) {
+            if (LATE_ROOT_ENTRIES.add(key)) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").warn("A legacy mod added registry {} to the root registry after it was frozen "
+                        + "(1.18.2 allowed that); the mod keeps its own registry, the root registry does not list it", key.location());
+            }
+            return Holder.direct(value);
+        }
         return registry.register(key, value, new RegistrationInfo(Optional.empty(), lifecycle));
     }
 
