@@ -111,6 +111,8 @@ class Stage1182ChainTest {
         Mc1201Tables t = Mc1201Tables.forSource("1.16.5");
         assertEquals("open", t.members.get("net/minecraft/server/packs/resources/Resource.getInputStream()Ljava/io/InputStream;"));
         assertEquals("sourcePackId", t.members.get("net/minecraft/server/packs/resources/Resource.getSourceName()Ljava/lang/String;"));
+        // 1.16/1.17 BlockStateParser.getTag() gave the id; 1.18 a TagKey (the stand-in has both)
+        assertEquals("getTagId", t.members.get("net/minecraft/commands/arguments/blocks/BlockStateParser.getTag()Lnet/minecraft/resources/ResourceLocation;"));
     }
 
     @Test
