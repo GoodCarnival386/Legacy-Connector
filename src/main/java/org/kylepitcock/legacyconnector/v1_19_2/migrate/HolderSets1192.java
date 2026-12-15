@@ -1,0 +1,37 @@
+package org.kylepitcock.legacyconnector.v1_19_2.migrate;
+
+import net.minecraft.core.HolderOwner;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+
+/**
+ * 1.19.2's {@code HolderSet.isValidInRegistry(Registry)} became {@code canSerializeIn(HolderOwner)} in 1.19.3. A mod's own holder set (Structure Gel's
+ * filter set) keeps the old method; the 1.21.1 one (a bridge, {@code mc-bridges.tsv}) calls it with the registry that owner belongs to.
+ */
+public final class HolderSets1192 {
+    private HolderSets1192() {}
+
+    /**
+     * The registry whose holders {@code owner} owns: a built-in registry, a 1.19.2 world generation stand-in, or one of the running world's registries;
+     * null when none is found (a holder set's check of 1.19.2 mostly answered without its registry).
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Registry<?> registryOf(HolderOwner<?> owner) {
+        if (owner == null) return null;
+        for (Registry<?> r : BuiltInRegistries.REGISTRY) {
+            if (r.holderOwner() == owner || (owner instanceof Registry<?> self && self == r)) return r;
+        }
+        try {
+            for (Registry<?> r : BuiltinRegistries1192.standIns().values()) if (r.holderOwner() == owner) return r;
+            net.minecraft.core.RegistryAccess world = BuiltinRegistries1192.worldAccess();
+            if (world != null) {
+                for (var e : (Iterable<net.minecraft.core.RegistryAccess.RegistryEntry<?>>) (Iterable) world.registries()::iterator) {
+                    if (e.value().holderOwner() == owner) return e.value();
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // no world registries yet
+        }
+        return null;
+    }
+}
