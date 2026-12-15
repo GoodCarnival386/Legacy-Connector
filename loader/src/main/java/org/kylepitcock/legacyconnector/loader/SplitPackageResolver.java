@@ -282,7 +282,7 @@ final class SplitPackageResolver {
 
         // Content-address everything so repeated launches reuse the same files.
         MessageDigest digest = sha256();
-        digest.update("services-v1,resources-v1".getBytes()); // format changes: stripped jars drop service providers that moved; the shared jar holds its packages' data files
+        digest.update("services-v1,resources-v1,richest-v1".getBytes()); // format changes: stripped jars drop service providers that moved; the shared jar holds its packages' data files; the richest copy wins
         for (Path jar : jars) {
             digest.update(jar.getFileName().toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
             if (contentHashed.contains(jar)) updateDigest(digest, jar);
@@ -354,13 +354,23 @@ final class SplitPackageResolver {
 
         if (needShared) {
             Map<String, byte[]> sharedClasses = new TreeMap<>();
+            // the copy of a shaded library with the most declared members: two mods shading two versions of one library (MysteriumLib in Ars
+            // Magica 2 and in Enchantment ID Extender), the older copy lacked a field the newer mod reads (NoSuchFieldError in postInit)
+            Map<String, Map<Path, Integer>> richness = new HashMap<>();
+            for (var c : collected.entrySet()) {
+                for (var e : c.getValue().entrySet()) {
+                    String n = e.getKey();
+                    if (!n.endsWith(".class")) continue;
+                    richness.computeIfAbsent(n.substring(0, n.lastIndexOf('/')), k -> new HashMap<>()).merge(c.getKey(), members(e.getValue()), Integer::sum);
+                }
+            }
             for (Path jar : jars) {
                 Map<String, byte[]> classes = collected.get(jar);
                 if (classes == null) continue;
                 Set<String> mine = strippedPackages(jar, packageSizes, shared, keptBy);
                 mine.removeAll(keptBy.keySet());
                 Map<String, Boolean> best = new HashMap<>();
-                for (String pkg : mine) best.put(pkg, bestCopy(pkg, owners.get(pkg), packageSizes).equals(jar));
+                for (String pkg : mine) best.put(pkg, richestCopy(pkg, owners.get(pkg), packageSizes, richness.get(pkg)).equals(jar));
                 for (var e : classes.entrySet()) {
                     String n = e.getKey();
                     if (best.get(n.substring(0, n.lastIndexOf('/')))) sharedClasses.put(n, e.getValue());
@@ -443,6 +453,45 @@ final class SplitPackageResolver {
             }
         }
         return owner;
+    }
+
+    /** The copy whose classes of the package declare the most fields and methods; {@link #bestCopy} among equals. */
+    private static Path richestCopy(String pkg, List<Path> candidates, Map<Path, Map<String, Integer>> packageSizes, Map<Path, Integer> richness) {
+        Path fallback = bestCopy(pkg, candidates, packageSizes);
+        if (richness == null) return fallback;
+        int most = richness.getOrDefault(fallback, 0);
+        Path best = fallback;
+        for (Path jar : candidates) {
+            int r = richness.getOrDefault(jar, 0);
+            if (r > most) {
+                most = r;
+                best = jar;
+            }
+        }
+        return best;
+    }
+
+    /** Declared fields plus methods of a class file (0 when it cannot be read). */
+    private static int members(byte[] bytes) {
+        try {
+            int[] n = {0};
+            new org.objectweb.asm.ClassReader(bytes).accept(new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                @Override
+                public org.objectweb.asm.FieldVisitor visitField(int access, String name, String descriptor, String signature, Object value) {
+                    n[0]++;
+                    return null;
+                }
+
+                @Override
+                public org.objectweb.asm.MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                    n[0]++;
+                    return null;
+                }
+            }, org.objectweb.asm.ClassReader.SKIP_CODE | org.objectweb.asm.ClassReader.SKIP_DEBUG | org.objectweb.asm.ClassReader.SKIP_FRAMES);
+            return n[0];
+        } catch (RuntimeException e) {
+            return 0;
+        }
     }
 
     /**

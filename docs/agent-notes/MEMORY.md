@@ -34,3 +34,4 @@
 - [Unassigned open points 2026-12-11](unassigned-open-points-2026-12-11.md) — superseded by tools/dev/agent-tasks/issue-queue-2026-12-12.md (all open defects, queues A-L)
 - [Extras repo](extras-repo.md) — KyleBeep/Legacy-Connector-Extras, optional addon for things too invasive for core; cloned next to the main checkout
 - [1.20.1 scope: unported mods](1201-scope-unported.md) — 1.20.1 lane targets only mods without an official 1.21.1 build, ranked by popularity; library policy (side by side for code-only, Create/FD deferred)
+- [Automated probe data](automated-probe-data.md) — how to export and contribute local corpus probe JSON for 1.11.2 and 1.16.5–1.20.1 (never commit `docs/data/probe.json` to `master`; import into `site-data` with `--source corpus`)

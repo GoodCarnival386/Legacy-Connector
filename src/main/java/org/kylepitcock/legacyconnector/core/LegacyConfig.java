@@ -117,6 +117,13 @@ public final class LegacyConfig {
             # uses the current formula.
             combat.legacyArmor = true
 
+            # true (default): legacy weapons (swords, tools and any other item that deals damage, from 1.7.10 and older mods) hit as they did
+            # in the old game: full damage on every click, no attack cooldown or recharge bar, no sweep attack (the victim's own 10 tick
+            # invulnerability after a hit still limits the hit rate, as it did). Vanilla and modern items keep the current rules. false:
+            # legacy weapons swing at the bare hand's speed with the current recharge, as before this option existed. items.modernCombat = true
+            # wins over this: it gives legacy weapons the 1.9 cooldown (sword 1.6, pickaxe 1.2, axe and shovel 1.0) whatever this says.
+            combat.legacyAttacks = true
+
             # Names of legacy mod dimensions, comma separated modid:dimensionId:name entries: lotr:100:middle_earth makes LOTR's dimension 100
             # the dimension lotr:middle_earth. Dimensions without a name are legacyconnector:dim/<id>. "default" stands for the built-in names
             # of popular mods (their default ids); "none" names nothing. The older key legacyconnector:dim_<id> keeps working everywhere
@@ -185,6 +192,21 @@ public final class LegacyConfig {
             # Minecraft 1.2.5 mods (mods/1.2.5/; ModLoader and early Forge, translated to the 1.4.7 layer; alpha). false leaves such jars alone
             # (read by the loader at startup; the older key experimental.minecraft125 is still read when this one is absent).
             versions.minecraft125 = true
+            # Minecraft 1.11.2 mods (mods/1.11.2/; translated as 1.12.2 with the 1.11.2 names and signatures; alpha). false runs such jars as plain
+            # 1.12.2 (read by the loader at startup).
+            versions.minecraft1112 = true
+            # Minecraft 1.19.2 Forge mods (mods/1.19.2/; translated in place with the 1.19.2 to 1.20.1 tables, then as Forge 1.20.1 mods; alpha). false
+            # translates such jars as if they were 1.20.1 jars, as before (read by the loader at startup; needs experimental.forge1201).
+            versions.minecraft1192 = true
+            # Minecraft 1.18.2 Forge mods (mods/1.18.2/; translated in place with the 1.18.2 to 1.19.2 and 1.19.2 to 1.20.1 tables, then as Forge
+            # 1.20.1 mods; alpha). false translates such jars as if they were 1.20.1 jars (read by the loader at startup; needs experimental.forge1201).
+            versions.minecraft1182 = true
+            # Minecraft 1.17.1 Forge mods (mods/1.17.1/; translated in place with the 1.17.1 to 1.18.2 tables, then as Forge 1.18.2 mods;
+            # alpha). false translates such jars as if they were 1.18.2 jars (read by the loader at startup; needs experimental.forge1201).
+            versions.minecraft1171 = true
+            # Minecraft 1.16.5 Forge mods (mods/1.16.5/; MCP names renamed to Mojang's, translated in place with the 1.16.5 to 1.17.1 tables, then
+            # as Forge 1.17.1 mods; alpha). false leaves such jars alone (read by the loader at startup; needs experimental.forge1201).
+            versions.minecraft1165 = true
             # A reference to a missing Minecraft 1.21.1 class, method or field no longer keeps a Forge 1.20.1 mod from loading; the
             # stand-in throws only when it runs (read by the loader at startup).
             experimental.forge1201.softlink = true
@@ -621,6 +643,14 @@ public final class LegacyConfig {
     /** {@code combat.legacyArmor} (on): worn 1.7.10 armor pieces reduce damage by Forge 1.7.10's rule (see LegacyArmor1710). */
     public static boolean legacyArmor() {
         return bool("combat.legacyArmor", true);
+    }
+
+    /**
+     * {@code combat.legacyAttacks} (on): legacy weapons hit with the old game's rules, no attack cooldown (ItemBridge). Ignored while
+     * {@link #modernWeaponCombat()} is on.
+     */
+    public static boolean legacyAttacks() {
+        return bool("combat.legacyAttacks", true);
     }
 
     /** {@code dimensions.ownWeather} (on): legacy mod dimensions keep weather of their own (core/DimensionWeather). */

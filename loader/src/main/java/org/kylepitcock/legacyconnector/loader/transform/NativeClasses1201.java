@@ -29,7 +29,20 @@ public final class NativeClasses1201 {
     private NativeClasses1201() {}
 
     /** What a native jar says about one of its classes: direct supertypes (super class first) and declared {@code name + descriptor}. */
-    public record Info(List<String> supers, Set<String> methods) {}
+    public record Info(List<String> supers, Set<String> methods, boolean isInterface, Set<String> fields, Set<String> statics, Set<String> hidden) {
+        public Info(List<String> supers, Set<String> methods) {
+            this(supers, methods, false);
+        }
+
+        public Info(List<String> supers, Set<String> methods, boolean isInterface) {
+            this(supers, methods, isInterface, null, Set.of(), Set.of());
+        }
+
+        /** True when the class declares {@code name + desc} as a method another class may call (not private, package-private, synthetic or a bridge). */
+        public boolean callable(String key) {
+            return methods.contains(key) && !hidden.contains(key);
+        }
+    }
 
     private static volatile List<Path> jars = List.of();
     private static volatile Map<String, Path> index;
@@ -42,7 +55,9 @@ public final class NativeClasses1201 {
             index = null;
             deepClasses = null;
             deepPackages = null;
+            deepRoots = null;
             deepPackages4 = null;
+            deepBySimple = null;
             CLASSES.clear();
         }
     }
@@ -93,7 +108,13 @@ public final class NativeClasses1201 {
         if (i == null) return "-";
         List<String> m = new ArrayList<>(i.methods());
         Collections.sort(m);
-        return Integer.toHexString((String.join(",", i.supers()) + "|" + String.join(",", m)).hashCode()) + ":" + i.supers().size() + ":" + m.size();
+        // fields, static members and access too: the soft link's call adapter judges by them
+        List<String> extra = new ArrayList<>();
+        if (i.fields() != null) extra.addAll(i.fields());
+        for (String k : i.statics()) extra.add("!" + k);
+        for (String k : i.hidden()) extra.add("-" + k);
+        Collections.sort(extra);
+        return Integer.toHexString((String.join(",", i.supers()) + "|" + String.join(",", m) + (i.isInterface() ? "|I" : "") + "|" + String.join(",", extra)).hashCode()) + ":" + i.supers().size() + ":" + m.size();
     }
 
     /** The current answer to a recorded question of kind {@code native-info}, {@code native-presence} or {@code native-libpkg}; null for another kind. */
@@ -102,6 +123,7 @@ public final class NativeClasses1201 {
             case "native-info" -> infoAnswer(info0(internalName));
             case "native-presence" -> String.valueOf(presence0(internalName));
             case "native-libpkg" -> String.valueOf(inLibraryPackage0(internalName));
+            case "native-moved" -> String.valueOf(moved0(internalName));
             default -> null;
         };
     }
@@ -116,11 +138,13 @@ public final class NativeClasses1201 {
             ZipEntry e = zip.getEntry(internalName + ".class");
             if (e == null) return null;
             List<String> supers = new ArrayList<>(3);
-            Set<String> methods = new HashSet<>();
+            Set<String> methods = new HashSet<>(), fields = new HashSet<>(), statics = new HashSet<>(), hidden = new HashSet<>();
+            boolean[] iface = {false};
             try (InputStream in = zip.getInputStream(e)) {
                 new ClassReader(in).accept(new ClassVisitor(Opcodes.ASM9) {
                     @Override
                     public void visit(int version, int access, String name, String signature, String superName, String[] interfaces) {
+                        iface[0] = (access & Opcodes.ACC_INTERFACE) != 0;
                         if (superName != null) supers.add(superName);
                         if (interfaces != null) Collections.addAll(supers, interfaces);
                     }
@@ -128,11 +152,24 @@ public final class NativeClasses1201 {
                     @Override
                     public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
                         methods.add(name + descriptor);
+                        note(access, name + descriptor);
                         return null;
+                    }
+
+                    @Override
+                    public org.objectweb.asm.FieldVisitor visitField(int access, String name, String descriptor, String signature, Object value) {
+                        fields.add(name + ":" + descriptor);
+                        note(access, name + ":" + descriptor);
+                        return null;
+                    }
+
+                    private void note(int access, String key) {
+                        if ((access & Opcodes.ACC_STATIC) != 0) statics.add(key);
+                        if ((access & (Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED)) == 0 || (access & (Opcodes.ACC_SYNTHETIC | Opcodes.ACC_BRIDGE)) != 0) hidden.add(key);
                     }
                 }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
             }
-            Info info = new Info(List.copyOf(supers), Set.copyOf(methods));
+            Info info = new Info(List.copyOf(supers), Set.copyOf(methods), iface[0], Set.copyOf(fields), Set.copyOf(statics), Set.copyOf(hidden));
             CLASSES.put(internalName, info);
             return info;
         } catch (IOException | RuntimeException ignored) {
@@ -149,22 +186,28 @@ public final class NativeClasses1201 {
     private static volatile Set<String> deepClasses;
     private static volatile Set<String> deepPackages;
     private static volatile Set<String> deepPackages4;
+    /**
+     * First package segments a native jar owns as a library root: it has a class in a package shallower than three segments under it ({@code appeng/core/AppEng}:
+     * AE2 keeps its packages two deep, so {@link #packagePrefix} never covers them). Domain-style roots ({@code com}, {@code net}, {@code org}...) do not count:
+     * a shallow class there ({@code org/json/JSONObject} in a nested jar) says nothing about the rest of the root.
+     */
+    private static volatile Set<String> deepRoots;
 
     private static void deepIndex() {
         if (deepClasses != null) return;
         synchronized (NativeClasses1201.class) {
             if (deepClasses != null) return;
-            Set<String> classes = new HashSet<>(), packages = new HashSet<>(), packages4 = new HashSet<>();
+            Set<String> classes = new HashSet<>(), packages = new HashSet<>(), packages4 = new HashSet<>(), roots = new HashSet<>();
             for (Path jar : jars) {
                 try (ZipFile zip = new ZipFile(jar.toFile())) {
                     for (var en = zip.entries(); en.hasMoreElements(); ) {
                         ZipEntry e = en.nextElement();
                         String n = e.getName();
-                        if (n.endsWith(".class") && !n.startsWith("META-INF/")) addDeep(n, classes, packages, packages4);
+                        if (n.endsWith(".class") && !n.startsWith("META-INF/")) addDeep(n, classes, packages, packages4, roots);
                         else if (n.startsWith("META-INF/jarjar/") && n.endsWith(".jar")) {
                             try (var zin = new java.util.zip.ZipInputStream(zip.getInputStream(e))) {
                                 for (ZipEntry ne; (ne = zin.getNextEntry()) != null; ) {
-                                    if (ne.getName().endsWith(".class") && !ne.getName().startsWith("META-INF/")) addDeep(ne.getName(), classes, packages, packages4);
+                                    if (ne.getName().endsWith(".class") && !ne.getName().startsWith("META-INF/")) addDeep(ne.getName(), classes, packages, packages4, roots);
                                 }
                             }
                         }
@@ -175,15 +218,20 @@ public final class NativeClasses1201 {
             }
             deepPackages = packages;
             deepPackages4 = packages4;
+            deepRoots = roots;
             deepClasses = classes;
         }
     }
 
-    private static void addDeep(String entry, Set<String> classes, Set<String> packages, Set<String> packages4) {
+    private static void addDeep(String entry, Set<String> classes, Set<String> packages, Set<String> packages4, Set<String> roots) {
         String name = entry.substring(0, entry.length() - 6);
         classes.add(name);
         String pkg = packagePrefix(name);
         if (pkg != null) packages.add(pkg);
+        else {
+            String root = libraryRoot(name);
+            if (root != null) roots.add(root);
+        }
         String pkg4 = packagePrefix(name, 4);
         if (pkg4 != null) packages4.add(pkg4);
     }
@@ -213,9 +261,21 @@ public final class NativeClasses1201 {
         if (jars.isEmpty()) return false;
         deepIndex();
         if (deepClasses.contains(internalName)) return true;
+        if (platformHas(internalName)) return false;
         String pkg4 = packagePrefix(internalName, 4);
         if (pkg4 != null) return deepPackages4.contains(pkg4);
         return presence0(internalName) != null;
+    }
+
+    private static final Map<String, Boolean> PLATFORM = new ConcurrentHashMap<>();
+
+    /** Whether the loader's own class path (the platform's libraries) has the class: such a class is never judged by a native jar's bundled copy. */
+    static boolean platformHas(String internalName) {
+        if (internalName.startsWith("net/minecraft/") || internalName.startsWith("com/mojang/")) return false; // judged by the member index
+        return PLATFORM.computeIfAbsent(internalName, n -> {
+            ClassLoader cl = NativeClasses1201.class.getClassLoader();
+            return cl != null && cl.getResource(n + ".class") != null;
+        });
     }
 
     /** The first three package segments ({@code fuzs/puzzleslib/api}), or null for a class in a shallower package. */
@@ -240,7 +300,72 @@ public final class NativeClasses1201 {
         if (jars.isEmpty()) return null;
         deepIndex();
         if (deepClasses.contains(internalName)) return Boolean.TRUE;
+        // a library the platform itself ships (Apache Commons, Guava...) is there whatever a native jar bundles of it: Iris carries commons-collections4
+        // in a nested jar, which made org/apache/commons a "native" package and every commons-lang3 class absent, stubbed to throw
+        if (platformHas(internalName)) return Boolean.TRUE;
         String pkg = packagePrefix(internalName);
-        return pkg != null && deepPackages.contains(pkg) ? Boolean.FALSE : null;
+        if (pkg != null) {
+            if (deepPackages.contains(pkg)) return Boolean.FALSE;
+            // a package the native library dropped under a root it owns (appeng/helpers/iface/PatternProviderLogic: AE2 19 moved it to
+            // appeng/helpers/patternprovider): missing too, as a shallow class of that root is
+            String root = ownRoot(internalName);
+            return root != null && deepRoots.contains(root) ? Boolean.FALSE : null;
+        }
+        // a class in a shallow package (appeng/capabilities/Capabilities) is judged by the library root it sits under
+        String root = libraryRoot(internalName);
+        return root != null && deepRoots.contains(root) ? Boolean.FALSE : null;
+    }
+
+    private static final Set<String> DOMAIN_ROOTS = Set.of("java", "javax", "jdk", "sun", "kotlin", "scala", "info", "team", "mods", "games");
+
+    /** The first package segment of a class when it can be a library's own root (not a domain such as com, net, org, io, dev), at any depth. */
+    static String ownRoot(String internalName) {
+        int a = internalName.indexOf('/');
+        if (a < 0) return null;
+        String root = internalName.substring(0, a);
+        return root.length() > 3 && !DOMAIN_ROOTS.contains(root) ? root : null;
+    }
+
+    /** The first package segment of a class in a package shallower than three segments, when it can be a library's own root (not a domain such as com, net, org, io, dev). */
+    static String libraryRoot(String internalName) {
+        int a = internalName.indexOf('/');
+        if (a < 0 || packagePrefix(internalName) != null) return null;
+        String root = internalName.substring(0, a);
+        return root.length() > 3 && !DOMAIN_ROOTS.contains(root) ? root : null;
+    }
+
+    private static volatile Map<String, List<String>> deepBySimple;
+
+    /**
+     * Where the native build keeps a class it no longer has under that name: a class absent from the native jars ({@link #presence} FALSE) whose simple name
+     * (inner classes included, {@code Materials$ANArmorMaterial}) is declared by exactly one native class under the same first three package segments, the
+     * same library's own packages ({@code com/hollingsworth/arsnouveau}: Ars Nouveau 5 moved {@code api/perk/ArmorPerkHolder} to
+     * {@code common/items/data/ArmorPerkHolder}). Null when the class is present, its package is unknown, or the name is missing or ambiguous there.
+     */
+    public static String moved(String internalName) {
+        String r = moved0(internalName);
+        if (TranslationDeps.active()) TranslationDeps.record("native-moved", internalName, () -> String.valueOf(r));
+        return r;
+    }
+
+    private static String moved0(String internalName) {
+        if (!Boolean.FALSE.equals(presence0(internalName))) return null;
+        String pkg = packagePrefix(internalName);
+        Map<String, List<String>> by = deepBySimple;
+        if (by == null) {
+            synchronized (NativeClasses1201.class) {
+                if (deepBySimple == null) {
+                    Map<String, List<String>> map = new HashMap<>();
+                    for (String c : deepClasses) {
+                        String p = packagePrefix(c);
+                        if (p != null) map.computeIfAbsent(p + "|" + c.substring(c.lastIndexOf('/') + 1), k -> new ArrayList<>(1)).add(c);
+                    }
+                    deepBySimple = map;
+                }
+                by = deepBySimple;
+            }
+        }
+        List<String> found = by.get(pkg + "|" + internalName.substring(internalName.lastIndexOf('/') + 1));
+        return found != null && found.size() == 1 ? found.get(0) : null;
     }
 }

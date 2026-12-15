@@ -1992,7 +1992,9 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     public boolean isNonBoss() {
-        return mcc$entity == null || mcc$entity.canUsePortal(false);
+        // a boss is what modern mods tag as one (c:bosses: the wither, the dragon, mods' bosses). canUsePortal answered false for every dead
+        // entity, so drop handlers asking during death (boss-only drops) saw every mob as a boss
+        return mcc$entity == null || !mcc$entity.getType().is(net.neoforged.neoforge.common.Tags.EntityTypes.BOSSES);
     }
 
     public boolean doesEntityNotTriggerPressurePlate() {

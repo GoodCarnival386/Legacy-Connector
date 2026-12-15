@@ -2,7 +2,7 @@
 """Link probe: translates a directory of legacy mod jars offline (no game) and adds the result to docs/data/mods.json,
 like the Sinytra Connector compatibility checker does for Fabric.
 
-usage: probe.py <jar-dir> [--mc 1.2.5|1.7.2|1.7.10|1.12.2|1.20.1] [--date YYYY-MM-DD] [--version <layer version>] [--json out.json] [--dry-run] [--no-history] [--fail-on-regression]
+usage: probe.py <jar-dir> [--mc 1.2.5|1.7.2|1.7.10|1.11.2|1.12.2|1.16.5|1.17.1|1.18.2|1.19.2|1.20.1] [--date YYYY-MM-DD] [--version <layer version>] [--json out.json] [--dry-run] [--no-history] [--fail-on-regression]
        probe.py --from-json probe.json [...]     (convert an earlier run without translating again)
 
 The jars are only read (test-mods/ stays gitignored, never commit or redistribute them); only results are written.
@@ -176,22 +176,33 @@ def dotted(kind, sym):
     return sym.replace("/", ".")
 
 
-def run_gap1201(jar_dir, out, keep_detail=None):
-    """The 1.20.1 equivalent of run_probe: ./gradlew gap1201 over the directory, converted to the records checkLegacyMod writes."""
+# Forward-remapped Forge versions that run through the 1.20.1 pipeline (build.gradle registerGap tasks)
+FORWARD_GAP_TASKS = {
+    "1.20.1": "gap1201",
+    "1.19.2": "gap1192",
+    "1.18.2": "gap1182",
+    "1.17.1": "gap1171",
+    "1.16.5": "gap1165",
+}
+
+
+def run_gap1201(jar_dir, out, keep_detail=None, mc="1.20.1"):
+    """The forward-pipeline (1.16.5-1.20.1) equivalent of run_probe: ./gradlew gap<ver> over the directory, converted to the records checkLegacyMod writes."""
+    task = FORWARD_GAP_TASKS[mc]
     jars = sorted(pathlib.Path(jar_dir).glob("*.jar"))   # as the gradle task does: top level only (a pack's .connector/ holds Sinytra's remapped Fabric jars)
     if not jars:
         sys.exit(f"no jars in {jar_dir}")
-    tmp = pathlib.Path(tempfile.mkdtemp(prefix="gap1201-"))
-    report = tmp / "gap1201.txt"
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix=f"{task}-"))
+    report = tmp / f"{task}.txt"
     listing = tmp / "targets.txt"   # "@file": the target list is longer than the Windows command line
     listing.write_text(gap1201_targets(), encoding="utf-8")
-    cmd = [str(ROOT / ("gradlew.bat" if sys.platform == "win32" else "gradlew")), "-q", "gap1201", f"-PtargetJars=@{listing.as_posix()}",
+    cmd = [str(ROOT / ("gradlew.bat" if sys.platform == "win32" else "gradlew")), "-q", task, f"-PtargetJars=@{listing.as_posix()}",
            f"-PgapJars={pathlib.Path(jar_dir).resolve()}", f"-PgapReport={report}", "-Pgap.translate=true"]
     if os.environ.get("GAP1201_ASSUME_NATIVE"):   # e.g. mcjty/theoneprobe/api/,dev/emi/emi/api/,me/shedaniel/rei/ : API packages of libraries the pack gets as native 1.21.1 builds
         cmd.append("-Pgap.assumeNative=" + os.environ["GAP1201_ASSUME_NATIVE"])   # the report is of the jars AFTER the layer (facades, library bridges, renames)
     translated = os.environ.get("GAP1201_TRANSLATED_DIR") or str(tmp / "translated")   # the translated jars (what the layer leaves): the soft/hard scan reads them,
     cmd.append("-Pgap.translated.dir=" + translated)                                    # because the report names are the renamed ones (Mojang, NeoForge)
-    print(f"gap report for {len(jars)} Forge 1.20.1 jar(s) ...", flush=True)
+    print(f"gap report for {len(jars)} Forge {mc} jar(s) ...", flush=True)
     r = subprocess.run(cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     detail = pathlib.Path(str(report) + ".detail.tsv")
     if r.returncode != 0 or not detail.exists():
@@ -199,11 +210,11 @@ def run_gap1201(jar_dir, out, keep_detail=None):
     if keep_detail:   # the full per-jar symbol list (records keep only 20): tools/compat/atm9_run.py ranks the blockers from it
         import shutil
         shutil.copyfile(detail, keep_detail)
-    records_1201(jars, detail, out, keep_detail, translated)
+    records_1201(jars, detail, out, keep_detail, translated, mc=mc)
 
 
-def records_1201(jars, detail, out, keep_detail=None, translated=None):
-    """The records of a 1.20.1 gap report (detail.tsv: <jar, kind, symbol>) over `jars`: link result, native 1.21.1 version (Modrinth, cached), engine/library
+def records_1201(jars, detail, out, keep_detail=None, translated=None, mc="1.20.1"):
+    """The records of a forward-pipeline gap report (detail.tsv: <jar, kind, symbol>) over `jars`: link result, native 1.21.1 version (Modrinth, cached), engine/library
     replacement and, for jars with unresolved references, the soft/hard verdict (tools/compat/soft_links.py). Needs the jars again (class files are scanned)."""
     detail = pathlib.Path(detail)
     missing, refs, symbols = {}, {}, {}
@@ -223,9 +234,9 @@ def records_1201(jars, detail, out, keep_detail=None, translated=None):
         # the telling ones first: Forge and Minecraft symbols before the other mods' (cause() looks at all of them)
         miss.sort(key=lambda m: (not m.startswith(("net.minecraftforge.", "net.neoforged.", "net.minecraft.", "com.mojang.")), m))
         info = mod_info(j)
-        rec = {"jar": j.name, "mc": "1.20.1", "mods": info, "classes": classes, "synthesizedMembers": 0, "references": refs.get(j.name, 0)}
+        rec = {"jar": j.name, "mc": mc, "mods": info, "classes": classes, "synthesizedMembers": 0, "references": refs.get(j.name, 0)}
         lookup = NATIVE["lookup"]
-        if lookup and "1.20.1" in native_lookup.NATIVE_MC:   # is there a native NeoForge 1.21.1 version of this mod? (cached answers, one request at a time otherwise)
+        if lookup and mc in native_lookup.NATIVE_MC:   # is there a native NeoForge 1.21.1 version of this mod? (cached answers, one request at a time otherwise)
             row = lookup(j, info[0]["id"] if info else "")
             if row and row["native"]:
                 rec["hasNative"] = True
@@ -361,9 +372,10 @@ def note_links(rec, layer):
         return text
     if k == "native":
         link = f" ({rec['nativeUrl']})" if rec.get("nativeUrl") else ""
-        return (f"Use the native 1.21.1 version{link}: a NeoForge 1.21.1 build of this mod exists, so the 1.20.1 jar should not be loaded. "
-                + (f"The layer skips the 1.20.1 library jar when the native build is installed." if rec.get("nativeLibrary") else
-                   f"For reference, the 1.20.1 jar itself: {rec.get('unresolved', 0)} unresolved reference(s)." if rec["result"] == "unresolved" else "The 1.20.1 jar itself links."))
+        mc = rec.get("mc") or "1.20.1"
+        return (f"Use the native 1.21.1 version{link}: a NeoForge 1.21.1 build of this mod exists, so the {mc} jar should not be loaded. "
+                + (f"The layer skips the {mc} library jar when the native build is installed." if rec.get("nativeLibrary") else
+                   f"For reference, the {mc} jar itself: {rec.get('unresolved', 0)} unresolved reference(s)." if rec["result"] == "unresolved" else f"The {mc} jar itself links."))
     if k == "soft":
         off = ", ".join(rec.get("softOff") or []) or "optional integrations"
         return (f"{base}starts: its {rec.get('unresolved', 0)} unresolved reference(s) sit only in code that nothing runs at startup "
@@ -645,10 +657,10 @@ def main():
         path = a.from_json
     elif a.jar_dir:
         path = a.json or tempfile.mktemp(suffix=".json")
-        if a.mc == "1.20.1" and a.detail_in:
-            records_1201(sorted(pathlib.Path(a.jar_dir).glob("*.jar")), a.detail_in, path, a.detail, a.translated_dir)
-        elif a.mc == "1.20.1":
-            run_gap1201(a.jar_dir, path, a.detail)
+        if a.mc in FORWARD_GAP_TASKS and a.detail_in:
+            records_1201(sorted(pathlib.Path(a.jar_dir).glob("*.jar")), a.detail_in, path, a.detail, a.translated_dir, mc=a.mc)
+        elif a.mc in FORWARD_GAP_TASKS:
+            run_gap1201(a.jar_dir, path, a.detail, mc=a.mc)
         else:
             run_probe(a.jar_dir, path, zips=old_zip_era(a.mc), mc=a.mc, only=a.only)
     else:
@@ -658,6 +670,10 @@ def main():
         for r in records:
             if r.get("mc") == "1.4.7":
                 r["mc"] = "1.2.5"
+    if a.mc == "1.11.2":   # 1.11.2 jars are hosted as 1.12.2 (docs/wiki/Legacy-1.11.2.md): the link check labels them 1.12.2, they are 1.11.2 results
+        for r in records:
+            if r.get("mc") == "1.12.2":
+                r["mc"] = "1.11.2"
     if a.mc == "1.7.2":   # 1.7.2 jars are hosted on the 1.7.10 shim, so checkLegacyMod labels them 1.7.10: they are 1.7.2 results (docs/wiki/Legacy-1.7.2.md)
         for r in records:
             if r.get("mc") == "1.7.10":

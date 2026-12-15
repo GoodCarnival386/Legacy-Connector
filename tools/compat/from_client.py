@@ -54,6 +54,28 @@ content = {}
 for m in re.finditer(r"(?m)^  (\S+)\s+(\d+) items\s+(\d+) blocks\s+(\d+) entities", text):
     content[m.group(1)] = tuple(int(x) for x in m.group(2, 3, 4))
 
+if mc == "1.20.1":
+    # 1.20.1 is no shim: the runtime prints its own summary at load complete (Forge1201Runtime.onLoadComplete), one line per translated mod
+    #   1.20.1 content registered: ... in N mod(s)
+    #     <modid>: B blocks, I items, E entities, T block entity types
+    i = text.rfind("1.20.1 content registered:")
+    if i < 0:
+        sys.exit("no '1.20.1 content registered' summary in the log: the start did not reach load complete, so nothing can be rated from it")
+    hosted = set()
+    for line in text[i:].splitlines()[1:]:
+        m = re.match(r"^  (\S+): (\d+) blocks, (\d+) items, (\d+) entities", line)
+        if not m:
+            break
+        hosted.add(m.group(1))
+        content[m.group(1)] = (int(m.group(3)), int(m.group(2)), int(m.group(4)))
+    for m in re.finditer(r"Mod (\S+) threw in its (\w+) handler", text):
+        failed.setdefault(norm(m.group(1)), f"{m.group(2)} (a handler threw; contained, the mod is incomplete)")
+    m = re.search(r"Legacy 1\.20\.1 mods whose load-phase handlers threw [^:]*: \[(.*?)\]", text)
+    for mid in (m.group(1).split(", ") if m else []):
+        failed.setdefault(norm(mid), "loading (a load-phase handler threw; contained, the mod is incomplete)")
+    # a jar whose mod was not hosted in this start (left out, or loaded natively instead) is not rated from it
+    mods = {k: v for k, v in mods.items() if k in hosted}
+
 
 def problems(header):
     """Problem lines (`  ns:name: reason`) after the last log line starting with header, keyed by namespace."""

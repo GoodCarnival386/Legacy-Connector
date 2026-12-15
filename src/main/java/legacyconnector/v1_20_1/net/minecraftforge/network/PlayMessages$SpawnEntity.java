@@ -68,4 +68,20 @@ public class PlayMessages$SpawnEntity {
     public net.minecraft.network.FriendlyByteBuf getAdditionalData() {
         return null;
     }
+
+    /**
+     * Forge's own codec of the message, which a mod can register on its channel ({@code messageBuilder(SpawnEntity.class, id).encoder(SpawnEntity::encode)}).
+     * Entities spawn with the vanilla packet now, so the message carries only the entity id and its handler does nothing.
+     */
+    public static void encode(PlayMessages$SpawnEntity message, net.minecraft.network.FriendlyByteBuf buf) {
+        buf.writeVarInt(message.entity == null ? -1 : message.entity.getId());
+    }
+
+    public static PlayMessages$SpawnEntity decode(net.minecraft.network.FriendlyByteBuf buf) {
+        buf.readVarInt();
+        return new PlayMessages$SpawnEntity(null);
+    }
+
+    public static void handle(PlayMessages$SpawnEntity message, java.util.function.Supplier<?> context) {
+    }
 }

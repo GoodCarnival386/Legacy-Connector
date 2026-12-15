@@ -6,6 +6,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.zip.GZIPInputStream;
@@ -48,9 +49,62 @@ final class ClassShape1201 {
 
     /** Access transformer classes (dotted, {@code public-f}) the processed classes need. */
     final Set<String> opened = new TreeSet<>();
+    /** Access transformer lines for final game methods the processed classes override ({@code public-f net.minecraft.Foo name(desc)}). */
+    final Set<String> openedMethods = new TreeSet<>();
     /** Classes that implement a changed interface and could not be converted (another superclass). */
     final Set<String> unconverted = new TreeSet<>();
     int converted;
+
+    /** Applies the shape fixes to a class, with the final game methods it overrides; returns the number of changes. */
+    int apply(ClassNode node, Mc1201Hierarchy hierarchy) {
+        return apply(node) + openFinalOverrides(node, hierarchy);
+    }
+
+    /**
+     * Final game methods a mod class overrides: older versions left them open ({@code CropBlock.isMaxAge} and {@code LivingEntity.eat} were not final in
+     * 1.18.2), and the class fails to load ("overrides final method"). The jar's access transformer takes the {@code final} away, so the mod's override
+     * runs as it did. The set is {@code mc-final-methods.txt.gz} ({@code tools/dev/gen_mc_final_methods.py}).
+     */
+    int openFinalOverrides(ClassNode node, Mc1201Hierarchy hierarchy) {
+        if ((node.access & Opcodes.ACC_INTERFACE) != 0 || node.superName == null) return 0;
+        java.util.Map<String, String> finals = finalMethods();
+        int n = 0;
+        List<String> ancestors = null;
+        for (MethodNode m : node.methods) {
+            if ((m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE)) != 0 || m.name.startsWith("<")) continue;
+            if (ancestors == null) ancestors = hierarchy.minecraftAncestors(node.superName);
+            for (String owner : ancestors) {
+                String vis = finals.get(owner + "\t" + m.name + m.desc);
+                if (vis == null) continue;
+                if (openedMethods.add(vis + "-f " + owner.replace('/', '.') + " " + m.name + m.desc)) n++;
+                break;
+            }
+        }
+        return n;
+    }
+
+    private static volatile java.util.Map<String, String> finalMethods;
+
+    private static java.util.Map<String, String> finalMethods() {
+        java.util.Map<String, String> f = finalMethods;
+        if (f != null) return f;
+        synchronized (ClassShape1201.class) {
+            if (finalMethods != null) return finalMethods;
+            java.util.Map<String, String> map = new java.util.HashMap<>();
+            try (InputStream raw = ForwardStage.D_1201.open("mc-final-methods.txt.gz")) {
+                if (raw != null) {
+                    BufferedReader r = new BufferedReader(new InputStreamReader(new GZIPInputStream(raw), StandardCharsets.UTF_8));
+                    for (String l = r.readLine(); l != null; l = r.readLine()) {
+                        String[] p = l.split("\t");
+                        if (p.length == 3) map.put(p[0] + "\t" + p[1], p[2]);
+                    }
+                }
+            } catch (IOException e) {
+                throw new IllegalStateException("Corrupt mc-final-methods.txt.gz", e);
+            }
+            return finalMethods = map;
+        }
+    }
 
     /** Applies the shape fixes to a class; returns the number of changes. */
     int apply(ClassNode node) {

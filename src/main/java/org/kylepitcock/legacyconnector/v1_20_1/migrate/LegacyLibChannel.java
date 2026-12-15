@@ -127,6 +127,11 @@ public final class LegacyLibChannel {
         PacketDistributor.sendToServer(p);
     }
 
+    /** The NeoForge context of the packet being handled on this thread, or null outside a handler (a library context's {@code disconnect}). */
+    public static IPayloadContext current() {
+        return REPLY.get();
+    }
+
     /** The answer to the packet being handled (Balm's {@code reply}). */
     public static void reply(Payload p) {
         IPayloadContext ctx = REPLY.get();

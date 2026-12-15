@@ -219,6 +219,22 @@ public final class Round11Compat {
         return registry.register(key, value, new RegistrationInfo(Optional.empty(), lifecycle));
     }
 
+    /**
+     * {@code WritableRegistry.registerMapping(id, key, value, lifecycle)}: 1.21.1 registries number their entries themselves, in registration order, so the
+     * entry is registered with its lifecycle and gets the next id rather than the one asked for.
+     */
+    public static <T> Holder.Reference<T> registerMapping(WritableRegistry<T> registry, int id, ResourceKey<T> key, T value, Lifecycle lifecycle) {
+        return register(registry, key, value, lifecycle);
+    }
+
+    /**
+     * {@code Registry.lifecycle(value)}: the entry's lifecycle is part of its registration info now. A value the registry does not hold answers stable
+     * (1.20.1 answered null, which the usual next step, registering it elsewhere with that lifecycle, could not take either).
+     */
+    public static <T> Lifecycle lifecycle(Registry<T> registry, T value) {
+        return registry.getResourceKey(value).flatMap(registry::registrationInfo).map(RegistrationInfo::lifecycle).orElse(Lifecycle.stable());
+    }
+
     /** {@code BuiltInRegistries.ROOT_REGISTRY_NAME} (the id of the registry of registries). */
     public static ResourceLocation rootRegistryName() {
         return net.minecraft.core.registries.Registries.ROOT_REGISTRY_NAME;
@@ -273,6 +289,46 @@ public final class Round11Compat {
     /** {@code ClientboundLoginPacket.seed()}: part of the spawn info record in 1.21.1. */
     public static long loginSeed(net.minecraft.network.protocol.game.ClientboundLoginPacket p) {
         return p.commonPlayerSpawnInfo().seed();
+    }
+
+    /** {@code ClientboundLoginPacket.dimension()}: part of the spawn info record in 1.21.1. */
+    public static net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> loginDimension(net.minecraft.network.protocol.game.ClientboundLoginPacket p) {
+        return p.commonPlayerSpawnInfo().dimension();
+    }
+
+    /** {@code ClientboundLoginPacket.dimensionType()}: a key in 1.20.1, a holder in the spawn info record in 1.21.1. */
+    public static net.minecraft.resources.ResourceKey<net.minecraft.world.level.dimension.DimensionType> loginDimensionType(net.minecraft.network.protocol.game.ClientboundLoginPacket p) {
+        return p.commonPlayerSpawnInfo().dimensionType().unwrapKey().orElse(null);
+    }
+
+    /** {@code ClientboundLoginPacket.gameType()}. */
+    public static net.minecraft.world.level.GameType loginGameType(net.minecraft.network.protocol.game.ClientboundLoginPacket p) {
+        return p.commonPlayerSpawnInfo().gameType();
+    }
+
+    /** {@code ClientboundLoginPacket.previousGameType()}. */
+    public static net.minecraft.world.level.GameType loginPreviousGameType(net.minecraft.network.protocol.game.ClientboundLoginPacket p) {
+        return p.commonPlayerSpawnInfo().previousGameType();
+    }
+
+    /** {@code ClientboundLoginPacket.isDebug()}. */
+    public static boolean loginIsDebug(net.minecraft.network.protocol.game.ClientboundLoginPacket p) {
+        return p.commonPlayerSpawnInfo().isDebug();
+    }
+
+    /** {@code ClientboundLoginPacket.isFlat()}. */
+    public static boolean loginIsFlat(net.minecraft.network.protocol.game.ClientboundLoginPacket p) {
+        return p.commonPlayerSpawnInfo().isFlat();
+    }
+
+    /** {@code ClientboundLoginPacket.lastDeathLocation()}. */
+    public static java.util.Optional<net.minecraft.core.GlobalPos> loginLastDeathLocation(net.minecraft.network.protocol.game.ClientboundLoginPacket p) {
+        return p.commonPlayerSpawnInfo().lastDeathLocation();
+    }
+
+    /** {@code ClientboundLoginPacket.portalCooldown()}. */
+    public static int loginPortalCooldown(net.minecraft.network.protocol.game.ClientboundLoginPacket p) {
+        return p.commonPlayerSpawnInfo().portalCooldown();
     }
 
     /** {@code ClientboundRespawnPacket.getSeed()}. */
