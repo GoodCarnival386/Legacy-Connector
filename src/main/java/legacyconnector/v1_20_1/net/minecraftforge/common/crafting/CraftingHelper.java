@@ -131,6 +131,11 @@ public final class CraftingHelper {
         }
     }
 
+    /** The 1.20.1 serializer a mod registered under {@code key}, or null (layer use: {@code MiscCompat.ingredientFromJson}). */
+    public static IIngredientSerializer<?> mcc$serializer(ResourceLocation key) {
+        return key == null ? null : INGREDIENTS.get(key);
+    }
+
     public static ResourceLocation getID(IIngredientSerializer<?> serializer) {
         for (var e : INGREDIENTS.entrySet()) if (e.getValue() == serializer) return e.getKey();
         return null;

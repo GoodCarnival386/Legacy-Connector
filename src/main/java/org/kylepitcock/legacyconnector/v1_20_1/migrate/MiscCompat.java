@@ -443,7 +443,29 @@ public final class MiscCompat {
     // ------------------------------------------------------------------ ingredients
 
     public static Ingredient ingredientFromJson(JsonElement json) {
-        return Ingredient.CODEC.parse(MigrateContext.registries().createSerializationContext(JsonOps.INSTANCE), singleItemsAsList(json)).getOrThrow(com.google.gson.JsonParseException::new);
+        com.mojang.serialization.DataResult<Ingredient> parsed = Ingredient.CODEC.parse(MigrateContext.registries().createSerializationContext(JsonOps.INSTANCE),
+                singleItemsAsList(json));
+        if (parsed.isError()) {
+            Ingredient legacy = legacyTypedIngredient(json);
+            if (legacy != null) return legacy;
+        }
+        return parsed.getOrThrow(com.google.gson.JsonParseException::new);
+    }
+
+    /**
+     * An ingredient of a type a 1.20.1 mod registered ({@code CraftingHelper.register}) read by its own serializer, as Forge's {@code Ingredient.fromJson}
+     * did. NeoForge's codec refuses one that is empty when it is read (an exclusion of a tag: data loaders run before the reload binds the tags, and
+     * Forge resolved the tag on first use, not while parsing); null when the JSON names no such type or the serializer fails too.
+     */
+    private static Ingredient legacyTypedIngredient(JsonElement json) {
+        if (json == null || !json.isJsonObject() || !json.getAsJsonObject().has("type")) return null;
+        try {
+            var serializer = legacyconnector.v1_20_1.net.minecraftforge.common.crafting.CraftingHelper.mcc$serializer(
+                    ResourceLocation.tryParse(json.getAsJsonObject().get("type").getAsString()));
+            return serializer == null ? null : serializer.parse(json.getAsJsonObject());
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     /**
