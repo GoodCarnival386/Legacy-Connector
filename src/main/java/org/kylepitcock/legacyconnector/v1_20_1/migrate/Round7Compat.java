@@ -38,6 +38,29 @@ public final class Round7Compat {
     }
 
     /**
+     * {@code ObfuscationReflectionHelper.findField(clazz, name)}: a field of NeoForge's event bus that Forge's bus had and NeoForge's lacks ({@code busID},
+     * read by Registrate to release one-time listeners) fails as an inaccessible member, the failure such bus internals' lookups guard against (the
+     * mod's own fallback runs: "leaks will occur, not a big deal"), instead of an unchecked UnableToFindFieldException that escaped the guard and
+     * failed the class initializer, and every mod built on it at construction.
+     */
+    public static java.lang.reflect.Field findField(Class<?> clazz, String name) {
+        try {
+            return net.neoforged.fml.util.ObfuscationReflectionHelper.findField(clazz, name);
+        } catch (net.neoforged.fml.util.ObfuscationReflectionHelper.UnableToFindFieldException e) {
+            if (clazz != null && clazz.getName().startsWith("net.neoforged.bus.")) {
+                throw Round7Compat.<RuntimeException>sneaky(new IllegalAccessException("Legacy Connector: NeoForge's event bus has no field '" + name
+                        + "' (a Forge event bus internal)"));
+            }
+            throw e;
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T extends Throwable> T sneaky(Throwable t) throws T {
+        throw (T) t;
+    }
+
+    /**
      * {@code ObfuscationReflectionHelper.findMethod(clazz, name, params...)}: the static {@code PotionBrewing.addMix(Potion, Item, Potion)} (a mod's way
      * past the protected 1.20.1 method; Blueprint) is answered with the brewing facade's method, which registers the mix on the 1.21.1 builder.
      * The legacy {@code StructurePiece.createChest} overload resolves to the modern overload that accepts a loot table key.
