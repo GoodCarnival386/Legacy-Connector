@@ -364,6 +364,24 @@ class DataConverter1201Test {
     }
 
     @Test
+    void setContentsWithoutATypeGetsTheContainerComponent() {
+        String s = one("data/m/loot_tables/blocks/b.json", "{\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"m:b\","
+                + "\"functions\":[{\"function\":\"minecraft:set_contents\",\"entries\":[{\"type\":\"minecraft:dynamic\",\"name\":\"minecraft:contents\"}]}]}]}]}",
+                "data/m/loot_table/blocks/b.json").toString();
+        assertTrue(s.contains("\"component\":\"minecraft:container\""), s);
+    }
+
+    @Test
+    void oldDimensionTypeGetsHeightAndATagInfiniburn() {
+        JsonObject o = one("data/m/dimension_type/d.json", "{\"logical_height\":128,\"infiniburn\":\"minecraft:infiniburn_overworld\"}", "data/m/dimension_type/d.json")
+                .getAsJsonObject();
+        assertEquals(0, o.get("min_y").getAsInt());
+        assertEquals(256, o.get("height").getAsInt());
+        assertEquals(128, o.get("logical_height").getAsInt());
+        assertEquals("#minecraft:infiniburn_overworld", o.get("infiniburn").getAsString());
+    }
+
+    @Test
     void lenientJsonIsAccepted() {
         JsonElement r = one("data/m/recipes/l.json", "{\"type\":\"minecraft:smelting\", // comment\n \"ingredient\":{\"item\":\"a:b\"},\"result\":\"c:d\"}", "data/m/recipe/l.json");
         assertEquals("c:d", r.getAsJsonObject().getAsJsonObject("result").get("id").getAsString());
