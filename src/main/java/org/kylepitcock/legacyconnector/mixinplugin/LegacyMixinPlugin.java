@@ -45,6 +45,11 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
     /** One plugin instance exists per config (legacyconnector.mixins.json and legacyconnector.compat.mixins.json share this class). */
     private String mixinPackage = "";
 
+    /** A mixin of a translated mod (config in a legacy jar) on a class of a translated jar that declares no mod (a library): allowed. */
+    static boolean libraryMixinAllowed(boolean mixinJarLegacy, boolean targetJarLegacy, boolean targetJarDeclaresMods) {
+        return mixinJarLegacy && targetJarLegacy && !targetJarDeclaresMods;
+    }
+
     @Override
     public void onLoad(String mixinPackage) {
         this.mixinPackage = mixinPackage;
@@ -267,7 +272,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                     if (config.startsWith(LEGACY_PREFIX) && name.startsWith("legacyconnector/v")) return false;
                     if (config.startsWith(LEGACY_PREFIX)) return !legacy;
                     if (legacy && !config.startsWith("legacyconnector") && !sameJar(name, config)) {
-                        if (declaredDependency(name, config)) {
+                        if (declaredDependency(name, config) || legacyModOnLegacyLibrary(name, config)) {
                             dependencyMixinsAllowed[0]++;
                             return false;
                         }
@@ -309,6 +314,24 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                 Map<String, Set<String>> dependencies = dependenciesByRoot.get(mixinRoot);
                 return targetIds != null && mixinIds != null && dependencies != null
                         && LegacyMixinPlugin.declaresDependency(mixinIds, targetIds, dependencies);
+            } catch (RuntimeException e) {
+                return false;
+            }
+        }
+
+        /**
+         * A translated mod's mixin on a class of a translated LIBRARY jar (a jar-in-jar library that declares no mod, as Registrate): Forge 1.20.1 applied it,
+         * and the mod cannot declare a library as a dependency (GTCEu's accessor of {@code RegistrateDataProvider.TYPES}). A native mod's mixin stays off.
+         */
+        private boolean legacyModOnLegacyLibrary(String internalName, String config) {
+            try {
+                ClassLoader cl = contextClassLoader();
+                URL classUrl = cl.getResource(internalName + ".class");
+                URL configUrl = cl.getResource(config);
+                if (classUrl == null || configUrl == null) return false;
+                String targetRoot = root(classUrl.toString(), internalName + ".class");
+                String mixinRoot = root(configUrl.toString(), config);
+                return LegacyMixinPlugin.libraryMixinAllowed(legacyRoots.containsKey(mixinRoot), legacyRoots.containsKey(targetRoot), modIdsByRoot.containsKey(targetRoot));
             } catch (RuntimeException e) {
                 return false;
             }
