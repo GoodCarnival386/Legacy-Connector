@@ -626,6 +626,8 @@ public final class WorldScreenshotTest {
             LOG.info("Forge 1.20.1 mods with blocks to show: {} of {}", all.size(), mods1201.size());
         }
         add(command("gamemode creative"), command("tp @s 0 200 0"), settle(60, 5, 600), look(0f, 20f), settle(10, 2, 200), shot("hud_creative"));
+        // the held item (a pack's starting kit) covered part of every later shot: the hand is not drawn from here on
+        add(run(mc -> mc.gameRenderer.setRenderHand(false)));
         for (var entry : blocks.entrySet()) {
             List<ResourceLocation> ids = entry.getValue();
             for (int start = 0, part = 0; start < Math.min(ids.size(), perModBlocks); start += 12, part++) {
