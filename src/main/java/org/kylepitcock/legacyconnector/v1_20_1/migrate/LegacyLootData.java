@@ -50,6 +50,20 @@ public final class LegacyLootData {
         return (java.util.Optional<T>) h.get().registryOrThrow((ResourceKey<net.minecraft.core.Registry<T>>) type.registryKey()).getOptional(id);
     }
 
+    /** 1.19.2 {@code ItemModifierManager.get(id)}: a loaded item modifier, or null. */
+    public net.minecraft.world.level.storage.loot.functions.LootItemFunction getItemModifier(ResourceLocation id) {
+        ReloadableServerRegistries.Holder h = holder();
+        if (h == null) return null;
+        return h.get().registryOrThrow(Registries.ITEM_MODIFIER).getOptional(id).orElse(null);
+    }
+
+    /** 1.19.2 {@code PredicateManager.get(id)}: a loaded predicate, or null. */
+    public net.minecraft.world.level.storage.loot.predicates.LootItemCondition getPredicate(ResourceLocation id) {
+        ReloadableServerRegistries.Holder h = holder();
+        if (h == null) return null;
+        return h.get().registryOrThrow(Registries.PREDICATE).getOptional(id).orElse(null);
+    }
+
     /** {@code getLootTable(id)} (1.19.2: {@code LootTables.get(id)}). */
     public LootTable getLootTable(ResourceLocation id) {
         ReloadableServerRegistries.Holder h = holder();

@@ -404,6 +404,11 @@ org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData	getIds	()Ljava/ut
 # 1.19.3 renamed ResourceOrTagLocationArgument to ResourceOrTagKeyArgument (mc-classes.tsv) and its two static methods
 net/minecraft/commands/arguments/ResourceOrTagKeyArgument	resourceOrTag	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/commands/arguments/ResourceOrTagKeyArgument;	=	resourceOrTagKey
 net/minecraft/commands/arguments/ResourceOrTagKeyArgument	getRegistryType	(Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/String;Lnet/minecraft/resources/ResourceKey;Lcom/mojang/brigadier/exceptions/DynamicCommandExceptionType;)Lnet/minecraft/commands/arguments/ResourceOrTagKeyArgument$Result;	=	getResourceOrTagKey
+# its item modifier and predicate managers: the same loot data (ItemModifierManager and PredicateManager are LegacyLootData)
+net/minecraft/server/ReloadableServerResources	getItemModifierManager	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData;	org/kylepitcock/legacyconnector/v1_20_1/migrate/Round11Compat	reloadableLootData
+net/minecraft/server/ReloadableServerResources	getPredicateManager	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData;	org/kylepitcock/legacyconnector/v1_20_1/migrate/Round11Compat	reloadableLootData
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData	get	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/level/storage/loot/functions/LootItemFunction;	=	getItemModifier	-
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData	get	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;	=	getPredicate	-
 # 1.19.2 ReloadableServerResources.getLootTables(): the loot data of those resources (LootTables is LegacyLootData)
 net/minecraft/server/ReloadableServerResources	getLootTables	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData;	org/kylepitcock/legacyconnector/v1_20_1/migrate/Round11Compat	reloadableLootData
 net/neoforged/neoforge/event/LootTableLoadEvent	getLootTableManager	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData;	Loot1192	lootTableManager
