@@ -121,3 +121,5 @@ legacyconnector/v1_20_1/net/minecraftforge/common/crafting/CraftingHelper	getIng
 legacyconnector/v1_20_1/net/minecraftforge/common/crafting/CraftingHelper	processConditions	(Lcom/google/gson/JsonObject;Ljava/lang/String;)Z	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	processConditions	-
 # Forge 1.18.2's public RegistryObject.updateReference(IForgeRegistry) (Registrate, CoFH): a DeferredHolder binds when read (Misc1182)
 net/neoforged/neoforge/registries/DeferredHolder	updateReference	(Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	updateReference	-
+# a call of the context-free ICondition.test() (Forge 36-40): the context processConditions uses
+net/neoforged/neoforge/common/conditions/ICondition	test	()Z	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	testCondition	(Lnet/neoforged/neoforge/common/conditions/ICondition;)Z
