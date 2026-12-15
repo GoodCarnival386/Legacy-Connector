@@ -37,6 +37,14 @@ public final class Loot1192 {
     }
 
     /** {@code lootTables.getIds()}. */
+    /**
+     * Forge 1.19.2's {@code LootTableLoadEvent.getLootTableManager()} (removed in 1.20): the loot data of the running server; while the first load
+     * runs there is none yet, and the stand-in answers empty, as an unloaded manager did.
+     */
+    public static LegacyLootData lootTableManager(net.neoforged.neoforge.event.LootTableLoadEvent event) {
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.getLootData(net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer());
+    }
+
     public static Set<ResourceLocation> ids(LegacyLootData data) {
         return new HashSet<>(data.getKeys(LootDataType.TABLE));
     }
