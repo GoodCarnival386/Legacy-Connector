@@ -54,6 +54,14 @@ public final class AdvancementCompat {
         return holder.value().criteria();
     }
 
+    /** {@code Advancement.requirements} (field read, 1.20.1 and older: OR-groups of criterion names, all of which must hold): 1.21.1's lists as arrays. */
+    public static String[][] getRequirements(AdvancementHolder holder) {
+        java.util.List<java.util.List<String>> groups = holder.value().requirements().requirements();
+        String[][] out = new String[groups.size()][];
+        for (int i = 0; i < out.length; i++) out[i] = groups.get(i).toArray(new String[0]);
+        return out;
+    }
+
     public static Component getChatComponent(AdvancementHolder holder) {
         return Advancement.name(holder);
     }
