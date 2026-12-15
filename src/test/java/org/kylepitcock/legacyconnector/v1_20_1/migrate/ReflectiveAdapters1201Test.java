@@ -40,4 +40,18 @@ class ReflectiveAdapters1201Test {
         Method length = String.class.getMethod("length");
         assertEquals(3, ForgeApi1201.methodInvoke(length, "abc"));
     }
+
+    @Test
+    void registrateHolderLookupsHaveStandIns() throws Exception {
+        // Registrate's RegistryEntry.<clinit>: RegistryObject.empty() and the two updateReference overloads, read reflectively
+        // (the holder itself looks its registry up when it is made, which needs a bootstrapped game: checked in the client run)
+        Method empty = Round7Compat.findMethod(net.neoforged.neoforge.registries.DeferredHolder.class, "empty");
+        assertTrue(ReflectiveAdapters1201.isAdapter(empty));
+        assertEquals(net.neoforged.neoforge.registries.DeferredHolder.class, empty.getReturnType());
+        Object holder = new Object();
+        Method update = Round7Compat.findMethod(net.neoforged.neoforge.registries.DeferredHolder.class, "updateReference",
+                net.neoforged.neoforge.registries.RegisterEvent.class);
+        assertTrue(ReflectiveAdapters1201.isAdapter(update));
+        assertNull(ForgeApi1201.methodInvoke(update, holder, (Object) null));
+    }
 }

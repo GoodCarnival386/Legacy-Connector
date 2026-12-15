@@ -30,11 +30,31 @@ public final class ReflectiveAdapters1201 {
                     && params[0] == ModConfig.class && params[1] == Path.class && params[2] == ConfigFormat.class)
                 return ReflectiveAdapters1201.class.getMethod("setupConfigFile", legacyconnector.v1_20_1.net.minecraftforge.fml.config.ConfigFileTypeHandler.class,
                         ModConfig.class, Path.class, ConfigFormat.class);
+            if (owner == net.neoforged.neoforge.registries.DeferredHolder.class && "empty".equals(name) && params.length == 0)
+                return ReflectiveAdapters1201.class.getMethod("emptyHolder", Object.class);
+            if (owner == net.neoforged.neoforge.registries.DeferredHolder.class && "updateReference".equals(name) && params.length == 1)
+                return ReflectiveAdapters1201.class.getMethod("updateReference", Object.class, Object.class);
         } catch (NoSuchMethodException e) {
             throw new IllegalStateException(e);
         }
         return null;
     }
+
+    private static final net.minecraft.resources.ResourceLocation EMPTY_ID = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "empty");
+
+    /**
+     * {@code RegistryObject.empty()} (Forge 1.20.1, private static; Registrate reads it reflectively for its empty entry): a holder of no registry that
+     * never binds, so it reports itself absent ({@code isBound()} false) as Forge's empty object did.
+     */
+    public static net.neoforged.neoforge.registries.DeferredHolder<Object, Object> emptyHolder(Object ignoredReceiver) {
+        return net.neoforged.neoforge.registries.DeferredHolder.create(net.minecraft.resources.ResourceKey.createRegistryKey(EMPTY_ID), EMPTY_ID);
+    }
+
+    /**
+     * {@code RegistryObject.updateReference(IForgeRegistry)} and {@code updateReference(RegisterEvent)} (Forge 1.20.1, package-private; Registrate calls them
+     * reflectively after registration): a NeoForge {@code DeferredHolder} looks its value up itself when it is first asked, so there is nothing to update.
+     */
+    public static void updateReference(Object holder, Object registryOrEvent) {}
 
     /** Whether a method came from {@link #find}: it is called with the receiver as its first argument. */
     public static boolean isAdapter(Method method) {
