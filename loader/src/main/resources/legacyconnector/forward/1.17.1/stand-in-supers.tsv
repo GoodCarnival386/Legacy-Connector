@@ -1,0 +1,8 @@
+# Super class of each top-level stand-in class of org/kylepitcock/legacyconnector/v1_17_1 that mc-classes.tsv or forge-classes.tsv renames a
+# 1.17.1 class to, as its source declares it (forward stage A2). Columns: stand-in, super class.
+org/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171	java/lang/Object
+org/kylepitcock/legacyconnector/v1_17_1/migrate/TagCollection1171	java/lang/Object
+org/kylepitcock/legacyconnector/v1_17_1/migrate/TagContainer1171	java/lang/Object
+org/kylepitcock/legacyconnector/v1_17_1/migrate/SerializationTags1171	java/lang/Object
+# tick lists (Ticks1171)
+org/kylepitcock/legacyconnector/v1_17_1/migrate/TickList1171	java/lang/Object
