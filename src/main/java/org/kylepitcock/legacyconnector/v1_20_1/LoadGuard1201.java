@@ -67,7 +67,16 @@ public final class LoadGuard1201 {
             // Forge 1.20.1 never emitted equipment changes for the new BODY slot.
             if (event instanceof LivingEquipmentChangeEvent change && !legacyEquipmentSlot(change.getSlot())) return;
             try {
-                listener.accept(event);
+                if (event instanceof net.neoforged.neoforge.event.LootTableLoadEvent loot) {
+                    // which mod's handler leaves a null pool entry (dropped later by LootNullEntries1201, the loss goes to this mod)
+                    int before = org.kylepitcock.legacyconnector.v1_20_1.migrate.LootNullEntries1201.nullCount(loot.getTable());
+                    listener.accept(event);
+                    if (org.kylepitcock.legacyconnector.v1_20_1.migrate.LootNullEntries1201.nullCount(loot.getTable()) > before) {
+                        org.kylepitcock.legacyconnector.v1_20_1.migrate.LootNullEntries1201.noteAdder(loot.getName(), modId);
+                    }
+                } else {
+                    listener.accept(event);
+                }
             } catch (VirtualMachineError e) {
                 throw e;
             } catch (Throwable t) {

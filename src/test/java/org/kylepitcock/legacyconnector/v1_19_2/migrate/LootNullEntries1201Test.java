@@ -30,7 +30,10 @@ class LootNullEntries1201Test {
         List<LootPoolEntryContainer> entries = new ArrayList<>(pool.entries);
         entries.add(null);
         pool.entries = entries;
+        assertEquals(1, LootNullEntries1201.nullCount(table));
+        LootNullEntries1201.noteAdder(ResourceLocation.parse("legacytest:chests/a"), "legacytestmod");
         LootNullEntries1201.dropNullEntries(ResourceLocation.parse("legacytest:chests/a"), table);
+        assertEquals(0, LootNullEntries1201.nullCount(table));
         assertEquals(1, pool.entries.size());
         assertFalse(pool.entries.contains(null));
     }

@@ -21,6 +21,25 @@ public final class LootNullEntries1201 {
 
     private LootNullEntries1201() {}
 
+    /** Which mods' loot-load handlers added null entries, per table (filled by the legacy listener wrapper, LoadGuard1201). */
+    private static final java.util.Map<ResourceLocation, java.util.Set<String>> ADDERS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Null entries in the table's pools now. */
+    public static int nullCount(LootTable table) {
+        if (table == null || table.pools == null) return 0;
+        int n = 0;
+        for (LootPool pool : table.pools) {
+            if (pool == null || pool.entries == null) continue;
+            for (Object o : pool.entries) if (o == null) n++;
+        }
+        return n;
+    }
+
+    /** A handler of {@code modId} left more null entries in {@code id} than it found. */
+    public static void noteAdder(ResourceLocation id, String modId) {
+        if (id != null && modId != null) ADDERS.computeIfAbsent(id, k -> java.util.concurrent.ConcurrentHashMap.newKeySet()).add(modId);
+    }
+
     private static boolean hasNull(List<?> list) {
         for (Object o : list) if (o == null) return true;
         return false;
@@ -40,10 +59,13 @@ public final class LootNullEntries1201 {
             pool.entries = kept;
         }
         if (dropped > 0 && id != null) {
-            LOG.warn("Loot table {}: {} pool entr{} added in code {} null and {} dropped (1.21.1 would stop the data pack load on it)", id, dropped,
-                    dropped == 1 ? "y" : "ies", dropped == 1 ? "was" : "were", dropped == 1 ? "is" : "are");
-            LegacyProblems.record(LegacyProblems.Kind.DROPPED_DATA, id.getNamespace(), "loot_table/" + id,
-                    dropped + " null pool entr" + (dropped == 1 ? "y" : "ies") + " added by a loot table load handler, dropped");
+            java.util.Set<String> adders = ADDERS.remove(id);
+            String by = adders == null || adders.isEmpty() ? "a loot table load handler" : "the loot table load handler of " + String.join(", ", adders);
+            LOG.warn("Loot table {}: {} pool entr{} added in code by {} {} null and {} dropped (1.21.1 would stop the data pack load on it)", id, dropped,
+                    dropped == 1 ? "y" : "ies", by, dropped == 1 ? "was" : "were", dropped == 1 ? "is" : "are");
+            String detail = dropped + " null pool entr" + (dropped == 1 ? "y" : "ies") + " added to loot table " + id + " by " + by + ", dropped";
+            if (adders == null || adders.isEmpty()) LegacyProblems.record(LegacyProblems.Kind.DROPPED_DATA, id.getNamespace(), "loot_table/" + id, detail);
+            else for (String mod : adders) LegacyProblems.record(LegacyProblems.Kind.DROPPED_DATA, mod, "loot_table/" + id, detail);
         }
         return table;
     }
