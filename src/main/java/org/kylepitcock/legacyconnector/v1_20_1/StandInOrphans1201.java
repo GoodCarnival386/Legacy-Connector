@@ -44,6 +44,25 @@ public final class StandInOrphans1201 {
         if (built != null) built.add(value);
         String mod = activeMod();
         if (mod != null) noteOwner(value, mod);
+        String site = site();
+        if (site != null) SITE.put(value, site);
+    }
+
+    /** The first mod frame that built each object (weak, like {@link #OWNER}): the freeze report names it for objects nobody registered. */
+    private static final java.util.Map<Object, String> SITE = Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private static final StackWalker WALKER = StackWalker.getInstance();
+
+    private static String site() {
+        return WALKER.walk(frames -> frames.limit(32).map(f -> f.getClassName() + "." + f.getMethodName())
+                .filter(n -> !n.startsWith("net.minecraft.") && !n.startsWith("net.neoforged.") && !n.startsWith("java.") && !n.startsWith("jdk.")
+                        && !n.startsWith("com.mojang.") && !n.startsWith("org.kylepitcock.legacyconnector.") && !n.startsWith("legacyconnector."))
+                .findFirst().orElse(null));
+    }
+
+    /** Who built {@code value}: the loading mod and the first mod frame, for the freeze report ({@code "?"} when unknown). */
+    public static String describe(Object value) {
+        String mod = OWNER.get(value), site = SITE.get(value);
+        return (mod == null ? "?" : mod) + " at " + (site == null ? "?" : site);
     }
 
     static void noteOwner(Object value, String mod) {
