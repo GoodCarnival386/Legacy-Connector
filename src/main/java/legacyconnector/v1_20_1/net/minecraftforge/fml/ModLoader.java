@@ -27,6 +27,21 @@ public final class ModLoader {
         if (event instanceof IModBusEvent) net.neoforged.fml.ModLoader.postEventWrapContainerInModOrder((Event & IModBusEvent) event);
     }
 
+    /**
+     * {@code postEventWithWrapInModOrder(event, pre, post)}: each mod in order gets {@code pre}, then the event on its own bus, then {@code post} (Placebo
+     * posts its registry events this way, setting the active container in {@code pre}). An event that is not a mod bus event is not posted.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public <T extends Event> void postEventWithWrapInModOrder(T event, java.util.function.BiConsumer<net.neoforged.fml.ModContainer, T> pre,
+            java.util.function.BiConsumer<net.neoforged.fml.ModContainer, T> post) {
+        if (!(event instanceof IModBusEvent)) return;
+        net.neoforged.fml.ModList.get().forEachModInOrder(container -> {
+            pre.accept(container, event);
+            container.acceptEvent((Event & IModBusEvent) event);
+            post.accept(container, event);
+        });
+    }
+
     @SuppressWarnings({"unchecked", "rawtypes"})
     public <T extends Event> T postEventWithReturn(T event) {
         if (event instanceof IModBusEvent) net.neoforged.fml.ModLoader.postEvent((Event & IModBusEvent) event);
