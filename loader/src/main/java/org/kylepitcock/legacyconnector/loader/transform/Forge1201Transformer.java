@@ -1229,6 +1229,7 @@ public final class Forge1201Transformer {
         // the soft link runs when every class of the jar has been migrated: references to the mod's own members are judged by their final declarations
         if (soft != null) soft.track(nodes);
         Map<String, Set<String>> keptFallen = new java.util.TreeMap<>();
+        Map<String, Set<String>> keptMethodsEmptied = new java.util.TreeMap<>();
         for (ClassNode node : nodes) {
             org.kylepitcock.legacyconnector.loader.transform.compat.JadeProviderCompat1201.apply(node);
             if (org.kylepitcock.legacyconnector.loader.transform.compat.CraftTweakerNativeMethods1201.apply(node) > 0) crafttweakerNativeMethods++;
@@ -1241,15 +1242,25 @@ public final class Forge1201Transformer {
             // two classes renamed onto one (TextureStitchEvent and its Post): the inner class entry would name the class as its own outer class, which the JVM rejects
             if (node.innerClasses != null) node.innerClasses.removeIf(ic -> ic.name.equals(ic.outerName));
             int softened = soft == null ? 0 : soft.apply(node);
-            if (soft != null && datagen.kept.contains(node.name)) {
-                // a data generation class kept for run-time use must link: with any stand-in (one that throws, or a no-op that would generate wrong data) it becomes a shell after all, a counted loss
-                Set<String> gaps = soft.standInsIn(node.name);
-                if (!gaps.isEmpty()) {
-                    keptFallen.put(node.name, gaps);
+            if (soft != null && Datagen1201.keptOrNested(node.name, datagen.kept)) {
+                // a data generation class kept for run-time use must link. A method with any stand-in (one that throws, or a no-op that would generate wrong
+                // data) answers the default value instead (a counted loss); with one in a constructor or the class initializer the class cannot be built
+                // faithfully and becomes a shell whose constructors throw (a counted loss)
+                Map<String, Set<String>> gaps = soft.standInsIn(node.name);
+                boolean construct = gaps.keySet().stream().anyMatch(k -> k.startsWith("<init>") || k.startsWith("<clinit>"));
+                if (construct && datagen.kept.contains(node.name)) {
+                    Set<String> all = new java.util.TreeSet<>();
+                    gaps.values().forEach(all::addAll);
+                    keptFallen.put(node.name, all);
                     datagen.shells.add(node.name);
                     Datagen1201.fallback(node, jarClasses, datagen.shells, hierarchy::isExtensiblePeer);
-                    migrated.put(node, 0);
-                    softened = 0;
+                } else if (!gaps.isEmpty()) {
+                    for (MethodNode m : node.methods) {
+                        Set<String> g = gaps.get(m.name + m.desc);
+                        if (g == null || m.instructions == null || m.instructions.size() == 0) continue;
+                        Datagen1201.emptyUnlinked(node, m);
+                        keptMethodsEmptied.put(node.name + "." + m.name + m.desc, g);
+                    }
                 }
             }
             byte[] bytes;
@@ -1300,6 +1311,13 @@ public final class Forge1201Transformer {
             }
             result.softLinked += keptFallen.size();
         }
+        for (var e : keptMethodsEmptied.entrySet()) {
+            result.notes.add("Loss: " + e.getKey().replace('/', '.') + " (data generation code kept for run-time use) does not link in 1.21.1 ("
+                    + String.join(", ", e.getValue().stream().limit(4).map(x -> x.replace('/', '.')).toList()) + (e.getValue().size() > 4 ? ", ..." : "")
+                    + "); it answers the default value");
+            result.softSymbols.add(e.getKey());
+        }
+        result.softLinked += keptMethodsEmptied.size();
         if (crafttweakerNativeMethods > 0) result.notes.add("CraftTweaker @NativeMethod parameters (classes in 1.20.1, @MethodParameter in 1.21.1) converted in " + crafttweakerNativeMethods + " class(es)");
         for (String standIn : mc.itemPredicateStandIns) {
             if (outClasses.putIfAbsent(standIn + ".class", ItemPredicateStandIn1201.generate(standIn)) == null) result.classes++;

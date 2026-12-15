@@ -644,10 +644,14 @@ public final class SoftLink1201 implements Opcodes {
                 || (node.visibleAnnotations != null && node.visibleAnnotations.stream().anyMatch(a -> MIXIN.equals(a.desc)));
     }
 
-    /** The symbols of the stand-ins in the methods of {@code owner} (applied already), whatever their treatment. */
-    Set<String> standInsIn(String owner) {
-        Set<String> out = new TreeSet<>();
-        for (var e : holders.entrySet()) if (e.getKey().startsWith(owner + ".")) out.addAll(e.getValue());
+    /** The symbols of the stand-ins in each method ({@code name+desc}) of {@code owner} (applied already), whatever their treatment. */
+    Map<String, Set<String>> standInsIn(String owner) {
+        Map<String, Set<String>> out = new java.util.TreeMap<>();
+        String prefix = owner + ".";
+        for (var e : holders.entrySet()) {
+            // a nested class's methods are keyed by its own name: "Outer$Inner.m" does not start with "Outer."
+            if (e.getKey().startsWith(prefix) && !e.getValue().isEmpty()) out.put(e.getKey().substring(prefix.length()), e.getValue());
+        }
         return out;
     }
 

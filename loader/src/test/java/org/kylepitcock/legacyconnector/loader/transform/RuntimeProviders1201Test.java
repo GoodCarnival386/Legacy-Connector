@@ -178,4 +178,87 @@ class RuntimeProviders1201Test implements Opcodes {
             assertTrue(init.instructions.getLast().getOpcode() == ATHROW, "and throws a named exception");
         }
     }
+
+    @Test
+    void aKeptProviderWithOneUnlinkedMethodKeepsTheRestAndThatMethodAnswersTheDefault(@TempDir Path temp) throws Exception {
+        ClassNode kept = provider("gt/data/RuntimeBlockStateProvider", "lib/SomeBase");
+        MethodNode broken = new MethodNode(ACC_PUBLIC, "extra", "()I", null, null);
+        broken.instructions.add(new MethodInsnNode(INVOKESTATIC, "net/minecraft/world/level/block/Block", "legacyConnectorTestNoSuchMethod", "()I", false));
+        broken.instructions.add(new InsnNode(IRETURN));
+        broken.maxStack = 1;
+        broken.maxLocals = 1;
+        kept.methods.add(broken);
+        find(kept, "run").instructions.clear();
+        find(kept, "run").instructions.add(new InsnNode(RETURN));
+        ClassNode plugin = builder("gt/kjs/Plugin", "<clinit>", "()V", "gt/data/RuntimeBlockStateProvider");
+        Path input = temp.resolve("in.jar");
+        Path output = temp.resolve("out.jar");
+        try (var jar = new JarOutputStream(Files.newOutputStream(input))) {
+            for (ClassNode n : List.of(kept, plugin)) {
+                ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+                n.accept(w);
+                jar.putNextEntry(new JarEntry(n.name + ".class"));
+                jar.write(w.toByteArray());
+            }
+        }
+        LegacyJar legacy = new LegacyJar(input);
+        legacy.version = LegacyVersion.V1_20_1;
+        var result = new Forge1201Transformer(ShimIndex.empty()).transform(legacy, output);
+
+        assertTrue(result.notes.stream().anyMatch(n -> n.startsWith("Loss: gt.data.RuntimeBlockStateProvider.extra()I")), result.notes.toString());
+        try (var jar = new JarFile(output.toFile())) {
+            ClassNode out = new ClassNode();
+            new ClassReader(jar.getInputStream(jar.getJarEntry("gt/data/RuntimeBlockStateProvider.class")).readAllBytes()).accept(out, 0);
+            assertEquals("lib/SomeBase", out.superName, "not a shell");
+            assertFalse(find(out, "run") == null, "the linking methods stay");
+            MethodNode extra = find(out, "extra");
+            assertEquals(ICONST_0, extra.instructions.getFirst().getOpcode(), "the unlinked method answers the default value");
+        }
+    }
+
+    @Test
+    void classesNestedInAKeptProviderAreNotShells() {
+        ClassNode outer = provider("gt/data/GTBlockstateProvider", BSP);
+        ClassNode record = cls("gt/data/GTBlockstateProvider$BlockStateGeneratorWrapper", "java/lang/Record");
+        record.interfaces.add("net/neoforged/neoforge/client/model/generators/IGeneratedBlockState");
+        MethodNode gen = new MethodNode(ACC_PUBLIC, "generator", "()Ljava/lang/Object;", null, null);
+        gen.instructions.add(new InsnNode(ACONST_NULL));
+        gen.instructions.add(new InsnNode(ARETURN));
+        record.methods.add(gen);
+        ClassNode plugin = builder("gt/kjs/Plugin", "<clinit>", "()V", "gt/data/GTBlockstateProvider");
+
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(outer, record, plugin), s -> false, s -> false);
+
+        assertFalse(stats.shells.contains(record.name), stats.shells.toString());
+        assertFalse(find(record, "generator") == null);
+    }
+
+    @Test
+    void anItemOfAnotherJarsItemClassImplementingARecipeProviderInterfaceIsRunTimeCode() {
+        // Industrial Foregoing: IFCustomItem extends Titanium's BasicItem, implements Titanium's IRecipeProvider and declares one method of its own
+        ClassNode item = cls("ifo/item/IFCustomItem", "ti/item/BasicItem");
+        item.interfaces.add("ti/api/IRecipeProvider");
+        MethodNode own = new MethodNode(ACC_PUBLIC, "getCreatorModId", "(Lnet/minecraft/world/item/ItemStack;)Ljava/lang/String;", null, null);
+        own.instructions.add(new InsnNode(ACONST_NULL));
+        own.instructions.add(new InsnNode(ARETURN));
+        item.methods.add(own);
+
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(item), s -> false, s -> false);
+
+        assertEquals(0, stats.classes, stats.shells.toString());
+        assertEquals("ti/item/BasicItem", item.superName);
+    }
+
+    @Test
+    void enumConstantBodiesOfAProvidersEnumAreNotRunTimeConstructions() {
+        // TConstruct's AbstractToolItemModelProvider$AmmoType: its <clinit> builds the constant bodies $1 and $2
+        ClassNode provider = provider("tc/data/AbstractToolItemModelProvider", BSP);
+        ClassNode ammo = builder("tc/data/AbstractToolItemModelProvider$AmmoType", "<clinit>", "()V", "tc/data/AbstractToolItemModelProvider$AmmoType$1");
+        ammo.access |= ACC_ENUM;
+        ClassNode body = cls("tc/data/AbstractToolItemModelProvider$AmmoType$1", "tc/data/AbstractToolItemModelProvider$AmmoType");
+
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(provider, ammo, body), s -> false, s -> false);
+
+        assertTrue(stats.kept.isEmpty(), stats.kept.toString());
+    }
 }

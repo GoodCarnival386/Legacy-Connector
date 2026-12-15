@@ -194,7 +194,7 @@ final class Datagen1201 {
         while (changed) {
             changed = false;
             for (ClassNode n : nodes) {
-                if (datagen.contains(n.name) || keep.contains(n.name) || (n.access & Opcodes.ACC_ENUM) != 0) continue;
+                if (datagen.contains(n.name) || keptOrNested(n.name, keep) || (n.access & Opcodes.ACC_ENUM) != 0) continue;
                 if (isDatagenClass(n, datagen, byName)) {
                     datagen.add(n.name);
                     changed = true;
@@ -204,7 +204,39 @@ final class Datagen1201 {
         return datagen;
     }
 
-    private static boolean keptOrNested(String name, Set<String> keep) {
+    /** A class nested (at any depth) in one of {@code outer}. */
+    private static boolean nestedIn(String name, Set<String> outer) {
+        for (int d = name.lastIndexOf('$'); d > 0; d = name.lastIndexOf('$', d - 1)) if (outer.contains(name.substring(0, d))) return true;
+        return false;
+    }
+
+    /**
+     * A method of a kept class that does not link in 1.21.1 (it holds stand-ins): its body is replaced by the default answer, as a data generation
+     * method of a normal class is (the receiver for a builder step returning its own type), so the class still constructs and the rest of it runs.
+     */
+    static void emptyUnlinked(ClassNode owner, MethodNode m) {
+        m.instructions.clear();
+        m.tryCatchBlocks = new ArrayList<>();
+        m.localVariables = null;
+        m.visibleLocalVariableAnnotations = null;
+        m.invisibleLocalVariableAnnotations = null;
+        Type ret = Type.getReturnType(m.desc);
+        switch (ret.getSort()) {
+            case Type.VOID -> m.instructions.add(new InsnNode(Opcodes.RETURN));
+            case Type.LONG -> { m.instructions.add(new InsnNode(Opcodes.LCONST_0)); m.instructions.add(new InsnNode(Opcodes.LRETURN)); }
+            case Type.FLOAT -> { m.instructions.add(new InsnNode(Opcodes.FCONST_0)); m.instructions.add(new InsnNode(Opcodes.FRETURN)); }
+            case Type.DOUBLE -> { m.instructions.add(new InsnNode(Opcodes.DCONST_0)); m.instructions.add(new InsnNode(Opcodes.DRETURN)); }
+            case Type.OBJECT, Type.ARRAY -> {
+                boolean self = (m.access & Opcodes.ACC_STATIC) == 0 && ret.getSort() == Type.OBJECT && ret.getInternalName().equals(owner.name);
+                m.instructions.add(self ? new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0) : new InsnNode(Opcodes.ACONST_NULL));
+                m.instructions.add(new InsnNode(Opcodes.ARETURN));
+            }
+            default -> { m.instructions.add(new InsnNode(Opcodes.ICONST_0)); m.instructions.add(new InsnNode(Opcodes.IRETURN)); }
+        }
+        m.maxStack = 2;
+    }
+
+    static boolean keptOrNested(String name, Set<String> keep) {
         if (keep.isEmpty()) return false;
         if (keep.contains(name)) return true;
         for (int d = name.lastIndexOf('$'); d > 0; d = name.lastIndexOf('$', d - 1)) if (keep.contains(name.substring(0, d))) return true;
@@ -235,7 +267,7 @@ final class Datagen1201 {
     static Set<String> runtimeConstructed(List<ClassNode> nodes, Set<String> candidates) {
         Set<String> out = new java.util.TreeSet<>();
         for (ClassNode c : nodes) {
-            if (candidates.contains(c.name) || datagenName(c.name)) continue;
+            if (candidates.contains(c.name) || datagenName(c.name) || nestedIn(c.name, candidates)) continue;
             for (MethodNode m : c.methods) {
                 if (m.instructions == null || m.instructions.size() == 0) continue;
                 boolean init = m.name.equals("<init>") || m.name.equals("<clinit>");
@@ -350,6 +382,10 @@ final class Datagen1201 {
                 // another jar's interface that is datagen only by its name (Titanium's IRecipeProvider, which run-time factories and blocks implement to
                 // contribute their recipes) does not make a class with run-time methods of its own a data generator
                 if (!byName.containsKey(i) && !known.contains(i) && !DATAGEN_CLASSES.contains(i) && !i.startsWith("net/minecraft/") && runtimeMethods(n) >= 2) continue;
+                // ... nor does it make a class whose super class is a run-time class (Industrial Foregoing's IFCustomItem extends Titanium's BasicItem and
+                // implements IRecipeProvider: every item of the mod is one)
+                if (!byName.containsKey(i) && !known.contains(i) && !DATAGEN_CLASSES.contains(i) && !i.startsWith("net/minecraft/")
+                        && n.superName != null && !"java/lang/Object".equals(n.superName) && !datagenSuper(n.superName, known, byName)) continue;
                 return true;
             }
         }
