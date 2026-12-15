@@ -54,6 +54,11 @@ final class Mixin1201 {
         final Map<String, String> instanceStandIns = new java.util.HashMap<>();
         /** instance invokers of a static Minecraft method 1.21.1 dropped: "owner.name+desc" to "helperOwner#helper" (the receiver is dropped at the call site) */
         final Map<String, String> staticInvokers = new java.util.HashMap<>();
+        /**
+         * static constructor invokers whose constructor row rewrites the call in place ({@code =args}): "owner.name+desc" of the interface method to the body
+         * (original descriptor, the 1.21.1 constructor call) that each calling class gets as a private static bridge ({@link Mixin1201#redirectStandIns})
+         */
+        final Map<String, MethodNode> ctorStandIns = new java.util.HashMap<>();
         /** accessors of retyped fields: "owner.name+desc" of the interface method to the field's $get$ / $set$ helper row ({@link #standInRetypedAccessors}) */
         final Map<String, Retyped> retypedAccessors = new java.util.HashMap<>();
         /** member renames applied from the tables (the "renamed" class of the proof) */
@@ -417,6 +422,12 @@ final class Mixin1201 {
             String ctor = m.desc.substring(0, m.desc.indexOf(')') + 1) + "V";
             Mc1201Tables.Call rule = tables.calls.get(target + ".<init>" + ctor);
             McMembers1201.Members host = McMembers1201.get(target);
+            // a row that rewrites the constructor call in place ({@code =args}, {@code =swap}, ...: DoorBlock(Properties) is DoorBlock(BlockSetType, Properties)):
+            // no helper to call, the invoker builds the object itself with the 1.21.1 constructor
+            if (rule != null && rule.helper().startsWith("=") && ("L" + target + ";").equals(Type.getReturnType(m.desc).getDescriptor()) && host != null
+                    && !host.methods().contains("<init>" + ctor)) {
+                return standInInPlaceConstructorInvoker(m, owner, a, target, mixinClass, st, rule, host);
+            }
             if (rule == null || rule.helper().startsWith("=") || rule.helperDesc() != null && !rule.helperDesc().equals(m.desc)
                     || !("L" + target + ";").equals(Type.getReturnType(m.desc).getDescriptor()) || host == null || host.methods().contains("<init>" + ctor)) return false;
             helperOwner = rule.helper().contains("/") ? rule.helper() : Mc1201Tables.HELPER_PACKAGE + rule.helper();
@@ -454,6 +465,85 @@ final class Mixin1201 {
         m.maxStack = Math.max(slot, 2);
         m.maxLocals = slot;
         return true;
+    }
+
+    /**
+     * A static constructor {@code @Invoker} ({@code @Invoker("<init>") static DoorBlock create(Properties)}) of a constructor 1.21.1 lacks whose call-table row
+     * rewrites the call in place ({@code =args}, {@code =swap}, {@code =pop}, ...): there is no helper to send the callers to, so the invoker's body becomes
+     * {@code return new Target(args...)} with the row applied, exactly what a plain {@code new Target(args...)} in the mod becomes (the class was migrated
+     * before its mixins are handled, so the row is applied here). The interface leaves its config like the other stand-ins, so its callers cannot call it:
+     * they get a private static bridge with the same body ({@link #redirectStandIns}, {@link Stats#ctorStandIns}). Nothing changes when the 1.21.1 class
+     * lacks the rewritten constructor or declares it private or package-private.
+     */
+    private static boolean standInInPlaceConstructorInvoker(MethodNode m, List<AnnotationNode> owner, AnnotationNode a, String target, String mixinClass, Stats st,
+            Mc1201Tables.Call rule, McMembers1201.Members host) {
+        MethodNode body = inPlaceConstructorBody(target, m.desc, rule);
+        if (body == null) return false;
+        String made = constructorOf(body);
+        if (made == null || !host.methods().contains(made)) return false;
+        McMembers1201.Members hidden = McMembers1201.hidden(target);
+        if (hidden != null && hidden.methods().contains(made)) return false;   // private or package-private: only the generated invoker reaches it
+        owner.remove(a);
+        st.ctorStandIns.put(mixinClass + "." + m.name + m.desc, body);
+        MethodNode copy = copyOf(body, m.access, m.name);
+        m.instructions = copy.instructions;
+        m.tryCatchBlocks = new ArrayList<>();
+        if (m.localVariables != null) m.localVariables.clear();
+        m.maxStack = body.maxStack;
+        m.maxLocals = body.maxLocals;
+        return true;
+    }
+
+    /**
+     * {@code static Target name(args) { return new Target(args); }} with the in-place row applied to the constructor call; null when the row does not apply
+     * (a malformed {@code =args} row, or one that renames the call away from a constructor).
+     */
+    static MethodNode inPlaceConstructorBody(String target, String invokerDesc, Mc1201Tables.Call rule) {
+        String ctor = invokerDesc.substring(0, invokerDesc.indexOf(')') + 1) + "V";
+        MethodNode b = new MethodNode(org.objectweb.asm.Opcodes.ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_STATIC | org.objectweb.asm.Opcodes.ACC_SYNTHETIC,
+                "lc$ctorInvoker", invokerDesc, null, null);
+        b.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(org.objectweb.asm.Opcodes.NEW, target));
+        b.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.DUP));
+        int slot = 0;
+        for (Type t : Type.getArgumentTypes(invokerDesc)) {
+            b.instructions.add(new org.objectweb.asm.tree.VarInsnNode(t.getOpcode(org.objectweb.asm.Opcodes.ILOAD), slot));
+            slot += t.getSize();
+        }
+        org.objectweb.asm.tree.MethodInsnNode call = new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESPECIAL, target, "<init>", ctor, false);
+        b.instructions.add(call);
+        b.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ARETURN));
+        b.maxLocals = slot;
+        try {
+            Mc1201Migration.rewriteInPlace(b, call, rule);
+        } catch (RuntimeException e) {
+            return null;   // a row this call shape does not fit (the plain rewrite would throw the same at a real call site)
+        }
+        if (!call.name.equals("<init>") || !call.owner.equals(target)) return null;
+        int now = 0;
+        for (Type t : Type.getArgumentTypes(call.desc)) now += t.getSize();
+        // NEW + DUP, the new arguments, the old ones a helper takes, a post hook's DUP and arguments: a generous bound (ClassWriter(0) keeps it as is)
+        b.maxStack = 4 + 2 * (slot + now);
+        return b;
+    }
+
+    /** {@code <init>desc} of the constructor the body calls on its NEW, or null. */
+    private static String constructorOf(MethodNode body) {
+        for (org.objectweb.asm.tree.AbstractInsnNode in : body.instructions) {
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.getOpcode() == org.objectweb.asm.Opcodes.INVOKESPECIAL && mi.name.equals("<init>")) {
+                return "<init>" + mi.desc;
+            }
+        }
+        return null;
+    }
+
+    /** A fresh copy of a generated method (own instruction nodes) under another access and name. */
+    private static MethodNode copyOf(MethodNode src, int access, String name) {
+        MethodNode c = new MethodNode(access, name, src.desc, null, null);
+        src.instructions.resetLabels();
+        for (org.objectweb.asm.tree.AbstractInsnNode in : src.instructions) in.accept(c);
+        c.maxStack = src.maxStack;
+        c.maxLocals = src.maxLocals;
+        return c;
     }
 
     /**
@@ -568,8 +658,29 @@ final class Mixin1201 {
      * cannot be loaded (Mixin's IllegalClassLoadError), so nothing may reference it.
      */
     static int redirectStandIns(Iterable<ClassNode> nodes, Stats st) {
-        if (st.standIns.isEmpty() && st.instanceStandIns.isEmpty() && st.retypedAccessors.isEmpty() && st.staticInvokers.isEmpty()) return 0;
+        if (st.standIns.isEmpty() && st.instanceStandIns.isEmpty() && st.retypedAccessors.isEmpty() && st.staticInvokers.isEmpty() && st.ctorStandIns.isEmpty()) return 0;
         int n = redirectRetypedAccessors(nodes, st);
+        // constructor invokers rewritten in place: each calling class gets the invoker's body as a private static bridge (the interface cannot be loaded)
+        if (!st.ctorStandIns.isEmpty()) for (ClassNode c : nodes) {
+            Map<String, String> bridges = new java.util.HashMap<>();
+            List<MethodNode> added = new ArrayList<>();
+            for (MethodNode m : c.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+                if (!(in instanceof org.objectweb.asm.tree.MethodInsnNode mi) || mi.getOpcode() != org.objectweb.asm.Opcodes.INVOKESTATIC) continue;
+                String key = mi.owner + "." + mi.name + mi.desc;
+                MethodNode body = st.ctorStandIns.get(key);
+                if (body == null || c.name.equals(mi.owner)) continue;   // the interface's own body is the stand-in already
+                String bridgeName = bridges.get(key);
+                if (bridgeName == null) {
+                    bridgeName = "lc$ctorInvoker$" + mi.name + (bridges.isEmpty() ? "" : "$" + bridges.size());
+                    bridges.put(key, bridgeName);
+                    added.add(copyOf(body, org.objectweb.asm.Opcodes.ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_STATIC | org.objectweb.asm.Opcodes.ACC_SYNTHETIC, bridgeName));
+                }
+                m.instructions.set(mi, new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, c.name, bridgeName, mi.desc,
+                        (c.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0));
+                n++;
+            }
+            c.methods.addAll(added);
+        }
         // instance invokers of a dropped static method: the call drops its receiver through a static bridge of the calling class
         for (ClassNode c : nodes) {
             java.util.Set<String> bridges = new HashSet<>();

@@ -571,10 +571,12 @@ public final class Forge1201Transformer {
                     ClassNode node = new ClassNode();
                     reader.accept(new ClassRemapper(node, mapper), ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
                     if (!Mixin1201.isMixin(node)) continue;
-                    if (tables == null) tables = Mc1201Tables.get();
+                    // the chain of the jar being translated (stage C rows too for a 1.19.2 jar): its nested jars are translated from the same source
+                    if (tables == null) tables = tables();
                     Mixin1201.Stats scratch = new Mixin1201.Stats();
                     Mixin1201.foreignStandIns(node, tables, scratch);
                     st.standIns.putAll(scratch.standIns);
+                    st.ctorStandIns.putAll(scratch.ctorStandIns);
                 } catch (RuntimeException ex) {
                     // reported when the nested jar is translated
                 }
