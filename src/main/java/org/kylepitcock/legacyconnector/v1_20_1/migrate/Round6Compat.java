@@ -360,6 +360,16 @@ public final class Round6Compat {
         return net.minecraft.world.item.ItemStack.EMPTY;
     }
 
+    /**
+     * {@code x instanceof} a mod's accessor of Forge's {@code StrictNBTIngredient}: a 1.20.1 subclass (moved onto {@code LegacyStrictNBTIngredient}) or the
+     * strict data-component ingredient that {@code StrictNBTIngredient.of} makes here. Forge's class maps onto Ingredient, which every ingredient is.
+     */
+    public static boolean isStrictIngredient(Object ingredient) {
+        if (ingredient instanceof legacyconnector.v1_20_1.net.minecraftforge.common.crafting.LegacyStrictNBTIngredient) return true;
+        return ingredient instanceof net.minecraft.world.item.crafting.Ingredient i
+                && i.getCustomIngredient() instanceof net.neoforged.neoforge.common.crafting.DataComponentIngredient d && d.isStrict();
+    }
+
     public static net.minecraft.world.level.StructureManager worldGenRegionStructureManager(Object region) {
         return ((net.minecraft.server.level.WorldGenRegion) region).getLevel().structureManager();
     }
