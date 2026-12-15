@@ -55,6 +55,11 @@ public final class ServerResources1165 {
                 : org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat.getLootData(server());
     }
 
+    /** 1.16 {@code getPredicateManager()}: predicates are loot data now, the same view as the loot tables. */
+    public org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyLootData getPredicateManager() {
+        return getLootTables();
+    }
+
     public void close() {
     }
 }

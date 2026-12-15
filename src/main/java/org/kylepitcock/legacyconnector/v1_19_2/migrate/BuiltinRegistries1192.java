@@ -106,6 +106,8 @@ public final class BuiltinRegistries1192 {
     /** {@code BuiltinRegistries.register(registry, key, value)}. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static <T> Holder<T> register(Registry<T> registry, ResourceKey<T> key, T value) {
+        // a 1.16 biome built in code: its depth and scale (recorded by its builder) now have an id, for the approximated 1.16 terrain
+        org.kylepitcock.legacyconnector.v1_16_5.world.BiomeTerrain1165.named(key.location(), value);
         if (registry instanceof WritableRegistry<T> writable) {
             try {
                 return writable.register(key, value, RegistrationInfo.BUILT_IN);
