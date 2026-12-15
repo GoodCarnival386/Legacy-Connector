@@ -957,7 +957,34 @@ public final class ForgeApi1201 {
         }
         org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn("A mod overrides the vanilla entry {} of {} with {}; NeoForge has no registry overrides, the vanilla entry stays",
                 id, registry.key().location(), value.getClass().getName());
+        if (registry.get(id) instanceof net.minecraft.world.level.block.Block vanilla) returnStates(vanilla, value);
         return true;
+    }
+
+    /**
+     * A replacement block may have taken over the vanilla block's states before registering (Placebo's {@code overrideStates}: the states and their
+     * definition name the replacement as their owner, so that the overriding registry entry and the placed states agree). With the override refused,
+     * the states go back to the vanilla block: otherwise every placed vanilla state answers an unregistered block (block entity checks fail, chunk
+     * generation stops on "Invalid block entity").
+     */
+    private static void returnStates(net.minecraft.world.level.block.Block vanilla, Object replacement) {
+        var definition = vanilla.getStateDefinition();
+        if (definition.getOwner() != replacement && vanilla.defaultBlockState().getBlock() != replacement) return;
+        try {
+            java.lang.reflect.Field definitionOwner = net.neoforged.fml.util.ObfuscationReflectionHelper.findField(
+                    net.minecraft.world.level.block.state.StateDefinition.class, "owner");
+            java.lang.reflect.Field stateOwner = net.neoforged.fml.util.ObfuscationReflectionHelper.findField(
+                    net.minecraft.world.level.block.state.StateHolder.class, "owner");
+            if (definitionOwner.get(definition) == replacement) definitionOwner.set(definition, vanilla);
+            for (net.minecraft.world.level.block.state.BlockState state : definition.getPossibleStates()) {
+                if (stateOwner.get(state) == replacement) stateOwner.set(state, vanilla);
+            }
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").info("The states of {} went back to the vanilla block from {}",
+                    net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(vanilla), replacement.getClass().getName());
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn("Could not give the states of {} back to the vanilla block: {}",
+                    net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(vanilla), e.toString());
+        }
     }
 
     /** RegisterEvent also accepts legacy codecs for host registries whose entries became map codecs. */
