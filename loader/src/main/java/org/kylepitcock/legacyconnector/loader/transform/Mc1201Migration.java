@@ -193,11 +193,16 @@ public final class Mc1201Migration {
 
     /**
      * A class implementing {@code PackResources} the 1.20.1 way names itself with {@code packId()}; 1.21.1 asks every pack for its
-     * {@code location()} (the server calls it for each data pack when a player joins), so one built from the pack id is added.
+     * {@code location()} (the server calls it for each data pack when a player joins), so one built from the pack id is added. The interface may also
+     * come through one of the mod's own interfaces (KubeJS's {@code ExportablePackResources}); the first class of the chain that implements it gets the
+     * method.
      */
     private static void addPackLocation(ClassNode node, Mc1201Hierarchy h, Counts c) {
         String pack = "net/minecraft/server/packs/PackResources";
-        if (node.interfaces == null || !node.interfaces.contains(pack)) return;
+        if (node.interfaces == null || (node.access & Opcodes.ACC_INTERFACE) != 0) return;
+        boolean implementsPack = false;
+        for (String i : node.interfaces) if (i.equals(pack) || h.isSubclassOf(i, pack)) implementsPack = true;
+        if (!implementsPack) return;
         String desc = "()Lnet/minecraft/server/packs/PackLocationInfo;";
         if (declared(node, "location", desc) != null) return;
         // a Minecraft pack class above it (PathPackResources) brings its own location

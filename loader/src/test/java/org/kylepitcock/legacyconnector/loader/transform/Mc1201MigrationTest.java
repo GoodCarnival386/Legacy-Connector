@@ -69,6 +69,25 @@ class Mc1201MigrationTest implements Opcodes {
         return h;
     }
 
+    /** KubeJS: GeneratedResourcePack implements ExportablePackResources, the mod's own interface over PackResources; 1.21.1's location() was abstract. */
+    @Test
+    void aPackClassThatImplementsPackResourcesThroughItsOwnInterfaceGetsALocation() {
+        ClassNode exportable = new ClassNode();
+        exportable.version = V17; exportable.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT; exportable.name = "m/ExportablePack";
+        exportable.superName = "java/lang/Object"; exportable.interfaces = new java.util.ArrayList<>(List.of("net/minecraft/server/packs/PackResources"));
+        ClassNode base = new ClassNode();
+        base.version = V17; base.access = ACC_PUBLIC | ACC_ABSTRACT; base.name = "m/GeneratedPack"; base.superName = "java/lang/Object";
+        base.interfaces = new java.util.ArrayList<>(List.of("m/ExportablePack"));
+        ClassNode server = new ClassNode();
+        server.version = V17; server.access = ACC_PUBLIC; server.name = "m/ServerPack"; server.superName = "m/GeneratedPack";
+        server.interfaces = new java.util.ArrayList<>();
+        apply(exportable, base, server);
+        String desc = "()Lnet/minecraft/server/packs/PackLocationInfo;";
+        assertNotNull(findDeclared(base, "location", desc), "the class that implements it gets location()");
+        assertNull(findDeclared(exportable, "location", desc), "interfaces are left alone");
+        assertNull(findDeclared(server, "location", desc), "its subclass inherits it");
+    }
+
     private static Mc1201Migration.Counts apply(ClassNode... nodes) {
         Mc1201Hierarchy h = new Mc1201Hierarchy();
         for (ClassNode n : nodes) h.add(n);
