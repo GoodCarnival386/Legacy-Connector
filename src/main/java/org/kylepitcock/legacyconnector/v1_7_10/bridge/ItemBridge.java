@@ -1711,9 +1711,13 @@ public final class ItemBridge {
         ItemEnchantments enchants = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
         for (var entry : enchants.entrySet()) {
             Holder<Enchantment> h = entry.getKey();
-            String path = h.unwrapKey().map(k -> k.location().getPath()).orElse("");
+            var key = h.unwrapKey().map(k -> k.location()).orElse(null);
+            // only enchantments 1.7.10 had: legacy code indexes Enchantment.enchantmentsList with the id, and the -1 written for the rest
+            // (mending, other mods' enchantments) threw in every tooltip handler that did (EnderCore). They stay on the modern stack.
+            Integer id = key != null && "minecraft".equals(key.getNamespace()) ? ENCHANT_IDS.get(key.getPath()) : null;
+            if (id == null) continue;
             NBTTagCompound e = new NBTTagCompound();
-            e.setShort("id", ENCHANT_IDS.getOrDefault(path, -1).shortValue());
+            e.setShort("id", id.shortValue());
             e.setShort("lvl", (short) entry.getIntValue());
             list.appendTag(e);
         }
