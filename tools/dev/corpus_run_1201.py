@@ -1344,7 +1344,8 @@ def main():
             dropped = False
             for p in sorted([q for q in native_of if q != LIBS_KEY and q not in checked], key=lambda q: q.name):
                 checked.add(p)
-                users = [u for u, i in index.items() if u != p and (i["deps"] & index[p]["ids"])]
+                # optional dependents count: their integration runs when the library is present (Supplementaries' Quark compat on Quark 4)
+                users = [u for u, i in index.items() if u != p and ((i["deps"] | i.get("opt", set())) & index[p]["ids"])]
                 miss = missing_in_native(p, native_of[p], users, renames, handled) if users else {}
                 if miss:
                     u0 = sorted(miss)[0]
@@ -1364,7 +1365,7 @@ def main():
             nat = [j for j in lib_natives if d in native_ids(j)]
             if not own or not nat or d in no_lib:
                 continue
-            users = [u for u, i in index.items() if u != own[0] and d in i["deps"]]
+            users = [u for u, i in index.items() if u != own[0] and (d in i["deps"] or d in i.get("opt", ()))]
             miss = missing_in_native(own[0], nat, users, renames, handled) if users else {}
             if miss:
                 u0 = sorted(miss)[0]
