@@ -66,6 +66,7 @@ public final class LegacyProblems {
         DROPPED_DATA("dropped_data", "data pack entry left out (Minecraft 1.21.1 cannot load it)"),
         SHADER_FALLBACK("shader_fallback", "shader replaced so that the resource reload completes"),
         LOAD_FAILURE("load_failure", "error while loading attributed to the mod (left out on the next launch; remove it or install what it needs)"),
+        RUNTIME_ERROR("runtime_error", "exception thrown in the mod's code (the mod is kept; report it if it repeats)"),
         STAND_IN("stand_in", "registry entry kept only as a plain stand-in (its block, item or effect does nothing in game)");
 
         public final String key;

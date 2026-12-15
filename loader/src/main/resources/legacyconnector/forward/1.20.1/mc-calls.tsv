@@ -1505,3 +1505,5 @@ net/neoforged/neoforge/event/entity/ProjectileImpactEvent	setImpactResult	(Lorg/
 net/neoforged/neoforge/event/entity/ProjectileImpactEvent	getImpactResult	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyImpactResult;	ImpactCompat	getImpactResult	-
 net/minecraft/client/gui/screens/advancements/AdvancementWidget	$get$advancement	()Lnet/minecraft/advancements/AdvancementHolder;	RoundCompat	widgetAdvancement	-
 net/minecraft/world/entity/ai/attributes/AttributeModifier	<init>	(Ljava/util/UUID;Ljava/util/function/Supplier;DLnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation;)V	HolderCompat	newModifier2
+# A legacy mod walking every recipe reaches other mods' recipes whose getIngredients() throws on a null slot: guarded (RecipeCompat.ingredients)
+net/minecraft/world/item/crafting/Recipe	getIngredients	()Lnet/minecraft/core/NonNullList;	RecipeCompat	ingredients	-

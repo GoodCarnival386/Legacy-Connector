@@ -787,18 +787,23 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             // mods and translated Forge 1.20.1 mods nested in their Jar-in-Jar archives.
             Set<String> forge1201Mods = new java.util.LinkedHashSet<>();
             Set<String> nestedForge1201Mods = new java.util.LinkedHashSet<>();
+            List<String> forge1201Sources = new ArrayList<>(); // id=version of the jars of an older version on the 1.20.1 pipeline
             Path nestedModScanDir = gameDir.resolve(".legacyconnector").resolve("nested-mod-scan");
             for (LegacyJar jar : loading) {
                 if (jar.version != LegacyVersion.V1_20_1) continue;
                 for (LegacyModDecl mod : jar.mods) {
                     String id = mod.fmlId();
-                    if (id != null && !id.isBlank()) forge1201Mods.add(id);
+                    if (id != null && !id.isBlank()) {
+                        forge1201Mods.add(id);
+                        if (jar.sourceVersion != null && jar.sourceVersion != LegacyVersion.V1_20_1) forge1201Sources.add(id + "=" + jar.sourceVersion.id());
+                    }
                 }
                 Set<String> nestedIds = nestedForge1201ModIds(jar, nestedModScanDir);
                 nestedForge1201Mods.addAll(nestedIds);
             }
             forge1201Mods.addAll(nestedForge1201Mods);
             LoaderFlags.FORGE1201_MODS.set(String.join(",", forge1201Mods));
+            LoaderFlags.FORGE1201_SOURCES.set(String.join(",", forge1201Sources));
             Quarantine.writeLoaded(gameDir, loading);
             for (LegacyJar jar : legacy) {
                 Quarantine.Entry q = Quarantine.matching(QUARANTINED, jar);
