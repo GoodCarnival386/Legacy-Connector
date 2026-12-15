@@ -134,6 +134,59 @@ class Stage1192ChainTest {
         assertEquals(0, StageInterfaces.apply(node, "1.19.2"));   // idempotent
     }
 
+    /** ATM7 run 91: Repurposed Structures' own registry extends 1.18.2's abstract WritableRegistry and implements all of it. */
+    @Test
+    void aClassExtendingWritableRegistryBecomesAMappedRegistryWithoutItsOwnStorageMethods() {
+        String old = "net/minecraft/core/WritableRegistry", now = "net/minecraft/core/MappedRegistry";
+        assertEquals(now, StageInterfaces.successors("1.19.2").get(old));
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "x/OwnRegistry";
+        node.superName = old;
+        String ctor = "(Lnet/minecraft/resources/ResourceKey;Lcom/mojang/serialization/Lifecycle;)V";
+        MethodNode init = new MethodNode(Opcodes.ACC_PUBLIC, "<init>", ctor, null, null);
+        MethodInsnNode superInit = new MethodInsnNode(Opcodes.INVOKESPECIAL, old, "<init>", ctor, false);
+        init.instructions.add(superInit);
+        node.methods.add(init);
+        String[][] own = {
+                {"get", "(Lnet/minecraft/resources/ResourceLocation;)Ljava/lang/Object;"},   // 1.21.1 MappedRegistry has it: retired
+                {"iterator", "()Ljava/util/Iterator;"},                                     // likewise
+                {"registerMapping", "(ILnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Lnet/minecraft/core/Holder;"},
+                {"countAll", "()I"}};                                                        // the mod's own: stays
+        for (String[] m : own) node.methods.add(new MethodNode(Opcodes.ACC_PUBLIC, m[0], m[1], null, null));
+        MethodNode helper = new MethodNode(Opcodes.ACC_PRIVATE, "iterator", "()Ljava/util/Iterator;", null, null);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+
+        StageInterfaces.apply(node, "1.19.2");
+        assertEquals(now, node.superName);
+        assertEquals(now, superInit.owner);
+        assertFalse(superInit.itf);
+        int retired = StageInterfaces.retireOverrides(node, h);
+
+        assertEquals(2, retired);
+        List<String> names = node.methods.stream().map(m -> m.name).toList();
+        assertTrue(names.contains(StageInterfaces.RETIRED + "get") && names.contains(StageInterfaces.RETIRED + "iterator"), names.toString());
+        assertTrue(names.contains("registerMapping") && names.contains("countAll") && names.contains("<init>"), names.toString());
+        assertEquals(0, StageInterfaces.retireOverrides(node, h), "once");
+        assertEquals("iterator", helper.name);
+    }
+
+    /** A 1.18.2 class that extends MappedRegistry itself keeps its overrides: it chose that class and only customises it. */
+    @Test
+    void aClassExtendingMappedRegistryKeepsItsOverrides() {
+        ClassNode node = new ClassNode();
+        node.name = "x/CustomMapped";
+        node.superName = "net/minecraft/core/MappedRegistry";
+        node.methods.add(new MethodNode(Opcodes.ACC_PUBLIC, "iterator", "()Ljava/util/Iterator;", null, null));
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        StageInterfaces.apply(node, "1.19.2");
+        assertEquals(0, StageInterfaces.retireOverrides(node, h));
+        assertEquals("iterator", node.methods.get(0).name);
+    }
+
     @Test
     void aClassExtendingCraftingContainerExtendsTransientCraftingContainer() {
         String old = "net/minecraft/world/inventory/CraftingContainer";
