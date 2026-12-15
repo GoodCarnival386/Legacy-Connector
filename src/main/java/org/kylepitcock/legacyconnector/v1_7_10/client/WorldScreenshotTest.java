@@ -617,6 +617,9 @@ public final class WorldScreenshotTest {
             for (var e : inIdOrder(BuiltInRegistries.BLOCK)) {
                 ResourceLocation id = e.getKey().location();
                 if (!mods1201.contains(id.getNamespace()) || e.getValue().defaultBlockState().isAir()) continue;
+                // a block without an item is technical (a mod's render or placeholder block, a fluid's block): only the mod's own code places it, with the
+                // data its block entity needs; set bare, a mod's render block crashed the server on its first update packet (a null list it fills on use)
+                if (e.getValue().asItem() == net.minecraft.world.item.Items.AIR) continue;
                 if (skip.contains(id.getNamespace()) || skip.contains(id.toString())) continue;
                 if (!modsProp.isEmpty() && !java.util.Arrays.asList(modsProp.split(",")).contains(id.getNamespace())) continue;
                 if (!onlyBlocks.isEmpty() && !onlyBlocks.contains(id.toString())) continue;
