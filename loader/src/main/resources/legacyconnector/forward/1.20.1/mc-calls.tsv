@@ -1617,3 +1617,16 @@ net/minecraft/util/ExtraCodecs	strictOptionalField	(Lcom/mojang/serialization/Co
 # a write stays dropped (the record cannot change; AdvancementCompat)
 net/minecraft/advancements/AdvancementHolder	$get$criteria	()Ljava/util/Map;	AdvancementCompat	getCriteria
 net/minecraft/advancements/AdvancementHolder	$get$requirements	()[[Ljava/lang/String;	AdvancementCompat	getRequirements
+# Legacy mods must not terminate the JVM via System.exit / Runtime.exit / Runtime.halt (same guard as JavaCompatRedirects for 1.7.10/1.12.2)
+java/lang/System	exit	(I)V	org/kylepitcock/legacyconnector/compat/jdk/JdkCompat	exit	-
+java/lang/Runtime	exit	(I)V	org/kylepitcock/legacyconnector/compat/jdk/JdkCompat	exit	-
+java/lang/Runtime	halt	(I)V	org/kylepitcock/legacyconnector/compat/jdk/JdkCompat	halt	-
+# Direct LWJGL3 / GlStateManager shader uploads from 1.16.5-1.20.1 mods: translate legacy GLSL 1.10/1.20/1.30 to GLSL 1.50 for Core Profile drivers
+org/lwjgl/opengl/GL20	glShaderSource	(ILjava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
+org/lwjgl/opengl/GL20	glShaderSource	(I[Ljava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
+org/lwjgl/opengl/GL20C	glShaderSource	(ILjava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
+org/lwjgl/opengl/GL20C	glShaderSource	(I[Ljava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
+org/lwjgl/opengl/ARBShaderObjects	glShaderSourceARB	(ILjava/lang/CharSequence;)V	ShaderCompat1201	glShaderSourceARB	-
+org/lwjgl/opengl/ARBShaderObjects	glShaderSourceARB	(I[Ljava/lang/CharSequence;)V	ShaderCompat1201	glShaderSourceARB	-
+com/mojang/blaze3d/platform/GlStateManager	glShaderSource	(ILjava/util/List;)V	ShaderCompat1201	glShaderSourceList	-
+com/mojang/blaze3d/platform/GlStateManager	glShaderSource	(ILjava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
