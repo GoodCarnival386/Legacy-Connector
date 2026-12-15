@@ -896,6 +896,7 @@ net/minecraft/world/level/storage/loot/functions/SetPotionFunction	setPotion	(Ln
 net/minecraft/world/entity/SpawnPlacementType	valueOf	(Ljava/lang/String;)Lnet/minecraft/world/entity/SpawnPlacementType;	MiscCompat	spawnPlacementValueOf	-
 net/minecraft/world/level/levelgen/structure/StructureType	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/world/level/levelgen/structure/StructureType;	MiscCompat	registerStructureType	-
 com/mojang/datafixers/DataFixerBuilder	buildUnoptimized	()Lcom/mojang/datafixers/DataFixer;	MiscCompat	buildUnoptimized	-
+com/mojang/datafixers/DataFixerBuilder	buildOptimized	(Ljava/util/Set;Ljava/util/concurrent/Executor;)Lcom/mojang/datafixers/DataFixer;	MiscCompat	buildOptimized	-
 # getSchema(Integer.MAX_VALUE - 1) and the like ask for the newest schema; a 1.20.1 mod can know 1.20.1's at most (a guard refusing newer games)
 com/mojang/datafixers/DataFixer	getSchema	(I)Lcom/mojang/datafixers/schemas/Schema;	MiscCompat	dataFixerSchema	(Lcom/mojang/datafixers/DataFixer;I)Lcom/mojang/datafixers/schemas/Schema;
 net/minecraft/world/level/storage/DimensionDataStorage	<init>	(Ljava/io/File;Lcom/mojang/datafixers/DataFixer;)V	MiscCompat	dimensionDataStorage	-
@@ -1067,6 +1068,8 @@ net/minecraft/world/level/storage/loot/predicates/LootItemRandomChanceCondition	
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	$get$drops	()Lnet/minecraft/resources/ResourceLocation;	Round11Compat	propsDrops	-
 net/minecraft/server/packs/repository/ServerPacksSource	<init>	()V	Round11Compat	serverPacksSource	-
 net/minecraft/world/level/storage/loot/entries/CompositeEntryBase	<init>	([Lnet/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer;[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;)V	=args	Round11Compat.entryList@0,Round4Compat.conditionList@1	(Ljava/util/List;Ljava/util/List;)V
+# CompositeEntryBase.createSerializer(constructor): a legacy serializer over 1.21.1's createCodec (same JSON)
+net/minecraft/world/level/storage/loot/entries/CompositeEntryBase	createSerializer	(Lnet/minecraft/world/level/storage/loot/entries/CompositeEntryBase$CompositeEntryConstructor;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootEntrySerializer;	LootCompat	compositeSerializer	-
 net/minecraft/world/item/crafting/Ingredient$TagValue	serialize	()Lcom/google/gson/JsonObject;	Round11Compat	tagValueSerialize	-
 net/minecraft/core/WritableRegistry	register	(Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Lnet/minecraft/core/Holder$Reference;	Round11Compat	register	-
 net/minecraft/core/Registry	lifecycle	(Ljava/lang/Object;)Lcom/mojang/serialization/Lifecycle;	Round11Compat	lifecycle	-

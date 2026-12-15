@@ -105,6 +105,40 @@ public final class LootCompat {
         };
     }
 
+    /**
+     * {@code CompositeEntryBase.createSerializer(constructor)}: the serializer of a mod's composite loot entry (children plus conditions, as alternatives,
+     * groups and sequences). 1.21.1's {@code createCodec} reads and writes the same JSON, so the serializer goes through it.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static LegacyLootEntrySerializer compositeSerializer(net.minecraft.world.level.storage.loot.entries.CompositeEntryBase.CompositeEntryConstructor constructor) {
+        MapCodec codec = net.minecraft.world.level.storage.loot.entries.CompositeEntryBase.createCodec(constructor);
+        return new LegacyLootEntrySerializer() {
+            @Override
+            public void serializeCustom(JsonObject json, net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer value,
+                    com.google.gson.JsonSerializationContext context) {
+                JsonElement tree = (JsonElement) codec.codec().encodeStart(JsonOps.INSTANCE, value).resultOrPartial(m -> { throw new JsonParseException(String.valueOf(m)); }).orElseThrow();
+                for (var e : tree.getAsJsonObject().entrySet()) if (!e.getKey().equals("conditions")) json.add(e.getKey(), e.getValue());
+            }
+
+            @Override
+            public net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer deserializeCustom(JsonObject json,
+                    JsonDeserializationContext context, LootItemCondition[] conditions) {
+                return (net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer) codec.codec().parse(JsonOps.INSTANCE, json)
+                        .resultOrPartial(m -> { throw new JsonParseException(String.valueOf(m)); }).orElseThrow();
+            }
+        };
+    }
+
+    /** A composite entry constructor reference of 1.20.1 takes arrays: the children list, as the array it was. */
+    public static net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer[] entryArray(List<net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer> entries) {
+        return entries.toArray(new net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer[0]);
+    }
+
+    /** A 1.20.1 loot constructor reference takes its conditions as an array. */
+    public static LootItemCondition[] conditionArray(List<LootItemCondition> conditions) {
+        return conditions.toArray(new LootItemCondition[0]);
+    }
+
     /** The {@code conditions} array of a loot function JSON, parsed. */
     public static LootItemCondition[] conditions(JsonObject json) {
         List<LootItemCondition> out = new ArrayList<>();

@@ -1786,6 +1786,57 @@ class Mc1201MigrationTest implements Opcodes {
         assertNotNull(find(tramp, MIGRATE + "Round9Compat", "itemResult"));
     }
 
+    /**
+     * A composite loot entry (LibX's "all" entry): {@code createSerializer(AllEntry::new)} with a constructor reference taking the 1.20.1 arrays. The
+     * reference is adapted to the list signature and the factory goes to the layer's serializer.
+     */
+    @Test
+    void compositeEntryConstructorReferenceTakesListsAndItsSerializerIsTheLayers() {
+        String e = "net/minecraft/world/level/storage/loot/entries/";
+        String ctor = e + "CompositeEntryBase$CompositeEntryConstructor";
+        String arrays = "([L" + e + "LootPoolEntryContainer;[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;)";
+        ClassNode c = cls("test/AllEntry", e + "CompositeEntryBase");
+        MethodNode m = method(c, ACC_PUBLIC | ACC_STATIC, "serializer", "()Ljava/lang/Object;");
+        org.objectweb.asm.Handle bsm = new org.objectweb.asm.Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;"
+                        + "Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+        m.instructions.add(new org.objectweb.asm.tree.InvokeDynamicInsnNode("create", "()L" + ctor + ";", bsm,
+                org.objectweb.asm.Type.getMethodType(arrays + "L" + e + "CompositeEntryBase;"),
+                new org.objectweb.asm.Handle(H_NEWINVOKESPECIAL, "test/AllEntry", "<init>", arrays + "V", false),
+                org.objectweb.asm.Type.getMethodType(arrays + "Ltest/AllEntry;")));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, e + "CompositeEntryBase", "createSerializer",
+                "(L" + ctor + ";)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootEntrySerializer;", false));
+        m.instructions.add(new InsnNode(ARETURN));
+        apply(c);
+        org.objectweb.asm.tree.InvokeDynamicInsnNode indy = null;
+        for (AbstractInsnNode in : m.instructions) if (in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode d) indy = d;
+        assertNotNull(indy);
+        assertEquals("(Ljava/util/List;Ljava/util/List;)L" + e + "CompositeEntryBase;", ((org.objectweb.asm.Type) indy.bsmArgs[0]).getDescriptor());
+        org.objectweb.asm.Handle adapted = (org.objectweb.asm.Handle) indy.bsmArgs[1];
+        MethodNode tramp = findDeclared(c, adapted.getName(), adapted.getDesc());
+        assertNotNull(tramp);
+        assertNotNull(find(tramp, MIGRATE + "LootCompat", "entryArray"));
+        assertNotNull(find(tramp, MIGRATE + "LootCompat", "conditionArray"));
+        assertNotNull(find(m, MIGRATE + "LootCompat", "compositeSerializer"));
+    }
+
+    /** Datafixer Upper 6's {@code buildOptimized(types, executor)} (Steam 'n' Rails' own fixer): 8 builds a result; the helper optimises and returns the fixer. */
+    @Test
+    void buildOptimizedGoesToTheHelper() {
+        String b = "com/mojang/datafixers/DataFixerBuilder";
+        ClassNode c = cls("test/Fixers", "java/lang/Object");
+        MethodNode m = method(c, ACC_PUBLIC | ACC_STATIC, "make", "(L" + b + ";Ljava/util/Set;Ljava/util/concurrent/Executor;)Lcom/mojang/datafixers/DataFixer;");
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new VarInsnNode(ALOAD, 1));
+        m.instructions.add(new VarInsnNode(ALOAD, 2));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, b, "buildOptimized", "(Ljava/util/Set;Ljava/util/concurrent/Executor;)Lcom/mojang/datafixers/DataFixer;", false));
+        m.instructions.add(new InsnNode(ARETURN));
+        assertEquals(1, apply(c).calls);
+        MethodInsnNode call = find(m, MIGRATE + "MiscCompat", "buildOptimized");
+        assertNotNull(call);
+        assertEquals("(L" + b + ";Ljava/util/Set;Ljava/util/concurrent/Executor;)Lcom/mojang/datafixers/DataFixer;", call.desc);
+    }
+
     @Test
     void paddingConstantsAndElementConstructorGoToHelpers() {
         String dvf = "com/mojang/blaze3d/vertex/DefaultVertexFormat";
