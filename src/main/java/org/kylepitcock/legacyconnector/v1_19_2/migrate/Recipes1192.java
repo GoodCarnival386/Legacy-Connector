@@ -27,6 +27,14 @@ public final class Recipes1192 {
      * Forge 43's {@code CraftingHelper.getIngredient(JsonElement)}, which 1.19.3 replaced by {@code getIngredient(JsonElement, boolean allowEmpty)}: the one-argument
      * method refused an empty array ("Item array cannot be empty, at least one item must be defined"), so it is the two-argument one with empty arrays refused.
      */
+    /**
+     * 1.19.2 {@code Ingredient.dissolve()}: filled the ingredient's {@code itemStacks} so code could read the field next. 1.21.1 fills it on the
+     * first {@code getItems()}, which this calls.
+     */
+    public static void dissolve(Ingredient ingredient) {
+        ingredient.getItems();
+    }
+
     public static Ingredient getIngredient(com.google.gson.JsonElement json) {
         if (json != null && json.isJsonArray() && json.getAsJsonArray().isEmpty()) {
             throw new com.google.gson.JsonSyntaxException("Item array cannot be empty, at least one item must be defined");

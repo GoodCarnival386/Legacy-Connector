@@ -937,6 +937,8 @@ net/minecraft/data/worldgen/features/FeatureUtils	register	(Ljava/lang/String;Ln
 net/minecraft/data/worldgen/placement/PlacementUtils	register	(Ljava/lang/String;Lnet/minecraft/core/Holder;[Lnet/minecraft/world/level/levelgen/placement/PlacementModifier;)Lnet/minecraft/core/Holder;	Worldgen1192	registerPlaced
 net/minecraft/data/worldgen/placement/PlacementUtils	register	(Ljava/lang/String;Lnet/minecraft/core/Holder;Ljava/util/List;)Lnet/minecraft/core/Holder;	Worldgen1192	registerPlaced
 # --- recipes (1.19.3 book categories, 1.19.4 registry-dependent results): calls, super calls, constructors
+# 1.19.2 Ingredient.dissolve() filled itemStacks; 1.21.1 fills it on the first getItems()
+net/minecraft/world/item/crafting/Ingredient	dissolve	()V	Recipes1192	dissolve
 net/minecraft/world/item/crafting/Recipe	getResultItem	()Lnet/minecraft/world/item/ItemStack;	Recipes1192	getResultItem
 net/minecraft/world/item/crafting/Recipe	getResultItem	()Lnet/minecraft/world/item/ItemStack;@special	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/Recipes1192.providerFor@this:net/minecraft/world/item/crafting/Recipe	(Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/world/item/ItemStack;
 net/minecraft/world/item/crafting/Recipe	assemble	(Lnet/minecraft/world/Container;)Lnet/minecraft/world/item/ItemStack;	Recipes1192	assemble
