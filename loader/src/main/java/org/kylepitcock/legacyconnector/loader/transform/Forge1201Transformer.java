@@ -1049,6 +1049,8 @@ public final class Forge1201Transformer {
                 // 1.16.5 / 1.17.1: @CapabilityInject fields and methods (Forge 38 removed the annotation)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A2_1171)) viaCalls += CapabilityInjectPass.apply(node);
             }
+            // an abstract event class below a concrete one of the mod set: NeoForge's bus refuses it, Forge's took it
+            viaCalls += AbstractEventChain1201.apply(node, hierarchy);
             Mc1201Migration.Counts changed = Mc1201Migration.apply(node, hierarchy, tables());
             mc.add(changed);
             viaCalls += shape.apply(node, hierarchy);

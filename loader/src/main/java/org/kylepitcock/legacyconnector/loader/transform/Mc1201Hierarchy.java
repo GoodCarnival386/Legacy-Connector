@@ -120,6 +120,32 @@ public final class Mc1201Hierarchy {
         return mod.containsKey(name);
     }
 
+    /**
+     * True when a class of the jar or of another translated jar above {@code name}, before the chain reaches a Minecraft/NeoForge class, is concrete (as
+     * scanned: the peers keep their jar's access flags).
+     */
+    public boolean concreteModAncestor(String name) {
+        ClassNode self = mod.get(name);
+        String c = self != null ? self.superName : (peers.containsKey(name) ? peers.get(name).superName : null);
+        for (int guard = 0; guard < 64 && c != null; guard++) {
+            int access;
+            String sup;
+            ClassNode n = mod.get(c);
+            if (n != null) {
+                access = n.access;
+                sup = n.superName;
+            } else if (peers.containsKey(c)) {
+                access = peers.get(c).access;
+                sup = peers.get(c).superName;
+            } else {
+                return false;
+            }
+            if ((access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) == 0) return true;
+            c = sup;
+        }
+        return false;
+    }
+
     /** Resolve a protected Entity data field without intercepting a hiding field declared by a mod. */
     boolean inheritsEntityData(String owner, String name, String desc) {
         while (owner != null) {
