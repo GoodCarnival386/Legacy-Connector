@@ -101,9 +101,23 @@ final class Datagen1201 {
         // the world generation "BlockStateProvider" (stateproviders) shares its name with the model data provider
         if (owner.startsWith("net/minecraft/world/level/levelgen/")) return false;
         if (DATAGEN_CLASSES.contains(owner)) return true;
-        if (nameMatches(owner)) return true;
+        if (nameMatches(owner)) return !runtimeTypeOfABuilder(owner);
         for (String p : DATAGEN_PREFIXES) if (owner.startsWith(p)) return true;
         return false;
+    }
+
+    /** The simple name of a class nested in a data generation class that is itself data generation code (a builder's result, an anonymous class). */
+    private static final java.util.regex.Pattern NESTED_DATAGEN = java.util.regex.Pattern.compile("(?i)\\d+|.*(Result|Finished|Provider|Builder|Generator|Datagen|Output|Json).*");
+
+    /**
+     * A class of another jar nested in a class that is data generation by its name, whose own name says it is not (Create's
+     * {@code ProcessingRecipeBuilder$ProcessingRecipeFactory} and {@code $ProcessingRecipeParams}: the factory and parameters Create's recipe serializers take at
+     * run time, so an add-on's serializer constructor taking the factory is run-time code and must stay). A class in a datagen package is not one.
+     */
+    private static boolean runtimeTypeOfABuilder(String owner) {
+        int d = owner.lastIndexOf('$');
+        if (d < 0 || owner.toLowerCase(java.util.Locale.ROOT).matches(".*/datagens?/.*")) return false;
+        return !NESTED_DATAGEN.matcher(owner.substring(d + 1)).matches();
     }
 
     /** Applies the pass to all classes of a jar. */

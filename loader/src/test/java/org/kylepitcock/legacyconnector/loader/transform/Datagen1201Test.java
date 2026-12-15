@@ -57,6 +57,30 @@ class Datagen1201Test implements Opcodes {
     }
 
     @Test
+    void aClassImplementingAFactoryNestedInAnotherJarsBuilderIsRunTimeCode() {
+        // Create's ProcessingRecipeBuilder$ProcessingRecipeFactory is what its recipe serializers take at run time: an add-on's factory implementing it, and the
+        // registration that builds the add-on's serializer with it, are not data generation (the serializer's supplier returned null)
+        String factoryApi = "lib/recipe/ProcessingRecipeBuilder$ProcessingRecipeFactory";
+        ClassNode factory = cls("a/recipe/RollingFactory", "java/lang/Object");
+        factory.interfaces.add(factoryApi);
+        MethodNode create = method(factory, ACC_PUBLIC, "create", "(Llib/recipe/ProcessingRecipeBuilder$ProcessingRecipeParams;)Ljava/lang/Object;", null, null);
+        ClassNode registry = cls("a/Registry", "java/lang/Object");
+        MethodNode supplier = new MethodNode(ACC_PRIVATE | ACC_STATIC, "lambda$static$1", "()Ljava/lang/Object;", null, null);
+        supplier.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(NEW, "a/recipe/RollingFactory"));
+        supplier.instructions.add(new InsnNode(DUP));
+        supplier.instructions.add(new MethodInsnNode(INVOKESPECIAL, "a/recipe/RollingFactory", "<init>", "()V", false));
+        supplier.instructions.add(new InsnNode(ARETURN));
+        registry.methods.add(supplier);
+
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(factory, registry));
+
+        assertEquals(0, stats.classes, "nothing is data generation");
+        assertEquals(List.of(factoryApi), factory.interfaces);
+        assertTrue(factory.methods.contains(create));
+        assertEquals(NEW, supplier.instructions.getFirst().getOpcode(), "the supplier still builds the factory");
+    }
+
+    @Test
     void nestedRuntimeClassOfProviderIsKept() {
         ClassNode provider = cls("m/data/MyLootModifiers", "net/neoforged/neoforge/common/data/GlobalLootModifierProvider");
         ClassNode modifier = cls("m/data/MyLootModifiers$Inject", "net/neoforged/neoforge/common/loot/LootModifier");
