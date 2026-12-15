@@ -51,7 +51,7 @@ public final class DataRegisters1192 {
             all = new ArrayList<>(PENDING);
             PENDING.clear();
         }
-        for (DataHolder<?, ?> h : all) h.resolve();
+        for (DataHolder<?, ?> h : all) h.resolve(true);
     }
 
     /** The holder of an entry made into the stand-in registry. */
@@ -65,8 +65,16 @@ public final class DataRegisters1192 {
             this.supplier = supplier;
         }
 
-        @SuppressWarnings("unchecked")
         synchronized Holder<R> resolve() {
+            return resolve(false);
+        }
+
+        /**
+         * Makes the entry. A supplier that reads something not registered yet (the mod's own structure type, bound in its RegisterEvent) leaves the
+         * entry pending until common setup ({@code last}), as Forge ran the supplier in the registry event, after the mod's other registers.
+         */
+        @SuppressWarnings("unchecked")
+        synchronized Holder<R> resolve(boolean last) {
             if (made != null || failed) return made;
             try {
                 T value = supplier.get();
@@ -74,28 +82,53 @@ public final class DataRegisters1192 {
                 Registry<R> standIn = BuiltinRegistries1192.standIn(key.registryKey());
                 made = BuiltinRegistries1192.register(standIn, key, (R) value);
             } catch (RuntimeException | LinkageError e) {
+                if (!last && notYet(e)) {
+                    LOG.debug("Legacy Connector: the {} entry {} waits for common setup: {}", key.registry(), key.location(), e.toString());
+                    return null;
+                }
                 failed = true;
                 LOG.warn("Legacy Connector: the {} entry {} could not be made: {}", key.registry(), key.location(), e.toString());
             }
             return made;
         }
 
+        /** Whether the failure is a read of something registered later (an unbound deferred holder, a registry object not present yet). */
+        private static boolean notYet(Throwable e) {
+            for (Throwable t = e; t != null; t = t.getCause()) {
+                String m = String.valueOf(t.getMessage());
+                if (m.contains("unbound value") || m.contains("not present") || m.contains("not bound") || m.contains("not made yet")) return true;
+                if (t.getCause() == t) break;
+            }
+            return false;
+        }
+
+        /** Pending entries count as bound: their holder is this one, which makes the entry on its first read. */
         @Override
         public boolean isBound() {
-            return resolve() != null;
+            return resolve() != null || !failed;
+        }
+
+        /** A pending entry is written by its key (it will be in the registry the reference is read from). */
+        @Override
+        public boolean canSerializeIn(net.minecraft.core.HolderOwner<R> owner) {
+            Holder<R> h = resolve();
+            return h == null || h.canSerializeIn(owner);
         }
 
         @Override
         public Holder<R> getDelegate() {
             Holder<R> h = resolve();
-            if (h == null) throw new IllegalStateException("Legacy Connector: " + key.registry() + " entry " + key.location() + " was not made");
-            return h;
+            if (h != null) return h;
+            if (!failed) return this;
+            throw new IllegalStateException("Legacy Connector: " + key.registry() + " entry " + key.location() + " was not made");
         }
 
         @Override
         @SuppressWarnings("unchecked")
         public T value() {
-            return (T) getDelegate().value();
+            Holder<R> h = resolve();
+            if (h == null) throw new IllegalStateException("Legacy Connector: " + key.registry() + " entry " + key.location() + " is not made yet");
+            return (T) h.value();
         }
 
         @Override
