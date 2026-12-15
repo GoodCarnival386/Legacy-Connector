@@ -135,6 +135,7 @@
     "BetaSpawnStateAccess",
     "BetaSpawnMobAccess",
     "ItemStackItemAccess",
+    "AdvancementFieldsAccess",
     "OversizedCraftingMenuMixin",
     "PlayerStepSoundMixin",
     "PlayerWaterPredicateB173Mixin",
