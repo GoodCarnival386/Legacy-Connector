@@ -5,7 +5,6 @@ import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * A codec registered into a registry a mod created keeps its identity (the mod's dispatch codecs encode that object as the key); only Minecraft's and
@@ -17,9 +16,10 @@ class ModMadeRegistryCodec1201Test {
     }
 
     @Test
-    void onlyRegistriesOutsideTheGameAndLoaderAreModMade() {
-        assertTrue(ForgeApi1201.modMadeRegistry(key("byg:blending_function")));
-        assertFalse(ForgeApi1201.modMadeRegistry(key("minecraft:worldgen/biome_source")));
-        assertFalse(ForgeApi1201.modMadeRegistry(key("neoforge:global_loot_modifier_serializers")));
+    void hostRegistriesAreNeverATranslatedModsOwn() {
+        assertFalse(ForgeApi1201.ownRegistryOfTranslatedMod(key("minecraft:worldgen/biome_source")));
+        assertFalse(ForgeApi1201.ownRegistryOfTranslatedMod(key("neoforge:global_loot_modifier_serializers")));
+        // a namespace no translated mod has (no mods loaded in a unit test): not a translated mod's registry
+        assertFalse(ForgeApi1201.ownRegistryOfTranslatedMod(key("somenativemod:codecs")));
     }
 }
