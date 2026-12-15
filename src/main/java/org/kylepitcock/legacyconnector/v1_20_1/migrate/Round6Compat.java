@@ -151,6 +151,12 @@ public final class Round6Compat {
      * {@code RecipeManager.fromJson(id, json)} (static): the recipe of a JSON file, through the recipe codec (every registered serializer, vanilla and
      * mod). A recipe nested in another one (Botania's gog_alternation) is still in the 1.20.1 form, so its result is read as the 1.21.1 stack first. Needs the running server's registries; throws {@code JsonParseException} on a bad file as before.
      */
+    /** Forge's {@code RecipeManager.fromJson(id, json, context)} (Create's sequenced assembly reads its nested steps with it): the same as without the context. */
+    public static net.minecraft.world.item.crafting.Recipe<?> recipeFromJson(ResourceLocation id, com.google.gson.JsonObject json,
+            net.neoforged.neoforge.common.conditions.ICondition.IContext context) {
+        return recipeFromJson(id, json);
+    }
+
     public static net.minecraft.world.item.crafting.Recipe<?> recipeFromJson(ResourceLocation id, com.google.gson.JsonObject json) {
         // the server is not "current" yet while its first data load runs (a mod's nested recipe, Botania's gog_alternation, reads its base recipe then): the
         // registries the data load itself works with are the ones the migration context remembers
