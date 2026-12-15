@@ -157,20 +157,72 @@ public final class Common1192 {
     }
 
     /**
-     * {@code WritableRegistry.register(key, value, lifecycle)}: the lifecycle as registration info. A mod that adds a registry of its own to the root
-     * registry while the server starts (Repurposed Structures' json conditions; the root was writable then in 1.19.2) finds it frozen in 1.21.1: the
-     * mod keeps its registry object (a direct holder), only the root does not list it.
+     * {@code WritableRegistry.register(key, value, lifecycle)}: the lifecycle as registration info. A 1.19.2 mod that makes a registry of its own at the
+     * end of {@code BuiltinRegistries.bootstrap} (Repurposed Structures' json conditions) does so at the end of 1.21.1's
+     * {@code BuiltInRegistries.createContents}, where the root registry is still writable (a C row of {@code mixin-targets.tsv}). When such a registry
+     * still arrives after the root was frozen (a class first initialized later), it is added late, as a fallback: only a registry in a translated mod's
+     * namespace, only on the thread that owns the registries (main, server or render thread; never a reload worker), refrozen in all cases, and counted
+     * as a {@code stand_in} problem. Otherwise the mod keeps its registry object alone (a direct holder), counted as {@code dropped_data}: other mods
+     * cannot look it up.
      */
     public static <T> Holder<T> register(WritableRegistry<T> registry, ResourceKey<T> key, T value, Lifecycle lifecycle) {
+        RegistrationInfo info = new RegistrationInfo(Optional.empty(), lifecycle);
         try {
-            return registry.register(key, value, new RegistrationInfo(Optional.empty(), lifecycle));
+            return registry.register(key, value, info);
         } catch (IllegalStateException e) {
             if (registry != net.minecraft.core.registries.BuiltInRegistries.REGISTRY || !(value instanceof net.minecraft.core.Registry<?>)) throw e;
-            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn(
-                    "1.19.2 registry {} is made after the registries were frozen; it works for the mod that made it but is not listed in the root registry",
-                    key.location());
-            return Holder.direct(value);
+            return registerLateRegistry(registry, key, value, info, e);
         }
+    }
+
+    private static boolean ownsRegistries(Thread t) {
+        String name = t.getName();
+        return name.equals("main") || name.equals("Server thread") || name.equals("Render thread");
+    }
+
+    private static boolean translatedNamespace(String ns) {
+        try {
+            return org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(ns);
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
+    private static synchronized <T> Holder<T> registerLateRegistry(WritableRegistry<T> root, ResourceKey<T> key, T value, RegistrationInfo info,
+            IllegalStateException frozen) {
+        var log = org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201");
+        String why;
+        if (!translatedNamespace(key.location().getNamespace())) {
+            why = "its namespace is not a translated mod's";
+        } else if (!ownsRegistries(Thread.currentThread())) {
+            why = "it was made on " + Thread.currentThread().getName() + ", not on the thread that owns the registries";
+        } else if (!(root instanceof net.minecraft.core.MappedRegistry<T> mapped)) {
+            why = "the root registry cannot be unfrozen";
+        } else {
+            why = null;
+            try {
+                mapped.unfreeze();
+                Holder<T> holder = mapped.register(key, value, info);
+                log.warn("1.19.2 registry {} was made after the registries were frozen; it was added to the root registry late", key.location());
+                org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.STAND_IN,
+                        key.location(), "registry made after the registries were frozen, added to the root registry late");
+                return holder;
+            } catch (RuntimeException e) {
+                frozen.addSuppressed(e);
+                why = "adding it failed: " + e;
+            } finally {
+                try {
+                    mapped.freeze();
+                } catch (RuntimeException e) {
+                    log.warn("Refreezing the root registry after adding {} failed", key.location(), e);
+                }
+            }
+        }
+        log.warn("1.19.2 registry {} is made after the registries were frozen and stays the mod's own ({}); other mods cannot look it up",
+                key.location(), why, frozen);
+        org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.DROPPED_DATA,
+                key.location(), "registry made after the registries were frozen, not in the root registry (" + why + ")");
+        return Holder.direct(value);
     }
 
     /** {@code new NoiseBasedChunkGenerator(structureSets, noises, biomeSource, settings)}: the generator needs only the last two since 1.19.3. */
