@@ -170,6 +170,25 @@ class Stage1182ChainTest {
     }
 
     @Test
+    void foldedCommandArgumentsReachTheResourceArgumentHelpers() throws Exception {
+        // ATM7 run 72: Supplementaries called EntitySummonArgument.id(); 1.19.3 folded it into ResourceArgument (stage C, shared with 1.19.2 jars).
+        // The class row renames it before the call rows run, so the synthetic call already names ResourceArgument.
+        try (var in = ForwardStage.C_1192.open("mc-classes.tsv")) {
+            String t = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            assertTrue(t.contains("net/minecraft/commands/arguments/EntitySummonArgument\tnet/minecraft/commands/arguments/ResourceArgument"));
+        }
+        MethodInsnNode id = new MethodInsnNode(Opcodes.INVOKESTATIC, "net/minecraft/commands/arguments/ResourceArgument", "id",
+                "()Lnet/minecraft/commands/arguments/ResourceArgument;", false);
+        ClassNode node = classWith(id);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.18.2"));
+        MethodInsnNode after = null;
+        for (var insn : node.methods.get(0).instructions) if (insn instanceof MethodInsnNode c) after = c;
+        assertEquals("org/kylepitcock/legacyconnector/v1_19_2/migrate/Commands1192.summonableEntity", after.owner + "." + after.name);
+    }
+
+    @Test
     void forgeRegistriesFieldsFollowForge41() {
         Map<String, String> chain = Forge1201Transformer.forgeMembers("1.18.2");
         assertEquals("BLOCK_ENTITY_TYPES", chain.get("net/minecraftforge/registries/ForgeRegistries.BLOCK_ENTITIES"));

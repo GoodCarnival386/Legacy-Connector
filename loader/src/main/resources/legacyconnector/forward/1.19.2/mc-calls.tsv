@@ -1057,3 +1057,11 @@ net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	<init>	(Lnet/minecra
 net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	<init>	(Lnet/minecraft/core/Registry;Lnet/minecraft/core/Registry;Lnet/minecraft/world/level/biome/BiomeSource;Lnet/minecraft/core/Holder;)V@special	=args	2,3	(Lnet/minecraft/world/level/biome/BiomeSource;Lnet/minecraft/core/Holder;)V
 # a pool's fallback is a holder since 1.19.3: its id
 net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool	getFallback	()Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	poolFallback	-
+# 1.19.3 folded ItemEnchantmentArgument, MobEffectArgument and EntitySummonArgument into ResourceArgument (mc-classes.tsv), whose factory needs a
+# build context: the helpers take the one of the command registration in progress
+net/minecraft/commands/arguments/ResourceArgument	enchantment	()Lnet/minecraft/commands/arguments/ResourceArgument;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Commands1192	enchantment
+net/minecraft/commands/arguments/ResourceArgument	getEnchantment	(Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/String;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Commands1192	getEnchantment
+net/minecraft/commands/arguments/ResourceArgument	effect	()Lnet/minecraft/commands/arguments/ResourceArgument;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Commands1192	effect
+net/minecraft/commands/arguments/ResourceArgument	getEffect	(Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/String;)Lnet/minecraft/world/effect/MobEffect;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Commands1192	getEffect
+net/minecraft/commands/arguments/ResourceArgument	id	()Lnet/minecraft/commands/arguments/ResourceArgument;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Commands1192	summonableEntity
+net/minecraft/commands/arguments/ResourceArgument	getSummonableEntity	(Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/String;)Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Commands1192	getSummonableEntity
