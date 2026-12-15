@@ -21,12 +21,12 @@ public final class RecipeCompat {
     private RecipeCompat() {}
 
     public static boolean matches(Recipe recipe, Container container, Level level) {
-        return recipe.matches(BridgeHelpers.input(container), level);
+        return recipe.matches(BridgeHelpers.input(recipe, container), level);
     }
 
     public static ItemStack assemble(Recipe recipe, Container container, RegistryAccess access) {
         MigrateContext.remember(access);
-        return recipe.assemble(BridgeHelpers.input(container), access);
+        return recipe.assemble(BridgeHelpers.input(recipe, container), access);
     }
 
     public static ItemStack getResultItem(Recipe recipe, RegistryAccess access) {
@@ -35,16 +35,16 @@ public final class RecipeCompat {
     }
 
     public static net.minecraft.core.NonNullList<ItemStack> getRemainingItems(Recipe recipe, Container container) {
-        return recipe.getRemainingItems(BridgeHelpers.input(container));
+        return recipe.getRemainingItems(BridgeHelpers.input(recipe, container));
     }
 
     public static Optional getRecipeFor(RecipeManager manager, RecipeType type, Container container, Level level) {
-        Optional<RecipeHolder> found = manager.getRecipeFor(type, BridgeHelpers.input(container), level);
+        Optional<RecipeHolder> found = manager.getRecipeFor(type, BridgeHelpers.input(type, container), level);
         return found.map(RecipeHolder::value);
     }
 
     public static List getRecipesFor(RecipeManager manager, RecipeType type, Container container, Level level) {
-        List<RecipeHolder> found = manager.getRecipesFor(type, BridgeHelpers.input(container), level);
+        List<RecipeHolder> found = manager.getRecipesFor(type, BridgeHelpers.input(type, container), level);
         return found.stream().map(RecipeHolder::value).toList();
     }
 
@@ -99,6 +99,39 @@ public final class RecipeCompat {
             }
         }
         return null;
+    }
+
+    /**
+     * {@code Player.awardRecipes(Collection<Recipe>)}: 1.21.1 awards {@code RecipeHolder}s (same erased type, so 1.20.1 recipes, e.g. from
+     * {@code getRecipes()}, fail the cast inside the recipe book). Recipes are turned back into their holders through the player's server; elements that
+     * already are holders pass unchanged, recipes the server does not hold are left out.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static int awardRecipes(net.minecraft.world.entity.player.Player player, java.util.Collection recipes) {
+        return player.awardRecipes(holders(player, recipes));
+    }
+
+    /** {@code Player.resetRecipes(Collection<Recipe>)}: the same conversion as {@link #awardRecipes}. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static int resetRecipes(net.minecraft.world.entity.player.Player player, java.util.Collection recipes) {
+        return player.resetRecipes(holders(player, recipes));
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static java.util.Collection<RecipeHolder<?>> holders(net.minecraft.world.entity.player.Player player, java.util.Collection recipes) {
+        if (recipes == null || recipes.isEmpty()) return java.util.List.of();
+        boolean allHolders = true;
+        for (Object o : recipes) if (!(o instanceof RecipeHolder)) { allHolders = false; break; }
+        if (allHolders) return recipes;
+        java.util.Map<Object, RecipeHolder<?>> byValue = new java.util.IdentityHashMap<>();
+        RecipeManager manager = player.level().getRecipeManager();
+        for (RecipeHolder<?> h : manager.getRecipes()) byValue.put(h.value(), h);
+        List<RecipeHolder<?>> out = new java.util.ArrayList<>(recipes.size());
+        for (Object o : recipes) {
+            if (o instanceof RecipeHolder<?> h) out.add(h);
+            else if (o != null && byValue.get(o) != null) out.add(byValue.get(o));
+        }
+        return out;
     }
 
     public static boolean contains(net.minecraft.stats.ServerRecipeBook book, Recipe recipe) {
@@ -216,6 +249,8 @@ public final class RecipeCompat {
     public static Recipe fromNetwork(net.minecraft.world.item.crafting.RecipeSerializer serializer, net.minecraft.resources.ResourceLocation id, net.minecraft.network.FriendlyByteBuf buf) {
         var m = legacy(serializer, "fromNetwork", net.minecraft.resources.ResourceLocation.class, net.minecraft.network.FriendlyByteBuf.class);
         if (m != null) return (Recipe) invoke(m, serializer, id, buf);
+        Recipe vanilla = VanillaWire.read(serializer, buf);
+        if (vanilla != null) return vanilla;
         return (Recipe) serializer.streamCodec().decode((net.minecraft.network.RegistryFriendlyByteBuf) buf);
     }
 
@@ -226,7 +261,99 @@ public final class RecipeCompat {
             invoke(m, serializer, buf, recipe);
             return;
         }
+        if (VanillaWire.write(serializer, buf, recipe)) return;
         serializer.streamCodec().encode((net.minecraft.network.RegistryFriendlyByteBuf) buf, recipe);
+    }
+
+    /**
+     * 1.20.1's network layout of the vanilla shaped, shapeless and cooking serializers, used when 1.20.1 code calls their {@code toNetwork} /
+     * {@code fromNetwork}. Mods wrap these serializers and often write one side by hand in the 1.20.1 layout while the other side delegates (e.g. a
+     * hand-written shaped {@code toNetwork} with a delegated {@code fromNetwork}); with 1.21.1's stream codec on the delegated side the recipe
+     * packet misaligns and the client cannot join. Both directions of a delegating mod use this layout, so they stay symmetric too.
+     */
+    static final class VanillaWire {
+        static boolean write(net.minecraft.world.item.crafting.RecipeSerializer<?> serializer, net.minecraft.network.FriendlyByteBuf buf, Recipe<?> recipe) {
+            var registries = registries(buf);
+            if (serializer == net.minecraft.world.item.crafting.RecipeSerializer.SHAPED_RECIPE && recipe instanceof net.minecraft.world.item.crafting.ShapedRecipe r) {
+                buf.writeVarInt(r.getWidth());
+                buf.writeVarInt(r.getHeight());
+                buf.writeUtf(r.getGroup());
+                buf.writeEnum(r.category());
+                for (net.minecraft.world.item.crafting.Ingredient i : r.getIngredients()) MiscCompat.ingredientToNetwork(i, buf);
+                MiscCompat.writeItem(buf, r.getResultItem(registries));
+                buf.writeBoolean(r.showNotification());
+                return true;
+            }
+            if (serializer == net.minecraft.world.item.crafting.RecipeSerializer.SHAPELESS_RECIPE && recipe instanceof net.minecraft.world.item.crafting.ShapelessRecipe r) {
+                buf.writeUtf(r.getGroup());
+                buf.writeEnum(r.category());
+                buf.writeVarInt(r.getIngredients().size());
+                for (net.minecraft.world.item.crafting.Ingredient i : r.getIngredients()) MiscCompat.ingredientToNetwork(i, buf);
+                MiscCompat.writeItem(buf, r.getResultItem(registries));
+                return true;
+            }
+            if (cooking(serializer) && recipe instanceof net.minecraft.world.item.crafting.AbstractCookingRecipe r) {
+                buf.writeUtf(r.getGroup());
+                buf.writeEnum(r.category());
+                MiscCompat.ingredientToNetwork(r.getIngredients().get(0), buf);
+                MiscCompat.writeItem(buf, r.getResultItem(registries));
+                buf.writeFloat(r.getExperience());
+                buf.writeVarInt(r.getCookingTime());
+                return true;
+            }
+            return false;
+        }
+
+        static Recipe<?> read(net.minecraft.world.item.crafting.RecipeSerializer<?> serializer, net.minecraft.network.FriendlyByteBuf buf) {
+            if (serializer == net.minecraft.world.item.crafting.RecipeSerializer.SHAPED_RECIPE) {
+                int width = buf.readVarInt();
+                int height = buf.readVarInt();
+                String group = buf.readUtf();
+                var category = buf.readEnum(net.minecraft.world.item.crafting.CraftingBookCategory.class);
+                net.minecraft.core.NonNullList<net.minecraft.world.item.crafting.Ingredient> ingredients =
+                        net.minecraft.core.NonNullList.withSize(width * height, net.minecraft.world.item.crafting.Ingredient.EMPTY);
+                for (int i = 0; i < ingredients.size(); i++) ingredients.set(i, MiscCompat.ingredientFromNetwork(buf));
+                ItemStack result = MiscCompat.readItem(buf);
+                boolean notify = buf.readBoolean();
+                return new net.minecraft.world.item.crafting.ShapedRecipe(group, category,
+                        new net.minecraft.world.item.crafting.ShapedRecipePattern(width, height, ingredients, Optional.empty()), result, notify);
+            }
+            if (serializer == net.minecraft.world.item.crafting.RecipeSerializer.SHAPELESS_RECIPE) {
+                String group = buf.readUtf();
+                var category = buf.readEnum(net.minecraft.world.item.crafting.CraftingBookCategory.class);
+                int n = buf.readVarInt();
+                net.minecraft.core.NonNullList<net.minecraft.world.item.crafting.Ingredient> ingredients =
+                        net.minecraft.core.NonNullList.withSize(n, net.minecraft.world.item.crafting.Ingredient.EMPTY);
+                for (int i = 0; i < n; i++) ingredients.set(i, MiscCompat.ingredientFromNetwork(buf));
+                ItemStack result = MiscCompat.readItem(buf);
+                return new net.minecraft.world.item.crafting.ShapelessRecipe(group, category, result, ingredients);
+            }
+            if (cooking(serializer)) {
+                String group = buf.readUtf();
+                var category = buf.readEnum(net.minecraft.world.item.crafting.CookingBookCategory.class);
+                var ingredient = MiscCompat.ingredientFromNetwork(buf);
+                ItemStack result = MiscCompat.readItem(buf);
+                float xp = buf.readFloat();
+                int time = buf.readVarInt();
+                if (serializer == net.minecraft.world.item.crafting.RecipeSerializer.SMELTING_RECIPE)
+                    return new net.minecraft.world.item.crafting.SmeltingRecipe(group, category, ingredient, result, xp, time);
+                if (serializer == net.minecraft.world.item.crafting.RecipeSerializer.BLASTING_RECIPE)
+                    return new net.minecraft.world.item.crafting.BlastingRecipe(group, category, ingredient, result, xp, time);
+                if (serializer == net.minecraft.world.item.crafting.RecipeSerializer.SMOKING_RECIPE)
+                    return new net.minecraft.world.item.crafting.SmokingRecipe(group, category, ingredient, result, xp, time);
+                return new net.minecraft.world.item.crafting.CampfireCookingRecipe(group, category, ingredient, result, xp, time);
+            }
+            return null;
+        }
+
+        private static boolean cooking(net.minecraft.world.item.crafting.RecipeSerializer<?> s) {
+            return s == net.minecraft.world.item.crafting.RecipeSerializer.SMELTING_RECIPE || s == net.minecraft.world.item.crafting.RecipeSerializer.BLASTING_RECIPE
+                    || s == net.minecraft.world.item.crafting.RecipeSerializer.SMOKING_RECIPE || s == net.minecraft.world.item.crafting.RecipeSerializer.CAMPFIRE_COOKING_RECIPE;
+        }
+
+        private static net.minecraft.core.HolderLookup.Provider registries(net.minecraft.network.FriendlyByteBuf buf) {
+            return buf instanceof net.minecraft.network.RegistryFriendlyByteBuf r ? r.registryAccess() : MigrateContext.registries();
+        }
     }
 
     /** {@code codec()} of a class that declares the legacy serializer methods (added by the translator): the JSON form read through {@code JsonOps}. */
@@ -278,20 +405,48 @@ public final class RecipeCompat {
         // a subclass of a vanilla serializer (SimpleCookingSerializer...) inherits its 1.20.1 toNetwork/fromNetwork, which 1.21.1's vanilla class no longer has:
         // the stream codec the vanilla superclass holds in a field does that job
         net.minecraft.network.codec.StreamCodec inherited = to == null || from == null ? inheritedField(serializer, net.minecraft.network.codec.StreamCodec.class) : null;
+        // Each recipe goes as its length and its legacy bytes: a legacy reader that reads less (or more) than its writer wrote stays within its own
+        // recipe, so one serializer cannot corrupt the whole recipe packet (the client would be disconnected from the world, even its own singleplayer one).
         return new net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, Recipe>() {
             @Override
             public Recipe decode(net.minecraft.network.RegistryFriendlyByteBuf buf) {
-                if (from == null) return (Recipe) requireInherited(inherited, serializer).decode(buf);
-                return (Recipe) invoke(from, serializer, UNKNOWN_ID, buf);
+                int length = buf.readVarInt();
+                io.netty.buffer.ByteBuf bytes = buf.readRetainedSlice(length);
+                try {
+                    var own = new net.minecraft.network.RegistryFriendlyByteBuf(bytes, buf.registryAccess(), buf.getConnectionType());
+                    Recipe recipe = from == null ? (Recipe) requireInherited(inherited, serializer).decode(own) : (Recipe) invoke(from, serializer, UNKNOWN_ID, own);
+                    if (own.isReadable()) unevenStream(serializer, own.readableBytes());
+                    return recipe;
+                } finally {
+                    bytes.release();
+                }
             }
 
             @Override
             public void encode(net.minecraft.network.RegistryFriendlyByteBuf buf, Recipe recipe) {
-                if (to != null) invoke(to, serializer, buf, recipe);
-                else if (from != null && recipe instanceof net.minecraft.world.item.crafting.AbstractCookingRecipe cooking) cookingToNetwork(buf, cooking);
-                else requireInherited(inherited, serializer).encode(buf, recipe);
+                io.netty.buffer.ByteBuf bytes = io.netty.buffer.Unpooled.buffer();
+                try {
+                    var own = new net.minecraft.network.RegistryFriendlyByteBuf(bytes, buf.registryAccess(), buf.getConnectionType());
+                    if (to != null) invoke(to, serializer, own, recipe);
+                    else if (from != null && recipe instanceof net.minecraft.world.item.crafting.AbstractCookingRecipe cooking) cookingToNetwork(own, cooking);
+                    else requireInherited(inherited, serializer).encode(own, recipe);
+                    buf.writeVarInt(bytes.readableBytes());
+                    buf.writeBytes(bytes);
+                } finally {
+                    bytes.release();
+                }
             }
         };
+    }
+
+    private static final java.util.Set<String> UNEVEN = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** A legacy serializer whose fromNetwork left bytes its toNetwork wrote: said once per serializer (the recipe may miss what they held). */
+    private static void unevenStream(Object serializer, int left) {
+        if (UNEVEN.add(serializer.getClass().getName())) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Recipes").warn("Recipe serializer {} read {} byte(s) fewer than it wrote; its recipes were kept apart from the others",
+                    serializer.getClass().getName(), left);
+        }
     }
 
     /**
@@ -312,20 +467,90 @@ public final class RecipeCompat {
         return codec;
     }
 
-    /** The value of the first field of the given type declared by a superclass of the serializer (the codecs a vanilla serializer holds), or null. */
+    /**
+     * The value of the first field of the given type declared by a superclass of the serializer (the codecs a vanilla serializer holds), or null. A vanilla
+     * superclass may hold them as constants instead ({@code ShapedRecipe.Serializer.STREAM_CODEC}, {@code ShapelessRecipe.Serializer}'s): those count too,
+     * a mod class's own static fields never do.
+     */
     private static <T> T inheritedField(Object serializer, Class<T> type) {
         for (Class<?> c = serializer.getClass().getSuperclass(); c != null && c != Object.class; c = c.getSuperclass()) {
-            for (java.lang.reflect.Field f : c.getDeclaredFields()) {
-                if (!type.isAssignableFrom(f.getType()) || java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
-                try {
-                    f.setAccessible(true);
-                    Object v = f.get(serializer);
-                    if (type.isInstance(v)) return type.cast(v);
-                } catch (ReflectiveOperationException | RuntimeException ignored) {
-                    // next field
-                }
+            T own = declaredField(serializer, c, type, false);
+            if (own != null) return own;
+            if (c.getName().startsWith("net.minecraft.")) {
+                T constant = declaredField(serializer, c, type, true);
+                if (constant != null) return constant;
             }
         }
         return null;
+    }
+
+    private static <T> T declaredField(Object serializer, Class<?> c, Class<T> type, boolean statics) {
+        for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+            if (!type.isAssignableFrom(f.getType()) || java.lang.reflect.Modifier.isStatic(f.getModifiers()) != statics) continue;
+            try {
+                f.setAccessible(true);
+                Object v = f.get(serializer);
+                if (type.isInstance(v)) return type.cast(v);
+            } catch (ReflectiveOperationException | RuntimeException ignored) {
+                // next field
+            }
+        }
+        return null;
+    }
+
+    /**
+     * {@code RecipeType.register(String)}: until 1.20.1 the name was a full id ({@code "libx:empty"}, parsed by {@code new ResourceLocation(id)});
+     * 1.21.1 puts it under {@code minecraft:} as a path, where the colon fails. A name without a colon stays on {@code minecraft:}, as before. The
+     * type answers its id from {@code toString}, as vanilla's does. Registered late when the registry is already frozen (1.18.2 did not freeze vanilla
+     * registries; mods registered recipe types in common setup).
+     */
+    public static <T extends Recipe<?>> RecipeType<T> recipeTypeRegister(String name) {
+        net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.parse(name);
+        String text = id.toString();
+        return MiscCompat.registerLate(net.minecraft.core.registries.BuiltInRegistries.RECIPE_TYPE, id, new RecipeType<T>() {
+            @Override
+            public String toString() {
+                return text;
+            }
+        });
+    }
+
+    private static final org.slf4j.Logger INGREDIENT_LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/Recipes");
+    private static final java.util.Set<Class<?>> BROKEN_INGREDIENTS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * {@code recipe.getIngredients()} as a translated mod calls it ({@code mc-calls.tsv}). A legacy mod that walks every recipe of the pack (a JEI-like
+     * index, a material scan at server start) reaches the recipes of every other mod, and some of those assume their own slots are never empty: their
+     * {@code getIngredients()} throws on a null slot. Such a recipe counts as having no ingredients for the caller (logged once per recipe class) instead of
+     * stopping the caller's whole walk, and a null slot in a returned list reads as {@link net.minecraft.world.item.crafting.Ingredient#EMPTY}.
+     */
+    public static net.minecraft.core.NonNullList<net.minecraft.world.item.crafting.Ingredient> ingredients(Recipe<?> recipe) {
+        if (recipe == null) throw new NullPointerException("recipe");
+        return guardedIngredients(recipe.getClass(), recipe::getIngredients);
+    }
+
+    static net.minecraft.core.NonNullList<net.minecraft.world.item.crafting.Ingredient> guardedIngredients(Class<?> owner,
+            java.util.function.Supplier<net.minecraft.core.NonNullList<net.minecraft.world.item.crafting.Ingredient>> read) {
+        net.minecraft.core.NonNullList<net.minecraft.world.item.crafting.Ingredient> list;
+        try {
+            list = read.get();
+        } catch (RuntimeException e) {
+            if (BROKEN_INGREDIENTS.add(owner)) {
+                INGREDIENT_LOG.warn("{}.getIngredients() threw {}; a legacy mod reading it sees no ingredients for recipes of this class (logged once)",
+                        owner.getName(), e.toString());
+            }
+            return net.minecraft.core.NonNullList.create();
+        }
+        if (list == null) return net.minecraft.core.NonNullList.create();
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i) == null) return withoutNulls(list);
+        }
+        return list;
+    }
+
+    private static net.minecraft.core.NonNullList<net.minecraft.world.item.crafting.Ingredient> withoutNulls(List<net.minecraft.world.item.crafting.Ingredient> list) {
+        net.minecraft.core.NonNullList<net.minecraft.world.item.crafting.Ingredient> out = net.minecraft.core.NonNullList.create();
+        for (net.minecraft.world.item.crafting.Ingredient in : list) out.add(in == null ? net.minecraft.world.item.crafting.Ingredient.EMPTY : in);
+        return out;
     }
 }

@@ -2,6 +2,7 @@ package org.kylepitcock.legacyconnector.api;
 
 import java.util.Optional;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.kylepitcock.legacyconnector.api.internal.Convert;
@@ -30,6 +31,23 @@ public final class LegacyItems {
     /** The modern stack for a legacy one ({@code null} or an empty legacy stack give {@link ItemStack#EMPTY}). A copy for 1.12.2, the backing stack for 1.7.10 views. */
     public static ItemStack fromLegacy(Object legacyStack) {
         return Convert.itemFromLegacy(legacyStack);
+    }
+
+    /**
+     * The main-hand stack {@code player} started the block break of this tick with, or empty: when the break used the tool up, the stack in
+     * the hand is already empty while the block's drop code runs, and legacy drop code asked the hand. Known on the server for every block
+     * (any version, vanilla and modern blocks) and on the client for 1.7.10 blocks. API 0.5.
+     */
+    public static ItemStack breakingTool(Player player) {
+        return org.kylepitcock.legacyconnector.api.internal.Hosting.breakingTool(player);
+    }
+
+    /**
+     * The modern attack speed the layer gives a legacy weapon or tool (attacks per second; 1.7.10 had no cooldown), or NaN when it gives
+     * none: not a legacy item of the 1.7.10 family, or modern combat for legacy items is off ({@code items.modernCombat}). API 0.5.
+     */
+    public static double attackSpeed(Object legacyItem) {
+        return org.kylepitcock.legacyconnector.api.internal.Hosting.attackSpeed(legacyItem);
     }
 
     /**
@@ -69,7 +87,7 @@ public final class LegacyItems {
 
     private static void requireShim(LegacyVersion version) {
         switch (version) {
-            case V1_7_10, V1_6_4, V1_5_2, V1_4_7, V1_2_5 -> { }
+            case V1_7_10, V1_7_2, V1_6_4, V1_5_2, V1_4_7, V1_2_5 -> { }
             default -> throw new UnsupportedOperationException("not available for " + version);
         }
     }

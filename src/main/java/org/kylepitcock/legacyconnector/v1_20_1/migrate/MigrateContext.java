@@ -105,6 +105,30 @@ public final class MigrateContext {
 
     private static final RegistryAccess STATIC = RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
 
+    /**
+     * The registry of {@code key}: the current one ({@link #registries()}), or, for a data registry read before any world exists (a static registry in
+     * 1.20.1, such as painting variants, that mods read while loading), a frozen copy of vanilla's built-in entries of it.
+     */
+    @SuppressWarnings("unchecked")
+    public static <T> net.minecraft.core.Registry<T> registryOrVanilla(net.minecraft.resources.ResourceKey<? extends net.minecraft.core.Registry<? extends T>> key) {
+        java.util.Optional<? extends net.minecraft.core.Registry<? extends T>> live = registries().registry(key);
+        if (live.isPresent()) return (net.minecraft.core.Registry<T>) live.get();
+        return (net.minecraft.core.Registry<T>) VANILLA_DATA.computeIfAbsent(key, MigrateContext::vanillaData);
+    }
+
+    private static final java.util.Map<net.minecraft.resources.ResourceKey<?>, net.minecraft.core.Registry<?>> VANILLA_DATA = new java.util.concurrent.ConcurrentHashMap<>();
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static net.minecraft.core.Registry<?> vanillaData(net.minecraft.resources.ResourceKey<?> key) {
+        net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<Object>> k = (net.minecraft.resources.ResourceKey) key;
+        HolderLookup.RegistryLookup<Object> lookup = net.minecraft.data.registries.VanillaRegistries.createLookup().lookup(k)
+                .orElseThrow(() -> new IllegalStateException("Missing registry: " + key));
+        net.minecraft.core.MappedRegistry<Object> copy = new net.minecraft.core.MappedRegistry<>(k, com.mojang.serialization.Lifecycle.stable());
+        lookup.listElements().forEach(ref -> copy.register(ref.key(), ref.value(), net.minecraft.core.RegistrationInfo.BUILT_IN));
+        copy.freeze();
+        return copy;
+    }
+
     public static void withEntityData(Entity entity, SynchedEntityData.Builder builder, Runnable callback) {
         EntityDataScope previous = ENTITY_DATA.get();
         ENTITY_DATA.set(new EntityDataScope(entity, builder, previous));

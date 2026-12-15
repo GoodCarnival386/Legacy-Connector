@@ -938,9 +938,26 @@ public final class CoremodSites {
         return ((Number) STEP_DOWN.modify(1, EntityBridge.wrap(entity), collided, asked)).doubleValue();
     }
 
-    /** {@link #NOCLIP_MOVE}: whether a hook moved the entity. */
+    /**
+     * {@link #NOCLIP_MOVE}: whether a hook moved the entity. In 1.7.10 the replaced call was {@code boundingBox.offset(x, y, z)} inside
+     * {@code if (this.noClip)} and {@code Entity.moveEntity} set {@code posX/posY/posZ} from the moved box right after; mirror that when a hook
+     * offsets {@code boundingBox} without updating the modern position. Spectators are skipped because 1.7.10 had no spectator mode.
+     */
     public static boolean noClipMove(net.minecraft.world.entity.Entity entity, net.minecraft.world.phys.Vec3 move) {
-        return NOCLIP_MOVE.active() && NOCLIP_MOVE.stands(EntityBridge.wrap(entity), move.x, move.y, move.z);
+        if (entity.isSpectator() || !NOCLIP_MOVE.active()) return false;
+        var legacy = EntityBridge.wrap(entity);
+        var box = legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$boundingBox(legacy);
+        double oldMinX = box.minX, oldMinY = box.minY, oldMinZ = box.minZ;
+        double oldMaxX = box.maxX, oldMaxY = box.maxY, oldMaxZ = box.maxZ;
+        double oldX = entity.getX(), oldY = entity.getY(), oldZ = entity.getZ();
+        if (!NOCLIP_MOVE.stands(legacy, move.x, move.y, move.z)) return false;
+        if (entity.getX() == oldX && entity.getY() == oldY && entity.getZ() == oldZ
+                && (box.minX != oldMinX || box.minY != oldMinY || box.minZ != oldMinZ
+                        || box.maxX != oldMaxX || box.maxY != oldMaxY || box.maxZ != oldMaxZ)) {
+            entity.setPos((box.minX + box.maxX) * 0.5D, box.minY, (box.minZ + box.maxZ) * 0.5D);
+            legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$boundingBox(legacy);
+        }
+        return true;
     }
 
     /** {@link #CLOSEST_VULNERABLE}: the hook's player (or none) as the only element, or null when no hook answered. */

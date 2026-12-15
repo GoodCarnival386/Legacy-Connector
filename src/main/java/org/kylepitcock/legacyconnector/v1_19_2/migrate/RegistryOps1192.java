@@ -1,0 +1,128 @@
+package org.kylepitcock.legacyconnector.v1_19_2.migrate;
+
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.MapCodec;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.util.Optional;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.util.ExtraCodecs;
+
+/**
+ * Forward stage C (1.19.2 -> 1.20.1): {@code RegistryOps.retrieveRegistry(ResourceKey)}, the codec field 1.18.2 and 1.19.2 biome sources, chunk
+ * generators and features put in their codecs to get the registry the data is read against ({@code retrieveRegistry(BIOME_REGISTRY).forGetter(...)}).
+ * 1.19.3 replaced it with {@code retrieveGetter}, which hands out a lookup instead of the registry. Here the field gives:
+ * <ul>
+ *   <li>a static registry (blocks, items, feature types...) as itself;</li>
+ *   <li>a registry the data is read against (the world's biomes, features...): a {@link Registry} answering keys, values and tags from the lookup the
+ *       {@link RegistryOps} reading the data holds, the same objects 1.19.2 gave; its other methods go to the world generation stand-in
+ *       ({@link BuiltinRegistries1192}) or the world's registry.</li>
+ * </ul>
+ * Writing the data writes nothing for the field, as before. Row: forward/1.19.2/mc-calls.tsv.
+ */
+public final class RegistryOps1192 {
+    private RegistryOps1192() {}
+
+    public static <E> MapCodec<Registry<E>> retrieveRegistry(ResourceKey<? extends Registry<? extends E>> key) {
+        return ExtraCodecs.retrieveContext(ops -> registry(ops, key));
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static <E> DataResult<Registry<E>> registry(com.mojang.serialization.DynamicOps<?> ops, ResourceKey<? extends Registry<? extends E>> key) {
+        Registry<?> builtIn = BuiltInRegistries.REGISTRY.get(key.location());
+        if (builtIn != null) return DataResult.success((Registry<E>) builtIn);
+        if (ops instanceof RegistryOps<?> registryOps) {
+            Optional<HolderGetter<E>> getter = registryOps.getter(key);
+            if (getter.isPresent()) return DataResult.success(view((ResourceKey) key, getter.get()));
+        }
+        Registry<E> fallback = fallback((ResourceKey) key);
+        if (fallback != null) return DataResult.success(fallback);
+        return DataResult.error(() -> "Not a registry ops, and no registry " + key.location() + " to read against");
+    }
+
+    /** The world's registry of {@code key}, else the world generation stand-in for a 1.19.2 built-in key, else null. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static <E> Registry<E> fallback(ResourceKey<? extends Registry<E>> key) {
+        var world = BuiltinRegistries1192.worldAccess();
+        if (world != null) {
+            Optional<? extends Registry<E>> found = world.registry((ResourceKey) key);
+            if (found.isPresent()) return found.get();
+        }
+        return BuiltinRegistries1192.isStandInKey(key) ? BuiltinRegistries1192.standIn(key) : null;
+    }
+
+    /** A registry over a lookup: keys, values and tags from the lookup, the rest from {@link #fallback}. */
+    @SuppressWarnings("unchecked")
+    static <E> Registry<E> view(ResourceKey<? extends Registry<E>> key, HolderGetter<E> getter) {
+        return (Registry<E>) Proxy.newProxyInstance(Registry.class.getClassLoader(), new Class<?>[] {Registry.class},
+                (proxy, method, args) -> invoke(proxy, key, getter, method, args));
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static <E> Object invoke(Object proxy, ResourceKey<? extends Registry<E>> key, HolderGetter<E> getter, Method method, Object[] args)
+            throws Throwable {
+        String name = method.getName();
+        int n = args == null ? 0 : args.length;
+        switch (name) {
+            case "equals":
+                if (n == 1) return proxy == args[0];
+                break;
+            case "hashCode":
+                if (n == 0) return System.identityHashCode(proxy);
+                break;
+            case "toString":
+                if (n == 0) return "Registry[" + key.location() + " (data being read)]";
+                break;
+            case "key":
+                if (n == 0) return key;
+                break;
+            case "getHolder":
+                if (n == 1 && args[0] instanceof ResourceKey<?> k) return getter.get((ResourceKey<E>) k);
+                if (n == 1 && args[0] instanceof ResourceLocation id) return getter.get(ResourceKey.create(key, id));
+                break;
+            case "getHolderOrThrow":
+                if (n == 1 && args[0] instanceof ResourceKey<?> k) return getter.getOrThrow((ResourceKey<E>) k);
+                break;
+            case "get":
+                if (n == 1 && args[0] instanceof ResourceKey<?> k) return getter.get((ResourceKey<E>) k).map(Holder::value).orElse(null);
+                if (n == 1 && args[0] instanceof ResourceLocation id) return getter.get(ResourceKey.create(key, id)).map(Holder::value).orElse(null);
+                break;
+            case "getOrThrow":
+                if (n == 1 && args[0] instanceof ResourceKey<?> k) return getter.getOrThrow((ResourceKey<E>) k).value();
+                break;
+            case "getOptional":
+                if (n == 1 && args[0] instanceof ResourceKey<?> k) return getter.get((ResourceKey<E>) k).map(Holder::value);
+                if (n == 1 && args[0] instanceof ResourceLocation id) return getter.get(ResourceKey.create(key, id)).map(Holder::value);
+                break;
+            case "containsKey":
+                if (n == 1 && args[0] instanceof ResourceKey<?> k) return getter.get((ResourceKey<E>) k).isPresent();
+                if (n == 1 && args[0] instanceof ResourceLocation id) return getter.get(ResourceKey.create(key, id)).isPresent();
+                break;
+            case "getTag":
+                if (n == 1 && args[0] instanceof TagKey<?> t) return getter.get((TagKey<E>) t);
+                break;
+            case "getOrCreateTag":
+                if (n == 1 && args[0] instanceof TagKey<?> t) return getter.getOrThrow((TagKey<E>) t);
+                break;
+            default:
+                break;
+        }
+        Registry<E> fallback = fallback(key);
+        if (fallback == null) {
+            throw new UnsupportedOperationException("Registry " + key.location() + " is being read from data; " + name + " is not available yet");
+        }
+        try {
+            return method.invoke(fallback, args);
+        } catch (InvocationTargetException e) {
+            throw e.getCause();
+        }
+    }
+}

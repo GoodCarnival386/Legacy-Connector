@@ -1,0 +1,6 @@
+# Forge class renames and moves of this stage (forward stage C: Forge 43 -> 1.19.3+) (old Forge name TAB newer Forge name TAB provenance), applied to a jar's Forge classes before the
+# 1.20.1 Forge-to-NeoForge renames; composed over the stage chain (a name an earlier stage produces is renamed again by a later one). gen = emitted
+# by tools/dev/forge_class_moves.py (replaced on every run), hand = curated (wins over gen for the same old name). An identity row cancels a
+# generated one.
+# Forge for 1.19.3+ dropped DataSerializerEntry: the entity data serializer registry holds the serializers (DataSerializers1192)
+net/minecraftforge/registries/DataSerializerEntry	net/minecraft/network/syncher/EntityDataSerializer	hand

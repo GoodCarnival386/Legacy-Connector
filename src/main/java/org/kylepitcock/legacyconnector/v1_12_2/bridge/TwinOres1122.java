@@ -126,7 +126,11 @@ public final class TwinOres1122 {
                     var stone = names.stream().filter(TwinOres1122::isOreEntry).toList();
                     if (!stone.isEmpty()) ores.put(meta, new LinkedHashSet<>(stone));
                 });
-                if (foreignHost(id.getPath()) || ores.isEmpty() && !oreNamed(id.getPath())) continue;
+                if (foreignHost(id.getPath())) {
+                    skipped(id);
+                    continue;
+                }
+                if (ores.isEmpty() && !oreNamed(id.getPath())) continue;
                 if (block.getMaterialLegacy() != Material.ROCK || !block.getDefaultState().isFullCube()) continue;
                 register(block, (Legacy1122PlainBlock) base, id, ores);
             } catch (RuntimeException | LinkageError e) {
@@ -187,10 +191,17 @@ public final class TwinOres1122 {
                 stone.add(meta);
                 oreNames.addAll(names);
             }
-            if (!candidates.isEmpty() && stone.isEmpty()) return;
+            if (!candidates.isEmpty() && stone.isEmpty()) {
+                skipped(id);
+                return;
+            }
             if (stone.size() < candidates.size()) metas = Set.copyOf(stone);
         } else {
             ores.values().forEach(oreNames::addAll);
+            if (OreHost.of(oreNames, null) != null) { // no item to ask: the ore names alone say a ground other than stone
+                skipped(id);
+                return;
+            }
         }
         BlockBehaviour.Properties p = BlockBehaviour.Properties.ofFullCopy(base).sound(SoundType.DEEPSLATE);
         float hardness = base.defaultDestroyTime();
@@ -240,6 +251,20 @@ public final class TwinOres1122 {
         }
     }
 
+    /**
+     * No deepslate form for this block: a twin id of an earlier build (saved worlds, items in chests) reads as the plain ore instead of
+     * a missing entry.
+     */
+    private static void skipped(ResourceLocation id) {
+        try {
+            ResourceLocation twin = id.withSuffix("_deepslate");
+            if (!BuiltInRegistries.BLOCK.containsKey(twin)) BuiltInRegistries.BLOCK.addAlias(twin, id);
+            if (!BuiltInRegistries.ITEM.containsKey(twin) && BuiltInRegistries.ITEM.containsKey(id)) BuiltInRegistries.ITEM.addAlias(twin, id);
+        } catch (RuntimeException e) {
+            // an alias is a courtesy to old worlds, never a reason to fail a registration
+        }
+    }
+
     static Set<String> namesOf(Map<Integer, Set<String>> ores, int meta) {
         Set<String> out = new LinkedHashSet<>(ores.getOrDefault(meta, Set.of()));
         out.addAll(ores.getOrDefault(OreDictionary.WILDCARD_VALUE, Set.of()));
@@ -249,11 +274,12 @@ public final class TwinOres1122 {
     /** {@code oreCopper}, not the nether and end variants (their host rock is never deepslate). */
     private static boolean isOreEntry(String name) {
         return name.length() > 3 && name.startsWith("ore") && Character.isUpperCase(name.charAt(3))
-                && !name.startsWith("oreNether") && !name.startsWith("oreEnd");
+                && OreHost.of(List.of(name), null) == null;
     }
 
     private static boolean foreignHost(String path) {
-        return path.contains("nether") || path.startsWith("end_") || path.contains("_end") || path.contains("deepslate");
+        return path.contains("nether") || path.startsWith("end_") || path.contains("_end") || path.contains("deepslate")
+                || OreHost.of(List.of(path), null) != null;
     }
 
     private static boolean oreNamed(String path) {

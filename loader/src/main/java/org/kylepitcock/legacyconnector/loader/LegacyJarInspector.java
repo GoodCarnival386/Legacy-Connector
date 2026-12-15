@@ -254,6 +254,14 @@ public final class LegacyJarInspector {
                 return jar.mods.isEmpty() ? null : jar;
             }
             jar.version = chooseVersion(zip, jar, infoById, refs17, refs112, markers, !modLoaderMods.isEmpty());
+            if (jar.version == LegacyVersion.V1_12_2) {
+                // a Minecraft 1.11.2 jar: hosted as 1.12.2, with the 1.11.2 tables on top (Mc1112Jars)
+                String evidence1112 = Mc1112Jars.evidence(zip, jar, infoById);
+                if (evidence1112 != null) {
+                    jar.sourceVersion = LegacyVersion.V1_11_2;
+                    jar.versionEvidence = "Minecraft 1.11.2, " + evidence1112 + " (hosted as 1.12.2 with the 1.11.2 name and signature tables)";
+                }
+            }
             if (jar.version == LegacyVersion.V1_7_10 && refs17 > 0) {
                 // Minecraft 1.7.2 is a 1.7.10 jar that says so: same shim, the source version is only recorded (Mc172Jars)
                 String ev172 = Mc172Jars.evidence(jar, infoById, path);
@@ -339,8 +347,9 @@ public final class LegacyJarInspector {
     private static final java.util.regex.Pattern TOML_STRING = java.util.regex.Pattern.compile("^\\s*([A-Za-z]+)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')");
 
     /**
-     * A Forge 1.20.1 jar: {@code mods.toml} with {@code modLoader="javafml"} that depends on {@code minecraft} 1.20 / 1.20.1 and not on NeoForge.
-     * Returns null for everything else (Forge mods of other versions, NeoForge 1.20.1 mods, Kotlin/Scala loaders).
+     * A Forge 1.20.1 jar: {@code mods.toml} with {@code modLoader} {@code javafml}, {@code lowcodefml}, {@code kotlinforforge} or {@code kotori_scala} (the
+     * Kotlin and Scala language providers have NeoForge 1.21.1 builds that keep these loader names) that depends on {@code minecraft} 1.20 / 1.20.1 and not
+     * on NeoForge. Returns null for everything else (Forge mods of other versions, NeoForge 1.20.1 mods).
      */
     static LegacyJar inspectForge1201(ZipFile zip, Path path) throws IOException {
         return inspectForge1201(zip, path, "META-INF/mods.toml");
@@ -496,8 +505,20 @@ public final class LegacyJarInspector {
         // Forge 1.20.1 dependency tables are separate TOML tables; preserve them for NeoForge mod dependency validation and ordering.
         // Some released mods (including AlienEvo) use a placeholder owner such as "examplemod" for a single-mod jar.
         readForge1201Dependencies(text, mods);
-        if (loader == null || !java.util.Set.of("javafml", "lowcodefml", "kotlinforforge").contains(loader) || mods.isEmpty() || mods.stream().anyMatch(d -> d.legacyId == null)) return null;
-        String evidence = forge1201Evidence(zip, text, loader);
+        if (loader == null || !java.util.Set.of("javafml", "lowcodefml", "kotlinforforge", "kotori_scala").contains(loader) || mods.isEmpty() || mods.stream().anyMatch(d -> d.legacyId == null)) return null;
+        // Minecraft 1.18.2 (Forge 38 to 40) and 1.19.2 (Forge 43): hosted by the same in-place chain, with forward stages B (1.18.2 to 1.19.2) and C
+        // (1.19.2 to 1.20.1) in front (Mc1182Jars, Mc1192Jars). 1.18.2 first: a wide-range 1.18.2 jar also carries 1.19.2's class markers.
+        // 1.17.1 (Forge 37, forward stage A2 in front of B) before both: its jars also carry the 1.18.2 markers of API 1.19 removed
+        // 1.16.5 (Forge 36, MCP names; forward stage A1 in front of A2) first of all: asked before 1.17.1, whose markers it does not carry
+        String evidence1165 = Mc1165Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
+        String evidence1171 = evidence1165 != null ? null : Mc1171Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
+        String evidence1182 = evidence1165 != null || evidence1171 != null ? null : Mc1182Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
+        String evidence1192 = evidence1165 != null || evidence1171 != null || evidence1182 != null ? null : Mc1192Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
+        String evidence = evidence1165 != null ? "Minecraft 1.16.5, " + evidence1165 + " (hosted through the 1.20.1 chain after forward stages A1, A2, B and C)"
+                : evidence1171 != null ? "Minecraft 1.17.1, " + evidence1171 + " (hosted through the 1.20.1 chain after forward stages A2, B and C)"
+                : evidence1182 != null ? "Minecraft 1.18.2, " + evidence1182 + " (hosted through the 1.20.1 chain after forward stages B and C)"
+                : evidence1192 != null ? "Minecraft 1.19.2, " + evidence1192 + " (hosted through the 1.20.1 chain after forward stage C)"
+                : forge1201Evidence(zip, text, loader);
         if (evidence == null) evidence = fallbackEvidence;
         if (evidence == null) return null;
         LegacyJar jar = new LegacyJar(path);
@@ -510,6 +531,10 @@ public final class LegacyJarInspector {
             jar.mods.add(d);
         }
         jar.version = LegacyVersion.V1_20_1;
+        if (evidence1192 != null) jar.sourceVersion = LegacyVersion.V1_19_2;
+        if (evidence1182 != null) jar.sourceVersion = LegacyVersion.V1_18_2;
+        if (evidence1171 != null) jar.sourceVersion = LegacyVersion.V1_17_1;
+        if (evidence1165 != null) jar.sourceVersion = LegacyVersion.V1_16_5;
         jar.versionEvidence = evidence;
         return jar;
     }
@@ -569,6 +594,12 @@ public final class LegacyJarInspector {
     private static final java.util.regex.Pattern RANGE = java.util.regex.Pattern.compile("([\\[(])\\s*([^,\\])\\s]*)\\s*(?:(,)\\s*([^,\\])\\s]*)\\s*)?([\\])])");
 
     /** Maven version range ({@code [1.20,1.21)}, {@code [1.20.1]}, {@code (,1.21)}, several joined by commas) contains {@code version}. */
+    /** A {@code versionRange} that names no version: {@code "*"}, empty, or text that is neither a Maven range nor a bare version. */
+    static boolean namesNoVersion(String spec) {
+        String s = spec.strip();
+        return !RANGE.matcher(s).find() && !s.matches("\\d+(\\.\\d+)*");
+    }
+
     static boolean rangeContains(String spec, int[] version) {
         var m = RANGE.matcher(spec);
         boolean any = false;
@@ -587,8 +618,11 @@ public final class LegacyJarInspector {
             }
             if (ok) return true;
         }
-        // a bare version ("1.20.1") is a soft requirement in Maven's syntax: accept it when it is 1.20.x
-        return !any && spec.strip().matches("1\\.20(\\.[01])?");
+        // a bare version ("1.20.1") is a soft requirement in Maven's syntax, which Forge accepted for any version: accept it when it is 1.20.x, and a bare
+        // comma list without brackets ("1.19,1.20.1,", a malformed range Forge also accepted) when it names 1.20 or 1.20.1
+        if (any) return false;
+        for (String v : spec.split(",")) if (v.strip().matches("1\\.20(\\.[01])?")) return true;
+        return false;
     }
 
     private static int compareVersions(int[] version, String other) {
@@ -619,6 +653,14 @@ public final class LegacyJarInspector {
         return null;
     }
 
+    /** The lower bound of the {@code forge} dependency range, else of {@code loaderVersion}; -1 when neither names one. */
+    private static int forgeMajor(String text) {
+        int forge = lowerBoundMajor(dependencyRange(text, "forge"));
+        if (forge >= 0) return forge;
+        var l = java.util.regex.Pattern.compile("(?m)^\\s*loaderVersion\\s*=\\s*[\"']([^\"']*)[\"']").matcher(text);
+        return l.find() ? lowerBoundMajor(l.group(1)) : -1;
+    }
+
     private static int lowerBoundMajor(String range) {
         var m = java.util.regex.Pattern.compile("[\\[(]\\s*(\\d+)").matcher(range == null ? "" : range);
         return m.find() ? Integer.parseInt(m.group(1)) : -1;
@@ -626,10 +668,19 @@ public final class LegacyJarInspector {
 
     /**
      * Why this {@code mods.toml} jar is for Minecraft 1.20.1, or null if it is not. In order: the declared {@code minecraft} range; the Forge version it
-     * needs (46 is 1.20, 47 is 1.20.1, 48 and up are later versions); the data pack format (15 is 1.20 and 1.20.1). Many mods declare none of the first two.
+     * needs (46 is 1.20, 47 is 1.20.1, 48 and up are later versions); the data pack format (15 is 1.20 and 1.20.1). Many mods declare none of the first two,
+     * and a range still written as a build placeholder ({@code ${minecraft_version_range}}) counts as none.
      */
     private static String forge1201Evidence(ZipFile zip, String text, String loader) throws IOException {
         String mc = dependencyRange(text, "minecraft");
+        // a range left as the build's placeholder (${minecraft_version_range}: the jar was built without expanding it) declares nothing
+        if (mc != null && mc.contains("${")) mc = null;
+        // "*", an empty range, a build placeholder or no Maven range at all ("1.19,1.20.1,"): it names no version, so the Forge range and the jar decide.
+        // A mods.toml that depends on neoforge instead (NeoForge 20.2 to 20.4, Minecraft 1.20.2+) is not taken on that basis.
+        if (mc != null && namesNoVersion(mc)) {
+            if (dependencyRange(text, "neoforge") != null) return null;
+            mc = null;
+        }
         if (mc != null) return rangeContains(mc, new int[] {1, 20, 1}) ? "mods.toml depends on minecraft " + mc : null;
         int forge = lowerBoundMajor(dependencyRange(text, "forge"));
         if (forge < 0) {
