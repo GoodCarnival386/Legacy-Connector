@@ -626,8 +626,9 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             // active() first (it records the native mods), then the relocation before duplicates are resolved: a 1.12.2 Tinkers beside
             // Tinkers 1.7.10 is an API library, not a second copy loaded side by side
             List<LibraryBridges.Bridge> bridges = LibraryBridges.active(modsDir);
+            LegacyApiLibraries1122.clearInPlace();
             org.kylepitcock.legacyconnector.loader.compat.TinkersApiRelocation1122.apply(modsDir, legacy, LibraryBridges.seenModernIds());
-            // a 1.12.2 mod a native mod of the same id replaces: its jar is that mod's API library for the 1.12.2 add-ons
+            // a 1.12.2 mod a native mod of the same id replaces (opt-in, experimental.nativeApiLibraries): its jar is that mod's API library
             NativeSuccessorApis1122.apply(modsDir, legacy, LibraryBridges.seenModernIds(), bridges);
             List<SideBySide.Unit> crossVersionUnits = dropDuplicateMods(legacy, SideBySide.enabled(LibraryBridges.readConfig(modsDir)));
             boolean tinkersReplaced = org.kylepitcock.legacyconnector.loader.compat.TinkersReplaced1710.apply(legacy, LibraryBridges.seenModernIds());
