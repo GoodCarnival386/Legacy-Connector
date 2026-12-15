@@ -12,3 +12,5 @@ org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192	java/lang/Obj
 org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyStoneButtonBlock1192	net/minecraft/world/level/block/ButtonBlock
 org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyWoodButtonBlock1192	net/minecraft/world/level/block/ButtonBlock
 org/kylepitcock/legacyconnector/v1_19_2/migrate/RegistryBootstrap1192	java/lang/Object
+org/kylepitcock/legacyconnector/v1_19_2/migrate/PackConstructor1192	java/lang/Object
+org/kylepitcock/legacyconnector/v1_19_2/migrate/RepositorySource1192	java/lang/Object

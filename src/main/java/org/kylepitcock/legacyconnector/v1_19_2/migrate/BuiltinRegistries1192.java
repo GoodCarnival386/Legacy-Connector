@@ -432,4 +432,10 @@ public final class BuiltinRegistries1192 {
         if (key == null) return null;
         return (Holder<T>) referenceLookup((ResourceKey) ResourceKey.createRegistryKey(key.registry())).getOrThrow((ResourceKey) key);
     }
+
+    /** A tag of a built-in world generation registry as a holder set made in code (biomes of a structure), written as {@code #tag} when it becomes data. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static <T> HolderSet<T> tag(ResourceKey<? extends Registry<T>> registry, net.minecraft.tags.TagKey<T> tag) {
+        return (HolderSet<T>) referenceLookup((ResourceKey) registry).getOrThrow(tag);
+    }
 }

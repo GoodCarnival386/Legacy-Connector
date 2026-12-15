@@ -453,4 +453,19 @@ class Stage1182ChainTest {
         assertEquals("org/kylepitcock/legacyconnector/v1_19_2/migrate/DataRegisters1192.register", ForgeApiRewrites1201.table("1.18.2").get(
                 "net/neoforged/neoforge/registries/DeferredRegister.register(Ljava/lang/String;Ljava/util/function/Supplier;)Lnet/neoforged/neoforge/registries/DeferredHolder;"));
     }
+
+    @Test
+    void poolsCarversAndSpawnEventLink() {
+        Mc1201Tables t = Mc1201Tables.forSource("1.18.2");
+        String rl = "Lnet/minecraft/resources/ResourceLocation;";
+        String pool = "net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool";
+        org.junit.jupiter.api.Assertions.assertNotNull(t.calls.get(pool + ".<init>(" + rl + rl + "Ljava/util/List;L" + pool + "$Projection;)V"));
+        org.junit.jupiter.api.Assertions.assertNotNull(t.calls.get("net/minecraft/data/worldgen/Pools.register(L" + pool + ";)Lnet/minecraft/core/Holder;"));
+        String c = "net/minecraft/world/level/levelgen/carver/";
+        org.junit.jupiter.api.Assertions.assertNotNull(t.calls.get(c + "CaveCarverConfiguration.<init>(FLnet/minecraft/world/level/levelgen/heightproviders/HeightProvider;"
+                + "Lnet/minecraft/util/valueproviders/FloatProvider;Lnet/minecraft/world/level/levelgen/VerticalAnchor;L" + c + "CarverDebugSettings;"
+                + "Lnet/minecraft/util/valueproviders/FloatProvider;Lnet/minecraft/util/valueproviders/FloatProvider;Lnet/minecraft/util/valueproviders/FloatProvider;)V"));
+        assertEquals("org/kylepitcock/legacyconnector/v1_18_2/world/structure/StructureSpawnListGatherEvent1182",
+                Forge1201Transformer.forgeClasses("1.18.2").get("net/minecraftforge/event/world/StructureSpawnListGatherEvent"));
+    }
 }

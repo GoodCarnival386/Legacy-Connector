@@ -64,3 +64,8 @@ net/minecraft/world/level/block/state/BlockBehaviour$Properties	noDrops	()Lnet/m
 net/minecraft/server/packs/resources/Resource	getInputStream	()Ljava/io/InputStream;	open	hand
 net/minecraft/core/Registry	MOTIVE	:Lnet/minecraft/core/DefaultedRegistry;	PAINTING_VARIANT	hand
 net/minecraft/core/Registry	MOTIVE_REGISTRY	:Lnet/minecraft/resources/ResourceKey;	PAINTING_VARIANT_REGISTRY	hand
+# 1.19 renamed the structure registries (configured structure features are structures, structure features structure types)
+net/minecraft/core/Registry	CONFIGURED_STRUCTURE_FEATURE_REGISTRY	:Lnet/minecraft/resources/ResourceKey;	STRUCTURE_REGISTRY	hand
+net/minecraft/core/Registry	STRUCTURE_FEATURE_REGISTRY	:Lnet/minecraft/resources/ResourceKey;	STRUCTURE_TYPE_REGISTRY	hand
+net/minecraft/core/Registry	STRUCTURE_FEATURE	:Lnet/minecraft/core/Registry;	STRUCTURE_TYPES	hand
+net/minecraft/data/BuiltinRegistries	CONFIGURED_STRUCTURE_FEATURE	:Lnet/minecraft/core/Registry;	STRUCTURES	hand
