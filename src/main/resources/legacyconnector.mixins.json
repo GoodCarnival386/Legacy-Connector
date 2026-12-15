@@ -126,6 +126,7 @@
     "TranslatablePrintfMixin",
     "MappedRegistryLazyViewMixin",
     "MappedRegistryNullTagMixin",
+    "WorldGenRegionFarBiomeMixin",
     "ItemStackOversizedResultMixin",
     "RegistryDataLoaderContainmentMixin",
     "RecipeManagerContextMixin",
