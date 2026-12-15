@@ -56,6 +56,8 @@ public final class SoftLink1201 implements Opcodes {
         final Set<String> missingClasses = new TreeSet<>();
         final Set<String> missingMethods = new TreeSet<>();
         final Set<String> missingFields = new TreeSet<>();
+        /** Calls and field accesses reconnected to the member that took their place ({@link CallAdapter1201}): symbol, new descriptor, what changed. */
+        final Set<String> adapted = new TreeSet<>();
         int sites;
         /** The subset of the symbols above that a mixin class's handler bodies refer to (kind and symbol as in {@link #symbolList()}). */
         final Set<String> mixinSymbols = new TreeSet<>();
@@ -70,6 +72,7 @@ public final class SoftLink1201 implements Opcodes {
             for (String c : missingClasses) out.add("Soft link: class " + c.replace('/', '.') + " does not exist in 1.21.1; stand-in throws when used");
             for (String m : missingMethods) out.add("Soft link: method " + m.replace('/', '.') + " does not exist in 1.21.1; stand-in returns the receiver (fluent), does nothing (void), answers an empty/zero default (pure query) or throws a named SoftLinkException when called (see Soft link policy)");
             for (String f : missingFields) out.add("Soft link: field " + f.replace('/', '.') + " does not exist in 1.21.1; reads give the default value");
+            for (String a : adapted) out.add("Reconnected: " + a.replace('/', '.'));
             return out;
         }
 
@@ -176,7 +179,7 @@ public final class SoftLink1201 implements Opcodes {
             }
         } else {
             McMembers1201.Members mm = McMembers1201.get(owner);
-            if (mm == null) return method ? resolveNative(owner, key, seen) : Res.UNKNOWN;
+            if (mm == null) return method ? resolveNative(owner, key, seen) : resolveNativeField(owner, key, seen);
             if ((method ? mm.methods() : mm.fields()).contains(key)) return Res.FOUND;
         }
         Res result = Res.MISSING;
@@ -208,6 +211,101 @@ public final class SoftLink1201 implements Opcodes {
             if (r == Res.UNKNOWN) result = Res.UNKNOWN;
         }
         return result;
+    }
+
+    /** A field of a class of an installed native library, declared there or by a supertype; UNKNOWN when the native index has no fields for it. */
+    private Res resolveNativeField(String owner, String key, Set<String> seen) {
+        NativeClasses1201.Info info = NativeClasses1201.info(owner);
+        if (info == null || info.fields() == null) return Res.UNKNOWN;
+        if (info.fields().contains(key)) return Res.FOUND;
+        Res result = Res.MISSING;
+        for (String s : info.supers()) {
+            if (s.startsWith("java/") && !s.equals("java/lang/Object")) {
+                result = Res.UNKNOWN;
+                continue;
+            }
+            Res r = resolve(s, key, false, seen);
+            if (r == Res.FOUND) return Res.FOUND;
+            if (r == Res.UNKNOWN) result = Res.UNKNOWN;
+        }
+        return result;
+    }
+
+    // ---- reconnection (CallAdapter1201) ----------------------------------------------------------------------------------------
+
+    /** The 1.21.1 side as the call adapter sees it: methods and fields of Minecraft/NeoForge (member index) and of installed native libraries. */
+    private final CallAdapter1201.Lookup adapterLookup = new CallAdapter1201.Lookup() {
+        @Override
+        public java.util.Collection<String> candidates(String owner, String name) {
+            Set<String> out = new LinkedHashSet<>();
+            Deque<String> todo = new ArrayDeque<>(List.of(owner));
+            Set<String> seen = new HashSet<>();
+            boolean ctor = name.equals("<init>");
+            while (!todo.isEmpty() && seen.size() < 48) {
+                String o = todo.poll();
+                if (o == null || !seen.add(o) || o.equals("java/lang/Object")) continue;
+                McMembers1201.Members mm = McMembers1201.get(o);
+                NativeClasses1201.Info info = mm == null ? NativeClasses1201.info(o) : null;
+                if (mm != null) {
+                    for (String key : mm.methods()) {
+                        if (!key.startsWith(name + "(")) continue;
+                        Boolean st = McMembers1201.isStatic(o, key);
+                        if (st == null) continue;
+                        out.add((st ? "!" : "") + key.substring(name.length()));
+                    }
+                    if (!ctor) todo.addAll(hierarchy.supers(o));
+                } else if (info != null) {
+                    for (String key : info.methods()) {
+                        if (!key.startsWith(name + "(") || !info.callable(key)) continue;
+                        out.add((info.statics().contains(key) ? "!" : "") + key.substring(name.length()));
+                    }
+                    if (!ctor) todo.addAll(info.supers());
+                }
+                if (ctor) break;
+            }
+            return out;
+        }
+
+        @Override
+        public boolean assignable(String from, String to) {
+            if (from == null || to == null) return false;
+            if (from.equals(to)) return true;
+            if (from.startsWith("[") || to.startsWith("[")) return false;
+            if (from.startsWith("java/") && to.startsWith("java/")) {
+                try {
+                    ClassLoader platform = ClassLoader.getPlatformClassLoader();
+                    return Class.forName(to.replace('/', '.'), false, platform).isAssignableFrom(Class.forName(from.replace('/', '.'), false, platform));
+                } catch (ReflectiveOperationException | LinkageError e) {
+                    return false;
+                }
+            }
+            return hierarchy.isSubclassOf(from, to);
+        }
+    };
+
+    /** The descriptor of the one field called {@code name} the owner's 1.21.1 chain declares with another type and the same static-ness, or null. */
+    private String fieldOfOtherType(String owner, String name, String desc, boolean isStatic) {
+        Deque<String> todo = new ArrayDeque<>(List.of(owner));
+        Set<String> seen = new HashSet<>();
+        String found = null;
+        while (!todo.isEmpty() && seen.size() < 48) {
+            String o = todo.poll();
+            if (o == null || !seen.add(o) || o.equals("java/lang/Object")) continue;
+            McMembers1201.Members mm = McMembers1201.get(o);
+            NativeClasses1201.Info info = mm == null ? NativeClasses1201.info(o) : null;
+            Set<String> fields = mm != null ? mm.fields() : info != null ? info.fields() : null;
+            if (fields == null) continue;
+            for (String key : fields) {
+                if (!key.startsWith(name + ":")) continue;
+                if (info != null && (info.hidden().contains(key) || info.statics().contains(key) != isStatic)) continue;
+                String d = key.substring(name.length() + 1);
+                if (d.equals(desc)) return null; // it exists after all
+                if (found != null && !found.equals(d)) return null;
+                found = d;
+            }
+            todo.addAll(mm != null ? hierarchy.supers(o) : info.supers());
+        }
+        return found;
     }
 
     /** The class does not have the method, whatever it inherits. */
@@ -516,9 +614,17 @@ public final class SoftLink1201 implements Opcodes {
                     gone = true;
                 } else if (hostOrMod(mi.owner) && methodMissing(mi.owner, mi.name, mi.desc)) {
                     String widened = widenedDesc(mi);
+                    CallAdapter1201.Plan plan = widened == null && !mod.containsKey(mi.owner) && !mi.name.equals("<clinit>")
+                            ? CallAdapter1201.plan(mi, adapterLookup) : null;
                     if (widened != null) {
                         // 1.21.1 declares a supertype where 1.20.1 had the subtype (ResourceManager -> ResourceProvider): the same call links
                         mi.desc = widened;
+                        stats.sites++;
+                        changes++;
+                    } else if (plan != null) {
+                        // the method that took its place: arguments and result converted where it stands (CallAdapter1201)
+                        CallAdapter1201.apply(m, mi, plan);
+                        stats.adapted.add("method " + sym + " -> " + mi.name + plan.desc() + " (" + plan.change() + ")");
                         stats.sites++;
                         changes++;
                     } else {
@@ -538,6 +644,20 @@ public final class SoftLink1201 implements Opcodes {
             } else if (in instanceof FieldInsnNode fi) {
                 boolean cls = missingClass(fi.owner) || missingType(Type.getType(fi.desc));
                 if (cls) stats.missingClasses.add(missingClass(fi.owner) ? fi.owner : element(Type.getType(fi.desc)));
+                if (!cls && hostOrMod(fi.owner) && !mod.containsKey(fi.owner) && fieldMissing(fi.owner, fi.name, fi.desc)) {
+                    boolean read = fi.getOpcode() == GETFIELD || fi.getOpcode() == GETSTATIC;
+                    boolean isStatic = fi.getOpcode() == GETSTATIC || fi.getOpcode() == PUTSTATIC;
+                    String nd = fieldOfOtherType(fi.owner, fi.name, fi.desc, isStatic);
+                    CallAdapter1201.Conv conv = nd == null ? null : CallAdapter1201.fieldConv(Type.getType(fi.desc), Type.getType(nd), read, adapterLookup);
+                    if (conv != null) {
+                        String sym = fi.owner + "." + fi.name + ":" + fi.desc;
+                        CallAdapter1201.applyField(m, fi, nd, conv);
+                        stats.adapted.add("field " + sym + " -> " + nd + " (" + conv.name().toLowerCase(java.util.Locale.ROOT) + ")");
+                        stats.sites++;
+                        changes++;
+                        continue;
+                    }
+                }
                 if (cls || (hostOrMod(fi.owner) && fieldMissing(fi.owner, fi.name, fi.desc))) {
                     if (!cls) stats.missingFields.add(fi.owner + "." + fi.name + ":" + fi.desc);
                     repl = field(fi);
