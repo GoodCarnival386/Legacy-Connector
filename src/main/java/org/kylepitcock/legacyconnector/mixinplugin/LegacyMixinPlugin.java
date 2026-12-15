@@ -215,6 +215,27 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
      * The dropped entries of a {@code mixin-dropped.txt}: every line after the summary line, except the neutralised members (they still answer) and
      * the closing note about absent classes.
      */
+    /** Dropped mixin injections found while the mixin transformer ran (owner, MIXIN_DROPPED text); recorded by {@link #recordDroppedInjections()}. */
+    private static final java.util.Queue<String[]> PENDING_DROPS = new java.util.concurrent.ConcurrentLinkedQueue<>();
+
+    /**
+     * Records the queued dropped injections in the degraded-behaviour summary and the problems report. Called outside any class transform (the runtime
+     * mod's constructor, and again later for anything a later scan found).
+     */
+    public static void recordDroppedInjections() {
+        for (String[] drop; (drop = PENDING_DROPS.poll()) != null; ) {
+            String owner = drop[0];
+            String text = drop[1];
+            int nl = text.indexOf((char) 10);
+            org.kylepitcock.legacyconnector.core.degraded.Degraded.note(org.kylepitcock.legacyconnector.core.degraded.Degraded.Category.MIXIN, owner,
+                    "mixin injections dropped at translation", nl < 0 ? text : text.substring(0, nl));
+            // every dropped injection, injection point and mixin class is also a loss of that mod in the problems report (one place for all drops)
+            for (String entry : droppedEntries(text))
+                org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.MIXIN_DROPPED,
+                        owner, entry, "dropped at translation");
+        }
+    }
+
     static java.util.List<String> droppedEntries(String text) {
         java.util.List<String> out = new java.util.ArrayList<>();
         String[] lines = text.split("\\R");
@@ -369,14 +390,9 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                     if (!value.endsWith(MIXIN_DROPPED)) continue;
                     Set<String> ids = modIdsByRoot.get(root(value, MIXIN_DROPPED));
                     String owner = ids == null || ids.isEmpty() ? value : new java.util.TreeSet<>(ids).first();
-                    String text = read(url);
-                    int nl = text.indexOf((char) 10);
-                    org.kylepitcock.legacyconnector.core.degraded.Degraded.note(org.kylepitcock.legacyconnector.core.degraded.Degraded.Category.MIXIN, owner,
-                            "mixin injections dropped at translation", nl < 0 ? text : text.substring(0, nl));
-                    // every dropped injection, injection point and mixin class is also a loss of that mod in the problems report (one place for all drops)
-                    for (String entry : LegacyMixinPlugin.droppedEntries(text))
-                        org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.MIXIN_DROPPED,
-                                owner, entry, "dropped at translation");
+                    // queued, not recorded: this runs inside a mixin transform, and loading the report classes here re-enters the transformer
+                    // (ReEntrantTransformerError, which failed the whole scan and with it the isolation guard on every later target)
+                    PENDING_DROPS.add(new String[] {owner, read(url)});
                 }
             } catch (IOException | RuntimeException | LinkageError ignored) {
                 // diagnostics only
