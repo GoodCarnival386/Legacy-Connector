@@ -120,6 +120,7 @@ final class Datagen1201 {
         // the world generation "BlockStateProvider" (stateproviders) shares its name with the model data provider
         if (owner.startsWith("net/minecraft/world/level/levelgen/")) return false;
         if (DATAGEN_CLASSES.contains(owner)) return true;
+        if (runtimeClassOfBuilder(owner)) return false;
         if (nameMatches(owner)) return !runtimeTypeOfABuilder(owner);
         for (String p : DATAGEN_PREFIXES) if (owner.startsWith(p)) return true;
         return false;
@@ -514,6 +515,22 @@ final class Datagen1201 {
         // a super class of the jar is decided by its own (earlier) verdict; only classes of other jars and of the game are judged by name
         if (name != null && byName.containsKey(name)) return known.contains(name);
         return name != null && (known.contains(name) || datagenName(name));
+    }
+
+    private static final java.util.regex.Pattern BUILDER_RESULT = java.util.regex.Pattern.compile("(?i).*(Result|Finished).*");
+
+    /**
+     * A class of another jar nested in its recipe builder that is no finished-recipe result: a processing recipe's parameter object
+     * ({@code ProcessingRecipeBuilder$ProcessingRecipeParams}) that the recipe's constructor takes at run time. A subclass of it in another mod was
+     * emptied as a data generator (no super class, no methods) and every recipe built with it failed with a VerifyError.
+     */
+    static boolean runtimeClassOfBuilder(String name) {
+        int dollar = name.indexOf('$');
+        if (dollar <= 0 || name.startsWith("net/minecraft/") || name.startsWith("net/neoforged/") || name.startsWith("legacyconnector/")) return false;
+        String outer = name.substring(0, dollar);
+        if (!outer.endsWith("RecipeBuilder") || outer.contains("/datagen/") || outer.contains("/datagens/")) return false;
+        String nested = name.substring(name.lastIndexOf('$') + 1);
+        return !BUILDER_RESULT.matcher(nested).matches() && !nameMatches(nested);
     }
 
     /**

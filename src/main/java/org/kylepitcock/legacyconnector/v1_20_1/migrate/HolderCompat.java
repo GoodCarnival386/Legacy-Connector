@@ -384,4 +384,19 @@ public final class HolderCompat {
     public static void gameEvent(Entity source, GameEvent event, Entity cause) {
         source.gameEvent(holder(event), cause);
     }
+    /**
+     * {@code (Supplier) value} in a translated mod (Mc1201Migration rewrites the cast): Forge's {@code Holder} was a {@code Supplier} ({@code get()}
+     * answered {@code value()}), so 1.19.2/1.20.1 mods kept {@code IForgeRegistry.getDelegate(..)} holders in {@code Supplier} lists and cast them back.
+     * A 1.21.1 holder is not one: it is wrapped in a supplier of its value; anything else is cast as before (a ClassCastException where it was one).
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static java.util.function.Supplier supplier(Object value) {
+        if (value instanceof Holder<?> holder && !(value instanceof java.util.function.Supplier<?>)) return holder::value;
+        return (java.util.function.Supplier) value;
+    }
+
+    /** {@code value instanceof Supplier} in a translated mod: a holder counts, as on Forge (see {@link #supplier}). */
+    public static boolean isSupplier(Object value) {
+        return value instanceof java.util.function.Supplier<?> || value instanceof Holder<?>;
+    }
 }

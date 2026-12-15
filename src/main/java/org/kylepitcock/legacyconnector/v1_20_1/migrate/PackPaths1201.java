@@ -63,6 +63,14 @@ public final class PackPaths1201 {
         return path;
     }
 
+    /**
+     * A mixin's shadow of {@code TagLoader.directory} (loader {@code ShadowFieldValues1201}): the 1.20.1 spelling ({@code "tags/items"}), which the
+     * mixin compares against; other directories (a mod's own registry, {@code "tags/my_registry"}) are unchanged.
+     */
+    public static String legacyTagDirectory(String directory) {
+        return directory == null ? null : toLegacy(directory);
+    }
+
     public static ResourceLocation location(PackType type, ResourceLocation loc) {
         return type == PackType.SERVER_DATA ? ResourceLocation.fromNamespaceAndPath(loc.getNamespace(), toLegacy(loc.getPath())) : loc;
     }

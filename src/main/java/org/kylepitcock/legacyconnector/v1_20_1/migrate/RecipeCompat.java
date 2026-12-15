@@ -273,8 +273,23 @@ public final class RecipeCompat {
         if (withContext != null) return (Recipe) invoke(withContext, serializer, id, legacyView(json), net.neoforged.neoforge.common.conditions.ICondition.IContext.EMPTY);
         var m = legacy(serializer, "fromJson", net.minecraft.resources.ResourceLocation.class, com.google.gson.JsonObject.class);
         if (m != null) return (Recipe) invoke(m, serializer, id, legacyView(json));
-        com.mojang.serialization.DataResult<Object> r = serializer.codec().codec().parse(MigrateContext.registries().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE), json);
+        // a modern (vanilla) serializer called by a hosted mod's wrapper (Mekanism's mek_data, a storage tier upgrade: RecipeSerializer.SHAPED_RECIPE.fromJson)
+        // with the recipe as the mod wrote it: the 1.20.1 result {"item": ..} is read as the 1.21.1 stack {"id": ..}
+        com.mojang.serialization.DataResult<Object> r = serializer.codec().codec().parse(MigrateContext.registries().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE), modernForm(serializer, json));
         return (Recipe) r.getOrThrow(msg -> new com.google.gson.JsonParseException(String.valueOf(msg)));
+    }
+
+    /**
+     * The JSON a 1.21.1 serializer reads for a recipe a hosted mod's wrapper hands it in its own (older) form: the result as {@code {"id": ..}}, and the
+     * empty template slot of a 1.19.2 smithing upgrade (its serializer is the transform one now, which requires a template).
+     */
+    static com.google.gson.JsonObject modernForm(net.minecraft.world.item.crafting.RecipeSerializer<?> serializer, com.google.gson.JsonObject json) {
+        com.google.gson.JsonObject out = RecipeSerializerCompat.legacyResult(json);
+        if (serializer == net.minecraft.world.item.crafting.RecipeSerializer.SMITHING_TRANSFORM && !out.has("template")) {
+            if (out == json) out = json.deepCopy();
+            out.add("template", new com.google.gson.JsonArray());
+        }
+        return out;
     }
 
     /** {@code RecipeSerializer.fromNetwork(id, buf)}. */

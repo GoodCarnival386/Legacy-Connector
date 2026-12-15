@@ -132,7 +132,9 @@ public final class RegisterOrder1201 {
 
     /**
      * The world generation events for the handlers that waited for them, each with its own mod active (they come while another mod's handler has the
-     * current event; a handler registers under the active mod, as at its own block event).
+     * current event; a handler registers under the active mod, as at its own block event). Event by event, as Forge posted them: every handler has
+     * one registry's event before any handler has the next, so a registrar that builds structures at the structure event finds the biomes another
+     * handler (the mod's own) registered at the biome event, which comes first ({@code BuiltinRegistries1192}'s order).
      */
     private static void deliverData(List<Pending> data) {
         List<RegisterEvent> events = dataEvents();
@@ -142,12 +144,14 @@ public final class RegisterOrder1201 {
         }
         net.neoforged.fml.ModLoadingContext context = net.neoforged.fml.ModLoadingContext.get();
         net.neoforged.fml.ModContainer before = activeContainer();
-        for (Pending p : data) {
-            try {
-                if (p.container() != null) context.setActiveContainer(p.container());
-                for (RegisterEvent e : events) p.handler().accept(e);
-            } finally {
-                if (p.container() != null) context.setActiveContainer(before);
+        for (RegisterEvent e : events) {
+            for (Pending p : data) {
+                try {
+                    if (p.container() != null) context.setActiveContainer(p.container());
+                    p.handler().accept(e);
+                } finally {
+                    if (p.container() != null) context.setActiveContainer(before);
+                }
             }
         }
         if (!events.isEmpty()) {

@@ -48,23 +48,36 @@ public final class BuiltinRegistries1192 {
 
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/1.19.2");
 
-    /** The 1.19.2 field names and the registry keys of 1.21.1. */
-    private static final Map<String, ResourceKey<? extends Registry<?>>> KEYS = Map.ofEntries(
-            Map.entry("DIMENSION_TYPE", Registries.DIMENSION_TYPE),
-            Map.entry("CONFIGURED_CARVER", Registries.CONFIGURED_CARVER),
-            Map.entry("CONFIGURED_FEATURE", Registries.CONFIGURED_FEATURE),
-            Map.entry("PLACED_FEATURE", Registries.PLACED_FEATURE),
-            Map.entry("STRUCTURES", Registries.STRUCTURE),
-            Map.entry("STRUCTURE_SETS", Registries.STRUCTURE_SET),
-            Map.entry("PROCESSOR_LIST", Registries.PROCESSOR_LIST),
-            Map.entry("TEMPLATE_POOL", Registries.TEMPLATE_POOL),
-            Map.entry("BIOME", Registries.BIOME),
-            Map.entry("NOISE", Registries.NOISE),
-            Map.entry("DENSITY_FUNCTION", Registries.DENSITY_FUNCTION),
-            Map.entry("NOISE_GENERATOR_SETTINGS", Registries.NOISE_SETTINGS),
-            Map.entry("WORLD_PRESET", Registries.WORLD_PRESET),
-            Map.entry("FLAT_LEVEL_GENERATOR_PRESET", Registries.FLAT_LEVEL_GENERATOR_PRESET),
-            Map.entry("CHAT_TYPE", Registries.CHAT_TYPE));
+    /**
+     * The 1.19.2 field names and the registry keys of 1.21.1, in the order the world generation register events go out
+     * ({@code RegisterOrder1201}): every registry after the ones its objects refer to (features before the biomes that carry them, biomes and
+     * template pools before the structures that name them, structures before their sets, noises and density functions before the noise settings),
+     * so an object registered at its event finds what it reads by key, as on Forge 1.19.2, where vanilla's bootstrap had filled the registries in
+     * that order. A fixed order: {@code Map.of} iterates in a different order on each start.
+     */
+    private static final Map<String, ResourceKey<? extends Registry<?>>> KEYS = ordered(
+            "DIMENSION_TYPE", Registries.DIMENSION_TYPE,
+            "CONFIGURED_CARVER", Registries.CONFIGURED_CARVER,
+            "CONFIGURED_FEATURE", Registries.CONFIGURED_FEATURE,
+            "PLACED_FEATURE", Registries.PLACED_FEATURE,
+            "BIOME", Registries.BIOME,
+            "PROCESSOR_LIST", Registries.PROCESSOR_LIST,
+            "TEMPLATE_POOL", Registries.TEMPLATE_POOL,
+            "STRUCTURES", Registries.STRUCTURE,
+            "STRUCTURE_SETS", Registries.STRUCTURE_SET,
+            "NOISE", Registries.NOISE,
+            "DENSITY_FUNCTION", Registries.DENSITY_FUNCTION,
+            "NOISE_GENERATOR_SETTINGS", Registries.NOISE_SETTINGS,
+            "WORLD_PRESET", Registries.WORLD_PRESET,
+            "FLAT_LEVEL_GENERATOR_PRESET", Registries.FLAT_LEVEL_GENERATOR_PRESET,
+            "CHAT_TYPE", Registries.CHAT_TYPE);
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, ResourceKey<? extends Registry<?>>> ordered(Object... pairs) {
+        Map<String, ResourceKey<? extends Registry<?>>> out = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < pairs.length; i += 2) out.put((String) pairs[i], (ResourceKey<? extends Registry<?>>) pairs[i + 1]);
+        return java.util.Collections.unmodifiableMap(out);
+    }
 
     private static final Map<ResourceKey<?>, Registry<?>> STAND_INS = new ConcurrentHashMap<>();
     private static volatile RegistryAccess access;
@@ -283,7 +296,28 @@ public final class BuiltinRegistries1192 {
                 Optional<? extends Registry<?>> registry = world.registry(key);
                 if (registry.isPresent()) target = registry.get();
             }
+            if (target == local && args != null) makePending(args);
             return call(method, target, args);
+        }
+
+        /**
+         * A lookup by key or id of an entry a mod's deferred register holds but has not made yet ({@link DataRegisters1192}: made on first read):
+         * the entry is made now. On Forge 1.19.2 the register was filled at its registry's event, so a mod that reads its own placed feature by key
+         * while building a biome found it.
+         */
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        private void makePending(Object[] args) {
+            for (Object arg : args) {
+                ResourceKey<?> id = null;
+                if (arg instanceof ResourceKey<?> k && k.registry().equals(key.location())) id = k;
+                else if (arg instanceof ResourceLocation rl) id = ResourceKey.create((ResourceKey) key, rl);
+                if (id == null) continue;
+                boolean present;
+                synchronized (local) {
+                    present = local.containsKey((ResourceKey) id);
+                }
+                if (!present) DataRegisters1192.makePending(id);
+            }
         }
 
         private Holder.Reference<Object> register(ResourceKey<Object> id, Object value) {

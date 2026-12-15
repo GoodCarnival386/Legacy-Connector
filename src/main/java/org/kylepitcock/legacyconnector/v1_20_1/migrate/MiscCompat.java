@@ -443,7 +443,96 @@ public final class MiscCompat {
     // ------------------------------------------------------------------ ingredients
 
     public static Ingredient ingredientFromJson(JsonElement json) {
-        return Ingredient.CODEC.parse(MigrateContext.registries().createSerializationContext(JsonOps.INSTANCE), singleItemsAsList(json)).getOrThrow(com.google.gson.JsonParseException::new);
+        try {
+            return parseIngredient(json, Ingredient.CODEC);
+        } catch (RuntimeException e) {
+            Ingredient legacy = legacyTypedIngredient(json);
+            if (legacy != null) return legacy;
+            throw e;
+        }
+    }
+
+    /**
+     * An ingredient of a type a 1.20.1 mod registered ({@code CraftingHelper.register}) read by its own serializer, as Forge's {@code Ingredient.fromJson}
+     * did. NeoForge's codec refuses one that is empty when it is read (an exclusion of a tag: data loaders run before the reload binds the tags, and
+     * Forge resolved the tag on first use, not while parsing); null when the JSON names no such type or the serializer fails too.
+     */
+    private static Ingredient legacyTypedIngredient(JsonElement json) {
+        if (json == null || !json.isJsonObject() || !json.getAsJsonObject().has("type")) return null;
+        try {
+            var serializer = legacyconnector.v1_20_1.net.minecraftforge.common.crafting.CraftingHelper.mcc$serializer(
+                    ResourceLocation.tryParse(json.getAsJsonObject().get("type").getAsString()));
+            return serializer == null ? null : serializer.parse(json.getAsJsonObject());
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /**
+     * A 1.20.1 ingredient JSON through a 1.21.1 ingredient codec; Forge's NBT ingredients ({@code forge:nbt}, {@code forge:partial_nbt}, which the data
+     * converter's id mapping writes as {@code neoforge:...} in the original JSON a hosted serializer reads) are not 1.21.1 types and become data
+     * component ingredients ({@link #legacyNbtIngredient}), also inside an array.
+     */
+    public static Ingredient parseIngredient(JsonElement json, com.mojang.serialization.Codec<Ingredient> codec) {
+        Ingredient nbt = legacyNbtIngredient(json);
+        if (nbt != null) return nbt;
+        if (json != null && json.isJsonArray()) {
+            boolean anyNbt = false;
+            for (JsonElement e : json.getAsJsonArray()) anyNbt |= nbtIngredientType(e) != null;
+            if (anyNbt) {
+                List<Ingredient> parts = new ArrayList<>();
+                for (JsonElement e : json.getAsJsonArray()) parts.add(parseIngredient(e, Ingredient.CODEC_NONEMPTY));
+                return net.neoforged.neoforge.common.crafting.CompoundIngredient.of(parts.toArray(Ingredient[]::new));
+            }
+        }
+        return codec.parse(MigrateContext.registries().createSerializationContext(JsonOps.INSTANCE), singleItemsAsList(json)).getOrThrow(com.google.gson.JsonParseException::new);
+    }
+
+    /** True for strict, false for partial NBT matching, null when the JSON is no Forge NBT ingredient. */
+    static Boolean nbtIngredientType(JsonElement json) {
+        if (json == null || !json.isJsonObject() || !(json.getAsJsonObject().get("type") instanceof com.google.gson.JsonPrimitive p) || !p.isString()) return null;
+        return switch (p.getAsString()) {
+            case "forge:nbt", "neoforge:nbt", "forge:strict_nbt", "neoforge:strict_nbt" -> Boolean.TRUE;
+            case "forge:partial_nbt", "neoforge:partial_nbt" -> Boolean.FALSE;
+            default -> null;
+        };
+    }
+
+    /**
+     * Forge's NBT ingredient ({@code {"type": "forge:nbt", "item": id, "nbt": {..} or "{snbt}"}}, partial: {@code "items": [..]}) as a NeoForge data
+     * component ingredient: the item's stack with that NBT set the way a hosted mod sets it ({@link ItemStackNbt#setTag}), matched by the components that
+     * NBT sets. APPROXIMATION: also for Forge's strict {@code nbt} (a strict data component match also compares the components {@code setTag} removes,
+     * which a stack the mod made carries as removals and the ingredient's stack does not, so it never matched), and custom data is compared as a whole.
+     * Null when the JSON is no NBT ingredient.
+     */
+    public static Ingredient legacyNbtIngredient(JsonElement json) {
+        Boolean strict = nbtIngredientType(json);
+        if (strict == null) return null;
+        com.google.gson.JsonObject o = json.getAsJsonObject();
+        List<Item> items = new ArrayList<>();
+        JsonElement names = o.has("item") ? o.get("item") : o.get("items");
+        if (names != null && names.isJsonArray()) {
+            for (JsonElement n : names.getAsJsonArray()) items.add(nbtIngredientItem(n));
+        } else if (names != null) {
+            items.add(nbtIngredientItem(names));
+        }
+        if (items.isEmpty()) throw new com.google.gson.JsonSyntaxException("An NBT ingredient needs an item");
+        CompoundTag tag = o.has("nbt") ? legacyconnector.v1_20_1.net.minecraftforge.common.crafting.CraftingHelper.getNBT(o.get("nbt")) : new CompoundTag();
+        List<Ingredient> parts = new ArrayList<>();
+        for (Item item : items) {
+            ItemStack stack = new ItemStack(item);
+            ItemStackNbt.setTag(stack, tag.copy());
+            var components = net.minecraft.core.component.PatchedDataComponentMap.fromPatch(net.minecraft.core.component.DataComponentMap.EMPTY, stack.getComponentsPatch());
+            parts.add(net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(false, net.minecraft.core.component.DataComponentPredicate.allOf(components), item));
+        }
+        return parts.size() == 1 ? parts.get(0) : net.neoforged.neoforge.common.crafting.CompoundIngredient.of(parts.toArray(Ingredient[]::new));
+    }
+
+    private static Item nbtIngredientItem(JsonElement name) {
+        String id = name.isJsonObject() && name.getAsJsonObject().has("item") ? name.getAsJsonObject().get("item").getAsString() : name.getAsString();
+        Item item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.tryParse(id)).orElse(null);
+        if (item == null || item == net.minecraft.world.item.Items.AIR) throw new com.google.gson.JsonSyntaxException("Unknown item '" + id + "'");
+        return item;
     }
 
     /**
