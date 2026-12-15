@@ -1157,7 +1157,7 @@ public final class Mc1201Migration {
                     if (colon >= 0) {
                         String cv = src.substring(colon + 1);
                         int dot = cv.lastIndexOf('.');
-                        a.visitMethodInsn(Opcodes.INVOKESTATIC, "org/kylepitcock/legacyconnector/v1_20_1/migrate/" + cv.substring(0, dot), cv.substring(dot + 1),
+                        a.visitMethodInsn(Opcodes.INVOKESTATIC, helperClass(cv.substring(0, dot)), cv.substring(dot + 1),
                                 "(" + newParams[n].getDescriptor() + ")" + oldParams[i].getDescriptor(), false);
                         onStack = oldParams[i];
                     }
@@ -1180,7 +1180,7 @@ public final class Mc1201Migration {
             }
             if (!cv.equals("-")) {
                 int dot = cv.lastIndexOf('.');
-                a.visitMethodInsn(Opcodes.INVOKESTATIC, "org/kylepitcock/legacyconnector/v1_20_1/migrate/" + cv.substring(0, dot), cv.substring(dot + 1),
+                a.visitMethodInsn(Opcodes.INVOKESTATIC, helperClass(cv.substring(0, dot)), cv.substring(dot + 1),
                         "(" + newParams[i].getDescriptor() + ")" + oldParams[i].getDescriptor(), false);
                 onStack = oldParams[i];
             }
@@ -1194,7 +1194,7 @@ public final class Mc1201Migration {
         String rc = sources != null ? (conv.length > 0 ? conv[0] : "-") : conv.length > newParams.length ? conv[newParams.length] : "-";
         if (!rc.equals("-")) {   // one more converter than parameters: the result (old return type to the new one)
             int dot = rc.lastIndexOf('.');
-            a.visitMethodInsn(Opcodes.INVOKESTATIC, "org/kylepitcock/legacyconnector/v1_20_1/migrate/" + rc.substring(0, dot), rc.substring(dot + 1),
+            a.visitMethodInsn(Opcodes.INVOKESTATIC, helperClass(rc.substring(0, dot)), rc.substring(dot + 1),
                     "(" + sam.getReturnType().getDescriptor() + ")" + newSam.getReturnType().getDescriptor(), false);
         }
         a.visitInsn(newSam.getReturnType().getOpcode(Opcodes.IRETURN));
