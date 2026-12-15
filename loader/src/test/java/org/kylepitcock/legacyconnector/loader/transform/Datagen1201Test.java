@@ -222,6 +222,7 @@ class Datagen1201Test implements Opcodes {
         org.objectweb.asm.Handle impl = (org.objectweb.asm.Handle) indy.bsmArgs[1];
         assertEquals(H_INVOKESTATIC, impl.getTag());
         assertEquals("m/ModMain", impl.getOwner());
+        assertTrue(impl.getName().indexOf('<') < 0 && impl.getName().indexOf('>') < 0, "a legal method name: " + impl.getName());
         assertEquals("(L" + gen + ";L" + helper + ";)Lm/datagen/ModTextureProvider;", impl.getDesc());
         assertTrue(main.methods.stream().anyMatch(m -> m.name.equals(impl.getName()) && m.desc.equals(impl.getDesc())));
     }

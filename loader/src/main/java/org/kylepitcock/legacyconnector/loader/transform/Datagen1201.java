@@ -275,7 +275,7 @@ final class Datagen1201 {
                 for (Type t : instantiated.getArgumentTypes()) desc.append(t.getDescriptor());
                 Type ret = instantiated.getReturnType();
                 desc.append(')').append(ret.getDescriptor());
-                MethodNode stub = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC, "mcc$datagen$" + (added.size()) + "$" + impl.getName(),
+                MethodNode stub = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC, "mcc$datagen$" + (added.size()) + "$" + impl.getName().replace("<init>", "new"),
                         desc.toString(), null, null);
                 switch (ret.getSort()) {
                     case Type.VOID -> stub.instructions.add(new InsnNode(Opcodes.RETURN));
