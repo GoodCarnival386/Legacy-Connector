@@ -484,6 +484,28 @@ class Mc1201MigrationTest implements Opcodes {
         assertTrue(required < requiredSuccesses && requiredSuccesses < maxAttempts, "old order required, requiredSuccesses, maxAttempts; new order maxAttempts first");
     }
 
+    /** A test function subclass overriding the 1.20.1 getter answers the record accessor too; a getter call on a test function is the accessor. */
+    @Test
+    void testFunctionGetterOverrideAnswersTheRecordAccessor() {
+        String tf = "net/minecraft/gametest/framework/TestFunction";
+        ClassNode sub = cls("test/NamedTestFunction", tf);
+        MethodNode name = method(sub, ACC_PUBLIC, "getTestName", "()Ljava/lang/String;");
+        name.instructions.add(new org.objectweb.asm.tree.LdcInsnNode("mod.full_name"));
+        name.instructions.add(new InsnNode(ARETURN));
+        MethodNode structure = method(sub, ACC_PUBLIC, "describe", "()Ljava/lang/String;");
+        structure.instructions.add(new VarInsnNode(ALOAD, 0));
+        structure.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, tf, "getStructureName", "()Ljava/lang/String;", false));
+        structure.instructions.add(new InsnNode(ARETURN));
+
+        apply(sub);
+
+        MethodNode bridge = findDeclared(sub, "testName", "()Ljava/lang/String;");
+        assertNotNull(bridge, "the accessor calls the mod's getter");
+        assertNotNull(find(bridge, "test/NamedTestFunction", "getTestName"));
+        assertNotNull(findDeclared(sub, "getTestName", "()Ljava/lang/String;"), "the mod's own getter stays for its own callers");
+        assertNotNull(find(structure, tf, "structureName"));
+    }
+
     @Test
     void mobBucketConstructorBecomesLegacyFactoryCall() {
         String mobBucket = "net/minecraft/world/item/MobBucketItem";

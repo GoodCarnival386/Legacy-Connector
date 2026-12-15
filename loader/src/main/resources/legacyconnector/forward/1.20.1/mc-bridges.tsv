@@ -148,3 +148,13 @@ net/minecraft/world/level/gameevent/GameEventListener	handleGameEvent	(Lnet/mine
 net/minecraft/world/level/chunk/ChunkGenerator	fillFromNoise	(Ljava/util/concurrent/Executor;Lnet/minecraft/world/level/levelgen/blending/Blender;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/chunk/ChunkAccess;)Ljava/util/concurrent/CompletableFuture;	fillFromNoise	(Lnet/minecraft/world/level/levelgen/blending/Blender;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/chunk/ChunkAccess;)Ljava/util/concurrent/CompletableFuture;	RoundCompat.backgroundExecutor@this,0,1,2,3	-	-
 # MobEffectInstance subclasses that add data in save(CompoundTag): 1.21.1 saves through save() (LivingEntity.addAdditionalSaveData), which the mod never overrode (#531 Wizardry MagicMobEffectInstance)
 net/minecraft/world/effect/MobEffectInstance	save	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;	save	()Lnet/minecraft/nbt/Tag;	RoundCompat.emptyTag@this	-	-
+# TestFunction getters are record accessors in 1.21.1: an override of the old getter (a mod's own test function naming its tests) answers the accessor
+net/minecraft/gametest/framework/TestFunction	getTestName	()Ljava/lang/String;	testName	()Ljava/lang/String;	-	-	-
+net/minecraft/gametest/framework/TestFunction	getStructureName	()Ljava/lang/String;	structureName	()Ljava/lang/String;	-	-	-
+net/minecraft/gametest/framework/TestFunction	getMaxTicks	()I	maxTicks	()I	-	-	-
+net/minecraft/gametest/framework/TestFunction	isRequired	()Z	required	()Z	-	-	-
+net/minecraft/gametest/framework/TestFunction	getBatchName	()Ljava/lang/String;	batchName	()Ljava/lang/String;	-	-	-
+net/minecraft/gametest/framework/TestFunction	getSetupTicks	()J	setupTicks	()J	-	-	-
+net/minecraft/gametest/framework/TestFunction	getRotation	()Lnet/minecraft/world/level/block/Rotation;	rotation	()Lnet/minecraft/world/level/block/Rotation;	-	-	-
+net/minecraft/gametest/framework/TestFunction	getMaxAttempts	()I	maxAttempts	()I	-	-	-
+net/minecraft/gametest/framework/TestFunction	getRequiredSuccesses	()I	requiredSuccesses	()I	-	-	-

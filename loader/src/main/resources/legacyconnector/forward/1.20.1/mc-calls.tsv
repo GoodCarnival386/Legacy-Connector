@@ -1460,6 +1460,16 @@ net/minecraft/util/valueproviders/IntProvider	codec	(IILcom/mojang/serialization
 net/minecraft/world/entity/projectile/ThrownTrident	$get$tridentItem	()Lnet/minecraft/world/item/ItemStack;	Round19Compat	tridentItem	-
 # TestFunction(batch, name, structure, rotation, maxTicks, setupTicks, required, requiredSuccesses, maxAttempts, function) is the 1.21.1 record constructor with manualOnly and skyAccess off (1.20.1 had neither) and the two counts in the record order; =args so a subclass's super call is rewritten too
 net/minecraft/gametest/framework/TestFunction	<init>	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/world/level/block/Rotation;IJZIILjava/util/function/Consumer;)V	=args	0,1,2,3,4,5,6,false,8,7,false,9	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/world/level/block/Rotation;IJZZIIZLjava/util/function/Consumer;)V
+# TestFunction is a record in 1.21.1: its 1.20.1 getters are the record accessors (a subclass that overrides one gets a bridge, mc-bridges.tsv)
+net/minecraft/gametest/framework/TestFunction	getTestName	()Ljava/lang/String;	=	testName
+net/minecraft/gametest/framework/TestFunction	getStructureName	()Ljava/lang/String;	=	structureName
+net/minecraft/gametest/framework/TestFunction	getMaxTicks	()I	=	maxTicks
+net/minecraft/gametest/framework/TestFunction	isRequired	()Z	=	required
+net/minecraft/gametest/framework/TestFunction	getBatchName	()Ljava/lang/String;	=	batchName
+net/minecraft/gametest/framework/TestFunction	getSetupTicks	()J	=	setupTicks
+net/minecraft/gametest/framework/TestFunction	getRotation	()Lnet/minecraft/world/level/block/Rotation;	=	rotation
+net/minecraft/gametest/framework/TestFunction	getMaxAttempts	()I	=	maxAttempts
+net/minecraft/gametest/framework/TestFunction	getRequiredSuccesses	()I	=	requiredSuccesses
 net/minecraft/gametest/framework/GameTestHelper	makeMockPlayer	()Lnet/minecraft/world/entity/player/Player;	Round19Compat	makeMockPlayer	-
 net/minecraft/world/item/WrittenBookItem	makeSureTagIsValid	(Lnet/minecraft/nbt/CompoundTag;)Z	Round19Compat	makeSureWrittenBookTagIsValid
 net/minecraft/world/item/WritableBookItem	makeSureTagIsValid	(Lnet/minecraft/nbt/CompoundTag;)Z	Round19Compat	makeSureWritableBookTagIsValid
