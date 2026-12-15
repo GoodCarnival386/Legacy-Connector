@@ -31,7 +31,6 @@ net/minecraft/data/tags/BlockTagsProvider	net/minecraft/data/tags/VanillaBlockTa
 net/minecraft/network/chat/OutgoingPlayerChatMessage	net/minecraft/network/chat/OutgoingChatMessage	gen
 net/minecraft/network/chat/PreviewableCommand$Argument	net/minecraft/network/chat/SignableCommand$Argument	gen
 net/minecraft/network/chat/SignedMessageChain$Link	net/minecraft/network/chat/SignedMessageLink	gen
-net/minecraft/world/item/crafting/SimpleRecipeSerializer	net/minecraft/world/item/crafting/SimpleCraftingRecipeSerializer	gen
 net/minecraft/world/level/block/BambooBlock	net/minecraft/world/level/block/BambooStalkBlock	gen
 net/minecraft/world/level/material/MaterialColor$Brightness	net/minecraft/world/level/material/MapColor$Brightness	gen
 net/minecraft/world/level/storage/loot/PredicateManager$CompositePredicate	net/minecraft/world/level/storage/loot/LootDataManager$CompositePredicate	gen
