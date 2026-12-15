@@ -185,6 +185,27 @@ public final class BuiltinRegistries1192 {
         });
     }
 
+    /**
+     * What a 1.19.2 caller passed as a registry, as the lookup 1.19.3 code takes instead: a built-in registry stand-in gives references written by id (as
+     * {@link #referenceLookup}); any other registry (the world's) is its own lookup.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static <T> HolderGetter<T> lookupOf(Registry<T> registry) {
+        if (KEYS.containsValue(registry.key())) return referenceLookup((ResourceKey) registry.key());
+        return registry.asLookup();
+    }
+
+    /** The lookup of another registry next to {@code beside}: from the same world when {@code beside} is a world registry, else the stand-in's references. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static <T> HolderGetter<T> lookupBeside(Registry<?> beside, ResourceKey<? extends Registry<? extends T>> key) {
+        RegistryAccess world = KEYS.containsValue(beside.key()) ? null : worldAccess();
+        if (world != null) {
+            var found = world.lookup((ResourceKey) key);
+            if (found.isPresent()) return (HolderGetter<T>) found.get();
+        }
+        return referenceLookup(key);
+    }
+
     /** The registry access of the world being played (the server's; on a client without a server, the connection's), or null. */
     static RegistryAccess worldAccess() {
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
