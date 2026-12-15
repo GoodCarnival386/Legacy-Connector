@@ -252,7 +252,11 @@ final class Forge1201Holdbacks {
         return "not loaded: it requires the mod '" + id + "', which is not installed (or is not loaded); NeoForge would stop the whole game on the missing dependency";
     }
 
-    /** The mandatory dependency ids (lower case) of a jar's mods.toml that count on this side. */
+    /**
+     * The mandatory dependency ids (lower case) of a jar's mods.toml that count on this side, and those of the mods it carries in its Jar-in-Jar
+     * archives ({@code META-INF/jarjar/}, one level): NeoForge loads a nested mod as its own, so a missing dependency of one stopped the whole game (a
+     * jetpack mod carrying a flight library written in Kotlin, with Kotlin for Forge absent). Ids the jar or its nested mods provide themselves do not count.
+     */
     static List<String> requiredIds(LegacyJar jar, boolean client) {
         return requiredDeps(jar, client).stream().map(RequiredDep::id).toList();
     }
@@ -263,14 +267,47 @@ final class Forge1201Holdbacks {
 
     private static List<RequiredDep> requiredDeps(LegacyJar jar, boolean client) {
         try (ZipFile zip = new ZipFile(jar.existing().toFile())) {
+            List<RequiredDep> out = new ArrayList<>();
+            Set<String> seen = new HashSet<>();
+            Set<String> own = new HashSet<>();
             ZipEntry e = zip.getEntry("META-INF/mods.toml");
-            if (e == null) return List.of();
-            try (InputStream in = zip.getInputStream(e)) {
-                return requiredDeps(new String(in.readAllBytes(), StandardCharsets.UTF_8), client);
+            if (e != null) {
+                try (InputStream in = zip.getInputStream(e)) {
+                    String toml = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+                    for (RequiredDep d : requiredDeps(toml, client)) if (seen.add(d.id())) out.add(d);
+                    own.addAll(modIds(toml));
+                }
             }
+            var entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry n = entries.nextElement();
+                if (!n.getName().startsWith("META-INF/jarjar/") || !n.getName().endsWith(".jar")) continue;
+                try (ZipInputStream nested = new ZipInputStream(zip.getInputStream(n))) {
+                    for (ZipEntry ne; (ne = nested.getNextEntry()) != null; ) {
+                        if (!ne.getName().equals("META-INF/mods.toml")) continue;
+                        String toml = new String(nested.readAllBytes(), StandardCharsets.UTF_8);
+                        own.addAll(modIds(toml));
+                        for (RequiredDep d : requiredDeps(toml, client)) if (seen.add(d.id())) out.add(d);
+                        break;
+                    }
+                } catch (IOException | RuntimeException ignored) {
+                    // an unreadable nested jar: judged by NeoForge as before
+                }
+            }
+            out.removeIf(d -> own.contains(d.id()));
+            return out;
         } catch (IOException | RuntimeException e) {
             return List.of();
         }
+    }
+
+    /** The mod ids a mods.toml declares (lower case). */
+    static Set<String> modIds(String toml) {
+        Set<String> out = new HashSet<>();
+        for (ModsToml.Table t : ModsToml.parseTolerant(toml)) {
+            if (t.name().equals("mods") && t.values().containsKey("modId")) out.add(t.values().get("modId").toLowerCase(Locale.ROOT));
+        }
+        return out;
     }
 
     private static List<RequiredDep> requiredDeps(String toml, boolean client) {

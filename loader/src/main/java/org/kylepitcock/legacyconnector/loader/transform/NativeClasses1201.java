@@ -29,9 +29,18 @@ public final class NativeClasses1201 {
     private NativeClasses1201() {}
 
     /** What a native jar says about one of its classes: direct supertypes (super class first) and declared {@code name + descriptor}. */
-    public record Info(List<String> supers, Set<String> methods, boolean isInterface) {
+    public record Info(List<String> supers, Set<String> methods, boolean isInterface, Set<String> fields, Set<String> statics, Set<String> hidden) {
         public Info(List<String> supers, Set<String> methods) {
             this(supers, methods, false);
+        }
+
+        public Info(List<String> supers, Set<String> methods, boolean isInterface) {
+            this(supers, methods, isInterface, null, Set.of(), Set.of());
+        }
+
+        /** True when the class declares {@code name + desc} as a method another class may call (not private, package-private, synthetic or a bridge). */
+        public boolean callable(String key) {
+            return methods.contains(key) && !hidden.contains(key);
         }
     }
 
@@ -99,7 +108,13 @@ public final class NativeClasses1201 {
         if (i == null) return "-";
         List<String> m = new ArrayList<>(i.methods());
         Collections.sort(m);
-        return Integer.toHexString((String.join(",", i.supers()) + "|" + String.join(",", m) + (i.isInterface() ? "|I" : "")).hashCode()) + ":" + i.supers().size() + ":" + m.size();
+        // fields, static members and access too: the soft link's call adapter judges by them
+        List<String> extra = new ArrayList<>();
+        if (i.fields() != null) extra.addAll(i.fields());
+        for (String k : i.statics()) extra.add("!" + k);
+        for (String k : i.hidden()) extra.add("-" + k);
+        Collections.sort(extra);
+        return Integer.toHexString((String.join(",", i.supers()) + "|" + String.join(",", m) + (i.isInterface() ? "|I" : "") + "|" + String.join(",", extra)).hashCode()) + ":" + i.supers().size() + ":" + m.size();
     }
 
     /** The current answer to a recorded question of kind {@code native-info}, {@code native-presence} or {@code native-libpkg}; null for another kind. */
@@ -123,7 +138,7 @@ public final class NativeClasses1201 {
             ZipEntry e = zip.getEntry(internalName + ".class");
             if (e == null) return null;
             List<String> supers = new ArrayList<>(3);
-            Set<String> methods = new HashSet<>();
+            Set<String> methods = new HashSet<>(), fields = new HashSet<>(), statics = new HashSet<>(), hidden = new HashSet<>();
             boolean[] iface = {false};
             try (InputStream in = zip.getInputStream(e)) {
                 new ClassReader(in).accept(new ClassVisitor(Opcodes.ASM9) {
@@ -137,11 +152,24 @@ public final class NativeClasses1201 {
                     @Override
                     public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
                         methods.add(name + descriptor);
+                        note(access, name + descriptor);
                         return null;
+                    }
+
+                    @Override
+                    public org.objectweb.asm.FieldVisitor visitField(int access, String name, String descriptor, String signature, Object value) {
+                        fields.add(name + ":" + descriptor);
+                        note(access, name + ":" + descriptor);
+                        return null;
+                    }
+
+                    private void note(int access, String key) {
+                        if ((access & Opcodes.ACC_STATIC) != 0) statics.add(key);
+                        if ((access & (Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED)) == 0 || (access & (Opcodes.ACC_SYNTHETIC | Opcodes.ACC_BRIDGE)) != 0) hidden.add(key);
                     }
                 }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
             }
-            Info info = new Info(List.copyOf(supers), Set.copyOf(methods), iface[0]);
+            Info info = new Info(List.copyOf(supers), Set.copyOf(methods), iface[0], Set.copyOf(fields), Set.copyOf(statics), Set.copyOf(hidden));
             CLASSES.put(internalName, info);
             return info;
         } catch (IOException | RuntimeException ignored) {

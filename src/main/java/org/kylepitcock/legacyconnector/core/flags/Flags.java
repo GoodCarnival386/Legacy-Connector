@@ -105,6 +105,8 @@ public enum Flags implements Switch {
     SHOT_MODS("legacyconnector.shotMods", Type.STRING, "unset", Category.TEST, "Comma list of mod ids whose blocks and items the screenshot test shows."),
     /** Comma list of mod ids or block/item ids the screenshot test leaves out (content that cannot be shown outside its normal placement). */
     SHOT_SKIP("legacyconnector.shotSkip", Type.STRING, "", Category.TEST, "Comma list of mod ids or block/item ids the screenshot test leaves out."),
+    /** Comma list of mod ids whose block showcase the screenshot test leaves out (their items and armor stands are still shown). */
+    SHOT_SKIP_BLOCKS("legacyconnector.shotSkipBlocks", Type.STRING, "", Category.TEST, "Comma list of mod ids whose block showcase the screenshot test leaves out (their items and armor stands are still shown)."),
     /** Comma list of block ids to show. */
     SHOT_BLOCKS("legacyconnector.shotBlocks", Type.STRING, "", Category.TEST, "Comma list of block ids to show."),
     /** Comma list of item ids to show. */
