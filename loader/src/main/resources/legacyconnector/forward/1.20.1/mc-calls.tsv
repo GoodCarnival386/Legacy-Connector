@@ -478,6 +478,8 @@ net/minecraft/server/packs/PathPackResources	<init>	(Ljava/lang/String;Ljava/nio
 net/neoforged/fml/config/ModConfig	<init>	(Lnet/neoforged/fml/config/ModConfig$Type;Lnet/neoforged/fml/config/IConfigSpec;Lnet/neoforged/fml/ModContainer;Ljava/lang/String;)V	RoundCompat	newModConfig	-
 net/neoforged/fml/config/ModConfig	<init>	(Lnet/neoforged/fml/config/ModConfig$Type;Lnet/neoforged/fml/config/IConfigSpec;Lnet/neoforged/fml/ModContainer;)V	RoundCompat	newModConfig	-
 net/neoforged/fml/ModContainer	addConfig	(Lnet/neoforged/fml/config/ModConfig;)V	RoundCompat	addConfig	-
+# FML's FileUtils.getOrCreateDirectory(Path, String) (Forge 40 to 47; NeoForge's loader has none): SpectreLib's server config folder
+net/neoforged/fml/loading/FileUtils	getOrCreateDirectory	(Ljava/nio/file/Path;Ljava/lang/String;)Ljava/nio/file/Path;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	getOrCreateDirectory	-
 net/neoforged/fml/javafmlmod/FMLModContainer	addConfig	(Lnet/neoforged/fml/config/ModConfig;)V	RoundCompat	addConfig	(Lnet/neoforged/fml/ModContainer;Lnet/neoforged/fml/config/ModConfig;)V
 net/neoforged/fml/config/ModConfig	getConfigData	()Lcom/electronwill/nightconfig/core/CommentedConfig;	RoundCompat	getConfigData	(Ljava/lang/Object;)Lcom/electronwill/nightconfig/core/CommentedConfig;
 net/neoforged/fml/config/ModConfig	save	()V	RoundCompat	saveConfig	(Ljava/lang/Object;)V
