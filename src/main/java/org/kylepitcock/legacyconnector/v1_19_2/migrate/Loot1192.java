@@ -58,6 +58,32 @@ public final class Loot1192 {
                 net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, id)));
     }
 
+    /** 1.19.2 {@code ValidationContext.hasVisitedTable(id)} (1.20: hasVisitedElement of a loot data key; 1.21: of a registry key). */
+    public static boolean hasVisitedTable(net.minecraft.world.level.storage.loot.ValidationContext context, ResourceLocation id) {
+        return context.hasVisitedElement(lootTableKey(id));
+    }
+
+    /**
+     * 1.19.2 {@code ValidationContext.resolveLootTable(id)}: the table from the context's resolver (the tables being validated), null when there is
+     * none or the context resolves no references, as 1.19.2's resolver answered for an unknown id.
+     */
+    public static net.minecraft.world.level.storage.loot.LootTable resolveLootTable(net.minecraft.world.level.storage.loot.ValidationContext context,
+            ResourceLocation id) {
+        if (!context.allowsReferences()) return null;
+        return context.resolver().get(net.minecraft.core.registries.Registries.LOOT_TABLE, lootTableKey(id))
+                .map(net.minecraft.core.Holder::value).orElse(null);
+    }
+
+    /** 1.19.2 {@code ValidationContext.enterTable(name, id)}. */
+    public static net.minecraft.world.level.storage.loot.ValidationContext enterTable(net.minecraft.world.level.storage.loot.ValidationContext context,
+            String name, ResourceLocation id) {
+        return context.enterElement(name, lootTableKey(id));
+    }
+
+    private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> lootTableKey(ResourceLocation id) {
+        return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, id);
+    }
+
     /** {@code LootTables.serialize(table)}: the table as JSON. */
     public static com.google.gson.JsonElement serialize(net.minecraft.world.level.storage.loot.LootTable table) {
         return net.minecraft.world.level.storage.loot.LootTable.DIRECT_CODEC.encodeStart(
