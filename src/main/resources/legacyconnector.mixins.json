@@ -108,6 +108,7 @@
     "MappedRegistryIntrusiveHolderMixin",
     "SynchedEntityDataDefineIdMixin",
     "BlockEntityNullStateMixin",
+    "CommonModLoaderSubscribers1201Mixin",
     "BlockEntityTypeExtraBlocksMixin",
     "RegistryLegacyNamesMixin",
     "StateHolderPropertyEqualsMixin",

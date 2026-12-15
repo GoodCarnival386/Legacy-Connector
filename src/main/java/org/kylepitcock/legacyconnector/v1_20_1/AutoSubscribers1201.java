@@ -83,6 +83,29 @@ public final class AutoSubscribers1201 {
         return false;
     }
 
+    /**
+     * Before any mod is constructed (single-threaded, {@code CommonModLoader.begin}): takes the subscriber entries of every file of translated mods out of
+     * its scan data. Taking them at the end of each mod's constructor raced with other mods constructing in parallel that read all scan data (Refined
+     * Storage's API.deliver: ConcurrentModificationException, run 43); {@link #inject} answers the taken lists.
+     */
+    public static void takeAllBeforeConstruction() {
+        if (!LoadGuard1201.containmentEnabled()) return;
+        try {
+            var files = net.neoforged.fml.loading.LoadingModList.get();
+            if (files == null) return;
+            for (var info : files.getModFiles()) {
+                if (info == null || info.getFile() == null || info.getMods().isEmpty()) continue;
+                boolean translated = true;
+                for (IModInfo mod : info.getMods()) if (!Forge1201Runtime.modIds().contains(mod.getModId())) translated = false;
+                if (!translated) continue; // a file shared with a native mod: FML's path
+                ModFileScanData scan = info.getFile().getScanResult();
+                if (scan != null) take(scan);
+            }
+        } catch (RuntimeException e) {
+            LOG.warn("Could not take the event subscribers of translated mods before construction: {}", e.toString());
+        }
+    }
+
     /** Takes the file's {@code @EventBusSubscriber} entries out of its scan data, once; later calls answer the same list. */
     static List<ModFileScanData.AnnotationData> take(ModFileScanData scan) {
         synchronized (TAKEN) {
