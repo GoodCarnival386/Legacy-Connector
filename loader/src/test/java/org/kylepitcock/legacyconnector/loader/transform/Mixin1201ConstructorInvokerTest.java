@@ -39,6 +39,34 @@ class Mixin1201ConstructorInvokerTest implements Opcodes {
     }
 
     @Test
+    void chatIconInvokerIsRedeclaredForTheSpriteConstructor() throws Exception {
+        String oldDesc = "(Ljava/lang/String;IIIII)L" + ICON + ";";
+        ClassNode n = mixinWithCtorInvoker(oldDesc);
+        // static { create("CHAT_X", 7, 0, 16, 9, 9); }
+        MethodNode clinit = new MethodNode(ACC_STATIC, "<clinit>", "()V", null, null);
+        clinit.visitLdcInsn("CHAT_X");
+        clinit.visitIntInsn(BIPUSH, 7);
+        clinit.visitInsn(ICONST_0);
+        clinit.visitIntInsn(BIPUSH, 16);
+        clinit.visitIntInsn(BIPUSH, 9);
+        clinit.visitIntInsn(BIPUSH, 9);
+        clinit.visitMethodInsn(INVOKESTATIC, n.name, "create", oldDesc, false);
+        clinit.visitInsn(POP);
+        clinit.visitInsn(RETURN);
+        clinit.maxStack = 6;
+        clinit.maxLocals = 0;
+        n.methods.add(clinit);
+        assertEquals(1, ChatIconEnumMixin1201.apply(n, List.of(ICON)));
+        String newDesc = "(Ljava/lang/String;ILnet/minecraft/resources/ResourceLocation;II)L" + ICON + ";";
+        assertEquals(newDesc, n.methods.get(0).desc);
+        assertNull(Mixin1201.missingConstructorInvoker(n, List.of(ICON)), "the re-declared invoker names a 1.21.1 constructor");
+        org.objectweb.asm.tree.MethodInsnNode call = null;
+        for (var in : clinit.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.name.equals("create")) call = mi;
+        assertEquals(newDesc, call.desc);
+        new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier()).analyze(n.name, clinit);
+    }
+
+    @Test
     void existingConstructorIsKept() {
         String present = McMembers1201.get(ICON).methods().stream().filter(k -> k.startsWith("<init>(")).findFirst().orElseThrow();
         String args = present.substring("<init>".length(), present.indexOf(')') + 1);
