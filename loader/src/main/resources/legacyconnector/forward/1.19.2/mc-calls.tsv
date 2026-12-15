@@ -1007,3 +1007,36 @@ net/minecraft/Util	bootstrapExecutor	()Ljava/util/concurrent/ExecutorService;	=	
 net/minecraft/world/level/storage/loot/LootPool$Builder	$get$entries	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LootBuilders1192	entries	-
 net/minecraft/world/level/storage/loot/LootPool$Builder	$get$conditions	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LootBuilders1192	conditions	-
 net/minecraft/world/level/storage/loot/LootPool$Builder	$get$functions	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LootBuilders1192	functions	-
+# Batch 1 of 1.19.2 members found missing by an offline probe of a 1.19.2 pack (helpers: Common1192, both sides)
+# block lookups 1.19.3 added: the game's block registry, as 1.19.2 read it
+net/minecraft/nbt/NbtUtils	readBlockState	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/level/block/state/BlockState;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	readBlockState	-
+net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate	load	(Lnet/minecraft/nbt/CompoundTag;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	loadTemplate	-
+net/minecraft/commands/arguments/blocks/BlockStateParser	parseForBlock	(Lnet/minecraft/core/Registry;Lcom/mojang/brigadier/StringReader;Z)Lnet/minecraft/commands/arguments/blocks/BlockStateParser$BlockResult;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	parseForBlock	-
+net/minecraft/commands/arguments/blocks/BlockStateParser	parseForBlock	(Lnet/minecraft/core/Registry;Ljava/lang/String;Z)Lnet/minecraft/commands/arguments/blocks/BlockStateParser$BlockResult;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	parseForBlock	-
+net/minecraft/commands/arguments/blocks/BlockStateParser	parseForTesting	(Lnet/minecraft/core/Registry;Lcom/mojang/brigadier/StringReader;Z)Lcom/mojang/datafixers/util/Either;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	parseForTesting	-
+net/minecraft/commands/arguments/blocks/BlockStateParser	parseForTesting	(Lnet/minecraft/core/Registry;Ljava/lang/String;Z)Lcom/mojang/datafixers/util/Either;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	parseForTesting	-
+# 1.19.3 added feature flags: a 1.19.2 command context had them all
+net/minecraft/commands/CommandBuildContext	<init>	(Lnet/minecraft/core/RegistryAccess;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	commandBuildContext	-
+# translatable contents gained a fallback key (1.19.4)
+net/minecraft/network/chat/contents/TranslatableContents	<init>	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	translatable	-
+net/minecraft/network/chat/contents/TranslatableContents	<init>	(Ljava/lang/String;[Ljava/lang/Object;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	translatable	-
+# 1.19.2 formatted an effect duration as a String (the 1.20.1 Component form has its own stage D row)
+net/minecraft/world/effect/MobEffectUtil	formatDuration	(Lnet/minecraft/world/effect/MobEffectInstance;F)Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	formatDuration	-
+# math and directions: removed or renamed members
+net/minecraft/util/Mth	fastInvSqrt	(F)F	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	fastInvSqrt	-
+net/minecraft/util/Mth	fastFloor	(D)I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	fastFloor	-
+net/minecraft/core/Direction	fromNormal	(III)Lnet/minecraft/core/Direction;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	fromNormal	-
+net/minecraft/core/Direction	fromNormal	(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/core/Direction;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	fromNormal	-
+# sounds became holders (1.19.3)
+net/minecraft/world/level/block/state/properties/NoteBlockInstrument	getSoundEvent	()Lnet/minecraft/sounds/SoundEvent;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	instrumentSound	-
+net/minecraft/network/protocol/game/ClientboundSoundPacket	<init>	(Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;DDDFFJ)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	soundPacket	-
+# the 1.19.2 living-entity forms of the add-entity packet (the Entity forms are stage D rows, 1.20.1 still had them)
+net/minecraft/network/protocol/game/ClientboundAddEntityPacket	<init>	(Lnet/minecraft/world/entity/LivingEntity;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	addEntityPacket	(Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/network/protocol/game/ClientboundAddEntityPacket;
+net/minecraft/network/protocol/game/ClientboundAddEntityPacket	<init>	(Lnet/minecraft/world/entity/LivingEntity;I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	addEntityPacket	(Lnet/minecraft/world/entity/Entity;I)Lnet/minecraft/network/protocol/game/ClientboundAddEntityPacket;
+# WritableRegistry.register took a lifecycle and answered a Holder; 1.21.1 takes registration info
+net/minecraft/core/WritableRegistry	register	(Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Lnet/minecraft/core/Holder;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	register	-
+# 1.19.3 dropped the structure set and noise registries from the noise generator: a new one, or a subclass's super call, passes the last two
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	<init>	(Lnet/minecraft/core/Registry;Lnet/minecraft/core/Registry;Lnet/minecraft/world/level/biome/BiomeSource;Lnet/minecraft/core/Holder;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	noiseGenerator	-
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	<init>	(Lnet/minecraft/core/Registry;Lnet/minecraft/core/Registry;Lnet/minecraft/world/level/biome/BiomeSource;Lnet/minecraft/core/Holder;)V@special	=args	2,3	(Lnet/minecraft/world/level/biome/BiomeSource;Lnet/minecraft/core/Holder;)V
+# a pool's fallback is a holder since 1.19.3: its id
+net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool	getFallback	()Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Common1192	poolFallback	-

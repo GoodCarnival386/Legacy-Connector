@@ -2565,4 +2565,32 @@ class Mc1201MigrationTest implements Opcodes {
         Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.19.2"));
         assertEquals("packId", name.name, "1.21.1's packId is the pack's own id, not the default that asks location()");
     }
+
+    @Test
+    void a1192SoundEventReadUnwrapsTheHolderAndANoiseGeneratorSuperCallLosesItsRegistries() {
+        Mc1201Tables t = Mc1201Tables.forSource("1.19.2");
+        assertEquals("org/kylepitcock/legacyconnector/v1_19_2/migrate/Wearable1192", t.classes.get("net/minecraft/world/item/Wearable"));
+        ClassNode c = cls("mod/Gen", "net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator");
+        MethodNode click = method(c, ACC_PUBLIC | ACC_STATIC, "click", "()Lnet/minecraft/sounds/SoundEvent;");
+        click.instructions.add(new FieldInsnNode(GETSTATIC, "net/minecraft/sounds/SoundEvents", "UI_BUTTON_CLICK", "Lnet/minecraft/sounds/SoundEvent;"));
+        click.instructions.add(new InsnNode(ARETURN));
+        String old = "(Lnet/minecraft/core/Registry;Lnet/minecraft/core/Registry;Lnet/minecraft/world/level/biome/BiomeSource;Lnet/minecraft/core/Holder;)V";
+        MethodNode init = method(c, ACC_PUBLIC, "<init>", old);
+        init.instructions.add(new VarInsnNode(ALOAD, 0));
+        for (int i = 1; i <= 4; i++) init.instructions.add(new VarInsnNode(ALOAD, i));
+        init.instructions.add(new MethodInsnNode(INVOKESPECIAL, c.superName, "<init>", old, false));
+        init.instructions.add(new InsnNode(RETURN));
+        init.maxLocals = 5;
+        init.maxStack = 5;
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(c);
+        Mc1201Migration.apply(c, h, t);
+        FieldInsnNode f = (FieldInsnNode) click.instructions.getFirst();
+        assertEquals("Lnet/minecraft/core/Holder$Reference;", f.desc);
+        assertEquals("value", ((MethodInsnNode) f.getNext()).name);
+        MethodInsnNode sup = find(init, c.superName, "<init>");
+        assertNotNull(sup);
+        assertEquals("(Lnet/minecraft/world/level/biome/BiomeSource;Lnet/minecraft/core/Holder;)V", sup.desc);
+        verify(c);
+    }
 }

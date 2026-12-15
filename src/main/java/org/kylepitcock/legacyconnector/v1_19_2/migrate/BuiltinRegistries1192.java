@@ -79,13 +79,13 @@ public final class BuiltinRegistries1192 {
         return standIn(key);
     }
 
-    /** {@code BuiltinRegistries.ACCESS}. */
+    /** {@code BuiltinRegistries.ACCESS} (and {@code RegistryAccess.BUILTIN}'s value): a {@link RegistryAccess.Frozen}, as 1.19.2's was. */
     public static RegistryAccess access() {
         RegistryAccess a = access;
         if (a == null) {
             synchronized (BuiltinRegistries1192.class) {
                 if (access == null) {
-                    access = (RegistryAccess) Proxy.newProxyInstance(RegistryAccess.class.getClassLoader(), new Class<?>[] {RegistryAccess.class}, new AccessHandler());
+                    access = (RegistryAccess) Proxy.newProxyInstance(RegistryAccess.class.getClassLoader(), new Class<?>[] {RegistryAccess.Frozen.class}, new AccessHandler());
                 }
                 a = access;
             }
@@ -305,6 +305,9 @@ public final class BuiltinRegistries1192 {
                     break;
                 case "toString":
                     if (method.getParameterCount() == 0) return "LegacyBuiltinRegistryAccess";
+                    break;
+                case "freeze":
+                    if (method.getParameterCount() == 0) return proxy;   // already frozen: stays the proxy, which follows the world
                     break;
                 default:
                     break;
