@@ -145,6 +145,17 @@ public final class LoadGuard1201 {
         throw (E) t;
     }
 
+    /** Whether deferred work ({@code enqueueWork}) of this mod is guarded: a translated mod, containment on, the game still loading. */
+    public static boolean guardsWork(String mod) {
+        return mod != null && enabled() && !loadingDone && Forge1201Runtime.modIds().contains(mod);
+    }
+
+    /** Deferred work of a translated mod threw while the game loads: put on that mod (see {@link #guardsWork}); otherwise rethrown. */
+    public static void containWork(String mod, Throwable t) {
+        if (!guardsWork(mod)) sneaky(t);
+        fail(mod, "deferred setup", t);
+    }
+
     static void fail(String modId, String eventName, Throwable t) {
         Throwable root = t;
         while (root.getCause() != null && root.getCause() != root) root = root.getCause();
