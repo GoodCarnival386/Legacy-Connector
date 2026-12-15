@@ -203,7 +203,10 @@ public final class RoundCompat {
      * NeoForge custom ingredient 1.21.1's {@code Ingredient(ICustomIngredient)} takes, matching those items whose data contains the tag.
      */
     public static net.neoforged.neoforge.common.crafting.ICustomIngredient partialCustom(java.util.Set<net.minecraft.world.item.Item> items, CompoundTag nbt) {
-        return partialIngredient(nbt, items.toArray(net.minecraft.world.level.ItemLike[]::new)).getCustomIngredient();
+        net.minecraft.world.level.ItemLike[] like = items.toArray(net.minecraft.world.level.ItemLike[]::new);
+        // no tag (a stack without data): Forge's partial match of an empty tag accepted any of the items
+        if (nbt == null) return net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(false, net.minecraft.core.component.DataComponentPredicate.EMPTY, like).getCustomIngredient();
+        return partialIngredient(nbt, like).getCustomIngredient();
     }
 
     /** Argument producer for a mod subclass's {@code super(stack)} call to Forge's {@code StrictNBTIngredient}: the item with exactly its data. */
