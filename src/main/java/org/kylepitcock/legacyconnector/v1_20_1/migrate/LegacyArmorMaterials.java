@@ -7,15 +7,19 @@ import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ArmorMaterials;
 import net.minecraft.world.item.crafting.Ingredient;
 
-/** Stands in for the vanilla {@code ArmorMaterials} enum of 1.20.1: each constant wraps the 1.21.1 material of the same name. */
-public final class LegacyArmorMaterials implements LegacyArmorMaterial {
-    public static final LegacyArmorMaterials LEATHER = new LegacyArmorMaterials("leather", ArmorMaterials.LEATHER);
-    public static final LegacyArmorMaterials CHAIN = new LegacyArmorMaterials("chainmail", ArmorMaterials.CHAIN);
-    public static final LegacyArmorMaterials IRON = new LegacyArmorMaterials("iron", ArmorMaterials.IRON);
-    public static final LegacyArmorMaterials GOLD = new LegacyArmorMaterials("gold", ArmorMaterials.GOLD);
-    public static final LegacyArmorMaterials DIAMOND = new LegacyArmorMaterials("diamond", ArmorMaterials.DIAMOND);
-    public static final LegacyArmorMaterials TURTLE = new LegacyArmorMaterials("turtle", ArmorMaterials.TURTLE);
-    public static final LegacyArmorMaterials NETHERITE = new LegacyArmorMaterials("netherite", ArmorMaterials.NETHERITE);
+/**
+ * Stands in for the vanilla {@code ArmorMaterials} enum of 1.20.1: each constant wraps the 1.21.1 material of the same name. A real enum, as in 1.20.1:
+ * mods pass a constant where an {@code Enum} is expected (Silent Gear's config {@code defineEnum(path, ArmorMaterials.IRON)}; a plain class made that a
+ * VerifyError), and {@code ordinal()}, {@code values()}, {@code valueOf} and {@code name()} answer as the 1.20.1 enum did.
+ */
+public enum LegacyArmorMaterials implements LegacyArmorMaterial {
+    LEATHER("leather", ArmorMaterials.LEATHER),
+    CHAIN("chainmail", ArmorMaterials.CHAIN),
+    IRON("iron", ArmorMaterials.IRON),
+    GOLD("gold", ArmorMaterials.GOLD),
+    DIAMOND("diamond", ArmorMaterials.DIAMOND),
+    TURTLE("turtle", ArmorMaterials.TURTLE),
+    NETHERITE("netherite", ArmorMaterials.NETHERITE);
 
     /** {@code ArmorMaterials.CODEC} (the 1.20.1 enum was a {@code StringRepresentable}): the materials by name, read in loot modifier and similar codecs. */
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -31,15 +35,10 @@ public final class LegacyArmorMaterials implements LegacyArmorMaterial {
         HEALTH_FUNCTION_FOR_TYPE.put(ArmorItem.Type.HELMET, 11);
     }
 
-    /** {@code ArmorMaterials.ordinal()}: the position in the 1.20.1 enum (leather, chainmail, iron, gold, diamond, turtle, netherite). */
-    public int ordinal() {
-        return java.util.List.of("leather", "chainmail", "iron", "gold", "diamond", "turtle", "netherite").indexOf(name);
-    }
-
     final String name;
     final Holder<ArmorMaterial> holder;
 
-    private LegacyArmorMaterials(String name, Holder<ArmorMaterial> holder) {
+    LegacyArmorMaterials(String name, Holder<ArmorMaterial> holder) {
         this.name = name;
         this.holder = holder;
     }
@@ -95,10 +94,6 @@ public final class LegacyArmorMaterials implements LegacyArmorMaterial {
     @Override
     public float getKnockbackResistance() {
         return holder.value().knockbackResistance();
-    }
-
-    public static LegacyArmorMaterials[] values() {
-        return new LegacyArmorMaterials[] {LEATHER, CHAIN, IRON, GOLD, DIAMOND, TURTLE, NETHERITE};
     }
 
     @Override
