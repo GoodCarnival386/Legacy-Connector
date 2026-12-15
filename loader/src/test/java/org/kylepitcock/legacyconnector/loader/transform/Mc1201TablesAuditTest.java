@@ -314,6 +314,12 @@ class Mc1201TablesAuditTest {
                 default -> {
                     String name = m.group(3);
                     if (name == null) yield "java/lang/Object";
+                    // a nested class of an imported class (BiomeGenerationSettings.Builder)
+                    int dot = name.indexOf('.');
+                    if (dot > 0 && Character.isUpperCase(name.charAt(0))) {
+                        var outer = java.util.regex.Pattern.compile("(?m)^import\\s+([\\w.]+\\." + java.util.regex.Pattern.quote(name.substring(0, dot)) + ");").matcher(text);
+                        if (outer.find()) yield outer.group(1).replace('.', '/') + name.substring(dot).replace('.', '$');
+                    }
                     if (name.contains(".")) yield name.replace('.', '/');
                     var imp = java.util.regex.Pattern.compile("(?m)^import\\s+([\\w.]+\\." + java.util.regex.Pattern.quote(name) + ");").matcher(text);
                     if (imp.find()) yield imp.group(1).replace('.', '/');

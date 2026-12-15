@@ -122,19 +122,19 @@ public final class Worldgen1192 {
      */
     public static BiomeGenerationSettings.Builder addFeature(BiomeGenerationSettings.PlainBuilder target, GenerationStep.Decoration step, Holder<PlacedFeature> feature) {
         target.addFeature(step, feature);
-        return new Forwarding(target);
+        return target instanceof BiomeGenerationSettings.Builder b ? b : new Forwarding(target);
     }
 
     /** As {@link #addFeature(BiomeGenerationSettings.PlainBuilder, GenerationStep.Decoration, Holder)}, by step index. */
     public static BiomeGenerationSettings.Builder addFeature(BiomeGenerationSettings.PlainBuilder target, int step, Holder<PlacedFeature> feature) {
         target.addFeature(step, feature);
-        return new Forwarding(target);
+        return target instanceof BiomeGenerationSettings.Builder b ? b : new Forwarding(target);
     }
 
     /** As {@link #addFeature(BiomeGenerationSettings.PlainBuilder, GenerationStep.Decoration, Holder)}, for a carver. */
     public static BiomeGenerationSettings.Builder addCarver(BiomeGenerationSettings.PlainBuilder target, GenerationStep.Carving step, Holder<ConfiguredWorldCarver<?>> carver) {
         target.addCarver(step, carver);
-        return new Forwarding(target);
+        return target instanceof BiomeGenerationSettings.Builder b ? b : new Forwarding(target);
     }
 
     /** A {@code Builder} whose additions go to another builder (chained calls on what {@code addFeature} answered keep adding to the biome's builder). */
