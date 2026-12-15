@@ -1540,3 +1540,5 @@ java/lang/Class	isAnnotationPresent	(Ljava/lang/Class;)Z	ModAnnotationCompat	isA
 net/minecraft/client/model/WolfModel	createBodyLayer	()Lnet/minecraft/client/model/geom/builders/LayerDefinition;	ClientCompat	wolfBodyLayer
 # ConcretePowderBlock.concrete: the solid BlockState in 1.20.1, the Block in 1.21.1 (Create reads it through an accessor for its washing recipes)
 net/minecraft/world/level/block/ConcretePowderBlock	$get$concrete	()Lnet/minecraft/world/level/block/state/BlockState;	MiscCompat	concretePowderSolid	-
+# LootItem(item, weight, quality, conditions[], functions[]): the super call of a 1.20.1 subclass (GTCEu chest loot); 1.21.1 takes the item as a holder and lists
+net/minecraft/world/level/storage/loot/entries/LootItem	<init>	(Lnet/minecraft/world/item/Item;II[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;[Lnet/minecraft/world/level/storage/loot/functions/LootItemFunction;)V	=args	MiscCompat.itemHolder@0,1,2,Round4Compat.conditionList@3,Round4Compat.functionList@4	(Lnet/minecraft/core/Holder;IILjava/util/List;Ljava/util/List;)V
