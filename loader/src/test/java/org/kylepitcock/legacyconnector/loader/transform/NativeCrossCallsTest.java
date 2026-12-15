@@ -86,10 +86,45 @@ class NativeCrossCallsTest {
     }
 
     @Test
+    void bundledCopiesOfOtherProjectsAndClassPathClassesAreNotTheHostedJars() throws IOException {
+        LegacyJar hosted = new LegacyJar(hostedApi(dir.resolve("mod.jar")));
+        hosted.version = LegacyVersion.V1_12_2;
+        org.kylepitcock.legacyconnector.loader.LegacyModDecl mod = new org.kylepitcock.legacyconnector.loader.LegacyModDecl();
+        mod.legacyId = "othermod";
+        mod.mainClass = "other.mod.OtherMod"; // the API above is a bundled copy: example/ is not this mod's root
+        hosted.mods.add(mod);
+        assertTrue(CrossVersionFit.forNative(List.of(hosted), Set.of()).owners().isEmpty());
+
+        mod.mainClass = "example.ExampleMod"; // root example/
+        assertEquals(2, CrossVersionFit.forNative(List.of(hosted), Set.of()).owners().size());
+        assertEquals(1, CrossVersionFit.forNative(List.of(hosted), Set.of(), NETWORK::equals).owners().size());
+    }
+
+    @Test
     void onlyAModernJarOfItsOwnIsNothingToDo() throws IOException {
         LegacyJar modern = new LegacyJar(hostedApi(dir.resolve("api-1.20.1.jar")));
         modern.version = LegacyVersion.V1_20_1;
         assertTrue(CrossVersionFit.forNative(List.of(modern), Set.of()).owners().isEmpty());
+    }
+
+    @Test
+    void classesOfAJarInJarAreScanned() throws IOException {
+        ClassWriter w = new ClassWriter(0);
+        nativeCaller().accept(w);
+        java.io.ByteArrayOutputStream inner = new java.io.ByteArrayOutputStream();
+        try (JarOutputStream z = new JarOutputStream(inner)) {
+            z.putNextEntry(new ZipEntry("example/nativemod/Driver.class"));
+            z.write(w.toByteArray());
+            z.closeEntry();
+        }
+        Path outer = dir.resolve("thin.jar");
+        try (OutputStream out = Files.newOutputStream(outer); JarOutputStream z = new JarOutputStream(out)) {
+            z.putNextEntry(new ZipEntry("META-INF/jarjar/real.jar"));
+            z.write(inner.toByteArray());
+            z.closeEntry();
+        }
+        assertEquals(List.of(), NativeCrossCalls.scan(new NativeCrossCalls.Unit(outer, List.of()), Set.of(DRIVER)));
+        assertEquals(List.of("example/nativemod/Driver", "@" + DRIVER), NativeCrossCalls.scan(new NativeCrossCalls.Unit(outer, List.of("META-INF/jarjar/real.jar")), Set.of(DRIVER)));
     }
 
     @Test

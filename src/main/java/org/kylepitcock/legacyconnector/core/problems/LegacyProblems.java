@@ -68,7 +68,8 @@ public final class LegacyProblems {
         LOAD_FAILURE("load_failure", "error while loading attributed to the mod (left out on the next launch; remove it or install what it needs)"),
         RUNTIME_ERROR("runtime_error", "exception thrown in the mod's code (the mod is kept; report it if it repeats)"),
         STAND_IN("stand_in", "registry entry kept only as a plain stand-in (its block, item or effect does nothing in game)"),
-        WORKAROUND("workaround", "done another way than the original (works, but not exactly as the mod did it)");
+        WORKAROUND("workaround", "done another way than the original (works, but not exactly as the mod did it)"),
+        LATE_REGISTRATION("late_registration", "registered after the registries closed (its postInit ran after native mods' common setup) and left out");
 
         public final String key;
         public final String label;
