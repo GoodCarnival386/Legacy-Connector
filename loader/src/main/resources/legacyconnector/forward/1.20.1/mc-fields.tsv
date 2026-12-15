@@ -503,3 +503,5 @@ net/minecraft/world/level/gameevent/GameEvent	RESONATE_7	Lnet/minecraft/world/le
 net/minecraft/world/level/gameevent/GameEvent	RESONATE_9	Lnet/minecraft/world/level/gameevent/GameEvent;	-	Lnet/minecraft/core/Holder$Reference;	value
 net/minecraft/world/level/gameevent/GameEvent	SWIM	Lnet/minecraft/world/level/gameevent/GameEvent;	-	Lnet/minecraft/core/Holder$Reference;	value
 net/minecraft/commands/CacheableFunction	NONE	Lnet/minecraft/commands/CacheableFunction;	-	none	MiscCompat.noCacheableFunction
+# FML: a legacy mod reads FMLEnvironment.production as FMLLoader.isProduction() answers it (Early1201: no game classes, safe in mixin plugins)
+net/neoforged/fml/loading/FMLEnvironment	production	Z	-	none	legacyconnector/v1_20_1/Early1201.isProduction

@@ -114,7 +114,7 @@ public final class Early1201 {
 
     /** {@code LoadingModList.getErrors()}: FML 4 keeps issues of every severity. */
     /**
-     * {@code FMLLoader.isProduction()} asked by a legacy mod: always true. A legacy jar is a release build; its "development" branch is for the mod's own
+     * {@code FMLLoader.isProduction()} asked, or {@code FMLEnvironment.production} read, by a legacy mod: always true. A legacy jar is a release build; its "development" branch is for the mod's own
      * workspace (debug content, extra checks, unlocked tiers) and never what a player gets, also when the host game itself runs from a development
      * workspace (the layer's own test launches).
      */
