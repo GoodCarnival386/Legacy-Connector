@@ -509,6 +509,27 @@ class Mixin1201Test implements Opcodes {
      * 1.21.1 still has. Mixin rejects an accessor interface holding a plain static method ("is invalid"), so the register invoker calls the method
      * directly, the interface leaves the config and both call sites go to their targets.
      */
+    /** ATM7 run 81: a 1.18.2 static @Invoker of PoiType.getBlockStates (moved to PoiTypes in 1.19) calls the stage B row's helper. */
+    @Test
+    void staticInvokerOfAMethodMovedIn119CallsTheStageBHelper() {
+        String poi = "net/minecraft/world/entity/ai/village/poi/PoiType";
+        ClassNode n = mixin("m/mixin/PoiTypeAccess", poi);
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode states = new MethodNode(ACC_PUBLIC | ACC_STATIC, "m_invokeGetBlockStates", "(Lnet/minecraft/world/level/block/Block;)Ljava/util/Set;", null, null);
+        states.instructions.add(new org.objectweb.asm.tree.InsnNode(ACONST_NULL));
+        states.instructions.add(new org.objectweb.asm.tree.InsnNode(ARETURN));
+        states.invisibleAnnotations = new ArrayList<>(List.of(invoker("getBlockStates")));
+        n.methods.add(states);
+
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.18.2"), st);
+
+        assertTrue(states.invisibleAnnotations.isEmpty(), "the invoker is plain code now");
+        List<String> calls = new ArrayList<>();
+        for (var in : states.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) calls.add(mi.owner + "." + mi.name + mi.desc);
+        assertEquals(List.of("org/kylepitcock/legacyconnector/v1_18_2/migrate/Villagers1182.blockStates(Lnet/minecraft/world/level/block/Block;)Ljava/util/Set;"), calls);
+    }
+
     @Test
     void remainingStaticInvokerOfAPublicMethodCallsItDirectly() {
         String wood = "net/minecraft/world/level/block/state/properties/WoodType";
