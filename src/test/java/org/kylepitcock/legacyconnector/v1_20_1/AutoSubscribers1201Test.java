@@ -253,4 +253,29 @@ class AutoSubscribers1201Test {
         assertSame(taken, AutoSubscribers1201.take(scan), "the second mod of the file gets the same list");
         assertEquals(Map.of("p.A_LcModEntry", "a"), AutoSubscribers1201.modClasses(scan));
     }
+
+    public static final class HandRegistered {
+        @SubscribeEvent
+        public static void onSetup(FMLCommonSetupEvent e) {}
+    }
+
+    /**
+     * A mod that registers its {@code @EventBusSubscriber} class on its mod bus by hand as well gets the handler once, as Forge's register returned for a
+     * target it had (a handler that runs twice puts the same entry twice); after unregister it may come back.
+     */
+    @Test
+    void aSubscriberClassTheModAlsoRegistersByHandIsOneListener() {
+        List<Object> mod = new ArrayList<>();
+        IEventBus modBus = recording(mod);
+        IEventBus gameBus = recording(new ArrayList<>());
+        AutoSubscribers1201.register("byhand", List.of(subscriber(HandRegistered.class, Map.of("modid", "byhand"))), Map.of(), getClass().getClassLoader(),
+                Dist.CLIENT, modBus, gameBus, (c, t) -> {});
+        assertEquals(1, mod.size(), String.valueOf(mod));
+
+        legacyconnector.v1_20_1.ForgeApi1201.busRegister(modBus, HandRegistered.class);
+        assertEquals(1, mod.size(), "the hand registration adds nothing: " + mod);
+
+        legacyconnector.v1_20_1.ForgeApi1201.busUnregister(modBus, HandRegistered.class);
+        assertFalse(Subscriptions1201.registered(modBus, HandRegistered.class));
+    }
 }

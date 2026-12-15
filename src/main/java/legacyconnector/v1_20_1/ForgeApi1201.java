@@ -417,9 +417,12 @@ public final class ForgeApi1201 {
 
     /** Forge accepted {@code bus.register(obj)} for an object without subscriber methods (a mod registering its main class "just in case"); NeoForge throws. */
     public static void busRegister(net.neoforged.bus.api.IEventBus bus, Object target) {
+        // Forge's register returned at once for a target the bus already had, whichever path put it there (Subscriptions1201)
+        if (target == null || !org.kylepitcock.legacyconnector.v1_20_1.Subscriptions1201.claim(bus, target)) return;
         try {
             busRegister0(bus, target);
         } catch (RuntimeException | LinkageError e) {
+            if (!otherDist(e)) org.kylepitcock.legacyconnector.v1_20_1.Subscriptions1201.release(bus, target);
             // listing the listener's methods resolves every signature: a method typed with a class of the other dist (a client-only particle factory
             // getter on a dedicated server) fails the whole registration. Its handlers are found in the class file and bound one by one instead.
             if (!otherDist(e)) throw e;
@@ -431,6 +434,12 @@ public final class ForgeApi1201 {
             registerFromClassFile(bus, target);
             onModBus(bus, target);
         }
+    }
+
+    /** {@code IEventBus.unregister(target)} of a translated mod: the target may be registered again afterwards, as in Forge. */
+    public static void busUnregister(net.neoforged.bus.api.IEventBus bus, Object target) {
+        org.kylepitcock.legacyconnector.v1_20_1.Subscriptions1201.release(bus, target);
+        bus.unregister(target);
     }
 
     /** A class of the other physical side: missing ({@code NoClassDefFoundError}) or refused by the dist cleaner. */
