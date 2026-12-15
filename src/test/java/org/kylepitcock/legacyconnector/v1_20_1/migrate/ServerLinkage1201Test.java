@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -86,6 +87,16 @@ class ServerLinkage1201Test {
             }
         }
         return null;
+    }
+
+    /**
+     * Initializing a helper initializes the Minecraft classes it reads (from the normal loader, shared with the other tests of this JVM): without the
+     * bootstrap a static registry read failed their initialization for good ("Not bootstrapped"), and every later test of the JVM that used them failed.
+     */
+    @BeforeAll
+    static void boot() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
     }
 
     @Test
