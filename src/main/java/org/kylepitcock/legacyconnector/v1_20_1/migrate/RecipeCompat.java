@@ -514,4 +514,43 @@ public final class RecipeCompat {
             }
         });
     }
+
+    private static final org.slf4j.Logger INGREDIENT_LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/Recipes");
+    private static final java.util.Set<Class<?>> BROKEN_INGREDIENTS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * {@code recipe.getIngredients()} as a translated mod calls it ({@code mc-calls.tsv}). A legacy mod that walks every recipe of the pack (a JEI-like
+     * index, a material scan at server start) reaches the recipes of every other mod, and some of those assume their own slots are never empty: their
+     * {@code getIngredients()} throws on a null slot. Such a recipe counts as having no ingredients for the caller (logged once per recipe class) instead of
+     * stopping the caller's whole walk, and a null slot in a returned list reads as {@link net.minecraft.world.item.crafting.Ingredient#EMPTY}.
+     */
+    public static net.minecraft.core.NonNullList<net.minecraft.world.item.crafting.Ingredient> ingredients(Recipe<?> recipe) {
+        if (recipe == null) throw new NullPointerException("recipe");
+        return guardedIngredients(recipe.getClass(), recipe::getIngredients);
+    }
+
+    static net.minecraft.core.NonNullList<net.minecraft.world.item.crafting.Ingredient> guardedIngredients(Class<?> owner,
+            java.util.function.Supplier<net.minecraft.core.NonNullList<net.minecraft.world.item.crafting.Ingredient>> read) {
+        net.minecraft.core.NonNullList<net.minecraft.world.item.crafting.Ingredient> list;
+        try {
+            list = read.get();
+        } catch (RuntimeException e) {
+            if (BROKEN_INGREDIENTS.add(owner)) {
+                INGREDIENT_LOG.warn("{}.getIngredients() threw {}; a legacy mod reading it sees no ingredients for recipes of this class (logged once)",
+                        owner.getName(), e.toString());
+            }
+            return net.minecraft.core.NonNullList.create();
+        }
+        if (list == null) return net.minecraft.core.NonNullList.create();
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i) == null) return withoutNulls(list);
+        }
+        return list;
+    }
+
+    private static net.minecraft.core.NonNullList<net.minecraft.world.item.crafting.Ingredient> withoutNulls(List<net.minecraft.world.item.crafting.Ingredient> list) {
+        net.minecraft.core.NonNullList<net.minecraft.world.item.crafting.Ingredient> out = net.minecraft.core.NonNullList.create();
+        for (net.minecraft.world.item.crafting.Ingredient in : list) out.add(in == null ? net.minecraft.world.item.crafting.Ingredient.EMPTY : in);
+        return out;
+    }
 }

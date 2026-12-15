@@ -822,7 +822,8 @@ public final class ForgeApi1201 {
     /**
      * A 1.20.1 registry entry whose constructor fails on 1.21.1 (a vanilla constructor that changed, a feature the host lacks): NeoForge would fail the
      * whole RegisterEvent, roll every registry back and stop the game, and the mod's later entries that read this one would fail too ("unbound value").
-     * A block or an item gets a plain stand-in under its id instead, so the rest of the mod and the pack load; the failure is logged once. Other
+     * A block, an item or a mob effect gets a plain stand-in under its id instead, so the rest of the mod and the pack load; the failure is logged once and
+     * the id is listed in the problems report ({@code stand_in}). Other
      * registries rethrow: no neutral stand-in exists for them.
      */
     static Object standIn(net.minecraft.resources.ResourceKey<?> registry, String id, Throwable why) {
@@ -842,6 +843,10 @@ public final class ForgeApi1201 {
         org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").error(
                 "Legacy Connector: {} entry {} could not be created on 1.21.1, a plain stand-in keeps its id so the rest of the mod loads: {}",
                 registry.location(), id, why.toString(), why);
+        // the player sees missing content, not an error: the report lists every id that is only a stand-in
+        ResourceLocation rl = ResourceLocation.tryParse(id);
+        if (rl != null) org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.STAND_IN, rl,
+                registry.location().getPath() + ": " + why);
         return stub;
     }
 
@@ -1154,9 +1159,22 @@ public final class ForgeApi1201 {
     private static final java.util.Map<String, Object> MOD_INSTANCES = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Called at the end of every constructor of a {@code @Mod} class: Forge's {@code ModContainer.getMod()} answered with this object. */
+    /** The instance of a translated mod's main class, under the FML id it loads as (its {@code @Mod} annotation is on the loader's entry class). */
+    public static void rememberModInstance(Object instance, String modId) {
+        if (instance != null && modId != null) MOD_INSTANCES.put(modId, instance);
+    }
+
     public static void rememberModInstance(Object instance) {
         net.neoforged.fml.common.Mod mod = instance.getClass().getAnnotation(net.neoforged.fml.common.Mod.class);
         if (mod != null) MOD_INSTANCES.put(mod.value(), instance);
+    }
+
+    /**
+     * The handler the loader puts around the body of a translated {@code @Mod} constructor: a failure while the game loads is put on that mod
+     * ({@code LoadGuard1201}) and the constructor returns; any other is thrown again.
+     */
+    public static void containModConstruction(Throwable failure, String modId) {
+        org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.containConstruction(modId, failure);
     }
 
     /** {@code ModContainer.getMod()}. */

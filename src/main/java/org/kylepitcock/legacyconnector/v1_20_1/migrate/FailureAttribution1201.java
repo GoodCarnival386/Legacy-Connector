@@ -10,10 +10,15 @@ import org.apache.logging.log4j.core.LoggerContext;
 import org.apache.logging.log4j.core.filter.AbstractFilter;
 
 /**
- * Ties an error that escapes from translated 1.20.1 code to its mod (C10: a server-wide stop that names no mod). A log filter on the root logger sees every
+ * Ties an error that escapes from translated code (a 1.20.1 jar, or an older one hosted through the 1.20.1 pipeline) to its mod (C10: a server-wide stop that names no mod). A log filter on the root logger sees every
  * ERROR/FATAL event with a throwable (loading failures, "Failed to start the minecraft server", handler exceptions); when the stack or its causes pass through
  * a translated mod's module it logs one line naming the mod, the phase and, for a soft-link or missing-symbol error, the symbol, and (for a FATAL error or one
  * during loading or server start) marks the mod for the next launch's quarantine. It never swallows or alters the event.
+ *
+ * <p>Exceptions are not all equal. A link failure ({@link #isLinkFailure}: a missing class or member, a soft-link stand-in, another {@code LinkageError})
+ * means the mod cannot run as translated here: removing it or installing what it needs helps, and a failed start quarantines it. Any other exception
+ * (a {@code NullPointerException}, an {@code IllegalStateException}) is an error thrown in the mod's code that may as well come from another mod or from
+ * the layer: it is reported with the frame it came from, and the mod is kept.
  */
 public final class FailureAttribution1201 extends AbstractFilter {
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/Attribution");
@@ -78,14 +83,53 @@ public final class FailureAttribution1201 extends AbstractFilter {
         String detail = describe(t);
         String key = mod + "|" + detail;
         if (REPORTED.add(key)) {
-            LOG.error("Legacy 1.20.1 mod '{}' caused an error during {}: {} ({}). If it keeps failing, remove this mod or install what it needs; "
-                    + "Legacy Connector will leave it out on the next launch when the start fails.", mod, phase, detail, shorten(context));
-            org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.LOAD_FAILURE,
-                    mod, detail, "during " + phase + "; remove this mod, or install the library it needs; see latest.log");
-            boolean marks = fatal || !phase.equals("running") && context != null && (context.contains("Failed to start") || context.contains("Exception loading"));
-            if (marks) org.kylepitcock.legacyconnector.core.Quarantine.mark(mod, detail);
+            String version = org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.sourceVersion(mod);
+            if (isLinkFailure(t)) {
+                LOG.error("Legacy {} mod '{}' cannot run here: {} during {} ({}). Remove this mod or install what it needs; "
+                        + "Legacy Connector will leave it out on the next launch when the start fails.", version, mod, detail, phase, shorten(context));
+                org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.LOAD_FAILURE,
+                        mod, detail, "during " + phase + "; remove this mod, or install the library it needs; see latest.log");
+                boolean marks = fatal || !phase.equals("running") && context != null && (context.contains("Failed to start") || context.contains("Exception loading"));
+                if (marks) org.kylepitcock.legacyconnector.core.Quarantine.mark(mod, detail);
+            } else {
+                String at = frameOf(t, mod);
+                LOG.error("An exception was thrown in the code of legacy {} mod '{}' during {}: {}{} ({}). It is not a missing API, so the mod is kept; "
+                        + "the cause may also be another mod or Legacy Connector. If it repeats, report it with latest.log.",
+                        version, mod, phase, detail, at == null ? "" : " at " + at, shorten(context));
+                org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.RUNTIME_ERROR,
+                        mod, detail, "during " + phase + (at == null ? "" : " at " + at) + "; see latest.log");
+            }
         }
         return mod;
+    }
+
+    /**
+     * True when {@code t} or one of its causes says the mod's code cannot be linked here: a soft-link stand-in was called, a class is missing
+     * ({@code ClassNotFoundException}) or any {@code LinkageError} (missing member, verify error, illegal access, incompatible class change).
+     */
+    public static boolean isLinkFailure(Throwable t) {
+        Throwable c = t;
+        for (int i = 0; c != null && i < 16; i++, c = c.getCause() == c ? null : c.getCause()) {
+            // a class whose static initializer threw earlier is not missing: the earlier exception is the cause, judged on its own
+            if (c instanceof ExceptionInInitializerError || c instanceof NoClassDefFoundError && c.getMessage() != null && c.getMessage().startsWith("Could not initialize class")) continue;
+            if (c instanceof SoftLinkException || c instanceof LinkageError || c instanceof ClassNotFoundException) return true;
+        }
+        return false;
+    }
+
+    /** The first frame of {@code mod}'s code on the innermost stack that has one ("pkg.Class.method:line"), or null. */
+    static String frameOf(Throwable t, String mod) {
+        String found = null;
+        Throwable c = t;
+        for (int i = 0; c != null && i < 16; i++, c = c.getCause() == c ? null : c.getCause()) {
+            for (StackTraceElement f : c.getStackTrace()) {
+                if (mod.equals(ModOwners1201.of(f))) {
+                    found = f.getClassName() + "." + f.getMethodName() + (f.getLineNumber() > 0 ? ":" + f.getLineNumber() : "");
+                    break;
+                }
+            }
+        }
+        return found;
     }
 
     /** "SoftLinkException: member" / "NoClassDefFoundError: missing class" / the innermost message. */

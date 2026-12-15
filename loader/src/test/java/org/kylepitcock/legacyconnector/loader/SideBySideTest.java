@@ -162,6 +162,45 @@ class SideBySideTest {
     }
 
     @Test
+    void onlyLibrariesRunNextToTheirNativeBuild(@TempDir Path dir) throws IOException {
+        // not a library of the table, native build installed: left out for the native build, with or without content of its own
+        LegacyJar content = legacy(jar(dir, "magic.jar", "org/magic/Magic.class", "data/magic/recipes/tome.json", "assets/magic/lang/en_us.json"), LegacyVersion.V1_20_1, "magicmod");
+        LegacyJar code = legacy(jar(dir, "util.jar", "org/util/Util.class", "assets/utilmod/lang/en_us.json"), LegacyVersion.V1_20_1, "utilmod");
+        LegacyJar lone = legacy(jar(dir, "lone.jar", "org/lone/Lone.class"), LegacyVersion.V1_20_1, "lonemod");
+        SideBySidePlanner.Result r = SideBySidePlanner.plan(List.of(content, code, lone), Set.of("magicmod", "utilmod"), new Properties(), List.of());
+        assertNull(r.plan().unit(LegacyVersion.V1_20_1, "magicmod"), "a mod is never a unit");
+        assertNull(r.plan().unit(LegacyVersion.V1_20_1, "utilmod"), "a code-only mod that is not a library is not a unit either");
+        assertNotNull(NativeLibraries1201.replacing(content, Set.of("magicmod")), "the native build serves it");
+        assertNotNull(NativeLibraries1201.replacing(code, Set.of("utilmod")));
+        assertTrue(r.notes().get(content).contains("left out") && r.notes().get(content).contains("data/magic/recipes/tome.json"), r.notes().get(content));
+        assertTrue(r.notes().get(code).contains("not a library"), r.notes().get(code));
+        assertNull(NativeLibraries1201.replacing(lone, Set.of("magicmod", "utilmod")), "no native build: loaded as usual");
+        // the include switch keeps a jar as a unit
+        Properties include = new Properties();
+        include.setProperty("experimental.sideBySideLibraries.include", "utilmod");
+        r = SideBySidePlanner.plan(List.of(code), Set.of("utilmod"), include, List.of());
+        assertNotNull(r.plan().unit(LegacyVersion.V1_20_1, "utilmod"));
+        NativeLibraries1201.setIsolated(Set.of());
+        NativeLibraries1201.setReplacedByNative(Set.of());
+    }
+
+    @Test
+    void contentIsJudgedByRegistriesAndResources(@TempDir Path dir) throws IOException {
+        assertTrue(LibraryState1201.contentResource("data/x/recipes/a.json"));
+        assertTrue(LibraryState1201.contentResource("assets/x/textures/item/a.png"));
+        assertTrue(!LibraryState1201.contentResource("assets/x/lang/en_us.json"));
+        assertTrue(!LibraryState1201.contentResource("pack.png"));
+        Path reg = dir.resolve("reg.jar");
+        try (OutputStream o = Files.newOutputStream(reg); ZipOutputStream z = new ZipOutputStream(o)) {
+            z.putNextEntry(new ZipEntry("org/reg/Items.class"));
+            z.write("....net/minecraftforge/registries/DeferredRegister....".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
+            z.closeEntry();
+        }
+        assertTrue(LibraryState1201.content(reg).startsWith("registry: org/reg/Items"));
+        assertNull(LibraryState1201.content(jar(dir, "plain.jar", "org/plain/A.class")));
+    }
+
+    @Test
     void configSwitchAndOverrides(@TempDir Path dir) throws IOException {
         LegacyJar citadel = legacy(jar(dir, "citadel.jar", "com/github/alexthe666/citadel/Citadel.class"), LegacyVersion.V1_20_1, "citadel");
         LegacyJar curios = legacy(jar(dir, "curios.jar", "top/theillusivec4/curios/Curios.class"), LegacyVersion.V1_20_1, "curios");

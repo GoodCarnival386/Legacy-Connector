@@ -4,7 +4,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Which translated 1.20.1 mod owns a class or a stack frame. FML gives every mod jar its own module; its name is what a stack frame prints between the
+ * Which translated mod (a 1.20.1 jar, or an older one hosted through the 1.20.1 pipeline) owns a class or a stack frame. Native NeoForge mods are never
+ * an answer: only the mods the loader translated ({@link org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime#modIds}) count. FML gives every mod jar its own module; its name is what a stack frame prints between the
  * class loader and the version ({@code TRANSFORMER/modid@1.0/pkg.Class.method}). The module name is mapped to the FML mod id of the jar when the mod list
  * can say, else the module name itself is the answer.
  */
@@ -47,6 +48,12 @@ public final class ModOwners1201 {
     }
 
     private static String ofModule(String module, String className) {
+        String id = moduleMod(module);
+        // FML gives native NeoForge mods modules on the same class loader: only a translated mod is an answer
+        return id != null && org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(id) ? id : null;
+    }
+
+    private static String moduleMod(String module) {
         if (module == null || isHost(module)) return null;
         String cached = MODULE_TO_MOD.get(module);
         if (cached != null) return cached;

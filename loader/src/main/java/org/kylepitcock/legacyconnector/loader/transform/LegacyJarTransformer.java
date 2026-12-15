@@ -122,7 +122,7 @@ public final class LegacyJarTransformer {
     private final java.util.Map<LegacyVersion, LegacyRemapper> foreignRemappers = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** A method descriptor of another version's jar as that jar's translation has it. */
-    private String foreignDesc(LegacyVersion version, String desc) {
+    String foreignDesc(LegacyVersion version, String desc) {
         LegacyRemapper r = foreignRemappers.computeIfAbsent(version, v -> remapperFor(v, new SynthDemand()));
         synchronized (r) {
             return r.mapMethodDesc(desc);
@@ -134,6 +134,11 @@ public final class LegacyJarTransformer {
      * {@code Class.forName("buildcraft.api.tools.IToolWrench")}) must not have its use of it stubbed as absent when a 1.4.7 mod of the same game bundles it:
      * the probe succeeds at run time, so the code behind it has to be real.
      */
+    /** {@code desc} of a {@code version} jar as its translated classes have it (the jar's game types moved to that version's shim). */
+    public java.util.function.BiFunction<LegacyVersion, String, String> foreignDescriptors() {
+        return this::foreignDesc;
+    }
+
     public LegacyJarTransformer bundledByOtherVersions(java.util.Map<LegacyVersion, java.util.Set<String>> names) {
         this.bundledByOtherVersions = names;
         return this;

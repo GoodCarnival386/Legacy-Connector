@@ -55,7 +55,7 @@ public final class Entities1192 {
     }
 
     /** An armor item's {@code slot} field (protected until 1.19.4, read by subclasses): the slot of its 1.21.1 armor type. */
-    public static EquipmentSlot armorSlot(net.minecraft.world.item.ArmorItem item) {
+    public static EquipmentSlot armorSlot(ArmorItem item) {
         return item.getEquipmentSlot();
     }
 

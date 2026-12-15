@@ -874,11 +874,32 @@ public final class Mc1201Migration {
                     if (rule != null && rule.helper().startsWith("=")) {
                         inPlace(m, call, rule);
                         c.constructors++;
+                        // stages chain: the constructor an earlier stage's row gives may have a later stage's row (1.17 DiggerItem(.., Tag, ..) is 1.18's
+                        // DiggerItem(.., TagKey, ..), which 1.21.1 changed again); only a row that changed the descriptor goes on, so none repeats
+                        for (int i = 0; i < 4; i++) {
+                            String was = call.desc;
+                            Call more = made == null && call.getOpcode() == Opcodes.INVOKESPECIAL ? t.calls.get(call.owner + ".<init>" + call.desc + "@special") : null;
+                            if (more == null) more = t.calls.get(call.owner + ".<init>" + call.desc);
+                            if (more == null || more == rule || !more.helper().startsWith("=")) break;
+                            inPlace(m, call, more);
+                            rule = more;
+                            if (call.desc.equals(was)) break;
+                        }
                     } else if (made != null && rule != null && made.getNext() != null && made.getNext().getOpcode() == Opcodes.DUP) {
                         m.instructions.remove(made.getNext());
                         m.instructions.remove(made);
                         String hd = rule.helperDesc() != null ? rule.helperDesc() : call.desc.substring(0, call.desc.length() - 1) + "L" + call.owner + ";";
-                        m.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, rule.helper(), rule.helperName(), hd, false));
+                        // "factory@this": the factory also gets the object whose method builds the value (null in a static method or a constructor, where
+                        // this may not be initialised yet), as a last Object argument (a 1.17 block entity data packet takes the type of the block entity building it)
+                        boolean withCaller = rule.helperName().endsWith("@this");
+                        String factory = withCaller ? rule.helperName().substring(0, rule.helperName().length() - "@this".length()) : rule.helperName();
+                        MethodInsnNode made2 = new MethodInsnNode(Opcodes.INVOKESTATIC, rule.helper(), factory, hd, false);
+                        m.instructions.set(call, made2);
+                        if (withCaller) {
+                            boolean noThis = (m.access & Opcodes.ACC_STATIC) != 0 || m.name.equals("<init>");
+                            m.instructions.insertBefore(made2, noThis ? new InsnNode(Opcodes.ACONST_NULL) : new VarInsnNode(Opcodes.ALOAD, 0));
+                            m.maxStack++;
+                        }
                         c.constructors++;
                     }
                 } else if (call.owner.startsWith("[")) {
@@ -888,6 +909,9 @@ public final class Mc1201Migration {
                     // narrows the constants to the legacy set (ArmorItem.Type) is not applied here
                 } else if (redirectMarked(m, call, h, t, c.current)) {
                     c.calls++;
+                    // an in-place row keeps the call: what it now names may be a bridged method of a later stage that needs the registry provider
+                    // (1.17 super.save(tag) is 1.18 super.saveAdditional(tag), and 1.21.1 adds the provider)
+                    if ((call.getPrevious() != null || m.instructions.getFirst() == call) && addProvider(m, call, h, t)) c.providerCalls++;
                 } else if (addProvider(m, call, h, t)) {
                     c.providerCalls++;
                 }
@@ -1266,7 +1290,7 @@ public final class Mc1201Migration {
     /** {@link #redirect}, with a super call of a bridged method marked around the helper call (see {@code SuperCalls}). */
     private static boolean redirectMarked(MethodNode m, MethodInsnNode call, Mc1201Hierarchy h, Mc1201Tables t, ClassNode caller) {
         boolean mark = caller != null && call.getOpcode() == Opcodes.INVOKESPECIAL && !call.itf && (m.access & Opcodes.ACC_STATIC) == 0
-                && t.superCallNeedsMark(call.name, call.desc) && h.declaredIn(call.owner, call.name, call.desc) != Origin.MOD;
+                && t.superCallNeedsMark(call.owner, call.name, call.desc, h) && h.declaredIn(call.owner, call.name, call.desc) != Origin.MOD;
         String key = call.name + call.desc;
         AbstractInsnNode before = call.getPrevious();
         if (!redirect(m, call, h, t)) return false;
@@ -1380,7 +1404,8 @@ public final class Mc1201Migration {
 
     /**
      * A rule that keeps the call but changes it: {@code =} renames and/or re-describes it (opcode and receiver stay), {@code =swap} also swaps the
-     * last two arguments (both one slot wide: constructors that exchanged two parameters), {@code =pop} drops the last argument (one slot), {@code =ret} discards
+     * last two arguments (both one slot wide: constructors that exchanged two parameters), {@code =pop} drops the last argument (one slot), {@code =retarg} answers the
+     * only (one slot) argument of a method that returns void now, {@code =ret} discards
      * the result of a method that used to return void.
      */
     /**
@@ -1414,8 +1439,19 @@ public final class Mc1201Migration {
             if (rule.helper().startsWith("=args:")) call.name = rule.helper().substring("=args:".length());
             return;
         }
+        if (rule.helper().startsWith("=ret:")) {
+            returnAfter(m, call, rule.helper().substring("=ret:".length()));
+            if (!rule.helperName().equals("-")) call.name = rule.helperName();
+            if (rule.helperDesc() != null) call.desc = rule.helperDesc();
+            return;
+        }
         if (rule.helper().equals("=swap")) m.instructions.insertBefore(call, new InsnNode(Opcodes.SWAP));
         else if (rule.helper().equals("=pop")) m.instructions.insertBefore(call, new InsnNode(Opcodes.POP));
+        // the method returns void now and the old one answered its (only) argument: the caller gets that argument (1.17 super.save(tag) is super.saveAdditional(tag))
+        else if (rule.helper().equals("=retarg")) {
+            m.instructions.insertBefore(call, new InsnNode(Opcodes.DUP_X1));
+            m.maxStack++;
+        }
         else if (rule.helper().equals("=swappop")) {
             // drops the second to last argument (a constructor that lost its id parameter: CustomRecipe)
             m.instructions.insertBefore(call, new InsnNode(Opcodes.SWAP));
@@ -1429,8 +1465,41 @@ public final class Mc1201Migration {
     }
 
     /**
+     * {@code =ret:N} / {@code =ret:Class.method}: the call lost its return value (1.16's {@code Slot.onTake} returned the stack it was given, 1.17's is
+     * void); after the call the old value is pushed again: old argument N (the arguments are spilled to fresh locals first), or what a static no-argument
+     * helper answers. Needed for super calls, which a static helper cannot make.
+     */
+    private static void returnAfter(MethodNode m, MethodInsnNode call, String token) {
+        Type oldReturn = Type.getReturnType(call.desc);
+        InsnList after = new InsnList();
+        if (token.matches("\\d+")) {
+            Type[] old = Type.getArgumentTypes(call.desc);
+            int[] slot = new int[old.length];
+            int next = m.maxLocals;
+            for (int i = 0; i < old.length; i++) {
+                slot[i] = next;
+                next += old[i].getSize();
+            }
+            m.maxLocals = next;
+            InsnList before = new InsnList();
+            for (int i = old.length - 1; i >= 0; i--) before.add(new VarInsnNode(old[i].getOpcode(Opcodes.ISTORE), slot[i]));
+            for (int i = 0; i < old.length; i++) before.add(new VarInsnNode(old[i].getOpcode(Opcodes.ILOAD), slot[i]));
+            m.instructions.insertBefore(call, before);
+            int n = Integer.parseInt(token);
+            after.add(new VarInsnNode(old[n].getOpcode(Opcodes.ILOAD), slot[n]));
+        } else {
+            int dot = token.lastIndexOf('.');
+            String cls = token.substring(0, dot);
+            if (!cls.contains("/")) cls = Mc1201Tables.HELPER_PACKAGE + cls;
+            after.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, token.substring(dot + 1), "()" + oldReturn.getDescriptor(), false));
+        }
+        m.instructions.insert(call, after);
+        m.maxStack += 2;
+    }
+
+    /**
      * {@code =args}: the call keeps its name and receiver, its arguments are produced again from the old ones. The helper-name column lists one token per
-     * new parameter: {@code N} (old argument N unchanged), {@code true}/{@code false} (a new boolean constant), {@code 8.0F} (a new float constant), {@code N>getter} (a getter of old argument N), or {@code Class.method@a+b} (a static helper taking old arguments a and b, returning the new parameter),
+     * new parameter: {@code N} (old argument N unchanged), {@code true}/{@code false} (a new boolean constant), {@code 8.0F} (a new float constant), {@code N>getter} (a getter of old argument N), or {@code Class.method@a+b} (a static helper taking old arguments a and b, returning the new parameter; {@code Class.method@} takes none),
      * and the helper-descriptor column is the new descriptor. The old arguments are spilled to fresh locals first, so any argument can be dropped, reordered or
      * converted (super constructors that lost an id, took a {@code Holder}...).
      */
@@ -1447,7 +1516,8 @@ public final class Mc1201Migration {
                 throw new IllegalStateException("=args post hook needs a constructor and arguments: " + call.owner + "." + call.name + call.desc + " ;" + post);
             }
         }
-        String[] tokens = spec.split(",");
+        // no tokens: the new descriptor has no parameters (a constructor that lost its only one; a post hook may still take the old ones)
+        String[] tokens = spec.isBlank() ? new String[0] : spec.split(",");
         if (tokens.length != now.length) throw new IllegalStateException("=args row for " + call.owner + "." + call.name + call.desc + ": " + tokens.length + " tokens for " + now.length + " parameters");
         int[] slot = new int[old.length];
         int next = m.maxLocals;
@@ -1525,7 +1595,8 @@ public final class Mc1201Migration {
                 continue;
             }
             StringBuilder desc = new StringBuilder("(");
-            for (String a : tok.substring(at + 1).split("\\+")) {
+            // "Class.method@" with nothing after the @: a helper without arguments (a constructor that gained parameters it had none of)
+            for (String a : tok.substring(at + 1).isEmpty() ? new String[0] : tok.substring(at + 1).split("\\+")) {
                 int i = Integer.parseInt(a);
                 il.add(new VarInsnNode(old[i].getOpcode(Opcodes.ILOAD), slot[i]));
                 desc.append(old[i].getDescriptor());
@@ -1664,13 +1735,13 @@ public final class Mc1201Migration {
             if (old == null || (old.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT)) != 0) continue;
             if (isInterface && (old.access & Opcodes.ACC_PUBLIC) == 0) continue;
             if (b.ret() != null && (b.ret().startsWith("mark:") || b.ret().startsWith("self:"))) {
-                if (!h.isSubclassOf(node.name, b.owner()) && !h.reachesUnknown(node.name)) continue;
+                if (!h.mayInherit(node.name, b.owner())) continue;
                 viaInterface(node, old, b);
                 c.bridges++;
                 continue;
             }
             if (declared(node, b.newName(), b.newDesc()) != null) continue;
-            if (!h.isSubclassOf(node.name, b.owner()) && !h.reachesUnknown(node.name)) continue;
+            if (!h.mayInherit(node.name, b.owner())) continue;
             // a row of a nearer owner for the same old method wins (Mob.getLootTable is final in 1.21.1: a Mob subclass bridges getDefaultLootTable instead)
             if (moreSpecificBridge(node, h, t, b)) continue;
             // a mod ancestor that already declares the 1.21.1-shaped method (same signature in both versions: inventoryTick) keeps running: the bridge calls it first
@@ -1682,7 +1753,7 @@ public final class Mc1201Migration {
             MethodNode bridge = bridge(node, old, b, callSuper);
             if (bridge == null) continue;
             // Object, Enum, Record (tool tier enums, recipe records) never declare it
-            if (!isInterface && t.superCallNeedsMark(b.oldName(), b.oldDesc()) && !node.superName.startsWith("java/")) forwardMarkedSuper(node, bridge, b);
+            if (!isInterface && t.superCallNeedsMark(b.owner(), b.oldName(), b.oldDesc(), h) && !node.superName.startsWith("java/")) forwardMarkedSuper(node, bridge, b);
             node.methods.add(bridge);
             c.bridges++;
         }

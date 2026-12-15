@@ -66,6 +66,13 @@ public abstract class LayerArmorBase<T extends ModelBase> implements LayerRender
         model.setLivingAnimations(entity, limbSwing, limbSwingAmount, partialTicks);
         setModelSlotVisible(model, slotIn);
         renderer.bindTexture(getArmorResource(entity, stack, slotIn, null));
+        // the armor takes the wearer's modern pose: animation mods, modern crouching, slim arms (LegacyArmorPose)
+        if (model instanceof legacyconnector.v1_12_2.net.minecraft.client.model.ModelBiped biped) {
+            var wearer = entity.mcc$modern();
+            org.kylepitcock.legacyconnector.client.LegacyArmorPose.begin(wearer, org.kylepitcock.legacyconnector.client.LegacyArmorPose.modelOf(wearer), biped.bipedHead,
+                    biped.bipedBody, biped.bipedRightArm, biped.bipedLeftArm, biped.bipedRightLeg, biped.bipedLeftLeg);
+        }
+        try {
         int color = mcc$dyeColor(armor, stack);
         if (color != -1) {
             float r = (float) (color >> 16 & 255) / 255.0F;
@@ -80,6 +87,9 @@ public abstract class LayerArmorBase<T extends ModelBase> implements LayerRender
         if (color == -1) mcc$pieceColor(stack); // 1.12.2 asked once, before its first model draw
         model.render(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scale);
         if (!skipRenderGlint && stack.hasEffect()) renderEnchantedGlint(renderer, entity, model, limbSwing, limbSwingAmount, partialTicks, ageInTicks, netHeadYaw, headPitch, scale);
+        } finally {
+            org.kylepitcock.legacyconnector.client.LegacyArmorPose.end();
+        }
     }
 
     private static void mcc$pieceColor(ItemStack stack) {

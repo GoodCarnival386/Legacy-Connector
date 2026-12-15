@@ -231,24 +231,37 @@ public final class Mc1201Tables {
         return t;
     }
 
-    private java.util.Set<String> superRisk;
+    /** Old method {@code name+desc} to the owners of the call rules that send its calls, super calls included, to a static helper. */
+    private java.util.Map<String, java.util.Set<String>> superRisk;
 
     /**
-     * True when a bridge exists for the old method {@code name+desc} and a call rule sends calls of it (super calls included) to a static helper: the helper
-     * calls the 1.21.1 method virtually, which the bridge answers with the old method again, so super calls need to be marked ({@code SuperCalls}).
+     * True when a bridge exists for the old method {@code name+desc} and a call rule of a related owner sends calls of it (super calls included) to a
+     * static helper: the helper calls the 1.21.1 method virtually, which the bridge answers with the old method again, so super calls need to be marked
+     * ({@code SuperCalls}). The owner matters: one stage's BlockEntity.save(tag) row says nothing about another stage's SavedData.save(tag) bridge, and
+     * an owner whose super calls an in-place {@code @special} row rewrites never reaches the helper with one.
      */
-    boolean superCallNeedsMark(String name, String desc) {
+    boolean superCallNeedsMark(String owner, String name, String desc, Mc1201Hierarchy h) {
         if (superRisk == null) {
-            java.util.Set<String> redirected = new java.util.HashSet<>();
+            java.util.Set<String> inPlaceSuper = new java.util.HashSet<>();
+            for (var e : calls.entrySet()) {
+                if (e.getKey().endsWith("@special") && e.getValue().helper().startsWith("=")) inPlaceSuper.add(e.getValue().owner() + "." + e.getValue().name()
+                        + e.getValue().desc().substring(0, e.getValue().desc().length() - "@special".length()));
+            }
+            java.util.Set<String> bridged = new java.util.HashSet<>();
+            for (Bridge b : bridges) bridged.add(b.oldName() + b.oldDesc());
+            java.util.Map<String, java.util.Set<String>> out = new java.util.HashMap<>();
             for (var e : calls.entrySet()) {
                 Call r = e.getValue();
-                if (!e.getKey().endsWith("@special") && !r.helper().startsWith("=")) redirected.add(r.name() + r.desc().replace("@virtual", "").replace("@native", ""));
+                if (e.getKey().endsWith("@special") || r.helper().startsWith("=")) continue;
+                String key = r.name() + r.desc().replace("@virtual", "").replace("@native", "");
+                if (bridged.contains(key) && !inPlaceSuper.contains(r.owner() + "." + key)) out.computeIfAbsent(key, k -> new java.util.HashSet<>()).add(r.owner());
             }
-            java.util.Set<String> out = new java.util.HashSet<>();
-            for (Bridge b : bridges) if (redirected.contains(b.oldName() + b.oldDesc())) out.add(b.oldName() + b.oldDesc());
             superRisk = out;
         }
-        return superRisk.contains(name + desc);
+        java.util.Set<String> owners = superRisk.get(name + desc);
+        if (owners == null) return false;
+        for (String o : owners) if (o.equals(owner) || h.isSubclassOf(owner, o) || h.isSubclassOf(o, owner)) return true;
+        return false;
     }
 
     /**

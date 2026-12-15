@@ -189,6 +189,8 @@ public final class LegacyConnector {
         modBus.addListener(org.kylepitcock.legacyconnector.core.crossversion.CrossImc::deliverModern);
         org.kylepitcock.legacyconnector.core.emulation.LegacyEmulation.init();
         FEATURES.register(modBus);
+        org.kylepitcock.legacyconnector.v1_17_1.world.Features1171.register(modBus);
+        org.kylepitcock.legacyconnector.v1_17_1.world.structure.Structures1171.install();   // 1.17 structure sets from code (forward stage A2)   // 1.17 decorated features and patches (forward stage A2)
         CHUNK_GENERATORS.register(modBus);
         BIOME_SOURCES.register(modBus);
         STRUCTURE_TYPES.register(modBus);
@@ -228,6 +230,7 @@ public final class LegacyConnector {
         modBus.addListener(EventPriority.LOWEST, LegacyLifecycle::onRegister);
         modBus.addListener(LegacyLifecycle::onCommonSetup);
         modBus.addListener(LegacyLifecycle::onLoadComplete);
+        modBus.addListener(LegacyLifecycle::onInterModEnqueue);
         modBus.addListener(GeneratedPack::onAddPackFinders);
         modBus.addListener(org.kylepitcock.legacyconnector.core.pack.GameResourcesFolderPack::onAddPackFinders);
         modBus.addListener(org.kylepitcock.legacyconnector.v1_7_10.LegacyModPacks::onAddPackFinders);

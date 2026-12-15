@@ -22,8 +22,9 @@ import org.slf4j.LoggerFactory;
  * next launch leaves the mod out) and lets the other mods continue.
  *
  * <p>Limits: only listeners that go through {@code ForgeApi1201.addListenerSafe}, {@code busRegister}'s per-method path and {@code subscribeStatics} are guarded.
- * Handlers NeoForge registers itself ({@code @EventBusSubscriber} scanning, {@code DeferredRegister}), the mod constructor (the object is not initialised when
- * it throws, so the bytecode cannot return normally) and exceptions outside a mod-bus event stay with FML.
+ * The mod constructor is guarded twice ({@link #containConstruction}): FML constructs a loader-generated entry class that builds the main class inside a
+ * handler (a main class that cannot be linked, a failure in the arguments of its {@code super(...)} call), and the body of the constructor has a handler of
+ * its own. FML's registration of the mod's {@code @EventBusSubscriber} classes and exceptions outside a mod-bus event stay with FML.
  */
 public final class LoadGuard1201 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/LoadGuard");
@@ -104,6 +105,18 @@ public final class LoadGuard1201 {
             return;
         }
         fail(mod, event == null ? "?" : event.getClass().getSimpleName(), t);
+    }
+
+    /**
+     * A translated mod's {@code @Mod} constructor threw (the loader wraps its body, after the {@code super(...)} call): put on that mod, so FML does not
+     * stop the start and refuse every later event to every mod. A native mod, a failure after loading or with containment off is thrown again.
+     */
+    public static void containConstruction(String mod, Throwable t) {
+        if (t instanceof VirtualMachineError || loadingDone || !enabled() || mod == null || !Forge1201Runtime.modIds().contains(mod)) {
+            sneaky(t);
+            return;
+        }
+        fail(mod, "construction", t);
     }
 
     /**
@@ -200,9 +213,19 @@ public final class LoadGuard1201 {
         String reason = (eventName + ": " + root.getClass().getSimpleName() + (root.getMessage() == null ? "" : ": " + root.getMessage())).replaceAll("\\s+", " ").trim();
         if (reason.length() > 200) reason = reason.substring(0, 200) + "...";
         boolean first = FAILED.putIfAbsent(modId, reason) == null;
+        String version = Forge1201Runtime.sourceVersion(modId);
+        if (!org.kylepitcock.legacyconnector.v1_20_1.migrate.FailureAttribution1201.isLinkFailure(t)) {
+            // an exception in the mod's own code (not a missing API): contained, the mod is kept (it may come from another mod or from the layer)
+            LegacyProblems.record(LegacyProblems.Kind.RUNTIME_ERROR, modId, eventName, root.toString());
+            if (first) LOG.error("Legacy {} mod {} threw in its {} handler; the failure is contained and the mod may be incomplete. It is not a missing API, "
+                    + "so the mod is kept; if it repeats, report it with latest.log", version, modId, eventName, t);
+            else LOG.error("Legacy {} mod {} threw again in its {} handler: {}", version, modId, eventName, root.toString());
+            return;
+        }
         LegacyProblems.record(LegacyProblems.Kind.LOAD_FAILURE, modId, eventName, root.toString());
         if (first) {
-            LOG.error("Mod {} threw in its {} handler; the failure is contained, the mod may be incomplete and is left out on the next launch", modId, eventName, t);
+            LOG.error("Legacy {} mod {} cannot run here ({} in its {} handler); the failure is contained, the mod may be incomplete and is left out on the next launch",
+                    version, modId, root.getClass().getSimpleName(), eventName, t);
             try {
                 Quarantine.recordNow(modId, reason);
             } catch (RuntimeException e) {

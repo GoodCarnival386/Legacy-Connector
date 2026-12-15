@@ -262,6 +262,26 @@ public final class Mc1201Hierarchy {
         return walk(name, null, new HashSet<>()) == 2;
     }
 
+    private static volatile java.util.Set<String> implementedInterfaces;
+
+    /**
+     * Whether a class may inherit from {@code owner}: it does, or a type of its hierarchy is unknown and could lead there. An unknown interface (a library
+     * that is not installed) leads only to interfaces: a class whose superclass chain is known cannot reach a class owner (a block entity implementing a
+     * missing library's interface is no MobEffectInstance). An owner counts as an interface when a Minecraft class implements it.
+     */
+    public boolean mayInherit(String name, String owner) {
+        if (isSubclassOf(name, owner)) return true;
+        if (!reachesUnknown(name)) return false;
+        if (chain(name) == null) return true;
+        java.util.Set<String> itfs = implementedInterfaces;
+        if (itfs == null) {
+            java.util.Set<String> s = new HashSet<>();
+            for (McClass c : mc().values()) java.util.Collections.addAll(s, c.interfaces());
+            implementedInterfaces = itfs = s;
+        }
+        return itfs.contains(owner);
+    }
+
     /** 1 = found the ancestor, 2 = ran into an unknown class, 0 = neither. */
     private int walk(String name, String ancestor, Set<String> seen) {
         if (name == null || !seen.add(name)) return 0;
@@ -476,6 +496,12 @@ public final class Mc1201Hierarchy {
         for (int guard = 0; guard < 64 && c != null; guard++) {
             ClassNode n = mod.get(c);
             String sup = n != null ? n.superName : (mc().containsKey(c) ? mc().get(c).superName() : (peers.containsKey(c) ? peers.get(c).superName : null));
+            if (sup == null) {
+                // a class of an installed native library on the way up (Ars Elemental's summons extend native Ars Nouveau entities): its jar names the superclass;
+                // stopping here typed the merge of two such mod classes Object, which the JVM rejects where the value is used as an Entity (VerifyError)
+                var library = NativeClasses1201.info(c);
+                if (library != null && !library.supers().isEmpty()) sup = library.supers().get(0); // the super class comes first
+            }
             if (sup == null) break;
             if (isSubclassOf(b, sup)) return sup;
             c = sup;

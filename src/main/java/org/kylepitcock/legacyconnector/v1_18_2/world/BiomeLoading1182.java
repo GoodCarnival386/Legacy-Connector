@@ -19,10 +19,19 @@ public class BiomeLoading1182 extends Event {
     private final ModifiableBiomeInfo.BiomeInfo.Builder builder;
     private BiomeCategory1182 category;
 
+    /** The biome each generation builder of a loading biome belongs to (1.17 added structures through the builder alone: Structures1171). */
+    private static final java.util.Map<Object, ResourceLocation> BIOME_OF = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
     public BiomeLoading1182(ResourceLocation name, BiomeCategory1182 category, ModifiableBiomeInfo.BiomeInfo.Builder builder) {
         this.name = name;
         this.category = category;
         this.builder = builder;
+        BIOME_OF.put(builder.getGenerationSettings(), name);
+    }
+
+    /** The biome whose generation builder this is, while biomes load; null for another builder. */
+    public static ResourceLocation biomeOf(Object generationBuilder) {
+        return BIOME_OF.get(generationBuilder);
     }
 
     public ResourceLocation getName() {

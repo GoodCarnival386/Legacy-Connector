@@ -219,6 +219,19 @@ final class Mixin1201 {
             if (node.visibleAnnotations != null) node.visibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
             return 1;
         }
+        // a constructor @Invoker ("<init>": an enum mixin adding a constant from its own static initializer) whose constructor 1.21.1 reshaped: the
+        // initializer calls it while the target class loads, so the target's static initializer failed and the game with it (a chat-icon enum whose
+        // constructor took texture coordinates in 1.20.1 and a sprite in 1.21.1); the mixin goes as a whole, the report names it
+        // the chat icon enum is the one such case 1.21.1 offers a constructor of the same meaning for: the invoker is re-declared onto it
+        if (ChatIconEnumMixin1201.apply(node, targets) > 0) st.repair.notes.add("Mixin " + node.name + ": chat icon constructor invoker re-declared for the 1.21.1 constructor (sprite "
+                + ChatIconEnumMixin1201.SPRITE + " in place of the texture position)");
+        String ctor = missingConstructorInvoker(node, targets);
+        if (ctor != null) {
+            st.dropped.add(node.name + " (constructor invoker " + ctor + ": " + targets.get(0) + " has no such constructor in 1.21.1)");
+            st.droppedClasses.add(node.name);
+            stripMixinMarker(node);
+            return 0;
+        }
         // an @Accessor / @Invoker whose target member 1.21.1 lacks (renamed, retyped or reshaped) fails the WHOLE mixin at apply time ("No candidates were found")
         List<String> unresolvable = removeUnresolvableAccessors(node, targets, h);
         if (unresolvable.contains(STATIC_INIT_CALLS_REMOVED)) {
@@ -887,6 +900,25 @@ final class Mixin1201 {
      * Removes the {@code @Accessor} / {@code @Invoker} methods of a single-target Minecraft mixin whose member is provably absent from 1.21.1 (the index
      * answers false, not unknown): an invoker by name and exact descriptor, an accessor by field name and type. Returns the names removed.
      */
+    /** The descriptor of the first {@code @Invoker("<init>")} whose constructor the single Minecraft target lacks in 1.21.1, or null (also when unknown). */
+    static String missingConstructorInvoker(ClassNode node, List<String> targets) {
+        if (targets.size() != 1) return null;
+        String target = targets.get(0);
+        McMembers1201.Members host = target.startsWith("net/minecraft/") ? McMembers1201.get(target) : null;
+        if (host == null) return null;
+        for (MethodNode m : node.methods) {
+            AnnotationNode inv = find(m.invisibleAnnotations, "Lorg/spongepowered/asm/mixin/gen/Invoker;");
+            if (inv == null) inv = find(m.visibleAnnotations, "Lorg/spongepowered/asm/mixin/gen/Invoker;");
+            if (inv == null || inv.values == null) continue;
+            String name = null;
+            for (int i = 0; i + 1 < inv.values.size(); i += 2) if ("value".equals(inv.values.get(i)) && inv.values.get(i + 1) instanceof String v) name = v;
+            if (!"<init>".equals(name)) continue;
+            String ctor = "<init>" + m.desc.substring(0, m.desc.indexOf(')') + 1) + "V";
+            if (!host.methods().contains(ctor)) return ctor;
+        }
+        return null;
+    }
+
     static List<String> removeUnresolvableAccessors(ClassNode node, List<String> targets, Mc1201Hierarchy h) {
         List<String> out = new ArrayList<>();
         if (targets.size() != 1) return out;
