@@ -70,6 +70,42 @@ class AutoSubscribers1201Test {
         public void onStart(ServerStartingEvent e) {}
     }
 
+    /** The same subscriber class injected twice on one bus adds its listener once, as EventBus.register(type) did (a second registration crashed). */
+    @Test
+    void aClassInjectedTwiceOnOneBusIsRegisteredOnce() {
+        List<Object> mod = new ArrayList<>();
+        IEventBus modBus = recording(mod);
+        IEventBus gameBus = recording(new ArrayList<>());
+        for (int i = 0; i < 2; i++)
+            AutoSubscribers1201.register("twice", List.of(subscriber(ModSub.class, Map.of("modid", "twice"))), Map.of(), getClass().getClassLoader(), Dist.CLIENT,
+                    modBus, gameBus, (c, t) -> {});
+        assertEquals(1, mod.size(), String.valueOf(mod));
+    }
+
+    public static final class InstanceSub {
+        @SubscribeEvent
+        public void onSetup(FMLCommonSetupEvent e) {}
+    }
+
+    /** Instance listeners are keyed by bus + method + instance: the same object twice is one listener, two objects of the class are two. */
+    @Test
+    void anInstanceInjectedTwiceIsOneListenerAndTwoInstancesAreTwo() throws Exception {
+        java.lang.reflect.Method registerObject = AutoSubscribers1201.class.getDeclaredMethod("registerObject", String.class, Object.class, IEventBus.class,
+                IEventBus.class);
+        registerObject.setAccessible(true);
+        List<Object> mod = new ArrayList<>();
+        IEventBus modBus = recording(mod);
+        IEventBus gameBus = recording(new ArrayList<>());
+        InstanceSub first = new InstanceSub();
+        registerObject.invoke(null, "twice", first, modBus, gameBus);
+        registerObject.invoke(null, "twice", first, modBus, gameBus);
+        assertEquals(1, mod.size(), String.valueOf(mod));
+        registerObject.invoke(null, "twice", new InstanceSub(), modBus, gameBus);
+        assertEquals(2, mod.size(), String.valueOf(mod));
+        registerObject.invoke(null, "twice", first, recording(mod), gameBus);
+        assertEquals(3, mod.size(), "another bus is another listener");
+    }
+
     /** A mod-bus event of the client registration kind (posted from Minecraft's constructor through FML's ModLoader.postEvent). */
     public static final class ColorsLike extends net.neoforged.bus.api.Event implements net.neoforged.fml.event.IModBusEvent {}
 

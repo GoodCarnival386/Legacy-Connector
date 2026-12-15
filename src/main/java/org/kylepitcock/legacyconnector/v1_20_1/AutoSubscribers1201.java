@@ -179,8 +179,30 @@ public final class AutoSubscribers1201 {
         LOG.debug("Registered Kotlin object subscriber {}", instance.getClass().getName());
     }
 
+    /**
+     * The listeners already added, per bus (method and instance). EventBus.register(target) returned early for a target it already had, so a subscriber
+     * class injected twice ran once; addListener has no such check (in the ATM9 run a second registration of a CraftingHelper ingredient type crashed
+     * registry init). Keyed by bus identity: one entry per mod bus and the game bus, which live as long as the game.
+     */
+    private static final Map<IEventBus, java.util.Set<List<Object>>> ADDED = java.util.Collections.synchronizedMap(new IdentityHashMap<>());
+
+    /** Identity of a listener instance: an object's own equals/hashCode must not merge two instances. */
+    private record IdentityKey(Object instance) {
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof IdentityKey k && k.instance == instance;
+        }
+
+        @Override
+        public int hashCode() {
+            return System.identityHashCode(instance);
+        }
+    }
+
     @SuppressWarnings("unchecked")
     private static void addMember(IEventBus bus, Object instance, Method m, String guardedMod) {
+        java.util.Set<List<Object>> added = ADDED.computeIfAbsent(bus, b -> java.util.concurrent.ConcurrentHashMap.newKeySet());
+        if (!added.add(List.of(m, instance == null ? m.getDeclaringClass() : new IdentityKey(instance)))) return;
         SubscribeEvent sub = m.getAnnotation(SubscribeEvent.class);
         m.setAccessible(true);
         java.util.function.Consumer<Event> call = event -> {
