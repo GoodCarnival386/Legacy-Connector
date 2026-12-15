@@ -885,6 +885,8 @@ public final class Forge1201Transformer {
             viaCalls += shape.apply(node, hierarchy);
             // 1.18.2 / 1.19.2: a resource pack class with the old getResource / getResources / getRootResource (after the call migration)
             if (olderSource() && ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += PackResources1192Pass.apply(node);
+            // addGenericListener(filter, lambda): the lambda's event type, which Forge read with typetools (not in NeoForge 1.21.1)
+            viaCalls += GenericListenerType1201.apply(node);
             int forgeBusDefaults = ForgeBusDefault1201.apply(node, hierarchy, shim);
             int containedHandlers = ContainHandlers1201.apply(node, hierarchy, shim);
             int vertexBridges = VertexConsumerBridge1201.apply(node);

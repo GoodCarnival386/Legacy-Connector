@@ -1002,6 +1002,22 @@ public final class ForgeApi1201 {
         busAddGenericListener(bus, filter, priority, receiveCancelled, null, handler);
     }
 
+    /** The forms above with the handler's event class, read by the loader from the handler lambda ({@code GenericListenerType1201}). */
+    public static <T extends net.neoforged.bus.api.Event> void busAddGenericListener(net.neoforged.bus.api.IEventBus bus, Class<?> filter, Consumer<T> handler,
+            Class<T> eventClass) {
+        busAddGenericListener(bus, filter, net.neoforged.bus.api.EventPriority.NORMAL, false, eventClass, handler);
+    }
+
+    public static <T extends net.neoforged.bus.api.Event> void busAddGenericListener(net.neoforged.bus.api.IEventBus bus, Class<?> filter,
+            net.neoforged.bus.api.EventPriority priority, Consumer<T> handler, Class<T> eventClass) {
+        busAddGenericListener(bus, filter, priority, false, eventClass, handler);
+    }
+
+    public static <T extends net.neoforged.bus.api.Event> void busAddGenericListener(net.neoforged.bus.api.IEventBus bus, Class<?> filter,
+            net.neoforged.bus.api.EventPriority priority, boolean receiveCancelled, Consumer<T> handler, Class<T> eventClass) {
+        busAddGenericListener(bus, filter, priority, receiveCancelled, eventClass, handler);
+    }
+
     /**
      * The event class a generic listener given without one takes, read from the handler as NeoForge's bus reads it (typetools): a library's own
      * {@code GenericEvent} subclass (a registry event), or the capability attach event when the handler does not say.
