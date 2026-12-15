@@ -20,13 +20,26 @@ public final class HolderSets1192 {
 
     /**
      * 1.19.2 {@code holder.bind(key, value)}: a registry of the mod's own (Repurposed Structures' map registries) binds the holders it makes; 1.19.3
-     * split it into {@code bindKey} and {@code bindValue} (made public by the access transformer). Without it the holders stayed unbound and the
-     * mod's own freeze check stopped the server.
+     * split it into the package-private {@code bindKey} and the protected {@code bindValue} (an access transformer cannot widen it: a Minecraft
+     * subclass overrides it as protected), reached here by reflection. Without it the holders stayed unbound and the mod's own freeze check stopped
+     * the server.
      */
     public static <T> void bind(Holder.Reference<T> holder, ResourceKey<T> key, T value) {
-        holder.bindKey(key);
-        holder.bindValue(value);
+        try {
+            BIND_KEY.invoke(holder, key);
+            BIND_VALUE.invoke(holder, value);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            if (e.getCause() instanceof RuntimeException r) throw r;
+            throw new IllegalStateException(e.getCause());
+        }
     }
+
+    private static final java.lang.reflect.Method BIND_KEY = net.neoforged.fml.util.ObfuscationReflectionHelper.findMethod(Holder.Reference.class, "bindKey",
+            ResourceKey.class);
+    private static final java.lang.reflect.Method BIND_VALUE = net.neoforged.fml.util.ObfuscationReflectionHelper.findMethod(Holder.Reference.class,
+            "bindValue", Object.class);
 
     /** 1.19.2 {@code Holder.Reference.createIntrusive(registry, value)}: the holder is owned by the registry's holder owner since 1.19.3. */
     public static <T> Holder.Reference<T> createIntrusive(Registry<T> registry, T value) {
