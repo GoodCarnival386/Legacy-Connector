@@ -39,4 +39,28 @@ public final class Packs1192 {
         }
         return constructor.create(id, Component.literal(id), required, resources, metadata, position, source, false);
     }
+
+    /**
+     * 1.19.2's {@code new Pack(id, required, resources, title, description, compatibility, position, fixedPosition, source)} (1.19.3 replaced the
+     * constructor; Moonlight's dynamic packs use it): the 1.21.1 pack with the same location, selection and description, opening the mod's resources
+     * whenever the game asks. The compatibility the mod passed is kept.
+     */
+    public static Pack newPack(String id, boolean required, Supplier<PackResources> resources, Component title, Component description,
+            net.minecraft.server.packs.repository.PackCompatibility compatibility, Pack.Position position, boolean fixedPosition, PackSource source) {
+        return new Pack(
+                new net.minecraft.server.packs.PackLocationInfo(id, title, source, java.util.Optional.empty()),
+                new Pack.ResourcesSupplier() {
+                    @Override
+                    public PackResources openPrimary(net.minecraft.server.packs.PackLocationInfo location) {
+                        return resources.get();
+                    }
+
+                    @Override
+                    public PackResources openFull(net.minecraft.server.packs.PackLocationInfo location, Pack.Metadata meta) {
+                        return resources.get();
+                    }
+                },
+                new Pack.Metadata(description, compatibility, net.minecraft.world.flag.FeatureFlagSet.of(), java.util.List.of(), false),
+                new net.minecraft.server.packs.PackSelectionConfig(required, position, fixedPosition));
+    }
 }
