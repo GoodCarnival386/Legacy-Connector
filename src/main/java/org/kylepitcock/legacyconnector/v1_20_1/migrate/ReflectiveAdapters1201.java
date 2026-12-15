@@ -26,6 +26,10 @@ public final class ReflectiveAdapters1201 {
         try {
             if (owner == ModConfig.class && "setConfigData".equals(name) && params.length == 1 && params[0] == CommentedConfig.class)
                 return ReflectiveAdapters1201.class.getMethod("setConfigData", ModConfig.class, CommentedConfig.class);
+            // Forge's private ModConfig.fireEvent(IConfigEvent) (Configured fires a config's loading/reloading event through it)
+            if (owner == ModConfig.class && "fireEvent".equals(name) && params.length == 1
+                    && params[0] == legacyconnector.v1_20_1.net.minecraftforge.fml.config.IConfigEvent.class)
+                return ReflectiveAdapters1201.class.getMethod("fireEvent", ModConfig.class, Object.class);
             if (owner == legacyconnector.v1_20_1.net.minecraftforge.fml.config.ConfigFileTypeHandler.class && "setupConfigFile".equals(name) && params.length == 3
                     && params[0] == ModConfig.class && params[1] == Path.class && params[2] == ConfigFormat.class)
                 return ReflectiveAdapters1201.class.getMethod("setupConfigFile", legacyconnector.v1_20_1.net.minecraftforge.fml.config.ConfigFileTypeHandler.class,
@@ -40,6 +44,15 @@ public final class ReflectiveAdapters1201 {
             throw new IllegalStateException(e);
         }
         return null;
+    }
+
+    /**
+     * {@code ModConfig.fireEvent(event)} (Forge 1.20.1, private): the config's loading, reloading or unloading event goes to the listeners of the mod that
+     * owns the config, as {@code ModContainer.dispatchConfigEvent} does. Forge's {@code IConfigEvent} is unwrapped to the NeoForge event it stands for.
+     */
+    public static void fireEvent(ModConfig config, Object event) {
+        if (config == null) return;
+        net.neoforged.fml.ModList.get().getModContainerById(config.getModId()).ifPresent(c -> FacadeCompat.dispatchConfigEvent(c, event));
     }
 
     /** Made on first use: a holder tries to bind when it is built, which reads the registries (this class also serves the early config lookups). */
