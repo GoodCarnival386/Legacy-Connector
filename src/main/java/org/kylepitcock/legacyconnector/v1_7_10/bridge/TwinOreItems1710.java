@@ -73,6 +73,7 @@ public final class TwinOreItems1710 {
         if (!(block.mcc$modern instanceof LegacyBlockAdapter base) || base.deepVariant() == null) return;
         if (!(Item.getItemFromBlock(block) instanceof ItemBlock item)) return;
         ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(base.block());
+        if (BlockBridge.nonStoneHost(block)) return; // a generator puts this ore into netherrack, end stone, sand...: no deepslate form
         boolean named = BlockBridge.isOre(block, blockId.getPath());
         List<Integer> metas = new ArrayList<>(item.mcc$variants.keySet());
         metas.sort(java.util.Comparator.reverseOrder()); // metadata 0 last: it becomes the variant block's own item
@@ -94,6 +95,12 @@ public final class TwinOreItems1710 {
             if (names.keySet().stream().anyMatch(n -> n.startsWith("oreNether") || n.startsWith("oreEnd"))) continue;
             List<String> texts = new ArrayList<>(names.keySet());
             texts.add(id.getPath());
+            try {
+                String unlocalized = item.getUnlocalizedName(stack);
+                if (unlocalized != null) texts.add(unlocalized);
+            } catch (RuntimeException | LinkageError e) {
+                // the registry name and the ore names tell
+            }
             if (OreHost.of(texts, null) != null) continue;
             int blockMeta = item.getMetadata(meta) & 15;
             var twin = new TwinOreItem1710(base, base.deepVariant(), item, meta, org.kylepitcock.legacyconnector.core.host.HostProperties.item());

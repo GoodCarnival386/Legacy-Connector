@@ -110,7 +110,7 @@ public final class LegacyEnchantments {
         json.add("supported_items", items);
         LegacyEnchantment.Rarity rarity = e.getRarity();
         json.addProperty("weight", rarity.getWeight());
-        int max = Math.max(1, e.getMaxLevel());
+        int max = maxLevel(e.getMaxLevel());
         json.addProperty("max_level", max);
         json.add("min_cost", cost(e.getMinCost(1), max > 1 ? e.getMinCost(2) - e.getMinCost(1) : 0));
         json.add("max_cost", cost(e.getMaxCost(1), max > 1 ? e.getMaxCost(2) - e.getMaxCost(1) : 0));
@@ -128,6 +128,14 @@ public final class LegacyEnchantments {
         if (!exclusive.isEmpty()) json.add("exclusive_set", exclusive);
         json.add("effects", new JsonObject());
         return json;
+    }
+
+    /**
+     * The data file's {@code max_level}: 1.21.1 refuses a value outside 1 to 255 and drops the whole registry load with it (1.20.1 took any int; some mods
+     * answer {@code Short.MAX_VALUE} for "no limit"). Item enchantment levels are capped at 255 in 1.21.1 anyway.
+     */
+    static int maxLevel(int legacy) {
+        return Math.min(255, Math.max(1, legacy));
     }
 
     private static JsonObject cost(int base, int perLevel) {
@@ -171,6 +179,25 @@ public final class LegacyEnchantments {
         } catch (RuntimeException e) {
             return null;
         }
+    }
+
+    /**
+     * A vanilla enchantment value as the legacy type (a legacy coremod hook called from vanilla code: the loader's vanilla-typed overload of the hook
+     * converts with this). The registry of the running reload or server gives its holder; before one exists the value stands alone.
+     */
+    public static LegacyEnchantment legacyOf(net.minecraft.world.item.enchantment.Enchantment enchantment) {
+        if (enchantment == null) return null;
+        net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> holder = MigrateContext.registries()
+                .registry(net.minecraft.core.registries.Registries.ENCHANTMENT).map(r -> r.wrapAsHolder(enchantment))
+                .orElseGet(() -> net.minecraft.core.Holder.direct(enchantment));
+        return legacy(holder);
+    }
+
+    /** The vanilla value of a legacy enchantment (the way back for a hook's result), or null when it has none. */
+    public static net.minecraft.world.item.enchantment.Enchantment vanillaOf(LegacyEnchantment enchantment) {
+        if (enchantment == null) return null;
+        net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> holder = HolderCompat.holder(enchantment);
+        return holder == null ? null : holder.value();
     }
 
     /** A vanilla entry as the legacy type. */

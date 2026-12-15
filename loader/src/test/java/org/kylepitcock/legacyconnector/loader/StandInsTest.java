@@ -23,6 +23,18 @@ class StandInsTest {
     }
 
     @Test
+    void aCommentMayFollowTheTableHeader() {
+        String toml = """
+                [[mods]] #mandatory
+                modId="placebo"
+                [[dependencies.placebo]] # required
+                    modId="minecraft"
+                """;
+        assertEquals(List.of("placebo"), StandIns.declaredModIds(toml));
+        assertEquals(List.of("minecraft"), StandIns.dependencyIds(toml));
+    }
+
+    @Test
     void dependencyTablesNameTheModsCalledFor() {
         String toml = """
                 [[mods]]

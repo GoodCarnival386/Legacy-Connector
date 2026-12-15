@@ -118,7 +118,7 @@ public final class SoftLink1201Runtime {
 
     private static String message(String mod, String symbol) {
         return "Legacy Connector: mod '" + mod + "' uses " + symbol.replace('/', '.')
-                + ", which does not exist in Minecraft 1.21.1 / NeoForge (the mod was built for 1.20.1); the feature that needs it is unavailable";
+                + ", in a form that Minecraft 1.21.1 / NeoForge does not have (the class or the member signature the mod was built against in 1.20.1 is missing; the class itself may still exist); the feature that needs it is unavailable";
     }
 
     private static SoftLinkException unresolvedSite(String site) {

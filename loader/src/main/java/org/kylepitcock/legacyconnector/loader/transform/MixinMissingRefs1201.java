@@ -60,6 +60,14 @@ final class MixinMissingRefs1201 {
             cache.add(n);
             return true;
         };
+        // every target proven missing (a 1.19.2 fix mod's mixin into internals the native library no longer has: Mixin only warns about the target, but
+        // another mixin naming this one makes it look the target up while remapping descriptors, and ClassMetadataNotFoundException fails the class it
+        // was applying to): out of the config, a plain class from here on
+        List<String> targets = Mixin1201.targetsOf(node);
+        if (!targets.isEmpty() && targets.stream().allMatch(miss)) {
+            drop(node, st, "its target " + targets.get(0).replace('/', '.') + " does not exist at run time");
+            return 0;
+        }
         String witness = null;
         if (node.superName != null && miss.test(node.superName)) witness = node.superName;
         if (witness == null && node.interfaces != null) for (String i : node.interfaces) if (miss.test(i)) witness = i;

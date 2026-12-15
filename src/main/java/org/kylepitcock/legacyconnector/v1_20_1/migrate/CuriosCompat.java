@@ -83,7 +83,52 @@ public final class CuriosCompat {
     }
 
     public static LazyOptional<ICuriosItemHandler> getCuriosInventory(LivingEntity entity) {
-        return LazyOptional.ofNullable(CuriosApi.getCuriosInventory(entity).orElse(null));
+        ICuriosItemHandler handler = CuriosApi.getCuriosInventory(entity).orElse(null);
+        // 1.20.1 Curios gave every player an inventory and mods call resolve().get() on it (Blood Magic's HUD every frame); 1.21.1 Curios answers none
+        // while the entity has no slots yet (a client player before the slots arrive): a player gets an inventory with no slots, as an empty 1.20.1 one
+        if (handler == null && entity instanceof net.minecraft.world.entity.player.Player) handler = emptyInventory(entity);
+        return LazyOptional.ofNullable(handler);
+    }
+
+    /** A Curios inventory without slots: every query answers nothing (empty maps, lists, options; no-op writes), {@code getWearer} the entity. */
+    static ICuriosItemHandler emptyInventory(LivingEntity wearer) {
+        return (ICuriosItemHandler) java.lang.reflect.Proxy.newProxyInstance(ICuriosItemHandler.class.getClassLoader(), new Class<?>[] {ICuriosItemHandler.class},
+                (proxy, method, args) -> {
+                    switch (method.getName()) {
+                        case "getWearer": return wearer;
+                        case "equals": return proxy == args[0];
+                        case "hashCode": return System.identityHashCode(proxy);
+                        case "toString": return "empty Curios inventory of " + wearer;
+                        default: return emptyValue(method.getReturnType());
+                    }
+                });
+    }
+
+    private static Object emptyValue(Class<?> t) {
+        if (t == void.class) return null;
+        if (t == boolean.class) return false;
+        if (t == int.class) return 0;
+        if (t == long.class) return 0L;
+        if (t == float.class) return 0f;
+        if (t == double.class) return 0d;
+        if (t == short.class) return (short) 0;
+        if (t == byte.class) return (byte) 0;
+        if (t == char.class) return (char) 0;
+        if (t == java.util.Optional.class) return java.util.Optional.empty();
+        if (t == Map.class) return Map.of();
+        if (Multimap.class.isAssignableFrom(t)) return com.google.common.collect.ImmutableMultimap.of();
+        if (t == List.class || t == Collection.class || t == Iterable.class) return List.of();
+        if (t == Set.class) return Set.of();
+        if (t.isAssignableFrom(net.neoforged.neoforge.items.ItemStackHandler.class)) return new net.neoforged.neoforge.items.ItemStackHandler(0);
+        if (t == ItemStack.class) return ItemStack.EMPTY;
+        if (!t.isInterface() && !java.lang.reflect.Modifier.isAbstract(t.getModifiers())) {
+            try {
+                return t.getConstructor().newInstance(); // ListTag, CompoundTag
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                return null;
+            }
+        }
+        return null;
     }
 
     public static LazyOptional<ICurio> getCurio(ItemStack stack) {

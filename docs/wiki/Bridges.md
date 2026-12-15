@@ -176,6 +176,24 @@ version's copy. For every version the layer decides, in this order:
    `render(..., DeltaTracker)`, Balm `registerCreativeModeTab` argument order, Puzzles Lib `ModConstructor.construct`, Xaero `getDimensionKey`, Moonlight and
    Rhino package moves); false positives were the absent-copy notes of 4 mods (their own or an add-on's classes in the author's namespace) and the code-only verdict
    of two mixin libraries whose configs are named `*.mixin.json` (Konkrete, FerriteCore), both fixed.
+   **Nested copies.** The same happens to a library a 1.20.1 mod carries in its own jar-in-jar (`META-INF/jarjar/`) when a native build of all its mod ids is
+   installed (top level or nested in a native mod): FML keeps one copy per mod id, the native one, so the nested 1.20.1 copy is normally dropped. When the
+   enclosing mod references classes of its copy that the native build no longer has (`LibraryApiCheck1201` against the copy's classes, never a mod name list),
+   the copy is kept and hosted side by side instead (`transform/NestedCopies1201`): its packages move under the relocation prefix, its mod id becomes
+   `<id>_l1201` (its `jarjar/metadata.json` artifact gets the same suffix) and the enclosing mod's references link to it. Report:
+   `Nested x.jar runs side by side as [...]: the installed native build lacks classes this mod uses (e.g. ...)`. Example: a 1.20.1 mod that bundles Infiniverse
+   1.0 next to a native mod that bundles Infiniverse 2.0 (which dropped `UnregisterDimensionEvent`).
+   **Only libraries run as a second copy.** A 1.20.1 jar that is not a library of the table (`libraries.tsv`) and whose native 1.21.1 build is installed
+   is left out for that build: a mod hosted twice would put the same blocks, items and recipe types into the game twice. Its dependents link against the
+   native build, and members that build lacks are reported as soft links. Report: `left out: the pack has this mod twice, ... Remove one of the two copies
+   from the mods folder`, naming the content the copy has (`LibraryState1201.content`: registry use such as `DeferredRegister`, or files under `data/` or `assets/` other
+   than `assets/<ns>/lang/`). `experimental.sideBySideLibraries.include` keeps a jar as a unit.
+   **Add-ons are wired to the native build.** A 1.20.1 add-on of such a mod (or of any native library) names classes of the 1.20.1 API. A class the native
+   build moved to another package of the same library, found by its simple name once under the same first three package segments, is relinked there
+   (`NativeClasses1201.moved`; several candidates: no guess). A class the native build does not have becomes a soft-link stand-in like a missing
+   Minecraft class (an interface the add-on's class implements is dropped from it, uses throw only when executed), and methods of native library
+   classes are judged against the native jar. Report: `Native library API: N class(es) moved (relinked), M class(es) and K method(s) missing
+   (stand-ins)`; executed stand-ins are counted in `legacyconnector-degraded.txt`. Members of a library class are judged by method only (fields stay unknown).
 2. **Side by side** (`experimental.sideBySideLibraries`, default on): when the native API cannot be bridged (rows marked `sideBySide` in `libraries.tsv`,
    no table library carries the marker since 2026-12-13: Citadel did, but has mixins and entity data and is bridged to the native build now) or another legacy version holds the same mod id (CodeChickenLib for 1.7.10 and 1.12.2), the legacy copy runs as an isolated unit next to
    the other one. Report: `side-by-side: citadel loads as citadel_l1201 next to its other copy ..., packages [...] relocated under ...`.
@@ -185,8 +203,14 @@ An isolated unit has: a distinct FML mod id `<id>_l<version>` (mods.toml `modId`
 the dependents' dependency entries and `ModList.isLoaded("<id>")` calls); its Java packages relocated under `legacyconnector_relocated/sbs_<version>/` in the library
 and in every mod of the same legacy version (class references, descriptors, annotation and string constants such as `Class.forName` and mixin targets, `META-INF/services`
 files and their contents, access transformers, mixin config `package`/`plugin`); renamed mixin configs (`x_l1201.mixins.json`); and a unique translated jar name,
-so module names never clash. Registry namespaces and `assets`/`data` stay the library's own (`citadel:` ids resolve for the dependents); a library that registers the
-same ids as its native build would clash at registration, which is the open limit of the policy. One exception: when two legacy versions of one mod are
+so module names never clash. Registry namespaces and `assets`/`data` stay the library's own (`citadel:` ids resolve for the dependents). When the native build of
+the same mod is installed (a 1.20.1 copy next to its 1.21.1 build, kept for the translated add-ons that link against the 1.20.1 classes), the copy defers to it:
+its mods.toml orders it after the native build; its deferred registers register only the entries an add-on put into them through the library's API and only
+under ids the native build lacks (its own entries are the native build's); objects it built and never registered are dropped before the registry freeze; its
+duplicate trigger, default-attribute and config registrations are skipped or renamed (`<name>_l1201.toml`); its `data/<id>/` and `assets/<id>/` files and its
+mixins are left out (they would shadow or patch over the native build's); its saved data is kept under `<name>_l1201`; and its game-bus listeners (added in
+code, or `@EventBusSubscriber` classes, whose annotation is removed at translation) are not registered (its game logic would run a second time against the
+native build's objects). Its mod-bus work still runs. Copies of libraries without a native build keep all of that. One exception: when two legacy versions of one mod are
 both hosted in full and the isolated older copy is of the 1.7.10 family (1.2.5 to 1.7.10), that copy registers its content under its unit id
 (Tinkers' Construct 1.7.10 next to 1.12.2: `tconstruct_l1710:...`, the 1.12.2 copy keeps `tconstruct:...`). Both copies registered the same names
 before, and the second registration of each was dropped. Those versions have no asset files named after registry ids, so nothing else moves; legacy
@@ -223,6 +247,26 @@ translated in place) meet through that modern object. One copy of a mod serves t
   methods with the other version's types, so the parent's calls reach its overrides, and its `super(...)` call converts its arguments.
   Calls whose descriptors hold no game types link unchanged. Each family registers its kinds of game object in `CrossVersion1710`,
   `CrossVersion1122` or `CrossVersionB173`.
+- **Native 1.21.1 mods calling a hosted legacy library.** A native mod written for a library's 1.21.1 release finds the hosted 1.12.2 or
+  1.7.10 jar's classes under the same names (legacy jars keep their package names), but every member that takes or returns a game
+  object names the old version's class (`worksWith(World, BlockPos, EnumFacing)` where the 1.21.1 release has `worksWith(Level, BlockPos,
+  Direction)`). While mods are discovered, `transform/NativeCrossCalls` lists the classes of native jars whose constant pool names a class
+  only a hosted legacy jar holds (cached per jar in `.legacyconnector/cache/native-cross-calls.txt`); a Java coremod of the loader
+  (`NativeCrossCallsCoreMod`) hands those classes, as they load, to the same rewrite as above with the modern game types as the caller's
+  own: calls become `invokedynamic` linked by `CrossCalls`, and overrides of the hosted classes get bridges in the hosted shape. The
+  modern types that convert are the ones both families register (stack, item, block, world, entity, player, NBT compound, fluid stack,
+  block entity, position, vector, box, direction, resource location, effect, hit result; block state and hand on 1.12.2 only). Not
+  covered: a library whose member names changed between the releases (the call fails at its first use, naming the member), subclasses of
+  a rewritten native class, and values typed `Object` or as a collection. Jar-in-Jar jars of native mods are scanned too, two levels
+  deep (a mod shipped as a thin jar around its real one). Some classes of a hosted jar are never matched: those in a package a native
+  jar defines itself (its own copy of the API answers), those outside the package roots of the hosted jar's own mods (a bundled copy of
+  another project's API, such as a ComputerCraft API inside a 1.12.2 jar: the native mod means that project's own release), and those
+  the game's class path already holds. A native mod registers with a library in its common setup, which on the hosted mod comes after
+  its postInit (legacy phases run in the last registry event): an API that closes registration at postInit (a driver registry) would
+  refuse it. So a hosted mod whose classes native mods call runs its postInit and loadComplete later, in `InterModEnqueueEvent`'s work
+  queue, after every mod's common setup (`core/LegacyLifecycle`; the loader names those mods in `legacyconnector.nativeCalled`). What
+  such a mod registers in postInit then comes after the registries are frozen; it is left out and counted as `late_registration`.
+  Switch: `legacyconnector.nativeCrossCalls=false`.
 - **Loading screen.** The check below reads every legacy class once, so on a first launch, or after the mod set changes, the early
   loading window shows a bar, "Checking legacy mods across versions (n/total): file". Later launches use the cache and show no bar.
 - **Which other-version mods count as loaded.** For each version, `transform/CrossVersionFit` checks every member its jars call on another
@@ -617,6 +661,16 @@ Mods without an NEI plugin whose machine recipes are plain lists get small handl
 classes, read by reflection, inert without the mod): BuildCraft 1.4.7-1.6.4 Assembly Table and Refinery, Railcraft 1.4.7 Rock
 Crusher and Rolling Machine, Forestry 1.4.7-1.5.2 Carpenter, Squeezer, Centrifuge, Fermenter, Still, Bottler, Moistener and
 Thermionic Fabricator.
+
+Vanilla recipes while mods load: 1.7.10's `CraftingManager.getRecipeList()` held the vanilla recipes from the start and mods derive from
+them in their load phases (Thermal Expansion's sawmill tries a crafting grid on every `logWood` stack for its planks). Before a server's
+recipe manager exists the list serves the vanilla pack's shaped and shapeless recipes, read from the game's own data pack with tag
+ingredients expanded from the pack's tag files (`core/ModernCrafting`, `VanillaRecipes1710`); smelting is seeded the same way
+(`core/ModernSmelting`). Once a server runs the recipe manager answers (modern mods' and data packs' recipes too).
+
+Fluid gauges in legacy GUIs: JEI looks up uses and recipes of what is under the mouse. For a legacy container screen the layer answers with
+the fluid of a CoFH GUI gauge (`compat/cofh/CofhGuiTanks`, read by reflection) and with the stack an NEI object handler names for the spot
+(`compat/jei/LegacyGuiIngredients`); slots stay JEI's own.
 
 Crafting stations: a legacy block whose tile entity looks recipes up in the crafting manager (`CraftingManager.findMatchingRecipe`,
 or `getRecipeList()` plus `IRecipe.matches`, in the tile class, its superclasses or nested classes) is a catalyst of JEI's crafting

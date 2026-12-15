@@ -297,10 +297,9 @@ public class FontRenderer implements IResourceManagerReloadListener {
     /** Right-to-left text in visual order (Arabic shaping, bidi reordering), as 1.7.10 did for bidi languages. */
     protected String bidiReorder(String text) {
         try {
-            com.ibm.icu.text.Bidi bidi = new com.ibm.icu.text.Bidi(new com.ibm.icu.text.ArabicShaping(8).shape(text), 127);
-            bidi.setReorderingMode(0);
-            return bidi.writeReordered(2);
-        } catch (com.ibm.icu.text.ArabicShapingException | RuntimeException | LinkageError e) {
+            // ICU lives in its own class: no ICU type in this class's code (absent on a dedicated server, see BidiText)
+            return org.kylepitcock.legacyconnector.core.client.BidiText.reorder(text);
+        } catch (LinkageError e) {
             return text;
         }
     }

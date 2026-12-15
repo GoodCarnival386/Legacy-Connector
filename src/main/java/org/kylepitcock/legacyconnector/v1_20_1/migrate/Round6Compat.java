@@ -450,4 +450,41 @@ public final class Round6Compat {
     public static com.mojang.authlib.GameProfile newGameProfile(java.util.UUID id, String name) {
         return new com.mojang.authlib.GameProfile(id != null ? id : new java.util.UUID(0L, 0L), name != null ? name : "");
     }
+    /**
+     * {@code ((ArmorItemAccessor) armor).getDefaultModifiers()}: 1.20.1 kept the armour's modifiers as a multimap field; 1.21.1 computes them as a component
+     * ({@link net.minecraft.world.item.ArmorItem#getDefaultAttributeModifiers()}). A copy as the 1.20.1 multimap.
+     */
+    public static com.google.common.collect.Multimap<net.minecraft.world.entity.ai.attributes.Attribute, net.minecraft.world.entity.ai.attributes.AttributeModifier> armorDefaultModifiers(
+            Object armor) {
+        com.google.common.collect.Multimap<net.minecraft.world.entity.ai.attributes.Attribute, net.minecraft.world.entity.ai.attributes.AttributeModifier> out =
+                com.google.common.collect.LinkedHashMultimap.create();
+        for (var e : ((net.minecraft.world.item.ArmorItem) armor).getDefaultAttributeModifiers().modifiers()) out.put(e.attribute().value(), e.modifier());
+        return out;
+    }
+
+    /**
+     * {@code ((ArmorItemAccessor) armor).setDefaultModifiers(map)}, or a write to the widened field: the armour's modifiers become those of the map, for the
+     * armour's own slot. 1.21.1 reads them from a supplier field of the armour item, which is replaced (by reflection: the field is private and final).
+     * The component is built on first use: a mod sets the map in its item's constructor, before its own attributes are registered, and an attribute
+     * wrapped then would be a direct holder that no entity's attribute map matches.
+     */
+    public static void setArmorDefaultModifiers(Object armor,
+            com.google.common.collect.Multimap<net.minecraft.world.entity.ai.attributes.Attribute, net.minecraft.world.entity.ai.attributes.AttributeModifier> map) {
+        net.minecraft.world.item.ArmorItem item = (net.minecraft.world.item.ArmorItem) armor;
+        net.minecraft.world.entity.EquipmentSlotGroup group = net.minecraft.world.entity.EquipmentSlotGroup.bySlot(item.getEquipmentSlot());
+        java.util.List<java.util.Map.Entry<net.minecraft.world.entity.ai.attributes.Attribute, net.minecraft.world.entity.ai.attributes.AttributeModifier>> entries =
+                java.util.List.copyOf(map.entries());
+        java.util.function.Supplier<net.minecraft.world.item.component.ItemAttributeModifiers> modifiers = com.google.common.base.Suppliers.memoize(() -> {
+            net.minecraft.world.item.component.ItemAttributeModifiers.Builder builder = net.minecraft.world.item.component.ItemAttributeModifiers.builder();
+            for (var e : entries) builder.add(net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.wrapAsHolder(e.getKey()), e.getValue(), group);
+            return builder.build();
+        });
+        try {
+            java.lang.reflect.Field field = net.minecraft.world.item.ArmorItem.class.getDeclaredField("defaultModifiers");
+            field.setAccessible(true);
+            field.set(item, modifiers);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Armor").warn("Could not set the default modifiers of {}: {}", item, e.toString());
+        }
+    }
 }

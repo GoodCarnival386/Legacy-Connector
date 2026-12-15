@@ -1,0 +1,206 @@
+# 1.16.5 -> 1.17.1 (forward stage A1). Same columns as forward/1.20.1/mc-calls.tsv; owners and descriptors in the names after every class rename of the chain
+# (1.21.1 host names); helpers live in org/kylepitcock/legacyconnector/v1_16_5/migrate (full internal names here).
+# owner TAB name TAB descriptor TAB helper class TAB helper method [TAB helper descriptor]
+
+# block entities (1.17): the type factory takes (BlockPos, BlockState); constructors gained them too (BlockEntity1165Pass); load(BlockState, tag) lost the state
+net/minecraft/world/level/block/entity/BlockEntityType$Builder	of	(Ljava/util/function/Supplier;[Lnet/minecraft/world/level/block/Block;)Lnet/minecraft/world/level/block/entity/BlockEntityType$Builder;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockEntity1165	builder	-
+net/minecraft/world/level/block/entity/BlockEntityType	create	()Lnet/minecraft/world/level/block/entity/BlockEntity;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockEntity1165	create	(Lnet/minecraft/world/level/block/entity/BlockEntityType;)Lnet/minecraft/world/level/block/entity/BlockEntity;
+net/minecraft/world/level/block/entity/BlockEntity	setLevelAndPosition	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockEntity1165	setLevelAndPosition	-
+net/minecraft/world/level/block/entity/BlockEntity	load	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/nbt/CompoundTag;)V@special	=args:loadAdditional	1,org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockEntity1165.provider@this	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)V
+net/minecraft/world/level/block/entity/BlockEntity	load	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/nbt/CompoundTag;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockEntity1165	load	-
+
+# fixed-function OpenGL (1.17 moved to core shaders): color, model-view matrix and bound texture become shader state; the rest is gone
+net/minecraft/client/renderer/texture/TextureManager	bind	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	bind	-
+com/mojang/blaze3d/systems/RenderSystem	color4f	(FFFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	color4f	-
+com/mojang/blaze3d/systems/RenderSystem	color3f	(FFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	color3f	-
+com/mojang/blaze3d/systems/RenderSystem	pushMatrix	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	pushMatrix	-
+com/mojang/blaze3d/systems/RenderSystem	popMatrix	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	popMatrix	-
+com/mojang/blaze3d/systems/RenderSystem	translatef	(FFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	translatef	-
+com/mojang/blaze3d/systems/RenderSystem	translated	(DDD)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	translated	-
+com/mojang/blaze3d/systems/RenderSystem	scalef	(FFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	scalef	-
+com/mojang/blaze3d/systems/RenderSystem	scaled	(DDD)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	scaled	-
+com/mojang/blaze3d/systems/RenderSystem	rotatef	(FFFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	rotatef	-
+com/mojang/blaze3d/systems/RenderSystem	multMatrix	(Lorg/joml/Matrix4f;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	multMatrix	-
+com/mojang/blaze3d/systems/RenderSystem	loadIdentity	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	loadIdentity	-
+com/mojang/blaze3d/systems/RenderSystem	matrixMode	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	matrixMode	-
+com/mojang/blaze3d/systems/RenderSystem	disableFog	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	noFog	-
+com/mojang/blaze3d/systems/RenderSystem	enableAlphaTest	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/systems/RenderSystem	disableAlphaTest	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/systems/RenderSystem	defaultAlphaFunc	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/systems/RenderSystem	enableLighting	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/systems/RenderSystem	disableLighting	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/systems/RenderSystem	enableRescaleNormal	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/systems/RenderSystem	disableRescaleNormal	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/systems/RenderSystem	enableColorMaterial	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/systems/RenderSystem	disableColorMaterial	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/systems/RenderSystem	enableFog	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/systems/RenderSystem	clearCurrentColor	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/systems/RenderSystem	clearTexGen	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/systems/RenderSystem	enableNormalize	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/systems/RenderSystem	disableNormalize	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/systems/RenderSystem	shadeModel	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/systems/RenderSystem	alphaFunc	(IF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/systems/RenderSystem	normal3f	(FFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/systems/RenderSystem	glMultiTexCoord2f	(IFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	_color4f	(FFFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	color4f	-
+com/mojang/blaze3d/platform/GlStateManager	_color3f	(FFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	color3f	-
+com/mojang/blaze3d/platform/GlStateManager	_pushMatrix	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	pushMatrix	-
+com/mojang/blaze3d/platform/GlStateManager	_popMatrix	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	popMatrix	-
+com/mojang/blaze3d/platform/GlStateManager	_translatef	(FFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	translatef	-
+com/mojang/blaze3d/platform/GlStateManager	_translated	(DDD)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	translated	-
+com/mojang/blaze3d/platform/GlStateManager	_scalef	(FFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	scalef	-
+com/mojang/blaze3d/platform/GlStateManager	_scaled	(DDD)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	scaled	-
+com/mojang/blaze3d/platform/GlStateManager	_rotatef	(FFFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	rotatef	-
+com/mojang/blaze3d/platform/GlStateManager	_multMatrix	(Lorg/joml/Matrix4f;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	multMatrix	-
+com/mojang/blaze3d/platform/GlStateManager	_loadIdentity	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	loadIdentity	-
+com/mojang/blaze3d/platform/GlStateManager	_matrixMode	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	matrixMode	-
+com/mojang/blaze3d/platform/GlStateManager	_disableFog	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	noFog	-
+com/mojang/blaze3d/platform/GlStateManager	_enableAlphaTest	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	_disableAlphaTest	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	_defaultAlphaFunc	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	_enableLighting	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	_disableLighting	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	_enableRescaleNormal	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	_disableRescaleNormal	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	_enableColorMaterial	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	_disableColorMaterial	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	_enableFog	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	_clearCurrentColor	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	_clearTexGen	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	_enableNormalize	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	_disableNormalize	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	_shadeModel	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	_alphaFunc	(IF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	_normal3f	(FFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/GlStateManager	_glMultiTexCoord2f	(IFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/Lighting	turnOff	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+com/mojang/blaze3d/platform/Lighting	turnBackOn	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	turnBackOn	-
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	begin	(ILcom/mojang/blaze3d/vertex/VertexFormat;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	begin	-
+
+# harvest tools and levels (Forge 37 removed ToolType for mining tags): Harvest1165 records them, writes the tags and the items' Tool component;
+# a super call answers Forge 36's default (base*), any other call reaches a legacy class's own override first
+net/minecraft/world/level/block/state/BlockBehaviour$Properties	harvestTool	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ToolType1165;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Harvest1165	harvestTool
+net/minecraft/world/level/block/state/BlockBehaviour$Properties	harvestLevel	(I)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Harvest1165	harvestLevel
+net/minecraft/world/level/block/state/BlockBehaviour$Properties	getHarvestTool	()Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ToolType1165;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Harvest1165	getHarvestTool
+net/minecraft/world/level/block/state/BlockBehaviour$Properties	getHarvestLevel	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Harvest1165	getHarvestLevel
+net/minecraft/world/level/block/Block	getHarvestTool	(Lnet/minecraft/world/level/block/state/BlockState;)Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ToolType1165;@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Harvest1165	baseHarvestTool
+net/minecraft/world/level/block/Block	getHarvestTool	(Lnet/minecraft/world/level/block/state/BlockState;)Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ToolType1165;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Harvest1165	getHarvestTool
+net/minecraft/world/level/block/Block	getHarvestLevel	(Lnet/minecraft/world/level/block/state/BlockState;)I@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Harvest1165	baseHarvestLevel
+net/minecraft/world/level/block/Block	getHarvestLevel	(Lnet/minecraft/world/level/block/state/BlockState;)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Harvest1165	getHarvestLevel
+net/minecraft/world/level/block/Block	isToolEffective	(Lnet/minecraft/world/level/block/state/BlockState;Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ToolType1165;)Z@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Harvest1165	baseIsToolEffective
+net/minecraft/world/level/block/Block	isToolEffective	(Lnet/minecraft/world/level/block/state/BlockState;Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ToolType1165;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Harvest1165	isToolEffective
+net/minecraft/world/level/block/state/BlockState	getHarvestTool	()Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ToolType1165;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Harvest1165	getHarvestTool
+net/minecraft/world/level/block/state/BlockState	getHarvestLevel	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Harvest1165	getHarvestLevel
+net/minecraft/world/level/block/state/BlockState	isToolEffective	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ToolType1165;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Harvest1165	isToolEffective
+net/minecraft/world/item/Item$Properties	addToolType	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ToolType1165;I)Lnet/minecraft/world/item/Item$Properties;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Harvest1165	addToolType
+net/minecraft/world/item/Item	getToolTypes	(Lnet/minecraft/world/item/ItemStack;)Ljava/util/Set;@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Harvest1165	baseToolTypes
+net/minecraft/world/item/Item	getToolTypes	(Lnet/minecraft/world/item/ItemStack;)Ljava/util/Set;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Harvest1165	getToolTypes
+net/minecraft/world/item/Item	getHarvestLevel	(Lnet/minecraft/world/item/ItemStack;Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ToolType1165;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/block/state/BlockState;)I@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Harvest1165	baseHarvestLevel
+net/minecraft/world/item/Item	getHarvestLevel	(Lnet/minecraft/world/item/ItemStack;Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ToolType1165;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/block/state/BlockState;)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Harvest1165	getHarvestLevel
+net/minecraft/world/item/ItemStack	getToolTypes	()Ljava/util/Set;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Harvest1165	getToolTypes
+net/minecraft/world/item/ItemStack	getHarvestLevel	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ToolType1165;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/block/state/BlockState;)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Harvest1165	getHarvestLevel
+
+# small 1.17 changes: Mth.sqrt(double) gone, the carried stack moved to the menu, isAir lost its world, Slot.onTake returns nothing,
+# hasTileEntity is hasBlockEntity, Entity.remove() is discard() (a legacy override of remove() is no longer called by the game: 1.17 removes with a reason)
+net/minecraft/util/Mth	sqrt	(D)F	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	sqrt
+net/minecraft/world/entity/player/Inventory	getCarried	()Lnet/minecraft/world/item/ItemStack;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	getCarried
+net/minecraft/world/entity/player/Inventory	setCarried	(Lnet/minecraft/world/item/ItemStack;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	setCarried
+net/minecraft/world/level/block/state/BlockState	isAir	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	isAir
+net/minecraft/world/level/block/Block	isAir	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	isAir
+net/minecraft/world/inventory/Slot	onTake	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	onTake
+net/minecraft/world/level/block/state/BlockState	hasTileEntity	()Z	=	hasBlockEntity	()Z
+net/minecraft/world/level/block/Block	hasTileEntity	(Lnet/minecraft/world/level/block/state/BlockState;)Z@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	baseHasTileEntity
+net/minecraft/world/level/block/Block	hasTileEntity	(Lnet/minecraft/world/level/block/state/BlockState;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	hasTileEntity
+net/minecraft/world/entity/Entity	remove	()V	=	discard	()V
+net/minecraft/world/entity/Entity	remove	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	remove
+net/minecraft/world/entity/Entity	$get$removed	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	isRemoved
+net/minecraft/world/entity/Entity	$set$removed	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	setRemoved
+
+# item rendering: 1.17 added the random seed (and 1.19.4 the level) to renderStatic and getModel
+net/minecraft/client/renderer/entity/ItemRenderer	renderStatic	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;IILcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	renderStatic
+net/minecraft/client/renderer/entity/ItemRenderer	renderStatic	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;ZLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/world/level/Level;II)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	renderStatic
+net/minecraft/client/renderer/entity/ItemRenderer	getModel	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/client/resources/model/BakedModel;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	getModel
+
+# item renderers given with the properties (Forge 36 setISTER; NeoForge takes them in RegisterClientExtensionsEvent), and their 1.17 constructor
+net/minecraft/world/item/Item$Properties	setISTER	(Ljava/util/function/Supplier;)Lnet/minecraft/world/item/Item$Properties;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Isters1165	setISTER
+net/minecraft/world/item/Item	getItemStackTileEntityRenderer	()Lnet/minecraft/client/renderer/BlockEntityWithoutLevelRenderer;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Client1165	getItemStackTileEntityRenderer
+net/minecraft/client/renderer/BlockEntityWithoutLevelRenderer	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165.itemRendererDispatcher@,org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165.itemRendererModels@	(Lnet/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher;Lnet/minecraft/client/model/geom/EntityModelSet;)V
+
+# WorldSavedData: built with its name and filled by its own load(CompoundTag); 1.17 builds it without a name from a loader function (Saved1165)
+net/minecraft/world/level/saveddata/SavedData	<init>	(Ljava/lang/String;)V	=args	;org/kylepitcock/legacyconnector/v1_16_5/migrate/Saved1165.named@0	()V
+net/minecraft/world/level/storage/DimensionDataStorage	computeIfAbsent	(Ljava/util/function/Supplier;Ljava/lang/String;)Lnet/minecraft/world/level/saveddata/SavedData;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Saved1165	computeIfAbsent
+net/minecraft/world/level/storage/DimensionDataStorage	get	(Ljava/util/function/Supplier;Ljava/lang/String;)Lnet/minecraft/world/level/saveddata/SavedData;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Saved1165	get
+net/minecraft/world/level/storage/DimensionDataStorage	set	(Lnet/minecraft/world/level/saveddata/SavedData;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Saved1165	set
+
+# super.onTake / super.clicked in a mod's override: the call stays (a static helper cannot make a super call) and the old return value is pushed after it
+net/minecraft/world/inventory/Slot	onTake	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;@special	=ret:1	-	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;)V
+# AbstractContainerMenu.clicked returned the stack of the clicked slot as it was before the click; 1.17's is void
+net/minecraft/world/inventory/AbstractContainerMenu	clicked	(IILnet/minecraft/world/inventory/ClickType;Lnet/minecraft/world/entity/player/Player;)Lnet/minecraft/world/item/ItemStack;@special	=ret:org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.emptyStack	-	(IILnet/minecraft/world/inventory/ClickType;Lnet/minecraft/world/entity/player/Player;)V
+net/minecraft/world/inventory/AbstractContainerMenu	clicked	(IILnet/minecraft/world/inventory/ClickType;Lnet/minecraft/world/entity/player/Player;)Lnet/minecraft/world/item/ItemStack;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	clicked
+
+# render types a 1.16 mod builds: a shader chosen by format, the GL draw mode as VertexFormat.Mode, the removed shards ignored (RenderTypes1165)
+net/minecraft/client/renderer/RenderType$CompositeState$CompositeStateBuilder	setAlphaState	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/AlphaStateShard1165;)Lnet/minecraft/client/renderer/RenderType$CompositeState$CompositeStateBuilder;	org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderTypes1165	ignore	(Lnet/minecraft/client/renderer/RenderType$CompositeState$CompositeStateBuilder;Ljava/lang/Object;)Lnet/minecraft/client/renderer/RenderType$CompositeState$CompositeStateBuilder;
+net/minecraft/client/renderer/RenderType$CompositeState$CompositeStateBuilder	setShadeModelState	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ShadeModelStateShard1165;)Lnet/minecraft/client/renderer/RenderType$CompositeState$CompositeStateBuilder;	org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderTypes1165	ignore	(Lnet/minecraft/client/renderer/RenderType$CompositeState$CompositeStateBuilder;Ljava/lang/Object;)Lnet/minecraft/client/renderer/RenderType$CompositeState$CompositeStateBuilder;
+net/minecraft/client/renderer/RenderType$CompositeState$CompositeStateBuilder	setDiffuseLightingState	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/DiffuseLightingStateShard1165;)Lnet/minecraft/client/renderer/RenderType$CompositeState$CompositeStateBuilder;	org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderTypes1165	ignore	(Lnet/minecraft/client/renderer/RenderType$CompositeState$CompositeStateBuilder;Ljava/lang/Object;)Lnet/minecraft/client/renderer/RenderType$CompositeState$CompositeStateBuilder;
+net/minecraft/client/renderer/RenderType$CompositeState$CompositeStateBuilder	setFogState	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/FogStateShard1165;)Lnet/minecraft/client/renderer/RenderType$CompositeState$CompositeStateBuilder;	org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderTypes1165	ignore	(Lnet/minecraft/client/renderer/RenderType$CompositeState$CompositeStateBuilder;Ljava/lang/Object;)Lnet/minecraft/client/renderer/RenderType$CompositeState$CompositeStateBuilder;
+net/minecraft/client/renderer/RenderType$CompositeState$CompositeStateBuilder	createCompositeState	(Z)Lnet/minecraft/client/renderer/RenderType$CompositeState;	org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderTypes1165	composite
+net/minecraft/client/renderer/RenderType$CompositeState$CompositeStateBuilder	createCompositeState	(Lnet/minecraft/client/renderer/RenderType$OutlineProperty;)Lnet/minecraft/client/renderer/RenderType$CompositeState;	org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderTypes1165	composite
+net/minecraft/client/renderer/RenderType	create	(Ljava/lang/String;Lcom/mojang/blaze3d/vertex/VertexFormat;IILnet/minecraft/client/renderer/RenderType$CompositeState;)Lnet/minecraft/client/renderer/RenderType$CompositeRenderType;	org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderTypes1165	create	(Ljava/lang/String;Lcom/mojang/blaze3d/vertex/VertexFormat;IILnet/minecraft/client/renderer/RenderType$CompositeState;)Lnet/minecraft/client/renderer/RenderType;
+net/minecraft/client/renderer/RenderType	create	(Ljava/lang/String;Lcom/mojang/blaze3d/vertex/VertexFormat;IIZZLnet/minecraft/client/renderer/RenderType$CompositeState;)Lnet/minecraft/client/renderer/RenderType$CompositeRenderType;	org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderTypes1165	create	(Ljava/lang/String;Lcom/mojang/blaze3d/vertex/VertexFormat;IIZZLnet/minecraft/client/renderer/RenderType$CompositeState;)Lnet/minecraft/client/renderer/RenderType;
+net/minecraft/client/renderer/RenderType	<init>	(Ljava/lang/String;Lcom/mojang/blaze3d/vertex/VertexFormat;IIZZLjava/lang/Runnable;Ljava/lang/Runnable;)V	=args	0,1,org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderTypes1165.modeOf@2+1,3,4,5,6,7	(Ljava/lang/String;Lcom/mojang/blaze3d/vertex/VertexFormat;Lcom/mojang/blaze3d/vertex/VertexFormat$Mode;IZZLjava/lang/Runnable;Ljava/lang/Runnable;)V
+net/minecraft/client/renderer/RenderType	mode	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/RenderTypes1165	glMode
+# 1.17: placeItemBackInInventory no longer takes the level
+net/minecraft/world/entity/player/Inventory	placeItemBackInInventory	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;)V	=args	1	(Lnet/minecraft/world/item/ItemStack;)V
+
+# model parts built in code (1.16 ModelRenderer): a ModelPart with a mutable cube list and child map, the builder state beside it (Parts1165)
+net/minecraft/client/model/geom/ModelPart	<init>	(Lnet/minecraft/client/model/Model;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165	create
+net/minecraft/client/model/geom/ModelPart	<init>	(Lnet/minecraft/client/model/Model;II)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165	create
+net/minecraft/client/model/geom/ModelPart	<init>	(IIII)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165	create
+net/minecraft/client/model/geom/ModelPart	setTexSize	(II)Lnet/minecraft/client/model/geom/ModelPart;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165	setTexSize
+net/minecraft/client/model/geom/ModelPart	texOffs	(II)Lnet/minecraft/client/model/geom/ModelPart;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165	texOffs
+net/minecraft/client/model/geom/ModelPart	addBox	(FFFFFF)Lnet/minecraft/client/model/geom/ModelPart;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165	addBox
+net/minecraft/client/model/geom/ModelPart	addBox	(FFFFFFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165	addBox
+net/minecraft/client/model/geom/ModelPart	addBox	(FFFFFFZ)Lnet/minecraft/client/model/geom/ModelPart;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165	addBox
+net/minecraft/client/model/geom/ModelPart	addBox	(FFFFFFFZ)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165	addBox
+net/minecraft/client/model/geom/ModelPart	addBox	(FFFFFFFFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165	addBox
+net/minecraft/client/model/geom/ModelPart	addBox	(Ljava/lang/String;FFFIIIFII)Lnet/minecraft/client/model/geom/ModelPart;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165	addBox
+net/minecraft/client/model/geom/ModelPart	addChild	(Lnet/minecraft/client/model/geom/ModelPart;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165	addChild
+net/minecraft/client/model/geom/ModelPart	$get$mirror	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165	getMirror
+net/minecraft/client/model/geom/ModelPart	$set$mirror	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165	setMirror
+net/minecraft/client/model/Model	$get$texWidth	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165	texWidth
+net/minecraft/client/model/Model	$set$texWidth	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165	setTexWidth
+net/minecraft/client/model/Model	$get$texHeight	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165	texHeight
+net/minecraft/client/model/Model	$set$texHeight	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Parts1165	setTexHeight
+
+# batch 4 (2026-12-14): the next 1.17 API breaks of the ATM 6 survey
+net/minecraft/world/entity/Entity	isOnGround	()Z	=	onGround	()Z
+net/minecraft/world/entity/LivingEntity	isOnGround	()Z	=	onGround	()Z
+net/minecraft/world/entity/player/Player	isOnGround	()Z	=	onGround	()Z
+net/minecraft/world/phys/shapes/CollisionContext	getEntity	()Lnet/minecraft/world/entity/Entity;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	collisionEntity
+net/minecraft/world/item/DyeColor	getColorValue	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	dyeColorValue
+net/minecraft/core/RegistryAccess	createRegistry	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/core/WritableRegistry;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	writableRegistry
+net/minecraft/server/level/ChunkMap	getPlayers	(Lnet/minecraft/world/level/ChunkPos;Z)Ljava/util/stream/Stream;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	players
+net/minecraft/world/entity/LivingEntity	knockback	(FDD)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	knockback
+net/minecraft/core/BlockPos	distSqr	(DDDZ)D	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	distSqr	(Lnet/minecraft/core/Vec3i;DDDZ)D
+net/minecraft/core/Vec3i	distSqr	(DDDZ)D	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	distSqr	(Lnet/minecraft/core/Vec3i;DDDZ)D
+net/minecraft/core/particles/DustParticleOptions	<init>	(FFFF)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.vec3f@0+1+2,3	(Lorg/joml/Vector3f;F)V
+net/minecraft/network/protocol/game/ClientboundContainerSetSlotPacket	<init>	(IILnet/minecraft/world/item/ItemStack;)V	=args	0,org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.unknownStateId@,1,2	(IIILnet/minecraft/world/item/ItemStack;)V
+net/minecraft/world/level/block/Block	getPickBlock	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/phys/HitResult;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;)Lnet/minecraft/world/item/ItemStack;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	getPickBlock	(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/phys/HitResult;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;)Lnet/minecraft/world/item/ItemStack;
+net/minecraft/world/level/block/Block	getPickBlock	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/phys/HitResult;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;)Lnet/minecraft/world/item/ItemStack;@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	getPickBlockDefault	(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/phys/HitResult;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;)Lnet/minecraft/world/item/ItemStack;
+net/minecraft/world/level/block/Block	removedByPlayer	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;ZLnet/minecraft/world/level/material/FluidState;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	removedByPlayer	(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;ZLnet/minecraft/world/level/material/FluidState;)Z
+net/minecraft/world/level/block/Block	removedByPlayer	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;ZLnet/minecraft/world/level/material/FluidState;)Z@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	removedByPlayerDefault	(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;ZLnet/minecraft/world/level/material/FluidState;)Z
+net/minecraft/world/level/block/state/BlockState	getLightValue	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)I	=	getLightEmission
+net/minecraft/client/Minecraft	getItemInHandRenderer	()Lnet/minecraft/client/renderer/ItemInHandRenderer;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	itemInHandRenderer
+net/minecraft/world/item/Item	showDurabilityBar	(Lnet/minecraft/world/item/ItemStack;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	showDurabilityBar	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/ItemStack;)Z
+net/minecraft/world/item/Item	showDurabilityBar	(Lnet/minecraft/world/item/ItemStack;)Z@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	showDurabilityBarDefault	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/ItemStack;)Z
+net/minecraft/world/item/Item	getDurabilityForDisplay	(Lnet/minecraft/world/item/ItemStack;)D	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	getDurabilityForDisplay	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/ItemStack;)D
+net/minecraft/world/item/Item	getDurabilityForDisplay	(Lnet/minecraft/world/item/ItemStack;)D@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	getDurabilityForDisplayDefault	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/ItemStack;)D
+net/minecraft/world/item/Item	getRGBDurabilityForDisplay	(Lnet/minecraft/world/item/ItemStack;)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	getRGBDurabilityForDisplay	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/ItemStack;)I
+net/minecraft/world/item/Item	getRGBDurabilityForDisplay	(Lnet/minecraft/world/item/ItemStack;)I@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	getRGBDurabilityForDisplayDefault	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/ItemStack;)I
+# batch 4b: the menu slot list is a NonNullList; MutableBlockPos setters answer the position (1.17); fall damage gained its source (1.19.4)
+net/minecraft/world/inventory/AbstractContainerMenu	$get$slots	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	slots	(Lnet/minecraft/world/inventory/AbstractContainerMenu;)Ljava/util/List;
+net/minecraft/core/BlockPos$MutableBlockPos	setX	(I)V	=ret	-	(I)Lnet/minecraft/core/BlockPos$MutableBlockPos;
+net/minecraft/core/BlockPos$MutableBlockPos	setY	(I)V	=ret	-	(I)Lnet/minecraft/core/BlockPos$MutableBlockPos;
+net/minecraft/core/BlockPos$MutableBlockPos	setZ	(I)V	=ret	-	(I)Lnet/minecraft/core/BlockPos$MutableBlockPos;
+net/minecraft/world/entity/Entity	causeFallDamage	(FF)Z	=args	0,1,org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.fallSource@this:java/lang/Object	(FFLnet/minecraft/world/damagesource/DamageSource;)Z
+net/minecraft/world/entity/Entity	causeFallDamage	(FF)Z@special	=args	0,1,org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.fallSource@this:java/lang/Object	(FFLnet/minecraft/world/damagesource/DamageSource;)Z

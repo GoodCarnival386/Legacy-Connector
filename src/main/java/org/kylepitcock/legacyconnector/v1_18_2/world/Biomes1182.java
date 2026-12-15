@@ -1,0 +1,125 @@
+package org.kylepitcock.legacyconnector.v1_18_2.world;
+
+import com.mojang.logging.LogUtils;
+import com.mojang.serialization.MapCodec;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Supplier;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.world.level.biome.Biome;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.world.BiomeModifier;
+import net.neoforged.neoforge.common.world.ModifiableBiomeInfo;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import net.neoforged.neoforge.registries.RegisterEvent;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import org.kylepitcock.legacyconnector.core.pack.GeneratedPack;
+import org.slf4j.Logger;
+
+/**
+ * Forge 1.18.2's biome hooks on NeoForge 1.21.1: {@code BiomeLoadingEvent} is posted from a biome modifier of the layer (a native extension point,
+ * so the pack's other biome modifiers and generators are untouched), and biome categories and dictionary types are read from biome tags.
+ */
+public final class Biomes1182 {
+    private static final Logger LOG = LogUtils.getLogger();
+    private static final ResourceLocation TYPE = ResourceLocation.fromNamespaceAndPath("legacyconnector", "biome_loading_1182");
+    private static final Set<String> WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    private Biomes1182() {}
+
+    /** The layer's biome modifier: posts the 1.18.2 event for each biome in the add phase. */
+    public record Modifier() implements BiomeModifier {
+        public static final MapCodec<Modifier> CODEC = MapCodec.unit(Modifier::new);
+
+        @Override
+        public void modify(Holder<Biome> biome, Phase phase, ModifiableBiomeInfo.BiomeInfo.Builder builder) {
+            if (phase != Phase.ADD) return;
+            Optional<ResourceKey<Biome>> key = biome.unwrapKey();
+            if (key.isEmpty()) return;
+            try {
+                NeoForge.EVENT_BUS.post(new BiomeLoading1182(key.get().location(), BiomeCategory1182.of(biome), builder));
+            } catch (RuntimeException | LinkageError e) {
+                LOG.warn("1.18.2 BiomeLoadingEvent for {} failed: {}", key.get().location(), e.toString());
+            }
+        }
+
+        @Override
+        public MapCodec<? extends BiomeModifier> codec() {
+            return CODEC;
+        }
+    }
+
+    /** Registers the modifier's codec and puts one instance of it into the generated data pack. */
+    public static void install(net.neoforged.bus.api.IEventBus layerBus) {
+        layerBus.addListener((RegisterEvent e) -> {
+            if (e.getRegistryKey().equals(NeoForgeRegistries.Keys.BIOME_MODIFIER_SERIALIZERS)) {
+                e.register(NeoForgeRegistries.Keys.BIOME_MODIFIER_SERIALIZERS, TYPE, () -> Modifier.CODEC);
+            }
+        });
+        GeneratedPack.addContributor((PackType type, Map<String, Supplier<byte[]>> out) -> {
+            if (type != PackType.SERVER_DATA) return;
+            byte[] json = ("{\"type\":\"" + TYPE + "\"}").getBytes(StandardCharsets.UTF_8);
+            out.put("data/legacyconnector/neoforge/biome_modifier/biome_loading_1182.json", () -> json);
+        });
+    }
+
+    private static RegistryAccess access() {
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        return server == null ? null : server.registryAccess();
+    }
+
+    /** The registered holder of a biome, so its tags can be read (an unregistered biome: a direct holder without tags). */
+    static Holder<Biome> holder(Biome biome) {
+        RegistryAccess access = access();
+        if (access == null) access = clientAccess();
+        if (access == null) return Holder.direct(biome);
+        Registry<Biome> biomes = access.registryOrThrow(Registries.BIOME);
+        return biomes.wrapAsHolder(biome);
+    }
+
+    /** The holder of a biome key, or null when no world is loaded. */
+    static Holder<Biome> holder(ResourceKey<Biome> key) {
+        RegistryAccess access = access();
+        if (access == null) access = clientAccess();
+        if (access == null) return null;
+        return access.registryOrThrow(Registries.BIOME).getHolder(key).orElse(null);
+    }
+
+    /** Every registered biome key (empty when no world is loaded). */
+    static Set<ResourceKey<Biome>> keys() {
+        RegistryAccess access = access();
+        if (access == null) access = clientAccess();
+        if (access == null) return Set.of();
+        return access.registryOrThrow(Registries.BIOME).registryKeySet();
+    }
+
+    private static RegistryAccess clientAccess() {
+        if (!net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return null;
+        return ClientAccess.get();
+    }
+
+    private static final class ClientAccess {
+        static RegistryAccess get() {
+            var level = net.minecraft.client.Minecraft.getInstance().level;
+            return level == null ? null : level.registryAccess();
+        }
+    }
+
+    /** {@code Biome.BiomeBuilder.biomeCategory(category)}: a biome has no category any more; its tags say what it is. */
+    public static Biome.BiomeBuilder biomeCategory(Biome.BiomeBuilder builder, BiomeCategory1182 category) {
+        return builder;
+    }
+
+    static void unsupported(String what) {
+        if (WARNED.add(what)) LOG.warn("1.18.2: {} has no NeoForge counterpart and is ignored", what);
+    }
+}

@@ -28,6 +28,22 @@ class DataConverter1201Test {
     }
 
     @Test
+    void advancementCriteriaModifiersNameTheReplaceFlag() {
+        JsonElement out = one("data/m/modifiers/advancements/husbandry/breed.json", """
+                {"modifiers":[{"type":"criteria","config":{"criteria":{"m:bred":{"trigger":"m:bred"}},
+                 "indexed_requirements":[{"index":0,"replace":false,"requirements":["m:bred"]}]}},
+                 {"type":"criteria","config":{"criteria":{"m:x":{"trigger":"m:x"}},"requirements":[["m:x"]],"should_replace_requirements":true}},
+                 {"type":"parent","config":"minecraft:story/root"}],
+                 "priority":"normal","selector":"minecraft:husbandry/breed_an_animal"}
+                """, "data/m/modifiers/advancements/husbandry/breed.json");
+        var mods = out.getAsJsonObject().getAsJsonArray("modifiers");
+        assertEquals(false, mods.get(0).getAsJsonObject().getAsJsonObject("config").get("should_replace_requirements").getAsBoolean());
+        assertEquals(true, mods.get(1).getAsJsonObject().getAsJsonObject("config").get("should_replace_requirements").getAsBoolean());
+        assertEquals("minecraft:story/root", mods.get(2).getAsJsonObject().get("config").getAsString());
+        assertEquals(1, mods.get(0).getAsJsonObject().getAsJsonObject("config").getAsJsonArray("indexed_requirements").size());
+    }
+
+    @Test
     void recipesNestedInAModRecipeAreConverted() {
         JsonElement out = one("data/m/recipes/n.json", """
                 {"type":"m:gog_alternation","base":{"type":"minecraft:crafting_shapeless","ingredients":[{"item":"minecraft:stick"}],"result":{"item":"m:a"}},
@@ -138,6 +154,19 @@ class DataConverter1201Test {
                         {"icon":"minecraft:potion{\\\"Potion\\\":\\\"m:drink\\\"}",
                          "pages":[{"type":"patchouli:spotlight","item":"minecraft:splash_potion{Potion:'m:drink'}",
                                    "text":"Example: minecraft:potion{Potion:'m:drink'}"}]}""", path));
+    }
+
+    @Test
+    void patchouliPotionStackListsConvertEachStack() {
+        String path = "assets/m/patchouli_books/guide/en_us/entries/potions.json";
+        same("""
+                {"pages":[{"type":"patchouli:spotlight",
+                           "item":"minecraft:potion[minecraft:potion_contents={potion:\\"m:a\\"}],minecraft:apple,minecraft:potion[minecraft:potion_contents={potion:\\"m:b\\"}]",
+                           "text":"Brew it, minecraft:potion{Potion:'m:a'}"}]}""",
+                one(path, """
+                        {"pages":[{"type":"patchouli:spotlight",
+                                   "item":"minecraft:potion{Potion:\\"m:a\\"},minecraft:apple,minecraft:potion{Potion:\\"m:b\\"}",
+                                   "text":"Brew it, minecraft:potion{Potion:'m:a'}"}]}""", path));
     }
 
     @Test
@@ -813,5 +842,44 @@ class DataConverter1201Test {
         same("{\"replace\":false,\"values\":[{\"id\":\"m:door\",\"required\":false},{\"id\":\"#m:more\",\"required\":false}]}", out);
         // a mod's own tag keeps plain entries
         same("{\"replace\":false,\"values\":[\"m:door\"]}", one("data/m/tags/blocks/mine.json", "{\"replace\":false,\"values\":[\"m:door\"]}", "data/m/tags/block/mine.json"));
+    }
+    /**
+     * A c: tag that included the Forge tag of the same name, next to that Forge tag: after the rename both are c:claws, merged, and the entry naming the tag
+     * itself goes (1.21.1's tag sorter recurses without end on it). The other entries stay.
+     */
+    @Test
+    void tagThatNamesItselfAfterTheRenameLosesThatEntry() {
+        Map<String, byte[]> in = new LinkedHashMap<>();
+        in.put("data/c/tags/items/claws.json", "{\"replace\":false,\"values\":[\"#forge:claws\",{\"id\":\"#c:claws\",\"required\":false},\"m:claw\"]}".getBytes(StandardCharsets.UTF_8));
+        in.put("data/forge/tags/items/claws.json", "{\"values\":[\"m:big_claw\"]}".getBytes(StandardCharsets.UTF_8));
+        in.put("data/m/tags/worldgen/biome/hot.json", "{\"values\":[\"#m:hot\",\"minecraft:desert\"]}".getBytes(StandardCharsets.UTF_8));
+
+        Map<String, byte[]> out = DataConverter1201.convertAll(in, new DataConverter1201.Stats());
+
+        JsonArray claws = JsonParser.parseString(new String(out.get("data/c/tags/item/claws.json"), StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("values");
+        String text = claws.toString();
+        assertTrue(!text.contains("#c:claws") && !text.contains("#forge:claws"), text);
+        assertTrue(text.contains("m:claw") && text.contains("m:big_claw"), text);
+        String hot = new String(out.get("data/m/tags/worldgen/biome/hot.json"), StandardCharsets.UTF_8);
+        assertTrue(!hot.contains("#m:hot") && hot.contains("minecraft:desert"), hot);
+    }
+
+    @Test
+    void aPackInsideTheJarLosesTheColourNames1201Ignored() {
+        String mcmeta = "{\"pack\":{\"pack_format\":15,\"description\":[{\"text\":\"Tweaks\",\"color\":\"grey\"},"
+                + "{\"text\":\" ok\",\"color\":\"gold\",\"extra\":[{\"text\":\"!\",\"color\":\"#12AB34\"}]}]}}";
+        java.util.Map<String, byte[]> in = new java.util.LinkedHashMap<>();
+        in.put("resourcepacks/tweaks/pack.mcmeta", mcmeta.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        java.util.Map<String, byte[]> out = DataConverter1201.convertAll(in, new DataConverter1201.Stats());
+        com.google.gson.JsonObject pack = com.google.gson.JsonParser.parseString(new String(out.get("resourcepacks/tweaks/pack.mcmeta"),
+                java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonObject("pack");
+        com.google.gson.JsonArray description = pack.getAsJsonArray("description");
+        org.junit.jupiter.api.Assertions.assertFalse(description.get(0).getAsJsonObject().has("color"), "an unknown colour name goes");
+        org.junit.jupiter.api.Assertions.assertEquals("gold", description.get(1).getAsJsonObject().get("color").getAsString());
+        org.junit.jupiter.api.Assertions.assertEquals("#12AB34",
+                description.get(1).getAsJsonObject().getAsJsonArray("extra").get(0).getAsJsonObject().get("color").getAsString());
+
+        byte[] clean = "{\"pack\":{\"pack_format\":15,\"description\":\"plain\"}}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        org.junit.jupiter.api.Assertions.assertSame(clean, DataConverter1201.packDescription(clean), "an unchanged pack keeps its bytes");
     }
 }
