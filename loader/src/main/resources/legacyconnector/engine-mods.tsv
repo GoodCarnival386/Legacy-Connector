@@ -72,6 +72,8 @@ phosphorcrashfix	1.12.2	Phosphor Crash Fix	built into Minecraft 1.21.1	crash fix
 sparkunforged	1.12.2	Spark Unforged|spark	Spark	1.12.2 profiler; use Spark
 patcher	1.12.2	Patcher	ModernFix + Sodium	1.12.2 performance and bug-fix patches; not applicable to 1.21.1
 embeddium	1.20.1	Embeddium	Embeddium / Sodium	Sodium port for Forge 1.20.1; install the native 1.21.1 renderer
+sodiumoptionsapi	1.20.1	Sodium Options API	Sodium (its options screen API)	Embeddium add-on (options pages of the Embeddium video screen); needs Embeddium, which the layer does not host
+sodiumdynamiclights	1.20.1	Sodium Dynamic Lights	Sodium Dynamic Lights / LambDynamicLights	Embeddium add-on (dynamic lights through Embeddium); needs Embeddium, which the layer does not host; install the native 1.21.1 build
 rubidium	1.20.1	Rubidium	Sodium / Embeddium	Sodium port for Forge 1.20.1; install the native 1.21.1 renderer
 rubidium_extra	1.20.1	Rubidium Extra|Embeddium Extra	Sodium Extra	Sodium add-on for Forge 1.20.1; use the native 1.21.1 version
 embeddiumplus	1.20.1	Embeddium Plus|Embeddium++	Sodium Extra	Sodium add-on for Forge 1.20.1; use the native 1.21.1 version
