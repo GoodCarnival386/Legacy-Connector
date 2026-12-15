@@ -170,6 +170,7 @@ public final class SoftLink1201 implements Opcodes {
         if (owner == null) return Res.UNKNOWN;
         if (owner.equals("java/lang/Object")) return method && OBJECT_METHODS.contains(key) ? Res.FOUND : Res.MISSING;
         if (!seen.add(owner)) return Res.MISSING;
+        if (owner.startsWith("java/") || owner.startsWith("javax/")) return resolveJdk(owner, key, method);
         ClassNode n = mod.get(owner);
         if (n != null) {
             if (method) {
@@ -202,15 +203,49 @@ public final class SoftLink1201 implements Opcodes {
         if (info.methods().contains(key)) return Res.FOUND;
         Res result = Res.MISSING;
         for (String s : info.supers()) {
-            if (s.startsWith("java/") && !s.equals("java/lang/Object")) {
-                result = Res.UNKNOWN;
-                continue;
-            }
+            // a JDK supertype (Comparable, Iterable...) is judged by the JDK's own class (resolveJdk)
             Res r = resolve(s, key, true, seen);
             if (r == Res.FOUND) return Res.FOUND;
             if (r == Res.UNKNOWN) result = Res.UNKNOWN;
         }
         return result;
+    }
+
+    /**
+     * A member of a JDK class (a supertype of a mod or native library class: {@code Comparable}, {@code Iterable}): the JDK of this launch answers, through
+     * the platform class loader, the class and every supertype included. UNKNOWN only when the class cannot be read there.
+     */
+    private static Res resolveJdk(String owner, String key, boolean method) {
+        Class<?> c;
+        try {
+            c = Class.forName(owner.replace('/', '.'), false, ClassLoader.getPlatformClassLoader());
+        } catch (ClassNotFoundException | LinkageError e) {
+            return Res.UNKNOWN;
+        }
+        Deque<Class<?>> todo = new ArrayDeque<>(List.of(c));
+        Set<Class<?>> seen = new HashSet<>();
+        while (!todo.isEmpty()) {
+            Class<?> k = todo.poll();
+            if (!seen.add(k)) continue;
+            try {
+                if (method) {
+                    for (java.lang.reflect.Method m : k.getDeclaredMethods()) {
+                        if (java.lang.reflect.Modifier.isPrivate(m.getModifiers())) continue;
+                        if ((m.getName() + Type.getMethodDescriptor(m)).equals(key)) return Res.FOUND;
+                    }
+                } else {
+                    for (java.lang.reflect.Field f : k.getDeclaredFields()) {
+                        if (java.lang.reflect.Modifier.isPrivate(f.getModifiers())) continue;
+                        if ((f.getName() + ":" + Type.getDescriptor(f.getType())).equals(key)) return Res.FOUND;
+                    }
+                }
+            } catch (LinkageError | SecurityException e) {
+                return Res.UNKNOWN;
+            }
+            if (k.getSuperclass() != null) todo.add(k.getSuperclass());
+            todo.addAll(List.of(k.getInterfaces()));
+        }
+        return method && OBJECT_METHODS.contains(key) ? Res.FOUND : Res.MISSING;
     }
 
     /** A field of a class of an installed native library, declared there or by a supertype; UNKNOWN when the native index has no fields for it. */
@@ -220,10 +255,7 @@ public final class SoftLink1201 implements Opcodes {
         if (info.fields().contains(key)) return Res.FOUND;
         Res result = Res.MISSING;
         for (String s : info.supers()) {
-            if (s.startsWith("java/") && !s.equals("java/lang/Object")) {
-                result = Res.UNKNOWN;
-                continue;
-            }
+            // a JDK supertype (Comparable, Iterable...) is judged by the JDK's own class (resolveJdk)
             Res r = resolve(s, key, false, seen);
             if (r == Res.FOUND) return Res.FOUND;
             if (r == Res.UNKNOWN) result = Res.UNKNOWN;
