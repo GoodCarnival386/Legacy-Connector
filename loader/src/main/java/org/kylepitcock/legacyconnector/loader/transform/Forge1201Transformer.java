@@ -912,7 +912,7 @@ public final class Forge1201Transformer {
             nestedClasses.keySet().removeAll(classes.keySet()); // a class the jar has itself (a shaded copy) is the jar's
             peers = new LayeredPeers(nestedClasses, peers);
         }
-        Mc1201Hierarchy hierarchy = new Mc1201Hierarchy().peers(peers);
+        Mc1201Hierarchy hierarchy = new Mc1201Hierarchy().peers(peers).shim(shim);
         java.util.Set<String> serializable = SerialUids.serializable(classes);
         int palladiumLegacyCheckboxClassesDropped = 0;
         for (var e : classes.entrySet()) {

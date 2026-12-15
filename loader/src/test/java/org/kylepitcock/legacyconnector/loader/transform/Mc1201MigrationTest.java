@@ -971,6 +971,37 @@ class Mc1201MigrationTest implements Opcodes {
         verify(itf);
     }
 
+    /**
+     * ATM8 run 91: CyclopsCore's item extends Forge's ItemFluidContainer (the layer's facade) and reads 1.19.2's {@code this.category}. The hierarchy walks
+     * through the facade (shim index) to Item, so the read goes to the $get$category row instead of the plain field access.
+     */
+    @Test
+    void fieldReadOfAModItemAboveAShimFacadeUsesTheMinecraftRow() {
+        String facade = "legacyconnector/v1_20_1/net/minecraftforge/fluids/capability/ItemFluidContainer";
+        String tab = "Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;";
+        ClassNode item = cls("test/FluidItem", facade);
+        MethodNode m = method(item, ACC_PUBLIC, "tab", "()" + tab);
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        m.instructions.add(new FieldInsnNode(GETFIELD, item.name, "category", tab));
+        m.instructions.add(new InsnNode(ARETURN));
+        m.maxStack = 1;
+        m.maxLocals = 1;
+        var shim = new org.kylepitcock.legacyconnector.loader.shim.ShimIndex(java.util.Map.of(facade,
+                new org.kylepitcock.legacyconnector.loader.shim.ClassInfo(facade, "net/minecraft/world/item/Item", List.of(), ACC_PUBLIC)));
+        Mc1201Hierarchy h = hierarchy(item).shim(shim);
+        org.junit.jupiter.api.Assumptions.assumeTrue(h.minecraftAncestors("net/minecraft/world/item/Item").size() > 2, "mc-hierarchy.tsv.gz not on the test classpath");
+
+        Mc1201Migration.apply(item, h, Mc1201Tables.forSource("1.19.2"));
+
+        boolean field = false, helper = false;
+        for (var in : m.instructions) {
+            if (in instanceof FieldInsnNode f && f.name.equals("category")) field = true;
+            if (in instanceof MethodInsnNode c && c.getOpcode() == INVOKESTATIC && c.name.equals("getItemCategory")) helper = true;
+        }
+        assertFalse(field, "no plain read of the field is left");
+        assertTrue(helper, "the read goes to the row's helper");
+    }
+
     /** LibX's AllLootEntry: compose(children[]) of 1.20.1 is bridged from 1.21.1's abstract compose(List). */
     @Test
     void aCompositeLootEntryComposesFromTheListOf1211() {
