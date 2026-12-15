@@ -1,8 +1,6 @@
 package org.kylepitcock.legacyconnector.loader;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Enumeration;
 import java.util.Properties;
@@ -106,52 +104,23 @@ public final class Mc1165Jars {
      */
     static String mojangApi(ZipFile zip) throws IOException {
         for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
-            String refs = classRefs(zip, en.nextElement());
+            String refs = ClassRefs.of(zip, en.nextElement());
             if (refs == null) continue;
             for (String p : MOJANG_PACKAGES) if (refs.contains(p)) return p;
         }
         return null;
     }
 
-    /**
-     * The class names and member descriptors a class file references (constant pool class entries and name-and-type descriptors), joined, or null
-     * for a non-class entry. A class file ASM cannot read counts as referencing nothing.
-     */
-    static String classRefs(ZipFile zip, ZipEntry e) throws IOException {
-        if (e.isDirectory() || !e.getName().endsWith(".class") || e.getName().startsWith("META-INF/")) return null;
-        byte[] bytes;
-        try (InputStream in = zip.getInputStream(e)) {
-            bytes = in.readAllBytes();
-        }
-        StringBuilder out = new StringBuilder();
-        try {
-            org.objectweb.asm.ClassReader cr = new org.objectweb.asm.ClassReader(bytes);
-            char[] buf = new char[cr.getMaxStringLength()];
-            for (int i = 1; i < cr.getItemCount(); i++) {
-                int offset = cr.getItem(i);
-                if (offset <= 0) continue;
-                int tag = bytes[offset - 1];
-                if (tag == 7) out.append(cr.readUTF8(offset, buf)).append('\n');                 // CONSTANT_Class
-                else if (tag == 12) out.append(cr.readUTF8(offset + 2, buf)).append('\n');       // CONSTANT_NameAndType: the descriptor
-            }
-        } catch (RuntimeException unreadable) {
-            return "";
-        }
-        return out.toString();
-    }
-
     /** Report text naming the first 1.16-only MCP class the jar's classes use, or null (also when a class references a Mojang-named package; see {@link #mojangApi}). */
     static String classEvidence(ZipFile zip) throws IOException {
         String found = null;
         for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
-            ZipEntry e = en.nextElement();
-            String refs = classRefs(zip, e);
+            String refs = ClassRefs.of(zip, en.nextElement());
             if (refs == null) continue;
             for (String p : MOJANG_PACKAGES) if (refs.contains(p)) return null;
-            String bytes = classBytes(zip, e);
             if (found == null) {
                 for (String marker : MCP_116) {
-                    if (bytes.contains(marker)) {
+                    if (refs.contains(marker)) {
                         found = marker;
                         break;
                     }
@@ -159,13 +128,6 @@ public final class Mc1165Jars {
             }
         }
         return found != null ? "classes use " + found.replace('/', '.') + " (Minecraft 1.16 MCP names)" : null;
-    }
-
-    private static String classBytes(ZipFile zip, ZipEntry e) throws IOException {
-        if (e.isDirectory() || !e.getName().endsWith(".class") || e.getName().startsWith("META-INF/")) return null;
-        try (InputStream in = zip.getInputStream(e)) {
-            return new String(in.readAllBytes(), StandardCharsets.ISO_8859_1);
-        }
     }
 
     private static boolean inFolder(Path path) {

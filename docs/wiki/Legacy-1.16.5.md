@@ -76,8 +76,12 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   and the like, which 1.17 replaced with baked roots) are not adapted.
 - Not done yet (the survey's next items): world generation (decorators, `Feature.configured`, `BiomeLoadingEvent` additions), the 1.18 items that belong to
   stage A2 (`BlockEntity.save`, `ClientboundBlockEntityDataPacket`, `RenderWorldLastEvent`, `Item.getTags`).
-- The Forge 36 to 37 class moves are hand rows. `tools/dev/forge_class_moves.py` generates the full list from the Forge 36.2.x and 37.1.x userdev
-  jars (Forge's Maven), which this work has not downloaded.
+- Forge 36 to 37 class moves: `gen` rows of `forge-classes.tsv`/`forge-members.tsv`, from `tools/dev/forge_class_moves.py` over two
+  `tools/compat/forge_api_index.py` indexes (Forge 36.2.39 universal with `--rename forward/1.16.5/mc-classes.tsv`; Forge 37.1.1 universal, fmlcore
+  and javafmllanguage; the jars come from Forge's Maven at development time and are never committed). Forge 37's interim packages (`fmllegacy`,
+  `fmlclient`, `fmlserverevents`) are renamed again by stage A2's table. Of the generated member rows only one-to-one pairings are kept: 1.16 SRG
+  ids (`func_`/`field_`, already Mojang names after A1) and many-to-one guesses (removed `ElementType` constants paired with `LAYER`) are dropped.
+  109 Forge 36 classes have no Forge 37 counterpart (the script's "gone" list); the ones mods use are hand rows or stand-ins.
 
 ## Link numbers (ATM 6, 350 jars with code)
 
@@ -93,6 +97,7 @@ survey indexes FML when the FML loader jar is among the targets (it used to coun
 | First adapters (config, tool types, Forge class moves, block entities, GL) with A2's tags and tick lists merged | 30 | 10 | **40** (11.4%) |
 | Second batch (renderers, capabilities, extension points, ISTER, small API breaks; FML now indexed) | 21 | 6 | **27 (7.7%)** |
 | Third batch (render types, saved data, menus, FML class moves, recognition by class references) | 42 | 13 | **55 (15.7%)** |
+| Model parts, generated Forge 36 -> 37 class table, stage A2 merged (block entity save and update packet, Forge 37 -> 38 moves, decorators, structures) | 45 | 16 | **61 of 349 (17.5%)** |
 
 ## Testing
 

@@ -1,8 +1,6 @@
 package org.kylepitcock.legacyconnector.loader;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Enumeration;
 import java.util.Properties;
@@ -109,12 +107,12 @@ public final class Mc1171Jars {
             "net/minecraftforge/client/ConfigGuiHandler", "net/minecraftforge/event/server/ServerStartingEvent", "net/minecraft/util/RandomSource",
             "net/minecraft/core/registries/BuiltInRegistries"};
 
-    /** The first 1.18+ marker of the jar's classes, or null. */
+    /** The first 1.18+ marker the jar's classes reference ({@link ClassRefs}: not in strings, where mixins name targets), or null. */
     static String newerApi(ZipFile zip) throws IOException {
         for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
-            String bytes = classBytes(zip, en.nextElement());
-            if (bytes == null) continue;
-            for (String marker : ADDED_IN_118_OR_LATER) if (bytes.contains(marker)) return marker;
+            String refs = ClassRefs.of(zip, en.nextElement());
+            if (refs == null) continue;
+            for (String marker : ADDED_IN_118_OR_LATER) if (refs.contains(marker)) return marker;
         }
         return null;
     }
@@ -124,13 +122,13 @@ public final class Mc1171Jars {
         String found = null;
         boolean mojang = false;
         for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
-            String bytes = classBytes(zip, en.nextElement());
-            if (bytes == null) continue;
-            for (String marker : ADDED_IN_118_OR_LATER) if (bytes.contains(marker)) return null;
-            if (!mojang) for (String p : MOJANG_PACKAGES) if (bytes.contains(p)) mojang = true;
+            String refs = ClassRefs.of(zip, en.nextElement());
+            if (refs == null) continue;
+            for (String marker : ADDED_IN_118_OR_LATER) if (refs.contains(marker)) return null;
+            if (!mojang) for (String p : MOJANG_PACKAGES) if (refs.contains(p)) mojang = true;
             if (found == null) {
                 for (String marker : REMOVED_IN_118) {
-                    if (bytes.contains(marker)) {
+                    if (refs.contains(marker)) {
                         found = marker;
                         break;
                     }
@@ -138,13 +136,6 @@ public final class Mc1171Jars {
             }
         }
         return found != null && mojang ? "classes use " + found.replace('/', '.') + " (removed in 1.18)" : null;
-    }
-
-    private static String classBytes(ZipFile zip, ZipEntry e) throws IOException {
-        if (e.isDirectory() || !e.getName().endsWith(".class") || e.getName().startsWith("META-INF/")) return null;
-        try (InputStream in = zip.getInputStream(e)) {
-            return new String(in.readAllBytes(), StandardCharsets.ISO_8859_1);
-        }
     }
 
     private static boolean inFolder(Path path) {
