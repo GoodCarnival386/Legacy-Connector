@@ -110,6 +110,22 @@ public final class DataConverter1201 {
             "tools/fishing_rods", "tools/fishing_rod", "tools/tridents", "tools/spear", "tools/shears", "tools/shear");
     private static final Set<String> ITEM_PRED_HOLDERS = Set.of("item", "tool", "weapon", "mainhand", "offhand", "head", "chest", "legs", "feet", "held_item");
     private static final JsonPrimitive PATCHOULI_GUIDE = new JsonPrimitive("patchouli:guide_book");
+
+    /**
+     * Whether a mod is installed as its native 1.21.1 build (true) or not (then a legacy build of it, if any, is hosted by the layer). A data
+     * component of a mod's own (not {@code minecraft:}) exists only in its native build: legacy NBT is written as that component only when the
+     * native build is installed; for a hosted legacy build it stays the stack's custom data, which the legacy code reads as the stack's tag.
+     * The answer is recorded for the per-jar translation cache ({@code native-modid}, as the other native-build checks). Tests replace it.
+     */
+    static volatile java.util.function.Predicate<String> nativeBuild = DataConverter1201::nativeBuildInstalled;
+
+    private static boolean nativeBuildInstalled(String modId) {
+        boolean has = org.kylepitcock.legacyconnector.loader.LibraryBridges.installedModernIds().contains(modId);
+        if (org.kylepitcock.legacyconnector.loader.transform.TranslationDeps.active()) {
+            org.kylepitcock.legacyconnector.loader.transform.TranslationDeps.record("native-modid", modId, () -> String.valueOf(has));
+        }
+        return has;
+    }
     private static final Pattern POTION = Pattern.compile("Potion\\s*:\\s*[\"']([^\"']+)[\"']");
     private static final Pattern ENCHANT_ENTRY = Pattern.compile("\\{\\s*(?:id\\s*:\\s*[\"']([^\"']+)[\"']\\s*,\\s*lvl\\s*:\\s*(\\d+)\\s*[sS]?|lvl\\s*:\\s*(\\d+)\\s*[sS]?\\s*,\\s*id\\s*:\\s*[\"']([^\"']+)[\"'])\\s*\\}");
 
@@ -1270,8 +1286,10 @@ public final class DataConverter1201 {
             switch (en.getKey()) {
                 case "item" -> out.add("id", en.getValue());
                 case "nbt" -> {
-                    // Patchouli's guide book names its book in a data component of its own on 1.21.1 (not custom data)
-                    JsonObject comps = PATCHOULI_GUIDE.equals(o.get("item")) ? patchouliBookComponent(en.getValue()) : null;
+                    // Patchouli's guide book names its book in a data component of its own on 1.21.1 (not custom data); a hosted legacy
+                    // Patchouli has no such component and reads the book id from the stack's tag (custom data), as everything below
+                    JsonObject comps = PATCHOULI_GUIDE.equals(o.get("item")) && nativeBuild.test("patchouli")
+                            ? patchouliBookComponent(en.getValue()) : null;
                     if (comps == null) comps = components(en.getValue(), c, o.has("item") && o.get("item").isJsonPrimitive() ? o.get("item").getAsString() : null, true);
                     if (comps.size() > 0) out.add("components", comps);
                     c.hit("recipe_nbt");
