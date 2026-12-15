@@ -173,6 +173,24 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals(INVOKESTATIC, find(init, MIGRATE + "Round15CommonCompat", "pathOf").getOpcode());
     }
 
+    /** A 1.20.1 trigger factory answered the condition; 1.21.1's answers a Criterion: the call takes the new descriptor, the helper hands back the condition. */
+    @Test
+    void triggerFactoryCallHandsBackTheConditionOfTheCriterion() {
+        String instance = "net/minecraft/advancements/critereon/ConsumeItemTrigger$TriggerInstance";
+        ClassNode node = cls("test/Advancements", "java/lang/Object");
+        MethodNode make = method(node, ACC_PUBLIC | ACC_STATIC, "make", "()L" + instance + ";");
+        make.instructions.add(new MethodInsnNode(INVOKESTATIC, instance, "usedItem", "()L" + instance + ";", false));
+        make.instructions.add(new InsnNode(ARETURN));
+
+        apply(node);
+
+        var call = find(make, instance, "usedItem");
+        assertEquals("()Lnet/minecraft/advancements/Criterion;", call.desc);
+        var helper = find(make, MIGRATE + "Round6Compat", "conditionOf");
+        assertEquals("(Lnet/minecraft/advancements/Criterion;)Ljava/lang/Object;", helper.desc);
+        assertTrue(helper.getNext() instanceof org.objectweb.asm.tree.TypeInsnNode cast && cast.desc.equals(instance), "the answer is cast back to the condition");
+    }
+
     @Test
     void inheritedLegacyResourceLocationDecomposeCallsTheCompatibilityHelper() {
         ClassNode id = cls("test/Id", "net/minecraft/resources/ResourceLocation");
